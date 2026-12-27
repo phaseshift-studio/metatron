@@ -37,6 +37,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.q.QCollection.DECS_TID;
@@ -164,6 +165,7 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
     private TriFunction<Triplet<Poly, Inst.f, Obj>, fURI, fURI, Inst> constructor;
     private boolean blocking = false;
     private boolean appliesArgumentElements;
+    private Function<Inst, List<Obj>> appliedCodes;
 
     private InstBuilder() {
     }
@@ -322,6 +324,15 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
     }
 
     /**
+     * Declare the codes the body applies to the lhs of a call, as a branch applies its members, a repeat its code and a
+     * template its slots: a call that states no domain takes the grain they admit ({@link Inst.Helper#grainOf}).
+     */
+    public InstBuilder appliedCodes(final Function<Inst, List<Obj>> appliedCodes) {
+        this.appliedCodes = appliedCodes;
+        return this;
+    }
+
+    /**
      * Declare the instruction's CONVERSE (Marko, 2026-11-13): the relation it states, run backward -- its dom and rng
      * flipped, the same arguments. plus(2) backward is minus(2), out() backward is in(). A negative span runs it
      * ({-1}plus(2) is minus(2)). It is no INVERSE: an inverse is a one-way retraction the rewriter cancels
@@ -424,7 +435,7 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
         // the declared ARGUMENT types complete the contract (A x B -> C) in the tid's `args` component — a no-op
         // unless MInst.ARGS_IN_TID says a tid is where the contract is carried
         final fURI keyed = MInst.keyed(composed, this.args);
-        final Triplet<Poly, Inst.f, Obj> value = Triplet.with(this.args, Inst.f.of(this.body, this.appliesArgumentElements),
+        final Triplet<Poly, Inst.f, Obj> value = Triplet.with(this.args, Inst.f.of(this.body, this.appliesArgumentElements, this.appliedCodes),
                 null == this.seed ? noobj() : this.seed);
         final Inst inst = null == this.constructor ? new MInst(value, keyed, null) : this.constructor.apply(value, keyed, null);
         PendingWrites.write(inst.tid(), inst);

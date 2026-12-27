@@ -29,6 +29,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Processor;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Binder;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Resolver;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Selector;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
@@ -438,7 +439,7 @@ public interface Inst extends Call {
             // clones), never written into the contract: a definition without a vid is bound as itself
             final Map<String, String> query = new HashMap<>(this.tid().qMap());
             query.putAll(bound.tid().qMap());
-            return bound.tid(bound.tid().q(query));
+            return Helper.grained(this, bound.tid(bound.tid().q(query)), lhs);
         }
         // find all other insts of the same name: a domain coefficient they all share can be hard coded into the
         // compilation (ONE GRAIN, STATED, below)
@@ -529,7 +530,7 @@ public interface Inst extends Call {
             // the call's span and point ride on as written: c(count) would fold a span into the point
             final Inst argued = resolved2.<Inst>as().args(callArgs);
             final Inst resolve2 = argued.tid(argued.tid().s(domainInst.tid().s()).p(domainInst.tid().p()));
-            return resolve2.hasRng() ? resolve2 : resolve2.rng(T(ALL_STAR));
+            return Helper.grained(this, resolve2.hasRng() ? resolve2 : resolve2.rng(T(ALL_STAR)), lhs);
         }
     }
 
@@ -697,6 +698,87 @@ public interface Inst extends Call {
                 return List.of(ends.get0(), ends.get1());
             }
             return List.of();
+        }
+
+        /**
+         * THE GRAIN THE CODES AN INSTRUCTION APPLIES ADMIT (Marko, 2026-12-27): the meet of their domains, so a call
+         * holds as much of the lhs as every code admits. A code's domain is its head's: the rest of it is fed at its
+         * own level, as {@code plus(1)} drains into {@code count()} in {@code plus(1).count()}, and a code runs
+         * against its holder's obj, which at a gather is the stream. A head reads as the processor feeds it, the dom
+         * coefficient of a contract that batches ({@link Inst#isBatching}) and one obj at a time otherwise, so a
+         * contract that takes each obj whole (rec's plus) takes one. Codes are unresolved when their holder is bound,
+         * so a head that states no domain is read off the contract dispatch selects for an obj of the carrier
+         * ({@link Typer.Helper#deduceTypeInst}), and a head no contract admits, an empty code and a value (it runs as
+         * the map that emits it) take one obj at a time, as an unstated domain does. A seeded code takes none of the
+         * lhs. The meet runs from the greatest of the minimums to the least of the maximums, an unbounded bound
+         * constraining nothing: {@code {1,2,3,4,5}.{sum(),count()}} folds the stream once, {@code {15,5}}, and
+         * {@code {1,2,3}.{sum(),plus(1)}} stays one obj at a time.
+         *
+         * @param codes   the codes an instruction applies to its obj
+         * @param carrier the type of one obj flowing into the instruction
+         * @return the meet, or null when no code takes the lhs
+         * @throws MTronException when no point coefficient lies in every code's domain, {@code {2}} beside {@code {3}}
+         */
+        public static cInt grainOf(final List<Obj> codes, final Type carrier) {
+            final List<cInt> domains = codes.stream()
+                    .filter(code -> !code.isCall() || code.asCall().insts().isEmpty()
+                            || !START_INST_TID.equals(code.asCall().insts().getFirst().tid().basePath()))
+                    .map(code -> !code.isCall() || code.asCall().insts().isEmpty() ? cInt.MAYBE()
+                            : headGrain(code.asCall().insts().getFirst(), carrier))
+                    .toList();
+            if (domains.isEmpty())
+                return null;
+            final Long min = domains.stream().map(cInt::min).filter(Objects::nonNull).max(Long::compare).orElse(null);
+            final Long max = domains.stream().map(cInt::max).filter(Objects::nonNull).min(Long::compare).orElse(null);
+            if (null != min && null != max && min > max)
+                throw MTronException.of("no point coefficient satisfies the requirements of all branches: %d > %d", min, max);
+            return cInt.of(min, max);
+        }
+
+        /**
+         * Whether codes applied together take one obj at a time ({@link #grainOf}): true when none takes the lhs, false
+         * when no point coefficient serves them all.
+         */
+        public static boolean takesOneObj(final List<Obj> codes, final Type carrier) {
+            try {
+                final cInt grain = grainOf(codes, carrier);
+                return null == grain || (null != grain.max() && grain.max() <= 1L);
+            } catch (final MTronException e) {
+                return false;
+            }
+        }
+
+        private static cInt headGrain(final Inst head, final Type carrier) {
+            final Inst contract = head.tid().hasDom() ? head : Typer.Helper.deduceTypeInst(carrier, head);
+            if (null == contract)
+                return cInt.MAYBE();
+            // A HEAD THAT APPLIES CODES OF ITS OWN takes the grain they admit, as it is bound to: a branch in a
+            // repeat's code gathers when its members do
+            if (!head.tid().hasDom() && contract.hasf() && null != contract.f().appliedCodes()) {
+                final List<Obj> codes = contract.f().appliedCodes().apply(head);
+                final cInt grain = codes.isEmpty() ? null : grainOf(codes, carrier);
+                if (null != grain && (null == grain.max() || grain.max() > 1L))
+                    return grain;
+            }
+            return contract.isBatching() ? contract.tid().dom().c() : cInt.MAYBE();
+        }
+
+        /**
+         * A CALL OF AN INSTRUCTION THAT APPLIES CODES TO ITS OBJ TAKES THE GRAIN THEY ADMIT ({@link #grainOf}) when it
+         * states no domain, the codes its definition declares ({@link InstBuilder#appliedCodes}): a branch applies its
+         * members, a repeat its code, a template its slots. Applied to what the call resolved to, selected or found,
+         * outside the selector's catch, so a refusal reaches the caller. A grain of one obj at a time keeps the
+         * definition's domain.
+         */
+        static Inst grained(final Inst call, final Inst resolved, final Obj lhs) {
+            if (call.hasDom() || !resolved.hasf() || null == resolved.f().appliedCodes())
+                return resolved;
+            final List<Obj> codes = resolved.f().appliedCodes().apply(resolved);
+            if (codes.isEmpty())
+                return resolved;
+            final cInt grain = grainOf(codes, T(lhs.type().typeId().one()));
+            return null == grain || (null != grain.max() && grain.max() <= 1L) ? resolved
+                    : resolved.dom(resolved.dom().c(grain).asType());
         }
 
 
@@ -1920,11 +2002,14 @@ public interface Inst extends Call {
         final Object func;
         private final boolean bi;
         private final boolean appliesArgumentElements;
+        private final Function<Inst, List<Obj>> appliedCodes;
 
-        private f(final BiFunction<Obj, Inst, Obj> func, final boolean appliesArgumentElements) {
+        private f(final BiFunction<Obj, Inst, Obj> func, final boolean appliesArgumentElements,
+                  final Function<Inst, List<Obj>> appliedCodes) {
             this.bi = true;
             this.func = func;
             this.appliesArgumentElements = appliesArgumentElements;
+            this.appliedCodes = appliedCodes;
         }
 
         /**
@@ -1932,6 +2017,14 @@ public interface Inst extends Call {
          */
         public boolean appliesArgumentElements() {
             return this.appliesArgumentElements;
+        }
+
+        /**
+         * The codes the body applies to the lhs of a call, as a branch applies its members, or null when it declares
+         * none: a call that states no domain takes the grain they admit ({@link Helper#grainOf}).
+         */
+        public Function<Inst, List<Obj>> appliedCodes() {
+            return this.appliedCodes;
         }
 
         public boolean isLambda() {
@@ -1942,20 +2035,23 @@ public interface Inst extends Call {
             this.bi = false;
             this.func = func;
             this.appliesArgumentElements = false;
+            this.appliedCodes = null;
         }
 
         private f(final String func) {
             this.bi = false;
             this.func = ObjmtronSerializer.parse(func);
             this.appliesArgumentElements = false;
+            this.appliedCodes = null;
         }
 
         public static f of(final BiFunction<Obj, Inst, Obj> func) {
-            return of(func, false);
+            return of(func, false, null);
         }
 
-        public static f of(final BiFunction<Obj, Inst, Obj> func, final boolean appliesArgumentElements) {
-            return null == func ? null : new f(func, appliesArgumentElements);
+        public static f of(final BiFunction<Obj, Inst, Obj> func, final boolean appliesArgumentElements,
+                           final Function<Inst, List<Obj>> appliedCodes) {
+            return null == func ? null : new f(func, appliesArgumentElements, appliedCodes);
         }
 
         public static f of(final String func) {

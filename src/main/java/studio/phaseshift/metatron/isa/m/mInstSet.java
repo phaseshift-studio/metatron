@@ -1704,7 +1704,7 @@ public class mInstSet extends AbstractInstSet {
                         // obj at a time (a mapper, filter or flatmapper), so the members
                         // it heads hold one obj a call, and the factored branch keeps
                         // that grain: a branch no call states takes the meet of its
-                        // members' domains (BranchInst#dom), so where a remainder's head
+                        // members' domains (Inst.Helper#grainOf), so where a remainder's head
                         // would take more, the factored branch states the grain the
                         // members had
                         docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("branch_factor"), code -> {
@@ -1790,23 +1790,17 @@ public class mInstSet extends AbstractInstSet {
                                         }).toList();
                                         // THE FACTORED BRANCH KEEPS ITS GRAIN
                                         // (2026-12-27): a branch no call states
-                                        // takes the meet of its members'
-                                        // domains (BranchInst#dom), and the
-                                        // shared head takes one obj at a time,
-                                        // so where a remainder's head is no map,
-                                        // filter or flatmap the branch states
-                                        // the grain it had, and
+                                        // takes the grain its members admit
+                                        // (Inst.Helper#grainOf), and the shared
+                                        // head takes one obj at a time, so
+                                        // where the remainders, read for what
+                                        // the head emits, would take more, the
+                                        // branch states the grain it had, and
                                         // {1,2}.branch(plus(1).count(),plus(1).sum())
                                         // has each member still read one obj
                                         final Type flowing = head.tid(declared.atDirect(OBJ).tid()).rng();
-                                        final Predicate<Obj> perObject = remainder -> {
-                                            final Inst first = remainder.asCall().insts().getFirst();
-                                            final Rec of = Law.Helper.declared(first.tid().basePath(), flowing);
-                                            return !of.isNoObj() && EnumSet.of(Inst.Form.mapper, Inst.Form.filter, Inst.Form.flatmapper)
-                                                    .contains(Inst.Form.of(first.tid(of.atDirect(OBJ).tid())).subring());
-                                        };
                                         final Inst factored = inst.args(lst(remainders));
-                                        out.add(inst.tid().hasDom() || remainders.stream().allMatch(perObject) ? factored
+                                        out.add(inst.tid().hasDom() || Inst.Helper.takesOneObj(remainders, flowing) ? factored
                                                 : factored.tid(factored.tid().dom(InstSet.A.maybe())));
                                     }
                                     return changed ? MCode.code(out) : code;

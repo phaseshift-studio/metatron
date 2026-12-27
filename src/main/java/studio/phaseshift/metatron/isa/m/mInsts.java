@@ -1578,6 +1578,7 @@ public final class mInsts {
                         .rng(REL_TID, "the rel of the two results")
                         .argLst(T(REL_TID), "the rel of the two instructions applied to the lhs")
                         .appliesArgumentElements()
+                        .appliedCodes(inst -> Inst.Helper.argumentElements(inst.arg(0)))
                         .body((lhs, inst) -> {
                             final Rel argument = inst.arg(0).asRel();
                             return rel(Tuple.Pair.with(
@@ -1977,6 +1978,7 @@ public final class mInsts {
                         .rng(LST_TID, "the lst of split objs")
                         .argLst(LST_TYPE, "the list of instructions, each applied to the lhs")
                         .appliesArgumentElements()
+                        .appliedCodes(inst -> Inst.Helper.argumentElements(inst.arg(0)))
                         .body((lhs, inst) -> inst.arg(0).jvm(inst.arg(0).elements().map(e -> Processor.Helper.applyArgumentElement(lhs, e)).toList()))
                         .law(Law.pure)
                         .create(),
@@ -3207,11 +3209,11 @@ public final class mInsts {
                                 InstBuilder.build()
                                         .tid(BRANCH_INST_TID)
                                         // the dom is the shipment grain: {?} feeds one obj at a time, {n} pages it,
-                                        // {*} gathers the whole lhs once (a barrier). a call that states none takes
-                                        // the meet of its members' domains when it is compiled (Marko, 2026-12-27,
-                                        // BranchInst#dom), so a branch of folds gathers, and a distribution rewrite
-                                        // states the barrier on the branch it emits
-                                        .dom(A.maybe(), "maybe an obj: one obj at a time unless every member takes more (`{n}` pages it, `{*}` gathers the whole lhs)")
+                                        // {*} gathers the whole lhs once (a barrier). the branch applies its members,
+                                        // so a call that states none takes the grain they admit (Marko, 2026-12-27,
+                                        // Inst.Helper#grainOf), a branch of folds gathering, and a distribution
+                                        // rewrite states the barrier on the branch it emits
+                                        .dom(A.maybe(), "maybe an obj: one obj at a time unless every member's head takes more (`{n}` pages it, `{*}` gathers the whole lhs)")
                                         .rng(B.maybeSome(), "the branch results as objs")
                                         // rec args are routes — `place => program`. the key is a type, not a name, and
                                         // a tail: {*}uri::T speaks for every key the caller writes, each a uri, a place,
@@ -3230,6 +3232,7 @@ public final class mInsts {
                                         // call bound from it is
                                         // a clone of it, so the bound call routes its own lhs
                                         .inst(BranchInst::new)
+                                        .appliedCodes(BranchInst::appliedCodes)
                                         .body((lhs, inst) -> ((BranchInst) inst).route(lhs))
                                         // the branch's own law — the additive operation: associative with noobj as its
                                         // identity
@@ -3269,6 +3272,10 @@ public final class mInsts {
                                 InstBuilder.build()
                                         .tid(REPEAT_INST_TID.q(MONAD_IN, "+").q(MONAD_OUT, "+"))
                                         .dom(A, "any obj")
+                                        // the code is applied to the obj, its predicates judge it: a call that
+                                        // states no dom takes the code's grain (Marko, 2026-12-27), so a code that
+                                        // gathers makes the loop the bsp form, as a span of it is
+                                        .appliedCodes(inst -> List.of(inst.arg(f(CODE), 1)))
                                         .rng(A.maybeSome(), "the repeated application results")
                                         .args(rec(
                                                 uri(ESC).maybe().asUri(),

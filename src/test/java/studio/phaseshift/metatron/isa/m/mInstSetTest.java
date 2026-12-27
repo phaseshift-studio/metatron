@@ -693,7 +693,23 @@ public class mInstSetTest extends AbstractInstSetTest {
             "{1,2,3}.branch(plus(1).count(),plus(2).count())  % {6}1",
             "{1,2}.branch(count().plus(1),count().plus(2))    % {3,4}",
             "{1,2,3,4}.branch(sum(),inst?int<=int{2}(){ sum() })                            % {{2}3,{2}7}",
-            "{1,2,3,4,5,6}.branch(inst?int<=int{2}(){ sum() },inst?int<=int{3}(){ sum() })  % <ERROR>",
+            // typed folds alone gather, and a typed map keeps one obj at a time beside a generic fold
+            "{1,2,3}.{sum(),sum().plus(1)}                    % {6,7}",
+            "{1,2,3}.branch(plus(1),count())                  % {2,3,4,{3}1}",
+            // a value runs as the map that emits it, and id takes one obj at a time
+            "{1,2,3}.branch(10,count())                       % {{3}10,{3}1}",
+            "{1,2,3}.branch(id(),sum())                       % {{2}1,{2}2,{2}3}",
+            // a contract that takes each obj whole takes one obj at a time
+            "{[a=>1],[b=>2]}.branch(plus([c=>3]),count())     % {[a=>1,c=>3],[b=>2,c=>3],{2}1}",
+            // a span runs a gathering branch over the whole stream each run, and so does a repeat of it, which takes
+            // its code's grain: the bsp form, as the stated repeat?<=int{*} is
+            "{1,2,3}.{3}{sum(),count()}                       % {11,2}",
+            "{1,2,3}.repeat?<=int{*}(code=>branch(sum(),count()),until=>loop()?>2)  % {11,2}",
+            "{1,2,3}.repeat(code=>branch(sum(),count()),until=>loop()?>2)          % {11,2}",
+            // a template applies its slots, so slots that gather fold the stream once, and a slot that takes one obj
+            // keeps the template one obj at a time
+            "{1,2,3,4,5}.-<[sum(),count(),sup(),inf()]        % [15,5,5,1]",
+            "{1,2}.-<[_,sum()]                                % {[1,1],[2,2]}",
             "{1,2,3,4}.branch?<=int{2}(count())               % {1,2,3,4}.branch?<=int{2}(<~> => count())",
             "noobj.branch?<=int{*}(count())                   % noobj.branch?<=int{*}(<~> => count())",
             "2.{2}branch(plus(1),id())                        % {4,{2}3,2}",
@@ -704,6 +720,19 @@ public class mInstSetTest extends AbstractInstSetTest {
     }, delimiter = '%')
     public void testBranchGrain(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A BRANCH WHOSE MEMBERS NO POINT COEFFICIENT SERVES IS REFUSED BY NAME (Marko, 2026-12-27): pages of two beside
+     * pages of three have an empty meet, refused where the call resolves, outside the selector's catch, so the caller
+     * sees it with the type checks off as well.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "{1,2,3,4,5,6}.branch(inst?int<=int{2}(){ sum() },inst?int<=int{3}(){ sum() })  % no point coefficient satisfies the requirements of all branches",
+    }, delimiter = '%')
+    public void testBranchGrainRefusesByName(final String code, final String refusal) {
+        AbstractMetatronTest.checkCodeRefusal(LOG, code, refusal);
     }
 
     /**

@@ -2299,7 +2299,7 @@ public class catInstSetTest extends AbstractInstSetTest {
      * point, every member keeps a remainder, and an effectful head, which would run once instead of once per member, is
      * never shared, nor is a head that gathers the stream. A shared head takes one obj at a time, and the factored
      * branch keeps the grain its members had: a branch no call states takes the meet of its members' domains
-     * (BranchInst#dom), so where a remainder's head would take more, the factored branch states that grain.
+     * (Inst.Helper#grainOf), so where a remainder's head would take more, the factored branch states that grain.
      */
     @ParameterizedTest
     @CsvSource(

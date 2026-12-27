@@ -106,8 +106,10 @@ public class RepeatInstTest extends AbstractMetatronTest {
             "1.repeat(code=>plus(1),until=>is(gt(10)))                            % 11",
             "5.repeat(code=>minus(1),until=>is(eq(0)))                            % 0",
             "1.repeat(code=>plus(1),until=>loop().is(eq(5)),emit=>true)           % {1,2,3,4,5,6}",
-            // per monad, a fold in the code meets one member: the contrast to the whole-frontier row that answers 6
-            "{1,2,3}.repeat(code=>sum(),until=>loop()?>0)                          % {1,2,3}",
+            // a repeat that states no dom takes its code's grain (Marko, 2026-12-27): a fold gathers the whole frontier,
+            // and stated per monad, a fold in the code meets one member
+            "{1,2,3}.repeat(code=>sum(),until=>loop()?>0)                          % 6",
+            "{1,2,3}.repeat?<=int{?}(code=>sum(),until=>loop()?>0)                 % {1,2,3}",
             // esc through the code lens (5 leaves at once, 1 leaves at 4); applied bare it never fired: {4,8}
             "{1,5}.repeat(code=>plus(1),esc=>is(gt(3)),until=>loop()?>2)           % {4,5}",
     }, delimiter = '%')
