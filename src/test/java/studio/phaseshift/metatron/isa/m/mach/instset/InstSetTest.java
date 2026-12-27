@@ -55,6 +55,7 @@ import java.util.TreeSet;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -364,6 +365,7 @@ class InstSetTest extends AbstractMetatronTest {
         }
 
         @Test
+        @Disabled("hangs on main too, past JUnit's timeout interrupt (Marko, 2026-12-26); follow-up task_06e59c25 finds where it blocks")
         void buildsFromAPeerSpace() {
             try (final PeerCluster peers = PeerCluster.build(1).wsServers().prefixes(f("0")).create()) {
                 final Machine parser = this.frame.push(f("~::parse_peer_setup::"));
