@@ -139,6 +139,24 @@ public class ProtoTest extends AbstractMetatronTest {
     }
 
     /**
+     * COMPILING A PROGRAM RUNS NONE OF IT ({@link Machine#compile}): it is parsed, rewritten, resolved and typed, and
+     * nothing is written at a vid and no constructor runs until the compiled code runs, whose instructions construct
+     * the literals they take.
+     */
+    @Test
+    void testCompilingAProgramRunsNoneOfIt() {
+        Machine.evaluate("/proto/count -> 0");
+        Machine.evaluate("int::T[][print(/proto/count -> (*/proto/count.plus(1)))]@tally");
+        final Obj compiled = Machine.compile("5@/proto/compiled; 1.plus(tally::5)");
+        checkEquality(LOG, bool(true), bool(compiled.isCode()), true);
+        checkCodeParseApply(LOG, "*/proto/count", "0");
+        checkCodeParseApply(LOG, "*/proto/compiled", "noobj");
+        checkEquality(LOG, jnt(6), Machine.evaluate(compiled.asCode()), true);
+        checkCodeParseApply(LOG, "*/proto/count", "1");
+        checkCodeParseApply(LOG, "*/proto/compiled", "5");
+    }
+
+    /**
      * THE MARK IS NO PART OF THE TID: a literal not yet constructed equals the obj it constructs to, and hashes alike,
      * so constructing it changes no table it is in. A bag of marked literals is not marked itself.
      */

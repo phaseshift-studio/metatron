@@ -382,7 +382,20 @@ public interface Machine extends Rec, AutoCloseable {
     }
 
     /**
-     * Compile {@code source} (parse → rewrite → resolve → type) and run it on this machine.
+     * Compile {@code source} (parse → rewrite → resolve → type) and nothing else: the program is not run. Reading it
+     * runs none of it (Marko, 2026-12-26): a literal is constructed by the instruction that takes it, when the compiled
+     * code runs, save one a rewrite applies ({@code nat::5.apply()}), which is constructed as it compiles. A text
+     * compiled before is the code it compiled to ({@code Cache}).
+     *
+     * @param source the mtron source text
+     * @return the compiled code, or the {@code fail::T} that stopped it
+     */
+    public static Obj compile(final String source) {
+        return Machine.current().compiler().process().apply(str(source));
+    }
+
+    /**
+     * Compile {@code source} ({@link #compile}) and run it on this machine.
      * The one call for "evaluate this source": parse is the parser's job, and running compiled
      * code is the machine's.
      *
@@ -390,7 +403,7 @@ public interface Machine extends Rec, AutoCloseable {
      * @return the obj the program computed, or the {@code fail::T} that stopped it
      */
     public static Obj evaluate(final String source) {
-        final Obj compiled = Machine.current().compiler().process().apply(str(source));
+        final Obj compiled = compile(source);
         // a fail leaves the inst chain; it is returned as itself, never run
         return compiled.isFail() ? compiled : evaluate(noobj(), compiled.asCode(), true);
     }

@@ -43,7 +43,6 @@ import static studio.phaseshift.metatron.isa.m.db.grph.grphInstSet.GREMLIN_INST_
 import static studio.phaseshift.metatron.isa.m.db.grph.grphInstSet.GREMLIN_PUSHDOWN_TID;
 import static studio.phaseshift.metatron.isa.m.db.grph.grphInstSet.GRPH_REWRITE_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
-import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
@@ -104,7 +103,7 @@ public final class GrphBenchmarkTool {
             Typer.CHECKS.forEach(flag -> typer.asserts(flag, checks.contains(flag)));
             // A LOST PUSHDOWN IS A FLAG, NOT A TIMING (2026-12-24): for every count row the fused side timed the walk, as
             // the resolver's memo masked the native plans, and nothing said so
-            final Obj compiled = Machine.current().compiler().process().apply(str(mtron));
+            final Obj compiled = Machine.compile(mtron);
             final String pushdown = (compiled.isCall() ? compiled.asCall().insts() : List.<Inst>of()).stream()
                     .filter(inst -> GREMLIN_INST_TID.equals(inst.tid().basePath()) || inst.tid().basePath().hasPrefix(GRPH_REWRITE_TID))
                     .map(inst -> inst.tid().name())
@@ -180,7 +179,7 @@ public final class GrphBenchmarkTool {
         try {
             final Obj off = Machine.evaluate("*~::instset/rewrite/%1$s.inactive().to(~::instset/rewrite/%1$s)"
                     .formatted(GREMLIN_PUSHDOWN_TID.name()));
-            final Obj compiled = Machine.current().compiler().process().apply(str(mtron));
+            final Obj compiled = Machine.compile(mtron);
             if (off.isFail() || (compiled.isCode() && compiled.asCode().insts().stream()
                     .anyMatch(inst -> GREMLIN_INST_TID.equals(inst.tid().basePath()))))
                 throw MTronException.of("the pushdown is on in the unfused frame: %s compiles to %s", mtron, compiled);

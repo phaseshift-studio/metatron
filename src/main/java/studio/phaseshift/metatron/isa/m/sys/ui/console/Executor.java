@@ -287,7 +287,7 @@ public final class Executor extends MRec {
             final Machine machine = Machine.current();
             // THE LINE IS COMPILED BEFORE ANYTHING READS ITS RESOLUTION, as the ws eval compiles a program: read
             // first, a tail's instructions, the landing machine's to resolve, were reported here.
-            final Obj program = machine.compiler().process().apply(str(line));
+            final Obj program = Machine.compile(line);
             // a line that does not parse or compile answers its fail as it came
             if (program.isFail())
                 return this.land(submit, who, program, null, null);
