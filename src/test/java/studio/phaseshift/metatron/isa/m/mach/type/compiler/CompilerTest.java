@@ -77,6 +77,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.CACHE;
+import static studio.phaseshift.metatron.Tokens.CODE_TID;
 import static studio.phaseshift.metatron.Tokens.INT_TID;
 import static studio.phaseshift.metatron.Tokens.LST_TID;
 import static studio.phaseshift.metatron.Tokens.PATTERN;
@@ -1104,6 +1105,53 @@ public class CompilerTest extends AbstractMetatronTest {
         process.analyzer(null);
         process.apply(unchanged);
         assertEquals(2L, analyzer.analysis().at("process/code/count").intValue());
+        // A BRANCH'S MEMBER CHANGES BY VALUE, NEVER BY IDENTITY (FixPointRewriter.descend), so an equal copy ends the
+        // fixpoint on its first pass. A rule that answers a member's lone instruction as it stands, as an update (>>=)
+        // that matched nothing does, gets back the copy apply wraps it in (Call.insts() clones a lone instruction),
+        // and a rule may answer an equal code. Counted by identity, either copy changed the member on every pass and
+        // the rewrite never ended (InstSetTest$ModuleRuntime.buildsFromAPeerSpace); each rule answers anew only up to
+        // its bound, so that fails here
+        final int bound = 50;
+        final AtomicInteger loneAnswers = new AtomicInteger();
+        final Inst asItStands = instC(f("/test/rewrite/as_it_stands").dom(CODE_TID).rng(CODE_TID.maybe()), lst(), lhs ->
+                branched(lhs) || bound <= loneAnswers.incrementAndGet() ? lhs : lhs.asCode().tryToInst());
+        fixpointOver(asItStands).apply(ObjmtronSerializer.parse("start(1).branch(plus(1))"));
+        final AtomicInteger codeAnswers = new AtomicInteger();
+        final Inst equalCode = InstSet.Helper.rewriter(f("/test/rewrite/equal_code"), code ->
+                branched(code) || bound <= codeAnswers.incrementAndGet() ? code
+                        : MCode.of(new ArrayList<>(code.codeValue()), code.tid(), code.vid()));
+        fixpointOver(equalCode).apply(ObjmtronSerializer.parse("start(1).branch(plus(1).mult(2))"));
+        // A MEMBER A RULE REWROTE IN PLACE IS A CHANGED MEMBER: selfJVM swaps its instructions and keeps the code, and
+        // the next pass runs over the member it became, mult(3) where it saw mult(2)
+        final List<Obj> seen = new ArrayList<>();
+        final Inst look = InstSet.Helper.rewriter(f("/test/rewrite/look"), code -> {
+            code.codeValue().stream().filter(inst -> BRANCH_INST_TID.equals(inst.tid().basePath()))
+                    .forEach(branch -> seen.add(branch.arg(0).asCode().codeValue().getLast().arg(0)));
+            return code;
+        });
+        final Inst swap = InstSet.Helper.rewriter(f("/test/rewrite/swap"), code -> {
+            if (branched(code) || !jnt(2).equals(code.codeValue().getLast().arg(0)))
+                return code;
+            final Inst mult = code.codeValue().getLast();
+            return code.selfJVM(new ArrayList<>(List.of(code.codeValue().getFirst(), mult.args(lst(jnt(3)))))).asCode();
+        });
+        fixpointOver(look, swap).apply(ObjmtronSerializer.parse("start(1).branch(plus(1).mult(2))"));
+        assertAll(() -> assertEquals(1, loneAnswers.get(), "a lone instruction answered as it stands"),
+                  () -> assertEquals(1, codeAnswers.get(), "an equal code answered"),
+                  () -> assertEquals(List.of(jnt(2), jnt(3)), seen, "a member swapped in place"));
+    }
+
+    private static FixPointRewriter fixpointOver(final Inst... rules) {
+        return new FixPointRewriter() {
+            @Override
+            public Set<Inst> rewrites() {
+                return Set.of(rules);
+            }
+        };
+    }
+
+    private static boolean branched(final Obj code) {
+        return code.asCode().codeValue().stream().anyMatch(inst -> BRANCH_INST_TID.equals(inst.tid().basePath()));
     }
 
     @Test

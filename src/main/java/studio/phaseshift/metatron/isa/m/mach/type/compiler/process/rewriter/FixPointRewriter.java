@@ -178,7 +178,13 @@ public class FixPointRewriter extends AbstractRewriter {
      * inst stays an inst (a single-instruction rewrite unwraps back to its inst). A MEMBER A RULE REWROTE IN PLACE IS A
      * CHANGED MEMBER (2026-12-24): {@code selfJVM} swaps a code's instructions and keeps the code, so the member comes
      * back as itself, and its branch is built again, so the pass counts as changed. The compile still holds the walk
-     * such a member was before (open: AbstractTbleSpaceTest.testABranchMembersPlanRuns). A LAYOUT'S HOME LANE IS COMPILED
+     * such a member was before (open: AbstractTbleSpaceTest.testABranchMembersPlanRuns). A MEMBER CHANGES BY VALUE,
+     * NEVER BY IDENTITY (2026-12-26): it is changed when it, or the instructions it held, are not equal to what they
+     * were, args included, as a pass is unchanged when its instructions equal what it was handed ({@link #apply}). An
+     * equal copy is no change: {@link #apply} wraps a rule's instruction answer in a code through {@code Call#insts()},
+     * which clones a lone instruction, so a member of one instruction a rule answered as it stood (an update,
+     * {@code >>=}, that matched nothing) came back equal and distinct, and counted by identity it changed on every pass
+     * and the fixpoint never ended (InstSetTest$ModuleRuntime.buildsFromAPeerSpace). A LAYOUT'S HOME LANE IS COMPILED
      * WHERE IT RUNS, as every lane is: its lane's thread evaluates it ({@code BranchInst#lane}), so the master leaves it
      * as written. A rewrite here would hide what the layout's readers read off it, a seeded lane's own
      * {@code start(part)} (profile() wrapped it, and law_shard planned it into a layout of its own).
@@ -216,7 +222,11 @@ public class FixPointRewriter extends AbstractRewriter {
                 final Code rewritten = arg.isCall() && 0 < arg.asCall().insts().size() ? apply(arg) : null;
                 final Obj next = null == rewritten ? arg : rewritten.tryToInst();
                 final List<Inst> now = arg.isCode() ? arg.asCode().codeValue() : List.of();
-                if (arg != next || was.size() != now.size() || IntStream.range(0, now.size()).anyMatch(k -> was.get(k) != now.get(k)))
+                // A MEMBER CHANGES BY VALUE, NEVER BY IDENTITY: an instruction a rule answers comes back a copy
+                // (apply), and a copy counted as a change changed every pass. The same instruction is compared by
+                // identity first, so a member no rule touched costs no equals
+                if (!Objects.equals(arg, next) || was.size() != now.size() || IntStream.range(0, now.size())
+                        .anyMatch(k -> was.get(k) != now.get(k) && !was.get(k).equals(now.get(k))))
                     argChanged = true;
                 built.add(next);
             }
