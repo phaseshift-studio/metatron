@@ -2675,13 +2675,13 @@ public class TypeTest extends AbstractMetatronTest {
      *   int{2,4}::T       the type's point  — 2 to 4 ints, carried on the tid
      *   lst[int{4}]       a bracket entry, written as a value — a run of four int indices
      * </pre>
-     * Nothing follows the {@code ::T} ({@link #testNothingFollowsTheTypesT}). A point {@link cInt} refuses is refused
-     * at its body: after a name, a branch, a host's, a machine's or a template's brace, or a single {@code /} within the
-     * uri's quotes, before its query, and as the coefficient the grammar reads right after the {@code <}, which is no
-     * branch. The parse reports the refusal, for a type literal in an argument or a source header too: no other rule
-     * reads the text again as a value under the type. A point fURI reads after a data {@code //} fURI refuses, where
-     * the uri starts. Where no {@code T} follows, the text is no type literal, and the type rule's refusal is a
-     * failure, not a throw.
+     * Nothing follows the {@code ::T} ({@link #testNothingFollowsTheTypesT}). A point {@link cInt} refuses (min &gt;
+     * max) is refused by cInt's own MTronException, in its words (Marko, 2026-12-27: "the coefficient cInt should say
+     * min &gt; max"), for a type literal, a relation's type and a value's type alike ("int{5,2}::3 should throw an
+     * exception"), in an argument or a source header too, wherever the point stands: after a name, a branch, a host's,
+     * a machine's or a template's brace, or a single {@code /} within the uri's quotes, before its query, and as the
+     * coefficient the grammar reads right after the {@code <}, which is no branch. A body cInt cannot read at all is
+     * refused at the body as a coefficient body, and a point fURI reads after a data {@code //} fURI refuses itself.
      */
     @Test
     public void testTypeTestTypeCoefficient() {
@@ -2691,26 +2691,26 @@ public class TypeTest extends AbstractMetatronTest {
         assertTrue(ranged.isType(), "int{2,4}::T should be a type: " + ranged);
         assertEquals(cInt.of(2, 4), ranged.tid().c(), "the point rides on the tid");
         assertEquals(cInt.of(2, 4), ranged.c(), "c() surfaces the tid's point");
-        assertAll(List.of("<{5,2}>::T", "</m/int{5,2}>::T", "</m/{{2}int,str}{5,2}>::T", "</a/{5,2}>::T",
+        assertAll(List.of("int{5,2}::T", "<{5,2}>::T", "</m/int{5,2}>::T", "</m/{{2}int,str}{5,2}>::T", "</a/{5,2}>::T",
                           "1.isa(<{5,2}>::T)", "</m/${x}{5,2}>::T", "<::{a,b}{5,2}>::T", "<//{a,b}{5,2}>::T",
-                          "<int{5,2}?{2}<=int>::T", "<int{5,2}?${_}>::T").stream().map(malformed -> () -> {
+                          "<int{5,2}?{2}<=int>::T", "<int{5,2}?${_}>::T", "int{5,2}::3", "</m/int{5,2}>::3",
+                          "<{5,2}>::'a'", "knows{5,2}::(a=>b)").stream().map(malformed -> () -> {
             final Obj parsed = mParser.parse(malformed);
             final mParser.ParseFault fault = mParser.faultOf(parsed);
             assertNotNull(fault, () -> malformed + " is refused: " + parsed);
-            assertEquals(malformed.indexOf("{5,2}") + 1, fault.position(), () -> malformed + ": " + fault.getMessage());
-            assertTrue(fault.getMessage().contains("a coefficient body"), () -> malformed + ": " + fault.getMessage());
+            assertTrue(fault.getMessage().contains("c min is greater than c max: 5 > 2"),
+                       () -> malformed + ": " + fault.getMessage());
         }));
-        final String header = "[== | [t=><{5,2}>::T] | ==] 1";
-        final Result read = mParser.m_source_header().parse(header);
-        assertTrue(read.isFailure(), header);
-        assertEquals(header.indexOf("{5,2}") + 1, read.getPosition(), read::getMessage);
-        assertTrue(read.getMessage().contains("a coefficient body"), read::getMessage);
-        final mParser.ParseFault dataPoint = mParser.faultOf(mParser.parse("</a//{5,2}>::T"));
-        assertNotNull(dataPoint, "</a//{5,2}>::T is refused");
-        assertEquals(1, dataPoint.position(), dataPoint::getMessage);
-        final Result value = mParser.m_type().parse("int{5,2}::3");
-        assertTrue(value.isFailure(), "int{5,2}::3 is no type literal");
-        assertEquals(4, value.getPosition(), value::getMessage);
+        assertAll(List.of("<int{a,b,c}>::T", "int{a,b,c}::3").stream().map(unread -> () -> {
+            final mParser.ParseFault fault = mParser.faultOf(mParser.parse(unread));
+            assertNotNull(fault, () -> unread + " is refused");
+            assertEquals(unread.indexOf("{a,b,c}") + 1, fault.position(), () -> unread + ": " + fault.getMessage());
+            assertTrue(fault.getMessage().contains("a coefficient body"), () -> unread + ": " + fault.getMessage());
+        }));
+        final Result read = mParser.m_source_header().parse("[== | [t=><{5,2}>::T] | ==] 1");
+        assertTrue(read.isFailure(), "a header's type literal with a refused point");
+        assertTrue(read.getMessage().contains("c min is greater than c max: 5 > 2"), read::getMessage);
+        assertNotNull(mParser.faultOf(mParser.parse("</a//{5,2}>::T")), "</a//{5,2}>::T is refused");
     }
 
     /**

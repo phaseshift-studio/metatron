@@ -282,7 +282,9 @@ public class mParser {
         // are written before its parentheses, T::(a=>b) and {2}(a=>b), and a domain reads them too: T::(a=>b)=>c is
         // (T::(a=>b))=>c, where an instruction name before :: read T::(a=>b) as the call T(a=>b)
         final Parser ends = seq(obj_rel_back_parser, of("=>").trim(), m_obj());
-        final Parser relType = choice(m_type_prefix(null), m_type_prefix(Tokens.REL_TID));
+        // a relation's type is a type, its point checked as a type literal's is (TypeCoefficientParser): read before
+        // the type rule, knows{5,2}::(a=>b) would take the point as {1}
+        final Parser relType = choice(new TypeCoefficientParser(m_type_prefix(null)), m_type_prefix(Tokens.REL_TID));
         // ITS VID FOLLOWS THEM, as every literal's does: (a=>b)@x is the relation at x, which the writers write
         // wherever a relation carries one, where the @ after a group read as the at sugar
         final Parser typedRel = seq(relType, m_paren_wrap(ends, true), opt(m_furi_coefficient(), null),
@@ -1254,6 +1256,9 @@ public class mParser {
                 // an empty body is not a coefficient either: there is no "the coefficient is nothing"
                 if (coefficients.group(2).isBlank()) throw new IllegalArgumentException("empty coefficient body");
                 cInt.of(coefficients.group(2));
+            } catch (final MTronException e) {
+                // cInt's own refusal of a point it reads (min > max), in its words
+                return parseFail(prepared, prepared.toOriginal(coefficients.start(2)), e.getMessage());
             } catch (final Exception e) {
                 return parseFail(prepared, prepared.toOriginal(coefficients.start(2)),
                                  "a coefficient body — {int,int}, {,int}, {int,}, {int}, or a sugar encoding such as {*}, {**}, {?}, {??}, {+}");
@@ -1891,10 +1896,11 @@ public class mParser {
      * {@code int{a,b,c}::T} is a malformed coefficient rather than a type with a branch segment. The
      * {@code ::T} is what tells the parser it is in a type position, so the check runs over the
      * type text: the trailing {@code {...}}, its opening brace matched by depth, is handed to
-     * {@link cInt}, the authority on coefficient bodies, and a rejection becomes a positioned parse
-     * failure instead of a constructed type. Where the type's {@code T} follows, the rejection is
-     * thrown, so no other rule reads the text again as a value under the type. The type's text ends
-     * where its query starts. A brace after a {@code //}, a {@code ::} or a {@code $} is read as a
+     * {@link cInt}, the authority on coefficient bodies. A point cInt refuses ({@code {5,2}}, min &gt;
+     * max) is refused by cInt's own MTronException, and a body cInt cannot read at all as a parse
+     * failure at the body; either is thrown, for a type literal and a value's type alike
+     * ({@code int{5,2}::3}), so no other rule reads the text again with the point read as
+     * {@code {1}}. The type's text ends where its query starts. A brace after a {@code //}, a {@code ::} or a {@code $} is read as a
      * host's, a machine's or a template's, whatever its body, and a point fURI reads there
      * ({@code ::a::{2}}, {@code /a//{2}}) it checks itself; one after a single {@code /} or the
      * {@code <} that quotes the uri is a branch, save a coefficient the grammar reads there
@@ -1946,16 +1952,19 @@ public class mParser {
             if ('$' == before || (1 < open && ('/' == before || ':' == before) && before == text.charAt(open - 2)) ||
                     ("/<".indexOf(before) >= 0 && m_furi_coefficient().parseOn(new Context(text, open)).isFailure()))
                 return result; // a path branch, not a coefficient
+            // A REFUSED POINT IS FINAL, on a type literal and on a value's type alike (Marko, 2026-12-27: "int{5,2}::3
+            // should throw an exception"): thrown, no other rule reads the text again with the point read as {1}
             try {
                 cInt.of(text.substring(open + 1, close));
+            } catch (final MTronException e) {
+                // cInt refuses a point it reads (min > max) with its own MTronException (Marko, 2026-12-27: "the
+                // coefficient cInt should say min > max"), which the statement reports in its words
+                throw e;
             } catch (final Exception e) {
-                final Failure refused = ctx.failure(
+                // a body cInt cannot read at all is refused at its body as the grammar's coefficient body
+                throw new ParseError(ctx.failure(
                         "a coefficient body — {int,int}, {,int}, {int,}, {int}, or a sugar encoding such as {*}, {**}, {?}, {??}, {+}",
-                        ctx.getPosition() + open + 1);
-                // a type literal's refusal is final: where its T follows, no other rule may read the text again as a
-                // value under the type (the uri T), so the refusal is thrown to the statement, which reports it
-                if (ctx.getBuffer().startsWith("T", result.getPosition())) throw new ParseError(refused);
-                return refused;
+                        ctx.getPosition() + open + 1));
             }
             return result;
         }
