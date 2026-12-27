@@ -47,14 +47,13 @@ import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.MONAD_OUT;
 import static studio.phaseshift.metatron.Tokens.PER_INST;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.mTypes.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 
 @TestReport
 public class mInstSetTest extends AbstractInstSetTest {
@@ -1967,10 +1966,10 @@ public class mInstSetTest extends AbstractInstSetTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "{1,2,3}.barrier().plus(1)                 % {2,3,4}",
+            "{1,2,3}.barrier(id?{*}()).plus(1)         % {2,3,4}",
             "{1,2,2,3}.dedup().plus(1)                 % {2,3,4}",
             "{[1,2],[3,4]}.>-                          % {1,2,3,4}",
-            "{[1,2],[3,4]}.barrier().>-                % {1,2,3,4}",
+            "{[1,2],[3,4]}.barrier(id?{*}()).>-        % {1,2,3,4}",
     })
     public void testOneObjInstructionAfterAStream(final String code, final String expected) throws Exception {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
