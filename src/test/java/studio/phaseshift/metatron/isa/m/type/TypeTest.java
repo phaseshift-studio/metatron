@@ -53,6 +53,7 @@ import static studio.phaseshift.metatron.isa.m.type.InstSet.A;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 public class TypeTest extends AbstractMetatronTest {
     private static final GraphittyLogger LOG = Graphitty.log(TypeTest.class);
@@ -2959,5 +2960,59 @@ public class TypeTest extends AbstractMetatronTest {
             "pet   % nothing % false"})
     void testATypeIsOneOfAUnionsTypesByName(final String type, final String union, final boolean member) {
         assertEquals(member, InstSet.Helper.isMember(T(f(type)).vid(), T(f(union)).vid()), type + " in " + union);
+    }
+
+    /**
+     * A SUM OF TYPES IS STORED AT ITS NAME (Marko, 2026-12-26: "a type tid is just another type's vid"): {@code
+     * <{a,b}>::T@ab} is the type at {@code ab} whose tid is the sum of a's and b's, registered at its plain name though
+     * its tid counts its terms ({a,b} counts 2). A type named by its own sum, in any order, is no name: it registers
+     * nothing, and its terms keep their types.
+     */
+    @Test
+    @TestData(value = {"sum_a -> int::T", "sum_b -> str::T"})
+    void testASumOfTypesIsStoredAtItsName() {
+        final Obj declared = ObjmtronSerializer.eval("<{sum_a,sum_b}>::T@sum_ab");
+        assertFalse(declared.isFail(), declared::toString);
+        final Obj stored = ObjmtronSerializer.eval("*sum_ab");
+        // the expected type is built after the read: building a named type registers it
+        AbstractMetatronTest.checkEquality(LOG, ObjmtronSerializer.parse("<{sum_a,sum_b}>::T@sum_ab"), stored, true);
+        assertFalse(ObjmtronSerializer.eval("<{sum_a,sum_b}>::T@<{sum_b,sum_a}>").isFail());
+        AbstractMetatronTest.checkEquality(LOG, ObjmtronSerializer.parse("int::T"), ObjmtronSerializer.eval("*sum_a"), true);
+    }
+
+    /**
+     * A TYPE OF SEVERAL NAMES IS STORED UNDER EACH (Marko, 2026-12-26: "int::T@<{c,d}> ... its an integer that has two
+     * names. c and d. Thats: int::T@c int::T@d"): a branched vid is a shorthand, each name's type built as that name
+     * alone builds it, so no sum is stored as a key. Cleared, a name is declared again by the next declaration under the
+     * branched vid, and a generic name binds nothing: it reads as itself. A row is {@code statements % what is read %
+     * what it holds}, the statements split at {@code ;}.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "rec::T[?[name=>str::T]]@<{sum_c,sum_d}>                                                                % *sum_c % rec::T[?[name=>str::T]]@sum_c",
+            "rec::T[?[name=>str::T]]@<{sum_c,sum_d}>                                                                % *sum_d % rec::T[?[name=>str::T]]@sum_d",
+            "rec::T[?[name=>str::T]]@<{sum_e,sum_f}> ; sum_e -> noobj ; rec::T[?[name=>str::T]]@<{sum_e,sum_f}>     % *sum_e % rec::T[?[name=>str::T]]@sum_e",
+            "rec::T[?[name=>str::T]]@<{A,sum_g}>                                                                    % *A     % A::T"})
+    void testATypeOfSeveralNamesIsStoredUnderEach(final String statements, final String read, final String expected) {
+        for (final String statement : statements.split(";")) {
+            final Obj answered = ObjmtronSerializer.eval(statement.trim());
+            assertFalse(answered.isFail(), answered::toString);
+        }
+        final Obj stored = ObjmtronSerializer.eval(read);
+        // the expected type is built after the read: building a named type registers it
+        AbstractMetatronTest.checkEquality(LOG, ObjmtronSerializer.parse(expected), stored, true);
+    }
+
+    /**
+     * NO SUM IS STORED AS A KEY (Marko, 2026-12-26: "We should guard the vid"): a type of several names binds each name in
+     * the machine's frame, never the sum. A read cannot tell them apart, as a frame's rec finds a key by any of its terms,
+     * so the frame's keys are read.
+     */
+    @Test
+    void testATypeOfSeveralNamesBindsEachNameNotTheSum() {
+        assertFalse(ObjmtronSerializer.eval("rec::T[?[name=>str::T]]@<{sum_j,sum_k}>").isFail());
+        final Set<Obj> keys = Machine.current().memory().stackBaseFrame().jvm().keySet();
+        assertTrue(keys.contains(uri(f("sum_j"))) && keys.contains(uri(f("sum_k"))), keys::toString);
+        assertFalse(keys.contains(uri(f("{sum_j,sum_k}"))), keys::toString);
     }
 }

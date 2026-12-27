@@ -49,9 +49,17 @@ public class MType extends MObj implements Type {
         // T(vid=nat{?*}) while scoping a `*nat` read -- must not overwrite the name's registration
         // with the variant, or every later read of the name answers with that variant's coefficient.
         // Types whose own coefficient is not one are still registered, but by the explicit write
-        // (X -> Y) that defines them, not by construction.
-        if (register && this.c().isOne() && Machine.loaded() && null != this.vid() && !this.vid().equals(this.tid()) /*(this.hasPredicate() || this.hasConstructor())*/ && !this.isBaseType() && !this.isGeneric() && !this.isPattern()) {
-            Machine.current().memory().write(this.vid(), this);
+        // (X -> Y) that defines them, not by construction. A SUM OF TYPES IS NO COEFFICIENT VARIANT (Marko,
+        // 2026-12-26): a branched tid counts its terms ({a,b} counts 2), so <{a,b}>::T@ab registers at ab
+        if (register && (this.tid().hasBranches() || this.c().isOne()) && Machine.loaded() && null != this.vid() && !this.vid().equals(this.tid()) /*(this.hasPredicate() || this.hasConstructor())*/ && !this.isBaseType() && !this.isGeneric() && !this.isPattern()) {
+            // A TYPE OF SEVERAL NAMES IS REGISTERED UNDER EACH (Marko, 2026-12-26: "int::T@<{c,d}> ... its an integer
+            // that has two names. c and d. Thats: int::T@c int::T@d"; rec::T@<{software,person}> is "a shorthand"): a
+            // branched vid is unrolled into the type at each name, built as that name alone builds it (its redirect,
+            // its redefinition check, its memo, a generic name binding nothing), so no sum is stored as a key
+            if (this.vid().hasBranches())
+                this.vid().branches().forEach(name -> T(this.jvm(), this.tid(), name));
+            else
+                Machine.current().memory().write(this.vid(), this);
         }
     }
 

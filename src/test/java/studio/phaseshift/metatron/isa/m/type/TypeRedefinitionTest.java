@@ -4,13 +4,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.AbstractMetatronTest;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.impl.MType;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static studio.phaseshift.metatron.Tokens.STR_TID;
 import static studio.phaseshift.metatron.Tokens.INT_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -73,5 +71,22 @@ public class TypeRedefinitionTest extends AbstractMetatronTest {
         final String first = String.valueOf(T(VID));
         this.define("a", INT_TID);   // the SAME declaration, re-parsed (distinct lambda bodies)
         assertEquals(first, String.valueOf(T(VID)), "a declaration that spells the same type is a no-op, not a redefinition");
+    }
+
+    /**
+     * A TYPE OF SEVERAL NAMES IS REFUSED AT A NAME AS THAT NAME ALONE IS (Marko, 2026-12-26: "int::T@<{c,d}> ... Thats:
+     * int::T@c int::T@d"): with refusal on, a declaration under a branched vid keeps the type a name already holds.
+     */
+    @Test
+    void aBranchedVidIsRefusedAtANameAsTheNameAloneIs() {
+        MType.REFUSE_REDEFINITION = true;
+        this.define("a", INT_TID);
+        final String first = String.valueOf(T(VID));
+        try {
+            ObjmtronSerializer.parse("rec::T[?[b=>" + STR_TID + "]]@<{redefinition_probe,redefinition_probe_b}>").apply();
+            assertEquals(first, String.valueOf(T(VID)), "the name keeps its registered type, as int::T@c alone would");
+        } finally {
+            ObjmtronSerializer.parse("redefinition_probe_b -> noobj").apply();
+        }
     }
 }
