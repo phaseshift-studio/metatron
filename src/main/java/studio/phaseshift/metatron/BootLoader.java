@@ -504,7 +504,9 @@ public class BootLoader implements Rec, Feature.SelfClone {
                   metatron "1 + 2"
                   metatron "1 + 2" | metatron -p "_ + 5"
                   metatron -f bomb.mtron
-                  metatron -b boot/console.boot.mtron -f app.mtron -c app.c.mtron
+                  metatron -f app.mtron -c app.c.mtron                             # compile it, linking the core
+                  metatron -b boot/console.boot.mtron -f app.mtron -c app.c.mtron  # compile it, linking the boot
+                  metatron -f app.c.mtron                                          # run it on the boot it names
                   metatron -b boot/boot.mtron
                   METATRON_BOOT=boot/peer.boot.mtron metatron "*/sys/env/USER"
 

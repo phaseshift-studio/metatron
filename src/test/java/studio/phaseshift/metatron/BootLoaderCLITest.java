@@ -121,6 +121,7 @@ public class BootLoaderCLITest extends AbstractMetatronTest {
         assertTrue(stdout().contains("-e, --eval"));
         assertTrue(stdout().contains("-f, --file"));
         assertTrue(stdout().contains("-c, --compile"));
+        assertTrue(stdout().contains("metatron -f app.mtron -c app.c.mtron"), "a compile is among the examples");
         assertFalse(stdout().contains("--chat"), "--chat is gone (Marko, 2026-12-25)");
         assertTrue(stdout().contains("$METATRON_BOOT"));
     }
