@@ -236,12 +236,6 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="math"/>/m/math</a>
                         <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/math-instset-mtron.html">doc</a></span>
                     </li>
-                    <li class="article-row">
-                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../instset/m_math_geo.html"><img
-                                src="../../../images/icons/space/geo-icon.svg" class="isa-row icon-color me-2"
-                                alt="geo"/>/m/math/geo</a>
-                        <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/geo-instset-mtron.html">doc</a></span>
-                    </li>
                     <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_struct.html"><img
                             src="../../../images/icons/space/struct-icon.svg" class="isa-row icon-color me-2"
                             alt="struct"/>/m/struct</a></li>
@@ -578,7 +572,7 @@ isa/tble/tbleInstSet.java            ← instruction set + SQL rewrite registrat
 isa/tble/KVStoreUtil.java            ← key-value URI-to-SQL LIKE translation
 isa/tble/schema/SQLRewriteUtils.java ← SQL condition formatting (equality, comparison, AND-joiner)
 isa/tble/space/ExistingTableSchema.java  ← table metadata, ALTER TABLE, type coercion, foreign keys, fields()
-isa/SchemaSpace.java (Helper)            ← a table's type: declared, or inferred from its rows (every SchemaSpace)
+isa/SchemaSpace.java (Helper)            ← a table's type: declared, or inferred from its rows (grph, dcmnt, vec infer none)
 isa/tble/space/tbleIncrQ.java            ← DB-backed increment queue
 isa/tble/schema/storage/TableSchema.java ← table-mapped read path
 isa/tble/schema/storage/TypedKeyValueSchema.java  ← KV-store read path with type coercion
@@ -623,10 +617,9 @@ table-mapped access</li>
 space (unless it declares one), whose store holds each table's type. It holds no types yet: a table's type is
 inferred when it is first asked for (see <em>A table's type</em> below), or at mount with <code>infer=&gt;[discover=&gt;eager]</code>. A
 space whose <code>schema</code> field names a location (<code>schema =&gt; /sql/people</code>) has <code>&lt;its pattern's head&gt;/schema</code> routed
-there, so <code>*db:schema/person</code> reads <code>/sql/people/person</code>, the type every row of <code>person</code> is declared by. A space
-that names a schema gets <code>typeq::[verify=&gt;false]</code>: a declaration through it is stored without reading the rows it
-covers (judging one would read the whole table), and writes are still judged. A typeq the space lists itself keeps
-its own setting</li>
+there, so <code>*db:schema/person</code> reads <code>/sql/people/person</code>, the type every row of <code>person</code> is declared by. Each type
+the schema holds is declared at its table's <code>?typeq</code> when the space mounts, and no row is read: a declaration reads
+no data (Marko, 2026-12-26), and the writes after it are type checked by it</li>
 </ol>
 <pre><code class="language-java">// Backend detection
 public String backend() {
@@ -807,7 +800,9 @@ while (rs.next()) {
 <p>Whether a plan's rows keep these VIDs depends on the read it stands for: a plan that replaced a <code>*</code> answers values,
 stripped by <code>DBRewriteBuilder.build()</code>, and one that replaced an <code>@</code> keeps them, so an update through it writes back.</p>
 <h3>A table's type</h3>
-<p>tble infers a table's type with the algorithm every database space shares, <code>SchemaSpace.Helper</code> (Marko, 2026-11-16):</p>
+<p>tble infers a table's type with the algorithm in <code>SchemaSpace.Helper</code> (Marko, 2026-11-16), which a graph space, a
+document space and a vector space no longer run: they derive no type from their data (Marko, 2026-12-26: &quot;In no universe
+is it okay to do a linear scan of the database to derive types. The user creates a schema&quot;):</p>
 <ul>
 <li>the type is declared at the table's own address in the space's <code>?typeq</code> (Marko, 2026-12-06), its rows the level below
 the table, any number of them: <code>*db:&lt;table&gt;?typeq</code> reads <code>{2}T{*}</code>, <code>*db:&lt;table&gt;/&lt;id&gt;?typeq</code> a row's type, and the

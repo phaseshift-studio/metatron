@@ -236,12 +236,6 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="math"/>/m/math</a>
                         <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/math-instset-mtron.html">doc</a></span>
                     </li>
-                    <li class="article-row">
-                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../instset/m_math_geo.html"><img
-                                src="../../../images/icons/space/geo-icon.svg" class="isa-row icon-color me-2"
-                                alt="geo"/>/m/math/geo</a>
-                        <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/geo-instset-mtron.html">doc</a></span>
-                    </li>
                     <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_struct.html"><img
                             src="../../../images/icons/space/struct-icon.svg" class="isa-row icon-color me-2"
                             alt="struct"/>/m/struct</a></li>
@@ -612,11 +606,17 @@ fixpoint (<code>FixPointRewriter.apply</code>), in the order the rules declare (
     final Obj rewritten = r.apply(code);
     if (rewritten.isCode())
         code = rewritten.asCode();
+    else if (rewritten.isObjInst())   // one instruction, wrapped back into a code (Call.insts() clones it)
+        code = MCode.of(rewritten.asInst().insts(), code.tid(), code.vid());
 }
 </code></pre>
 <p>A rewrite is an <code>Inst</code> whose function takes a <code>Code</code> and returns a <code>Code</code>. If the result is a <code>Code</code>, it replaces the
-current code for the next iteration. If the result is not a
-<code>Code</code> (e.g., <code>noobj</code>, a single <code>Inst</code>), it is discarded and the code is left unchanged.</p>
+current code for the next iteration. A single <code>Inst</code> (an mtron rule can collapse a chain to one instruction) becomes a
+one-instruction code again, a clone of that instruction. Any other result (e.g., <code>noobj</code>) is discarded and the code is
+left unchanged. A pass is stable when its instructions equal what it was handed, args included, and no branch member
+changed: after each pass the same fixpoint runs over a branch's members (<code>descend</code>; a layout's home lanes are compiled
+where they run), and a member is changed only when it, or the instructions it held, are not equal to what they were.
+An equal copy, such as that clone, is no change.</p>
 <h4>Switching a rewrite off</h4>
 <p>A rewrite is switched off by its <strong>shadow</strong> (Marko, 2026-11-10), so the pool still lists what is off.
 <code>inactive?inst&lt;=inst</code> answers the identity on code under the rewrite's own tid, carrying the rewrite as
@@ -667,8 +667,8 @@ database pushdown and, in <code>/m</code>'s rank, after the local laws and befor
 <p>Matches a concrete sequence of instruction TIDs against a sliding window, then replaces the matched slice with a new
 instruction list. The rewrite function receives a <code>Map&lt;Inst, Inst&gt;</code>
 mapping pattern instructions to matched source instructions.</p>
-<pre><code class="language-java">// geoRewrite.pushdown: over a space with native spatial support, the generic operator becomes the space's own
-InstSet.Helper.rewriter(GEO_REWRITE_TID.extend(&quot;native_&quot; + nativeTid.name()), code -&gt; {
+<pre><code class="language-java">// A space with native support can substitute its own instruction.
+InstSet.Helper.rewriter(rewriteTid.extend(&quot;native_&quot; + nativeTid.name()), code -&gt; {
     if (!readsNativeSpace(code, nativeSupport))
         return code;
     return code.selfJVM(RewriterBuilder.search(code.insts())

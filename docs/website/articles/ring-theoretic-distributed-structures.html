@@ -236,12 +236,6 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="math"/>/m/math</a>
                         <span class="article-formats"><a class="article-format" href="../skills/mtron/references/math-instset-mtron.html">doc</a></span>
                     </li>
-                    <li class="article-row">
-                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../instset/m_math_geo.html"><img
-                                src="../images/icons/space/geo-icon.svg" class="isa-row icon-color me-2"
-                                alt="geo"/>/m/math/geo</a>
-                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/geo-instset-mtron.html">doc</a></span>
-                    </li>
                     <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_struct.html"><img
                             src="../images/icons/space/struct-icon.svg" class="isa-row icon-color me-2"
                             alt="struct"/>/m/struct</a></li>
@@ -736,13 +730,13 @@ The peers acknowledge no peers.</p>
 mtron&gt; *//0::net/prefix
 ==&gt;[//1=&gt;ws://localhost:1112/mtron,
     //0=&gt;//local,
-    //2=&gt;ws://localhost:38337/mtron,
-    //3=&gt;ws://localhost:33021/mtron]
+    //2=&gt;ws://localhost:43535/mtron,
+    //3=&gt;ws://localhost:42049/mtron]
 mtron&gt; *//1::net/prefix
 ==&gt;[//0=&gt;ws://localhost:1111/mtron,
     //1=&gt;//local,
-    //4=&gt;ws://localhost:43047/mtron,
-    //5=&gt;ws://localhost:37183/mtron]
+    //4=&gt;ws://localhost:42215/mtron,
+    //5=&gt;ws://localhost:41933/mtron]
 </code></pre>
 <p>Both peer tables are empty, written as <code>[=&gt;]</code>. To each peer, the coordinator is simply a client that connects to read
 and write data.</p>
@@ -843,16 +837,16 @@ The network prefix table resolves <code>//1</code> to its WebSocket address. A r
 records takes both branches of <code>//{0,1}/data/weather</code>. Each peer serves its local partition,
 and the coordinator combines the two replies.</p>
 <pre><code class="language-mtron">mtron&gt; {0,10}random(10000)-&lt;[_,hash(&lt;//{0,1}/data/weather&gt;)]
-==&gt;[7969,//0/data/weather]
-==&gt;[7223,//1/data/weather]
-==&gt;[704,//0/data/weather]
-==&gt;[9421,//0/data/weather]
-==&gt;[2797,//1/data/weather]
-==&gt;[6559,//0/data/weather]
-==&gt;[3828,//0/data/weather]
-==&gt;[6349,//1/data/weather]
-==&gt;[4045,//1/data/weather]
-==&gt;[8021,//0/data/weather]
+==&gt;[6510,//1/data/weather]
+==&gt;[3992,//1/data/weather]
+==&gt;[1411,//1/data/weather]
+==&gt;[1138,//0/data/weather]
+==&gt;[9634,//1/data/weather]
+==&gt;[9569,//0/data/weather]
+==&gt;[9975,//0/data/weather]
+==&gt;[8797,//1/data/weather]
+==&gt;[6202,//1/data/weather]
+==&gt;[6953,//0/data/weather]
 </code></pre>
 </aside>
 <h3 id="sec-path-bindings">Path bindings</h3>

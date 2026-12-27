@@ -25,8 +25,8 @@ import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Addressable;
 import studio.phaseshift.metatron.isa.Space;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Cache;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Cache;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.monad.StatefulMonad;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
@@ -41,11 +41,7 @@ import studio.phaseshift.metatron.util.*;
 import java.nio.ByteBuffer;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
-import java.util.function.BiFunction;
-import java.util.function.Consumer;
-import java.util.function.Function;
-import java.util.function.Predicate;
-import java.util.function.Supplier;
+import java.util.function.*;
 import java.util.stream.Stream;
 
 import static java.lang.System.lineSeparator;
@@ -1698,7 +1694,9 @@ public interface Obj
         private static final BiFunction<Obj, Inst, Obj> TAKE = (lhs, inst) -> lhs.take(cInt.of(inst.arg(0).intValue())).get0();
         private static final BiFunction<Obj, Inst, Obj> SKIP = (lhs, inst) -> lhs.take(cInt.of(inst.arg(0).intValue())).get1();
 
-        /** Whether dispatch selected one of the built-in coefficient windows, including in a child machine. */
+        /**
+         * Whether dispatch selected one of the built-in coefficient windows, including in a child machine.
+         */
         public static boolean isWindow(final Inst contract) {
             return contract.hasf() && (contract.f().func() == TAKE || contract.f().func() == SKIP);
         }
@@ -1766,42 +1764,52 @@ public interface Obj
                                                        .desc("mounts an instruction set object or loads one from an address in the current machine")
                                                        .body((lhs, inst) -> MTronException.wrap(() -> objs(InstSet.importInstSetStream(inst.arg(0),
                                                                                                                                        inst.arg(1).isNoObj() ? null : inst.arg(1).uriValue()).<Obj>map(isa -> isa))))
-                                                       .create(), InstBuilder.build().tid(BARRIER_INST_TID).dom(A.maybeSome(), "any objs")
-                                                       .rng(A.maybeSome(), "the objs as a rec").argLst(URI_TYPE, "the rec to merge into")
+                                                       .create(),
+                                               InstBuilder.build()
+                                                       .tid(BARRIER_INST_TID)
+                                                       .dom(A.maybeSome(), "any objs")
+                                                       .rng(A.maybeSome(), "the objs as a rec")
+                                                       .argLst(URI_TYPE, "the rec to merge into")
                                                        .desc("a rec merging function \\(f(X) \\mapsto X'\\)").body((lhs, inst) -> {
-                                try {
-                                    final fURI mailbox = inst.arg(0).uriValue();
-                                    // ONE REPORT, FIRST DELIVERY WINS. A report stored between the subscribe and the
-                                    // read reaches the barrier twice -- published, and read -- and is still one report.
-                                    final CompletableFuture<Obj> report = new CompletableFuture<>();
-                                    // SUBSCRIBE FIRST. A subscription only sees writes made AFTER it is registered, so
-                                    // it must be in place before any peer can report -- otherwise a fast shard reports
-                                    // into the void. It must be a sub::T: subq takes any other obj for the code ITSELF,
-                                    // and a rec applied answers itself, so the barrier's code never ran. The code
-                                    // receives the publication, pub::[mailbox, report].
-                                    Machine.write(mailbox.addQ(SUBQ_PATTERN.toString()),
-                                                  rec(mutableMap(uri(TARGET), uri(mailbox), uri(CODE), instLambda(pub -> {
-                                                      final Obj published = pub.asLst().at(1);
-                                                      if (!published.isNoObj()) report.complete(published);
-                                                      return noobj();
-                                                  })), SUBQ_SUB_TID, null));
-                                    // THEN READ, BEFORE WAITING. A peer may have reported before we subscribed, and
-                                    // that write is invisible to the subscription -- so reading first is what keeps the
-                                    // barrier from waiting forever. Waiting before reading inverts the whole point of
-                                    // subscribe-then-read.
-                                    final Obj already = Machine.read(mailbox);
-                                    if (!already.isNoObj()) report.complete(already);
-                                    return lhs.append(report.get());
-                                } catch (final Exception e) {
-                                    throw MTronException.of(e);
-                                }
-                            }).create(), InstBuilder.build().tid(BARRIER_INST_TID).dom(A.maybeSome(), "any objs")
-                                                       .rng(A.maybeSome(), "the objs as is").argLst()
-                                                       .desc("a passthrough function \\(f(X) \\mapsto X\\)").body((lhs, inst) -> lhs).create(),
+                                                           try {
+                                                               final fURI mailbox = inst.arg(0).uriValue();
+                                                               // ONE REPORT, FIRST DELIVERY WINS. A report stored between the subscribe and the
+                                                               // read reaches the barrier twice -- published, and read -- and is still one report.
+                                                               final CompletableFuture<Obj> report = new CompletableFuture<>();
+                                                               // SUBSCRIBE FIRST. A subscription only sees writes made AFTER it is registered, so
+                                                               // it must be in place before any peer can report -- otherwise a fast shard reports
+                                                               // into the void. It must be a sub::T: subq takes any other obj for the code ITSELF,
+                                                               // and a rec applied answers itself, so the barrier's code never ran. The code
+                                                               // receives the publication, pub::[mailbox, report].
+                                                               Machine.write(mailbox.addQ(SUBQ_PATTERN.toString()),
+                                                                             rec(mutableMap(uri(TARGET), uri(mailbox), uri(CODE), instLambda(pub -> {
+                                                                                 final Obj published = pub.asLst().at(1);
+                                                                                 if (!published.isNoObj())
+                                                                                     report.complete(published);
+                                                                                 return noobj();
+                                                                             })), SUBQ_SUB_TID, null));
+                                                               // THEN READ, BEFORE WAITING. A peer may have reported before we subscribed, and
+                                                               // that write is invisible to the subscription -- so reading first is what keeps the
+                                                               // barrier from waiting forever. Waiting before reading inverts the whole point of
+                                                               // subscribe-then-read.
+                                                               final Obj already = Machine.read(mailbox);
+                                                               if (!already.isNoObj()) report.complete(already);
+                                                               return lhs.append(report.get());
+                                                           } catch (final Exception e) {
+                                                               throw MTronException.of(e);
+                                                           }
+                                                       }).create(),
+                                               InstBuilder.build().tid(BARRIER_INST_TID)
+                                                       .dom(A.maybeSome(), "any objs")
+                                                       .rng(A.maybeSome(), "the objs as is")
+                                                       .argLst(T(ALL.maybeSome()))
+                                                       .desc("a passthrough function \\(f(X) \\mapsto X\\)").body((lhs, inst) -> inst.arg(0).apply(lhs))
+                                                       .create(),
                                                InstBuilder.build().tid(AS_INST_TID).dom(A, "any obj").rng(B, "the lhs obj as the arg type")
                                                        .argLst(T(B), "the type to construct from the lhs")
                                                        .desc("a type construction function \\(f(x) \\mapsto x\\)")
-                                                       .body((lhs, inst) -> lhs.tid(inst.arg(0).asType().vid())).create(),
+                                                       .body((lhs, inst) -> lhs.tid(inst.arg(0).asType().vid()))
+                                                       .create(),
                                                InstBuilder.build().tid(LOOP_INST_TID.q(MONAD_IN, "state/loop")).dom(A, "any obj")
                                                        .rng(INT_TID, "the unchanged lhs obj").argLst()
                                                        .desc("a loop state function \\(f(x) \\mapsto x\\): the loop frame marker over the monad")
@@ -1859,14 +1867,14 @@ public interface Obj
                                                        .dom(A.maybe(), "the rhs obj").rng(A.maybeSome(), "the lhs obj")
                                                        .argLst(T(ALL_STAR), "concatenated args followed by newline written to stdout")
                                                        .desc("a side-effect function \\(f(x) \\mapsto x\\)").body((lhs, inst) -> {
-                                                           // THE NEWLINE IS PRINTED WITH THE ARGS, not when the answer is
-                                                           // read: printed lazily, once per member of the lhs, println on
-                                                           // noobj printed none, and the line ended after the host that
-                                                           // captured the evaluation's stdout had written its answer
-                                                           inst.args().elements().forEach(o -> inst.logger().none(o.isStr() ? o.strValue() : o.toString()));
-                                                           inst.logger().none(lineSeparator());
-                                                           return objs(lhs.stream());
-                                                       }).create(),
+                                // THE NEWLINE IS PRINTED WITH THE ARGS, not when the answer is
+                                // read: printed lazily, once per member of the lhs, println on
+                                // noobj printed none, and the line ended after the host that
+                                // captured the evaluation's stdout had written its answer
+                                inst.args().elements().forEach(o -> inst.logger().none(o.isStr() ? o.strValue() : o.toString()));
+                                inst.logger().none(lineSeparator());
+                                return objs(lhs.stream());
+                            }).create(),
                                                InstBuilder.build().tid(PRINT_INST_TID)
                                                        // f(x) ↦ x, typed as to is (A{?} ⇒ A{*}): the type it takes is the type it hands on, so a
                                                        // plan reads what follows at the carrier, not at # (#{*}<=#{?} lost it, and law_shard could

@@ -236,12 +236,6 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="math"/>/m/math</a>
                         <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/math-instset-mtron.html">doc</a></span>
                     </li>
-                    <li class="article-row">
-                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../instset/m_math_geo.html"><img
-                                src="../../../images/icons/space/geo-icon.svg" class="isa-row icon-color me-2"
-                                alt="geo"/>/m/math/geo</a>
-                        <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/geo-instset-mtron.html">doc</a></span>
-                    </li>
                     <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_struct.html"><img
                             src="../../../images/icons/space/struct-icon.svg" class="isa-row icon-color me-2"
                             alt="struct"/>/m/struct</a></li>
@@ -835,6 +829,17 @@ cInt.of(null,5).span(cInt.of(2,7))    // (-∞,7]
 Type lcd = Type.Helper.generateLCD(types, f(&quot;lcd&quot;));
 // → rec::T[?[age=&gt;int::T, name=&gt;str{?}::T]]@lcd
 </code></pre>
+<h4><code>meet(Obj in, Type type)</code> — what a filter by a type passes</h4>
+<p>The resolver types the step after <code>?T</code> (<code>isa(T)</code>) by <code>meet(in, T)</code> at a count of one (<code>Resolver.Helper.passed</code>). The
+result is no lattice meet. It is a type that every passing value has, and the step after the filter is bound to it.
+With <code>puppy</code> a refinement of <code>pet</code>, <code>animal</code> the union of <code>pet</code> and <code>car</code>, and <code>ride</code> the union of <code>puppy</code> and <code>car</code>:</p>
+<ul>
+<li>What comes in on T's path keeps its own type: <code>meet(pet, rec)</code> is <code>pet</code>.</li>
+<li>Anything else is T: <code>meet(rec, pet)</code> and <code>meet(int, pet)</code> are <code>pet</code>.</li>
+<li>A union that comes in meets T member by member, and keeps its own name unless its members meet T as one type:
+<code>meet(animal, pet)</code> is <code>pet</code>, but <code>meet(ride, pet)</code> is <code>ride</code>.</li>
+<li>A filter by a union passes what came in, as it came: <code>meet(rec, animal)</code> is <code>rec</code>.</li>
+</ul>
 <h3>Base types and constants</h3>
 <pre><code class="language-java">// From mInstSet (import static studio.phaseshift.metatron.isa.m.mInstSet.*)
 BASE_TYPES   // Set&lt;fURI&gt;: FAIL, BOOL, BYTES, INT, REAL, STR, URI, REL, LST, REC, INST, CODE, OBJS, NOOBJ
@@ -878,19 +883,32 @@ nearest declaration, a union as its members, without reading the data or inferri
 <code>#{*}::T</code> where nothing is declared. The selector types a read (<code>*x</code>) by it where one type is declared at the address
 itself, so that compile reads no data. A collection that reads as its records (<code>SchemaSpace.readsRecords</code>, a graph's
 label as its elements) is typed at its own address by its records' declaration, one level below it, so <code>*g:person</code>
-compiles to <code>/tp3/modern/person{*}</code> with nothing read. A graph that names a schema declares each label the schema holds,
-at the key it is held under, when it mounts, through the <code>typeq::[verify=&gt;false]</code> the mount gives it, so no element is
-read; a graph that lists a typeq of its own that verifies leaves its labels undeclared, as judging them would read every
-element. The schema's <code>V</code> and <code>E</code>, each the union of the types of its labels of that kind, are declared at V's and E's
-<code>?typeq</code> in the form the graph infers them (named by their addresses, so they judge no write), and a rewrite's guard that
-asks whether a label names vertices or edges (<code>grphSpace.isVertexLabel</code>) answers a label the schema's <code>V</code> or <code>E</code> names,
-by name, from the schema read at mount, so its compile reads no data and is kept for its text (<code>Cache</code>). Any other label
-is asked of the graph, even after a <code>?typeq</code> read declares V and E from the store: labels share types, so a declared type
-names no label's kind. The address <code>Typer.type</code> is handed is the one a read names, its prefix aligned and <code>~</code> located (the selector
-names it so). The selector reads the data, as before, where several types may
-hold (a union), where the declaration holds only below any other address, for a read through a q-proc, of a branch, of a
-sum or a named path, and for a read a route places elsewhere. The typer's <code>analyzer</code> counts whether a declaration answered each ask (<code>type/known</code>) or
-none did (<code>type/unknown</code>), read at <code>::compiler/process/typer/analyzer/analysis</code>.</p>
+compiles to <code>/tp3/modern/person{*}</code> with nothing read. A space that names a schema declares each type the schema holds,
+at the key it is held under, when it mounts (<code>SchemaSpace.Helper.mount</code>), and reads no element: a declaration reads no
+data (Marko, 2026-12-26: &quot;Type errors will be found (if they exist) through normal operations&quot;). The schema's <code>V</code> and
+<code>E</code> are declared at V's and E's <code>?typeq</code> as the schema states them, named by their addresses (<code>SchemaSpace.describes</code>),
+so they describe the vertices and the edges and type check no write: which labels' types each is the union of is the
+schema's to say, and a graph builds, widens or infers no union (Marko, 2026-12-26: &quot;In no way should union type
+reasoning be in grphSpace&quot;). No type is derived from the store's elements, nor from a document or vector store's
+documents (<code>dcmntSpace</code>, <code>vecSpace</code>: a collection no schema or <code>?typeq</code> declares answers <code>#{*}::T</code> at its <code>?typeq</code>), and
+no write updates one. A write is type checked by the type checker alone (its construction, typeq's guard, the typer's
+checks): a write at a label's address by the label's declaration, and one at <code>g:V/&lt;id&gt;</code> or <code>g:E/&lt;id&gt;</code> by no declaration;
+an update there (<code>@g:V/1&gt;&gt;=[age=&gt;'old']</code>) is still refused by its construction under the element's type. A label's kind,
+vertex or edge, is type information the schema answers (<code>InstSet.Helper.isMember</code>: the label's type is one of the types
+the schema's <code>V</code> or <code>E</code> is the union of, <code>Type.getUnionPredicate</code>), never the graph, so a compile whose rewrite guard
+asks it of a schema's label reads no data and is kept for its text (<code>Cache</code>). A label the schema names no kind of is
+read as both kinds; whether its data lies among the elements or in the flat namespace is a query of the data
+(<code>grphSpace.carries</code>, which touches the cache), and a pushdown plan reads it as one traversal of both kinds (<code>g.union</code>).
+The address <code>Typer.type</code> is handed is the one a read names, its prefix aligned and <code>~</code> located (the selector names it
+so). The selector reads the data where several types may hold (a union, as below <code>g:V</code>): the sum of their names,
+<code>/tp3/modern/{person,software}</code>, admits a value one of its terms holds (<code>Type.Helper.testSum</code>), but a store may hold a
+label its schema's <code>V</code> does not name, so a read typed by the sum would refuse values its address holds. It reads the data too where the declaration holds only below any other address, for a read through a q-proc,
+of a branch, of a sum or a named path, and for a read a route places elsewhere. A stream of several types ({1,'a'},
+typed /m/{int,str}) meets a call that takes it an obj at a time at the lcd of its terms, and the lcd's binding stands
+only where every term resolves the call to the same instruction; otherwise the call waits for run time, where each obj
+takes its own (<code>Resolver.Helper.agreed</code>, Marko 2026-12-26: rule (i)). The typer's <code>analyzer</code> counts whether a
+declaration answered each ask (<code>type/known</code>) or none did (<code>type/unknown</code>), read at
+<code>::compiler/process/typer/analyzer/analysis</code>.</p>
 <pre><code class="language-java">Typer.Helper.asserts(Typer.INST_DOM);   // is a point on?
 Typer.Helper.instDom();                 // the same, per point: instDom/instRng/typePred/objWrite/codeResolve
 Typer.Helper.set(Typer.INST_DOM, false); // turn a point off IN THIS MACHINE

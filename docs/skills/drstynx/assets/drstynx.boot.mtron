@@ -366,7 +366,7 @@ inst?str<=noobj{0}(url=>union(uri::T,str::T),native=>bool{?}::T){ *<url>.as(uri:
 [--human -> model::[llm=>'human:latest',context=>1000].to(/usr/dr/model)--]
 [-- map([ai=>3,user=>3,system=>34,<>=>34]) --]
 [-- tag::asciidoc_tag[] --]
-qwen.->(*<http://ginger.local:11440/api/tags>.as(rec::T)>>models/+.filter(>>name.?=<qwen4:latest>));
+qwen.->(*<http://ginger.local:11440/api/tags>.as(rec::T)>>models/+.filter(>>name.?=<muse-glimmer-1.5:latest>));
 agent::[
  name     => 'dr.stynx',
  desc     => 'the agent dr.stynx is here to be of use in the metatron',

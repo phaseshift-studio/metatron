@@ -236,12 +236,6 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="math"/>/m/math</a>
                         <span class="article-formats"><a class="article-format" href="../skills/mtron/references/math-instset-mtron.html">doc</a></span>
                     </li>
-                    <li class="article-row">
-                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../instset/m_math_geo.html"><img
-                                src="../images/icons/space/geo-icon.svg" class="isa-row icon-color me-2"
-                                alt="geo"/>/m/math/geo</a>
-                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/geo-instset-mtron.html">doc</a></span>
-                    </li>
                     <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_struct.html"><img
                             src="../images/icons/space/struct-icon.svg" class="isa-row icon-color me-2"
                             alt="struct"/>/m/struct</a></li>
@@ -1162,8 +1156,7 @@ integer it is given. It boots each one from the file it is handed, and dials it 
            -&lt;[host=&gt;_].as(ws_client::T).barrier()&gt;&gt;host.&gt;-[,].as(rec::T)}@harvest
 ==&gt;[=&gt;]
 mtron&gt; {0,1}.harvest(&lt;boot/space/grph/peer.boot.mtron&gt;)
-==&gt;[0=&gt;ws://localhost:1111/mtron,
-    1=&gt;ws://localhost:1112/mtron]
+==&gt;[=&gt;]
 </code></pre>
 <p>Home has dialed both places. Publish the sibling names, then dial the two directed edges of their clique.</p>
 <pre><code class="language-mtron">mtron&gt; &lt;//{0,1}&gt;.clstr:spread(clstr:prefix())
@@ -1295,7 +1288,7 @@ multiplies its rows of \(\mathbf{C}^{(t)}\) by \(\mathbf{C}\) and writes them be
 key's name, alike in every data set, so the route keeps each row of \(\mathbf{C}^{(t+1)}\) at the place that computed
 it. Home starts each step, and no walk comes home:</p>
 <pre><code class="language-mtron">mtron&gt; */data/c * */data/c.to(/data/c2);
-==&gt;fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/15
+==&gt;fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/14
 ==&gt;fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1111 (at /m/inst/pure_from)]@::proc/fail/16
 mtron&gt; *//0/data/c2
 mtron&gt; *//1/data/c2
@@ -1577,8 +1570,8 @@ mtron&gt; *//1/data/k
 ==&gt;marko=&gt;josh
 ==&gt;marko=&gt;vadas
 mtron&gt; */data/k.mult(*/data/k).mult(*/data/k.conv())
-==&gt;fail{3}::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/24
-==&gt;fail{3}::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1111 (at /m/inst/pure_from)]@::proc/fail/23
+==&gt;fail{3}::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/22
+==&gt;fail{3}::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1111 (at /m/inst/pure_from)]@::proc/fail/24
 mtron&gt; */data/k.mult(*/data/k).mult(*/data/k.conv()).explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
     op      dom      rng        args                                                                                                                                                                                                                                                    f    desc      c_dom  c_rng  c_out 

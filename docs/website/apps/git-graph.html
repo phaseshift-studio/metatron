@@ -236,12 +236,6 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="math"/>/m/math</a>
                         <span class="article-formats"><a class="article-format" href="../skills/mtron/references/math-instset-mtron.html">doc</a></span>
                     </li>
-                    <li class="article-row">
-                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../instset/m_math_geo.html"><img
-                                src="../images/icons/space/geo-icon.svg" class="isa-row icon-color me-2"
-                                alt="geo"/>/m/math/geo</a>
-                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/geo-instset-mtron.html">doc</a></span>
-                    </li>
                     <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_struct.html"><img
                             src="../images/icons/space/struct-icon.svg" class="isa-row icon-color me-2"
                             alt="struct"/>/m/struct</a></li>
@@ -602,8 +596,8 @@ ring-theoretic distributed computing article's examples of it; <code>throw()</co
 than 10 seconds&quot;, so the boot builds the cluster and its stores, and the graph is loaded and reported at the console
 (load on demand); and, when the live server's jar was wiped, a server of one's own runs in a docker container
 (<code>bin/metatron-docker --help</code>).</p>
-<p>The application file is <code>git-graph.app.mtron</code>, named for its folder, as the apps tooling reads <code>&lt;slug&gt;.app.mtron</code>; the
-instruction set keeps the name the prompt gives it.</p>
+<p>The two files are named for their folder, <code>git-graph.app.mtron</code> and <code>git-graph.instset.mtron</code>, as the apps tooling
+reads <code>&lt;slug&gt;.app.mtron</code>.</p>
 <h3>Acceptance checks</h3>
 <p>The application passes when it boots to a console, and there, once <code>git:load</code> has loaded the graph:</p>
 <ol>
@@ -754,7 +748,7 @@ instruction set keeps the name the prompt gives it.</p>
 [==                                                             node hash() picks for its sha      ==]
 [==   /git.git:report(&lt;//{1,2}&gt;)                                  who, when, what kind, where      ==]
 [== The databases outlive the cluster, so a later boot finds the graph already loaded. The         ==]
-[== vocabulary is git_graph.instset.mtron, imported as git:, and nothing in that file is           ==]
+[== vocabulary is git-graph.instset.mtron, imported as git:, and nothing in that file is           ==]
 [== particular to metatron: point step 3 at another repository and the rest follows.               ==]
 [== ============================================================================================== ==]
 [space  =&gt; ::mem/space,
@@ -771,12 +765,12 @@ import(/m/sys/ui,ui);
 fsspace::[pattern=&gt;lib:#,route=&gt;[lib:=&gt;&lt;lib/&gt;]]@~::mem/space/lib;
 fsspace::[pattern=&gt;app:#,route=&gt;[app:=&gt;&lt;docs/apps/git-graph/&gt;]]@~::mem/space/app;
 import(*&lt;lib:phaseshift/clstr/clstr.instset.mtron&gt;,clstr);
-import(*&lt;app:git_graph.instset.mtron&gt;,git);
+import(*&lt;app:git-graph.instset.mtron&gt;,git);
 
 [== 1. the cluster: two JVMs on this machine, harvested with a boot each runs as it starts: the math, table and  ==]
 [==    git instruction sets, and a patient future timeout for the load. A node reads and writes only the rows   ==]
 [==    it owns, so the nodes need no link to each other, nor a name for one: home names them and routes to them ==]
-[//1,//2].harvest(&quot;import(/m/math,math); import(/m/db/tble); fsspace::[pattern=&gt;app:#,route=&gt;[app:=&gt;&lt;docs/apps/git-graph/&gt;]]@~::mem/space/app; import(*&lt;app:git_graph.instset.mtron&gt;,git); @~::proc/tracer/timeout &gt;&gt;= [future=&gt;second::900.0];&quot;);
+[//1,//2].harvest(&quot;import(/m/math,math); import(/m/db/tble); fsspace::[pattern=&gt;app:#,route=&gt;[app:=&gt;&lt;docs/apps/git-graph/&gt;]]@~::mem/space/app; import(*&lt;app:git-graph.instset.mtron&gt;,git); @~::proc/tracer/timeout &gt;&gt;= [future=&gt;second::900.0];&quot;);
 @~::proc/tracer/timeout &gt;&gt;= [future=&gt;second::900.0];
 
 [== 2. the store: a tblespace at each node, one sqlite file a node; host and driver name the backend, and        ==]

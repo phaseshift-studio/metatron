@@ -62,8 +62,7 @@ mtron> *bash?docq
 ```
 ```mtron
 mtron> bash('ls')
-==>['<',
-    'AGENT_DEV',
+==>['AGENT_DEV',
     'AGENTS.md',
     'AGENTSWARM.md',
     'bin',
@@ -72,21 +71,12 @@ mtron> bash('ls')
     'conf',
     'config',
     'CONTRIBUTING.md',
-    ...(20 more)]
+    'dist',
+    ...(19 more)]
 mtron> bash(cmd=>'whoami')
 ==>['killswitch']
 mtron> bash('df -h')
-==>['Filesystem             Size  Used Avail Use% Mounted on',
-    'tmpfs                  6.1G  6.9M  6.1G   1% /run',
-    'efivarfs               128K   42K   82K  34% /sys/firmware/...',
-    '/dev/nvme1n1p2         916G  670G  200G  78% /',
-    'tmpfs                   31G  180M   31G   1% /dev/shm',
-    'tmpfs                  5.0M   20K  5.0M   1% /run/lock',
-    'tmpfs                   31G     0   31G   0% /run/qemu',
-    '/dev/nvme1n1p1         511M  6.2M  505M   2% /boot/efi',
-    'tmpfs                  6.1G  300K  6.1G   1% /run/user/1000',
-    '/dev/nvme0n1p2         932G  240G  692G  26% /media/hdd0',
-    ...(1 more)]
+==>fail::[inst apply failure: Process 'bash -c 'df -h'' timed out after 20000ms. (at /m/sys/inst/bash) [Proc<155>]][Process 'bash -c 'df -h'' timed out after 20000ms. [Proc<155>]]
 ```
 A timeout and a failed exit are both fails, and both are inspectable:
 
@@ -94,10 +84,10 @@ A timeout and a failed exit are both fails, and both are inspectable:
 mtron> bash(cmd=>'sleep 5', timeout=>millis::500.0)  [-- the timeout kills the process --]
 ==>fail::[inst apply failure: Process 'bash -c 'sleep 5'' timed out after 500ms. (at /m/sys/inst/bash) [Proc<155>]][Process 'bash -c 'sleep 5'' timed out after 500ms. [Proc<155>]]
 mtron> bash('ls /no/such/directory')                 [-- non-zero exit, stderr in the message --]
-==>fail::[inst apply failure: External process `bash` terminated with unexpected exit status 2 after 4ms:
+==>fail::[inst apply failure: External process `bash` terminated with unexpected exit status 2 after 25ms:
      $ bash -c 'ls /no/such/directory'
      STDERR: ls: cannot access '/no/such/directory': No such file or directory
-    (at /m/sys/inst/bash) [ProcBuilder<228>]][External process `bash` terminated with unexpected exit status 2 after 4ms:
+    (at /m/sys/inst/bash) [ProcBuilder<228>]][External process `bash` terminated with unexpected exit status 2 after 25ms:
      $ bash -c 'ls /no/such/directory'
      STDERR: ls: cannot access '/no/such/directory': No such file or directory
     [ProcBuilder<228>]]
@@ -109,8 +99,7 @@ the same `==` projection:
 
 ```mtron
 mtron> {"ls", "whoami"}.-<[_ => _]==[_ => bash(_)]   [-- rec of cmds => rec of result lsts --]
-==>['ls'=>['<',
-           'AGENT_DEV',
+==>['ls'=>['AGENT_DEV',
            'AGENTS.md',
            'AGENTSWARM.md',
            'bin',
@@ -119,11 +108,11 @@ mtron> {"ls", "whoami"}.-<[_ => _]==[_ => bash(_)]   [-- rec of cmds => rec of r
            'conf',
            'config',
            'CONTRIBUTING.md',
-           ...(20 more)]]
+           'dist',
+           ...(19 more)]]
 ==>['whoami'=>['killswitch']]
 mtron> ["ls", "whoami"]==[_ => bash(_)]>>.sum()       [-- lst of cmds => one flat lst --]
-==>[{['<',
-      'AGENT_DEV',
+==>[{['AGENT_DEV',
       'AGENTS.md',
       'AGENTSWARM.md',
       'bin',
@@ -132,7 +121,8 @@ mtron> ["ls", "whoami"]==[_ => bash(_)]>>.sum()       [-- lst of cmds => one fla
       'conf',
       'config',
       'CONTRIBUTING.md',
-      ...(20 more)],'killswitch'}]
+      'dist',
+      ...(19 more)],'killswitch'}]
 ```
 `==` is a **select** — one branch per slot of the poly, the rec's value the projection
 applied to each. The glyphs are the actions, and the sugar says so in plain sight:
@@ -166,16 +156,7 @@ The projection can do the work: first stat line of each entry, nothing else:
 
 ```mtron
 mtron> bash('ls')==[_ => bash("stat ${_}")>>0]          [-- each entry => its `File:` line --]
-==>[fail::[inst apply failure: External process `bash` terminated with unexpected exit status 2 after 3ms:
-     $ bash -c 'stat <'
-     STDERR: bash: -c: line 1: syntax error near unexpected token `newline'
-     STDERR: bash: -c: line 1: `stat <'
-    (at /m/sys/inst/bash@1) [ProcBuilder<228>]][External process `bash` terminated with unexpected exit status 2 after 3ms:
-     $ bash -c 'stat <'
-     STDERR: bash: -c: line 1: syntax error near unexpected token `newline'
-     STDERR: bash: -c: line 1: `stat <'
-    [ProcBuilder<228>]],
-    '  File: AGENT_DEV',
+==>['  File: AGENT_DEV',
     '  File: AGENTS.md',
     '  File: AGENTSWARM.md',
     '  File: bin',
@@ -184,13 +165,14 @@ mtron> bash('ls')==[_ => bash("stat ${_}")>>0]          [-- each entry => its `F
     '  File: conf',
     '  File: config',
     '  File: CONTRIBUTING.md',
-    ...(20 more)]
+    '  File: dist',
+    ...(19 more)]
 mtron> bash('ls').>>.bash("stat ${_}")    [-- drain: the full stat per entry --]
-==>fail::[inst apply failure: External process `bash` terminated with unexpected exit status 2 after 3ms:
-     $ bash -c 'stat <'
-     STDERR: bash: -c: line 1: syntax error near unexpected token `newline'
-     STDERR: bash: -c: line 1: `stat <'
-    (at /m/sys/inst/bash@2) [ProcBuilder<228>]][External process `bash` terminated with unexpected exit status 2 after 3ms:
+==>['  File: AGENT_DEV',
+    '  Size: 4096      	Blocks: 8          IO Block: 4096   dire...',
+    'Device: 259,5	Inode: 23470242    Links: 2',
+    'Access: (0775/drwxrwxr-x)  Uid: ( 1000/killswitch)   Gid: (...',
+    'Access: 2026-12-26 05:35:27.235893336 -0700',
    ...
 ```
 ### a shape of its own
@@ -201,16 +183,7 @@ converts against itself, so no `awk`, `grep`, or `du`:
 
 ```mtron
 mtron> bash('ls')==[_ => bash('stat ${_} | sed -n "s/.*Size: \([0-9]*\).*/\1/p"')>>0.as?int<=str(int::T).as(bB::T)]
-==>[fail::[inst apply failure: External process `bash` terminated with unexpected exit status 2 after 3ms:
-     $ bash -c 'stat < | sed -n "s/.*Size: \([0-9]*\).*/\1/p"'
-     STDERR: bash: -c: line 1: syntax error near unexpected token `|'
-     STDERR: bash: -c: line 1: `stat < | sed -n "s/.*Size: \([0-9]*\).*/\1/p"'
-    (at /m/sys/inst/bash@1) [ProcBuilder<228>]][External process `bash` terminated with unexpected exit status 2 after 3ms:
-     $ bash -c 'stat < | sed -n "s/.*Size: \([0-9]*\).*/\1/p"'
-     STDERR: bash: -c: line 1: syntax error near unexpected token `|'
-     STDERR: bash: -c: line 1: `stat < | sed -n "s/.*Size: \([0-9]*\).*/\1/p"'
-    [ProcBuilder<228>]],
-    bB::4096.0,
+==>[bB::4096.0,
     bB::8649.0,
     bB::4182.0,
     bB::4096.0,
@@ -219,7 +192,8 @@ mtron> bash('ls')==[_ => bash('stat ${_} | sed -n "s/.*Size: \([0-9]*\).*/\1/p"'
     bB::4096.0,
     bB::4096.0,
     bB::7190.0,
-    ...(20 more)]
+    bB::4096.0,
+    ...(19 more)]
 ```
 Unit values test against each other's units:
 
@@ -295,17 +269,17 @@ One read each: the environment, the thread count, and the executor's own summary
 mtron> */sys/env/HOME
 ==>'/home/killswitch'
 mtron> */sys/thread/+.count()
-==>289
+==>290
 mtron> sys_stat()
-==>[total_mem_jvm=>mB::240.0,
-    free_mem_jvm=>mB::151.2007,
+==>[total_mem_jvm=>mB::696.0,
+    free_mem_jvm=>mB::624.9329,
     max_mem_mach=>gB::15.1562,
-    used_mem_jvm=>mB::88.7992,
+    used_mem_jvm=>mB::71.0670,
     jvm=>'Java HotSpot(TM) 64-Bit Server VM 25.0.4.1.1',
     os=>'Linux 7.0.0-44-generic',
     arch=>'amd64',
     processor=>16,
-    free_jvm=>percent::63,
+    free_jvm=>percent::89,
     free_mach=>percent::99,
     ...(9 more)]
 ```

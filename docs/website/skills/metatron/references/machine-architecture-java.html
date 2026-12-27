@@ -236,12 +236,6 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="math"/>/m/math</a>
                         <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/math-instset-mtron.html">doc</a></span>
                     </li>
-                    <li class="article-row">
-                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../instset/m_math_geo.html"><img
-                                src="../../../images/icons/space/geo-icon.svg" class="isa-row icon-color me-2"
-                                alt="geo"/>/m/math/geo</a>
-                        <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/geo-instset-mtron.html">doc</a></span>
-                    </li>
                     <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_struct.html"><img
                             src="../../../images/icons/space/struct-icon.svg" class="isa-row icon-color me-2"
                             alt="struct"/>/m/struct</a></li>
@@ -641,9 +635,9 @@ isa/mach/machInstSet.java                    ← type registration (machine::T e
 <p><code>Component</code> is a <code>Rec</code> with a direct owner. <code>machine()</code> returns the owning <code>Machine</code> or <code>mach0()</code> before
 installation. Component configuration is readable from mtron, for example through <code>&gt;&gt;space</code> or <code>&gt;&gt;previous</code>.</p>
 <p><strong>The component version.</strong> Every component answers <code>version()</code>, a number that moves when something big happens to the
-component and never while it is only used: an instset table written or a member referred, a space mounted or a write
-under <code>~::mem</code>, a prefix written or a listener or named peer joining or leaving, a write under <code>~::compiler</code>, and a
-write of the processor's tracer or analyzer (its computers and fails are what it ran). A change calls <code>changed()</code>, which
+component and never while it is only used: an instset table written, a member referred or a name bound or unbound, a
+space mounted or a write under <code>~::mem</code>, a prefix written or a listener or named peer joining or leaving, a write under
+<code>~::compiler</code>, and a write of the processor's tracer or analyzer (its computers and fails are what it ran). A change calls <code>changed()</code>, which
 takes the next number of one JVM-wide counter (<code>Component.Helper.next()</code>) and keeps it only when it is larger than the
 number the component holds (<code>Component.Helper.advance</code>), so a component's version only grows. A component that holds its enclosing
 machine's answers the larger of its own and that one: a frame's instset (the largest of its members' levels), its
@@ -836,7 +830,8 @@ a rewrite guard that asks its store, as a graph's labels, a table space's tables
 are). The codes hold while one <code>Cache.Stamp</code> holds: the same machine and stages by identity, the typer's check points,
 the type graph's generation (its level's graph and every graph above it, <code>TypeGraph.previous</code>), and the versions of the machine's instset, memory, network and compiler
 (<code>Component.version()</code>). A <code>?typeq</code> declaration moves the version of the memory level that holds its space. A frame's
-change leaves its parent's codes kept. A report
+change to its instruction set, memory, network or compiler leaves its parent's codes kept, but a write where a type is
+resolved takes back the codes of every level that resolved it, as the levels' type graphs are one cache. A report
 bound to the compile (<code>Report.current()</code>) and a reply read (<code>Obj.Helper.SELF_VID</code> bound) bypass it, and a sum is never
 kept, so a decider policy set later decides it. A run is handed the kept code itself, so only a code whose arguments and
 seeds are bools, ints, reals, strs, uris, types, noobj or codes it runs is kept (<code>Cache.keepable</code>): a write stores the

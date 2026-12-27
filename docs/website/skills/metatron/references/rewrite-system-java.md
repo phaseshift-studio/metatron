@@ -55,12 +55,18 @@ for (final Inst r : Rewriter.Helper.sort(this.rewrites())) {   // ?pre/?post fam
     final Obj rewritten = r.apply(code);
     if (rewritten.isCode())
         code = rewritten.asCode();
+    else if (rewritten.isObjInst())   // one instruction, wrapped back into a code (Call.insts() clones it)
+        code = MCode.of(rewritten.asInst().insts(), code.tid(), code.vid());
 }
 ```
 
 A rewrite is an `Inst` whose function takes a `Code` and returns a `Code`. If the result is a `Code`, it replaces the
-current code for the next iteration. If the result is not a
-`Code` (e.g., `noobj`, a single `Inst`), it is discarded and the code is left unchanged.
+current code for the next iteration. A single `Inst` (an mtron rule can collapse a chain to one instruction) becomes a
+one-instruction code again, a clone of that instruction. Any other result (e.g., `noobj`) is discarded and the code is
+left unchanged. A pass is stable when its instructions equal what it was handed, args included, and no branch member
+changed: after each pass the same fixpoint runs over a branch's members (`descend`; a layout's home lanes are compiled
+where they run), and a member is changed only when it, or the instructions it held, are not equal to what they were.
+An equal copy, such as that clone, is no change.
 
 ### Switching a rewrite off
 
@@ -128,8 +134,8 @@ instruction list. The rewrite function receives a `Map<Inst, Inst>`
 mapping pattern instructions to matched source instructions.
 
 ```java
-// geoRewrite.pushdown: over a space with native spatial support, the generic operator becomes the space's own
-InstSet.Helper.rewriter(GEO_REWRITE_TID.extend("native_" + nativeTid.name()), code -> {
+// A space with native support can substitute its own instruction.
+InstSet.Helper.rewriter(rewriteTid.extend("native_" + nativeTid.name()), code -> {
     if (!readsNativeSpace(code, nativeSupport))
         return code;
     return code.selfJVM(RewriterBuilder.search(code.insts())

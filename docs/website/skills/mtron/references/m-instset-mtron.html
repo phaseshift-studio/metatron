@@ -236,12 +236,6 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="math"/>/m/math</a>
                         <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/math-instset-mtron.html">doc</a></span>
                     </li>
-                    <li class="article-row">
-                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../instset/m_math_geo.html"><img
-                                src="../../../images/icons/space/geo-icon.svg" class="isa-row icon-color me-2"
-                                alt="geo"/>/m/math/geo</a>
-                        <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/geo-instset-mtron.html">doc</a></span>
-                    </li>
                     <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_struct.html"><img
                             src="../../../images/icons/space/struct-icon.svg" class="isa-row icon-color me-2"
                             alt="struct"/>/m/struct</a></li>
@@ -948,13 +942,13 @@ stay empty. Positional slots are laid against the call, a range span taking betw
 mtron&gt; (x=&gt;int::T){ *x + 2 }@bump; 10.bump()                   [-- 12       (an empty slot is the lhs) --]
 ==&gt;12
 mtron&gt; (x=&gt;int::T){ *x + 2 }@bump; 10.bump('five')     [-- a type error: 'five' is not an int --]
-==&gt;fail::['five' is not a int::T (x)]@::proc/fail/1
+==&gt;fail::['five' is not a int::T (x)]@::proc/fail/13
 mtron&gt; (x=&gt;?int::T){ *args }@bump; 10.bump('five')             [-- [=&gt;]     (?int::T filters to nothing) --]
 ==&gt;[=&gt;]
 mtron&gt; inst({0,2}int::T){ *args }@pair; 5.pair(1)              [-- [1] --]
 ==&gt;[1]
 mtron&gt; inst({0,2}int::T){ *args }@pair; 5.pair(1,2,3)  [-- an arity error: at most two --]
-==&gt;fail::[pair takes at most 2 args, given 3]@::proc/fail/6
+==&gt;fail::[pair takes at most 2 args, given 3]@::proc/fail/18
 </code></pre>
 <p>An instruction made of instructions is pure when they all are, so its purity is deduced, never declared. The laws its
 code cannot state are written on its tid, <code>inst?law=[involution](…){…}</code>.</p>
@@ -970,15 +964,15 @@ mtron&gt; 3.isa(int::T)                      [-- 3  (filter based on value-type 
 mtron&gt; 3.is(true)                         [-- 3 --]
 ==&gt;3
 mtron&gt; {1,2,3,4,5}.is(gt(2))              [-- {3,4,5} --]
-==&gt;3
 ==&gt;4
 ==&gt;5
+==&gt;3
 mtron&gt; {1,2,3,4,5}.is(and(gt(2),lt(5)))   [-- {3,4} --]
 ==&gt;3
 ==&gt;4
 mtron&gt; {1,2,3,4,5}.?&gt;2.?&lt;5                [-- {3,4} (using sugar'd syntax)--]
-==&gt;3
 ==&gt;4
+==&gt;3
 mtron&gt; 1.and(gt(2),lt(5))                 [-- false --]
 ==&gt;false
 </code></pre>
@@ -1186,19 +1180,19 @@ mtron&gt; posint::-1           [-- refused: a predicate-only type has no constru
 <h3>8. mapping &amp; filtering</h3>
 <pre><code class="language-mtron">mtron&gt; {1,2,3,4}.map(+2)                [-- {3,4,5,6} --]
 ==&gt;4
-==&gt;5
 ==&gt;6
 ==&gt;3
+==&gt;5
 mtron&gt; {1,2,3,4}.map(_).plus(2)         [-- same --]
 ==&gt;4
-==&gt;5
 ==&gt;6
 ==&gt;3
+==&gt;5
 mtron&gt; {1,2,3,4}.map(map(+2))           [-- nested --]
 ==&gt;4
-==&gt;5
 ==&gt;6
 ==&gt;3
+==&gt;5
 mtron&gt; {1,2,3}.is(gt(1))                [-- {2,3}  (filter: keep the members the predicate admits) --]
 ==&gt;2
 ==&gt;3
@@ -1287,14 +1281,13 @@ stream of uris, rels or recs into one polynomial, their sum, which split (<code>
 ==&gt;2
 ==&gt;3
 mtron&gt; {&lt;x/a&gt;,&lt;x/b&gt;}&gt;-                      [-- &lt;x/{a,b}&gt;  (uris collect into their sum) --]
-==&gt;x/a
-==&gt;x/b
+==&gt;&lt;x/{a,b}&gt;
 mtron&gt; {(1=&gt;2),(1=&gt;3),(2=&gt;4)}&gt;-             [-- {1=&gt;{2,3},2=&gt;4}  (rels collect into their sum, one rel per head) --]
 ==&gt;2=&gt;4
-==&gt;1=&gt;2
-==&gt;1=&gt;3
+==&gt;1=&gt;{2,3}
 mtron&gt; {[a=&gt;1],[a=&gt;2]}&gt;-                    [-- [a=&gt;{1,2}]  (recs collect into one rec) --]
-==&gt;[a=&gt;{1,2}]
+==&gt;[a=&gt;1]
+==&gt;[a=&gt;2]
 mtron&gt; {1,2}&gt;-[3,4]                         [-- [1,2,3,4]  (the barrier joins into the existing lst) --]
 ==&gt;[1,2,3,4]
 mtron&gt; {1,2,3}&gt;-1                           [-- {1,1,2,3}  (1 is added to the stream) --]
@@ -1305,13 +1298,11 @@ mtron&gt; {(a=&gt;1),(b=&gt;2)}&gt;-[b=&gt;2]             [-- [a=&gt;1, b=&gt;{2
 ==&gt;[a=&gt;1,b=&gt;2]
 ==&gt;[b=&gt;{2}2]
 mtron&gt; {(a=&gt;c),(a=&gt;d),(b=&gt;c)}&gt;-[=&gt;]        [-- [a=&gt;{c,d}, b=&gt;c]  (a rec of rels gathers a domain's ranges: rec's own sum, [a=&gt;c] + [a=&gt;d] + [b=&gt;c]) --]
-==&gt;[b=&gt;c]
-==&gt;[a=&gt;c]
 ==&gt;[a=&gt;d]
+==&gt;[a=&gt;c,b=&gt;c]
 mtron&gt; {(a=&gt;c),(b=&gt;c),(a=&gt;d)}&gt;-[#=&gt;_]      [-- [{a,b}=&gt;c, a=&gt;d]  (a _/# entry lays the arrows out: _ keeps that end one obj, # gathers it) --]
-==&gt;[b=&gt;c]
-==&gt;[a=&gt;c]
 ==&gt;[a=&gt;d]
+==&gt;[{a,b}=&gt;c]
 </code></pre>
 <h4>split (<code>-&lt;</code>)</h4>
 <p>Distributes elements:</p>
@@ -1350,8 +1341,8 @@ barrier (<code>?&lt;=int{2}</code> a page, <code>?&lt;=int{?}</code> one member 
 see
 menu entry X of the <a href="distributed-computing-mtron.html">distributed computing reference</a>.</p>
 <pre><code class="language-mtron">mtron&gt; {1,2,3,4}.partition(mod(2) =&gt; {?0 =&gt; plus(10), ?1 =&gt; plus(20)})   [-- the evens down ?0, the odds down ?1 --]
-==&gt;21
 ==&gt;23
+==&gt;21
 ==&gt;12
 ==&gt;14
 mtron&gt; {1,2,3,4}.partition(mod(2) =&gt; {?0 =&gt; sum(), ?1 =&gt; sum()})         [-- {6,4}  (each route folds its whole share) --]
@@ -1538,8 +1529,8 @@ mtron&gt; 10.to(a).plus(10).to(b).math('a+b')   [-- 30.0  --]
 <pre><code class="language-mtron">mtron&gt; a/b/c.split(/)                     [-- [a,b,c] --]
 ==&gt;[a,b,c]
 mtron&gt; {a,b,c}&gt;-/                         [-- a/b/c --]
-==&gt;b/c
-==&gt;a
+==&gt;a/b
+==&gt;c
 mtron&gt; a/b/c.split(/).merge(/)            [-- a/b/c --]
 ==&gt;a/b/c
 mtron&gt; a/b/c.split(/).merge(/).mult(&lt;.&gt;)  [-- a/b/c  (identity) --]
@@ -1760,7 +1751,7 @@ mtron&gt; {{-1}(a=&gt;b)}.join({a=&gt;b})        [-- the greater of minus one an
 mtron&gt; {a=&gt;b,a=&gt;c}.mult({b=&gt;d}.join({c=&gt;d}))                  [-- two paths give point two --]
 ==&gt;{2}(a=&gt;d)
 mtron&gt; {a=&gt;b,a=&gt;c}.mult({b=&gt;d}).join({a=&gt;b,a=&gt;c}.mult({c=&gt;d})) [-- the greater of one and one --]
-==&gt;a=&gt;d
+==&gt;{2}(a=&gt;d)
 </code></pre>
 <hr />
 <h3>18. failure &amp; error handling</h3>
@@ -1982,12 +1973,12 @@ mtron&gt; {1,2,3,4}.sum{2}().sum()            [-- 20  (the outer sum folds the c
 mtron&gt; {1,2,3,4}-&lt;[plus(1), plus(10)]&gt;-    [-- 2, 11, 3, 12, 4, 13, 5, 14  (distribute to each function, then merge) --]
 ==&gt;2
 ==&gt;11
-==&gt;5
-==&gt;14
-==&gt;3
-==&gt;12
 ==&gt;4
 ==&gt;13
+==&gt;3
+==&gt;12
+==&gt;5
+==&gt;14
 mtron&gt; {1,2,3,4}.skip(1).take(2)           [-- {2,3}  (window: drop the first, keep two) --]
 ==&gt;2
 ==&gt;3

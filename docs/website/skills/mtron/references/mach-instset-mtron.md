@@ -59,7 +59,7 @@ mtron> pop()
 
 Each component answers `version()`, a number that moves whenever the component changes what it is to its machine and
 never while it is only used: the instruction set when a type, instruction or rewrite is declared, a set is imported or a
-name is bound, the memory when a space is mounted or a `?typeq` declared, the network when a prefix is written or a
+name is bound or unbound, the memory when a space is mounted or a `?typeq` declared, the network when a prefix is written or a
 listener or a named peer joins or leaves, and the compiler when a stage or a check point is written. A pushed machine's
 instruction set and memory answer the larger of their own version and their parent's, and its network the larger of its
 own and its parent's prefix table's (its peers and listeners are its own), so a change above moves them and a change
@@ -525,11 +525,11 @@ mtron> ~::net/analyzer/total -> !*~::net/analyzer/analysis/wire/sent.plus(*~::ne
 mtron> */m/mach/thread?docq
 ==>docs::[obj=>/m/mach/thread::T,
           args=>[
+           {?}source=>'what spawned the thread, pointed to by its vid: the thread ...',
            {?}rhs=>'the right-hand side: the last result the thread produced, p...',
            code=>"the thread's executing code",
            {?}time=>'the datetime::T when the thread was started',
-           {?}loop=>'delay to repeat code evaluation (default is evaluate once)',
-           {?}source=>'what spawned the thread, pointed to by its vid: the thread ...'],
+           {?}loop=>'delay to repeat code evaluation (default is evaluate once)'],
           desc=>'the thread base type']
 ```
 | key    | value                                                            |
@@ -713,17 +713,17 @@ network as `memspace::[pattern=>xyz/#]` indexes into memory.
 
 ```mtron
 mtron> ws_client::[pattern=><ws://localhost:8555/mtron>]
-==>ws_client::[pattern=>ws://localhost:8555/mtron,
-               host=>ws://localhost:8555/mtron,
-               send=>λ(){<j>},
-               send_recv=>λ(){<j>},
-               inst=>[
-                /m/inst/eval=>eval?A{*}<=code(uri::T){<j>},
-                /m/inst/from=>*uri::T,
-                /m/inst/to=>to?A{*}<=A{?}(uri::T){<j>}],
-               status=>!λstatus?bool<=(){<j>},
-               close=>λ(){<j>},
-               on_message=>print('received ${_}')]
+==>[pattern=>ws://localhost:8555/mtron,
+    host=>ws://localhost:8555/mtron,
+    send=>λ(){<j>},
+    send_recv=>λ(){<j>},
+    inst=>[
+     /m/inst/eval=>eval?A{*}<=code(uri::T){<j>},
+     /m/inst/from=>*uri::T,
+     /m/inst/to=>to?A{*}<=A{?}(uri::T){<j>}],
+    status=>!λstatus?bool<=(){<j>},
+    close=>λ(){<j>},
+    on_message=>print('received ${_}')]
 ```
 A client's `inst` is a mini-instset of overrides with the native signatures: `from(<uri>)` reads, `obj.to(<uri>)` writes
 its lhs, and `eval(code)` ships a program for the far side to run. A `ws_client` declares all three, and so does an
@@ -751,10 +751,10 @@ while its dispatch answers a ping, a server while its socket is bound. `*~::net/
 mtron> */m/mach/network_supervisor?docq
 ==>docs::[obj=>network_supervisor::T,
           args=>[
+           last=>'check: time the latest check began; failure: peer and time ...',
            retry=>'maximum consecutive failed redials per peer (default 5, zer...',
            status=>"the supervisor thread's state: run, pause, or stop",
-           {?}retrying=>'active redials by peer key: failures completed, status wait...',
-           last=>'check: time the latest check began; failure: peer and time ...'],
+           {?}retrying=>'active redials by peer key: failures completed, status wait...'],
           desc=>"the per-level reconciler that keeps a network's index true:...",
           example=>['network_supervisor::[=>] [-- start supervising the current ...']]
 ```

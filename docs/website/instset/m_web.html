@@ -236,12 +236,6 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="math"/>/m/math</a>
                         <span class="article-formats"><a class="article-format" href="../skills/mtron/references/math-instset-mtron.html">doc</a></span>
                     </li>
-                    <li class="article-row">
-                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../instset/m_math_geo.html"><img
-                                src="../images/icons/space/geo-icon.svg" class="isa-row icon-color me-2"
-                                alt="geo"/>/m/math/geo</a>
-                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/geo-instset-mtron.html">doc</a></span>
-                    </li>
                     <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_struct.html"><img
                             src="../images/icons/space/struct-icon.svg" class="isa-row icon-color me-2"
                             alt="struct"/>/m/struct</a></li>
@@ -575,7 +569,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">55</span><span class="instset-stat-l">types</span></div><div class="instset-stat"><span class="instset-stat-n">2</span><span class="instset-stat-l">insts</span></div><div class="instset-stat"><span class="instset-stat-n">16</span><span class="instset-stat-l">consts</span></div><div class="instset-stat"><span class="instset-stat-n">20</span><span class="instset-stat-l">defined elsewhere</span></div></div>
         <div class="instset-meta-foot">
             
-            <span class="instset-built">built December 26, 2026</span>
+            <span class="instset-built">built December 27, 2026</span>
         </div>
     </div>
 </header><div class="instset-subnav" id="instset-subnav">
@@ -617,7 +611,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                density=&gt;OPAQUE,
                wrap_uri=&gt;true,
                bias_towards_uri=&gt;true,
-               bias_towards_objs=&gt;false]@/m/web/serializer/obj_json,
+               bias_towards_objs=&gt;false]@/m/web/serializer/obj_json_lossless,
               obj_markdown::[=&gt;]@/m/web/serializer/obj_markdown,
               obj_text::[=&gt;]@/m/web/serializer/obj_text,
               /m/web/serializer/mtron::[=&gt;]@/m/web/serializer/string/clean,
@@ -669,10 +663,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 {?}/m/fail=&gt;isa(int::T)],
                {?}pointer=&gt;isa(str::T),
                {?}pager=&gt;isa(bool::T)]][ctor?obj_mtron&lt;=(obj_mtron::T){&lt;j&gt;}]@/m/web/serializer/obj_mtron,
-              serializer::T[?[
-               {?}wrap_uri=&gt;isa(bool::T),
-               {?}bias_towards_uri=&gt;isa(bool::T),
-               {?}bias_towards_objs=&gt;isa(bool::T)]][ctor?obj_simple_json&lt;=(obj_simple_json::T){&lt;j&gt;}]@/m/web/serializer/obj_simple_json,
+              serializer::T@/m/web/serializer/obj_json,
               serializer::T@/m/web/serializer/obj_bson,
               serializer::T[][ctor?obj_yaml&lt;=(obj_yaml::T){&lt;j&gt;}]@/m/web/serializer/obj_yaml,
               serializer::T[?[{?}pretty=&gt;bool::T,{?}indent=&gt;2]][ctor?obj_bytebuffer&lt;=(obj_bytebuffer::T){&lt;j&gt;}]@/m/web/serializer/obj_bytebuffer,
@@ -860,11 +851,11 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </a><a href="#__m__web__serializer__obj_html" class="d-inline-flex justify-content-between align-items-center bg-dark text-light border border-secondary text-decoration-none px-2 py-1 me-1 mb-1" style="min-width:180px;font-size:0.8rem;">
     <span class="code" style="font-size:1.2rem;">obj_html</span>
     <span class="pill-label badge bg-secondary ms-2">C</span>
-</a><a href="#__m__web__serializer__obj_json" class="d-inline-flex justify-content-between align-items-center bg-dark text-light border border-secondary text-decoration-none px-2 py-1 me-1 mb-1" style="min-width:180px;font-size:0.8rem;">
-    <span class="code" style="font-size:1.2rem;">obj_json</span>
-    <span class="pill-label badge bg-secondary ms-2">C</span>
 </a><a href="#__m__web__serializer__obj_json_literal" class="d-inline-flex justify-content-between align-items-center bg-dark text-light border border-secondary text-decoration-none px-2 py-1 me-1 mb-1" style="min-width:180px;font-size:0.8rem;">
     <span class="code" style="font-size:1.2rem;">obj_json_literal</span>
+    <span class="pill-label badge bg-secondary ms-2">C</span>
+</a><a href="#__m__web__serializer__obj_json_lossless" class="d-inline-flex justify-content-between align-items-center bg-dark text-light border border-secondary text-decoration-none px-2 py-1 me-1 mb-1" style="min-width:180px;font-size:0.8rem;">
+    <span class="code" style="font-size:1.2rem;">obj_json_lossless</span>
     <span class="pill-label badge bg-secondary ms-2">C</span>
 </a><a href="#__m__web__serializer__obj_json_simple" class="d-inline-flex justify-content-between align-items-center bg-dark text-light border border-secondary text-decoration-none px-2 py-1 me-1 mb-1" style="min-width:180px;font-size:0.8rem;">
     <span class="code" style="font-size:1.2rem;">obj_json_simple</span>
@@ -1028,11 +1019,11 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </a><a href="#__m__web__serializer__obj_bytebuffer" class="d-inline-flex justify-content-between align-items-center bg-dark text-light border border-secondary text-decoration-none px-2 py-1 me-1 mb-1" style="min-width:180px;font-size:0.8rem;">
     <span class="code" style="font-size:1.2rem;">obj_bytebuffer</span>
     <span class="pill-label badge bg-primary ms-2">T</span>
+</a><a href="#__m__web__serializer__obj_json" class="d-inline-flex justify-content-between align-items-center bg-dark text-light border border-secondary text-decoration-none px-2 py-1 me-1 mb-1" style="min-width:180px;font-size:0.8rem;">
+    <span class="code" style="font-size:1.2rem;">obj_json</span>
+    <span class="pill-label badge bg-primary ms-2">T</span>
 </a><a href="#__m__web__serializer__obj_mtron" class="d-inline-flex justify-content-between align-items-center bg-dark text-light border border-secondary text-decoration-none px-2 py-1 me-1 mb-1" style="min-width:180px;font-size:0.8rem;">
     <span class="code" style="font-size:1.2rem;">obj_mtron</span>
-    <span class="pill-label badge bg-primary ms-2">T</span>
-</a><a href="#__m__web__serializer__obj_simple_json" class="d-inline-flex justify-content-between align-items-center bg-dark text-light border border-secondary text-decoration-none px-2 py-1 me-1 mb-1" style="min-width:180px;font-size:0.8rem;">
-    <span class="code" style="font-size:1.2rem;">obj_simple_json</span>
     <span class="pill-label badge bg-primary ms-2">T</span>
 </a><a href="#__m__web__serializer__obj_xsv" class="d-inline-flex justify-content-between align-items-center bg-dark text-light border border-secondary text-decoration-none px-2 py-1 me-1 mb-1" style="min-width:180px;font-size:0.8rem;">
     <span class="code" style="font-size:1.2rem;">obj_xsv</span>
@@ -1129,18 +1120,6 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> the html serializer — parses an html document into a rec and writes a rec back as html: \(\mathrm{html} \leadsto \mathrm{rec} \leadsto \mathrm{html}\)</p>
 </div>
-</div><div class="card mb-3" id="__m__web__serializer__obj_json">
-    <div class="card-header d-flex justify-content-between align-items-center py-2">
-        <span class="code text-secondary fw-bold">obj_json</span>
-        <small class="text-muted code">/m/web/serializer/obj_json</small>
-    </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">obj_json::[density=&gt;OPAQUE,
-           wrap_uri=&gt;true,
-           bias_towards_uri=&gt;true,
-           bias_towards_objs=&gt;false]@/m/web/serializer/obj_json</code></pre></div>
-    <div class="card-body border-top py-2">
-    <p class="mb-0 text-light"> the lossless json serializer (application/x-mtron+json) — writes an obj as data, its every tid, coefficient and vid kept, and reads that data back as the obj; a plain json document reads as a rec: \(\mathrm{obj} \leadsto \mathrm{json} \leadsto \mathrm{obj}\)</p>
-</div>
 </div><div class="card mb-3" id="__m__web__serializer__obj_json_literal">
     <div class="card-header d-flex justify-content-between align-items-center py-2">
         <span class="code text-secondary fw-bold">obj_json_literal</span>
@@ -1153,6 +1132,18 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
            literal_str=&gt;true]@/m/web/serializer/obj_json_literal</code></pre></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> the json serializer in its literal configuration — the simple configuration with no mtron parse: a json string is the str it is written, its quotes dropped when it is quoted (&#39;x&#39; reads x), unless it reads as an address (&lt;…&gt;, http:, https:, uri::…, or a token with no space that parses as one) or as bytes (0x…): \(\mathrm{json} \leadsto \mathrm{rec} \leadsto \mathrm{json}\)</p>
+</div>
+</div><div class="card mb-3" id="__m__web__serializer__obj_json_lossless">
+    <div class="card-header d-flex justify-content-between align-items-center py-2">
+        <span class="code text-secondary fw-bold">obj_json_lossless</span>
+        <small class="text-muted code">/m/web/serializer/obj_json_lossless</small>
+    </div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">obj_json::[density=&gt;OPAQUE,
+           wrap_uri=&gt;true,
+           bias_towards_uri=&gt;true,
+           bias_towards_objs=&gt;false]@/m/web/serializer/obj_json_lossless</code></pre></div>
+    <div class="card-body border-top py-2">
+    <p class="mb-0 text-light"> the lossless json serializer (application/x-mtron+json) — writes an obj as data, its every tid, coefficient and vid kept, and reads that data back as the obj; a plain json document reads as a rec: \(\mathrm{obj} \leadsto \mathrm{json} \leadsto \mathrm{obj}\)</p>
 </div>
 </div><div class="card mb-3" id="__m__web__serializer__obj_json_simple">
     <div class="card-header d-flex justify-content-between align-items-center py-2">
@@ -2734,8 +2725,8 @@ mcp_client::[host =&gt; &lt;ws://localhost:8999&gt;]@/usr/ai/mcp/mtron          
     <small class="text-muted fw-bold">sig:</small>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#an mcp server specification" class="text-info">an mcp server specification</a> <span class="text-light">=&gt;</span> <a href="#a transport-agnostic mcp server" class="text-success">a transport-agnostic mcp server</a></pre><small class="text-muted fw-bold mt-2 d-block">args:</small>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}resource" class="text-light">{?}resource</a> <span class="text-light">=&gt;</span> <a href="#'a collection of obj references (various obj types handled accordingly)'" class="text-info">&#39;a collection of obj references (various obj types handled accordingly)&#39;</a>
-  <a href="#{?}prompt" class="text-light">{?}prompt</a> <span class="text-light">=&gt;</span> <a href="#'a collection of prompts (various obj types handled accordingly'" class="text-info">&#39;a collection of prompts (various obj types handled accordingly&#39;</a>
   <a href="#{?}tool" class="text-light">{?}tool</a> <span class="text-light">=&gt;</span> <a href="#'a collection of inst::T, tool::T, or skill::T objs'" class="text-info">&#39;a collection of inst::T, tool::T, or skill::T objs&#39;</a>
+  <a href="#{?}prompt" class="text-light">{?}prompt</a> <span class="text-light">=&gt;</span> <a href="#'a collection of prompts (various obj types handled accordingly'" class="text-info">&#39;a collection of prompts (various obj types handled accordingly&#39;</a>
 </pre>
 </div>
 </div><div class="card mb-3" id="__m__web__mcp__mcp_stdio">
@@ -3697,6 +3688,20 @@ obj_bytebuffer::[=&gt;]</code></pre>
 </dialog>
     
     
+</div><div class="card mb-3" id="__m__web__serializer__obj_json">
+    <div class="card-header d-flex justify-content-between align-items-center py-2">
+        <span>
+            <span class="code text-primary fw-bold">obj_json::T</span>
+            <span class="ms-2">refines <a href="#__m__web__serializer" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">/m/web/serializer::T</code></pre></a></span>
+        </span>
+        <small class="text-muted code">/m/web/serializer/obj_json</small>
+    </div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">serializer::T@/m/web/serializer/obj_json</code></pre></div>
+    
+    
+    <div class="card-body border-top py-2">
+    <p class="mb-0 text-light"> the json serializers, each at its own obj_json_&lt;configuration&gt; address: lossless, simple, literal and web</p>
+</div>
 </div><div class="card mb-3" id="__m__web__serializer__obj_mtron">
     <div class="card-header d-flex justify-content-between align-items-center py-2">
         <span>
@@ -3735,29 +3740,6 @@ obj_bytebuffer::[=&gt;]</code></pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">obj_mtron::[clip=&gt;[m=&gt;[rec=&gt;10]]]</code></pre>
-</div>
-</div><div class="card mb-3" id="__m__web__serializer__obj_simple_json">
-    <div class="card-header d-flex justify-content-between align-items-center py-2">
-        <span>
-            <span class="code text-primary fw-bold">obj_simple_json::T</span>
-            <span class="ms-2">refines <a href="#__m__web__serializer" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">/m/web/serializer::T</code></pre></a></span>
-        </span>
-        <small class="text-muted code">/m/web/serializer/obj_simple_json</small>
-    </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">serializer::T[?[{?}wrap_uri=&gt;isa(bool::T),
-                {?}bias_towards_uri=&gt;isa(bool::T),
-                {?}bias_towards_objs=&gt;isa(bool::T)]][ctor?obj_simple_json&lt;=(obj_simple_json::T){&lt;j&gt;}]@/m/web/serializer/obj_simple_json</code></pre></div>
-    
-    
-    <div class="card-body border-top py-2">
-    <p class="mb-0 text-light"> obj_simple_json::[wrap_uri=&gt;true]</p>
-</div><div class="card-body py-2">
-    <small class="text-muted fw-bold">sig:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#simple json serializer" class="text-info">simple json serializer</a> <span class="text-light">=&gt;</span> <a href="#a serializer for converting objs to__from a simple json format" class="text-success">from a simple json format</a></pre><small class="text-muted fw-bold mt-2 d-block">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}wrap_uri" class="text-light">{?}wrap_uri</a> <span class="text-light">=&gt;</span> <a href="#'whether to wrap uris in angle brackets'" class="text-info">&#39;whether to wrap uris in angle brackets&#39;</a>
-  <a href="#{?}bias_towards_uri" class="text-light">{?}bias_towards_uri</a> <span class="text-light">=&gt;</span> <a href="#'whether to bias ambiguous values towards URI'" class="text-info">&#39;whether to bias ambiguous values towards URI&#39;</a>
-  <a href="#{?}bias_towards_objs" class="text-light">{?}bias_towards_objs</a> <span class="text-light">=&gt;</span> <a href="#'whether to parse arrays as objs instead of lst'" class="text-info">&#39;whether to parse arrays as objs instead of lst&#39;</a>
-</pre>
 </div>
 </div><div class="card mb-3" id="__m__web__serializer__obj_xsv">
     <div class="card-header d-flex justify-content-between align-items-center py-2">

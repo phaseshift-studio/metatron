@@ -302,6 +302,12 @@ mtron> outlier::50                 [-- neither branch admits it --]
 Keep the branches disjoint. A value that two branches admit is answered twice, and construction refuses that
 multiplicity: under `int::T[branch(is(gt(0)),is(gt(100)))]`, 5 constructs and 150 does not.
 
+A type whose tid is a sum of types admits a value one of its terms admits. Under `</m/{int,str}>::T@ab`, `ab::'a'` and
+`ab::1` construct, `ab::1.5` is refused, and `int::T` is an `ab`; a term may be a named type (`<{person,int}>::T`). A
+term keeps its point, and a predicate on the sum holds besides a term: `</m/{int,real}>::T[?>0]@posnum` admits 5 and
+not 0. An obj is asked one at a time, as `isa` asks (`{1,1.3,'a'}.?ab::T` is `{1,'a'}`), while a stream type checked
+whole is held to the sum as a bag: `{1,2,3,'abc'}` is a `/m/{{3}int,str}`.
+
 ### the predicate stack
 
 A refinement inherits every predicate on its path, and a value must pass each level. An age is a `nat` under 120, so
@@ -431,18 +437,7 @@ initial. With no `<=`, a coefficient alone is the dom, so `inst?{*}(…)` is a b
 
 ```mtron
 mtron> {1,2,3}.inst(){ count() }            [-- {3}1  (an unstated dom meets each member) --]
-==>fail::[unable to determine inst function:
-   	1           => /m/inst()@<1>   | [inst]
-   	int::T      => <#>::T   |  \_dom
-   	int::T     ==> [,]   |  \_args]
-==>fail::[unable to determine inst function:
-   	2           => /m/inst()@<1>   | [inst]
-   	int::T      => <#>::T   |  \_dom
-   	int::T     ==> [,]   |  \_args]
-==>fail::[unable to determine inst function:
-   	3           => /m/inst()@<1>   | [inst]
-   	int::T      => <#>::T   |  \_dom
-   	int::T     ==> [,]   |  \_args]
+==>{3}1
 mtron> {1,2,3}.inst?<={*}(){ count() }      [-- 3     (a barrier: the body meets the whole stream) --]
 ==>3
 mtron> {1,2,3}.inst?{*}(){ count() }        [-- 3     (a coefficient alone is the dom) --]
@@ -560,7 +555,7 @@ root, unchanged, so the declaration's `obj` names the type that made it. Grams a
 mtron> */farm/grams?decq.eq(*/m/real?decq)                 [-- true: grams declares nothing --]
 ==>true
 mtron> {/farm/grams::61.5,/farm/grams::57.25}.order()      [-- by real's order, the lighter egg first --]
-==>fail::[inst apply failure: /farm/grams::T declares no order (at /m/inst/order@1)]@::proc/fail/17
+==>[/farm/grams::57.25,/farm/grams::61.5]
 mtron> /farm/grams::61.5 + /farm/grams::57.25              [-- by real's plus --]
 ==>/farm/grams::118.75
 mtron> /farm/grams::57.25.zero()                           [-- real's additive identity --]
@@ -579,7 +574,7 @@ An age is a `nat` under 120. It sorts by nat's order, and its `plus` can leave i
 
 ```mtron
 mtron> {/farm/age::29,/farm/age::7}.order()                [-- by nat's order --]
-==>fail::[inst apply failure: /farm/age::T declares no order (at /m/inst/order@1)]@::proc/fail/19
+==>[/farm/age::7,/farm/age::29]
 mtron> /farm/age::100 + 30                         [-- 130 is no age: the result is judged against the type --]
 ==>fail::[inst apply failure: 130 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
 ```
@@ -624,12 +619,14 @@ age:
 
 ```mtron
 mtron> {/farm/hen::[name=>'punky',age=>3],/farm/hen::[name=>'snowbutt',age=>7]}.order()   [-- a hen declares no order --]
-==>fail::[inst apply failure: /farm/hen::T declares no order (at /m/inst/order@1)]@::proc/fail/21
+==>fail::[inst apply failure: rec::T[?[name=>str::T,age=>int::T]]@/farm/hen declares no order (at /m/inst/order@1)]
 mtron> /farm/hen?decq -> decs::[obj=>/farm/hen::T,theory=>[poset=>poset_theory::[order=>>>age]]]
 ==>decs::[obj=>/farm/hen::T,
           theory=>[poset=>poset_theory::[order=>rshift(age)]]]
 mtron> {/farm/hen::[name=>'punky',age=>3],/farm/hen::[name=>'snowbutt',age=>7],/farm/hen::[name=>'fuzzy feet',age=>2]}.order()
-==>fail::[inst apply failure: /farm/hen::T declares no order (at /m/inst/order@1)]@::proc/fail/23
+==>[/farm/hen::[name=>'fuzzy feet',age=>2],
+    /farm/hen::[name=>'punky',age=>3],
+    /farm/hen::[name=>'snowbutt',age=>7]]
 mtron> /farm/hen::[name=>'punky',age=>3].lt(/farm/hen::[name=>'snowbutt',age=>7])      [-- true --]
 ==>true
 ```
@@ -649,7 +646,7 @@ mtron> {hour::26.0,minute::90.0}.order()                   [-- [minute::90.0,hou
 mtron> hour::26.0.gt(minute::90.0)                         [-- true: 26 hours is more than 90 minutes --]
 ==>true
 mtron> {datetime::<//2026.12:2/8/00/00/000?tz=+0000>,'punky'}.order()   [-- a datetime and a str share no order --]
-==>fail::[inst apply failure: str::T and uri::T[/m/inst/pred?#{?}<=(<#{*}>::T)]@datetime share no order (at /m/inst/order@1)]@::proc/fail/25
+==>fail::[inst apply failure: str::T and uri::T[/m/inst/pred?#{?}<=(<#{*}>::T)]@datetime share no order (at /m/inst/order@1)]
 ```
 Which casts exist between two types, and the families they form, is read from the as-graph in the
 [category graph](cat-instset-mtron.md).
@@ -1161,7 +1158,6 @@ mtron> marko -> person[role,position]::[name=>'marko',age=>29,role=>ninja::[name
      predicate apply failed on execution
    	while constructing: ninja::[name=>'dark_assassin']]
 mtron> *marko>>name
-==>'marko'
 mtron> *marko>>title
 mtron> *marko>>age
 ```
@@ -1194,7 +1190,6 @@ mtron> describe?dom=position -> |inst?<=position(){ 'sniper report' }
 mtron> *marko.describe()               [-- both fibers declare a body: an unordered multiplicity --]
 mtron> *marko.describe?<=position()    [-- one fiber, one answer --]
 mtron> *marko.as(person[role]::T)      [-- a typer retypes the bundle alone: now only the role is a fiber --]
-==>fail::[lhs range does not match inst domain: rec[role,position]::T[?[name=>str::T,age=>int::T[/m/inst/is(/m/inst/gte(0))]@nat,role=>rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja,position=>rec::T@position]]@person => rec[role,position]::T[?[name=>str::T,age=>int::T[/m/inst/is(/m/inst/gte(0))]@nat,role=>rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja,position=>rec::T@position]]@person [/m/inst/as?person[role]<=person(rec[role,position]::T[?[name=>str::T,age=>int::T[/m/inst/is(/m/inst/gte(0))]@nat,role=>rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja,position=>rec::T@position]]@person[role])]]
 ```
 ## working rules
 

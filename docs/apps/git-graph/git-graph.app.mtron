@@ -22,20 +22,23 @@
 [== 0. this machine: the system, math, web, table and console instruction sets, the module library, ==]
 [==    and this app's directory, where its instruction set lives                                    ==]
 import(/m/sys);
-import(/m/math,math);
 import(/m/web);
-import(/m/db/tble);
 import(/m/sys/ui,ui);
-fsspace::[pattern=>lib:#,route=>[lib:=><lib/>]]@~::mem/space/lib;
-fsspace::[pattern=>app:#,route=>[app:=><docs/apps/git-graph/>]]@~::mem/space/app;
+fsspace::[pattern=>lib:#,route=>[lib:=><lib/>]]@::mem/space/lib;
 import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr);
-import(*<app:git-graph.instset.mtron>,git);
-
 [== 1. the cluster: two JVMs on this machine, harvested with a boot each runs as it starts: the math, table and  ==]
 [==    git instruction sets, and a patient future timeout for the load. A node reads and writes only the rows   ==]
 [==    it owns, so the nodes need no link to each other, nor a name for one: home names them and routes to them ==]
-[//1,//2].harvest("import(/m/math,math); import(/m/db/tble); fsspace::[pattern=>app:#,route=>[app:=><docs/apps/git-graph/>]]@~::mem/space/app; import(*<app:git-graph.instset.mtron>,git); @~::proc/tracer/timeout >>= [future=>second::900.0];");
-@~::proc/tracer/timeout >>= [future=>second::900.0];
+[//1,//2].harvest(*clstr:topo/clique);
+move(<//{local,1,2}>).{
+  import(/m/math,math);
+  import(/m/db/tble);
+  @::proc/tracer/timeout >>= [future=>second::900.0];
+  ..fsspace::[pattern=>app:#,route=>[app:=><docs/apps/git-graph/>]]@::mem/space/app;
+  import(*<app:git-graph.instset.mtron>,git);
+  .."loaded ${*::net/host}"
+};
+move(<//{local,1,2}>).*::proc/tracer/timeout/future.?=900.0.else(throw("future timeout not set to expected value: ${_}"))
 
 [== 2. the store: a tblespace at each node, one sqlite file a node; host and driver name the backend, and        ==]
 [==    postgresql or mysql is the same two keys. Home routes each row of the graph by its key: a commit at       ==]
@@ -43,11 +46,14 @@ import(*<app:git-graph.instset.mtron>,git);
 [==    its change live together, at the node hash() picks for the sha. A node's tblespace is built where it      ==]
 [==    runs, by .as(tblespace::T) after the move, as a tblespace::[...] written here is built as it is read.     ==]
 [==    Home's memspace keeps nothing: every row it is handed lives at a node                                     ==]
+bash('rm -rf /tmp/git-graph');
 bash('mkdir -p /tmp/git-graph');
-0.move(//1).map([pattern=>/git/#,host=><sqlite:/tmp/git-graph/node-1.db?journal_mode=WAL&synchronous=OFF>,driver=><org.sqlite.JDBC>,route=>[/git/=><>]]).as(tblespace::T).to(~::mem/space/git);
-0.move(//2).map([pattern=>/git/#,host=><sqlite:/tmp/git-graph/node-2.db?journal_mode=WAL&synchronous=OFF>,driver=><org.sqlite.JDBC>,route=>[/git/=><>]]).as(tblespace::T).to(~::mem/space/git);
-memspace::[pattern=>/git/#,route=>[/git/commit=>hash(<//{1,2}/git/commit>),/git/change=>hash(<//{1,2}/git/change>),
-                                   /git/author=>hash(<//{1,2}/git/author>),/git/ref=>hash(<//{1,2}/git/ref>)]]@~::mem/space/git;
+{1,2}.move(<//${_}>).-<tblespace::[
+     pattern=>/git/#,
+     host   =><sqlite:/tmp/git-graph/node-${_}.db?journal_mode=WAL&synchronous=OFF>,
+     driver =><org.sqlite.JDBC>,
+     route  =>[/git=>hash(<//{1,2}/git>)]]@::mem/space/git;
+memspace::[pattern=>/git/#,route=>[/git=>hash(<//{1,2}/git>)]]@::mem/space/git;
 
 [== 3. the repository: the checkout this runs in, or a bare clone of metatron when it holds none ==]
 <.>.git:repo(<https://github.com/phaseshift-studio/metatron.git>,</tmp/git-graph/metatron.git>).to(git_graph/repo);

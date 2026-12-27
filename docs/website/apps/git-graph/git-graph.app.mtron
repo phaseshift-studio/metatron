@@ -12,7 +12,7 @@
 [==                                                             node hash() picks for its sha      ==]
 [==   /git.git:report(<//{1,2}>)                                  who, when, what kind, where      ==]
 [== The databases outlive the cluster, so a later boot finds the graph already loaded. The         ==]
-[== vocabulary is git_graph.instset.mtron, imported as git:, and nothing in that file is           ==]
+[== vocabulary is git-graph.instset.mtron, imported as git:, and nothing in that file is           ==]
 [== particular to metatron: point step 3 at another repository and the rest follows.               ==]
 [== ============================================================================================== ==]
 [space  => ::mem/space,
@@ -29,12 +29,12 @@ import(/m/sys/ui,ui);
 fsspace::[pattern=>lib:#,route=>[lib:=><lib/>]]@~::mem/space/lib;
 fsspace::[pattern=>app:#,route=>[app:=><docs/apps/git-graph/>]]@~::mem/space/app;
 import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr);
-import(*<app:git_graph.instset.mtron>,git);
+import(*<app:git-graph.instset.mtron>,git);
 
 [== 1. the cluster: two JVMs on this machine, harvested with a boot each runs as it starts: the math, table and  ==]
 [==    git instruction sets, and a patient future timeout for the load. A node reads and writes only the rows   ==]
 [==    it owns, so the nodes need no link to each other, nor a name for one: home names them and routes to them ==]
-[//1,//2].harvest("import(/m/math,math); import(/m/db/tble); fsspace::[pattern=>app:#,route=>[app:=><docs/apps/git-graph/>]]@~::mem/space/app; import(*<app:git_graph.instset.mtron>,git); @~::proc/tracer/timeout >>= [future=>second::900.0];");
+[//1,//2].harvest("import(/m/math,math); import(/m/db/tble); fsspace::[pattern=>app:#,route=>[app:=><docs/apps/git-graph/>]]@~::mem/space/app; import(*<app:git-graph.instset.mtron>,git); @~::proc/tracer/timeout >>= [future=>second::900.0];");
 @~::proc/tracer/timeout >>= [future=>second::900.0];
 
 [== 2. the store: a tblespace at each node, one sqlite file a node; host and driver name the backend, and        ==]

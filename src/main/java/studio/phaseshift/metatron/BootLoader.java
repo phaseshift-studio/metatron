@@ -52,11 +52,7 @@ import studio.phaseshift.metatron.isa.m.sys.ui.console.Console;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.EmojiTable;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
-import studio.phaseshift.metatron.isa.m.type.Feature;
-import studio.phaseshift.metatron.isa.m.type.InstSet;
-import studio.phaseshift.metatron.isa.m.type.Inst;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
 import studio.phaseshift.metatron.isa.m.type.impl.MInst;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
@@ -488,36 +484,33 @@ public class BootLoader implements Rec, Feature.SelfClone {
     private static void printHelp() {
         final String help = """
                 Usage: metatron [OPTIONS]
-
-                A distributed data-oriented computing language and virtual machine.
-
-                Options:
-                  -b, --boot <file>       Boot configuration file (env: $METATRON_BOOT)
-                  -w, --ws <uri>          Boot, then point the console's lines at a running metatron (prefix //0)
-                  -e, --eval <expr>       Evaluate an mtron expression
-                  -f, --file <file>       Evaluate an mtron source file; with no -b, its [== | [boot=>..] | ==]
-                                          header boots
-                  -c, --compile <file>    Compile the -f file into <file>, running none of it; with -b it links
-                                          against the boot, and <file> names the boot in its header
-                  -g, --generate <file>   Generate a custom mtron boot
-                  -p, --pipe              Read stdin as pipe input
-                  --mcp                   Serve MCP on stdin/stdout (implies -b boot/mcp.boot.mtron)
-                  -q, --quiet             Suppress diagnostic output (for piping)
-                  -v, --version           Print version and exit
-                  -h, --help              Show this help message
-
+                
+                metatron: a ring-oriented virtual machine and language
+                
+                options:
+                  -b, --boot <file>       boot configuration file (env: $METATRON_BOOT)
+                  -w, --ws <uri>          boot, then point the console at a metatron node (prefix //0)
+                  -e, --eval <expr>       evaluate an mtron expression
+                  -f, --file <file>       evaluate an mtron source file; no -b boots header [== | [boot=>..] | ==]
+                  -c, --compile <file>    compile the -f file into <file>; with -b it links to the boot
+                  -g, --generate <file>   generate a custom mtron boot
+                  -p, --pipe              read stdin as pipe input
+                  --mcp                   mcp server on stdin/stdout (defaults to -b boot/mcp.boot.mtron)
+                  -q, --quiet             suppress diagnostic output (for piping)
+                  -v, --version           print version and exit
+                  -h, --help              show this help message
+                
                   A bare positional argument is treated as an -e expression.
-
-                Examples:
+                
+                examples:
                   metatron "1 + 2"
                   metatron "1 + 2" | metatron -p "_ + 5"
                   metatron -f bomb.mtron
-                  metatron -f app.mtron -c app.c.mtron                             # compile it, linking the core
-                  metatron -b boot/console.boot.mtron -f app.mtron -c app.c.mtron  # compile it, linking the boot
-                  metatron -f app.c.mtron                                          # run it on the boot it names
+                  metatron -f app.mtron -c app.c.mtron                             # compile and link to core
+                  metatron -b boot/console.boot.mtron -f app.mtron -c app.c.mtron  # compile and link the boot
                   metatron -b boot/boot.mtron
                   METATRON_BOOT=boot/peer.boot.mtron metatron "*/sys/env/USER"
-
+                
                 """;
         System.out.print(help);
     }
@@ -791,10 +784,10 @@ public class BootLoader implements Rec, Feature.SelfClone {
             // the tracer is the processor's, so its state lives at ::proc/tracer, as the typer's at ::compiler/process/typer
             ROOT_MACHINE.processor().at(uri(TRACER), tracer, MUTABLE);
             Machine.write(f("/sys/tmp"), str("""
-
+                                                     
                                                      use /sys/tmp as a temporary location for objs.
                                                      note that /sys/tmp can be automatically garbage collected at any time.
-
+                                                     
                                                      """));
             Machine.write(
                     f("/sys/emoji"),

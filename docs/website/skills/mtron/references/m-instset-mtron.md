@@ -412,13 +412,13 @@ mtron> (x=>int::T){ *x + 2 }@bump; 10.bump(5)                  [-- 7 --]
 mtron> (x=>int::T){ *x + 2 }@bump; 10.bump()                   [-- 12       (an empty slot is the lhs) --]
 ==>12
 mtron> (x=>int::T){ *x + 2 }@bump; 10.bump('five')     [-- a type error: 'five' is not an int --]
-==>fail::['five' is not a int::T (x)]@::proc/fail/1
+==>fail::['five' is not a int::T (x)]@::proc/fail/13
 mtron> (x=>?int::T){ *args }@bump; 10.bump('five')             [-- [=>]     (?int::T filters to nothing) --]
 ==>[=>]
 mtron> inst({0,2}int::T){ *args }@pair; 5.pair(1)              [-- [1] --]
 ==>[1]
 mtron> inst({0,2}int::T){ *args }@pair; 5.pair(1,2,3)  [-- an arity error: at most two --]
-==>fail::[pair takes at most 2 args, given 3]@::proc/fail/6
+==>fail::[pair takes at most 2 args, given 3]@::proc/fail/18
 ```
 An instruction made of instructions is pure when they all are, so its purity is deduced, never declared. The laws its
 code cannot state are written on its tid, `inst?law=[involution](…){…}`.
@@ -437,15 +437,15 @@ mtron> 3.isa(int::T)                      [-- 3  (filter based on value-type tes
 mtron> 3.is(true)                         [-- 3 --]
 ==>3
 mtron> {1,2,3,4,5}.is(gt(2))              [-- {3,4,5} --]
-==>3
 ==>4
 ==>5
+==>3
 mtron> {1,2,3,4,5}.is(and(gt(2),lt(5)))   [-- {3,4} --]
 ==>3
 ==>4
 mtron> {1,2,3,4,5}.?>2.?<5                [-- {3,4} (using sugar'd syntax)--]
-==>3
 ==>4
+==>3
 mtron> 1.and(gt(2),lt(5))                 [-- false --]
 ==>false
 ```
@@ -693,19 +693,19 @@ mtron> posint::-1           [-- refused: a predicate-only type has no constructo
 ```mtron
 mtron> {1,2,3,4}.map(+2)                [-- {3,4,5,6} --]
 ==>4
-==>5
 ==>6
 ==>3
+==>5
 mtron> {1,2,3,4}.map(_).plus(2)         [-- same --]
 ==>4
-==>5
 ==>6
 ==>3
+==>5
 mtron> {1,2,3,4}.map(map(+2))           [-- nested --]
 ==>4
-==>5
 ==>6
 ==>3
+==>5
 mtron> {1,2,3}.is(gt(1))                [-- {2,3}  (filter: keep the members the predicate admits) --]
 ==>2
 ==>3
@@ -813,14 +813,13 @@ mtron> {1,2,3}>-                            [-- {1,2,3}  (the bare members, unba
 ==>2
 ==>3
 mtron> {<x/a>,<x/b>}>-                      [-- <x/{a,b}>  (uris collect into their sum) --]
-==>x/a
-==>x/b
+==><x/{a,b}>
 mtron> {(1=>2),(1=>3),(2=>4)}>-             [-- {1=>{2,3},2=>4}  (rels collect into their sum, one rel per head) --]
 ==>2=>4
-==>1=>2
-==>1=>3
+==>1=>{2,3}
 mtron> {[a=>1],[a=>2]}>-                    [-- [a=>{1,2}]  (recs collect into one rec) --]
-==>[a=>{1,2}]
+==>[a=>1]
+==>[a=>2]
 mtron> {1,2}>-[3,4]                         [-- [1,2,3,4]  (the barrier joins into the existing lst) --]
 ==>[1,2,3,4]
 mtron> {1,2,3}>-1                           [-- {1,1,2,3}  (1 is added to the stream) --]
@@ -831,13 +830,11 @@ mtron> {(a=>1),(b=>2)}>-[b=>2]             [-- [a=>1, b=>{2}2]  (the incoming 2 
 ==>[a=>1,b=>2]
 ==>[b=>{2}2]
 mtron> {(a=>c),(a=>d),(b=>c)}>-[=>]        [-- [a=>{c,d}, b=>c]  (a rec of rels gathers a domain's ranges: rec's own sum, [a=>c] + [a=>d] + [b=>c]) --]
-==>[b=>c]
-==>[a=>c]
 ==>[a=>d]
+==>[a=>c,b=>c]
 mtron> {(a=>c),(b=>c),(a=>d)}>-[#=>_]      [-- [{a,b}=>c, a=>d]  (a _/# entry lays the arrows out: _ keeps that end one obj, # gathers it) --]
-==>[b=>c]
-==>[a=>c]
 ==>[a=>d]
+==>[{a,b}=>c]
 ```
 ### split (`-<`)
 
@@ -882,8 +879,8 @@ menu entry X of the [distributed computing reference](distributed-computing-mtro
 
 ```mtron
 mtron> {1,2,3,4}.partition(mod(2) => {?0 => plus(10), ?1 => plus(20)})   [-- the evens down ?0, the odds down ?1 --]
-==>21
 ==>23
+==>21
 ==>12
 ==>14
 mtron> {1,2,3,4}.partition(mod(2) => {?0 => sum(), ?1 => sum()})         [-- {6,4}  (each route folds its whole share) --]
@@ -1116,8 +1113,8 @@ mtron> 10.to(a).plus(10).to(b).math('a+b')   [-- 30.0  --]
 mtron> a/b/c.split(/)                     [-- [a,b,c] --]
 ==>[a,b,c]
 mtron> {a,b,c}>-/                         [-- a/b/c --]
-==>b/c
-==>a
+==>a/b
+==>c
 mtron> a/b/c.split(/).merge(/)            [-- a/b/c --]
 ==>a/b/c
 mtron> a/b/c.split(/).merge(/).mult(<.>)  [-- a/b/c  (identity) --]
@@ -1367,7 +1364,7 @@ mtron> {{-1}(a=>b)}.join({a=>b})        [-- the greater of minus one and one --]
 mtron> {a=>b,a=>c}.mult({b=>d}.join({c=>d}))                  [-- two paths give point two --]
 ==>{2}(a=>d)
 mtron> {a=>b,a=>c}.mult({b=>d}).join({a=>b,a=>c}.mult({c=>d})) [-- the greater of one and one --]
-==>a=>d
+==>{2}(a=>d)
 ```
 ---
 
@@ -1626,12 +1623,12 @@ mtron> {1,2,3,4}.sum{2}().sum()            [-- 20  (the outer sum folds the coef
 mtron> {1,2,3,4}-<[plus(1), plus(10)]>-    [-- 2, 11, 3, 12, 4, 13, 5, 14  (distribute to each function, then merge) --]
 ==>2
 ==>11
-==>5
-==>14
-==>3
-==>12
 ==>4
 ==>13
+==>3
+==>12
+==>5
+==>14
 mtron> {1,2,3,4}.skip(1).take(2)           [-- {2,3}  (window: drop the first, keep two) --]
 ==>2
 ==>3
