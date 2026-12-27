@@ -109,6 +109,21 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
     void unregisterRedirect(final fURI small, final fURI big);
 
     /**
+     * NAME A URI BY ITS LAST SEGMENTS (Marko, 2026-12-27: "register a prefix using 3 parameters: the full uri to prefix,
+     * the prefix value, the 'negative depth' at which the prefix value is applied"): the short name is the uri's last
+     * {@code depth} segments, after the prefix value when there is one, so {@code /tp3/modern/person/prop} at depth 2
+     * is {@code person/prop}, and {@code tp3:person/prop} with the prefix value {@code tp3}.
+     */
+    default void registerPrefix(final fURI big, final String prefix, final int depth) {
+        this.registerRedirect(shortName(big, prefix, depth), big);
+    }
+
+    /** Unname a uri named by {@link #registerPrefix(fURI, String, int)}. */
+    default void unregisterPrefix(final fURI big, final String prefix, final int depth) {
+        this.unregisterRedirect(shortName(big, prefix, depth), big);
+    }
+
+    /**
      * THIS LEVEL's short-name rows, {@code <name> => <path>}: the preferred home of each name, the same winner
      * {@link #redirect(fURI, boolean)} prefers. The resolver's table stays the implementation's; this is the prefix
      * contract's view of it, so {@link Component.Prefix.Helper} builds the parental view over a memory exactly as it
@@ -510,6 +525,16 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
             else if (value.isRec())
                 collectSpaces(value.asRec(), spaces);
         });
+    }
+
+    /**
+     * The short name {@link #registerPrefix(fURI, String, int)} registers: the uri's last {@code depth} segments, all
+     * of them where it has fewer, after {@code prefix:} when a prefix value is given.
+     */
+    static fURI shortName(final fURI big, final String prefix, final int depth) {
+        final List<String> segments = big.segments();
+        final String name = String.join("/", segments.subList(Math.max(0, segments.size() - depth), segments.size()));
+        return f(null == prefix || prefix.isEmpty() ? name : prefix + ":" + name);
     }
 
     static <SPACE extends Space> SPACE mostSpecific(final Rec spaces, final fURI vid) {

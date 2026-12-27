@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.type;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 import org.junit.jupiter.api.Test;
@@ -105,6 +106,70 @@ public class InstSetPrefixTest extends AbstractMetatronTest {
                 once,
                 Machine.Helper.align(Machine.current(), once),
                 "align is the identity on an aligned address: " + small);
+    }
+
+    /**
+     * A TYPE IS NAMED BY THE FEWEST LAST SEGMENTS NO OTHER TYPE OF ITS SET ENDS IN (Marko, 2026-12-27): /deep/person/prop
+     * and /deep/software/prop both end in prop, so each is named by its last two, and reads and writes by them, while
+     * /deep/person keeps its last one. A row is {@code short name | the address it names}.
+     */
+    @TestData(
+            value = {"/m/instset::[pattern=>/deep/#,type=>[uri::T@/deep/person,rec::T@/deep/person/prop,"
+                    + "rec::T@/deep/software/prop]]@/deep"},
+            oneTime = true)
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                "person/prop   | /deep/person/prop",
+                "software/prop | /deep/software/prop",
+                "person        | /deep/person",
+            },
+            delimiter = '|')
+    void testATypeIsNamedByItsFewestUnsharedSegments(final String small, final String big) {
+        assertEquals(f(big), Machine.current().memory().redirect(f(small), true), small + " names " + big);
+        assertEquals(f(small), Machine.current().memory().redirect(f(big), false), big + " is written " + small);
+    }
+
+    /**
+     * A PREFIX IS REGISTERED BY THREE PARAMETERS (Marko, 2026-12-27): the uri, the prefix value and the depth, counted
+     * from the uri's end, at which the value stands, so /deep/person/prop at depth 2 under {@code dp} is
+     * {@code dp:person/prop}, and unregistered it names nothing.
+     */
+    @TestData(
+            value = {"/m/instset::[pattern=>/deep/#,type=>[uri::T@/deep/person,rec::T@/deep/person/prop,"
+                    + "rec::T@/deep/software/prop]]@/deep"},
+            oneTime = true)
+    @Test
+    void testAPrefixValueStandsAtItsDepth() {
+        final fURI big = f("/deep/person/prop");
+        Machine.current().memory().registerPrefix(big, "dp", 2);
+        try {
+            assertEquals(big, Machine.current().memory().redirect(f("dp:person/prop"), true));
+        } finally {
+            Machine.current().memory().unregisterPrefix(big, "dp", 2);
+        }
+        assertEquals(f("dp:person/prop"), Machine.current().memory().redirect(f("dp:person/prop"), true),
+                     "an unregistered name names only itself");
+    }
+
+    /**
+     * A CLOSED SET UNNAMES ITS TYPES BY THE NAMES IT GAVE THEM: person/prop is unnamed as person/prop, the name it was
+     * registered by, so after the close it names nothing. The set is declared in a frame of its own, whose memory holds
+     * its names.
+     */
+    @Test
+    void testAClosedSetUnnamesItsTypesByTheirNames() {
+        final Machine child = Machine.current().push(f("~::isa_close_names::"));
+        try {
+            Machine.parse("/m/instset::[pattern=>/shut/#,type=>[rec::T@/shut/person/prop,rec::T@/shut/software/prop]]@/shut")
+                    .apply(noobj());
+            assertEquals(f("/shut/person/prop"), child.memory().redirect(f("person/prop"), true));
+            ((InstSet) child.memory().findSpace(f("/shut/person/prop"))).close();
+            assertEquals(f("person/prop"), child.memory().redirect(f("person/prop"), true),
+                         "a closed set's type names nothing");
+        } finally {
+            child.pop();
+        }
     }
 
     /**

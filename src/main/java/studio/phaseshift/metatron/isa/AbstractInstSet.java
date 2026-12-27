@@ -328,6 +328,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
                         });
             } else if (k.equals(uri(TYPE))) {
                 final List<Obj> declarations = new ArrayList<>(v.lstValue());
+                final List<fURI> vids = declarations.stream().map(Obj::vid).filter(Objects::nonNull).toList();
                 boolean qualified = false;
                 for (int i = 0; i < declarations.size(); i++) {
                     final Type type = declarations.get(i).asType();
@@ -340,7 +341,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
                     if (!keepDeclarations && !checkPattern(bound)) Machine.write(bound);
                     else {
                         TYPE_TABLE.put(bound.vid(), bound);
-                        this.registerDeclarationName(bound.vid(), keepDeclarations);
+                        this.registerDeclarationName(bound.vid(), typeDepth(bound.vid(), vids), keepDeclarations);
                     }
                 }
                 if (qualified) this.jvm().put(k, lst(declarations, v.tid(), v.vid()));
@@ -435,8 +436,30 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
     }
 
     private void registerDeclarationName(final fURI address, final boolean keepDeclarations) {
+        this.registerDeclarationName(address, 1, keepDeclarations);
+    }
+
+    private void registerDeclarationName(final fURI address, final int depth, final boolean keepDeclarations) {
         if (!keepDeclarations || !address.isAbsolute() || address.test(this.pattern()))
-            Machine.current().memory().registerRedirect(f(address.name()), address);
+            Machine.current().memory().registerPrefix(address, null, depth);
+    }
+
+    /**
+     * A TYPE IS NAMED BY THE FEWEST LAST SEGMENTS NO OTHER TYPE OF THE SET ENDS IN (Marko, 2026-12-27): the property
+     * types of a graph's labels all end in prop, /tp3/modern/person/prop and /tp3/modern/software/prop, so each is
+     * named by its last two, person/prop, where each was named prop. A type whose last segment is its own keeps it as
+     * its name, as every type did.
+     */
+    static int typeDepth(final fURI vid, final List<fURI> vids) {
+        final List<String> segments = vid.segments();
+        for (int depth = 1; depth < segments.size(); depth++) {
+            final List<String> name = segments.subList(segments.size() - depth, segments.size());
+            final int length = depth;
+            if (vids.stream().noneMatch(other -> !other.equals(vid) && other.segmentLength() >= length
+                    && other.segments().subList(other.segmentLength() - length, other.segmentLength()).equals(name)))
+                return depth;
+        }
+        return segments.size();
     }
 
     @Override
@@ -523,11 +546,12 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
 
     @Override
     public void close() {
+        final List<fURI> vids = this.types().stream().map(Obj::vid).filter(Objects::nonNull).toList();
         this.types().stream()
                 .filter(t -> t.vid() != null)
                 .filter(t -> t.vid().test(this.pattern()))
                 .forEach(t ->
-                                 Machine.current().memory().unregisterRedirect(f(t.vid().name()), t.vid()));
+                                 Machine.current().memory().unregisterPrefix(t.vid(), null, typeDepth(t.vid(), vids)));
         this.consts().stream()
                 .filter(c -> c.vid() != null)
                 .filter(c -> c.vid().test(this.pattern()))
