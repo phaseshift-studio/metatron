@@ -705,12 +705,15 @@ public class mParser {
                 }
                 if (sourceHeaderMarker(source, position) >= 0) {
                     if (start >= 0) return context.failure("a source has one header", position);
-                    Result parsed;
+                    final Result parsed;
                     try {
                         parsed = this.block.parseOn(new Context(source, position));
                     } catch (final ParseError e) {
                         // a refusal no rule reads past (a type literal's malformed point), as step() reports one
-                        parsed = e.getFailure();
+                        return e.getFailure();
+                    } catch (final MTronException e) {
+                        // a refusal of the whole parse (TypeAloneRefusal), at the header's start, as step() reports one
+                        return context.failure(e.getMessage(), position);
                     }
                     if (parsed.isFailure()) return parsed;
                     start = position;
@@ -1890,11 +1893,12 @@ public class mParser {
      * type text: the trailing {@code {...}}, its opening brace matched by depth, is handed to
      * {@link cInt}, the authority on coefficient bodies, and a rejection becomes a positioned parse
      * failure instead of a constructed type. Where the type's {@code T} follows, the rejection is
-     * thrown, so no other rule reads the text again as a value under the type. A brace after a
-     * {@code //}, a {@code ::} or a {@code $} is a host's, a machine's or a template's, never the
-     * type's point, and one after a single {@code /} or the {@code <} that quotes the uri is a branch,
-     * save a coefficient the grammar reads there ({@code /a/{2}}, {@code <{2}>}, {@code <{2}/m/int>}):
-     * {@code /m/{{2}int,str}} and
+     * thrown, so no other rule reads the text again as a value under the type. The type's text ends
+     * where its query starts. A brace after a {@code //}, a {@code ::} or a {@code $} is read as a
+     * host's, a machine's or a template's, whatever its body, and a point fURI reads there
+     * ({@code ::a::{2}}, {@code /a//{2}}) it checks itself; one after a single {@code /} or the
+     * {@code <} that quotes the uri is a branch, save a coefficient the grammar reads there
+     * ({@code /a/{2}}, {@code <{2}>}, {@code <{2}/m/int>}): {@code /m/{{2}int,str}} and
      * {@code <{{3}int,str}>} are sums at the point 1, their terms' points inside the branch, while
      * {@code /m/{{2}int,str}{4}} has the point {@code {4}}. A brace inside the type's bracket is an
      * entry's, a slot's coefficient or a branch of slots ({@code rec[{left,right,up}]::T}), never the
@@ -1913,12 +1917,17 @@ public class mParser {
             final Result result = this.inner.parseOn(ctx);
             if (result.isFailure()) return result;
             final String text = ctx.getBuffer().substring(ctx.getPosition(), result.getPosition());
+            // the type's text ends where its query starts, at a ? outside every bracket and brace, as fURI reads it: a
+            // brace in the query is a value's ({2} in ?{2}<=int, a template), never the type's point
             int close = -1;
-            for (int i = 0, depth = 0; i < text.length(); i++) {
+            for (int i = 0, depth = 0, braces = 0; i < text.length(); i++) {
                 final char ch = text.charAt(i);
                 if ('[' == ch) depth++;
                 else if (']' == ch) depth--;
-                else if ('}' == ch && 0 == depth) close = i;
+                else if (0 != depth) continue;
+                else if ('{' == ch) braces++;
+                else if ('}' == ch && 0 < braces && 0 == --braces) close = i;
+                else if ('?' == ch && 0 == braces) break;
             }
             if (close < 0) return result;
             // its opening brace is matched by depth from the end: a branch's term may carry its own point

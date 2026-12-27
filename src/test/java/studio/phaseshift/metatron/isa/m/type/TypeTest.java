@@ -2571,8 +2571,9 @@ public class TypeTest extends AbstractMetatronTest {
      * their product, the count (Marko 2026-11-08: {@code c()} is {@code s() * p()}). It prints as it is written. A
      * point inside a branch is its term's, never the type's: {@code </m/{{2}int,str}>::T} and
      * {@code <{{3}int,str}>::T} are sums at the point 1 that count their terms' points, and a point after the branch is
-     * the type's ({@code </m/{{2}int,str}{4}>::T}). A brace after a {@code //}, a {@code ::} or a {@code $} is a host's,
-     * a machine's or a template's, never the type's point, whatever its body.
+     * the type's ({@code </m/{{2}int,str}{4}>::T}). A brace after a {@code //}, a {@code ::} or a {@code $} is read as a
+     * host's, a machine's or a template's, whatever its body, while a whole number fURI reads after a {@code ::} or a
+     * data {@code //} is the point ({@code <::a::{2}>::T}, {@code /a//{2}::T}).
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -2587,6 +2588,8 @@ public class TypeTest extends AbstractMetatronTest {
             "<//{2,1}>::T              % //{2,1}             % 1   % 1   % 2",
             "<::{1,0}>::T              % ::{1,0}             % 1   % 1   % 2",
             "</m/${_}>::T              % /m/${_}             % 1   % 1   % 1",
+            "<::a::{2}>::T             % ::a::{2}            % 2   % 1   % 2",
+            "/a//{2}::T                % /a//{2}             % 2   % 1   % 2",
             "</m/{{2}int,str}{4}>::T   % /m/{{2}int,str}{4}  % 4   % 1   % 12"},
             delimiter = '%')
     public void testSpanType(final String type, final String tid, final String point, final String span, final String count) {
@@ -2673,10 +2676,12 @@ public class TypeTest extends AbstractMetatronTest {
      *   lst[int{4}]       a bracket entry, written as a value — a run of four int indices
      * </pre>
      * Nothing follows the {@code ::T} ({@link #testNothingFollowsTheTypesT}). A point {@link cInt} refuses is refused
-     * at its body: after a name, a branch or a single {@code /} within the uri's quotes, and as the coefficient the
-     * grammar reads right after the {@code <}, which is no branch. The parse reports the refusal, for a type literal in
-     * an argument too: no other rule reads the text again as a value under the type. Where no {@code T} follows, the
-     * text is no type literal, and the type rule's refusal is a failure the value rules read past.
+     * at its body: after a name, a branch, a host's, a machine's or a template's brace, or a single {@code /} within the
+     * uri's quotes, before its query, and as the coefficient the grammar reads right after the {@code <}, which is no
+     * branch. The parse reports the refusal, for a type literal in an argument or a source header too: no other rule
+     * reads the text again as a value under the type. A point fURI reads after a data {@code //} fURI refuses, where
+     * the uri starts. Where no {@code T} follows, the text is no type literal, and the type rule's refusal is a
+     * failure, not a throw.
      */
     @Test
     public void testTypeTestTypeCoefficient() {
@@ -2687,13 +2692,22 @@ public class TypeTest extends AbstractMetatronTest {
         assertEquals(cInt.of(2, 4), ranged.tid().c(), "the point rides on the tid");
         assertEquals(cInt.of(2, 4), ranged.c(), "c() surfaces the tid's point");
         assertAll(List.of("<{5,2}>::T", "</m/int{5,2}>::T", "</m/{{2}int,str}{5,2}>::T", "</a/{5,2}>::T",
-                          "1.isa(<{5,2}>::T)").stream().map(malformed -> () -> {
+                          "1.isa(<{5,2}>::T)", "</m/${x}{5,2}>::T", "<::{a,b}{5,2}>::T", "<//{a,b}{5,2}>::T",
+                          "<int{5,2}?{2}<=int>::T", "<int{5,2}?${_}>::T").stream().map(malformed -> () -> {
             final Obj parsed = mParser.parse(malformed);
             final mParser.ParseFault fault = mParser.faultOf(parsed);
             assertNotNull(fault, () -> malformed + " is refused: " + parsed);
             assertEquals(malformed.indexOf("{5,2}") + 1, fault.position(), () -> malformed + ": " + fault.getMessage());
             assertTrue(fault.getMessage().contains("a coefficient body"), () -> malformed + ": " + fault.getMessage());
         }));
+        final String header = "[== | [t=><{5,2}>::T] | ==] 1";
+        final Result read = mParser.m_source_header().parse(header);
+        assertTrue(read.isFailure(), header);
+        assertEquals(header.indexOf("{5,2}") + 1, read.getPosition(), read::getMessage);
+        assertTrue(read.getMessage().contains("a coefficient body"), read::getMessage);
+        final mParser.ParseFault dataPoint = mParser.faultOf(mParser.parse("</a//{5,2}>::T"));
+        assertNotNull(dataPoint, "</a//{5,2}>::T is refused");
+        assertEquals(1, dataPoint.position(), dataPoint::getMessage);
         final Result value = mParser.m_type().parse("int{5,2}::3");
         assertTrue(value.isFailure(), "int{5,2}::3 is no type literal");
         assertEquals(4, value.getPosition(), value::getMessage);
