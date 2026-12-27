@@ -311,4 +311,12 @@
  multipolygon => [
    run => [start([/phaseshift/geo/polygon::[[[1.0,2.0],[3.0,4.0]]],/phaseshift/geo/polygon::[[[2.0,3.0],[4.0,5.0]]]])./phaseshift/geo/inst/geojson()./phaseshift/geo/inst/read_geojson()./phaseshift/geo/inst/wkt().>-[]],
    expect => ['POLYGON ((1.0 2.0, 3.0 4.0))','POLYGON ((2.0 3.0, 4.0 5.0))']
+ ],
+ trail_envelope => [
+   run => [start(/phaseshift/geo/line::[[0.0,0.0],[0.02,0.0],[0.02,0.02]]).as(/phaseshift/geo/bbox2d::T)],
+   expect => /phaseshift/geo/bbox2d::[0.0,0.0,0.02,0.02]
+ ],
+ closed_ring_envelope => [
+   run => [start(/phaseshift/geo/polygon::[[[0.0,0.0],[0.06,0.0],[0.06,0.04],[0.0,0.04],[0.0,0.0]]]).as(/phaseshift/geo/bbox2d::T)],
+   expect => /phaseshift/geo/bbox2d::[0.0,0.0,0.06,0.04]
  ]]

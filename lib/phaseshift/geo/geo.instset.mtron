@@ -137,8 +137,8 @@ import(/m/web,web);
     } },
     /m/inst/as?geo:bbox2d<=geo:geometry(target=>geo:bbox2d::T){ (g=>geo:geometry::T){
       *g./phaseshift/geo/inst/coordinates().split(geo:bbox2d::[
-        merge().rshift(0).order().rshift(0),merge().rshift(1).order().rshift(0),
-        merge().rshift(0).order().rshift(-1),merge().rshift(1).order().rshift(-1)])
+        merge().rshift(0).dedup().order().rshift(0),merge().rshift(1).dedup().order().rshift(0),
+        merge().rshift(0).dedup().order().rshift(-1),merge().rshift(1).dedup().order().rshift(-1)])
     } },
     geo:inst/coordinates?lst<=geo:geometry(){ (g=>geo:geometry::T){
       choose([
