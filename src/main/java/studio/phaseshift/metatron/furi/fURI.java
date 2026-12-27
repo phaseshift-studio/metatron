@@ -504,8 +504,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
      */
     default fURI localize() {
         if (null == this.scheme() && null == this.host()) return this;
-        // A ROUTE LOCALIZES TO ITS REST (Marko, 2026-11-28: one door for one hop and many): the machine this authority
-        // names is handed the route past it, //1/data/g for //0//1/data/g, and reads it through its own door, so each
+        // A ROUTE LOCALIZES TO ITS REST (Marko, 2026-11-28: one access point for one hop and many): the machine this authority
+        // names is handed the route past it, //1/data/g for //0//1/data/g, and reads it through its own access point, so each
         // machine takes one hop. Past the data a // is data (ruling 6), so //0/a//1/b hands its host the data /a//1/b,
         // and a first machine part is kept with it, the machine the rest is dialed from: //0::a:://1/x hands its host
         // ::a:://1/x

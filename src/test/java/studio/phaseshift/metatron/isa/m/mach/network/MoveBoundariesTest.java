@@ -58,15 +58,15 @@ import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 
 /**
- * THE SEAM MATRIX: every invariant that decides whether a {@code move} stays here, where the boundary is when it does
+ * THE BOUNDARY MATRIX: every invariant that decides whether a {@code move} stays here, where the boundary is when it does
  * not, and what the boundary is made of. The FEATURE suites pin the mechanisms — {@link MoveRemoteTest} the rewrite and
- * its values, {@link NetworkPrefixTest} the name table's storage door, {@code NetworkConnectTest} the client contract —
- * and this file pins the SEAMS BETWEEN them, one test per row, so a change to any one of the four can be read off the
+ * its values, {@link NetworkPrefixTest} the name table's storage access point, {@code NetworkConnectTest} the client contract —
+ * and this file pins the BOUNDARIES BETWEEN them, one test per row, so a change to any one of the four can be read off the
  * table instead of rediscovered:
  *
  * <table border="1">
- *   <caption>the seams</caption>
- *   <tr><th>seam</th><th>condition</th><th>what must be true</th><th>test</th></tr>
+ *   <caption>the boundaries</caption>
+ *   <tr><th>boundary</th><th>condition</th><th>what must be true</th><th>test</th></tr>
  *   <tr>
  *     <td rowspan="2">crossing</td>
  *     <td>target has <b>no host</b> ({@code a}, {@code ..}, {@code loop:a})</td>
@@ -152,7 +152,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Component;
  * trace can span a move; only the semantic state is scoped. The wire half of the boundary (a move over a socket cannot re-home the
  * caller, because the far side is another VM) is asserted in the live-wire harness, not here.
  */
-public class MoveSeamsTest extends AbstractMetatronTest {
+public class MoveBoundariesTest extends AbstractMetatronTest {
 
     /**
      * {@code timeout(code, time)} and the time it takes ({@code second::n}) are {@code /m/math}'s.
@@ -654,18 +654,18 @@ public class MoveSeamsTest extends AbstractMetatronTest {
 
     /**
      * THE CONSOLE QUESTION, and the exact demo: the root declares a name, and a pushed frame reads
-     * {@code *~::net/prefix} — the door answers every row the frame SEES, shadowing included, even though the frame
+     * {@code *~::net/prefix} — the access point answers every row the frame SEES, shadowing included, even though the frame
      * itself declares nothing (the Java accessor {@code prefixes()} still answers its OWN rows).
      */
     @Test
-    void theDoorShowsWhatAFrameSees() {
+    void theAccessPointShowsWhatAFrameSees() {
         final Machine root = Machine.root();
         root.network().registerPrefix(f("ginger"), f("loop://ginger.local:8555"));
         final Machine child = Machine.current().push(f("~::seesnames::"));
         Machine.current(root);
         try {
             final Obj seen = Machine.Helper.evalAt(f("::seesnames::"), () -> Machine.read(f("~::net/prefix")));
-            assertTrue(seen.isRec(), "the door answers the frame's vocabulary: " + seen);
+            assertTrue(seen.isRec(), "the access point answers the frame's vocabulary: " + seen);
             assertEquals(Set.of("//ginger"), labels(seen.asRec()), "the ancestor's row, marked for display: " + seen);
             assertTrue(child.network().prefixes().jvm().isEmpty(), "while the frame still DECLARES nothing");
         } finally {
@@ -677,7 +677,7 @@ public class MoveSeamsTest extends AbstractMetatronTest {
     }
 
     /**
-     * READ-THEN-WRITE IS A NO-OP. The door shows the merged view, so a table written straight back carries the
+     * READ-THEN-WRITE IS A NO-OP. The access point shows the merged view, so a table written straight back carries the
      * ancestor's rows too — they are dropped, because keeping one would copy an ancestor's declaration into this level
      * and shadow it from then on. A row the frame genuinely declares survives the same round trip.
      */

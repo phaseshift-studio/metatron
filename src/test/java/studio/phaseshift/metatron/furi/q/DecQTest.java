@@ -144,7 +144,7 @@ public interface DecQTest extends QProcTest {
     }
 
     /**
-     * AN OPERATION'S DECLARATIONS ARE SERVED THROUGH THE STANDARD READ DOOR. The claims a builder stages beside each
+     * AN OPERATION'S DECLARATIONS ARE SERVED THROUGH THE STANDARD READ ACCESS POINT. The claims a builder stages beside each
      * contract of an instruction (its process laws, inverse, derivation) must be answerable at the OPERATION's bare
      * {@code ?decq} — {@code *}{@code /m/inst/plus?decq} — not only at one specific contract address. Reading it must answer the
      * declaration recs, never the instruction rows the bare address otherwise resolves to.

@@ -565,7 +565,7 @@ public class mParserTest extends AbstractMetatronTest {
         assertEquals(cInt.of(point), value.tid().p(), code + ": the point is on the value's tid");
         assertEquals(cInt.of(count), value.c(), code + ": the value counts its span times its point");
         assertEquals(value.tid(), ObjmtronSerializer.eval(code).tid(), code + ": evaluating it keeps its span and point");
-        // stored through the one door every write takes (Machine.write), read back through the one every read takes
+        // stored through the one access point every write takes (Machine.write), read back through the one every read takes
         Machine.write(f("value_span"), value);
         assertEquals(value.tid(), Machine.read(f("value_span")).tid(), code + ": a space stores it as written and gives it back as written");
     }

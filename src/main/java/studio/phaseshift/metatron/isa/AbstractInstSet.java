@@ -79,7 +79,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
 
     /**
      * THIS LEVEL'S VERSION — see {@link InstSet#runtimeVersion()}. One counter per level, and it only advances through
-     * {@link #isaChanged()}, so the doors that can change what the instruction set answers are exactly the
+     * {@link #isaChanged()}, so the access points that can change what the instruction set answers are exactly the
      * call sites of that method: a write into the tables above ({@link #write}), the mount-time population in
      * {@link #setup()} together with the algebra it drains, and — on a level that is a UNION — a change of
      * membership, which {@code BasicInstSet} reports from {@code refer}, {@code unroute} and {@code previous}.
@@ -129,7 +129,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
 
     /**
      * SAY THAT THIS LEVEL'S INSTRUCTION SET CHANGED — the single bump, so the counter cannot advance without a caller
-     * saying why, and a new mutating door has one call to add rather than a field to find.
+     * saying why, and a new mutating access point has one call to add rather than a field to find.
      * <p>
      * The level takes the next component version ({@link Component.Helper#advance}) and only then is the ISA version
      * moved, so a union that sees the ISA version move reads the level's new version when it folds its members'. Two
@@ -368,10 +368,10 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
         // instruction or a declaration staged at (or below) this level, including the ones no `types()`/`insts()`
         // list names yet, since the queued write is what puts them in those lists.
         PendingWrites.drainUnder(this.vid());
-        // THE MOUNT-TIME POPULATION IS THE VERSION'S POINT. Setup fills the tables directly (so no write door above
+        // THE MOUNT-TIME POPULATION IS THE VERSION'S POINT. Setup fills the tables directly (so no write access point above
         // sees it), migrates a pattern-less rule into the level that owns it, and drains the builders' algebra — all
         // of it landing in this level AFTER the level became a union member. The bump is last so one number covers
-        // every one of those doors, including the ones setup cannot know it triggered.
+        // every one of those access points, including the ones setup cannot know it triggered.
         this.isaChanged();
         // THE SET'S .mtron FILE, ONE TO ONE WITH ITS JAVA CLASS: ..isa.m.mach.machInstSet has ..isa/m/mach/mach.mtron,
         // written in src/main/mtron and packaged beside the class. It is evaluated at the end of this setup, once the
@@ -416,7 +416,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
      * {@link Inst.Helper#signature}): an instruction whose signature is filed already replaces the filed one where it
      * stands, so a read answers one instruction per signature and never two that tie on everything but their bodies.
      * The signature states the argument types even where the tid does not ({@link MInst#ARGS_IN_TID} off), so
-     * has?str{?}<=str's str and rec arguments are two instructions either way. Across levels and through the doors an
+     * has?str{?}<=str's str and rec arguments are two instructions either way. Across levels and through the access points an
      * entry is still its {@link #identity}, the tid, which a rewrite's shadow shares with the rewrite it switches off
      */
     protected final void addInstruction(final Inst inst) {
@@ -472,18 +472,18 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
     }
 
     /**
-     * THE TABLE DOORS READ THE LIVE TABLES (Marko, 2026-11-10): {@code rewrite}, {@code inst}, {@code type} and
+     * THE DECLARATION TABLES READ THE LIVE TABLES (Marko, 2026-11-10): {@code rewrite}, {@code inst}, {@code type} and
      * {@code const} answer what this set holds now (a union answers its effective view, shadows among its rewrites),
      * and {@code <table>/<name>} the entries by that name, an entry named by its {@link #identity}. The rec's own entries
      * are the lists the set was declared with, which setup may have moved to another set and a write may have overridden
-     * since, so a door never answers them. Every other key is the rec's.
+     * since, so an access point never answers them. Every other key is the rec's.
      */
     @Override
     public <O extends Obj> O at(final Obj key) {
-        final List<String> door = key.isUri() ? key.uriValue().resolve().segments() : List.of();
-        final Set<? extends Obj> table = door.isEmpty() || door.size() > 2
+        final List<String> segments = key.isUri() ? key.uriValue().resolve().segments() : List.of();
+        final Set<? extends Obj> table = segments.isEmpty() || segments.size() > 2
                 ? null
-                : switch (door.getFirst()) {
+                : switch (segments.getFirst()) {
             case REWRITE -> this.rewrites();
             case INST -> this.insts();
             case TYPE -> this.types();
@@ -492,11 +492,11 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
         };
         if (null == table) return super.at(key);
         return (O)
-                (1 == door.size()
+                (1 == segments.size()
                         ? lst(table.stream().map(entry -> (Obj) entry).toList())
                         : objs(table.stream()
                                        .filter(entry -> null != identity(entry)
-                                               && door.get(1).equals(identity(entry).name()))
+                                               && segments.get(1).equals(identity(entry).name()))
                                        .map(entry -> (Obj) entry)));
     }
 

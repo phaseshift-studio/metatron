@@ -95,7 +95,7 @@ import studio.phaseshift.metatron.util.MTronException;
  *     <li>{@code ::a::<component>/…} — any component, read live; a branch answers each match keyed by its path below
  *     the head ({@code key => obj}), as a space's does, which {@code @} extends the head by to anchor a value. A
  *     component is the machine's own mount, never written whole, and takes only what it models: the instset its table
- *     doors ({@code ~::instset/<table>/<name>}), the memory its space index;</li>
+ *     access points ({@code ~::instset/<table>/<name>}), the memory its space index;</li>
  *     <li>{@code ::a::<label>/…} — A PART IS A MOUNT (ruling 17): a write at any other label mounts its obj in this
  *     space's mount table and noobj unmounts it; below the label the mount answers and takes the write (a space
  *     through its own read and write), and where nothing is mounted the write fails;</li>
@@ -706,7 +706,7 @@ public final class MachineSpace extends memSpace {
                 return obj;
             });
         }
-        // THE INSTSET TAKES EVERY WRITE BELOW IT (ruling 17), at its table doors, ~::instset/<table>/<name>, into this
+        // THE INSTSET TAKES EVERY WRITE BELOW IT (ruling 17), at its declaration tables, ~::instset/<table>/<name>, into this
         // machine's own level: BasicInstSet refuses any other name
         if (INSTSET.equals(part) && !vid.hasQ() && !branch.isEmpty())
             return this.owner.instset().write(vid.qLess().machine(List.of()).asRelative(), obj);

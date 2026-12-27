@@ -172,7 +172,7 @@ public class TreeWidgetTest extends AbstractMetatronTest {
 
     /**
      * Sanity: the raw JLine toAnsi() conversion really is the mangler, so the
-     * fix above is load-bearing rather than a no-op.
+     * fix above is heavily leveraged rather than a no-op.
      */
     @Test
     public void testJLineToAnsiDowngradesBoxDrawing() {

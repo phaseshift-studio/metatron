@@ -34,7 +34,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
  * PlanInterpreter — the plan vocabulary's application points: the distribution plan ({@link #SHARD_PLAN}) lowered by
  * {@link Shard}, and the cut-less relocation ({@link #bind}). The lowering body lives in {@link Shard} so it survives
  * the rule engine's move from plans to rewrite-rule lambdas: the pool's {@code law_shard} and the interpreter are two
- * doors onto the same emitter.
+ * access points onto the same emitter.
  *
  * <p>The distribution (Thm 19, {@code (a+b)·c = (a·c+b·c)·c}): guard on the dialed peers, walk the chain cut by
  * cut — {@code [seed, {+}[{*}home, {*}floatable, blocked cut], {*}tail]} — and at each cut emit the

@@ -585,14 +585,14 @@ public class MachineSpaceTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE INSTSET IS WRITTEN AT ITS TABLE DOORS (BasicInstSet, Marko 2026-11-10: {@code ~::instset/<table>/<name>}): the
+     * THE INSTSET IS WRITTEN AT ITS DECLARATION TABLES (BasicInstSet, Marko 2026-11-10: {@code ~::instset/<table>/<name>}): the
      * instset takes every write below {@code ::instset} and refuses one at any other name, as it would file it as a
-     * declaration (a const answering every bare name of its spelling) that no door reads back and no noobj removes.
+     * declaration (a const answering every bare name of its spelling) that no access point reads back and no noobj removes.
      * Nothing of it lands anywhere: not in the instset, not under its bare name, not in the machine's store. What the
      * instset's rec does not hold, its own read answers (ruling 17), so {@code ::instset/plus} reads the plus vocabulary.
      */
     @Test
-    public void testTheInstSetIsWrittenAtItsTableDoors() {
+    public void testTheInstSetIsWrittenAtItsDeclarationTables() {
         final MTronException refused =
                 assertThrows(MTronException.class, () -> Machine.write(f("::instset/space_stray"), jnt(5)));
         assertTrue(

@@ -65,7 +65,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *
  * <p><b>Hermetic by construction.</b> Every row resolves a {@link PlaceSet} against a synthetic {@link Env} —
  * {@link Env#of} over hand-built peer and roster tables — so there is no dial, no listener and no forked peer: the
- * sweep is a pure function answering in microseconds, which is exactly the seam C4 exists to open (the emitter is a
+ * sweep is a pure function answering in microseconds, which is exactly the boundary C4 exists to open (the emitter is a
  * function of {@code (plan, code, env)}). The one exception is {@link #testThePeerPlaceIsThePreC4TargetList()}, which
  * writes the same four peers into the <em>live</em> map so the resolver's answer can be compared, verbatim, with the
  * filter chain it replaced: that is the "same targets" witness, and it dials nothing either.
@@ -457,7 +457,7 @@ public class PlaceResolverTest extends AbstractMetatronTest {
         final Network network = Machine.current().network();
         final Placement route = Placement.tree(1, Span.at());
         // the live peer map is process-global, so this test puts its members where a dial puts one -- typed, at its
-        // key's path, through the level's own door -- and takes exactly those back out, leaving what it found
+        // key's path, through the level's own access point -- and takes exactly those back out, leaving what it found
         final Rec planted = rec(
                 uri("dial/one"), peer(SERVANT, true, true, EVAL_INST_TID),
                 uri("dial/two"), peer(WRITER, true, true, TO_INST_TID),

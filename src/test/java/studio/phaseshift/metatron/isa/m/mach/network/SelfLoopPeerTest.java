@@ -36,7 +36,6 @@ import studio.phaseshift.metatron.isa.m.web.space.ws.wsServer;
 import studio.phaseshift.metatron.isa.m.web.type.MIME;
 import studio.phaseshift.metatron.util.CommonUtil;
 
-import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -141,21 +140,21 @@ public class SelfLoopPeerTest extends AbstractMetatronTest {
 
     /**
      * A MACHINE READS AND WRITES ITS OWN ADDRESS HERE (Marko, 2026-11-28): an authority that reaches this machine's own
-     * listener is no peer's, so the door reads and writes the localized address here, as a peer reads the address it
+     * listener is no peer's, so the access point reads and writes the localized address here, as a peer reads the address it
      * is sent. A route through itself takes each hop here, and a cut to this machine reads its own address too, as a
      * lane sent to the place that holds a shared variable does. A loopback name at another port is another service,
-     * which no peer was dialed at, so its write and its read still fail. A write the door hands a machine's part meets
+     * which no peer was dialed at, so its write and its read still fail. A write the access point hands a machine's part meets
      * the part's own refusals: below a label where nothing is mounted it fails. Each row: the expression % its answer.
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "5.to(<//me/tmp/door/a>).map(*/tmp/door/a)                         % 5",
-            "5.to(</tmp/door/b>).map(*//me/tmp/door/b)                         % 5",
-            "5.to(<//me//loopme/tmp/door/c>).map(*//loopme/tmp/door/c)         % 5",
-            "5.to(<//me/tmp/door/d>).cut(<//me>,plus(*//me/tmp/door/d))        % 10",
-            "5.to(<//me::door_none/x>)                                         % <ERROR>",
-            "5.to(<//notme/tmp/door/e>)                                        % <ERROR>",
-            "*//notme/tmp/door/b                                               % <ERROR>",
+            "5.to(<//me/tmp/entry/a>).map(*/tmp/entry/a)                         % 5",
+            "5.to(</tmp/entry/b>).map(*//me/tmp/entry/b)                         % 5",
+            "5.to(<//me//loopme/tmp/entry/c>).map(*//loopme/tmp/entry/c)         % 5",
+            "5.to(<//me/tmp/entry/d>).cut(<//me>,plus(*//me/tmp/entry/d))        % 10",
+            "5.to(<//me::entry_none/x>)                                         % <ERROR>",
+            "5.to(<//notme/tmp/entry/e>)                                        % <ERROR>",
+            "*//notme/tmp/entry/b                                               % <ERROR>",
     }, delimiter = '%')
     void testThisMachineReadsAndWritesItsOwnAddress(final String mtron, final String answer) {
         checkCodeParseApply(LOG, mtron.trim(), answer.trim());

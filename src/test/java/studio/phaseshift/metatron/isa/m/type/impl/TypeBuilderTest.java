@@ -277,7 +277,7 @@ public class TypeBuilderTest extends AbstractMetatronTest {
      * (f) A CONTRACT AT ANOTHER SET'S ADDRESS IS PUBLISHED BY THE DRAIN. A type may declare its instruction where the
      * declaring set has no jurisdiction (geo:point's {@code as(json::T)} lives at {@code /m/inst/as?…}, which /m owns):
      * that set mounted before the type was built, and the declaring set's {@code drainUnder} does not reach the
-     * address, so the drain is the one door that publishes it. A second drain (a re-mount) does not register it again.
+     * address, so the drain is the one access point that publishes it. A second drain (a re-mount) does not register it again.
      */
     @Test
     void testDrainPublishesAContractDeclaredAtAnotherSetsAddress() {

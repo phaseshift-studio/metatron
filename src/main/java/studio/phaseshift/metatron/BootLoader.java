@@ -662,7 +662,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
             // minted from the template at /sys/mach, so the root has all five slots. Built by the
             // pattern/vid constructor it had only pattern, primary, memory and network — an address space
             // that could not execute, and whose ::compiler and ::proc were simply absent.
-            // The root's vid is `/` — the one address that is not inside any space, which is the honest
+            // The root's vid is `/` — the one address that is not inside any space, which is the correct
             // description of a frame of reference. It is deliberately NOT written into /sys any more: a root
             // stored inside the address space it defines is what forced the old /sys/router self-reference.
             // `*` reaches it instead, through Memory's fallback to the machine's own rec.
@@ -727,7 +727,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
             PendingWrites.install();
             if (TESTING && null == QCollection.ADMITTED)
                 QCollection.ADMITTED = new java.util.concurrent.ConcurrentHashMap<>();
-            // InstSet.mount is the ONE door: an ISA is registered for address AND referred into the machine's own
+            // InstSet.mount is the ONE access point: an ISA is registered for address AND referred into the machine's own
             // instset. Hand-registering these three with addSpace alone is why `instset()` could not answer for
             // /m — the base language — while it answered for every ISA imported later through `import`.
             final InstSet m = new mInstSet();

@@ -254,7 +254,7 @@ public class BasicMemory extends Component.Base implements Memory {
         // this index. The addresses it holds stay routable: this level's lookup (findSpace) weighs the
         // libraries its machine mounted against its data spaces, the most specific answering. The guard is the root's
         // own construction: ROOT_MACHINE is assigned after it returns, and no ISA is mounted before that.
-        // REFER ONLY — the sugars are the import's to add (InstSet.mount), never this door's: the parser's sugar set
+        // REFER ONLY — the sugars are the import's to add (InstSet.mount), never this access point's: the parser's sugar set
         // grows with every add (each is a new Parser), and a fixture mounting an ISA per test row (catInstSetTest) made
         // every later parse in the fork pay for thousands of duplicates until it ran out of heap.
         if (space instanceof InstSet isa) {
@@ -578,7 +578,7 @@ public class BasicMemory extends Component.Base implements Memory {
             if (!retryVID.equals(readableVID) && !retryVID.equals(vid))
                 return this.read(retryVID);
         }
-        // NO COUNT HERE (Marko, 2026-12-11): the door has no reading obj. A read counts in the processor
+        // NO COUNT HERE (Marko, 2026-12-11): the access point has no reading obj. A read counts in the processor
         // (Processor.Helper.read), its copies folded into its address by the parser (Space.Helper.folded)
         return obj;
     }

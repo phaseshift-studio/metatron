@@ -49,7 +49,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *   <tr>
  *     <td>{@code registerPrefix} / {@code unregisterPrefix}</td>
  *     <td>{@code this.write(<prefix>, …)} — the field's relative address</td>
- *     <td>THIS level, thread-independent ({@link MoveSeamsTest} pins the shadowing)</td>
+ *     <td>THIS level, thread-independent ({@link MoveBoundariesTest} pins the shadowing)</td>
  *   </tr>
  *   <tr>
  *     <td>{@code connect} / {@code index} / {@code disconnect}</td>
@@ -67,7 +67,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * <p>
  * A caller that needs the write to be perspective-free must either call a method on the object in hand (as every row
  * above does) or bracket a gatekeeper call with
- * {@link Machine.Helper#evalAt(Machine, java.util.function.Supplier)} — the same door the test checks use.
+ * {@link Machine.Helper#evalAt(Machine, java.util.function.Supplier)} — the same access point the test checks use.
  */
 public class NetworkWriteRoutingTest extends AbstractMetatronTest {
 

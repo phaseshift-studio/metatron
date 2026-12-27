@@ -280,7 +280,7 @@ public class PanelWidget extends SpaceRec<PanelWidget> implements Widget<PanelWi
             sb.append(color)
                     .append(style.border().bottomLeftCorner()).append(bottom)
                     .append(style.border().bottomRightCorner()).append("{{X}}\n");
-        // The final {{X}} above is load-bearing: a colored panel must not leave
+        // The final {{X}} above is heavily leveraged: a colored panel must not leave
         // the terminal with background/foreground active, or the FloatingSurface's
         // erase/buffer-zone spaces in the next render pass get painted with the
         // leaked color — showing up as a stray colored blank line above widgets.

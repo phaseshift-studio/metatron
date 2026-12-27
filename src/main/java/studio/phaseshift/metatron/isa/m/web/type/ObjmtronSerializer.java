@@ -671,8 +671,8 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
     }
 
     /**
-     * An instruction's text, without the cycle guard: {@link #generateInst} is its one guarded door.
-     * The UI writer's sugar branch delegates here rather than through the door, because the
+     * An instruction's text, without the cycle guard: {@link #generateInst} is its one guarded access point.
+     * The UI writer's sugar branch delegates here rather than through the access point, because the
      * instruction it draws is already on the chain and a second push would read as a cycle.
      */
     protected StringBuilder generateInstBody(final StringBuilder sb, final Inst inst, final int depth) {

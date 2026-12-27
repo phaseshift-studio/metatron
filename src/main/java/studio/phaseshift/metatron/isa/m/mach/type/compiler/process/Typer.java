@@ -392,7 +392,7 @@ public interface Typer extends Component, Compiler.Stage<Code> {
          * WHAT A READ OF A CONTRACT'S ADDRESS ANSWERS — the admitted contracts tied with the best one under the ranking
          * {@link #admitted} sorts by, never one the best outranks (Marko, 2026-12-02: {@code *as?datetime<=uri} answered
          * {@code as?uri<=uri} too, admitted as uri lies on datetime's path, but outranked by the exact contract). The
-         * door takes the cut ({@code Machine.read}), over whatever answered: memory's most specific claimant or the
+         * access point takes the cut ({@code Machine.read}), over whatever answered: memory's most specific claimant or the
          * instset's union, each of which answers every contract the dom admits. A ranking is ONE family's, so only a
          * read that names one family is cut: a patterned name ({@code /m/inst/+}, {@code /m/inst/#}) reads every family
          * at once, and the category's morphed_to and the console's completion read it whole. A read with no concrete dom

@@ -30,7 +30,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 
 /**
- * The ONE door to the tree-sitter native library, and the ONE place its absence is a fact rather than a crash.
+ * The ONE access point to the tree-sitter native library, and the ONE place its absence is a fact rather than a crash.
  * <p>
  * The library is musl-linked and only loads on a glibc host once its ELF {@code NEEDED} entry has been re-pointed
  * at glibc, which takes {@code patchelf} — and {@code patchelf} is not on every host. When it is missing,
@@ -107,7 +107,7 @@ public final class TreeSitterUtil {
     }
 
     /**
-     * Test seam: forget the probe so the unavailable path can be exercised on a host where the library does load.
+     * Test boundary: forget the probe so the unavailable path can be exercised on a host where the library does load.
      * Re-probing after a REAL failure is safe ({@link #probeOnce()} catches it all), just pointless.
      */
     static synchronized void resetForTest() {

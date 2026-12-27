@@ -200,7 +200,7 @@ public class catInstSet extends AbstractInstSet {
      * <p>
      * A HOME LANE IS THE LOCAL PLACE (no move, a path rather than a host, the lane at distance zero): it ran part
      * of the fold where the code already stands, so it is recorded as the {@code local} designator — the same
-     * designator {@code ?place} uses, and the honest answer even when this machine has no listening authority to name
+     * designator {@code ?place} uses, and the correct answer even when this machine has no listening authority to name
      * ({@link Places#self()} would answer {@code noobj} there, and dropping the lane would report a place set that ran
      * only its shipped half).
      * <p>

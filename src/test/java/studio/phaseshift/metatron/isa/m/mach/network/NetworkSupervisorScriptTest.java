@@ -176,7 +176,7 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
             this.probe("connected", bool(link.connected()));
             this.probe("hungup", bool(link.hungUp()));
             // supervised = the level's filed supervisor rec is live (~::net/supervisor), read through the level's own
-            // door rather than the static registry
+            // access point rather than the static registry
             this.probe("supervised", bool(this.heldLevels.get(args[0]).read(f(SUPERVISOR)) instanceof NetworkSupervisor supervisor && supervisor.supervising()));
         });
         // the status METHOD, applied to this level the way `*::net/status` applies it

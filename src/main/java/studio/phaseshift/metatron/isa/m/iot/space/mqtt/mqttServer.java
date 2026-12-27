@@ -236,7 +236,7 @@ public final class mqttServer extends Listener {
     /**
      * A $SYS COUNTER leaf that IS the analyzer's own value — one metric aggregator: the broker's packet and message
      * counters live in its analyzer, and a $SYS leaf dereferences the analysis at the probe it records. An unbound
-     * broker (no analyzer) or an unrecorded probe answers {@code noobj}, the honest "absent" — never a fabricated zero.
+     * broker (no analyzer) or an unrecorded probe answers {@code noobj}, the correct "absent" — never a fabricated zero.
      */
     private static Obj metric(final mqttServer server, final fURI probe) {
         return auto_(instLambda("mqtt_" + probe.toString().replace('/', '_'), ALL.maybe(), INT_TID.maybe(), (_, _) -> {

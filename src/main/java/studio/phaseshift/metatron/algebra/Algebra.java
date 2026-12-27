@@ -42,7 +42,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * ({@code laws.at(uri(RING_FORM)).orElse(rec0()).at(uri("zero"))}). This class is that way: its methods say what the
  * caller means while the value underneath stays the rec the language, the type system and the serializer already
  * understand. An Algebra IS a rec — {@link #toRec()} answers {@code this} — so nothing is translated, wrapped or
- * cached, and the view can be handed to any door a rec can.
+ * cached, and the view can be handed to any access point a rec can.
  *
  * <p>THE VIEW NEVER ALIASES THE STORE. {@link #of(Rec)} copies the law block's map, so mutating the view (or one of
  * its {@link #with} children) can never write back into the theory block of the type's {@code ?decq} declaration,
@@ -61,7 +61,7 @@ public class Algebra extends MRec {
     }
 
     /**
-     * The algebra a rec declares — the Java face of a type's law block, and the only door a caller needs: an Algebra
+     * The algebra a rec declares — the Java face of a type's law block, and the only access point a caller needs: an Algebra
      * that comes back in is answered as itself, a rec that declares nothing is answered as {@link #empty()}, and a
      * real block is answered over a COPY so the view may be mutated freely without the source block noticing.
      */
@@ -77,7 +77,7 @@ public class Algebra extends MRec {
 
     /**
      * The algebra of a type that models no theory — a rec with nothing in it, so a caller that has not been told which
-     * type it is looking at still reads an honest answer rather than a null it must test for.
+     * type it is looking at still reads an correct answer rather than a null it must test for.
      */
     public static Algebra empty() {
         return new Algebra(new LinkedHashMap<>(), REC_TID, null);

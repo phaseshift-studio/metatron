@@ -62,7 +62,7 @@ public abstract class AbstractObjSerializer<T> extends AbstractSerializer<Obj, T
     /**
      * A SERIALIZER IS ITS CLASS AND ITS CONFIGURATION (2026-12-26): the json serializer's configurations write differently,
      * each at its own address, and as one class's they were one const of the web instruction set, so only the lossless
-     * one was listed, read through the const door and unregistered. Two serializers of one class configured alike are
+     * one was listed, read through the const access point and unregistered. Two serializers of one class configured alike are
      * one, whatever their vid and tid, which the obj hash reads and they need not share.
      */
     public boolean equals(final Object other) {

@@ -1195,13 +1195,13 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
     }
 
     /**
-     * THE PUSHDOWN IS SWITCHED OFF AND BACK ON THROUGH THE INSTSET DOOR (Marko, 2026-11-13: "inactive on the rewrite
+     * THE PUSHDOWN IS SWITCHED OFF AND BACK ON THROUGH THE INSTSET ACCESS POINT (Marko, 2026-11-13: "inactive on the rewrite
      * doesn't work"). gremlin_pushdown declares no arguments, and its shadow, minted with one rec, was signed with
-     * another tid ({@code args=[rec]}): the door filed it beside the rewrite, the pool listed both, and the chain still
+     * another tid ({@code args=[rec]}): the access point filed it beside the rewrite, the pool listed both, and the chain still
      * compiled to one gremlin call. Off, the walk is mtron's and answers the same names; on, it is one call again.
      */
     @Test
-    public void testThePushdownIsSwitchedOffThroughTheInstsetDoor() {
+    public void testThePushdownIsSwitchedOffThroughTheInstsetAccessPoint() {
         final Machine parent = Machine.current();
         final Inst pushdown = parent.instset().rewrites().stream()
                 .filter(rewrite -> "gremlin_pushdown".equals(rewrite.tid().name()))
@@ -1215,11 +1215,11 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                                .rewrite()),
                 "on, the chain is one gremlin call");
 
-        final Machine child = parent.push(f("~::pushdown_door::"));
+        final Machine child = parent.push(f("~::pushdown_switch::"));
         try {
             final Obj off = Machine.evaluate(
                     "*~::instset/rewrite/gremlin_pushdown.inactive().to(~::instset/rewrite/gremlin_pushdown)");
-            assertFalse(off.isFail(), () -> "the door takes the shadow: " + off);
+            assertFalse(off.isFail(), () -> "the access point takes the shadow: " + off);
             final Obj listed = Machine.evaluate("*~::instset/rewrite/gremlin_pushdown");
             assertEquals(
                     1,
@@ -1260,7 +1260,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
 
     /**
      * A LABEL FILTERS THE SAME PUSHED DOWN OR WALKED (the 2026-11-22 landing review; Marko: "just vadas.inE()"): each
-     * row runs with the pushdown on, one gremlin call, and switched off through the instset door, mtron's own walk,
+     * row runs with the pushdown on, one gremlin call, and switched off through the instset access point, mtron's own walk,
      * and answers the same. A label is a uri, every label a call names binds the one uri{*} slot (varargs), and an
      * edge passes when its label is among them. Each row: the chain % its answer.
      */
@@ -1285,7 +1285,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
         try {
             final Obj off = Machine.evaluate(
                     "*~::instset/rewrite/gremlin_pushdown.inactive().to(~::instset/rewrite/gremlin_pushdown)");
-            assertFalse(off.isFail(), () -> "the door takes the shadow: " + off);
+            assertFalse(off.isFail(), () -> "the access point takes the shadow: " + off);
             AbstractMetatronTest.checkCodeParseApply(LOG, chain.trim(), expected.trim());
         } finally {
             child.pop();

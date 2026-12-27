@@ -179,7 +179,7 @@ public final class mInsts {
                         .law(Law.involution, Law.pure, Law.injective)
                         .create(),
                 // not mult's inverse. truncating division is not injective (7.div(2).mult(2) is 6, not 7), so no
-                // left inverse exists; the declared relation is partial (undefined at 0) and the honest law is
+                // left inverse exists; the declared relation is partial (undefined at 0) and the correct law is
                 // `partial`, not `action` -- int models a mul_monoid, never a group.
                 InstBuilder.build()
                         .tid(DIV_INST_TID, "divide the lhs int by the argument int")
@@ -2653,7 +2653,7 @@ public final class mInsts {
                             // the shadow is the rewrite's own tid, exactly: instC signs a tid with the args it mints
                             // (MInst.ARGS_IN_TID), so the shadow's one rec read args=[rec], another identity than a
                             // rewrite that
-                            // declares none (gremlin_pushdown, branch_collapse), and the door filed it beside the
+                            // declares none (gremlin_pushdown, branch_collapse), and the access point filed it beside the
                             // rewrite, which
                             // kept firing. only a rewrite that carries one rec of rules (law_absorbing) agreed, by
                             // accident

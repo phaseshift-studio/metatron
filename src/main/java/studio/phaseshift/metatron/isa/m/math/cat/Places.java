@@ -19,7 +19,6 @@
 package studio.phaseshift.metatron.isa.m.math.cat;
 
 import studio.phaseshift.metatron.isa.m.mach.type.network.Signatures;
-import studio.phaseshift.metatron.algebra.rewrite.plan.Placement;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
@@ -67,7 +66,7 @@ public final class Places {
     public static Obj place(final Obj arg) {
         final Rec raw = arg.isRec() && arg.asRec().has(uri(OBJ)) ? arg.asRec() : rec(uri(OBJ), arg);
         final Obj spelled = raw.atDirect(OBJ);
-        // A PLACE MAY BE NAMED BY AN ALIAS: resolve the machine address through the one door, so //ginger is the
+        // A PLACE MAY BE NAMED BY AN ALIAS: resolve the machine address through the one access point, so //ginger is the
         // place its origin names. An unbound name is answered unchanged, and then simply reaches no roster row.
         final Machine current = Machine.current();
         final Obj obj = spelled.isUri() && null != current

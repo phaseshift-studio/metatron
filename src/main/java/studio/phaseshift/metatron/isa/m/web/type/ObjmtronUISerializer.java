@@ -611,7 +611,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
      */
     private StringBuilder generateInst(final StringBuilder sb, final Inst inst, final int depth, final boolean drawJavaBody) {
         // the sugar forms and the bodyless ones are the plain writer's to draw, and its guarded
-        // door is the one that puts the instruction on the write chain
+        // access point is the one that puts the instruction on the write chain
         if (inst.isNoObj() || null == inst.tid() || inst.tid().basePath().name().startsWith("auto") || inst.tid().basePath().equals(FROM_INST_TID)) {
             return super.generateInst(sb, inst, depth + 1);
         }
@@ -985,7 +985,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
      * <p>
      * The width is this writer's own: the head's short name is already written, so only the
      * argument column is measured, and each argument is measured through the plain serializer —
-     * one honest, conservative line for a value whose drawn shape is only known after the fact.
+     * one correct, conservative line for a value whose drawn shape is only known after the fact.
      */
     private boolean isNestedInst(final StringBuilder sb, final Inst inst) {
         if (inst.args().count() < 2)
@@ -1061,7 +1061,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
      * <p>
      * Never less than one nesting level in: where a poly is rendered into a buffer whose final
      * column the caller alone knows (a type predicate reached through the base serializer),
-     * the anchor falls back to the line's own indent, and the depth is then the only honest
+     * the anchor falls back to the line's own indent, and the depth is then the only correct
      * measure of how deep the collection sits.
      */
     private int entryIndent(final StringBuilder sb, final int depth, final int anchor, final boolean carried) {

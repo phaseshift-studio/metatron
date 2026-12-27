@@ -112,7 +112,7 @@ public class ComponentVersionTest extends AbstractMetatronTest {
             "compiler % parent % none % 1.plus(2).mult(3)                                                  % false % false",
             // ... and a processor's computers and fails are what it ran, not what it is
             "proc     % parent % none % ~::proc/fail -> noobj                                              % false % false",
-            // an instruction set's door written
+            // an instruction set's access point written
             "instset  % parent % none % *~::instset/rewrite/filter_float.inactive().to(~::instset/rewrite/filter_float) % true  % true",
             "instset  % child  % none % *~::instset/rewrite/filter_float.inactive().to(~::instset/rewrite/filter_float) % true  % false",
             // a name bound to a set already mounted: a compile aligns its spellings through it (Marko, 2026-12-26)

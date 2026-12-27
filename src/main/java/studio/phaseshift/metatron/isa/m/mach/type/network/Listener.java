@@ -70,7 +70,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * a hang-up is a write of {@code noobj} (a delete); connections is the one gauge. {@link #analyzer()} is the analyzer
  * that q-proc holds, so {@link Analyzer.Helper}'s verbs record into this socket's own meters.
  * <p>
- * The door is where access is RECORDED, not where a protocol is performed: a server hands its event to
+ * The access point is where access is RECORDED, not where a protocol is performed: a server hands its event to
  * {@link studio.phaseshift.metatron.furi.QProc.Layer} with the work as the supplier, so the access is timed where it
  * happens (one layer, as every source applies it), while {@link #read}/{@link #write} answer the address-level
  * questions a reader asks of the socket's space ({@code ?analq}, and the analysis itself).

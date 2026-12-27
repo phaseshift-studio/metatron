@@ -73,7 +73,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
  * with demand n is one lane whose weight is n in the hash that deals the seed ({@code hash([{n}<loop://peer:8555>,…])},
  * Marko 2026-11-28: a bias is hash's weights), a literal seed dealt so when it is planned.
  *
- * <p><b>Hermetic where it can be.</b> The {@code local} rows resolve against a synthetic {@link Env} — the seam C4
+ * <p><b>Hermetic where it can be.</b> The {@code local} rows resolve against a synthetic {@link Env} — the boundary C4
  * opened — because a test VM has no listening authority, so {@code Places.self()} is {@code noobj} unless the env
  * states one. The rows that need a real shipped lane dial a {@code loop://} peer (the
  * {@link PlacementEquivalenceTest} pattern: no forked process, no new cluster) and take the live peer map into the

@@ -725,7 +725,7 @@ public class machInstSet extends AbstractInstSet {
                         // the parser family — structural contract, one concrete language (mtron itself)
                         MACH_PARSER_TYPE = TypeBuilder.build()
                                 .tid(MACH_MACHINE_COMPONENT_TID)
-                                .vid(MACH_PARSER_TID, "the parse contract of compiler::T — the first stage, the only one that runs before there is any code, and the seam where a language is hosted: any language can be parsed as long as it generates code::T. Because the type system supports both object-oriented and functional designs and the language is Turing-complete, most languages can map onto mtron code::T.")
+                                .vid(MACH_PARSER_TID, "the parse contract of compiler::T — the first stage, the only one that runs before there is any code, and the boundary where a language is hosted: any language can be parsed as long as it generates code::T. Because the type system supports both object-oriented and functional designs and the language is Turing-complete, most languages can map onto mtron code::T.")
                                 .create(),
                         MACH_MTRON_PARSER_TYPE = TypeBuilder.build()
                                 .tid(MACH_PARSER_TID)
@@ -993,7 +993,7 @@ public class machInstSet extends AbstractInstSet {
                                         connection. Absent `host` and `handler` is not a broken peer: it is a peer
                                         reference that crossed a wire, known here and not reachable from here.
                                         """)
-                                // ONE TYPE, TWO HONEST STATES — and the difference is which fields are
+                                // ONE TYPE, TWO CORRECT STATES — and the difference is which fields are
                                 // filled, never which type it is. An authority alone is a peer we know
                                 // of but cannot reach from here, which is what a peer reference looks
                                 // like after it has crossed a wire; an authority with a client is a
@@ -1316,7 +1316,7 @@ public class machInstSet extends AbstractInstSet {
                                         and lands on that machine's \\(..\\). A machine is discarded by the one that holds it,
                                         so an address that does not resolve to the current machine is refused rather than
                                         silently ignored, and the root has no \\(..\\) to land on: it owns the address space,
-                                        so closing it is the shutdown path and a reset is the honest instruction. Because
+                                        so closing it is the shutdown path and a reset is the correct instruction. Because
                                         \\(\\mathrm{move}\\) keeps no history and the containment link is what
                                         \\(\\mathrm{pop}\\) follows, a machine the code only moved into has nowhere to
                                         return to.""")
@@ -1605,7 +1605,7 @@ public class machInstSet extends AbstractInstSet {
                                         machine past the surface the peer was dialed at — through its `eval`, gathered
                                         back as one lane, except a tail that is one read or one write (`from(</x>)`,
                                         `to(</x>)`) of one obj at the peer itself, which goes through the place's
-                                        door, so a client that runs no program is a place too; a host with no peer
+                                        access point, so a client that runs no program is a place too; a host with no peer
                                         dialed is a failure. A host that reaches this machine's own listener, as
                                         written, by a loopback alias (`localhost` for a `0.0.0.0` bind) or by this
                                         host's `::net/host` at the listener's port, is this machine, never its peer:
@@ -1722,12 +1722,12 @@ public class machInstSet extends AbstractInstSet {
                                     // of a move is not a result: nothing was moved to and nothing was computed.
                                     final fURI cutOrigin = target.origin();
                                     final fURI place = Network.Helper.placeIn(Machine.current().network(), target);
-                                    // ONE READ OR ONE WRITE GOES THROUGH THE DOOR (Marko, 2026-11-23: the remote branch
-                                    // lane's door, which a keyed lane reaches as a move): a tail that is one from(</path>)
+                                    // ONE READ OR ONE WRITE GOES THROUGH THE ACCESS POINT (Marko, 2026-11-23: the remote branch
+                                    // lane's access point, which a keyed lane reaches as a move): a tail that is one from(</path>)
                                     // or one to(</path>) of span one, at the peer itself, is that read or write, through
-                                    // the machine's own door (the client's from or to, else its eval), so a client that
+                                    // the machine's own access point (the client's from or to, else its eval), so a client that
                                     // reads and writes but runs no program -- http_client::T, GET and POST -- is a place a
-                                    // move reaches. A machine in the peer is no door: its memory is its own, so a program
+                                    // move reaches. A machine in the peer is no access point: its memory is its own, so a program
                                     // ships, whether the place names it by its machine part or names data past the surface. The address is the peer's own, a path and nothing more: another authority (an
                                     // mqtt topic, a //name) is no address at this place, and a template is expanded only
                                     // where a program runs. ONE OBJ IS ONE READ OR WRITE, by the instruction's own rule as it runs anywhere: {3}5.to(</x>) writes 5 and answers {3}5, {3}5.to?{*}(</x>) writes {3}5,
@@ -1751,12 +1751,12 @@ public class machInstSet extends AbstractInstSet {
                                         // the processor as it would run there, so its
                                         // point, its argument's count and its dom's rule
                                         // are the processor's (to?{*} writes the lhs
-                                        // whole), and the door it reaches is the place's
+                                        // whole), and the access point it reaches is the place's
                                         final fURI address = written.origin(target);
                                         return Inst.Helper.pointed(only.p(cInt.ONE()).asInst().args(lst(uri(address).c(only.arg(0).c()))).apply(lhs),
                                                                    null == only.tid().p() ? cInt.ONE() : only.tid().p());
                                     }
-                                    // ONE DOOR, ONE REFUSAL: the same reachability question atPeer asks, and a failure that
+                                    // ONE ACCESS POINT, ONE REFUSAL: the same reachability question atPeer asks, and a failure that
                                     // names where the dial does live when an ancestor holds it (Network.Helper.unreachable).
                                     if (!Network.Helper.reachable(Machine.current(), cutOrigin))
                                         throw Network.Helper.unreachable(Machine.current(), target, cutOrigin);
@@ -2096,7 +2096,7 @@ public class machInstSet extends AbstractInstSet {
          * <p>
          * A PREFIXED TARGET IS ALIGNED BEFORE THE CUT, and the aligned form is what the cut carries:
          * {@code move(<self:/a>)} denotes a real authority, and the far side has never heard of this machine's names.
-         * The alignment goes through {@link Machine.Helper#align}, the door the runtime uses, so a spelling cannot
+         * The alignment goes through {@link Machine.Helper#align}, the access point the runtime uses, so a spelling cannot
          * resolve one way at compile time and another when it runs.
          * <p>
          * THE STATE BOUNDARY IS HOST PRESENCE, as it always was: a target that names a host is the only cut whose tail

@@ -346,13 +346,13 @@ public interface InstSet extends Space, Component.Prefix {
     }
 
     /**
-     * MOUNT AN INSTRUCTION SET — the ONE door a machine gets an ISA through: it is REFERRED into the machine's own
+     * MOUNT AN INSTRUCTION SET — the ONE access point a machine gets an ISA through: it is REFERRED into the machine's own
      * instset, which is where it lives (Marko, 2026-10-25: "Instsets shouldn't be in Memory as spaces (though they are
      * spaces). They should be in InstSet only."). It is NOT a space in memory's index, which holds data spaces alone —
      * but the addresses it holds stay routable: memory's lookup weighs the libraries the machine mounted against its
      * data spaces, and the most specific claimant answers and takes the write ("the most specific gains the write").
      * A space handed to {@code BasicMemory.addSpace} that is an instruction set is referred into the instset too (its
-     * sugars are this door's alone), so no caller can mount one as data; {@code removeSpace} unmounts it (no longer
+     * sugars are this access point's alone), so no caller can mount one as data; {@code removeSpace} unmounts it (no longer
      * routed, still a member).
      */
     static void mount(final InstSet isa) {

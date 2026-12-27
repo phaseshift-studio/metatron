@@ -311,7 +311,7 @@ public class Highlighter implements org.jline.reader.Highlighter {
      * <p>A block is normally colorized in one pass, but its text can reach the caller in
      * pieces: a widget draws its border and colours into the middle of the block it is
      * rendering.  Highlighting each piece on its own would reset jline's state at every
-     * seam — a comment opened on one line of the block would stop being a comment on the
+     * boundary — a comment opened on one line of the block would stop being a comment on the
      * next — and a memo keyed by text alone would be wrong for the same reason, so a
      * block that is split is colorized through this instead.
      *

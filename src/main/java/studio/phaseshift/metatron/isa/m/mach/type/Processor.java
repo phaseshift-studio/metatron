@@ -799,7 +799,7 @@ public interface Processor extends Component {
          * The function application itself (ensure-f, applyArgs, f().apply, error funnel, range check, fail
          * propagation), which {@link #invoke(Obj, Inst, Inst)} hands off to once its guards have passed.
          * <p>
-         * Private with a single caller, so it is a readability split rather than an override seam — the old
+         * Private with a single caller, so it is a readability split rather than an override boundary — the old
          * name {@code invokeCore} suggested otherwise.
          */
         private static Obj applyFunction(final Obj clhs, Inst cinst, final Inst original, final boolean isMonadicInst) {

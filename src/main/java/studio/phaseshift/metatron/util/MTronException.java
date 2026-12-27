@@ -129,7 +129,7 @@ public class MTronException extends RuntimeException {
      * KEEP THE INTERRUPT A THROWABLE CARRIES (2026-11-16). A library that answers an interrupt by throwing CLEARS the
      * thread's flag as it throws (TinkerPop's steps a {@code TraversalInterruptedException}, a wait an
      * {@code InterruptedException}), so whatever catches the throwable (a fallback, a fail value, a log line) ended the
-     * interrupt there while the evaluation it was meant to end ran on. A door that lets such a throwable through
+     * interrupt there while the evaluation it was meant to end ran on. An access point that lets such a throwable through
      * interrupts its thread again first: {@code throw MTronException.keepInterrupt(e)}. An interruption is known by
      * its name, so no library is a dependency, and the cause chain is walked a bounded way, as a fail's chain can close
      * on itself.

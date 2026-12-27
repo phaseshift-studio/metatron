@@ -135,7 +135,7 @@ public class Graphitty {
     private StringBuilder syntaxBlock;
 
     /**
-     * Colorizer of the block being captured, carrying jline's multi-line state across the seams.
+     * Colorizer of the block being captured, carrying jline's multi-line state across the boundaries.
      */
     private Highlighter.Block syntaxSession;
 
@@ -799,7 +799,7 @@ public class Graphitty {
         this.syntaxBlock = new StringBuilder();
         // stateful: a block's text can reach us in pieces (a widget decorates its rows),
         // and jline's multi-line rule state — a comment opened on an earlier line — must
-        // survive those seams
+        // survive those boundaries
         this.syntaxSession = this.ansiOn ? Highlighter.block(this.syntaxLanguage) : null;
         this.syntaxFragmented = false;
     }

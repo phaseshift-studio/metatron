@@ -40,7 +40,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
- * THE FUNNEL ITSELF: {@link Network#index(Obj)} and {@link Network#drop(fURI)} are the two Addressable doors every
+ * THE FUNNEL ITSELF: {@link Network#index(Obj)} and {@link Network#drop(fURI)} are the two Addressable access points every
  * member enters and leaves through, so they get their own contract tests rather than being covered by the behaviors
  * that happen to call them. Every test names one rule of the funnel:
  * <ul>

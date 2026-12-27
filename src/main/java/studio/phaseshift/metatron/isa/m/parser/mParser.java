@@ -1114,7 +1114,7 @@ public class mParser {
     }
     /**
      * /**
-     * The one door: mtron source in, an {@link Obj} out.
+     * The one access point: mtron source in, an {@link Obj} out.
      * <p>
      * A source is one expression or a {@code ;}-separated sequence of them: one statement parses to that statement's obj, several parse to
      * a {@code code::T} whose statements are separated by {@code end()}. Nothing else splits a
@@ -1296,7 +1296,7 @@ public class mParser {
 
     /**
      * The structured fault behind a {@link #parse(String)} failure, or {@code null} when the obj
-     * is not a parse fail. A reader of the door's output, not another door.
+     * is not a parse fail. A reader of the access point's output, not another access point.
      */
     public static ParseFault faultOf(final Obj obj) {
         return null != obj && obj.isFail() && obj.asFail().jvm() instanceof ParseFault fault ? fault : null;

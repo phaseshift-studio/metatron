@@ -153,7 +153,7 @@ public final class DistributedSweep {
 
     /**
      * Read an emitted shard as a {@link Layout}. A code that was not shard-planned (the rewrite's identity, a fold the
-     * plan declined, a chain that stays home) is a layout with no lanes and no routes — the honest reading of "nothing
+     * plan declined, a chain that stays home) is a layout with no lanes and no routes — the correct reading of "nothing
      * was shipped", not an error.
      */
     public static Layout layout(final Code emitted) {

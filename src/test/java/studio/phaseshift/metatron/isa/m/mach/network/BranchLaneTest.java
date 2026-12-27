@@ -102,9 +102,9 @@ public class BranchLaneTest extends AbstractMetatronTest {
         try {
             AbstractMetatronTest.checkCodeParseApply(LOG, "7.branch(<loop://shelf> => to(</branch/shelf>))", "7");
             AbstractMetatronTest.checkCodeParseApply(LOG, "0.branch(<loop://shelf> => from(</branch/shelf>))", "7");
-            // the cut reads once at the place's door, and the read's copies come back on its answer
+            // the cut reads once at the place's access point, and the read's copies come back on its answer
             AbstractMetatronTest.checkCodeParseApply(LOG, "0.branch(<loop://shelf> => from({2}</branch/shelf>))", "{2}7");
-            // THE DOOR IS THE CUT'S (a keyed lane is a move): a move reaches the place the same way, branch or not
+            // THE ACCESS POINT IS THE CUT'S (a keyed lane is a move): a move reaches the place the same way, branch or not
             AbstractMetatronTest.checkCodeParseApply(LOG, "8.move(<loop://shelf>).to(</branch/shelf>)", "8");
             AbstractMetatronTest.checkCodeParseApply(LOG, "0.move(<loop://shelf>).from(</branch/shelf>)", "8");
             AbstractMetatronTest.checkCodeParseApply(LOG, "0.move(<loop://shelf>).from{2}(</branch/shelf>)", "{2}8");
@@ -120,7 +120,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
             // nothing writes nothing: the place's value goes, as a write of nothing does at home
             AbstractMetatronTest.checkCodeParseApply(LOG, "move(<loop://shelf>).to(</branch/shelf>)", "noobj");
             AbstractMetatronTest.checkCodeParseApply(LOG, "0.move(<loop://shelf>).from(</branch/shelf>)", "noobj");
-            // THE DOOR IS THE PEER'S OWN: another authority is no address at this place, and a machine in the peer runs
+            // THE ACCESS POINT IS THE PEER'S OWN: another authority is no address at this place, and a machine in the peer runs
             // the program it is shipped, which this place cannot; neither touches the shelf
             AbstractMetatronTest.checkCodeParseApply(LOG, "6.move(<loop://shelf>).to(<loop://elsewhere/branch/shelf>)", "<ERROR>");
             AbstractMetatronTest.checkCodeParseApply(LOG, "6.move(<loop://shelf::branch_none::>).to(</branch/shelf>)", "<ERROR>");
@@ -128,10 +128,10 @@ public class BranchLaneTest extends AbstractMetatronTest {
             AbstractMetatronTest.checkCodeParseApply(LOG, "8.move(<loop://shelf>).to(</branch/shelf>)", "8");
             AbstractMetatronTest.checkCodeParseApply(LOG, "0.branch(<loop://shelf> => from(</branch/shelf>))", "8");
             AbstractMetatronTest.checkCodeParseApply(LOG, "7.move(<loop://shelf>).to(</branch/shelf>)", "7");
-            // A LANE'S POINT IS COPIES OF ITS ANSWER: the door reads or writes once, and the point goes on the answer
+            // A LANE'S POINT IS COPIES OF ITS ANSWER: the access point reads or writes once, and the point goes on the answer
             AbstractMetatronTest.checkCodeParseApply(LOG, "0.branch(<loop://shelf> => from{3}(</branch/shelf>))", "{3}7");
             AbstractMetatronTest.checkCodeParseApply(LOG, "7.branch(<loop://shelf> => to{2}(</branch/shelf>))", "{2}7");
-            // a span is a run, no single door, and this place runs no program: a span of two, as a range
+            // a span is a run, no single access point, and this place runs no program: a span of two, as a range
             AbstractMetatronTest.checkCodeParseApply(LOG, "0.branch(<loop://shelf> => {2}from(</branch/shelf>))", "<ERROR>");
             AbstractMetatronTest.checkCodeParseApply(LOG, "0.branch(<loop://shelf> => {0,1}from(</branch/shelf>))", "<ERROR>");
             // a program is more than a read or a write, and this place cannot run one
@@ -143,7 +143,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
     }
 
     /**
-     * A SPANNED READ RUNS AT ITS PLACE, AS IT RUNS AT HOME: a span is a run, no single door, so the lane ships to the
+     * A SPANNED READ RUNS AT ITS PLACE, AS IT RUNS AT HOME: a span is a run, no single access point, so the lane ships to the
      * place's eval and answers what the same run answers here, over a value held with a count of its own.
      */
     @Test

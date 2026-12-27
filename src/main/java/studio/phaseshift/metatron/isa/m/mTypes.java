@@ -54,7 +54,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
  * THE /m TYPE DECLARATIONS — the sibling of {@link mInsts}, and the counterpart of {@code catTypes}: the instset's
- * file stays the instset (constants, sugar, the aggregation seam), while its TYPES are declared here, one line per
+ * file stays the instset (constants, sugar, the aggregation boundary), while its TYPES are declared here, one line per
  * carrier, in the same shape {@code catTypes} uses.
  * <p>
  * A type is declared by its ADDRESSES ({@code tid} = the representation it refines, {@code vid} = its name), its

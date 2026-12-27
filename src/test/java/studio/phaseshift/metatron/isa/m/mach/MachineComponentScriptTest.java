@@ -55,7 +55,7 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
  *   <li>compiler is a deep clone of the parent's: the child compiles as its parent did at the push, and a write on
  *   either side after it stays on that side.</li>
  * </ul>
- * The sys half is {@code SysIsolationScriptTest}'s, the instset's doors are {@code InstSetUnionReadTest}'s, and the
+ * The sys half is {@code SysIsolationScriptTest}'s, the instset's access points are {@code InstSetUnionReadTest}'s, and the
  * network's reach is {@code NetworkIsolationScriptTest}'s.
  */
 public class MachineComponentScriptTest extends AbstractMetatronTest {

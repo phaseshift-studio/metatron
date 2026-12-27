@@ -37,11 +37,11 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
- * The instruction set's version — {@link InstSet#runtimeVersion()} — and the doors that advance it.
+ * The instruction set's version — {@link InstSet#runtimeVersion()} — and the access points that advance it.
  * <p>
- * The claim being pinned is narrow and load-bearing: a version must ADVANCE at every door that can change what a
+ * The claim being pinned is narrow and heavily leveraged: a version must ADVANCE at every access point that can change what a
  * level contributes to a union, because a memoized derived view (a union's merged rule list is the one that matters)
- * decides whether to trust itself by comparing the version it stored with the version it now sees. A door that
+ * decides whether to trust itself by comparing the version it stored with the version it now sees. An access point that
  * forgets to bump does not fail loudly — it serves an answer derived from tables that have since changed, which is
  * how a rewriter silently stops firing a rule.
  * <p>
@@ -68,7 +68,7 @@ public class InstSetRuntimeVersionTest extends AbstractMetatronTest {
 
     /**
      * A level that has contributed nothing reports the SAME version forever, and {@code noobjSpace} — a store whose
-     * every kind accessor is the empty set — reports that constant honestly rather than claiming "unknown".
+     * every kind accessor is the empty set — reports that constant correctly rather than claiming "unknown".
      */
     @Test
     void shouldStartAStoreAtTheSameVersionEveryTime() {
@@ -81,7 +81,7 @@ public class InstSetRuntimeVersionTest extends AbstractMetatronTest {
     }
 
     /**
-     * A write into a table is the door the version exists for. The const is deliberate: whatever table a write lands
+     * A write into a table is the access point the version exists for. The const is deliberate: whatever table a write lands
      * in ({@code write} files a code-dom rule as an INST — see the prompt), the version must advance with it.
      */
     @Test
@@ -99,7 +99,7 @@ public class InstSetRuntimeVersionTest extends AbstractMetatronTest {
 
     /**
      * MEMBERSHIP IS CONTRIBUTION. A union level's view is its own tables PLUS what it refers, so a refer, an
-     * unroute and a reparent all change what it answers — three doors that never touch a table and would otherwise
+     * unroute and a reparent all change what it answers — three access points that never touch a table and would otherwise
      * be invisible to a memo.
      */
     @Test
@@ -119,7 +119,7 @@ public class InstSetRuntimeVersionTest extends AbstractMetatronTest {
     }
 
     /**
-     * The mount-time door: {@code setup} fills the tables directly, migrates a rule into the level that owns it and
+     * The mount-time access point: {@code setup} fills the tables directly, migrates a rule into the level that owns it and
      * drains the builders' algebra — all of it landing in a level that is ALREADY a union member. That is the case a
      * membership-only version cannot see, so it is the bump that has to be explicit.
      */

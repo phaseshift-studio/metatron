@@ -176,7 +176,7 @@ public class GraphittyTest extends AbstractMetatronTest {
     /**
      * A rule must NAME something the renderer can act on.  A closed {@code {{…}}} whose name is
      * no color, cursor move, link, syntax block or emoji shortcode is a value's own braces, and
-     * drawing the text is the only honest thing to do with it — consuming it as a tag would eat
+     * drawing the text is the only correct thing to do with it — consuming it as a tag would eat
      * the value and everything up to the NEXT {@code }}, which is usually a later entry's markup:
      * in {@code [a=>{[1,2,3],[2,3],[1,2,3]},b=>2]} the value's {@code {{2}} would run to the
      * {@code }} of b's own key and the whole result drew as {@code [a=>b=>2]}.

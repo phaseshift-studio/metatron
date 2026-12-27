@@ -42,7 +42,7 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
  * carrying its configuration ({@code pattern}, {@code q}); a processor attached after boot at {@code ~::net/q}
  * answers at the branch ({@code ~::net/q?analq}); and every address below the branch — {@code roster},
  * {@code peer}, a mounted {@code ws_server} — is the space's own field or data, not a Java side table reached by a
- * bespoke door.
+ * bespoke access point.
  * <p>
  * {@code BasicNetwork} does not satisfy this yet, which is what these scripts are for: each line states an
  * observation and its expected answer, so the refactor is measured against the contract instead of a comment.

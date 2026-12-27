@@ -71,7 +71,7 @@ public class ProcessorScriptTest extends AbstractMetatronTest {
 
     /**
      * The computer index and the uncaught-fail stack are ADDRESSES below the branch — fields a reader resolves, not
-     * Java side tables reached by a bespoke door.
+     * Java side tables reached by a bespoke access point.
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({

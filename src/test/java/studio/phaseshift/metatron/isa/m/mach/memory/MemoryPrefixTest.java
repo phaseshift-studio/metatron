@@ -22,7 +22,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Memory;
 
@@ -36,7 +35,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * home, and the parental view ({@link studio.phaseshift.metatron.isa.m.mach.type.Component.Prefix.Helper}) inherits,
  * shadows and gives back exactly as it does for a network's authorities and an ISA's scheme aliases. The generic
  * contract test {@code AbstractMetatronTest#testParentalChildPrefix} is the shared proof; these are the memory-specific
- * seams it does not name.
+ * boundaries it does not name.
  */
 public class MemoryPrefixTest extends AbstractMetatronTest {
 

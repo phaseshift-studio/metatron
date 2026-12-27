@@ -66,15 +66,15 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * <p>
  * ONE FUNNEL (Marko, 2026-12-03). Every event — a submit, an answer, a chat line — enters through {@link #post}: it
  * takes the next {@code seq} of one count, joins its ledger (a FIFO of the newest {@link ThreadExecutor#HISTORY}, as
- * the VM keeps its ended threads and computers), wakes whoever waits on the executor, and is PUBLISHED at its door
+ * the VM keeps its ended threads and computers), wakes whoever waits on the executor, and is PUBLISHED at its access point
  * ({@code <executor>/history}, {@code <executor>/chat}) to the {@code ?subq} subscriptions of the space the console
  * stands in. Where an agent's work is shown is a subscriber's business, never the executor's: the console subscribes
  * one (see {@link Console}), and anyone can subscribe another.
  * <p>
  * THE HISTORY IS ONE STREAM. An answer comes after its submit, naming the submit it answers ({@code submit}) and who
  * submitted it ({@code user}), so jobs that overlap read as they overlapped. The {@code submit} and {@code result}
- * doors are the stream's submits and answers, the {@code history} door the stream itself, and the {@code chat} door
- * the discussion beside it — a ledger of its own, so talk never interleaves with work. Every door answers a copy.
+ * access points are the stream's submits and answers, the {@code history} access point the stream itself, and the {@code chat} access point
+ * the discussion beside it — a ledger of its own, so talk never interleaves with work. Every access point answers a copy.
  * <p>
  * The history holds answers only, never a running machine: a machine's graph reaches out to the very spaces it runs
  * in, and a machine that read this ledger would hold itself. For the same reason the ledgers are not on the rec: the
@@ -206,19 +206,19 @@ public final class Executor extends MRec {
     }
 
     /**
-     * The doors answer the ledgers AS THEY STAND, a copy: what a reader read stays what it read, and it never holds
+     * The access points answer the ledgers AS THEY STAND, a copy: what a reader read stays what it read, and it never holds
      * the answer of the job that read it, which lands after the read.
      */
     @Override
     public <O extends Obj> O at(final Obj key) {
         if (key.equals(uri(HISTORY)))
-            return (O) this.door(HISTORY, this.history.lstValue().stream());
+            return (O) this.access(HISTORY, this.history.lstValue().stream());
         if (key.equals(uri(SUBMIT)))
-            return (O) this.door(SUBMIT, this.history.lstValue().stream().filter(entry -> entry.asRec().has(uri(CODE))));
+            return (O) this.access(SUBMIT, this.history.lstValue().stream().filter(entry -> entry.asRec().has(uri(CODE))));
         if (key.equals(uri(RESULT)))
-            return (O) this.door(RESULT, this.history.lstValue().stream().filter(entry -> entry.asRec().has(uri(SUBMIT))));
+            return (O) this.access(RESULT, this.history.lstValue().stream().filter(entry -> entry.asRec().has(uri(SUBMIT))));
         if (key.equals(uri(CHAT)))
-            return (O) this.door(CHAT, this.chat.lstValue().stream());
+            return (O) this.access(CHAT, this.chat.lstValue().stream());
         if (key.equals(uri(FUTURE))) {
             final Map<Obj, Obj> view = new LinkedHashMap<>();
             synchronized (this) {
@@ -230,10 +230,10 @@ public final class Executor extends MRec {
     }
 
     /**
-     * A door's copy, carrying the door's address as its vid: stamped, never written (a write would file the copy at
-     * the door), so a job that answers a door read lands as a pointer to the door (see {@link #land}).
+     * An access point's copy, carrying the access point's address as its vid: stamped, never written (a write would file the copy at
+     * the access point), so a job that answers an access point read lands as a pointer to the access point (see {@link #land}).
      */
-    private Lst door(final String key, final Stream<Obj> entries) {
+    private Lst access(final String key, final Stream<Obj> entries) {
         final Lst copy = lst(entries.toArray(Obj[]::new));
         return null == this.vid() ? copy : (Lst) copy.selfVID(this.vid().extend(key));
     }
@@ -480,8 +480,8 @@ public final class Executor extends MRec {
      * the ledger holds (Marko, 2026-12-02):
      * <ul>
      * <li>a fail CAUGHT: an obj the ledger's readers can interact with, not a poisoning fail;</li>
-     * <li>an answer read from the console's own space (the console, this executor, its doors) as a LAZY POINTER to
-     * where it was read: a copy would nest every earlier read of the console in every later one, so k reads of a door
+     * <li>an answer read from the console's own space (the console, this executor, its access points) as a LAZY POINTER to
+     * where it was read: a copy would nest every earlier read of the console in every later one, so k reads of an access point
      * rendered 2<sup>k</sup> times over, and a read of the executor would keep changing after it landed. An {@code @}
      * read anchors, so its vid says where it lives ({@code <console>/#}); a {@code *} read clones, so its vid is gone
      * and {@link #readOf} finds the place by Java identity;</li>
@@ -575,20 +575,20 @@ public final class Executor extends MRec {
 
     /**
      * THE FUNNEL: every event of the executor enters here, as one act under its lock. The entry takes the next seq
-     * (first) and the date (last), joins its ledger, wakes every waiter, and is published at its door.
+     * (first) and the date (last), joins its ledger, wakes every waiter, and is published at its access point.
      * <p>
-     * THE PUBLICATION IS A DOORBELL, NOT THE DELIVERY: {@code ?subq} runs each subscription on a virtual thread of its
+     * THE PUBLICATION IS A NOTIFICATION, NOT THE DELIVERY: {@code ?subq} runs each subscription on a virtual thread of its
      * own, so two publications may be delivered out of order. A subscriber that shows the stream reads the ledger from
      * the last seq it showed, in order (see {@link Console}); the entry is handed along for one that does not care.
      * Only a space that declares {@code subq} is asked for its subscriptions: anywhere else the read is refused, and an
      * executor standing there publishes nothing (a console cannot stand there: its panes subscribe at its address).
      *
      * @param ledger the ledger the entry joins
-     * @param door   the door it is published at
+     * @param access   the access point it is published at
      * @param fields the entry's own keys and values
      * @return the posted entry
      */
-    private synchronized Rec post(final FIFOLst ledger, final String door, final Obj... fields) {
+    private synchronized Rec post(final FIFOLst ledger, final String access, final Obj... fields) {
         final Obj[] rest = Arrays.copyOf(fields, fields.length + 2);
         rest[fields.length] = uri(DATE);
         rest[fields.length + 1] = mathInstSet.nowDatetime();
@@ -596,7 +596,7 @@ public final class Executor extends MRec {
         ledger.offer(entry, false);
         this.notifyAll();
         if (null != this.vid()) {
-            final fURI address = this.vid().extend(door);
+            final fURI address = this.vid().extend(access);
             try {
                 if (QCollection.subscribable(address)) {
                     final Obj subscriptions = Machine.read(address.addQ(SUBQ));
@@ -604,7 +604,7 @@ public final class Executor extends MRec {
                         QCollection.publish(subscriptions.asLst().elements(), address, entry);
                 }
             } catch (final Exception e) {
-                // a doorbell that cannot ring loses no entry: the ledger has it, and the next one rings for both
+                // a notification that cannot be sent loses no entry: the ledger has it, and the next one sends for both
                 this.logger().debug("unable to publish %s: %s", address, e.getMessage());
             }
         }
@@ -615,7 +615,7 @@ public final class Executor extends MRec {
      * WHERE IN THE CONSOLE A {@code *} READ WAS TAKEN, by Java identity, or null. The read cloned what it read, so the
      * answer is never the console's own obj and carries no vid to test; but the clone is shallow and shares the
      * console's own parts. A read of the console holds this executor, a read of the executor holds its allowances, and
-     * a read of a door holds the ledgers' entries: the stream's submits, its answers, both, or the chat's.
+     * a read of an access point holds the ledgers' entries: the stream's submits, its answers, both, or the chat's.
      */
     private fURI readOf(final Obj answer) {
         if (null == this.vid())

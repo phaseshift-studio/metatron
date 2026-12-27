@@ -100,7 +100,7 @@ public class InstSetReferenceTest extends AbstractMetatronTest {
 
     /**
      * THE CORE INSTRUCTION SETS ARE MEMBERS, and the union therefore answers an address in the base language the way
-     * Memory does. They are mounted by hand in {@code BootLoader}; until that mount went through the same door as an
+     * Memory does. They are mounted by hand in {@code BootLoader}; until that mount went through the same access point as an
      * import, {@code instset()} could not answer for {@code /m} at all.
      */
     @Test

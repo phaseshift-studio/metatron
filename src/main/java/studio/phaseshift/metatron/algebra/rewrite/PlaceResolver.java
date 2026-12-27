@@ -39,7 +39,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 /**
  * PlaceResolver — <em>the one place resolver</em>: a {@link PlaceSet} and an {@link Env}, answered as the ordered list
  * of places a distribution's shares may land on, each with the demand it carries. This is §7 of
- * {@code distributed-computing-qparams.md} as code, and it is the seam the emitter reads instead of
+ * {@code distributed-computing-qparams.md} as code, and it is the boundary the emitter reads instead of
  * {@code Machine.current()} (C4 of {@code distributed-qparams-implementation.md}).
  *
  * <p><b>The seven steps, and where each one lives:</b>
@@ -321,7 +321,7 @@ public final class PlaceResolver {
      * test is all a machine this one only knows can be asked for).
      */
     private static List<fURI> address(final fURI address, final Env env, final Placement requires) {
-        // A DESIGNATOR MAY BE AN ALIAS: resolve it through the one door before reading its host, so //ginger names
+        // A DESIGNATOR MAY BE AN ALIAS: resolve it through the one access point before reading its host, so //ginger names
         // the place its origin names. An unbound name is answered unchanged, and then matches nothing.
         final fURI aligned = Machine.Helper.align(Machine.current(), address);
         final String host = aligned.host();

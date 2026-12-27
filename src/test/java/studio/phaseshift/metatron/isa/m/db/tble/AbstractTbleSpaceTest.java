@@ -1358,7 +1358,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
      * ({@code /{bodies,resonance,laplace,probes}/#}, route {@code [/ => <>]}), as here, so that .sql() and *&lt;uri&gt;
      * read the same rows by the DataPath mapping (a table, its row, its column); the article itself mounts
      * {@code solar:#} and fills its sql table by INSERT. A real column holds the double written: tble bound a real as a
-     * float, so both doors read 365.2560119628906 for 365.256. The rows are {@code code % what it answers}, each over
+     * float, so both access points read 365.2560119628906 for 365.256. The rows are {@code code % what it answers}, each over
      * the article's three bodies.
      */
     @ParameterizedTest

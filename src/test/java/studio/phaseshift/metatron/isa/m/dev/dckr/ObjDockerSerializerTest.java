@@ -423,7 +423,7 @@ public class ObjDockerSerializerTest extends AbstractMetatronTest {
 
     /**
      * A filter over a seeded space: {@code *evt/+.?[action=>?=die]} answers exactly the die recs, each still typed
-     * {@code docker_event::T}. This proves typing is load-bearing (not decorative) and that the filter runs without a
+     * {@code docker_event::T}. This proves typing is heavily leveraged (not decorative) and that the filter runs without a
      * daemon.
      */
     @Test

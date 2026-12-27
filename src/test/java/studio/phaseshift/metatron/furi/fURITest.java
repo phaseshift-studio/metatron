@@ -695,8 +695,8 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /**
-     * A ROUTE LOCALIZES TO ITS REST (Marko, 2026-11-28: one door for one hop and many): the machine an address's
-     * authority names is handed what lies past it, so each machine takes one hop through its own door. Past the data a
+     * A ROUTE LOCALIZES TO ITS REST (Marko, 2026-11-28: one access point for one hop and many): the machine an address's
+     * authority names is handed what lies past it, so each machine takes one hop through its own access point. Past the data a
      * {@code //} is data (ruling 6), so {@code //0/a//1/b} hands its machine the data {@code /a//1/b}, and a relative
      * name keeps the machine it hangs from, the root's included: {@code //host:::fs:README.txt} hands its host
      * {@code :::fs:README.txt}. Each row: the address % what is sent over the wire to its authority's machine.

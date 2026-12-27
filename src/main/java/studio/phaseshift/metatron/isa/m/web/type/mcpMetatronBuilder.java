@@ -169,7 +169,7 @@ public final class mcpMetatronBuilder {
     private static final long MAX_WAIT = 30_000L;
 
     /**
-     * A WINDOW on one of the executor's doors (the stream's {@code history}, or the {@code chat}): from {@code seq} on,
+     * A WINDOW on one of the executor's access points (the stream's {@code history}, or the {@code chat}): from {@code seq} on,
      * the first {@code max} entries (the cursor a reader pages forward by, waiting up to {@code timeout} millis for an
      * entry to be posted), else the newest {@code max}; only {@code user}'s when one is named.
      * <p>
@@ -180,14 +180,14 @@ public final class mcpMetatronBuilder {
      * again.
      */
     private static Rec window(
-            final Executor exec, final String door, final Obj seq, final Obj max, final Obj user, final Obj timeout)
+            final Executor exec, final String stream, final Obj seq, final Obj max, final Obj user, final Obj timeout)
             throws InterruptedException {
         final long take = Math.max(0L, max.orElse(jnt(20)).intValue());
-        // every entry below the seq the wait answers is on a ledger before the door below is read
+        // every entry below the seq the wait answers is on a ledger before the access point below is read
         final long posted = seq.isNoObj()
                 ? exec.await(-1L, 0L)
                 : exec.await(seq.intValue(), Math.clamp(timeout.orElse(jnt(0)).intValue(), 0L, MAX_WAIT));
-        final List<Obj> entries = exec.at(uri(door)).asLst().lstValue().stream()
+        final List<Obj> entries = exec.at(uri(stream)).asLst().lstValue().stream()
                 .filter(entry -> seq.isNoObj() || entry.asRec().at(uri(SEQ)).intValue() >= seq.intValue())
                 .filter(entry -> user.isNoObj() || user.equals(entry.asRec().at(uri(USER))))
                 .toList();
@@ -197,7 +197,7 @@ public final class mcpMetatronBuilder {
         final long after =
                 window.isEmpty() ? 0L : window.getLast().asRec().at(uri(SEQ)).intValue() + 1;
         return rec(
-                uri(door),
+                uri(stream),
                 lst(window.toArray(Obj[]::new)),
                 uri(NEXT),
                 jnt(window.size() < take || 0L == take ? Math.max(after, posted) : after));

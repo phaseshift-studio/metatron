@@ -488,7 +488,7 @@ public class NetworkBranchTest extends AbstractMetatronTest {
             delimiter = '%')
     void testALevelAnswersAtItsRelativeAndItsBranchAddresses(final String address, final boolean lands) {
         final Machine child = Machine.current().push(f("~::branch_child::"));
-        final Obj probe = uri("ws://door.example:8555");
+        final Obj probe = uri("ws://peer.example:8555");
         try {
             final Network network = child.network();
             final Obj before = network.read(f(HOST));

@@ -52,7 +52,7 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
  * A NETWORK NAME IS DENOTATION, NOT REACH: {@code //self/a} denotes {@code loop://self/a} because a name was BOUND to
  * that origin, and the binding lives at the root so no frame can change what the spelling means.
  * <p>
- * A NAME IS SPELLED {@code //name} AND STORED {@code name}: the door reads and writes the spelling a peer is called by,
+ * A NAME IS SPELLED {@code //name} AND STORED {@code name}: the access point reads and writes the spelling a peer is called by,
  * and the table keeps the label resolution asks for. What is read is therefore what may be written back, and a row
  * spelled any other way is refused rather than stored under an address no read would ever ask for.
  * <p>
@@ -89,7 +89,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
         Machine.current().network().unregisterPrefix(NAME);
         Machine.current().network().unregisterPrefix(GINGER);
         Machine.current().network().unregisterPrefix(OTHER);
-        // a row a test declared is not the next test's: the class proves the door's dialect, so it must not inherit one
+        // a row a test declared is not the next test's: the class proves the access point's dialect, so it must not inherit one
         Machine.write(f("::net/prefix"), noobj());
         Machine.current().network().drop(LOOP);
     }
@@ -115,7 +115,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
      * THE WHOLE TAIL RIDES: a name resolves the ORIGIN and nothing else, so every segment after the name is the far
      * side's to serve — {@code //ginger/a/b/c} is {@code ws://ginger.local:8555/a/b/c}, never the origin's root.
      * <p>
-     * Asserted at {@link Machine.Helper#align} — the ONE door {@code read}, {@code write} and the nomadic extractor all
+     * Asserted at {@link Machine.Helper#align} — the ONE access point {@code read}, {@code write} and the nomadic extractor all
      * ask — because alignment is pure: the far machine need not exist to prove what the spelling denotes.
      */
     @ParameterizedTest
@@ -276,7 +276,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
             "loop://other:1/mtron             % loop://other:1/mtron      % loop://other:1/sys/thread/main",
             "loop://other/a/b?c=1             % loop://other/a/b?c=1      % loop://other/sys/thread/main",
     })
-    void testTheDoorKeepsTheRowAsDeclared(final String written, final String stored, final String aligned) {
+    void testTheAccessPointKeepsTheRowAsDeclared(final String written, final String stored, final String aligned) {
         Machine.write(f("::net/prefix"), rec(uri("//svc"), uri(written)));
         assertEquals(f(stored), Machine.read(f("::net/prefix/svc")).uriValue(), "the row is what was declared");
         assertEquals(f(aligned), Machine.Helper.align(Machine.current(), f("//svc/sys/thread/main")), "the tail rides on the origin");
@@ -351,7 +351,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
     }
 
     @Test
-    void testNetworkPrefixChainThroughDoor() {
+    void testNetworkPrefixChainThroughAccessPoint() {
         Machine.write(f("::net/prefix"), rec(uri("//1"), uri("//2"), uri("//2"), uri("//local")));
         checkCodeParseApply(LOG, "3.move(//1).plus(1)", "4");
         Machine.write(f("//1/tmp/chain"), jnt(17));
@@ -456,7 +456,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
     /**
      * THE DECLARATION IS A WRITE. A name is denotation, so it is bound where denotation lives — the network's own rec —
      * and the dial stays a separate act: {@code ws_client::[pattern= ><ws://…>]} connects, this names. The field is
-     * also the unbinding door: writing {@code noobj} at it retracts every name at once, the universal close.
+     * also the unbinding access point: writing {@code noobj} at it retracts every name at once, the universal close.
      */
     @Test
     void testTheNameIsDeclaredAndRetractedByAWrite() {
@@ -469,7 +469,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
 
     /**
      * THE TABLE IS READ IN THE SPELLING IT IS WRITTEN IN, and stored in the one resolution asks for. A row is
-     * {@code //self => origin} when read through the door and {@code self => origin} in the component's own rec —
+     * {@code //self => origin} when read through the access point and {@code self => origin} in the component's own rec —
      * that strip IS the lookup: {@code //self/a} asks the table for {@code self}.
      */
     @ParameterizedTest
@@ -478,11 +478,11 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
             "//self                     % self                   % loop://self",
             "//ginger                   % ginger                 % ws://ginger.local:8555",
     })
-    void testTheDoorShowsTheMarkerAndTheTableStoresTheLabel(final String shownKey, final String storedKey,
+    void testTheAccessPointShowsTheMarkerAndTheTableStoresTheLabel(final String shownKey, final String storedKey,
                                                             final String origin) {
         final Obj shown = Machine.read(f("::net/prefix"));
         assertTrue(shown.isRec(), "the network keeps its names: " + shown);
-        assertTrue(keys(shown.asRec()).contains(shownKey), "the door reads the spelling a peer is called by: " + shown);
+        assertTrue(keys(shown.asRec()).contains(shownKey), "the access point reads the spelling a peer is called by: " + shown);
         assertTrue(keys(Machine.current().network().prefixes()).contains(storedKey),
                 "the table stores the label resolution asks for: " + Machine.current().network().prefixes());
         // AN ENTRY IS ADDRESSED BY THE LABEL -- the only form a path can carry
@@ -506,8 +506,8 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE DOOR TAKES THE SPELLING, NOT THE KEY. A table written with markers is stripped once, on the way in, so the
-     * row it creates is one resolution will ask for — and reading the door back answers exactly what was written.
+     * THE ACCESS POINT TAKES THE SPELLING, NOT THE KEY. A table written with markers is stripped once, on the way in, so the
+     * row it creates is one resolution will ask for — and reading the access point back answers exactly what was written.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -515,13 +515,13 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
             "//svc                  % svc",
             "//ginger2              % ginger2",
     })
-    void testTheWholeTableDoorStripsTheMarker(final String written, final String stored) {
+    void testTheWholeDeclarationTableStripsTheMarker(final String written, final String stored) {
         final Obj answer = Machine.write(f("::net/prefix"), rec(uri(written), uri(LOOP.toString())));
         assertFalse(answer.isNoObj(), written + " is a prefix and is accepted: " + answer);
         assertTrue(keys(answer.asRec()).contains(written), "the write answers the spelling it was given: " + answer);
         assertTrue(keys(Machine.read(f("::net/prefix")).asRec()).contains(written), "what is written is what is read");
         assertTrue(keys(Machine.current().network().prefixes()).contains(stored), "the row is stored as its label");
-        assertFalse(Machine.read(f(written + "/sys/thread/main")).isNoObj(), "the row the door wrote resolves");
+        assertFalse(Machine.read(f(written + "/sys/thread/main")).isNoObj(), "the row the access point wrote resolves");
     }
 
     /**
@@ -559,7 +559,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE JAVA ACCESSORS SPEAK THE SAME DIALECT AS THE DOOR: a name is given spelled {@code //name} or as the label
+     * THE JAVA ACCESSORS SPEAK THE SAME DIALECT AS THE ACCESS POINT: a name is given spelled {@code //name} or as the label
      * the table stores, and either way ONE row is bound — not a second key beside the first.
      */
     @ParameterizedTest
@@ -605,7 +605,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE MEMBERSHIP DOOR SPEAKS NAMES TOO: {@code overrideOf} / {@code submit} / {@code reachable} ask
+     * THE MEMBERSHIP ACCESS POINT SPEAKS NAMES TOO: {@code overrideOf} / {@code submit} / {@code reachable} ask
      * {@link Network#peerOf}, which aligns at its boundary — so a caller may address a peer by its bound alias exactly
      * as by its origin, and no consumer has to remember the prefix table.
      */
@@ -657,7 +657,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
     }
 
     /**
-     * A PLACE MAY BE NAMED BY AN ALIAS: {@code Places.place} resolves the machine address through the one door, so
+     * A PLACE MAY BE NAMED BY AN ALIAS: {@code Places.place} resolves the machine address through the one access point, so
      * {@code //self} is the place its origin names.
      */
     @Test

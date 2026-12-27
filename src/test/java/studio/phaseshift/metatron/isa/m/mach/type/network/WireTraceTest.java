@@ -32,18 +32,9 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.Tokens.EXCHANGES;
-import static studio.phaseshift.metatron.Tokens.PEER;
-import static studio.phaseshift.metatron.Tokens.REPLY;
-import static studio.phaseshift.metatron.Tokens.REQUEST;
-import static studio.phaseshift.metatron.Tokens.ROW;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * The wire's history: a bounded, ordered window of exchanges, one lane per peer, with a detail window inside it.
@@ -70,7 +61,7 @@ public class WireTraceTest extends AbstractMetatronTest {
 
 
     /**
-     * THE DOOR'S DATA ({@code analysis/trace}): the window as an obj — lanes keyed by peer, a lane's newest
+     * THE ACCESS POINT'S DATA ({@code analysis/trace}): the window as an obj — lanes keyed by peer, a lane's newest
      * exchanges as rows, the request and reply as text, the elapsed a {@code time::T}.
      */
     @Test
@@ -83,7 +74,7 @@ public class WireTraceTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE DOOR ITSELF: {@code ::net/analyzer/analysis/trace} answers through the machine's read — a child of
+     * THE ACCESS POINT ITSELF: {@code ::net/analyzer/analysis/trace} answers through the machine's read — a child of
      * the analysis, not a store entry.
      */
     @Test

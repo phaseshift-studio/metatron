@@ -186,7 +186,7 @@ public class NetworkIsolationScriptTest extends NetworkScriptTest {
     }
 
     /**
-     * ONE TYPE, TWO HONEST STATES: the authority is the whole requirement and it is sufficient. A peer
+     * ONE TYPE, TWO CORRECT STATES: the authority is the whole requirement and it is sufficient. A peer
      * whose host, handler and transport are all absent is a reference that crossed a wire — known here
      * and not reachable from here — not a broken peer, which is why none of them is required.
      */

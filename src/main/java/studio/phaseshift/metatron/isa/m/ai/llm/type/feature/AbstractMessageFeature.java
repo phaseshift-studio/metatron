@@ -45,7 +45,6 @@ import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.util.IteratorUtil;
 import studio.phaseshift.metatron.util.MTronException;
-import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 
 import java.util.*;
 
@@ -70,7 +69,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * The shared message/session substrate: owns the ledger store, the LC4j chat memory, and the
  * per-turn session setup.  Every provider ({@code token}, {@code window}) offers the same
  * {@link MessageService} ({@code LLM_MESSAGE_SERVICE_TID}); they differ only in the aggregation
- * algorithm — how messages are trimmed back to a budget — which is the one abstract seam
+ * algorithm — how messages are trimmed back to a budget — which is the one abstract boundary
  * {@link #buildMemory} (plus the descriptive {@link #algorithmName}).
  */
 public abstract class AbstractMessageFeature extends AbstractFeature implements MessageService {
@@ -170,7 +169,7 @@ public abstract class AbstractMessageFeature extends AbstractFeature implements 
         return 50;
     }
 
-    // ── Provider seams ───────────────────────────────────────────────
+    // ── Provider boundaries ───────────────────────────────────────────────
 
     /**
      * Build the LC4j chat memory for the given session and budget — the provider-specific

@@ -342,7 +342,7 @@ public class BasicAnalyzer extends MRec implements Analyzer {
             // whole-analysis read (a status line, a poll) pays an inst and not the window's recs
             analysis.put(
                     uri(TRACE),
-                    auto_(instLambda(lhs -> WireTrace.trace(WireTrace.DOOR_ROWS)))
+                    auto_(instLambda(lhs -> WireTrace.trace(WireTrace.ACCESS_POINT_ROWS)))
                             .tryToInst());
         return new BasicAnalysis(analysis);
     }

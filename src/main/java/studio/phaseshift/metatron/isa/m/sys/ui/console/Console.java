@@ -514,7 +514,7 @@ public class Console extends MRec implements Closeable, Runnable {
                     .tryToInst()
                     .as();
             // THE SHARED STREAM'S SUBSCRIBER (Marko, 2026-12-03): the executor publishes every submit, answer and
-            // chat line at its doors (<executor>/history, <executor>/chat) to the ?subq subscriptions of the space
+            // chat line at its access points (<executor>/history, <executor>/chat) to the ?subq subscriptions of the space
             // this console stands in, and this one shows the entries it did not take itself where the executor's
             // out says. Anyone may subscribe another; a space without subq shares nothing
             // A NAMED SUBSCRIPTION (its sub::T's vid), so the console unsubscribes itself alone when it closes
@@ -561,9 +561,9 @@ public class Console extends MRec implements Closeable, Runnable {
     }
 
     /**
-     * THE LAST SEQ OF THE SHARED STREAM THIS CONSOLE SHOWED. A publication is a doorbell, and two doorbells may ring
+     * THE LAST SEQ OF THE SHARED STREAM THIS CONSOLE SHOWED. A publication is a notification, and two notifications may arrive
      * out of order (each delivery runs on a thread of its own), so a delivery shows every entry past this one, in seq
-     * order: the stream reads as it happened however the bells rang.
+     * order: the stream reads in the order events happened however the notifications arrived.
      */
     private long shown = -1;
 

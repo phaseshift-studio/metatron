@@ -62,7 +62,7 @@ public class ChatStack implements FrameService {
      *   4. Read depth from the frame.  `Agent.chatDepth()` returns the current frame's `depth`
      *      (via `frameService`) instead of the `currentDepth` field; `currentDepth` is deleted.
      *
-     * Ordering caveat that keeps this honest: `chatDepth()` is consumed during `onBeforeChat`
+     * Ordering caveat that keeps this correct: `chatDepth()` is consumed during `onBeforeChat`
      * (store creation + message stamping) *before* any frame is pushed, so the depth must be
      * resolvable pre-push.  That forces the parent to be threaded into `chat()` up front (so the
      * ChatStack is built with the derived depth before `onBeforeChat` runs) or the frame to be

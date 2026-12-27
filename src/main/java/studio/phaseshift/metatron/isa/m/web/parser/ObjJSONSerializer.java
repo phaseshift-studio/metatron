@@ -150,7 +150,7 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
     /**
      * THE ADDRESS A CONFIGURATION IS AT, WHICH NO READ RESTAMPS (2026-12-26): a serializer's clone is itself, so a read
      * that stamps or detaches its answer edits the shared serializer in place, which is why every serializer's vid()
-     * answers its own address; read through the const door, simple() answered at no address after. A caller's copy is
+     * answers its own address; read through the const access point, simple() answered at no address after. A caller's copy is
      * at none.
      */
     private fURI address;

@@ -2531,7 +2531,7 @@ public class catInstSetTest extends AbstractInstSetTest {
     }
 
     /**
-     * THE EDGES ARE THE LIVE POOL, not a list of plans: a rewrite switched off through the instset door
+     * THE EDGES ARE THE LIVE POOL, not a list of plans: a rewrite switched off through the instset access point
      * ({@code inactive()}) is no edge of the chain it would have moved, in the machine that switched it off, and it is an
      * edge again once its override is cleared. The mtron write is parsed first: this suite's compiler has no parse stage.
      */
@@ -2561,7 +2561,7 @@ public class catInstSetTest extends AbstractInstSetTest {
      * A RULE THAT REFUSES THE CHAIN MOVES IT NOWHERE: the processor answers a rewrite's exception as a fail, and a fail is
      * no vertex, so it is no edge. Before, a fail was "not the code" and drew one: tble's sql_count and grph's
      * gremlin_count, which refuse an in-memory {@code count()}, were edges of {@code {1,2,3}.count()} whose result was the
-     * fail. The refusing rule is written into a machine of its own, through the instset door.
+     * fail. The refusing rule is written into a machine of its own, through the instset access point.
      */
     @Test
     void testARewriteThatRefusesTheChainIsNoEdge() {

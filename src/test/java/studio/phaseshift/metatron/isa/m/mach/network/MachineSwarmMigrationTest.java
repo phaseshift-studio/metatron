@@ -139,7 +139,7 @@ public class MachineSwarmMigrationTest extends AbstractMetatronTest {
     }
 
     /**
-     * The mailbox space with a seam at the one step of subscribe-then-read a barrier does not expose: its READ of the
+     * The mailbox space with a boundary at the one step of subscribe-then-read a barrier does not expose: its READ of the
      * mailbox. {@code beforeRead} runs as that read arrives and {@code afterRead} once it has its answer, which is how a
      * test puts a report exactly where a race once put it -- after the read, or between the subscribe and the read.
      */
@@ -174,7 +174,7 @@ public class MachineSwarmMigrationTest extends AbstractMetatronTest {
 
         @Override
         public Obj read(final fURI vid) {
-            // the seams are not set while the super constructor registers the space
+            // the boundaries are not set while the super constructor registers the space
             final boolean watched = null != this.mailbox && !vid.hasQ() && vid.equals(this.mailbox);
             if (watched)
                 this.beforeRead.run();

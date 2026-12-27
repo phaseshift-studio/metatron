@@ -77,11 +77,11 @@ public abstract class AbstractSpace<SJVM> extends MRec implements Space {
         // A SCHEMA SPACE'S SCHEMA IS READ WHERE ITS ROUTE PUTS IT (SchemaSpace.Helper.mount), never from its own store
         if (this instanceof SchemaSpace schemaSpace && SchemaSpace.Helper.inSchema(schemaSpace, vid))
             return Machine.read(Space.Helper.routeFromSpace(vid, this.routes()));
-        // A direct space read projects its named paths through the same door as each ordinary field read.
+        // A direct space read projects its named paths through the same access point as each ordinary field read.
         if (vid.hasBranches() ? vid.branches().anyMatch(term -> null != term.firstTag()) : null != vid.firstTag())
             return Space.Helper.readPaths(vid, this::read);
         // A ROUTE THAT IS A CALL PLACES WHAT IT COVERS (Space.Helper.places): an access placed elsewhere is read through
-        // the door at its place, and the parts of a whole answer together, as the written sum of its places does
+        // the access point at its place, and the parts of a whole answer together, as the written sum of its places does
         final List<fURI> places = this.jvm().containsKey(ROUTE_KEY) ? Space.Helper.places(this.routes(), vid, false) : List.of();
         // ... and a set read at its address is its places' parts folded back into the shape written (Marko, 2026-12-02:
         // what comes out looks like what went in): recs join into the rec, and anything else, a bag's arrows, streams

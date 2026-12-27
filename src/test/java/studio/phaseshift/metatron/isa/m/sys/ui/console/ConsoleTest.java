@@ -57,7 +57,7 @@ import studio.phaseshift.metatron.isa.m.type.Rec;
  * A console is one consumer of its executor, not the executor itself: it
  * references the one that stands on its own rec, and the turns it takes stay
  * on that executor's ledgers after the turn is over — so a read of the
- * executor's doors (the submit and the result ones) sees the whole session,
+ * executor's access points (the submit and the result ones) sees the whole session,
  * not just the last line.
  */
 public class ConsoleTest extends AbstractMetatronTest {
@@ -122,7 +122,7 @@ public class ConsoleTest extends AbstractMetatronTest {
             final Executor executor = console.<Executor>at(uri("executor"));
             assertSame(console.executor(), executor, "the rec's executor is the console's own");
             console.execute("7");
-            // the doors read the ledgers as they stand: the submit door the line, the result door its answer
+            // the access points read the ledgers as they stand: the submit access point the line, the result access point its answer
             final Lst submits = executor.at(uri("submit"));
             final Lst answers = executor.at(uri("result"));
             assertEquals(1L, submits.count(), "the console's line stands on the submit ledger");
@@ -152,7 +152,7 @@ public class ConsoleTest extends AbstractMetatronTest {
             assertEquals(
                     3L,
                     executor.at(uri("submit")).asLst().count(),
-                    "every executed line stands on the history, read through the submit door");
+                    "every executed line stands on the history, read through the submit access point");
             // a job's answer lands when it halts, on a thread of its own: wait for all three
             assertTrue(awaits(() -> executor.at(uri("result")).asLst().count() >= 3, 2000), "every answer lands");
             // each answer names the submit it answers, whatever order the jobs halted in
@@ -187,17 +187,17 @@ public class ConsoleTest extends AbstractMetatronTest {
     }
 
     /**
-     * The console's subscriptions at its executor's doors: a read of ?subq at a door answers the ones that match it.
+     * The console's subscriptions at its executor's access points: a read of ?subq at an access point answers the ones that match it.
      */
     private static long subscriptionsAt(final fURI vid) {
         return subscriptionsOf(vid.extend("executor").extend("history"));
     }
 
     /**
-     * The subscriptions a door's ?subq read answers: the ones whose target matches it.
+     * The subscriptions an access point's ?subq read answers: the ones whose target matches it.
      */
-    private static long subscriptionsOf(final fURI door) {
-        final Obj subscriptions = Machine.read(door.addQ(SUBQ));
+    private static long subscriptionsOf(final fURI address) {
+        final Obj subscriptions = Machine.read(address.addQ(SUBQ));
         return subscriptions.isLst() ? subscriptions.asLst().count() : 0L;
     }
 
@@ -205,7 +205,7 @@ public class ConsoleTest extends AbstractMetatronTest {
     void theConsoleSubscribesToItsExecutorsStreamUntilItCloses() {
         final Console console = new Console(rec(), VID);
         try {
-            assertEquals(1L, subscriptionsAt(VID), "the console's subscriber stands at its executor's doors");
+            assertEquals(1L, subscriptionsAt(VID), "the console's subscriber stands at its executor's access points");
         } finally {
             closeConsole(console);
         }
@@ -214,7 +214,7 @@ public class ConsoleTest extends AbstractMetatronTest {
 
     @Test
     void anyoneMaySubscribeToTheSharedStream() {
-        // the funnel publishes at the executor's doors, so a subscriber of anyone's sees every entry the console sees
+        // the funnel publishes at the executor's access points, so a subscriber of anyone's sees every entry the console sees
         final Console console = new Console(rec(), VID);
         final List<Obj> heard = Collections.synchronizedList(new ArrayList<>());
         try {
@@ -364,7 +364,7 @@ public class ConsoleTest extends AbstractMetatronTest {
 
     @Test
     void closingTheConsoleTakesOnlyItsOwnSubscription() {
-        // the console's subscription is named, so it leaves alone; a third party's at the same doors stays
+        // the console's subscription is named, so it leaves alone; a third party's at the same access points stays
         final Console console = new Console(rec(), VID);
         final fURI chat = VID.extend("executor").extend("chat");
         try {

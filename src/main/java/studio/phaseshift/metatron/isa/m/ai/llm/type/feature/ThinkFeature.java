@@ -97,7 +97,7 @@ public class ThinkFeature extends AbstractFeature implements ThinkService {
      * Put text into the thought at a moment of the caller's own — a mid-chat message the
      * agent has just read, say.
      *
-     * <p>This is the single writer entry point, and that is what keeps the order honest:
+     * <p>This is the single writer entry point, and that is what keeps the order correct:
      * whatever is still buffered is older than the text being added, so it is thought
      * first.  A foreign writer racing the buffer would otherwise land after text that
      * logically precedes it.

@@ -41,7 +41,7 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
  * It pushes a root {@link ChatFrame} on {@code onBeforeChat}, pops it on {@code onCompleteResponse},
  * and stores the frame tree under the feature's own {@code root} (the root *is* the address space).
  *
- * <p>The single seam is {@link #onPopped(Frame)} — what {@code pop()} does to the popped frame:
+ * <p>The single boundary is {@link #onPopped(Frame)} — what {@code pop()} does to the popped frame:
  * a persisted provider leaves it, a transient provider removes it.
  */
 public abstract class AbstractFrameFeature extends AbstractFeature implements FrameService {
@@ -128,7 +128,7 @@ public abstract class AbstractFrameFeature extends AbstractFeature implements Fr
     }
 
     /**
-     * What pop does to the popped frame — the persisted/transient seam.
+     * What pop does to the popped frame — the persisted/transient boundary.
      *
      * @param frame    the frame that was just popped (complete)
      * @param frameURI the frame's address — the URI it was written flat to

@@ -34,7 +34,7 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 
 /**
- * Parser — the first stage of {@code compiler::T}, and the seam where a LANGUAGE is hosted: it reads
+ * Parser — the first stage of {@code compiler::T}, and the boundary where a LANGUAGE is hosted: it reads
  * source text and emits {@code code::T}. A parser is a machine component ({@code parser::T}); the
  * concrete {@code mtron_parser::T} reads metatron's own language, so what it accepts is what a
  * console line and a source file accept.

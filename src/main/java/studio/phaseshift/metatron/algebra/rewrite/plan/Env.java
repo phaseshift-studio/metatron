@@ -64,7 +64,7 @@ public final class Env {
     }
 
     /**
-     * AN ENV FROM ITS THREE TABLES — the value factory {@link #snapshot()} is one call of, and the seam a test or a
+     * AN ENV FROM ITS THREE TABLES — the value factory {@link #snapshot()} is one call of, and the boundary a test or a
      * re-plan is handed instead of a machine (§2 of {@code distributed-qparams-implementation.md}: the emitter is a
      * function of {@code (plan, code, env)}, so a resolution sweep is a resolution over a synthetic dial set — no
      * dial, no forked peer).

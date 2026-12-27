@@ -47,7 +47,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
  * component ({@code parser::T}, {@code rewriter::T}, {@code resolver::T}, {@code typer::T}):
  * <ul>
  *   <li>{@link #parser()} — source text to obj, and the identity for anything that is not a str, so a
- *       compiler accepts a program's text or its parsed obj alike. This is the language seam: a parser
+ *       compiler accepts a program's text or its parsed obj alike. This is the language boundary: a parser
  *       emitting mtron code is another language hosted on metatron;</li>
  *   <li>{@link #rewriter()} — fixpoint over the rewrite rules;</li>
  *   <li>{@link #resolver()} — threads the type, resolving one inst at a time through its two sub-stages,
@@ -73,7 +73,7 @@ public interface ProcessCompiler extends Compiler.Branch, Compiler.Stage<Code> {
      * or interleave the stages; a compiler is the composition, the stages are the vocabulary.
      * <p>
      * The {@code code::T} assertion this schedule used to open with is not lost, it moved: the parse
-     * stage now owns the front door and is contractually code-producing ({@link Parser#apply}), so a
+     * stage now owns the access point and is contractually code-producing ({@link Parser#apply}), so a
      * program handed in as text is accepted where it was previously a type error, and malformed text
      * is reported by the parser as a statement about the source instead of failing a check about the
      * obj that came in.

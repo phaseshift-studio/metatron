@@ -25,7 +25,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 
 /**
  * ONE CONTRACT, EVERY PREFIXED COMPONENT. {@link AbstractMetatronTest#testParentalChildPrefix(Component)} is
- * the seam matrix for the parental prefix algorithm: inheritance through the view (never a copy), shadowing, giving
+ * the boundary matrix for the parental prefix algorithm: inheritance through the view (never a copy), shadowing, giving
  * the shadow back, per-level membership. A component joins this file with one line.
  */
 public class PrefixParentalTest extends AbstractMetatronTest {

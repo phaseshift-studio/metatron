@@ -108,25 +108,25 @@ public class InstSetPrefixTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE CHILD'S DOOR SHOWS WHAT RESOLUTION SEES: the EFFECTIVE table, own rows shadowing the enclosing machine's.
-     * A level that binds one name still shows every name it inherits, because a door that showed only the own table
+     * THE CHILD'S ACCESS POINT SHOWS WHAT RESOLUTION SEES: the EFFECTIVE table, own rows shadowing the enclosing machine's.
+     * A level that binds one name still shows every name it inherits, because an access point that showed only the own table
      * would disagree with {@code alignPrefix}'s walk in exactly the place a reader checks it.
      */
     @TestData(
             value = {"import(/m/math,math)"},
             oneTime = true)
     @Test
-    void testTheChildDoorShowsTheEffectiveTable() {
+    void testTheChildAccessPointShowsTheEffectiveTable() {
         final Machine root = Machine.current();
         final String name = "prefixprobe" + Math.abs(RANDOM.nextInt(1_000_000));
         final Machine child = root.push(f("~::" + name + "::"));
         try {
             Machine.current(child);
             child.instset().registerPrefix(f("childprobe"), f("/m/math"));
-            // THE CHILD'S DOOR, not the root's: the component lives under the machine's own address.
-            final fURI door = f("::" + name + "::instset/prefix");
-            final Obj table = Machine.read(door);
-            assertTrue(table.isRec(), "the child door answers a table: " + table);
+            // THE CHILD'S ACCESS POINT, not the root's: the component lives under the machine's own address.
+            final fURI address = f("::" + name + "::instset/prefix");
+            final Obj table = Machine.read(address);
+            assertTrue(table.isRec(), "the child access point answers a table: " + table);
             assertEquals(f("/m/math"), table.asRec().at(uri("math")).uriValue(), "the inherited row is visible");
             assertEquals(
                     f("/m/math"), table.asRec().at(uri("childprobe")).uriValue(), "the child's own row is visible");

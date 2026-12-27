@@ -61,8 +61,8 @@ import studio.phaseshift.metatron.isa.m.mach.type.Network;
  * <b>tail ships verbatim</b>: it is a program, re-planned where it lands, so a nested {@code move(<//self::b::>)}
  * keeps its spelling and is resolved by the receiving machine's own tables. Aligning it here would bake THIS
  * machine's denotation into a program meant to be re-homed — a peer whose {@code self} means something else (or
- * nothing) would then run a place its tables never named. The seams AROUND this rewrite — the crossing rule, the
- * state boundary, the refusal, and the name table that decides — are the matrix in {@link MoveSeamsTest}.
+ * nothing) would then run a place its tables never named. The boundaries AROUND this rewrite — the crossing rule, the
+ * state boundary, the refusal, and the name table that decides — are the matrix in {@link MoveBoundariesTest}.
  */
 public class MoveRemoteTest extends AbstractMetatronTest {
 
@@ -92,7 +92,7 @@ public class MoveRemoteTest extends AbstractMetatronTest {
     }
 
     @TestData(value = {
-            // THE SAME NAME DECLARED AS DATA, in the spelling the door validates: the table is ::net/prefix and
+            // THE SAME NAME DECLARED AS DATA, in the spelling the access point validates: the table is ::net/prefix and
             // its rows are keyed by the marked name the accessor shows (`//self`), stored under the bare label.
             "::net/prefix -> [//self=>loop://self]",
             "push(~::a::)",
@@ -472,8 +472,8 @@ public class MoveRemoteTest extends AbstractMetatronTest {
     }
 
     /**
-     * A ROUTE IS READ AND WRITTEN HOP BY HOP (Marko, 2026-11-28: one door for one hop and many): the machine each
-     * authority names is handed the rest of the route ({@code localize()}) and reads or writes it through its own door,
+     * A ROUTE IS READ AND WRITTEN HOP BY HOP (Marko, 2026-11-28: one access point for one hop and many): the machine each
+     * authority names is handed the rest of the route ({@code localize()}) and reads or writes it through its own access point,
      * so {@code //self//self/tmp/route/a} takes two trips through the loop peer, and a three-hop route three, landing
      * where a local write lands.
      */

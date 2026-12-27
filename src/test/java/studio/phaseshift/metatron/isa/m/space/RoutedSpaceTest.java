@@ -186,7 +186,7 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
 
     /**
      * TWO PLACES, ONE OF THEM NO PEER: a key placed at //me lands in this store, a key placed at //notme is sent
-     * through the door and refused loudly (never dropped), the whole fans out to both places and is refused with
+     * through the access point and refused loudly (never dropped), the whole fans out to both places and is refused with
      * notme, while the part read at //me is this store's own, never fanned out. A whole rec scatters each entry to its
      * place, and an access marked placed is this store's whatever the call answers. Each row: the expression % its
      * answer.
@@ -419,7 +419,7 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
     }
 
     /**
-     * A ROUTE TO PLACES SUBSTITUTES NO PREFIX, and a planner sees one copy: mapped at the door, /r/a/x would be
+     * A ROUTE TO PLACES SUBSTITUTES NO PREFIX, and a planner sees one copy: mapped at the access point, /r/a/x would be
      * //{me,notme}/r/a/x, a sum read as both copies. A write reaches both copies, and a read, as a planner reads a placed
      * set's parts, is served by one, so no plan sums the copies.
      */

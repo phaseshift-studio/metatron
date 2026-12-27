@@ -952,11 +952,11 @@ public class InstSetDocGenerator {
      * THE TYPE'S ALGEBRA, resolved once: the {@code law} block — {@code ring => /m/theory/ring_theory::[…]},
      * {@code add_group => …} — that says which algebraic structures the type models.
      * <p>
-     * Read through {@link TheoryHelper#instances(Type)}, the ONE door: the theory block of the declaration the type
+     * Read through {@link TheoryHelper#instances(Type)}, the ONE access point: the theory block of the declaration the type
      * makes beside itself ({@code ?decq}), read through {@code Machine.read} — a claim a builder staged is published
      * by the first such read. Reading the builder's staging log directly would bypass the store of record, and reading
      * the {@code as(object::T)} lift directly would resolve the same block a second way (the lift fills its
-     * {@code theory} from this same door) — so this asks the door itself.
+     * {@code theory} from this same access point) — so this asks the access point itself.
      */
     private static Algebra typeAlgebra(final Type t) {
         final Algebra laws = TheoryHelper.instances(t);
@@ -1515,7 +1515,7 @@ public class InstSetDocGenerator {
      * {@code hljs.highlightAll()} selects, so this is the ONLY shape that gets grammar colors on an inline
      * fragment (a bare {@code code} is never highlighted).
      * <p>
-     * The {@code mtron-inline} class is LOAD-BEARING, not decoration. The site chrome loads
+     * The {@code mtron-inline} class is HEAVILY LEVERAGED, not decoration. The site chrome loads
      * {@code highlightjs-copy}, which puts a copy BUTTON inside every highlighted block; on a one-line
      * fragment that button covers the text (the reader sees "refines" and a "Copy to clipboard" rollover,
      * with the URI itself hidden underneath). The stylesheet hides that button for this class and strips the
@@ -1695,7 +1695,7 @@ public class InstSetDocGenerator {
     }
 
     /**
-     * THE CHIP A ROW NEEDS TO STAY HONEST. On an address page: "defined by <set>", linking to the
+     * THE CHIP A ROW NEEDS TO STAY CORRECT. On an address page: "defined by <set>", linking to the
      * declaring page's own section for that operation. On a declaring page: "address: <set>", linking to
      * the page that documents the address. A row this page both owns and declared gets nothing.
      */

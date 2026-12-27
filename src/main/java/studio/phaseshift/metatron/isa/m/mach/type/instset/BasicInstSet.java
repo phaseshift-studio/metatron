@@ -158,10 +158,10 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
     }
 
     /**
-     * THE DOOR ANSWERS WHAT RESOLUTION SEES: the EFFECTIVE prefix table — this level's rows shadowing the enclosing
+     * THE ACCESS POINT ANSWERS WHAT RESOLUTION SEES: the EFFECTIVE prefix table — this level's rows shadowing the enclosing
      * machine's — not this level's own rec. A child that binds one name still shows every name it inherits, because
      * that is the table {@code alignPrefix} walks; the mirror in the rec is a write, the map is the source, and the
-     * door must not disagree with the resolver.
+     * access point must not disagree with the resolver.
      */
     @Override
     public <O extends Obj> O at(final Obj key) {
@@ -301,7 +301,7 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
      * readable inside a frame: {@code *~::instset/reference} was {@code noobj} in a child even though that child
      * resolved every ISA its parent had imported, so the single locus went unaskable in the one place a frame makes
      * it matter. The rec stays LAZY — nothing is copied up front — so an import the parent makes later is still seen.
-     * The PREFIX table is the one key the door answers from the EFFECTIVE view (see the override where the old
+     * The PREFIX table is the one key the access point answers from the EFFECTIVE view (see the override where the old
      * skip-table accessor stood); every other key keeps this own-then-parent walk.
      */
     @Override
@@ -471,13 +471,13 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
     /**
      * Writes reach only this machine's own structure: the enclosing level and the libraries are read-only here.
      * <p>
-     * THE TABLE DOORS (Marko, 2026-11-10): {@code <table>/<name>} ({@code rewrite}, {@code inst}, {@code type} or
+     * THE DECLARATION TABLES (Marko, 2026-11-10): {@code <table>/<name>} ({@code rewrite}, {@code inst}, {@code type} or
      * {@code const}) names the entries of a table by name ({@code ~::instset/rewrite/law_absorbing}), and a write there is
      * this level's own, so it declares a DIFFERENCE. An entry (a rewrite's inactive shadow, say) replaces this level's
      * own entry of its identity and overrides what the level inherits, while the very entry this level inherits adds
      * nothing, and noobj clears this level's entries of that name, so a read written back changes nothing. A relative
-     * name is a door or nothing: any other would be filed as a declaration (a const answering every bare name of its
-     * spelling) that no door reads back and no noobj removes, so it is refused.
+     * name is an access point or nothing: any other would be filed as a declaration (a const answering every bare name of its
+     * spelling) that no access point reads back and no noobj removes, so it is refused.
      */
     @Override
     public Obj write(final fURI vid, final Obj obj) {

@@ -160,7 +160,7 @@ public class StatusLine implements Runnable, AutoCloseable {
         // envelope's narrow target, because the address behind the glyph is as good a place to aim as the glyph.
         this.onSegment("machine", 0, StatusLine.closeable(CommandPalette::showMachineTree));
         this.addWidget(f("message"), () -> StatusLine.bannerMarkup(getForegroundColor(), getBackgroundColor()));
-        // THE ENVELOPE ALONE IS THE HISTORY'S DOOR: the glyph is the hot spot, the banner text behind it stays
+        // THE ENVELOPE ALONE IS THE HISTORY'S ACCESS POINT: the glyph is the hot spot, the banner text behind it stays
         // inert, so a click on a message never opens the list by accident.
         this.onSegment("message", Highlighter.visualLength(ENVELOPE), StatusLine.closeable(CommandPalette::showMessageHistory));
         Machine.write(console.vid().extend(STATUS).addQ(SUBQ), instLambda((lhs, inst) -> {
@@ -438,7 +438,7 @@ public class StatusLine implements Runnable, AutoCloseable {
             // The line ends at the terminal's edge, so a banner wide enough to overflow
             // gives way there rather than wrapping — which is what makes the oldest
             // message scroll off the right.  fromAnsi, rather than the bare AttributedString
-            // constructor, is what makes the measurement honest: the constructor keeps the
+            // constructor, is what makes the measurement correct: the constructor keeps the
             // escapes as literal chars and would charge the widget for their columns.
             final int start = used;
             // the separator belongs to the bar's chrome, not to the segment: a segment starts at its own label

@@ -1030,7 +1030,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     @CsvSource(value = {
             "{1,2,3}.plus(5).move(//host::a::).plus(2).sum()   % start().plus().cut() % 27",
     }, delimiter = '%')
-    @Disabled("the move seam is pinned by MoveSeamsTest/MoveRemoteTest; the faithful row here needs a per-peer //host alias that a forked cluster can name")
+    @Disabled("the move boundary is pinned by MoveBoundariesTest/MoveRemoteTest; the faithful row here needs a per-peer //host alias that a forked cluster can name")
     void test_T_reference_frame_migration(final String code, final String expectedRewriteForm, final String expectedResult) {
         checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true);
     }
@@ -1191,7 +1191,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
      * M, A LANE CARRIES A READ ONLY AS ITS ADDRESS (Marko, 2026-11-28): from() is read where it runs, so a run whose
      * argument reads this machine's data stays home and answers with this machine's data. An argument read by address
      * floats as pure_from of its aligned address, reads the same at every place (peer 1 reads its own address here, as
-     * its door answers it), and folds to what the run answers at home. Peer 1's /n/data sums to 111, this machine's to
+     * its access point answers it), and folds to what the run answers at home. Peer 1's /n/data sums to 111, this machine's to
      * 15. Each row: the expression % its answer.
      */
     @ParameterizedTest
@@ -1228,7 +1228,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
      * M(1), ROWS STAY WHERE THEY ARE (Marko, 2026-11-28): the graph traversal rings article's g sharded by its rows,
      * marko's on peer 1 and josh's and peter's on peer 2 (each block written at its place by startPeers, to /n/g), and
      * the plain product of the addressed union, with no branch or partition written. Each place multiplies the block it
-     * holds by the whole, read by address (pure_from, its own block through its own door), and the squares of the blocks
+     * holds by the whole, read by address (pure_from, its own block through its own access point), and the squares of the blocks
      * fold to g * g as this machine computes it. Each row: the expression % its answer.
      */
     @ParameterizedTest

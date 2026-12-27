@@ -20,8 +20,6 @@ package studio.phaseshift.metatron.algebra;
 
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
-import studio.phaseshift.metatron.isa.AbstractInstSet;
-import studio.phaseshift.metatron.isa.m.mach.type.Memory;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 
@@ -370,7 +368,7 @@ public final class PendingWrites {
         // test's memSpace) never drains, so its facets are residue and must still be published here.
         // THE SWEEP IS THE OBJECT RESIDUE: a facet is published by its reader (lazy); an OBJECT is published
         // when the space does not answer it yet. That is what lets a declaration written AFTER a set mounted
-        // reach that set's own write door -- which is where it is indexed into the set's `inst` list.
+        // reach that set's own write access point -- which is where it is indexed into the set's `inst` list.
         return drain(write -> !isFacet(write.address())
                 && memory.hasSpaceFor(write.address())
                 && Machine.read(write.address()).isNoObj());

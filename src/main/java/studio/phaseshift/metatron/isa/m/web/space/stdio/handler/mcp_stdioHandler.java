@@ -229,7 +229,7 @@ public class mcp_stdioHandler extends MRec {
     }
 
     /**
-     * One line in, one response out — the whole protocol, and the seam a test drives directly.
+     * One line in, one response out — the whole protocol, and the boundary a test drives directly.
      */
     public Obj handle(final String line) {
         return this.mcp.handleMessage(line);

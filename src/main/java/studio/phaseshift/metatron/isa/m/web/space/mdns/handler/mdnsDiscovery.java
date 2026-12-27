@@ -84,7 +84,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * Everything else is private or static: the open world lets a value carry more than its type requires, but only
  * what is published is anyone's business.
  * <p>
- * TWO THINGS ARE LOAD-BEARING AND NEITHER IS OPTIONAL:
+ * TWO THINGS ARE HEAVILY LEVERAGED AND NEITHER IS OPTIONAL:
  * <ul>
  *   <li><b>admission is explicit.</b> Discovery is not membership — a responder is only written once it passes
  *       {@link #ours}, so a uri cannot make itself a peer merely by being heard.</li>
@@ -225,7 +225,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
      * then on, and neither event announces itself.
      * <p>
      * {@code true} means responders exist and this handler has not been closed. JmDNS does not report an
-     * interface dying underneath it, so this is the honest upper bound on liveness, not a probe.
+     * interface dying underneath it, so this is the correct upper bound on liveness, not a probe.
      */
     public boolean status() {
         return this.started && !this.closed && !this.responders.isEmpty();

@@ -137,7 +137,7 @@ public interface Addressable {
      * jurisdiction": Memory indexes a space, Network indexes a protocol client OR a listener entry (the handle's
      * shape decides which index it enters), an instruction set indexes an inst family. Construction is decoupled from infrastructure indexing (an obj exists whether or not
      * an index observed it), so indexing is a BACKGROUND behavior upon successful construction and this
-     * method must never be load-bearing for the obj's own validity. Default: this source does not index.
+     * method must never be heavily leveraged for the obj's own validity. Default: this source does not index.
      */
     default Obj index(final Obj member) {
         return noobj();

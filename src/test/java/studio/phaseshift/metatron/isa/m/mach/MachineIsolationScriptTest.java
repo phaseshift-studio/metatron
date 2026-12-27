@@ -121,7 +121,7 @@ public class MachineIsolationScriptTest extends AbstractMetatronTest {
     /**
      * SIBLINGS, the shape the motif was asked for: one parent, three children, all live at once. Each child is
      * minted from the parent (never from its sibling) and then crossed to BY NAME, which is the only lateral
-     * movement a space without an order can honestly offer — there is no "next" sibling, there is "that" sibling.
+     * movement a space without an order can correctly offer — there is no "next" sibling, there is "that" sibling.
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
@@ -412,7 +412,7 @@ public class MachineIsolationScriptTest extends AbstractMetatronTest {
      * THE ROOT HAS NO {@code ..}, so {@code pop()} refuses there instead of silently answering as if it had
      * discarded something. The test is CONTAINMENT — nothing holds the root — and the refusal is not a move: the
      * cursor is exactly where it was, and the frame a refused pop walked up from is untouched. Closing the root is
-     * the SHUTDOWN path (it owns the address space), so the honest instruction for that is a reset, which is why
+     * the SHUTDOWN path (it owns the address space), so the correct instruction for that is a reset, which is why
      * the message says so rather than closing anything.
      * <p>
      * The last block is the contrast that makes the refusal meaningful: the SAME {@code pop()} works one level

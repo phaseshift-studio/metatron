@@ -84,7 +84,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * never written: a client indexes itself and a server listens, each putting a typed member into its map at its key,
  * LITERALLY, because a key is an encoded origin and may be a wildcard (the web gateway's {@code http/#}); and a
  * member's deletion is its retraction, since a member is a rec and closing a rec closes nothing it holds. The NAME
- * TABLE is a door: it reads what the frame sees and stores what the caller declares (AGENTS.md: a door reads meaning,
+ * TABLE is an access point: it reads what the frame sees and stores what the caller declares (AGENTS.md: an access point reads meaning,
  * a write declares differences).
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -191,7 +191,7 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
         this.addQ(QCollection.mimeQ());
         this.qs().lstValue().forEach(q -> this.sjvm.addQ(q.as()));
         // THE REC IS THE SPACE'S CONFIGURATION; what the level was constructed with goes into the store, each field at
-        // its own address and through the door every other write takes. The analyzer and topology method also
+        // its own address and through the access point every other write takes. The analyzer and topology method also
         // appear in the component rec, and each closes over the state of this level.
         final Set<fURI> config = Set.of(f(PATTERN), f(QPROC), f(ANALYZER), f(TOPOLOGY));
         this.jvm().entrySet().stream()
@@ -280,7 +280,7 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
     }
 
     // ──────────────────────────────────────────────
-    // reads: the store's, but for the name table's door
+    // reads: the store's, but for the name table's access point
     // ──────────────────────────────────────────────
 
     @Override
@@ -455,10 +455,10 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
             return obj;
         }
         if (f(PREFIX).equals(at)) {
-            // THE DIALECT, TRANSLATED AT THE ONE DOOR. A prefix is spelled //ginger and stored ginger, so the table the
+            // THE DIALECT, TRANSLATED AT THE ONE ACCESS POINT. A prefix is spelled //ginger and stored ginger, so the table the
             // caller wrote is STRIPPED here, once, and a row that carries no marker is REFUSED rather than stored under
             // a spelling resolution will never ask for. A row that merely RESTATES an inherited meaning is dropped: the
-            // door reads the effective view, so a table written back carries every ancestor's row, and storing one
+            // access point reads the effective view, so a table written back carries every ancestor's row, and storing one
             // would shadow the ancestor's declaration from then on.
             final Optional<Rec> stored = Network.Helper.storedTable(obj);
             if (stored.isEmpty()) {
@@ -503,7 +503,7 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
     /**
      * one of this level's maps as its store holds it — {@code peer} and {@code listener} as {@code <key> => member} in
      * key order, {@code prefix} as this level's own rows — or the empty rec when the level holds none. Read off the
-     * store and not through the space's read, because the accessors answer this level's entry, never a door's view.
+     * store and not through the space's read, because the accessors answer this level's entry, never an access point's view.
      */
     private Rec map(final String field) {
         final Obj map = this.sjvm.sjvm().get(f(field));

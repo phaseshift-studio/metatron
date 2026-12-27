@@ -63,7 +63,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * into a co-location graph, and surfaces historic-memory recommendations.  Every provider
  * ({@code tagging}, {@code agent}, {@code lucene}) offers the same {@link ConceptService}
  * ({@code LLM_CONCEPT_SERVICE_TID}); they differ only in the extraction algorithm and the
- * system message they inject, which are the two abstract seams below.
+ * system message they inject, which are the two abstract boundaries below.
  */
 public abstract class AbstractConceptFeature extends AbstractFeature implements ConceptService {
 
@@ -124,7 +124,7 @@ public abstract class AbstractConceptFeature extends AbstractFeature implements 
         throw MTronException.of("no root uri found on feature nor agent: %s", this.tid());
     }
 
-    // ── Provider seams ───────────────────────────────────────────────
+    // ── Provider boundaries ───────────────────────────────────────────────
 
     /**
      * Distill text into normalized concept strings — the provider-specific algorithm.

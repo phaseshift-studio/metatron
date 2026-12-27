@@ -348,7 +348,7 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
                     "a declared peer is not mine: " + Network.Helper.authorities());
         } finally {
             Machine.write(Network.ROOT_ROSTER, rec(mutableMap()));
-            // the declared member leaves through the same door it came in by
+            // the declared member leaves through the same access point it came in by
             network.write(member, noobj());
         }
     }

@@ -334,7 +334,7 @@ public class mcpMetatronBuilderConsoleTest extends AbstractMetatronTest {
         // machine's own at ~/sys/executor, so the tools read the VM's stream instead of refusing to share one
         final Obj history = call(this.historyInst, uri(CONSOLE), uri("/sys/no_such_console"));
         assertFalse(history.isFail(), "the VM's executor answers: " + history);
-        assertFalse(history.asRec().at(uri(HISTORY)).isNoObj(), "and answers its history door");
+        assertFalse(history.asRec().at(uri(HISTORY)).isNoObj(), "and answers its history access point");
     }
 
     @Test

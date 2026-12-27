@@ -103,12 +103,12 @@ public class ExecutorSerializationTest extends AbstractMetatronTest {
         try {
             final Executor executor = console.executor();
             awaitAnswers(executor, 1);
-            // read through the console's alias; a door names the executor's own address, below the processor
+            // read through the console's alias; an access point names the executor's own address, below the processor
             final fURI home = executor.vid();
-            final fURI door = VID.extend("executor").extend("result");
+            final fURI address = VID.extend("executor").extend("result");
             // a * read clones what it reads, so each place below is found by Java identity, not by a vid
             for (int read = 0; read < 3; read++)
-                console.execute("*" + door);
+                console.execute("*" + address);
             console.execute("*" + VID.extend("executor"));
             console.execute("*" + VID);
             console.execute("*" + VID.extend("executor").extend("history"));

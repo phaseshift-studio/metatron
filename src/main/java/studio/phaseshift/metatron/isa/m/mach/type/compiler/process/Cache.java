@@ -222,10 +222,10 @@ public final class Cache extends MRec {
     /**
      * THE INSTRUCTIONS A NAME READS (Machine.read), each a member, from the process compiler's cache: a compile's
      * resolution reads an operation's declarations each time it selects one, and the carriers probe selects a chain's
-     * every instruction again after each rewrite (2026-12-25 profile: the door's reads were 39% of a compile).
+     * every instruction again after each rewrite (2026-12-25 profile: the access point's reads were 39% of a compile).
      */
     public static List<Obj> instructions(final fURI name) {
-        // THE SLOT IS A DIRECT MAP READ (2026-12-26), as an aggregator's analyzer is: read through the rec's door it
+        // THE SLOT IS A DIRECT MAP READ (2026-12-26), as an aggregator's analyzer is: read through the rec's access point it
         // cloned its key, walked it and asked the cache whether it was nothing, on every lookup of every selection
         return Compiler.current().process().jvm().get(BasicProcessCompiler.CACHE_KEY) instanceof Cache cache ? cache.read(name) : Machine.read(name).stream().toList();
     }

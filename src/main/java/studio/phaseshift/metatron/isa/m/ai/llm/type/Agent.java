@@ -454,7 +454,7 @@ public class Agent extends MRec {
 
     /**
      * The messages waiting to be read, drained.  The MidChatFeature owns them; this is
-     * the agent's door onto its subspace.
+     * the agent's access point onto its subspace.
      */
     public Lst popMidChatMessages() {
         return this.feature(MidChatFeature.class).map(f -> f.drain(this)).orElse(lst());

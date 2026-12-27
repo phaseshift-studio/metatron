@@ -90,10 +90,10 @@ public final class WireTrace {
      */
     public static final int MAX_LANES = 32;
     /**
-     * the rows the {@code analysis/trace} door answers per lane: a page polls it, so it is a window of the window
+     * the rows the {@code analysis/trace} access point answers per lane: a page polls it, so it is a window of the window
      * (the ring keeps more than a viewer needs to see at once)
      */
-    public static final int DOOR_ROWS = 40;
+    public static final int ACCESS_POINT_ROWS = 40;
     /**
      * how many of the newest exchanges keep their request/reply as objs (see the class note)
      */
@@ -418,7 +418,7 @@ public final class WireTrace {
 
 
     /**
-     * THE WINDOW AS DATA — the {@code analysis/trace} door. Lanes are keyed by peer; a lane's newest exchanges are
+     * THE WINDOW AS DATA — the {@code analysis/trace} access point. Lanes are keyed by peer; a lane's newest exchanges are
      * its rows. Built ON READ, so the ring stays the store and a reader disturbs nothing; and NOT a meter: an
      * analysis merges pointwise, a trace does not merge (its child is documented as such).
      *

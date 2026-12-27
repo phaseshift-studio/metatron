@@ -32,7 +32,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
  * THE NETWORK IS A SPACE, AND ITS MAPS ARE ITS DATA. A level's peers and its listeners are each ONE entry of the
  * level's space — {@code peer} and {@code listener}, maps keyed by a member's path encoding
  * ({@code ws/lab/8555/mtron => peer::T}) — beside {@code host}, {@code status} and the root's {@code roster}. So every
- * read is the space's own addressing and none is a bespoke door: {@code *<::net/+>} hands the maps out with the other
+ * read is the space's own addressing and none is a bespoke access point: {@code *<::net/+>} hands the maps out with the other
  * entries, {@code *<::net/peer>} is a read like any other, a member and its fields are read at their keys' paths, and
  * the uri tree ({@code ::net.>>.>>.>>}) walks down through a map's keys to its members and their fields, exactly
  * as it walks a path-keyed rec in any space ({@code /a -> [b/c=>1]} walks {@code /a/b}, then {@code /a/b/c}).

@@ -30,7 +30,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * The executor is the VM's, not a console's: bootstrap files one at {@code ~/sys/executor}, a console adopts it —
- * naming where its stream is announced, the space its answers are judged against, and its user — and a door read
+ * naming where its stream is announced, the space its answers are judged against, and its user — and an access point read
  * at the executor's home is stamped with the address the stream is announced at.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -46,7 +46,7 @@ public class MachineExecutorTest extends AbstractMetatronTest {
     }
 
     @Test
-    public void shouldServeAConsoleWhereItsDoorsAreAnnounced() {
+    public void shouldServeAConsoleWhereItsAccessPointsAreAnnounced() {
         final Executor executor = new Executor(null, f("/sys/machine_executor_test/executor"));
         assertFalse(executor.served(), "a fresh executor serves no console");
         executor.serves(f("/sys/machine_executor_test"), f("/usr/marko"));
@@ -59,10 +59,10 @@ public class MachineExecutorTest extends AbstractMetatronTest {
     }
 
     @Test
-    public void shouldStampADoorWhereTheExecutorLives() {
+    public void shouldStampAnAccessPointWhereTheExecutorLives() {
         final Executor executor = (Executor) Machine.Helper.executor();
-        final Obj door = Machine.read(executor.vid().extend(HISTORY));
-        assertTrue(door.isLst(), "the door answers at the executor's home");
-        assertEquals(executor.vid().extend(HISTORY), door.vid(), "and is stamped at the address it is filed");
+        final Obj view = Machine.read(executor.vid().extend(HISTORY));
+        assertTrue(view.isLst(), "the access point answers at the executor's home");
+        assertEquals(executor.vid().extend(HISTORY), view.vid(), "and is stamped at the address it is filed");
     }
 }

@@ -2131,7 +2131,7 @@ public final class QCollection {
     }
 
     /**
-     * DROP THE DOC docWrap filed for the obj at {@code vid}, on the same direct path, never the door. A doc holds the obj
+     * DROP THE DOC docWrap filed for the obj at {@code vid}, on the same direct path, never the access point. A doc holds the obj
      * it documents ({@code obj => <the obj>}), so an obj deleted at its vid is still held for as long as its doc stays.
      */
     public static void docDrop(final fURI vid) {

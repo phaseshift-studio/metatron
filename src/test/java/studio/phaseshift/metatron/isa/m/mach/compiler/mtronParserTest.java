@@ -143,7 +143,7 @@ public class mtronParserTest extends AbstractMetatronTest {
 
     /**
      * The same four, reached the way a user reaches them: {@code compiler::[=>]} through the type's
-     * constructor. This is the seam that would silently re-default if the constructor and the rec
+     * constructor. This is the boundary that would silently re-default if the constructor and the rec
      * defaults ever disagreed.
      */
     @Test
@@ -247,7 +247,7 @@ public class mtronParserTest extends AbstractMetatronTest {
     }
 
     /**
-     * The front door used to be a type assertion — a compiler handed anything but a code failed with
+     * The access point used to be a type assertion — a compiler handed anything but a code failed with
      * a type error. It is now the parse stage's job, and the failure moved with it: the grammar
      * reports the malformed text (as a fail obj or a thrown parse error, depending on where it gave
      * up), which is a statement about the source rather than about the obj handed in.
@@ -265,7 +265,7 @@ public class mtronParserTest extends AbstractMetatronTest {
         }
     }
 
-    // ======================== the language seam ========================
+    // ======================== the language boundary ========================
 
     /**
      * What {@code parser::T} is FOR. A tiny prefix language — {@code add 6 to 1} — lowered onto mtron

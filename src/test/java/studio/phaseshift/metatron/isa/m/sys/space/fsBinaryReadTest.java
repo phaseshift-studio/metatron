@@ -47,7 +47,7 @@ import studio.phaseshift.metatron.isa.m.web.type.MIME;
 /**
  * A file that is not text is read as {@code bytes}, and those bytes reach the wire untouched.
  * <p>
- * Both halves are load-bearing, which is why both are asserted. {@code fsSpace.readFileAsObj} used to
+ * Both halves are heavily leveraged, which is why both are asserted. {@code fsSpace.readFileAsObj} used to
  * {@code str(new String(fileBytes))} for any MIME with no type and no serializer — which is every
  * {@code image/*}, and every unlisted extension, because the fallback MIME is {@code text/plain}. Decoding binary
  * through UTF-8 and re-encoding it on the way out does not fail loudly, it <em>grows</em>: a 1337-byte favicon was

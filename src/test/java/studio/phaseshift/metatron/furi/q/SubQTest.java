@@ -92,10 +92,10 @@ public interface SubQTest extends QProcTest {
     @Test
     default void testSubQUnsubscribesOneByName() throws InterruptedException {
         this.attachQ(SUBQ_TID);
-        final fURI doors = f(make("$$/xyz/named"));
+        final fURI address = f(make("$$/xyz/named"));
         final CountDownLatch heard = new CountDownLatch(1);
         for (final String name : List.of("kept", "named"))
-            Machine.write(doors.addQ(SUBQ), rec(mutableMap(uri(TARGET), uri(doors),
+            Machine.write(address.addQ(SUBQ), rec(mutableMap(uri(TARGET), uri(address),
                     uri(CODE), instC(f("/test/subq/" + name).dom(LST_TID).rng(NOOBJ_TID), lst(), (lhs, inst) -> {
                         if ("kept".equals(name)) {
                             mSystem.out().print("heard");
@@ -103,19 +103,19 @@ public interface SubQTest extends QProcTest {
                         }
                         return noobj();
                     })), SUBQ_SUB_TID, f("/test/subq/" + name)));
-        assertEquals(List.of(f("/test/subq/kept"), f("/test/subq/named")), subscribers(doors), "both subscribed");
+        assertEquals(List.of(f("/test/subq/kept"), f("/test/subq/named")), subscribers(address), "both subscribed");
         // A DELIVERY IS THE SUBSCRIBER'S: a write made inside an evaluation (its stdout bound, as an agent's tool call
         // binds it) never hands that evaluation what the subscription prints
         final mSystem.Capture writer = new mSystem.Capture();
-        writer.run(() -> Machine.write(doors, jnt(1)));
+        writer.run(() -> Machine.write(address, jnt(1)));
         assertTrue(heard.await(5, TimeUnit.SECONDS), "the subscription heard the write");
         assertEquals("", writer.text(), "the subscriber's print landed in the writer's stdout");
-        Machine.write(doors.addQ(SUBQ, f("/test/subq/named")), noobj());
-        assertEquals(List.of(f("/test/subq/kept")), subscribers(doors), "the named one alone left");
-        Machine.write(doors.addQ(SUBQ, f("/test/subq/nobody")), noobj());
-        assertEquals(List.of(f("/test/subq/kept")), subscribers(doors), "a name that names no subscription removes none");
-        Machine.write(doors.addQ(SUBQ), noobj());
-        assertEquals(List.of(), subscribers(doors), "a bare unsubscribe removes every one at the address");
+        Machine.write(address.addQ(SUBQ, f("/test/subq/named")), noobj());
+        assertEquals(List.of(f("/test/subq/kept")), subscribers(address), "the named one alone left");
+        Machine.write(address.addQ(SUBQ, f("/test/subq/nobody")), noobj());
+        assertEquals(List.of(f("/test/subq/kept")), subscribers(address), "a name that names no subscription removes none");
+        Machine.write(address.addQ(SUBQ), noobj());
+        assertEquals(List.of(), subscribers(address), "a bare unsubscribe removes every one at the address");
     }
 
     /**

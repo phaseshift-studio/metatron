@@ -274,7 +274,7 @@ public class web_httpHandlerTest extends AbstractHTTPServerTest {
         }
 
         // ========================================
-        // UPDATE (PATCH) — the `>>=` update algebra through the door
+        // UPDATE (PATCH) — the `>>=` update algebra through the access point
         // ========================================
 
         /**

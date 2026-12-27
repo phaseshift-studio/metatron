@@ -482,7 +482,7 @@ public class NanorcToHljs {
 
     /**
      * One generated mode. A plain rule is a single-span {@code begin} with no {@code end} — the
-     * shape the hand-written grammar used for every one-span rule, and it is load-bearing: hljs
+     * shape the hand-written grammar used for every one-span rule, and it is heavily leveraged: hljs
      * {@code match} modes are resolved by an earliest-match scan across the buffer, not anchored at
      * the scan position, so a {@code match} rule whose pattern is the {@code .*} default would grab
      * every line at position 0 before any position-anchored rule (a comment, an expression) could

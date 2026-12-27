@@ -213,7 +213,7 @@ public interface Component extends Analyzer.Aggregator {
             }
 
             /**
-             * THE VIEW: every row this level SEES, the nearest declaration winning — the table a door shows and a
+             * THE VIEW: every row this level SEES, the nearest declaration winning — the table an access point shows and a
              * reader enumerates, never the storage. A SNAPSHOT, not atomic across levels (registration is serialized
              * per level); a write of it back must drop the rows it merely inherits or it would copy them in.
              */
@@ -245,7 +245,7 @@ public interface Component extends Analyzer.Aggregator {
             }
 
             /**
-             * THE ONE DOOR: a SPELLING to the ADDRESS it denotes. Two phases, one function:
+             * THE ONE ACCESS POINT: a SPELLING to the ADDRESS it denotes. Two phases, one function:
              * <ol>
              *   <li>GLOBAL MAP — each prefixed component replaces the key at ITS slot with its effective table's
              *       value: the ISA owns the SCHEME ({@code math:cos}), the network owns the HOSTED AUTHORITY
@@ -255,7 +255,7 @@ public interface Component extends Analyzer.Aggregator {
              *       (the ISA asks memory's redirects where a short name lives under its root; the network has
              *       none).</li>
              * </ol>
-             * A relative name (no scheme and no host) is NOT this door's: "in the machine" is memory's contract.
+             * A relative name (no scheme and no host) is NOT this access point's: "in the machine" is memory's contract.
              */
             public static fURI align(final Machine machine, final fURI vid) {
                 if (null == machine || null == vid || (!vid.hasScheme() && !vid.hasHost()))

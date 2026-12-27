@@ -109,7 +109,7 @@ public class ExecutorTest extends AbstractMetatronTest {
     }
 
     /**
-     * The stream the history door answers: every submit and answer, in seq order.
+     * The stream the history access point answers: every submit and answer, in seq order.
      */
     private static List<Rec> stream(final Executor executor) {
         return executor.at(uri(HISTORY)).asLst().lstValue().stream().map(Obj::asRec).toList();
@@ -254,13 +254,13 @@ public class ExecutorTest extends AbstractMetatronTest {
     }
 
     @Test
-    void theDoorsAnswerTheLedgersAsTheyStand() {
+    void theAccessPointsAnswerTheLedgersAsTheyStand() {
         final Executor executor = new Executor();
         executor.submit("7", uri("/usr/marko"));
         final Obj submits = executor.at(uri(SUBMIT));
         final Obj answers = executor.at(uri(RESULT));
         executor.submit("8", uri_noobj());
-        // each door holds its own ledger's entries: the submit door the lines, the result door their answers
+        // each access point holds its own ledger's entries: the submit access point the lines, the result access point their answers
         final Rec submit = submits.asLst().lstValue().getFirst().asRec();
         checkEquality(this.LOG, submit.at(uri(CODE)), str("7"), true);
         checkEquality(this.LOG, submit.at(uri(USER)), uri("/usr/marko"), true);
@@ -274,9 +274,9 @@ public class ExecutorTest extends AbstractMetatronTest {
         assertEquals(1L, answers.asLst().count(), "what a reader read of the answers stays what it read");
         assertEquals(2L, executor.at(uri(SUBMIT)).asLst().count(), "a later read sees the later submit");
         assertEquals(2L, executor.at(uri(RESULT)).asLst().count(), "a later read sees the later answer");
-        assertEquals(4L, executor.at(uri(HISTORY)).asLst().count(), "the history door holds both ledgers");
-        assertNotSame(executor.history, executor.at(uri(HISTORY)), "the door answers a copy, never the ledger itself");
-        assertNotSame(executor.chat, executor.at(uri(CHAT)), "the door answers a copy, never the ledger itself");
+        assertEquals(4L, executor.at(uri(HISTORY)).asLst().count(), "the history access point holds both ledgers");
+        assertNotSame(executor.history, executor.at(uri(HISTORY)), "the access point answers a copy, never the ledger itself");
+        assertNotSame(executor.chat, executor.at(uri(CHAT)), "the access point answers a copy, never the ledger itself");
     }
 
     @Test
@@ -340,15 +340,15 @@ public class ExecutorTest extends AbstractMetatronTest {
 
     @Test
     void theHistoryKeepsTheNewestHundredInOrder() throws InterruptedException {
-        // 150 values: 300 entries (each submit and its answer), of which the newest 100 remain, the doors split from them
+        // 150 values: 300 entries (each submit and its answer), of which the newest 100 remain, the access points split from them
         final Executor executor = new Executor();
         for (long i = 0; i < 150; i++)
             executor.submit(Long.toString(i), uri_noobj());
         final List<Rec> stream = stream(executor);
         assertEquals(LongStream.range(200, 300).boxed().toList(), stream.stream().map(entry -> entry.at(uri(SEQ)).intValue()).toList(),
                      "the newest 100 entries remain, in the order they were posted");
-        assertEquals(50L, executor.at(uri(SUBMIT)).asLst().count(), "the submit door holds the submits that remain");
-        assertEquals(50L, executor.at(uri(RESULT)).asLst().count(), "the result door holds the answers that remain");
+        assertEquals(50L, executor.at(uri(SUBMIT)).asLst().count(), "the submit access point holds the submits that remain");
+        assertEquals(50L, executor.at(uri(RESULT)).asLst().count(), "the result access point holds the answers that remain");
         checkEquality(this.LOG, stream.getLast().at(uri(OBJ)), jnt(149), true);
         assertTrue(executor.answered(f("~::proc/comp/987654321"), 0).isEmpty(), "nothing answers for a job it never ran");
     }
@@ -385,7 +385,7 @@ public class ExecutorTest extends AbstractMetatronTest {
     @Test
     void aRedirectThatHangsHoldsUpNoOtherSubmitter() throws InterruptedException {
         // a redirect to a remote peer is a round trip: while it hangs, another submitter's line, a chat line, and the
-        // doors still answer (the executor's lock covers the funnel only, never a compile or a redirect)
+        // access points still answer (the executor's lock covers the funnel only, never a compile or a redirect)
         final Executor executor = new Executor();
         final java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
         executor.input = instLambda((lhs, inst) -> {

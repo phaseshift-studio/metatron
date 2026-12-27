@@ -180,7 +180,7 @@ public interface Machine extends Rec, AutoCloseable {
         // THE ROUTER OF ROUTERS ALIGNS THE NAME ONCE. a prefixed spelling (ide:command) names the same
         // resource as its aligned form (/m/ide/inst/command), and each component keys by the canonical
         // form -- network authority, memory's index, the instset tables -- so the gatekeeper aligns HERE,
-        // once, and every dispatch below sees one name. ONE DOOR: Helper.align IS that alignment, which is
+        // once, and every dispatch below sees one name. ONE ACCESS POINT: Helper.align IS that alignment, which is
         // why the compiler's nomadic extractor can canonicalize a spelling exactly as the runtime does -- a
         // name resolved one way at compile time and another at run time would ship a tail nowhere.
         // The fallback to instruction memory does not align on its own, and a raw spelling can never match
@@ -245,7 +245,7 @@ public interface Machine extends Rec, AutoCloseable {
         // against its own spaces, so the most specific claimant answers, as it always did.
         // A READ THAT MEETS AN INTERRUPT KEEPS IT (2026-11-16): a graph read throws TinkerPop's interruption with the
         // thread's flag cleared, and the catch above a read (resolution's fallback, a fail value) ended the interrupt
-        // there, so the door interrupts the thread again before the throwable passes (MTronException.keepInterrupt).
+        // there, so the access point interrupts the thread again before the throwable passes (MTronException.keepInterrupt).
         final Obj inMemory;
         try {
             inMemory = machine.memory().read(name);
@@ -280,7 +280,7 @@ public interface Machine extends Rec, AutoCloseable {
         // A CONTRACT READ ANSWERS ITS WINNERS (Marko, 2026-12-02: "the ultimate gatekeeper for all data access by
         // uri").
         // Memory's most specific claimant and the instset's union both answer every contract a dom admits, ranked; the
-        // door answers those the best ties with, so *as?datetime<=uri is datetime's cast alone, never uri's own as
+        // access point answers those the best ties with, so *as?datetime<=uri is datetime's cast alone, never uri's own as
         // well.
         // A ranking is one family's: a patterned name (/m/inst/+) is answered whole (Typer.Helper.winners)
         return name.hasDom() && !name.hasPattern() ? objs(Typer.Helper.winners(read.stream().toList(), name)) : read;
@@ -304,7 +304,7 @@ public interface Machine extends Rec, AutoCloseable {
             if (vid.equals(obj.vid())) obj.selfVID(located);
             return Machine.write(located, obj);
         }
-        // ... and a write to a branch uri writes each of its terms through this door again, each its own copy, as if
+        // ... and a write to a branch uri writes each of its terms through this access point again, each its own copy, as if
         // the obj were written once per term: a write may stamp what it is given (a ?subq registration records its
         // target in the sub), and one obj written to n terms would carry the first term's stamp to the rest. It
         // answers as any write does, with the obj (x -> y is y, terms or not), unless a term's write failed: then
@@ -971,7 +971,7 @@ public interface Machine extends Rec, AutoCloseable {
         }
 
         /**
-         * CANONICALIZE A SPELLING — the ONE door a short name is turned into the address it denotes. The composition
+         * CANONICALIZE A SPELLING — the ONE access point a short name is turned into the address it denotes. The composition
          * lives with the contract ({@link Component.Prefix.Helper#align(Machine, fURI)}); this method is the gateway
          * every caller knows, and every boundary that accepts an address asks it: {@link Machine#read},
          * {@link Machine#write}, the network's membership lookup, the dial, and the plan's place designators.
@@ -985,7 +985,7 @@ public interface Machine extends Rec, AutoCloseable {
          * <p>
          * A scheme-less, host-less vid passes through untouched: {@code alignPrefix} normalizes to coefficient one,
          * which must not be imposed on an ordinary read, and a RELATIVE name stays relative — "in the machine" is
-         * memory's contract to interpret, not this door's.
+         * memory's contract to interpret, not this access point's.
          *
          * @param machine the machine whose components hold the tables ({@code null} passes the vid through)
          * @param vid     the address as spelled
@@ -1017,7 +1017,7 @@ public interface Machine extends Rec, AutoCloseable {
             if (null == target) return null == here ? null : here.vid();
             // A SPELLING MAY BE A NAME, so canonicalize BEFORE the arithmetic: `push(<//worker::a::>)` and
             // `move(<//worker::a::>)` must mean the same place, and push/pop have no compile-time extractor to lean on
-            // the way move does. One door (align), so a name resolves the same way wherever a frame is addressed.
+            // the way move does. One access point (align), so a name resolves the same way wherever a frame is addressed.
             final fURI address = align(here, target);
             // a walk past the root names no machine on any host: a peer's anti-machine is refused here, before the wire
             // address below is taken as written (the place a cut ships keeps only the machine labels, so it would land
@@ -1052,7 +1052,7 @@ public interface Machine extends Rec, AutoCloseable {
 
         /**
          * AN UPDATE IS APPLIED WHERE IT LANDS (Marko, 2026-12-21: "get whats at the uri, apply it to the obj, and put the
-         * result back at the uri"): {@code <x?update> -> |plus(2)} comes through the door as any write does, and at its
+         * result back at the uri"): {@code <x?update> -> |plus(2)} comes through the access point as any write does, and at its
          * end, past the network, applies the written code to x, read anchored as {@code @x} reads it. The anchored answer
          * writes itself back as any anchored change does ({@link Obj.Helper#objCheckAndSave}: a vid and a changed jvm), so
          * {@code plus(0)} writes nothing and {@code count()} leaves x as it was; a value is no code, and answers itself. A

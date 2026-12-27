@@ -64,7 +64,7 @@ public class ExecutorPromiseTest extends AbstractMetatronTest {
         final fURI handle = ((FutureObj<?>) answer).vid();
         assertNotNull(handle, "and the future is pinned at an address");
         assertTrue(handle.toString().startsWith(executor().vid().extend(FUTURE).toString() + "/"),
-                "under the executor's future door: " + handle);
+                "under the executor's future access point: " + handle);
         final Obj pending = Machine.read(handle);
         assertTrue(pending.isRec() && uri(RUN).equals(pending.asRec().at(uri(Tokens.STATE))),
                 "the slot says run while the job runs: " + pending);

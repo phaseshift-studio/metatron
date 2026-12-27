@@ -401,13 +401,13 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         synchronized (this) {
             // THE FIELD IS REWRITTEN WHOLE, never addressed entry by entry -- the roster's own rule, and for the same
             // reason: a nested write leaves the component rec in a shape its type has to re-admit on every write. It
-            // goes in through the DOOR, in the spelling the door validates, so the strip happens in exactly one place
+            // goes in through the ACCESS POINT, in the spelling the access point validates, so the strip happens in exactly one place
             // (and a legacy row the table still holds is repaired by the same pass).
             final Map<Obj, Obj> rows = new LinkedHashMap<>(this.prefixes().jvm());
             // THE ROW KEEPS WHAT WAS DECLARED, its route included (ws://ginger.local:8555/mtron): a dial by name needs
             // the route, and an address aligns to the row's origin alone (alignPrefix) (Marko, 2026-11-27)
             rows.put(uri(label), uri(origin));
-            // WRITTEN THROUGH THIS NETWORK's OWN DOOR, at the field's RELATIVE address, not the machine gatekeeper:
+            // WRITTEN THROUGH THIS NETWORK's OWN ACCESS POINT, at the field's RELATIVE address, not the machine gatekeeper:
             // Machine.write routes by where the CALLING THREAD stands, so a caller holding a frame's network from
             // outside that frame would file the name somewhere else (measured: an empty child table and a parent's
             // meaning quietly answering). A relative address names no machine at all.
@@ -434,7 +434,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                             && Helper.label(key.uriValue())
                             .filter(label.get()::equals)
                             .isPresent());
-            // ... and deletion through the same door, for the same reason (see registerPrefix)
+            // ... and deletion through the same access point, for the same reason (see registerPrefix)
             return this.write(f(PREFIX), rows.isEmpty() ? noobj() : Helper.markedTable(rec(rows)));
         }
     }
@@ -573,7 +573,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         // by its key ({@code ws/localhost/8555}), which is exactly what {@code unlisten} and a listener's own close
         // pass. A bare origin is REACH too: it hangs up the service's dials and leaves the socket serving.
         final java.util.function.Predicate<Rel> namedListener = kv -> !address.hasHost() && named.test(kv);
-        // EACH MEMBER LEAVES THROUGH THE LEVEL'S OWN DOOR, at its key's path, so a member's deletion is one act however
+        // EACH MEMBER LEAVES THROUGH THE LEVEL'S OWN ACCESS POINT, at its key's path, so a member's deletion is one act however
         // it is asked for: the entry leaves first and what it held is released after (Helper.release) -- clear, then
         // close, since closing a link is its owner's hang-up and a hang-up retracts, which would come back here.
         final List<Rel> members = Stream.concat(
@@ -796,11 +796,11 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             public Obj apply(final Obj lhs, final Inst inst) {
                 if (this.submit) return this.body.apply(lhs, inst);
                 final fURI vid = inst.arg(0).uriValue();
-                // a literal address ships as the run-time door ships one (Space.Helper.placed), the layer still
+                // a literal address ships as the run-time access point ships one (Space.Helper.placed), the layer still
                 // handed the address as written
                 final fURI placed = Space.Helper.placed(vid);
                 final Inst call = placed.equals(vid) ? inst : inst.args(lst(placed.toUri()));
-                // ... and what a write ships is STRIPPED, as the run-time door strips it (Machine.write): a vid of ours
+                // ... and what a write ships is STRIPPED, as the run-time access point strips it (Machine.write): a vid of ours
                 // in
                 // the value would be built on the far side as a construction, which writes itself to that vid there
                 // ... and what a read answers is DETACHED, as the native from() detaches it: * is the gatekeeper that
@@ -820,7 +820,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
 
         /**
          * THE DIALECT, IN ONE PLACE: a name is SPELLED {@code //name} and STORED {@code name}. The marked spelling is
-         * what a caller calls a peer by and what the door shows; the label is what the table is filed under — and the
+         * what a caller calls a peer by and what the access point shows; the label is what the table is filed under — and the
          * key resolution asks for, since {@link Network#alignPrefix(fURI)} looks the address's {@code host} up. A row
          * stored in the other spelling is therefore a row no read ever asks for.
          * <p>
@@ -905,9 +905,9 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         }
 
         /**
-         * THE TABLE AS THE DOOR SHOWS IT: every row keyed by the marked spelling, so what {@code *<::net/prefix>}
+         * THE TABLE AS THE ACCESS POINT SHOWS IT: every row keyed by the marked spelling, so what {@code *<::net/prefix>}
          * answers is exactly what may be written back to it — which is what makes a legacy row (a marked key stored
-         * beside the component, resolvable by nothing) repairable by writing back what the door shows.
+         * beside the component, resolvable by nothing) repairable by writing back what the access point shows.
          */
         public static Rec markedTable(final Rec stored) {
             final Map<Obj, Obj> rows = new LinkedHashMap<>();
@@ -931,7 +931,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             if (!written.isRec()) return Optional.empty();
             final Map<Obj, Obj> rows = new LinkedHashMap<>();
             for (final Map.Entry<Obj, Obj> row : written.asRec().jvm().entrySet()) {
-                // THE DOOR TAKES THE SPELLING, NOT THE KEY: an unmarked `svc` asks for a relative path, not a name, so
+                // THE ACCESS POINT TAKES THE SPELLING, NOT THE KEY: an unmarked `svc` asks for a relative path, not a name, so
                 // it is refused here rather than stripped into one -- the two spellings are one strip apart, never
                 // one guess apart.
                 final Optional<fURI> label =
@@ -1196,7 +1196,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             final fURI key = origin.pathEncoding();
             synchronized (server) {
                 server.refuseClaimed(network, routes);
-                // the listener goes in through the level's own door, at its key's path
+                // the listener goes in through the level's own access point, at its key's path
                 synchronized (network) {
                     network.write(f(LISTENER).extend(key), server);
                 }
@@ -1259,7 +1259,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                 if (null != host) peer.asRec().at(uri(HOST), uri(host), MUTABLE);
                 peer.asRec().at(uri(CLIENT), client, MUTABLE);
                 peer.selfTID(studio.phaseshift.metatron.isa.m.mach.machInstSet.PEER_TID);
-                // the member goes in through the level's own door, at its key's path
+                // the member goes in through the level's own access point, at its key's path
                 level.write(f(PEER).extend(key), peer);
             }
             if (displaced.isRec()) release(level, displaced);
@@ -1592,7 +1592,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         /**
          * WHETHER AN ADDRESS IS THIS MACHINE (Marko, 2026-11-28): it names a machine, as {@link #atPeer} reads one (no
          * scheme, or a scheme a machine is dialed over; a space's scheme, docker: or maria:, names its space even when it
-         * carries a host), and one of this machine's listeners serves it. The door reads and writes such an address here
+         * carries a host), and one of this machine's listeners serves it. The access point reads and writes such an address here
          * ({@link Machine#read}, {@link Machine#write}), as the peer would the localized address it is sent.
          */
         public static boolean reachesSelf(final fURI address) {
@@ -1844,7 +1844,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                     // `from(//abc/x)` read nothing, both indistinguishable from success. A SPACE address is a different
                     // thing and keeps falling through: its scheme has no dialer (maria:, docker:, …), so the
                     // instruction is an ordinary local read into that space. THIS MACHINE IS NO PEER EITHER (Marko,
-                    // 2026-11-28): an origin that reaches its own listener stays native, and the door reads or writes
+                    // 2026-11-28): an origin that reaches its own listener stays native, and the access point reads or writes
                     // the
                     // address here (Machine.read, Machine.write)
                     final String scheme = term.scheme();
@@ -1903,7 +1903,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          */
         public static Obj connect(final Network network, final fURI dialURI, final fURI handler) {
             // A DIAL IS A SPELLING TOO: an alias names the origin to dial, and the key the peer is indexed under is
-            // that origin's path encoding — so both the ensure-peered lookup and the dial ask the ONE door. The table
+            // that origin's path encoding — so both the ensure-peered lookup and the dial ask the ONE access point. The table
             // is the NETWORK'S LEVEL, not whatever thread happens to be current: a name means what the level that
             // holds the connection says it means.
             final fURI uri = dialAddress(network, dialURI);
@@ -1964,7 +1964,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         }
 
         /**
-         * THE ONE REACHABILITY DOOR, asked by every boundary that SHIPS: is a peer dialed at {@code origin} from
+         * THE ONE REACHABILITY ACCESS POINT, asked by every boundary that SHIPS: is a peer dialed at {@code origin} from
          * {@code machine}, able to serve {@code instTID}? Answered with that peer's body ({@link Network#overrideOf}),
          * so a caller that needs the body does not ask twice and a caller that only needs the verdict asks
          * {@link #reachable}.

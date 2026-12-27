@@ -239,7 +239,7 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
     @ParameterizedTest()
     @TestData(value = {
             // A BRANCH URI IS A SUM OF ADDRESSES (Marko, 2026-11-10), n uris read and written in parallel (2026-11-13):
-            // the door linearizes it, and its write writes each term
+            // the access point linearizes it, and its write writes each term
             "/t/br/{a,b}/c -> 23"
     })
     @CsvSource(value = {

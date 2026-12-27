@@ -438,7 +438,7 @@ public class FailTest extends AbstractObjTest {
      */
     @Test
     public void testABodysExceptionIsTheFailsReason() {
-        // one door refuses a literal and a blocked (computed) argument alike, and both fails carry the door's reason
+        // one access point refuses a literal and a blocked (computed) argument alike, and both fails carry the access point's reason
         for (final String refused : List.of("~::instset/type/int -> 5", "~::instset/type/int -> |plus(1)")) {
             final Obj result = ObjmtronSerializer.parse(refused).apply();
             final Fail failed = result.stream()
@@ -448,7 +448,7 @@ public class FailTest extends AbstractObjTest {
                     .orElseThrow(() -> new AssertionError(refused + " did not fail: " + result));
             assertTrue(
                     failed.message().contains("holds a"),
-                    () -> refused + " keeps the door's reason: " + failed.message());
+                    () -> refused + " keeps the access point's reason: " + failed.message());
             assertFalse(
                     failed.message().contains("args do not match"),
                     () -> refused + " is no args mismatch: " + failed.message());

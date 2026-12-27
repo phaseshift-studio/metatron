@@ -225,7 +225,7 @@ public class sysInstSet extends AbstractInstSet {
                             final long maxMemory = rt.maxMemory();
 
                             // PHYSICAL MACHINE — the box this vm runs on, not the vm's own heap. These
-                            // come from the platform bean and the root filesystem, so they are the honest
+                            // come from the platform bean and the root filesystem, so they are the correct
                             // machine numbers a dashboard wants (the jvm heap fields above are not).
                             final com.sun.management.OperatingSystemMXBean os = ManagementFactory.getPlatformMXBean(com.sun.management.OperatingSystemMXBean.class);
                             final long totalPhys = os.getTotalPhysicalMemorySize();

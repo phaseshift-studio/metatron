@@ -139,7 +139,7 @@ public final class NetworkSupervisor extends MRec implements Closeable {
         // executor, else the supervisor never ticks and a down peer is never redialed back online.
         this.thread.jvm().put(uri(LOOP), real((double) TICK_MS, MATH_MILLIS_TID, null));
         ThreadExecutor.instance().execute(this.thread, null);
-        // construction is connection: file ourselves in the level's supervisor slot, through its own door
+        // construction is connection: file ourselves in the level's supervisor slot, through its own access point
         network.write(f(SUPERVISOR), this);
     }
 

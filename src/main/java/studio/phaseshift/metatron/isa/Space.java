@@ -567,7 +567,7 @@ public interface Space extends Addressable, Rec, Closeable {
          * its own store. No target: no route covers the address, or the address is already placed.
          * <p>
          * Copies are written all and read one: a write reaches every term, and a read is served by one, this machine's
-         * own copy when it is a place, read from its own store and never through the door, else the first, as the sum
+         * own copy when it is a place, read from its own store and never through the access point, else the first, as the sum
          * of the copies would count the set once per place. A call's parts are each read, and they sum to the whole.
          *
          * @param write whether the access writes, reaching every copy, or reads, served by one
@@ -738,7 +738,7 @@ public interface Space extends Addressable, Rec, Closeable {
         /**
          * A ROUTE TO PLACES (Marko, 2026-12-02): an address naming machines, every term with a host and a machine's
          * scheme ({@code /data/a=><//{0,1}/data/a>}), keeps the whole data set below its prefix at each place it names,
-         * where a call places each key at the one place it answers. It substitutes no prefix: mapped at the door, a read
+         * where a call places each key at the one place it answers. It substitutes no prefix: mapped at the access point, a read
          * would answer the sum of the copies.
          */
         private static boolean copies(final Obj route) {
@@ -773,7 +773,7 @@ public interface Space extends Addressable, Rec, Closeable {
          * space whether a function route places this address. One it places names its place, and reads that place's
          * part wherever the place is: it ships already placed ({@code ?hop=0}), so the place serves it from its own
          * store rather than routing it again. Any other address, a component's or one a space substitutes by an address,
-         * ships as it is. Both doors to a peer ship through here: the run-time dispatch ({@link Network#read},
+         * ships as it is. Both access points to a peer ship through here: the run-time dispatch ({@link Network#read},
          * {@link Network#write}) and a literal address bound at compile time ({@code Network.Helper.atPeer}).
          */
         public static fURI placed(final fURI address) {
@@ -808,7 +808,7 @@ public interface Space extends Addressable, Rec, Closeable {
         }
 
         /**
-         * A PLACE NO MACHINE SERVES IS A REFUSAL, never an access of nothing: the door reads an address no machine
+         * A PLACE NO MACHINE SERVES IS A REFUSAL, never an access of nothing: the access point reads an address no machine
          * answers as noobj, so a key sent there would be dropped without a word. A placed access must reach its place
          * (this machine, or a peer it can eval through), and answers its target when it does.
          */

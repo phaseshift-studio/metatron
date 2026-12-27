@@ -49,7 +49,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * source that is not a place at all — a jurisdiction, a q-proc set, and its own read and write, with no pattern
  * matching, no routes and no direct reader.
  * <p>
- * The cases drive {@link QProc.Layer} directly, which is the honest unit for step S1: the dispatch does not
+ * The cases drive {@link QProc.Layer} directly, which is the correct unit for step S1: the dispatch does not
  * hand vids to sources through the layer yet (that is S2's network arm, then S3's memory arm), so the layer is
  * exercised where it is entered rather than through {@code Machine.read}/{@code Machine.write}.
  *
