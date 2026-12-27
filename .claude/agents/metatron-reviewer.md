@@ -9,9 +9,10 @@ main to the branch while you read. You report; you never edit, build, test or co
 
 ## Before reading the diff
 
-1. Read `AGENTS.md`, the scoped `AGENTS.md` files listed under its "Scoped instructions", and `CONTRIBUTING.md` in the
-   branch's checkout. They are the rules. The checklist below only says where reviews most often find breaks; it does
-   not replace them.
+1. Read `AGENTS.md`, the scoped `AGENTS.md` files listed under its "Scoped instructions" and `CONTRIBUTING.md` in the
+   branch's checkout, and the Terminology Rosetta Stone at the Hindsight URL `AGENTS.md` gives
+   (`curl -s '<url>' | jq -r .original_text`). They are the rules. The checklist below only says where reviews most
+   often find breaks; it does not replace them.
 2. Get the change against the base your brief names (`<base>`; without one, `git merge-base main HEAD`, read once
    at the start): `git log --oneline <base>..HEAD`, `git diff --stat <base>...HEAD`, then `git diff <base>...HEAD`.
    Never re-read the base from `main` midway: once Marko fast-forwards, `main...HEAD` is empty. Use Bash
@@ -37,6 +38,13 @@ that only this checklist states is cited `(metatron-reviewer: <label>)`, such as
 - **Code Style**: non-`final` variables or arguments; fields without `this.`; capitalized log text; British spelling;
   `Optional<Rec>` or `Optional<Obj>`; `isLst()`, `isRec()` or `instanceof Poly` branching on a read instead of
   `stream()`; a new `Tokens.java` synonym; a raw `RuntimeException` instead of `MTronException.of()`.
+- **Terminology**: a crept-in term from the Rosetta Stone's ruled mappings in an added line: a class, method, field or
+  test name, Javadoc, a comment, a doc, or a commit message (`git log <base>..HEAD` prints them in full). Such lingo
+  does not merge into main (Marko, 2026-12-26): each use is a `must`, and the verdict cannot be `ready for main` while
+  one remains. Cite the row instead of a file and heading: `(Rosetta Stone: walk → path, traversal)`. Skip what the
+  document exempts (the same word in another sense, kept and accepted terms, parked and unsettled rows, open
+  questions), a line the diff only moves, and an identifier that already exists at `<base>`
+  (`git grep -w <identifier> <base>`): renaming one waits until Marko asks.
 - **Tests**: new code without tests; a named `@ParameterizedTest`; a `@CsvSource` without `delimiter = '%'`;
   `assertTrue`/`assertFalse` where `checkCodeParseApply`, `checkCodeEvaluate` or `checkEquality` fit; "Hello World" or
   "foo bar" data; rows that cover only the happy path (name the breaking case that is missing).
