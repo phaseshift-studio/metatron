@@ -223,6 +223,86 @@ public class RelTest extends AbstractObjTest {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
+    /**
+     * TWO INCIDENCES ARE A LABELED BINARY GRAPH (Marko, 2026-12-27: "align this work with the
+     * labeled_binary_graph_theory::T theory so we have an algebra that this all tied into"). TinkerGraph's modern graph
+     * is held as two relations of typed uris, its vertices and edges uris typed by their labels: OUT, each edge's tail
+     * to the edge, and IN, each edge to its head. Each role of the theory is a relational expression in them. D lifts
+     * an element into its diagonal ({@code -<(id()=>id())}), and a label l is passed as its own diagonal,
+     * {@code (edge/knows::T=>edge/knows::T)}, so a label filter is a composition:
+     * <ul>
+     *   <li>outI = D(OUT + OUTᵀ), inI = D(INᵀ + IN), outA = D(OUT·IN + IN·OUT), inA = D(INᵀ·OUTᵀ + OUTᵀ·INᵀ)</li>
+     *   <li>outIL(l) = D(OUT·l + l·OUTᵀ), inIL(l) = D(INᵀ·l + l·IN)</li>
+     *   <li>outAL(l) = D(OUT·l·IN + IN·OUT·l), inAL(l) = D(INᵀ·l·OUTᵀ + OUTᵀ·INᵀ·l)</li>
+     *   <li>isa_edge holds where D·OUTᵀ is not empty, as every edge has a tail</li>
+     * </ul>
+     * No role tells a vertex from an edge: OUT leaves only vertices and OUTᵀ only edges, so only the term of each sum
+     * that applies returns anything. The theory's stored rules hold for every graph theory, and a role bound to the
+     * wrong expression fails them. The labels are named below vertex and edge, apart from the class's other types. A
+     * row is {@code code % expected}.
+     */
+    @ParameterizedTest
+    @TestData({
+            "uri::T@vertex", "uri::T@edge", "vertex::T@vertex/person", "vertex::T@vertex/software", "edge::T@edge/knows",
+            "edge::T@edge/created",
+            "/modern/out -> {(vertex/person::v1=>edge/knows::e7),(vertex/person::v1=>edge/knows::e8),(vertex/person::v1=>edge/created::e9),"
+                    + "(vertex/person::v4=>edge/created::e10),(vertex/person::v4=>edge/created::e11),(vertex/person::v6=>edge/created::e12)}",
+            "/modern/in -> {(edge/knows::e7=>vertex/person::v2),(edge/knows::e8=>vertex/person::v4),(edge/created::e9=>vertex/software::v3),"
+                    + "(edge/created::e10=>vertex/software::v5),(edge/created::e11=>vertex/software::v3),(edge/created::e12=>vertex/software::v3)}",
+            "/modern/isa_edge -> |inst?bool<=uri(){ -<(id()=>id()).mult(*</modern/out>.conv()).count().gt(0) }",
+            "/modern/outI -> |inst?uri{*}<=uri(){ -<(id()=>id()).{mult(*</modern/out>),mult(*</modern/out>.conv())}.rng() }",
+            "/modern/inI -> |inst?uri{*}<=uri(){ -<(id()=>id()).{mult(*</modern/in>.conv()),mult(*</modern/in>)}.rng() }",
+            "/modern/outA -> |inst?uri{*}<=uri(){ -<(id()=>id()).{mult(*</modern/out>).mult(*</modern/in>),"
+                    + "mult(*</modern/in>).mult(*</modern/out>)}.rng() }",
+            "/modern/inA -> |inst?uri{*}<=uri(){ -<(id()=>id()).{mult(*</modern/in>.conv()).mult(*</modern/out>.conv()),"
+                    + "mult(*</modern/out>.conv()).mult(*</modern/in>.conv())}.rng() }",
+            "/modern/outIL -> |inst?uri{*}<=uri(l=>rel::T){ -<(id()=>id()).{mult(*</modern/out>).mult(*l),"
+                    + "mult(*l).mult(*</modern/out>.conv())}.rng() }",
+            "/modern/inIL -> |inst?uri{*}<=uri(l=>rel::T){ -<(id()=>id()).{mult(*</modern/in>.conv()).mult(*l),"
+                    + "mult(*l).mult(*</modern/in>)}.rng() }",
+            "/modern/outAL -> |inst?uri{*}<=uri(l=>rel::T){ -<(id()=>id()).{mult(*</modern/out>).mult(*l).mult(*</modern/in>),"
+                    + "mult(*</modern/in>).mult(*</modern/out>).mult(*l)}.rng() }",
+            "/modern/inAL -> |inst?uri{*}<=uri(l=>rel::T){ -<(id()=>id()).{mult(*</modern/in>.conv()).mult(*l).mult(*</modern/out>.conv()),"
+                    + "mult(*</modern/out>.conv()).mult(*</modern/in>.conv()).mult(*l)}.rng() }",
+            "/modern/graph -> graph_theory::[outI=>!*</modern/outI>,inI=>!*</modern/inI>,outA=>!*</modern/outA>,inA=>!*</modern/inA>]",
+            "/modern/binary -> binary_graph_theory::[outI=>!*</modern/outI>,inI=>!*</modern/inI>,outA=>!*</modern/outA>,inA=>!*</modern/inA>,isa_edge=>!*</modern/isa_edge>]",
+            "/modern/boolean -> boolean_graph_theory::[outI=>!*</modern/outI>,inI=>!*</modern/inI>,outA=>!*</modern/outA>,inA=>!*</modern/inA>,isa_edge=>!*</modern/isa_edge>]",
+            "/modern/labeled -> labeled_binary_graph_theory::[outI=>!*</modern/outI>,inI=>!*</modern/inI>,outA=>!*</modern/outA>,inA=>!*</modern/inA>,isa_edge=>!*</modern/isa_edge>,outIL=>!*</modern/outIL>,inIL=>!*</modern/inIL>,outAL=>!*</modern/outAL>,inAL=>!*</modern/inAL>]",
+            "/modern/wrong_binary -> binary_graph_theory::[outI=>!*</modern/outI>,inI=>!*</modern/inI>,outA=>!*</modern/outA>,inA=>!*</modern/outA>,isa_edge=>!*</modern/isa_edge>]",
+            "/modern/wrong_labeled -> labeled_binary_graph_theory::[outI=>!*</modern/outI>,inI=>!*</modern/inI>,outA=>!*</modern/outA>,inA=>!*</modern/inA>,isa_edge=>!*</modern/isa_edge>,outIL=>!*</modern/outIL>,inIL=>!*</modern/inIL>,outAL=>!*</modern/outAL>,inAL=>!*</modern/outAL>]",
+    })
+    @CsvSource(value = {
+            // ---- the incidences and adjacencies, from a vertex and from an edge ----
+            "vertex/person::v1./modern/outI()                                    % {edge/knows::e7,edge/knows::e8,edge/created::e9}",
+            "edge/knows::e7./modern/outI()                                     % vertex/person::v1",
+            "vertex/person::v4./modern/inI()                                     % edge/knows::e8",
+            "edge/knows::e8./modern/inI()                                      % vertex/person::v4",
+            "vertex/person::v1./modern/outA()                                    % {vertex/person::v2,vertex/person::v4,vertex/software::v3}",
+            "edge/knows::e8./modern/outA()                                     % {edge/created::e10,edge/created::e11}",
+            "vertex/software::v3./modern/inA()                                   % {vertex/person::v1,vertex/person::v4,vertex/person::v6}",
+            "edge/created::e10./modern/inA()                                   % edge/knows::e8",
+            // ---- a label is its diagonal, so its filter is a composition ----
+            "vertex/person::v1./modern/outIL((edge/knows::T=>edge/knows::T))               % {edge/knows::e7,edge/knows::e8}",
+            "vertex/person::v1./modern/outIL((edge/created::T=>edge/created::T))           % edge/created::e9",
+            "edge/knows::e7./modern/outIL((edge/created::T=>edge/created::T))            % noobj",
+            "vertex/person::v1./modern/outAL((edge/knows::T=>edge/knows::T))               % {vertex/person::v2,vertex/person::v4}",
+            "edge/knows::e8./modern/outAL((edge/created::T=>edge/created::T))            % {edge/created::e10,edge/created::e11}",
+            "edge/created::e10./modern/inAL((edge/knows::T=>edge/knows::T))              % edge/knows::e8",
+            "vertex/person::v1./modern/isa_edge()                                % false",
+            "edge/knows::e8./modern/isa_edge()                                 % true",
+            // ---- the theories' stored rules hold ----
+            "*</modern/graph>.verify(carrier=>[uri::T],sample=>[[vertex/person::v1,vertex/person::v4,edge/knows::e8,edge/created::e10]])                    % true",
+            "*</modern/binary>.verify(carrier=>[uri::T],sample=>[[vertex/person::v1,vertex/person::v4,edge/knows::e8,edge/created::e10]])                   % true",
+            "*</modern/boolean>.verify(carrier=>[uri::T],sample=>[[vertex/person::v1,vertex/person::v4,edge/knows::e8,edge/created::e10]])                  % true",
+            "*</modern/labeled>.verify(carrier=>[uri::T,rel::T],sample=>[[vertex/person::v1,vertex/person::v4,edge/knows::e8,edge/created::e10],[(edge/knows::T=>edge/knows::T),(edge/created::T=>edge/created::T)]]) % true",
+            // ---- ... and fail a role bound to the wrong expression ----
+            "*</modern/wrong_binary>.verify(carrier=>[uri::T],sample=>[[vertex/person::v1,vertex/person::v4,edge/knows::e8,edge/created::e10]])             % false",
+            "*</modern/wrong_labeled>.verify(carrier=>[uri::T,rel::T],sample=>[[vertex/person::v1,vertex/person::v4,edge/knows::e8,edge/created::e10],[(edge/knows::T=>edge/knows::T),(edge/created::T=>edge/created::T)]]) % false",
+    }, delimiter = '%')
+    public void testTwoIncidencesAreALabeledBinaryGraph(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
 ///////////////////////////////////////////////////////////////////////////
 // TYPE CONVERSIONS
 

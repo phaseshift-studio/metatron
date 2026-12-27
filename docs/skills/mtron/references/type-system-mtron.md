@@ -454,12 +454,12 @@ Reading `*monoid_theory` shows its `rule` record. The `unit` entry holds two mtr
 `*$a.$op(*$id).eq(*$a)` and `*$id.$op(*$a).eq(*$a)`. Each returns a boolean for the sample bound to `$a`.
 The selected monoid instance supplies the instruction bound to `$op` and the value bound to `$id`.
 
-Verify a selected instance by passing the named lists `carriers` and `samples`. Each carrier has one nonempty sample pool at the same index.
-For example, `*int?decq.>>theory/mul_monoid.verify(carriers=>[int::T],samples=>[[2,3]])` returns `true`.
+Verify a selected instance by passing the named lists `carrier` and `sample`. Each carrier has one nonempty sample pool at the same index.
+For example, `*int?decq.>>theory/mul_monoid.verify(carrier=>[int::T],sample=>[[2,3]])` returns `true`.
 Each stored motif runs over all assignments of its sample slots, including repeated values.
 A single-sort theory defaults to `[[A,a,b,c]]`. A theory can declare `sort=>[[A,a,b,c],[S,s,t]]`
 to bind `$A` and `$S` to the two carrier types and draw each named sample from its corresponding pool.
-For example, `carriers=>[int::T,real::T],samples=>[[1,2],[2.3]]` supplies two integers and one real.
+For example, `carrier=>[int::T,real::T],sample=>[[1,2],[2.3]]` supplies two integers and one real.
 The magma closure rule gathers the operation's whole result and tests it against the declared carrier.
 For `int::T` that requires one integer. For `rel{*}::T` the empty bag and a bag containing multiple arrows both satisfy closure.
 
@@ -614,8 +614,8 @@ Select an instance from the declaration to verify its rules. For integers, multi
 A commutative monoid declaration for string concatenation fails on the pair `'a'`, `'b'`.
 
 ```mtron_pre
-*int?decq.>>theory/mul_monoid.verify(carriers=>[int::T],samples=>[[2,3]])
-commutative_monoid_theory::[op=>!*</m/inst/plus?rng=/m/str&dom=/m/str>,id=>''].verify(carriers=>[str::T],samples=>[['a','b']])
+*int?decq.>>theory/mul_monoid.verify(carrier=>[int::T],sample=>[[2,3]])
+commutative_monoid_theory::[op=>!*</m/inst/plus?rng=/m/str&dom=/m/str>,id=>''].verify(carrier=>[str::T],sample=>[['a','b']])
 ```
 
 ## poly types: three readings of the bracket
