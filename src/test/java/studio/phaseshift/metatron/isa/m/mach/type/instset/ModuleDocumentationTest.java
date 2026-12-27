@@ -66,6 +66,7 @@ class ModuleDocumentationTest extends AbstractMetatronTest {
 
                 ```mtron_pre
                 *factor.mult(2)
+                [name=>'Old oak'].as(json::T)
                 ```
 
                 ```tikzd
@@ -84,6 +85,7 @@ class ModuleDocumentationTest extends AbstractMetatronTest {
                         '<?xml version="1.0" encoding="UTF-8"?>\\n'
                         '<svg xmlns="http://www.w3.org/2000/svg"><text>figure</text></svg>')
                 """);
+        Machine.evaluate("7@factor");
         final String previous = System.setProperty("mtron.tikz.renderer", renderer.toString());
         try {
             checkCodeParseApply(this.LOG,
@@ -93,12 +95,15 @@ class ModuleDocumentationTest extends AbstractMetatronTest {
             if (previous == null) System.clearProperty("mtron.tikz.renderer");
             else System.setProperty("mtron.tikz.renderer", previous);
         }
+        checkCodeParseApply(this.LOG, "*factor", "7");
         assertEquals(authored, Files.readString(docs.resolve("mtrx.doc.md")),
                 "the authored Markdown is the source and is not overwritten");
         final String html = Files.readString(docs.resolve("mtrx.doc.html"));
         assertTrue(html.contains("mtron&gt; *factor.mult(2)"), () -> html);
         assertTrue(html.contains("==&gt;42"), () -> html);
         assertTrue(html.contains("1 + 1") && !html.contains("mtron&gt; 1 + 1"), () -> html);
+        assertTrue(html.contains("&quot;Old oak&quot;"), () -> html);
+        assertFalse(html.lines().anyMatch(line -> !line.isEmpty() && line.isBlank()), () -> html);
         assertFalse(html.contains("mtron_pre"), () -> html);
         assertTrue(html.contains("<h1>mtrx guide</h1>"), () -> html);
         assertTrue(html.contains("<figure class=\"tikz-figure\"><svg xmlns="), () -> html);

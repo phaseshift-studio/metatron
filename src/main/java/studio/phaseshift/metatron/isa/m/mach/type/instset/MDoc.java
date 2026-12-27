@@ -81,7 +81,7 @@ public final class MDoc {
                 .dom(MDOC)
                 .rng(ALL_STAR)
                 .argLst()
-                .desc("write a module's Markdown reference and render it to HTML")
+                .desc("write a module's Markdown reference or evaluate its authored mtron_pre examples and render HTML")
                 .body((lhs, inst) -> MTronException.wrap(() -> run(lhs.asRec())))
                 .create();
     }
