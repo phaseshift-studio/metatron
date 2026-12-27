@@ -715,7 +715,7 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
      * Persisted to {@link #MTRON_META_TABLE} so type metadata survives restarts.
      */
     private void trackLogicalType(final Connection conn, final TableMetadata metadata,
-                                  final String columnName, final Obj value, final int sqlType) {
+                                  final String columnName, final Obj value) {
         final String tbl = metadata.tableName.toLowerCase();
         final String col = columnName.toLowerCase();
         final fURI tid = value.tid();
@@ -983,7 +983,6 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
                 q(metadata.tableName), q(column.name), q(pkColumn));
 
         try (final PreparedStatement stmt = conn.prepareStatement(sql)) {
-            trackLogicalType(conn, metadata, column.name, value, column.sqlType);
             validateColumnWrite(value, column, metadata.tableName);
             final int sqlType = (!value.isPoly() && !value.isNoObj() && column.sqlType == Types.VARCHAR)
                     ? sqlTypeForMono(value) : column.sqlType;
@@ -998,6 +997,11 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
             }
 
             final int updated = stmt.executeUpdate();
+            // A REFUSED VALUE NEVER RETYPES A COLUMN THE TABLE HAS: the column's logical type is the value's only once
+            // the store took it, else a refused str retyped every int its column holds (a column a write adds is
+            // altered and recorded first, by addColumnOnTheFly)
+            if (0 < updated)
+                trackLogicalType(conn, metadata, column.name, value);
             this.space.logger().debug("updated field %s.%s for row %s: %s rows affected",
                     metadata.tableName, fieldName, rowId, updated);
             return updated;
@@ -1114,7 +1118,6 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
             final ColumnMetadata found = metadata.columns.stream()
                     .filter(c -> c.name.equalsIgnoreCase(colName)).findFirst().orElseThrow();
             final ColumnMetadata column = this.widen(conn, metadata, found, value);
-            trackLogicalType(conn, metadata, column.name, value, column.sqlType);
             setClauses.add(q(column.name) + " = ?");
             values.add(Tuple.Pair.with(value, column));
         }
@@ -1141,6 +1144,10 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
             }
 
             final int updated = stmt.executeUpdate();
+            // a refused value never retypes a column the table has (writeField)
+            if (0 < updated)
+                for (final Tuple.Pair<Obj, ColumnMetadata> pair : values)
+                    trackLogicalType(conn, metadata, pair.get1().name, pair.get0());
             this.space.logger().debug("updated row %s in %s: %d of %d columns changed — %d rows affected",
                     rowId, metadata.tableName, changed.size(), metadata.columns.size(), updated);
             return updated;
@@ -1195,13 +1202,14 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
                     refTable);
             this.registerFK(metadata.tableName, columnName, refTable, "id");
         } else
-            trackLogicalType(conn, metadata, columnName, value, jdbcType);
+            trackLogicalType(conn, metadata, columnName, value);
         return newCol;
     }
 
     private int insertRow(final Connection conn, final TableMetadata metadata, final String rowId, final Rec rec) throws SQLException {
         final List<String> columnNames = new ArrayList<>();
         final List<Tuple.Pair<Obj, ColumnMetadata>> values = new ArrayList<>();
+        final List<Tuple.Pair<Obj, ColumnMetadata>> tracked = new ArrayList<>();
 
         final String pkColumn = metadata.primaryKeys.getFirst();
         columnNames.add(pkColumn);
@@ -1247,7 +1255,7 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
                 column = this.widen(conn, metadata, column, entry.getValue());
 
             if (column != null) {
-                trackLogicalType(conn, metadata, column.name, entry.getValue(), column.sqlType);
+                tracked.add(Tuple.Pair.with(entry.getValue(), column));
                 columnNames.add(column.name);
                 values.add(Tuple.Pair.with(entry.getValue(), column));
             } else {
@@ -1273,6 +1281,9 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
                 writeParameter(stmt, i + 1, value, sqlType);
             }
             final int inserted = stmt.executeUpdate();
+            // a refused value never retypes a column the table has (writeField)
+            for (final Tuple.Pair<Obj, ColumnMetadata> pair : tracked)
+                trackLogicalType(conn, metadata, pair.get1().name, pair.get0());
             this.space.logger().debug("inserted row into %s with id %s: %s rows affected",
                     metadata.tableName, rowId, inserted);
             return inserted;
@@ -1298,6 +1309,7 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
                                final Rec rec) throws SQLException {
         final List<String> columnNames = new ArrayList<>();
         final List<Tuple.Pair<Obj, ColumnMetadata>> values = new ArrayList<>();
+        final List<Tuple.Pair<Obj, ColumnMetadata>> tracked = new ArrayList<>();
 
         // Ensure _tid column exists and include rec type identity
         final ColumnMetadata tidColumn = metadata.columns.stream()
@@ -1330,7 +1342,7 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
                     .filter(c -> c.name.equalsIgnoreCase(fieldName)).findFirst().orElse(null);
             if (found != null) {
                 final ColumnMetadata column = this.widen(conn, metadata, found, entry.getValue());
-                trackLogicalType(conn, metadata, column.name, entry.getValue(), column.sqlType);
+                tracked.add(Tuple.Pair.with(entry.getValue(), column));
                 columnNames.add(column.name);
                 values.add(Tuple.Pair.with(entry.getValue(), column));
             } else {
@@ -1361,6 +1373,9 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
                 writeParameter(stmt, i + 1, value, sqlType);
             }
             stmt.executeUpdate();
+            // a refused value never retypes a column the table has (writeField)
+            for (final Tuple.Pair<Obj, ColumnMetadata> pair : tracked)
+                trackLogicalType(conn, metadata, pair.get1().name, pair.get0());
             try (final ResultSet generatedKeys = stmt.getGeneratedKeys()) {
                 if (generatedKeys.next()) {
                     final long key = generatedKeys.getLong(1);

@@ -1975,6 +1975,67 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     /**
+     * A REFUSED VALUE LEAVES ITS COLUMN'S RECORDED TYPE: tble refuses a str for a numeric column
+     * ({@code validateColumnWrite}), and a column's values read back by the type its writes recorded, so after a str is
+     * refused through each write path (a new row, a field, a row rewritten, an ?incrq row), row 1's age still reads back
+     * as the int 30. A row is {@code refused write}.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', quoteCharacter = '~', value = {
+            "$t/2 -> [name=>'bob',age=>'old']",
+            "$t/1/age -> 'old'",
+            "$t/1 -> [name=>'alice',age=>'old']",
+            "$t/_?incrq -> [name=>'bob',age=>'old']"})
+    void testARefusedValueLeavesItsColumnsRecordedType(final String refused) throws Exception {
+        final tbleSpace space = (tbleSpace) this.incrQSpace();
+        final String table = space.pattern().scheme() + ":refused_type";
+        space.sql("DROP TABLE IF EXISTS refused_type");
+        try {
+            ObjmtronSerializer.parse(table + "/1 -> [name=>'alice',age=>30]").apply();
+            checkCodeRefusal(LOG, refused.replace("$t", table), "cannot write string 'old'");
+            checkCodeParseApply(LOG, "*" + table + "/1>>age", "30");
+        } finally {
+            space.sql("DROP TABLE IF EXISTS refused_type");
+        }
+    }
+
+    /**
+     * AN ACCEPTED VALUE RECORDS ITS COLUMN'S TYPE once the store took it: a table made outside tble
+     * ({@link DatabaseConfig#autoKeyTableDDL}) has an INTEGER column no write has typed, and after a bool is written to
+     * it through each write path (a field, a row rewritten, a new row, an ?incrq row), row 1's cell reads back as a
+     * bool, true where the write rewrote it and false where it kept its 0. A field write to a row the table lacks
+     * updates nothing and records nothing, so the cell still reads back as the int 0. The write the store refuses is
+     * {@link #testARefusedValueLeavesItsColumnsRecordedType}. Each row has a table of its own, its recorded types
+     * deleted with it: a dropped table's {@code _mtron_meta} rows outlive it, and a table made again under its name
+     * reads by them, so the cell is read before the write too. A row is {@code table % accepted write % row 1's cell}.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', quoteCharacter = '~', value = {
+            "accepted_field  % $t/1/active -> true                        % true",
+            "accepted_row    % $t/1 -> [name=>'alice',active=>true]       % true",
+            "accepted_insert % $t/2 -> [name=>'bob',active=>true]         % false",
+            "accepted_incrq  % $t/_?incrq -> [name=>'bob',active=>true]   % false",
+            "accepted_none   % $t/9/active -> true                        % 0"})
+    void testAnAcceptedValueRecordsItsColumnsType(final String name, final String accepted, final String cell)
+            throws Exception {
+        final tbleSpace space = (tbleSpace) this.incrQSpace();
+        final String table = space.pattern().scheme() + ":" + name;
+        try (final Connection conn = staticDbConfig.getConnection();
+             final Statement stmt = conn.createStatement()) {
+            stmt.execute("DROP TABLE IF EXISTS " + name);
+            stmt.execute(staticDbConfig.autoKeyTableDDL(name, List.of("name TEXT", "active INTEGER")));
+            stmt.execute("INSERT INTO " + name + " (name, active) VALUES ('alice', 0)");
+        }
+        try {
+            checkCodeParseApply(LOG, "*" + table + "/1>>active", "0");
+            ObjmtronSerializer.parse(accepted.replace("$t", table)).apply();
+            checkCodeParseApply(LOG, "*" + table + "/1>>active", cell);
+        } finally {
+            space.sql("DROP TABLE IF EXISTS " + name + "; DELETE FROM _mtron_meta WHERE table_name = '" + name + "'");
+        }
+    }
+
+    /**
      * Comprehensive schema behavior matrix — covers all permutations of
      * auto-inferred, locked, and open schemas.
      *
