@@ -19,6 +19,8 @@
 package studio.phaseshift.metatron.isa.m.mach.type.instset;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.INST;
 import static studio.phaseshift.metatron.Tokens.INSTSET_TID;
 import static studio.phaseshift.metatron.Tokens.INT_TID;
@@ -27,12 +29,22 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.api.parallel.Isolated;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.isa.AbstractInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
 
+@Isolated("Mounts temporary module packages")
 class MTestTest extends AbstractMetatronTest {
 
     @Test
@@ -53,5 +65,164 @@ class MTestTest extends AbstractMetatronTest {
         assertEquals(false, report.at(uri("friendly")).boolValue(), report::toString);
         assertEquals(false, check.at(uri("friendly")).boolValue(), check::toString);
         assertEquals("contains a Java function", check.at(uri("message")).strValue());
+    }
+
+    @TempDir
+    Path directory;
+
+    private Rec verify() {
+        final Machine frame = Machine.current().push();
+        try {
+            Machine.evaluate("fsspace::[pattern=>lib:#,q=>[mimeq::[=>]],route=>[lib:=><" + this.directory
+                    + ">]]@~::mem/space/lib");
+            final var report = Machine.evaluate("mtest::[module=><lib:sample/sample.instset.mtron>].run()");
+            assertTrue(report.isRec(), report::toString);
+            return report.asRec();
+        } finally {
+            frame.pop();
+        }
+    }
+
+    private String failure() {
+        final Rec report = verify();
+        final String table = report.atDirect(uri("format")).strValue();
+        assertFalse(report.atDirect(uri("success")).boolValue(), table);
+        return table;
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "noobj % expected a module header",
+            "[== | [instset=>/sample] | ==] % expected a module header",
+            "[== | [instset=>/sample,desc=>sample] | ==] % expected a module header",
+            "[== | [instset=>/sample,desc=>'sample',author=>'author'] | ==] % expected a module header",
+            "[== | [instset=>/other,desc=>'sample'] | ==] % does not match package directory"
+    })
+    void rejectsInvalidPackageHeaders(final String header, final String diagnostic) throws IOException {
+        final Path sample = Files.createDirectory(this.directory.resolve("sample"));
+        Files.writeString(sample.resolve("sample.instset.mtron"), header);
+        final String failure = failure();
+        assertTrue(failure.contains(diagnostic), failure);
+    }
+
+    @Test
+    void reportsMissingOptionalPackageEntries() throws IOException {
+        final Path sample = Files.createDirectory(this.directory.resolve("sample"));
+        Files.writeString(sample.resolve("sample.instset.mtron"), """
+                [== | [instset=>/sample,desc=>'sample'] | ==]
+                /m/instset::[pattern=>/sample/#]@/sample
+                """);
+        final var report = verify();
+        assertTrue(report.atDirect(uri("success")).boolValue(), report.atDirect(uri("format")).strValue());
+        assertEquals(f("/sample"), report.atDirect(uri("instset")).uriValue());
+        assertEquals(List.of("missing doc/ directory", "missing header field author", "missing header field prefix",
+                             "missing header field test", "missing test/ directory"),
+                report.atDirect(uri("warnings")).asLst().lstValue().stream()
+                        .map(value -> value.strValue()).sorted().toList());
+        assertEquals(0L, report.atDirect(uri("passed")).intValue());
+        assertFalse(Files.exists(sample.resolve("doc")), "verification must not publish documentation");
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "source % sample.instset.mtron",
+            "doc % sample.doc.md",
+            "doc % sample.doc.html",
+            "test % sample.test.mtron"
+    })
+    void rejectsIncompletePackageDirectories(final String child, final String missing) throws IOException {
+        final Path sample = Files.createDirectory(this.directory.resolve("sample"));
+        if (!"source".equals(child)) {
+            Files.writeString(sample.resolve("sample.instset.mtron"), "[== | [instset=>/sample,desc=>'sample'] | ==]\n/m/instset::[pattern=>/sample/#]@/sample");
+            final Path subdirectory = Files.createDirectory(sample.resolve(child));
+            if ("sample.doc.html".equals(missing)) Files.writeString(subdirectory.resolve("sample.doc.md"), "# sample");
+        }
+        final String failure = failure();
+        assertTrue(failure.contains(missing), failure);
+    }
+
+    @Test
+    void rejectsBrokenDocumentationEvenWhenEveryTestPasses() throws IOException {
+        final Path sample = Files.createDirectory(this.directory.resolve("sample"));
+        Files.writeString(sample.resolve("sample.instset.mtron"), """
+                [== | [instset=>/sample,desc=>'sample'] | ==]
+                /m/instset::[pattern=>/sample/#]@/sample
+                """);
+        Files.writeString(Files.createDirectory(sample.resolve("test")).resolve("sample.test.mtron"),
+                "[one=>[run=>[start(1)],expect=>1]]");
+        final Path docs = Files.createDirectory(sample.resolve("doc"));
+        Files.writeString(docs.resolve("sample.doc.html"), "previous");
+        Files.writeString(docs.resolve("sample.doc.md"), """
+                ```mtron_pre
+                [ERROR] 1.plus(2)
+                ```
+                """);
+        final Rec report = verify();
+        assertEquals(0, report.atDirect(uri("failed")).intValue());
+        assertFalse(report.atDirect(uri("success")).boolValue());
+        assertEquals(1, report.atDirect(uri("doc")).asRec().atDirect(uri("failed")).intValue());
+        assertTrue(report.atDirect(uri("format")).strValue().contains("expected an error, got 3"));
+    }
+
+    @Test
+    void rejectsAFailingPackageTest() throws IOException {
+        final Path sample = Files.createDirectory(this.directory.resolve("sample"));
+        Files.writeString(sample.resolve("sample.instset.mtron"), """
+                [== | [instset=>/sample,desc=>'sample',test=><test/#>] | ==]
+                /m/instset::[pattern=>/sample/#]@/sample
+                """);
+        final Path tests = Files.createDirectory(sample.resolve("test"));
+        Files.writeString(tests.resolve("sample.test.mtron"), "[wrong_answer=>[run=>[start(1)],expect=>2]]");
+        final String failure = failure();
+        assertTrue(failure.contains("FAIL  wrong_answer"), failure);
+        assertFalse(Files.exists(sample.resolve("doc")), "a failed test must leave the original package untouched");
+    }
+
+    @Test
+    void collectsFailuresAcrossFilesAndChecksAuthoredExamples() throws IOException {
+        final Path sample = Files.createDirectory(this.directory.resolve("sample"));
+        Files.writeString(sample.resolve("sample.instset.mtron"), """
+                [== | [instset=>/sample,desc=>'sample'] | ==]
+                /m/instset::[pattern=>/sample/#]@/sample
+                """);
+        final Path tests = Files.createDirectory(sample.resolve("test"));
+        Files.writeString(tests.resolve("sample.test.mtron"), "[one=>[run=>[start(1)],expect=>1]]");
+        Files.writeString(tests.resolve("second.test.mtron"), "[two=>[run=>[start(2)],expect=>3]]");
+        Files.writeString(tests.resolve("empty.test.mtron"), "[=>]");
+        final Path doc = Files.createDirectory(sample.resolve("doc"));
+        final Path guide = doc.resolve("sample.doc.md");
+        final String authored = """
+                # sample
+
+                ```mtron_pre
+                1.plus(2)
+                [NO_OUTPUT] throw('broken example')
+                ```
+
+                ```mtron
+                throw('only text')
+                ```
+                """;
+        Files.writeString(guide, authored);
+        Files.writeString(doc.resolve("empty.md"), "  \n");
+        Files.writeString(doc.resolve("sample.doc.html"), "previous");
+        final var report = verify();
+        assertEquals(1, report.atDirect(uri("passed")).intValue(), report::toString);
+        assertEquals(2, report.atDirect(uri("failed")).intValue(), report::toString);
+        assertEquals(2, report.atDirect(uri("doc")).asRec().atDirect(uri("examples")).intValue(), report::toString);
+        final String message = report.atDirect(uri("format")).strValue();
+        assertFalse(report.atDirect(uri("success")).boolValue(), message);
+        assertEquals(3, report.atDirect(uri("total")).intValue(), message);
+        final Rec docReport = report.atDirect(uri("doc"));
+        assertEquals(2, docReport.atDirect(uri("files")).intValue(), message);
+        assertEquals(1, docReport.atDirect(uri("passed")).intValue(), message);
+        assertEquals(1, docReport.atDirect(uri("failed")).intValue(), message);
+        for (final String text : List.of("│ Tests          │      3 │      1 │      2 │", "second.test.mtron", "FAIL  two",
+                "expected  3", "actual    2", "empty.test.mtron", "sample.doc.md", "broken example",
+                "empty.md: empty Markdown"))
+            assertTrue(message.contains(text), message);
+        assertFalse(message.contains("only text"), message);
+        assertEquals(authored, Files.readString(guide));
+        assertEquals("previous", Files.readString(doc.resolve("sample.doc.html")));
     }
 }

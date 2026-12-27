@@ -29,6 +29,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -109,6 +110,26 @@ public record ModuleSource(fURI address, String source, Rec metadata) {
             return fURI.of(address.s(), address.scheme(), address.host(), address.port(), List.of(""),
                            path.subList(1, path.size()), address.p(), address.poly(), address.qMap(), address.templates());
         return address;
+    }
+
+    // An empty directory and an absent path both read as noobj. With a representation query
+    // fsSpace returns the directory's address, whereas mimeq encodes the absent value as null.
+    static boolean missingDirectory(final fURI address) {
+        final Obj value = Machine.read(asBytes(address));
+        if (value.isFail()) throw value.asFail().asException();
+        return value.isNoObj() || (value.isBytes()
+                && "null".equals(new String(value.asBytes().jvm().array(), StandardCharsets.UTF_8)));
+    }
+
+    static Stream<fURI> files(final fURI directory, final Obj tree) {
+        if (tree.isFail()) throw MTronException.of("unable to list files at %s: %s", directory, tree);
+        if (!tree.isRec()) return Stream.empty();
+        return tree.asRec().jvm().entrySet().stream()
+                .filter(entry -> entry.getKey().isUri())
+                .flatMap(entry -> {
+                    final fURI child = directory.extend(entry.getKey().uriValue());
+                    return entry.getValue().isRec() ? files(child, entry.getValue()) : Stream.of(child);
+                });
     }
 
     public InstSet load() {

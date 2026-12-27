@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.mach.type.instset;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -124,5 +125,35 @@ class ModuleDocumentationTest extends AbstractMetatronTest {
                 Files.list(docs).map(path -> path.getFileName().toString())
                         .collect(java.util.stream.Collectors.toSet()),
                 "the module's doc directory holds only the authored Markdown and generated HTML");
+    }
+
+    @Test
+    void embedsOnlyTheSuppliedModulesReport() throws IOException {
+        final Path sample = Files.createDirectory(this.directory.resolve("sample"));
+        Files.writeString(sample.resolve("sample.instset.mtron"), """
+                [== | [instset=>/sample,desc=>'sample'] | ==]
+                /m/instset::[pattern=>/sample/#]@/sample
+                """);
+        Files.writeString(Files.createDirectory(sample.resolve("test")).resolve("sample.test.mtron"),
+                "[one=>[run=>[start(1)],expect=>1]]");
+        Machine.evaluate("fsspace::[pattern=>samplefile:#,q=>[mimeq::[=>]],route=>[samplefile:=><" + this.directory
+                + ">]]@~::mem/space/samplefile");
+        final String address = "<samplefile:sample/sample.instset.mtron>";
+        final String run = "mtest::[module=>" + address + "].run()";
+        final var report = Machine.evaluate(run);
+        assertTrue(report.isRec(), report::toString);
+        final var format = Machine.evaluate(run + ">>format");
+        assertEquals(report.asRec().atDirect(uri("format")), format);
+        final String config = "mdoc::[module=>" + address + ",output=><samplefile:out/>,report=>";
+        assertTrue(report.asRec().atDirect(uri("success")).boolValue(), format::strValue);
+        final var published = Machine.evaluate(run + ".-<[module=>" + address
+                + ",output=><samplefile:out/>,report=>_].as(mdoc::T).run()");
+        assertTrue(published.isRec(), published::toString);
+        final Path html = this.directory.resolve("out/sample.doc.html");
+        final String page = Files.readString(html);
+        assertTrue(page.contains("<h2>Verification</h2>"), page);
+        assertTrue(page.contains("│ Tests          │      1 │      1 │      0 │"), page);
+        checkCodeParseApply(LOG, config + "[module=><other.instset.mtron>,format=>'wrong']].run()", "<ERROR>");
+        assertEquals(page, Files.readString(html));
     }
 }

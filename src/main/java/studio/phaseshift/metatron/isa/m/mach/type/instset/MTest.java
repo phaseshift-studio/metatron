@@ -30,6 +30,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+import static studio.phaseshift.metatron.isa.m.web.webInstSet.MARKDOWN_TID;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -62,6 +63,11 @@ public final class MTest {
     private static final String PASSED = "passed";
     private static final String FAILED = "failed";
     private static final String FRIENDLY = "friendly";
+    private static final String WARNINGS = "warnings";
+    private static final String EXAMPLES = "examples";
+    private static final String FILES = "files";
+    private static final String HEADER_TYPE =
+            "rec::T[?[instset=>uri::T,{?}prefix=>uri::T,{?}author=>uri::T,desc=>str::T,{?}test=>uri::T]]";
 
     private MTest() {}
 
@@ -79,7 +85,7 @@ public final class MTest {
                 .dom(MTEST)
                 .rng(REC_TID)
                 .argLst()
-                .desc("run a module's tests and report its mtron wire serialization checks")
+                .desc("verify module tests and documentation, with statistics, wire checks and a formatted table")
                 .body((lhs, inst) -> MTronException.wrap(
                         () -> run(lhs.asRec().atDirect(uri(MODULE)).uriValue())))
                 .create();
@@ -87,17 +93,76 @@ public final class MTest {
 
     public static Rec run(final fURI address) {
         final Machine parent = Machine.current();
-        if (!ModuleSource.isModule(address)) {
-            final Rec declaration = ModuleSource.readInstSet(address);
-            final Rec suite = readSuite(address);
-            return ModuleSource.inFrame(() -> run(address, InstSet.declare(declaration), suite, parent));
+        try {
+            if (!ModuleSource.isModule(address)) {
+                final Rec declaration = ModuleSource.readInstSet(address);
+                final Rec suite = readSuite(address);
+                return ModuleSource.inFrame(() -> run(address, InstSet.declare(declaration), suite, parent));
+            }
+            final ModuleSource module = ModuleSource.read(address);
+            if (packaged(module)) validateHeader(module);
+            if (!"lib".equals(address.scheme()))
+                return ModuleSource.inFrame(() -> run(module, module.mount(), parent));
+            return ModuleSource.inFrame(() -> {
+                InstSet.importInstSet(f("/m/struct"));
+                InstSet.importInstSet(f("/m/web"));
+                InstSet.importInstSet(f("/m/math"));
+                Machine.evaluate("@<~::proc/tracer> >>= [timeout=>[future=>millis::120000.0]]");
+                final Machine environment = Machine.current();
+                return ModuleSource.inFrame(() -> run(module, module.mount(), environment));
+            });
+        } catch (final RuntimeException failure) {
+            return report(address, address, List.of(), rec(), new MDoc.Checks(), List.of(),
+                    List.of(address + ": " + failure.getMessage()));
         }
-        final ModuleSource module = ModuleSource.read(address);
-        return ModuleSource.inFrame(() -> run(module, module.mount(), parent));
+    }
+
+    private static boolean packaged(final ModuleSource module) {
+        return "lib".equals(module.address().scheme()) || MDoc.moduleName(module).equals(module.address().retract(1).name());
+    }
+
+    private static void validateHeader(final ModuleSource module) {
+        final Rec metadata = module.metadata();
+        if (!metadata.test(Machine.parse(HEADER_TYPE)))
+            throw MTronException.of("expected a module header matching %s in %s", HEADER_TYPE, module.address());
+        final fURI declared = metadata.atDirect(uri(INSTSET)).uriValue();
+        final fURI root = module.address().retract(1);
+        if (declared.hasScheme() || declared.hasLocation() || declared.hasQ() || declared.isBranch()
+                || !MDoc.moduleName(module).equals(declared.name())
+                || ("lib".equals(module.address().scheme()) && !root.segments().equals(declared.segments())))
+            throw MTronException.of("instset %s does not match package directory %s", declared, root);
     }
 
     static Rec run(final ModuleSource module, final InstSet isa, final Machine parent) {
-        return report(module.address(), isa, testCases(module, parent), parent);
+        final List<String> failures = new ArrayList<>();
+        final List<String> warnings = new ArrayList<>();
+        final boolean packaged = packaged(module);
+        if (packaged)
+            for (final String field : List.of(PREFIX, "author", TEST))
+                if (module.metadata().atDirect(uri(field)).isNoObj()) warnings.add("missing header field " + field);
+        final List<Rec> cases = new ArrayList<>();
+        try {
+            cases.addAll(testCases(module, parent));
+            if (cases.isEmpty() && packaged) {
+                final fURI tests = module.address().retract(1).extend(TEST);
+                if (Machine.Helper.evalAt(parent, () -> ModuleSource.missingDirectory(tests)))
+                    warnings.add("missing test/ directory");
+                else failures.add("missing test source such as " + tests.extend(MDoc.moduleName(module) + ".test.mtron"));
+            }
+        } catch (final RuntimeException e) {
+            failures.add(module.address() + ": " + e);
+        }
+        final MDoc.Checks docs = new MDoc.Checks();
+        try {
+            docs.reference(MDoc.markdown(module, isa));
+            Machine.Helper.evalAt(parent, () -> {
+                docs.guides(module, packaged, warnings);
+                return noobj();
+            });
+        } catch (final RuntimeException e) {
+            docs.failures.add(module.address() + ": " + e);
+        }
+        return report(module.address(), isa.vid(), cases, wireReport(isa, parent), docs, warnings, failures);
     }
 
     static Rec readSuite(final fURI address) {
@@ -114,23 +179,36 @@ public final class MTest {
         final List<Rec> cases = suite.jvm().entrySet().stream()
                 .map(entry -> runCase(entry.getKey(), source, entry.getValue()))
                 .toList();
-        return report(address, isa, cases, parent);
+        final MDoc.Checks docs = new MDoc.Checks();
+        final fURI sourceDoc = address.extend(DOC);
+        Machine.Helper.evalAt(parent, () -> Machine.read(sourceDoc)).stream()
+                .filter(value -> value.isStr() && value.tid().basePath().equals(MARKDOWN_TID))
+                .forEach(value -> docs.guide(sourceDoc, value.strValue()));
+        return report(address, isa.vid(), cases, wireReport(isa, parent), docs, new ArrayList<>(), List.of());
     }
 
-    private static Rec report(
-            final fURI address, final InstSet isa, final List<Rec> cases, final Machine parent) {
-        final long passed = cases.stream()
-                .filter(result -> result.atDirect(uri(PASSED)).boolValue())
-                .count();
+    private static Obj messages(final List<String> messages) {
+        return lst(messages.stream().map(message -> (Obj) str(message)));
+    }
+
+    private static Rec report(final fURI address, final fURI instset, final List<Rec> cases, final Rec wire,
+                              final MDoc.Checks docs, final List<String> warnings, final List<String> failures) {
+        final long passed = cases.stream().filter(result -> result.atDirect(uri(PASSED)).boolValue()).count();
+        final List<String> issues = new ArrayList<>(failures);
+        issues.addAll(docs.failures);
+        final List<String> notices = new ArrayList<>(warnings);
+        if (!wire.atDirect(uri(FRIENDLY)).isNoObj() && !wire.atDirect(uri(FRIENDLY)).boolValue())
+            notices.add("instruction set is not wire friendly");
+        final Rec doc = rec(uri(FILES), jnt(docs.files), uri(EXAMPLES), jnt(docs.examples),
+                uri(PASSED), jnt(docs.examples - docs.failed), uri(FAILED), jnt(docs.failed),
+                uri(FAILURES), messages(docs.failures));
         final Map<Obj, Obj> fields = mutableMap(
-                uri(INSTSET), uri(isa.vid()),
-                uri(MODULE), uri(address),
+                uri(INSTSET), uri(instset), uri(MODULE), uri(address),
                 uri(CASES), lst(cases.stream().map(Obj.class::cast)),
-                uri(TOTAL), jnt(cases.size()),
-                uri(PASSED), jnt(passed),
-                uri(FAILED), jnt(cases.size() - passed),
-                uri(WIRE), wireReport(isa, parent));
-        fields.put(uri(FORMAT), str(format(rec(fields), false)));
+                uri(TOTAL), jnt(cases.size()), uri(PASSED), jnt(passed), uri(FAILED), jnt(cases.size() - passed),
+                uri(WIRE), wire, uri(DOC), doc, uri(WARNINGS), messages(notices), uri(FAILURES), messages(issues),
+                uri(SUCCESS), bool(issues.isEmpty() && passed == cases.size()));
+        fields.put(uri(FORMAT), str(format(rec(fields))));
         return rec(fields);
     }
 
@@ -150,7 +228,7 @@ public final class MTest {
                 .toList());
         // The caller owns the module address and its peer connections. Tests execute in the suite frame.
         final Obj directory = pattern.hasPattern() ? Machine.Helper.evalAt(parent, () -> Machine.read(head)) : noobj();
-        final Stream<fURI> files = pattern.hasPattern() ? testFiles(head, directory) : Stream.of(pattern);
+        final Stream<fURI> files = pattern.hasPattern() ? ModuleSource.files(head, directory) : Stream.of(pattern);
         final fURI match = pattern.hasHost() ? pattern.localize() : pattern;
         return files.filter(file ->
                         file.name().endsWith(".test.mtron") && (file.hasHost() ? file.localize() : file).test(match))
@@ -192,17 +270,6 @@ public final class MTest {
         if (cases.isEmpty() && !module.metadata().atDirect(uri(TEST)).isNoObj())
             throw MTronException.of("no test files matched %s under %s", module.metadata().atDirect(uri(TEST)), module.address());
         return cases;
-    }
-
-    private static Stream<fURI> testFiles(final fURI directory, final Obj tree) {
-        if (tree.isFail()) throw MTronException.of("unable to list tests at %s: %s", directory, tree);
-        if (!tree.isRec()) return Stream.empty();
-        return tree.asRec().jvm().entrySet().stream()
-                .filter(entry -> entry.getKey().isUri())
-                .flatMap(entry -> {
-                    final fURI child = directory.extend(entry.getKey().uriValue());
-                    return entry.getValue().isRec() ? testFiles(child, entry.getValue()) : Stream.of(child);
-                });
     }
 
     private static Rec runCase(final Obj name, final fURI file, final Obj test) {
@@ -313,51 +380,72 @@ public final class MTest {
         return value.isPoly() && value.asPoly().elements().anyMatch(MTest::containsNativeBody);
     }
 
-    static String summary(final long passed, final long failed) {
-        return (passed + failed) + " tests, " + passed + " passed, " + failed + " failed";
+    public static String summary(final List<Rec> reports) {
+        long tests = 0, passed = 0, examples = 0, verified = 0, failed = 0;
+        for (final Rec report : reports) {
+            tests += report.atDirect(uri(TOTAL)).intValue();
+            passed += report.atDirect(uri(PASSED)).intValue();
+            final Rec doc = report.atDirect(uri(DOC));
+            examples += doc.atDirect(uri(EXAMPLES)).intValue();
+            verified += doc.atDirect(uri(PASSED)).intValue();
+            if (!report.atDirect(uri(SUCCESS)).boolValue()) failed++;
+        }
+        return "Modules: " + reports.size() + "   Failed modules: " + failed + "\n"
+                + table(tests, passed, examples, verified);
     }
 
-    static String format(final Rec report, final boolean failuresOnly) {
-        final StringBuilder text =
-                new StringBuilder(report.atDirect(uri(INSTSET)).toString())
-                        .append(" (").append(report.<Obj>atDirect(uri(MODULE))).append(")\n");
+    private static String table(final long tests, final long passed, final long examples, final long verified) {
+        return """
+                ┌────────────────┬────────┬────────┬────────┐
+                │ Check          │  Total │ Passed │ Failed │
+                ├────────────────┼────────┼────────┼────────┤
+                │ Tests          │ %6d │ %6d │ %6d │
+                │ Examples       │ %6d │ %6d │ %6d │
+                ├────────────────┼────────┼────────┼────────┤
+                │ Total          │ %6d │ %6d │ %6d │
+                └────────────────┴────────┴────────┴────────┘
+                """.formatted(tests, passed, tests - passed, examples, verified, examples - verified,
+                tests + examples, passed + verified, tests + examples - passed - verified);
+    }
+
+    private static String format(final Rec report) {
+        final Rec doc = report.atDirect(uri(DOC));
+        final StringBuilder text = new StringBuilder(report.atDirect(uri(SUCCESS)).boolValue() ? "PASS  " : "FAIL  ")
+                .append(report.<Obj>atDirect(uri(INSTSET))).append(" (").append(report.<Obj>atDirect(uri(MODULE)))
+                .append(")\n")
+                .append(table(report.atDirect(uri(TOTAL)).intValue(), report.atDirect(uri(PASSED)).intValue(),
+                        doc.atDirect(uri(EXAMPLES)).intValue(), doc.atDirect(uri(PASSED)).intValue()));
+        for (final String field : List.of(FAILURES, WARNINGS))
+            report.atDirect(uri(field)).asLst().lstValue().forEach(message ->
+                    text.append(field.equals(FAILURES) ? "  FAIL  " : "  WARN  ").append(message.strValue()).append('\n'));
         report.atDirect(uri(CASES)).asLst().lstValue().forEach(obj -> {
             final Rec result = obj.asRec();
             final Obj name = result.atDirect(uri(NAME));
-            final boolean passed = result.atDirect(uri(PASSED)).boolValue();
-            if (passed && failuresOnly) return;
-            text.append(passed ? "  PASS  " : "  FAIL  ").append(name).append('\n');
-            if (!passed) {
-                text.append("        source    ")
-                        .append(result.<Obj>atDirect(uri(SOURCE)))
-                        .append('\n');
-                final Obj message = result.atDirect(uri(MESSAGE));
-                if (message.isStr())
-                    text.append("        ").append(message.strValue()).append('\n');
-                text.append("        expected  ")
-                        .append(result.<Obj>atDirect(uri(EXPECT)))
-                        .append('\n')
-                        .append("        actual    ")
-                        .append(result.<Obj>atDirect(uri(ACTUAL)))
-                        .append('\n');
-            }
+            if (result.atDirect(uri(PASSED)).boolValue()) return;
+            text.append("  FAIL  ").append(name).append('\n');
+            text.append("        source    ")
+                    .append(result.<Obj>atDirect(uri(SOURCE)))
+                    .append('\n');
+            final Obj message = result.atDirect(uri(MESSAGE));
+            if (message.isStr())
+                text.append("        ").append(message.strValue()).append('\n');
+            text.append("        expected  ")
+                    .append(result.<Obj>atDirect(uri(EXPECT)))
+                    .append('\n')
+                    .append("        actual    ")
+                    .append(result.<Obj>atDirect(uri(ACTUAL)))
+                    .append('\n');
         });
-        text.append(summary(report.atDirect(uri(PASSED)).intValue(), report.atDirect(uri(FAILED)).intValue()))
-                .append('\n');
-        if (failuresOnly) return text.toString();
         final Rec wire = report.atDirect(uri(WIRE));
+        if (wire.atDirect(uri(FRIENDLY)).isNoObj()) return text.toString();
         text.append("mtron wire round trip: ")
                 .append(wire.atDirect(uri(FRIENDLY)).boolValue() ? "OK" : "issues found");
         wire.jvm().forEach((field, entries) -> {
             if (!entries.isLst()) return;
-            entries.asLst().lstValue().stream()
-                    .filter(check -> !check.asRec().atDirect(uri(FRIENDLY)).boolValue())
-                    .forEach(check -> text.append("\n  ")
-                            .append(field)
-                            .append(' ')
-                            .append(check.asRec().<Obj>atDirect(uri(NAME)))
-                            .append("  ")
-                            .append(check.asRec().<Obj>atDirect(uri(MESSAGE))));
+            final long count = entries.asLst().lstValue().stream()
+                    .filter(check -> !check.asRec().atDirect(uri(FRIENDLY)).boolValue()).count();
+            if (count > 0) text.append("\n  ").append(field).append("  ").append(count)
+                    .append(" issues (see >>wire>>").append(field).append(')');
         });
         return text.toString();
     }

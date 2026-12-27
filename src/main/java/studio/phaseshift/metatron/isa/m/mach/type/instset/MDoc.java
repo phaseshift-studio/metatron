@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.isa.m.mach.type.instset;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.mInstSet.AS_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mTypes.REC_TYPE;
 import static studio.phaseshift.metatron.isa.m.mTypes.URI_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBytes.bytes;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
@@ -36,6 +37,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.function.Consumer;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -74,7 +77,7 @@ public final class MDoc {
         return TypeBuilder.build()
                 .tid(REC_TID)
                 .vid(MDOC, "an instruction set module's documentation configuration")
-                .isaPredicate(rec(uri(MODULE), URI_TYPE, uri(OUTPUT).maybe(), URI_TYPE))
+                .isaPredicate(rec(uri(MODULE), URI_TYPE, uri(OUTPUT).maybe(), URI_TYPE, uri("report").maybe(), REC_TYPE))
                 .create();
     }
 
@@ -130,15 +133,86 @@ public final class MDoc {
         return documents;
     }
 
-    private static String moduleName(final ModuleSource module) {
+    static String moduleName(final ModuleSource module) {
         final fURI owner = module.address().splitByAuthority().getLast();
         final String filename = (owner.hasHost() ? owner.localize() : owner).name();
         return filename.substring(0, filename.length() - MODULE_SUFFIX.length());
     }
 
+    /** Check the generated reference and authored guides without publishing to the module's space. */
+    static final class Checks {
+        final List<String> failures = new ArrayList<>();
+        long files;
+        long examples;
+        long failed;
+
+        void reference(final String markdown) {
+            final String html = HTMLMarkdownSerializer.toHTML(markdown);
+            if (!html.contains("<h1>") || !html.contains("<table>"))
+                this.failures.add("invalid generated instruction set reference");
+        }
+
+        void guides(final ModuleSource module, final boolean packaged, final List<String> warnings) {
+            final fURI root = module.address().retract(1).extend(DOC);
+            final Obj tree = Machine.read(root);
+            if (tree.isNoObj() && ModuleSource.missingDirectory(root)) {
+                if (packaged) warnings.add("missing doc/ directory");
+                return;
+            }
+            final List<fURI> files = ModuleSource.files(root, tree)
+                    .sorted(Comparator.comparing(fURI::toString)).toList();
+            if (packaged) {
+                for (final String suffix : List.of(".doc.md", ".doc.html")) {
+                    final fURI required = root.extend(moduleName(module) + suffix);
+                    if (!files.contains(required)) this.failures.add("missing package file: " + required);
+                }
+            }
+            for (final fURI file : files) {
+                if (!file.name().endsWith(".md")) continue;
+                final Obj bytes = Machine.read(ModuleSource.asBytes(file));
+                if (bytes.isBytes()) guide(file, new String(bytes.asBytes().jvm().array(), StandardCharsets.UTF_8));
+                else this.failures.add("unable to read Markdown at " + file + ": " + bytes);
+            }
+        }
+
+        void guide(final fURI file, final String markdown) {
+            this.files++;
+            final List<String> errors = new ArrayList<>();
+            try {
+                final var compiled = compileGuide(markdown, errors::add);
+                this.examples += compiled.blocks().stream().flatMap(block -> block.statements().stream())
+                        .filter(statement -> !statement.input().isBlank()).count();
+                this.failed += errors.size();
+                final String html = HTMLMarkdownSerializer.toHTML(compiled.text());
+                if (html.isBlank()) this.failures.add(file + ": empty Markdown");
+                if (html.contains("class=\"language-mtron_pre\""))
+                    this.failures.add(file + ": unclosed or unevaluated mtron_pre block");
+            } catch (final RuntimeException e) {
+                this.failures.add(file + ": " + e);
+            }
+            errors.forEach(error -> this.failures.add(file + ": " + error));
+        }
+    }
+
+    private static MtronPreprocessor.Result compileGuide(final String markdown,
+                                                         final Consumer<String> onFailure) {
+        return ModuleSource.inFrame(() -> new MtronPreprocessor(MtronPreprocessor.MARKDOWN_HEADER, false, onFailure)
+                .compile(markdown));
+    }
+
+    private static String verification(final Rec config, final fURI address) {
+        final Obj supplied = config.atDirect(uri("report"));
+        if (supplied.isNoObj()) return "";
+        final Rec report = supplied.asRec();
+        if (!uri(address).equals(report.atDirect(uri(MODULE))))
+            throw MTronException.of("verification report does not belong to %s", address);
+        return "<h2>Verification</h2><pre>" + DocsUtil.esc(report.atDirect(uri(FORMAT)).strValue()) + "</pre>\n";
+    }
+
     static Obj publishFile(final Rec config, final ModuleSource module, final String markdown) {
         final fURI address = module.address();
         final String name = moduleName(module);
+        final String verification = verification(config, address);
         final Obj output = config.atDirect(uri(OUTPUT));
         final fURI directory =
                 output.isNoObj() ? defaultDirectory(address) : ModuleSource.sourceAddress(output.uriValue());
@@ -156,7 +230,7 @@ public final class MDoc {
 
         // Keep bindings across examples in one guide and discard them when the guide is done.
         final String source = preserveMarkdown && MtronPreprocessor.MARKDOWN_HEADER.matcher(input).find()
-                ? ModuleSource.inFrame(() -> new MtronPreprocessor(MtronPreprocessor.MARKDOWN_HEADER, false).process(input))
+                ? compileGuide(input, message -> {}).text()
                 : input;
         final Path workDir;
         try {
@@ -187,7 +261,7 @@ public final class MDoc {
                             + HTMLMarkdownSerializer.toHTML(markdown.substring(markdown.indexOf('\n') + 1))
                             + "</details>\n"
                     : "";
-            final String html = page(name, content + reference + testSources(module));
+            final String html = page(name, content + reference + testSources(module) + verification);
             if (preserveMarkdown) publishHtml(htmlFile, html);
             else publish(markdownFile, source, htmlFile, html);
         } catch (final IOException e) {

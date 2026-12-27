@@ -86,7 +86,8 @@ public final class MPckg {
             final Machine parent = Machine.current();
             return ModuleSource.inFrame(() -> {
                 final InstSet isa = module.mount();
-                requirePassing(MTest.run(module, isa, parent));
+                final Rec report = MTest.run(module, isa, parent);
+                requirePassing(report);
                 final String markdown = MDoc.markdown(module, isa);
                 return Machine.Helper.evalAt(parent, () -> {
                     final Obj result = MDoc.publishFile(config, module, markdown);
@@ -114,7 +115,7 @@ public final class MPckg {
     }
 
     private static void requirePassing(final Rec report) {
-        if (report.atDirect(uri("failed")).intValue() != 0)
+        if (!report.atDirect(uri("success")).boolValue())
             throw MTronException.of("module tests failed:\n%s", report.<Obj>atDirect(uri(FORMAT)));
     }
 }

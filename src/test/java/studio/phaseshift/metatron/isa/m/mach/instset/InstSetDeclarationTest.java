@@ -592,7 +592,7 @@ public class InstSetDeclarationTest extends AbstractMetatronTest {
             assertEquals(1, wire.at(uri("sugar")).asLst().lstValue().size());
             assertEquals(1, wire.at(uri("rewrite")).asLst().lstValue().size());
             final var format = Machine.evaluate("mtest::[module=><" + module + ">].run()>>format");
-            assertTrue(format.isStr() && format.strValue().contains("PASS  matrix_product"), format::toString);
+            assertTrue(format.isStr() && format.strValue().contains("│ Tests") && format.strValue().contains("│ Examples"), format::toString);
         }
 
         @Test
