@@ -333,6 +333,36 @@ public class InstSetDeclarationTest extends AbstractMetatronTest {
         }
 
         @Test
+        void buildsTheFirstHtmlAndRunsTheGuideOnce() throws IOException {
+            this.mountFixtureFiles();
+            Machine.evaluate("memspace::[pattern=>/package-build/#]@~::mem/space/package-build");
+            Machine.evaluate("/package-build/guide_runs -> 0");
+            final Path sample = Files.createDirectory(this.directory.resolve("sample"));
+            Files.writeString(sample.resolve("sample.instset.mtron"), """
+                    [== | [instset=>/sample,desc=>'sample'] | ==]
+                    /m/instset::[pattern=>/sample/#]@/sample
+                    """);
+            final Path doc = Files.createDirectory(sample.resolve("doc"));
+            final Path guide = doc.resolve("sample.doc.md");
+            Files.writeString(guide, """
+                    # sample
+
+                    ```mtron_pre
+                    */package-build/guide_runs.plus(1).to(/package-build/guide_runs)
+                    ```
+                    """);
+            final String build = "mpckg::[module=><fixture:sample/sample.instset.mtron>].run()";
+            final Obj built = Machine.evaluate(build);
+            assertInstanceOf(InstSet.class, built, built::toString);
+            checkCodeParseApply(LOG, "*/package-build/guide_runs", "1");
+            final Path html = doc.resolve("sample.doc.html");
+            final String published = Files.readString(html);
+            Files.writeString(guide, "```mtron_pre\nthrow('broken')\n```\n");
+            checkCodeParseApply(LOG, build, "<ERROR>");
+            assertEquals(published, Files.readString(html));
+        }
+
+        @Test
         @Disabled("hangs on main too, past JUnit's timeout interrupt (Marko, 2026-12-26); follow-up task_06e59c25 finds where it blocks")
         void buildsFromAPeerSpace() {
             try (final PeerCluster peers = PeerCluster.build(1).wsServers().prefixes(f("0")).create()) {
@@ -545,12 +575,18 @@ public class InstSetDeclarationTest extends AbstractMetatronTest {
             Files.writeString(
                     tests.resolve("first.test.mtron"), "[shared=>[run=>[start(1).push(~::case_child::)],expect=>1]]");
             Files.writeString(tests.resolve("second.test.mtron"), "[shared=>[run=>[start(2)],expect=>2]]");
+            final Path docs = Files.createDirectories(this.directory.resolve("sample/doc"));
+            Files.writeString(docs.resolve("sample.doc.md"), "```mtron_pre\n1.plus(2)\n```\n");
+            Files.writeString(Files.createDirectory(this.directory.resolve("doc")).resolve("other.md"),
+                    "```mtron_pre\nthrow('unrelated')\n```\n");
             final Obj routes = Machine.read(f("~::route"));
             final Obj report = Machine.evaluate("mtest::[module=><fixture:sample.instset.mtron>].run()");
             assertFalse(report.isFail(), report::toString);
             assertEquals(this.frame, Machine.current(), "a test that pushes must restore the caller");
             assertEquals(routes, Machine.read(f("~::route")), "the suite must leave no route in the caller");
             assertEquals(2L, report.asRec().at(uri("passed")).intValue(), report::toString);
+            assertTrue(report.asRec().at(uri("success")).boolValue(), report::toString);
+            assertEquals(1L, report.asRec().at(uri("doc")).asRec().at(uri("passed")).intValue(), report::toString);
             assertEquals(
                     List.of("first.test.mtron", "second.test.mtron"),
                     report.asRec().at(uri("cases")).asLst().lstValue().stream()

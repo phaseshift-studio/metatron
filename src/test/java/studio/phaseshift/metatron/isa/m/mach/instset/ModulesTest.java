@@ -67,8 +67,9 @@ class ModulesTest extends AbstractMetatronTest {
             final Machine frame = Machine.current().push();
             try {
                 Machine.evaluate("fsspace::[pattern=>lib:#,q=>[mimeq::[=>]],route=>[lib:=><lib/>]]@~::mem/space/lib");
-                final var address = f("lib:" + root.relativize(directory) + "/" + directory.getFileName() + ".instset.mtron");
-                final Rec report = MTest.run(address);
+                var address = f("lib:");
+                for (final Path segment : root.relativize(directory)) address = address.extend(segment.toString());
+                final Rec report = MTest.run(address.extend(directory.getFileName() + ".instset.mtron"));
                 reports.add(report);
                 final String table = report.atDirect(uri("format")).strValue();
                 System.out.println(table);

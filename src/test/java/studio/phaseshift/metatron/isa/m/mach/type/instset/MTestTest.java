@@ -225,4 +225,27 @@ class MTestTest extends AbstractMetatronTest {
         assertEquals(authored, Files.readString(guide));
         assertEquals("previous", Files.readString(doc.resolve("sample.doc.html")));
     }
+
+    @Test
+    void aggregatesSuccessfulAndFailedModules() throws IOException {
+        final Path sample = Files.createDirectory(this.directory.resolve("sample"));
+        Files.writeString(sample.resolve("sample.instset.mtron"), """
+                [== | [instset=>/sample,desc=>'sample'] | ==]
+                /m/instset::[pattern=>/sample/#]@/sample
+                """);
+        final Path test = Files.createDirectory(sample.resolve("test")).resolve("sample.test.mtron");
+        Files.writeString(test, "[one=>[run=>[start(1)],expect=>1]]");
+        final Path doc = Files.createDirectory(sample.resolve("doc"));
+        Files.writeString(doc.resolve("sample.doc.html"), "previous");
+        final Path guide = doc.resolve("sample.doc.md");
+        Files.writeString(guide, "```mtron_pre\n1.plus(2)\n```\n");
+        final Rec passing = verify();
+        Files.writeString(test, "[one=>[run=>[start(1)],expect=>2]]");
+        Files.writeString(guide, "```mtron_pre\nthrow('example')\n```\n");
+        final String summary = MTest.summary(List.of(passing, verify()));
+        assertTrue(summary.contains("Modules: 2   Failed modules: 1"), summary);
+        assertTrue(summary.contains("│ Tests          │      2 │      1 │      1 │"), summary);
+        assertTrue(summary.contains("│ Examples       │      2 │      1 │      1 │"), summary);
+        assertTrue(summary.contains("│ Total          │      4 │      2 │      2 │"), summary);
+    }
 }

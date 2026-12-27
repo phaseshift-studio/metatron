@@ -153,7 +153,7 @@ public final class MDoc {
         }
 
         void guides(final ModuleSource module, final boolean packaged, final List<String> warnings) {
-            final fURI root = module.address().retract(1).extend(DOC);
+            final fURI root = defaultDirectory(module.address()).asNode();
             final Obj tree = Machine.read(root);
             if (tree.isNoObj() && ModuleSource.missingDirectory(root)) {
                 if (packaged) warnings.add("missing doc/ directory");
@@ -229,9 +229,12 @@ public final class MDoc {
                 : markdown;
 
         // Keep bindings across examples in one guide and discard them when the guide is done.
+        final List<String> errors = new ArrayList<>();
         final String source = preserveMarkdown && MtronPreprocessor.MARKDOWN_HEADER.matcher(input).find()
-                ? compileGuide(input, message -> {}).text()
+                ? compileGuide(input, errors::add).text()
                 : input;
+        if (!errors.isEmpty())
+            throw MTronException.of("%s: %s", markdownFile, String.join("\n", errors));
         final Path workDir;
         try {
             workDir = TikzPreprocessor.MARKDOWN_BLOCK.matcher(source).find()
@@ -247,6 +250,8 @@ public final class MDoc {
             final Obj rendered = toHtml(str(htmlSource, MARKDOWN_TID, null));
             if (rendered.isFail()) return rendered;
             final String body = rendered.strValue();
+            if (body.contains("class=\"language-mtron_pre\"") || source.isBlank())
+                throw MTronException.of("empty Markdown or unevaluated mtron_pre block at %s", markdownFile);
             // Supply the standalone page chrome around the body returned by Markdown's HTML conversion.
             final String open = "<html><body>";
             final String close = "</body></html>";
@@ -345,6 +350,8 @@ public final class MDoc {
     private static fURI defaultDirectory(final fURI address) {
         final var path = new ArrayList<>(address.path());
         final String filename = path.getLast();
+        final fURI directory = address.qLess().retract(1);
+        if (filename.equals(directory.name() + MODULE_SUFFIX)) return directory.extend("doc/");
         // The first segment on a peer can hold its local scheme as well as the filename.
         path.set(path.size() - 1, filename.substring(0, filename.length() - MODULE_SUFFIX.length()));
         path.add("doc");

@@ -86,8 +86,7 @@ public final class MPckg {
             final Machine parent = Machine.current();
             return ModuleSource.inFrame(() -> {
                 final InstSet isa = module.mount();
-                final Rec report = MTest.run(module, isa, parent);
-                requirePassing(report);
+                requirePassing(MTest.runCases(module, isa, parent));
                 final String markdown = MDoc.markdown(module, isa);
                 return Machine.Helper.evalAt(parent, () -> {
                     final Obj result = MDoc.publishFile(config, module, markdown);

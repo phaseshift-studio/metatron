@@ -133,7 +133,14 @@ public final class MTest {
             throw MTronException.of("instset %s does not match package directory %s", declared, root);
     }
 
-    static Rec run(final ModuleSource module, final InstSet isa, final Machine parent) {
+    // A package build validates the guide when it publishes it. Running it here too
+    // would repeat side effects and require the HTML before its first publication.
+    static Rec runCases(final ModuleSource module, final InstSet isa, final Machine parent) {
+        return report(module.address(), isa.vid(), testCases(module, parent), wireReport(isa, parent),
+                new MDoc.Checks(), List.of(), List.of());
+    }
+
+    private static Rec run(final ModuleSource module, final InstSet isa, final Machine parent) {
         final List<String> failures = new ArrayList<>();
         final List<String> warnings = new ArrayList<>();
         final boolean packaged = packaged(module);
