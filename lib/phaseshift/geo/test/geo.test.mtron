@@ -240,13 +240,17 @@
    run => [start(/phaseshift/geo/line::[[1.0,2.0],[3.0,4.0]]).has(/phaseshift/geo/point::[1.0,3.0]).count()],
    expect => 0
  ],
- feature_filter => [
+ feature_inside => [
    run => [start([/phaseshift/geo/location=>/phaseshift/geo/point::[1.0,2.0],name=>'Ann'])./phaseshift/geo/inst/inside(/phaseshift/geo/bbox2d::[0.0,0.0,3.0,4.0])],
    expect => /phaseshift/geo/point::[1.0,2.0]
  ],
+ multipoint_document => [
+   run => [start([/phaseshift/geo/point::[1.0,2.0],/phaseshift/geo/point::[3.0,4.0]])./phaseshift/geo/inst/geojson()],
+   expect => /m/web/mime/json::'{"type":"MultiPoint","coordinates":[[1.0,2.0],[3.0,4.0]]}'
+ ],
  multipoint => [
-   run => [start([/phaseshift/geo/point::[1.0,2.0],/phaseshift/geo/point::[3.0,4.0]])./phaseshift/geo/inst/geojson()./phaseshift/geo/inst/read_geojson().count()],
-   expect => 2
+   run => [start([/phaseshift/geo/point::[1.0,2.0],/phaseshift/geo/point::[3.0,4.0]])./phaseshift/geo/inst/geojson()./phaseshift/geo/inst/read_geojson()./phaseshift/geo/inst/wkt().>-[]],
+   expect => ['POINT (1.0 2.0)','POINT (3.0 4.0)']
  ],
  feature_document => [
    run => [start([/phaseshift/geo/location=>/phaseshift/geo/point::[1.0,2.0],name=>'Dinagat Islands'])./phaseshift/geo/inst/geojson()],
@@ -256,11 +260,55 @@
    run => [start(/m/web/mime/json::'{"type":"Feature","geometry":{"type":"Point","coordinates":[1,2]},"properties":{"name":"Dinagat Islands"}}')./phaseshift/geo/inst/read_geojson().rshift(name)],
    expect => 'Dinagat Islands'
  ],
+ collection_document => [
+   run => [start([/phaseshift/geo/point::[1.0,2.0],/phaseshift/geo/line::[[1.0,2.0],[3.0,4.0]]])./phaseshift/geo/inst/geojson()],
+   expect => /m/web/mime/json::'{"type":"GeometryCollection","geometries":[{"type":"Point","coordinates":[1.0,2.0]},{"type":"LineString","coordinates":[[1.0,2.0],[3.0,4.0]]}]}'
+ ],
  collection => [
-   run => [start([/phaseshift/geo/point::[1.0,2.0],/phaseshift/geo/line::[[1.0,2.0],[3.0,4.0]]])./phaseshift/geo/inst/geojson()./phaseshift/geo/inst/read_geojson().count()],
-   expect => 2
+   run => [start([/phaseshift/geo/point::[1.0,2.0],/phaseshift/geo/line::[[1.0,2.0],[3.0,4.0]]])./phaseshift/geo/inst/geojson()./phaseshift/geo/inst/read_geojson()./phaseshift/geo/inst/wkt().>-[]],
+   expect => ['POINT (1.0 2.0)','LINESTRING (1.0 2.0, 3.0 4.0)']
  ],
  polygon_document => [
    run => [start(/phaseshift/geo/polygon::[[[1.0,2.0],[3.0,4.0],[1.0,2.0]]]).as(/m/web/mime/json::T).as(/phaseshift/geo/geometry::T)./phaseshift/geo/inst/wkt()],
    expect => 'POLYGON ((1.0 2.0, 3.0 4.0, 1.0 2.0))'
+ ],
+ fractional_position => [
+   run => [start('POINT (-.5 .25)').as(/phaseshift/geo/point::T)],
+   expect => /phaseshift/geo/point::[-0.5,0.25]
+ ],
+ feature_fiber => [
+   run => [start([/phaseshift/geo/location=>/phaseshift/geo/point::[9.0,9.0],home=>/phaseshift/geo/point::[1.0,2.0]]).as(/phaseshift/geo/geometry::T)],
+   expect => /phaseshift/geo/point::[9.0,9.0]
+ ],
+ feature_filter => [
+   run => [start([/phaseshift/geo/location=>/phaseshift/geo/point::[9.0,9.0],home=>/phaseshift/geo/point::[1.0,2.0]])./phaseshift/geo/inst/inside(/phaseshift/geo/bbox2d::[0.0,0.0,3.0,4.0]).count()],
+   expect => 0
+ ],
+ feature_property => [
+   run => [start([/phaseshift/geo/location=>/phaseshift/geo/point::[9.0,9.0],home=>/phaseshift/geo/point::[1.0,2.0]])./phaseshift/geo/inst/geojson()],
+   expect => /m/web/mime/json::'{"type":"Feature","geometry":{"type":"Point","coordinates":[9.0,9.0]},"properties":{"home":[1.0,2.0]}}'
+ ],
+ feature_collection_document => [
+   run => [start([[/phaseshift/geo/location=>/phaseshift/geo/point::[1.0,2.0],name=>'A'],[/phaseshift/geo/location=>/phaseshift/geo/point::[3.0,4.0],name=>'B']])./phaseshift/geo/inst/geojson()],
+   expect => /m/web/mime/json::'{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[1.0,2.0]},"properties":{"name":"A"}},{"type":"Feature","geometry":{"type":"Point","coordinates":[3.0,4.0]},"properties":{"name":"B"}}]}'
+ ],
+ feature_collection => [
+   run => [start([[/phaseshift/geo/location=>/phaseshift/geo/point::[1.0,2.0],name=>'A'],[/phaseshift/geo/location=>/phaseshift/geo/point::[3.0,4.0],name=>'B']])./phaseshift/geo/inst/geojson()./phaseshift/geo/inst/read_geojson().rshift(name).>-[]],
+   expect => [A,B]
+ ],
+ multiline_document => [
+   run => [start([/phaseshift/geo/line::[[1.0,2.0],[3.0,4.0]],/phaseshift/geo/line::[[2.0,3.0],[4.0,5.0]]])./phaseshift/geo/inst/geojson()],
+   expect => /m/web/mime/json::'{"type":"MultiLineString","coordinates":[[[1.0,2.0],[3.0,4.0]],[[2.0,3.0],[4.0,5.0]]]}'
+ ],
+ multiline => [
+   run => [start([/phaseshift/geo/line::[[1.0,2.0],[3.0,4.0]],/phaseshift/geo/line::[[2.0,3.0],[4.0,5.0]]])./phaseshift/geo/inst/geojson()./phaseshift/geo/inst/read_geojson()./phaseshift/geo/inst/wkt().>-[]],
+   expect => ['LINESTRING (1.0 2.0, 3.0 4.0)','LINESTRING (2.0 3.0, 4.0 5.0)']
+ ],
+ multipolygon_document => [
+   run => [start([/phaseshift/geo/polygon::[[[1.0,2.0],[3.0,4.0]]],/phaseshift/geo/polygon::[[[2.0,3.0],[4.0,5.0]]]])./phaseshift/geo/inst/geojson()],
+   expect => /m/web/mime/json::'{"type":"MultiPolygon","coordinates":[[[[1.0,2.0],[3.0,4.0]]],[[[2.0,3.0],[4.0,5.0]]]]}'
+ ],
+ multipolygon => [
+   run => [start([/phaseshift/geo/polygon::[[[1.0,2.0],[3.0,4.0]]],/phaseshift/geo/polygon::[[[2.0,3.0],[4.0,5.0]]]])./phaseshift/geo/inst/geojson()./phaseshift/geo/inst/read_geojson()./phaseshift/geo/inst/wkt().>-[]],
+   expect => ['POLYGON ((1.0 2.0, 3.0 4.0))','POLYGON ((2.0 3.0, 4.0 5.0))']
  ]]
