@@ -1463,8 +1463,8 @@ public class CompilerTest extends AbstractMetatronTest {
      * kept in an instruction set types it by its name (/m/math/nat), and any other name by its tid: a type named by the
      * address it is declared at, and one a relative name holds (qcnat, a refinement of int), whose name a value does not
      * carry. ~/qc/a is /qc/a at the root, placed or not as /qc/a is. Where it declares several (a union), or holds only
-     * below the address read (/qc's own read under {2}, a rec of its children), the read is read: a sum of names admits
-     * a value by its name alone, where a union admits one by its members' predicates (review, 2026-12-26);
+     * below the address read (/qc's own read under {2}, a rec of its children), the read is read: a store may hold what
+     * the sum of the declared names does not (review, 2026-12-26);
      * and a read through a q-proc, of a branch, of a sum of addresses or a named path, or one its route places elsewhere
      * (typed where its place answers, though a declaration above it holds at home), is read without asking the typer.
      * Each row: the route of /qc/+ (none: unrouted) % dial the loop peer? % write 5 to /qc/a? % the statements that set

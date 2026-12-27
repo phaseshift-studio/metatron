@@ -415,8 +415,8 @@ read as both kinds; whether its data lies among the elements or in the flat name
 (`grphSpace.carries`, which touches the cache), and a pushdown plan reads it as one traversal of both kinds (`g.union`).
 The address `Typer.type` is handed is the one a read names, its prefix aligned and `~` located (the selector names it
 so). The selector reads the data where several types may hold (a union, as below `g:V`): the sum of their names,
-`/tp3/modern/{person,software}`, admits a value by its name alone, where the union admits one by its members'
-predicates. It reads the data too where the declaration holds only below any other address, for a read through a q-proc,
+`/tp3/modern/{person,software}`, admits a value one of its terms holds (`Type.Helper.testSum`), but a store may hold a
+label its schema's `V` does not name, so a read typed by the sum would refuse values its address holds. It reads the data too where the declaration holds only below any other address, for a read through a q-proc,
 of a branch, of a sum or a named path, and for a read a route places elsewhere. A stream of several types ({1,'a'},
 typed /m/{int,str}) meets a call that takes it an obj at a time at the lcd of its terms, and the lcd's binding stands
 only where every term resolves the call to the same instruction; otherwise the call waits for run time, where each obj

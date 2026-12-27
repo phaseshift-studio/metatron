@@ -457,6 +457,9 @@ public interface Type extends Obj {
             return this.test(rhs.dom());
         if (!rhs.isType())
             return false;
+        // A SUM TYPE IS ONE OF ITS TERMS (Helper.testSum), for a type as for a value: int::T is a </m/{int,str}>::T
+        if (rhs.tid().hasBranches() && Helper.testSum(this, rhs.asType()))
+            return true;
         // A TYPE'S SPAN is how many in a row: a type is within another only when its span is, as its point is. A
         // generic, the root and the type of types are not runs, so they take any span. The coefficient compared
         // later is the count (span times point), so a run judges its point here: {1}int{6} is no {*}int{0,5}.
@@ -524,10 +527,12 @@ public interface Type extends Obj {
         return objs(obj.stream().map(one -> {
             if (one.isUncaughtFail())
                 return one;
-            // a base type asks membership; a pattern with no base of its own (a generic, a variable, a root) passes
+            // a base type asks membership, and a sum asks it of its terms (Helper.testSum), each without its own span and
+            // point; a pattern with no base of its own (a generic, a variable, a root) passes
             final boolean member = this.tid().s().isZero() ||
                     ((parentType.isRootType() ?
-                            !this.isBaseType() || Inst.Helper.filterOnDomainAllowUnique(one, Helper.unit(this)) :
+                            this.tid().hasBranches() ? Helper.testSum(one, Helper.unit(this).asType()) :
+                                    !this.isBaseType() || Inst.Helper.filterOnDomainAllowUnique(one, Helper.unit(this)) :
                             !parentType.apply(one).isNoObj()) &&
                             (null == this.predicate() || one.test(predicate().apply(one))));
             if (!member)
@@ -873,6 +878,42 @@ public interface Type extends Obj {
                 //if (temp.equals(objType.parentType()))
                 //       return false;
                 objType = objType.parentType();
+            }
+        }
+
+        /**
+         * The sums being type checked on this thread: a sum that names itself, directly or through another sum, asks
+         * nothing more through that term.
+         */
+        private static final ThreadLocal<Set<Type>> SUMS = ThreadLocal.withInitial(HashSet::new);
+
+        /**
+         * A SUM TYPE IS ONE OF ITS TERMS (Marko, 2026-12-26: "we would treat a type check on that as ORing.
+         * Simple."; 2026-12-27: "iterate the branches and type check recursively ... If stream().anyMatch() return
+         * true"): one obj is of a type whose tid is a sum when one of the sum's terms holds it and the type's own
+         * predicate does, each term the type at its name ({@code T(term)}, its point kept) and type checked through
+         * {@link Obj#test}, where every type check starts. So 'a' is a {@code </m/{int,str}>::T@ab}, and 5 is a
+         * {@code </m/{int,real}>::T[?>0]@posnum} where 0 is not. A type is of it when it is within one of the terms
+         * and carries the type's own predicate: {@code int::T} is an {@code ab}. A value the sum's own name tags
+         * ({@code ab::'a'} under construction) is asked as the value it is, on a copy that has no vid, so it is
+         * written nowhere: tagged, its walk to a nominal term reaches the sum's branched name, which names every term
+         * ({@code pn::'hello'} would be a person of {@code <{person_n,int}>::T@pn}). Neither a stream nor a type whose
+         * own tid is a sum (a stream's, or a named sum) is asked here: a stream's tid is the sum of its objs', read as
+         * a bag ({@code {1,2,3,'abc'}} is a {@code /m/{{3}int,str}}). A sum that names itself, directly or through
+         * another sum ({@code <{x,int}>::T@x}), holds nothing more through that term: its least fixpoint.
+         */
+        public static boolean testSum(final Obj lhs, final Type sum) {
+            if (lhs.isObjs() || (lhs.isType() && lhs.tid().hasBranches()) || !SUMS.get().add(sum))
+                return false;
+            try {
+                final Obj value = !lhs.isType() && lhs.tid().equals(sum.vid()) ?
+                        lhs.clone(lhs.jvm(), lhs.baseTypeID(), null) : lhs;
+                // the type's parent is the sum (T(tid)), which has no predicate of its own, so its own is its stack
+                return sum.tid().branches().anyMatch(term -> value.test(T(term))) && (!sum.hasPredicate() ||
+                        (value.isType() ? Objects.equals(value.asType().predicate(), sum.predicate()) :
+                                !sum.predicate().dom(ALL_TYPE).apply(value).isNothing()));
+            } finally {
+                SUMS.get().remove(sum);
             }
         }
 

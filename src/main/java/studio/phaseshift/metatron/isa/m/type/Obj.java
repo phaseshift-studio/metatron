@@ -972,6 +972,10 @@ public interface Obj
             if (isAuto(rhs) || rhs instanceof FutureObj<?> || lhs instanceof FutureObj<?>) return true;
             if (lhs.isNoObj()) return rhs.tid().c().isZeroable();
             if (rhs.isNoObj()) return lhs.c().isZeroable();
+            // A SUM TYPE IS ONE OF ITS TERMS (Type.Helper.testSum; Marko, 2026-12-27: "If stream().anyMatch() return
+            // true"): 'a' is a </m/{int,str}>::T@ab as it is a str. A stream keeps its bag reading below, and isa asks a
+            // sum of one obj at a time
+            if (rhs.isType() && rhs.tid().hasBranches() && Type.Helper.testSum(lhs, rhs.asType())) return true;
             // A SPAN OF ZERO IS id() (Marko, 2026-11-17): {0}P{c} runs its filter zero times, so it holds any obj its
             // point does, {2}'a' being a {0}int{2}::T, as Type.apply and the lst index test read it. Its c(), span
             // times point, is 0, which would hold nothing
@@ -1285,7 +1289,9 @@ public interface Obj
                     if (!type.isNoObj() && type.isType()) {
                         // The constructor receives the vid, but only its result belongs at that address.
                         final Obj protoObj = ScopedValue.where(SELF_VID, true).call(() -> MObjFactory.of().toObj(jvm, null, vid, clazz));
-                        if (!protoObj.baseTypeID().test(type.baseTypeID()))
+                        // the kind, never the count, as construct(Obj) asks it: a sum's base counts its terms, and the
+                        // count is the type check's
+                        if (!protoObj.baseTypeID().one().test(type.baseTypeID().one()))
                             throw MTronException.of("%s is not a %s".formatted(protoObj, type));
                         if (type.asType().hasConstructor()) {
                             // A REPLY READ TAKES THE VALUE AS THE FAR SIDE BUILT IT (SELF_VID bound): the far side
@@ -1361,7 +1367,10 @@ public interface Obj
                 if (!obj.tid().isProto())
                     return obj;
                 return located(obj, () -> {
-                    if (constructs && type.isType() && !obj.baseTypeID().one().test(type.baseTypeID()))
+                    // the kind, never the count: a sum's base is the root at its terms' count (</m/{int,str}>::T@ab's is
+                    // #{2}), and ab::1 is one obj. The count is the type check's below, asked where type_pred is on, as
+                    // it is for a str or a real, which this check never asked
+                    if (constructs && type.isType() && !obj.baseTypeID().one().test(type.baseTypeID().one()))
                         throw MTronException.of("%s is not a %s".formatted(obj.clone().self(jvm, obj.baseTypeID(), obj.vid()), type));
                     final Obj judged = obj.clone().self(jvm, constructed, obj.vid());
                     objCheckAndSave(judged);

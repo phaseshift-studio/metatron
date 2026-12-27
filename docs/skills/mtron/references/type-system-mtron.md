@@ -266,6 +266,12 @@ outlier::-3                         [-- admitted by the first --]
 Keep the branches disjoint. A value that two branches admit is answered twice, and construction refuses that
 multiplicity: under `int::T[branch(is(gt(0)),is(gt(100)))]`, 5 constructs and 150 does not.
 
+A type whose tid is a sum of types admits a value one of its terms admits. Under `</m/{int,str}>::T@ab`, `ab::'a'` and
+`ab::1` construct, `ab::1.5` is refused, and `int::T` is an `ab`; a term may be a named type (`<{person,int}>::T`). A
+term keeps its point, and a predicate on the sum holds besides a term: `</m/{int,real}>::T[?>0]@posnum` admits 5 and
+not 0. An obj is asked one at a time, as `isa` asks (`{1,1.3,'a'}.?ab::T` is `{1,'a'}`), while a stream type checked
+whole is held to the sum as a bag: `{1,2,3,'abc'}` is a `/m/{{3}int,str}`.
+
 ### the predicate stack
 
 A refinement inherits every predicate on its path, and a value must pass each level. An age is a `nat` under 120, so
