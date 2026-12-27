@@ -22,6 +22,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.petitparser.context.Result;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.Tokens;
@@ -2570,7 +2571,8 @@ public class TypeTest extends AbstractMetatronTest {
      * their product, the count (Marko 2026-11-08: {@code c()} is {@code s() * p()}). It prints as it is written. A
      * point inside a branch is its term's, never the type's: {@code </m/{{2}int,str}>::T} and
      * {@code <{{3}int,str}>::T} are sums at the point 1 that count their terms' points, and a point after the branch is
-     * the type's ({@code </m/{{2}int,str}{4}>::T}).
+     * the type's ({@code </m/{{2}int,str}{4}>::T}). A brace after a {@code //}, a {@code ::} or a {@code $} is a host's,
+     * a machine's or a template's, never the type's point, whatever its body.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -2582,6 +2584,9 @@ public class TypeTest extends AbstractMetatronTest {
             "</m/{{2}int,str}>::T      % /m/{{2}int,str}     % 1   % 1   % 3",
             "<{{3}int,str}>::T         % {{3}int,str}        % 1   % 1   % 4",
             "<{int,real,str}>::T       % {int,real,str}      % 1   % 1   % 3",
+            "<//{2,1}>::T              % //{2,1}             % 1   % 1   % 2",
+            "<::{1,0}>::T              % ::{1,0}             % 1   % 1   % 2",
+            "</m/${_}>::T              % /m/${_}             % 1   % 1   % 1",
             "</m/{{2}int,str}{4}>::T   % /m/{{2}int,str}{4}  % 4   % 1   % 12"},
             delimiter = '%')
     public void testSpanType(final String type, final String tid, final String point, final String span, final String count) {
@@ -2668,9 +2673,10 @@ public class TypeTest extends AbstractMetatronTest {
      *   lst[int{4}]       a bracket entry, written as a value — a run of four int indices
      * </pre>
      * Nothing follows the {@code ::T} ({@link #testNothingFollowsTheTypesT}). A point {@link cInt} refuses is refused
-     * at its body, wherever the point stands: after a name, a branch or a {@code /} within the uri's quotes, and as the
-     * coefficient the grammar reads right after the {@code <}, which is no branch. The parse reports the refusal, for a
-     * type literal in an argument too: no other rule reads the text again as a value under the type.
+     * at its body: after a name, a branch or a single {@code /} within the uri's quotes, and as the coefficient the
+     * grammar reads right after the {@code <}, which is no branch. The parse reports the refusal, for a type literal in
+     * an argument too: no other rule reads the text again as a value under the type. Where no {@code T} follows, the
+     * text is no type literal, and the type rule's refusal is a failure the value rules read past.
      */
     @Test
     public void testTypeTestTypeCoefficient() {
@@ -2688,6 +2694,9 @@ public class TypeTest extends AbstractMetatronTest {
             assertEquals(malformed.indexOf("{5,2}") + 1, fault.position(), () -> malformed + ": " + fault.getMessage());
             assertTrue(fault.getMessage().contains("a coefficient body"), () -> malformed + ": " + fault.getMessage());
         }));
+        final Result value = mParser.m_type().parse("int{5,2}::3");
+        assertTrue(value.isFailure(), "int{5,2}::3 is no type literal");
+        assertEquals(4, value.getPosition(), value::getMessage);
     }
 
     /**

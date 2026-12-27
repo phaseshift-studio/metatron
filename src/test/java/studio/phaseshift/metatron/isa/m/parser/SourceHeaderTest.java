@@ -65,7 +65,8 @@ class SourceHeaderTest extends AbstractMetatronTest {
                 "[== | [mode=>local] ==] 1",
                 "[== | 42 | ==] 1",
                 "[== | [mode=>local] |",
-                "[== | [mode=>local] | ==] [== | [=>] | ==] 1"
+                "[== | [mode=>local] | ==] [== | [=>] | ==] 1",
+                "[== | [t=><{5,2}>::T] | ==] 1"
             })
     void rejectsMalformedOrRepeatedSourceHeaders(final String source) {
         final var result = mParser.m_source_header().parse(source);

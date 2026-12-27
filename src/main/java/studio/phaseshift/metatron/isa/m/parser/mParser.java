@@ -695,7 +695,13 @@ public class mParser {
                 }
                 if (sourceHeaderMarker(source, position) >= 0) {
                     if (start >= 0) return context.failure("a source has one header", position);
-                    final Result parsed = this.block.parseOn(new Context(source, position));
+                    Result parsed;
+                    try {
+                        parsed = this.block.parseOn(new Context(source, position));
+                    } catch (final ParseError e) {
+                        // a refusal no rule reads past (a type literal's malformed point), as step() reports one
+                        parsed = e.getFailure();
+                    }
                     if (parsed.isFailure()) return parsed;
                     start = position;
                     end = parsed.getPosition();
@@ -1865,10 +1871,11 @@ public class mParser {
      * type text: the trailing {@code {...}}, its opening brace matched by depth, is handed to
      * {@link cInt}, the authority on coefficient bodies, and a rejection becomes a positioned parse
      * failure instead of a constructed type. Where the type's {@code T} follows, the rejection is
-     * thrown, so no other rule reads the text again as a value under the type. A brace that opens a
-     * path segment is a branch: after a {@code //} whatever its body, a host's, and after a {@code /}
-     * or the {@code <} that quotes the uri, save a coefficient the grammar reads there
-     * ({@code /a/{2}}, {@code <{2}>}, {@code <{2}/m/int>}): {@code /m/{{2}int,str}} and
+     * thrown, so no other rule reads the text again as a value under the type. A brace after a
+     * {@code //}, a {@code ::} or a {@code $} is a host's, a machine's or a template's, never the
+     * type's point, and one after a single {@code /} or the {@code <} that quotes the uri is a branch,
+     * save a coefficient the grammar reads there ({@code /a/{2}}, {@code <{2}>}, {@code <{2}/m/int>}):
+     * {@code /m/{{2}int,str}} and
      * {@code <{{3}int,str}>} are sums at the point 1, their terms' points inside the branch, while
      * {@code /m/{{2}int,str}{4}} has the point {@code {4}}. A brace inside the type's bracket is an
      * entry's, a slot's coefficient or a branch of slots ({@code rec[{left,right,up}]::T}), never the
@@ -1902,12 +1909,14 @@ public class mParser {
                 if ('}' == text.charAt(open)) depth++;
                 else if ('{' == text.charAt(open) && 0 == --depth) break;
             }
-            // after a // a brace is a host branch, whatever its body (m_furi_host_branch); after a / or the < that quotes
-            // the uri it is a branch, save a coefficient the grammar reads there (/a/{2}, <{2}>, <{2}/m/int), as
-            // m_furi_branch_literal reads it
-            if (open < 0 || (open > 1 && '/' == text.charAt(open - 1) && '/' == text.charAt(open - 2)) ||
-                    (open > 0 && "/<".indexOf(text.charAt(open - 1)) >= 0 &&
-                            m_furi_coefficient().parseOn(new Context(text, open)).isFailure()))
+            if (open < 0) return result;
+            // the grammar reads a brace after a //, a :: or a $ as a host's, a machine's or a template's, whatever its body
+            // (m_furi_host_branch, m_furi_machine_branch, m_furi_template), and a point fURI then reads there it checks
+            // itself; after a single / or the < that quotes the uri a brace is a branch, save a coefficient the grammar
+            // reads there (/a/{2}, <{2}>, <{2}/m/int), as m_furi_branch_literal reads it
+            final char before = 0 < open ? text.charAt(open - 1) : 0;
+            if ('$' == before || (1 < open && ('/' == before || ':' == before) && before == text.charAt(open - 2)) ||
+                    ("/<".indexOf(before) >= 0 && m_furi_coefficient().parseOn(new Context(text, open)).isFailure()))
                 return result; // a path branch, not a coefficient
             try {
                 cInt.of(text.substring(open + 1, close));
