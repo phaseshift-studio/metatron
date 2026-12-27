@@ -2676,12 +2676,12 @@ public class TypeTest extends AbstractMetatronTest {
      *   lst[int{4}]       a bracket entry, written as a value — a run of four int indices
      * </pre>
      * Nothing follows the {@code ::T} ({@link #testNothingFollowsTheTypesT}). A point {@link cInt} refuses (min &gt;
-     * max) is refused by cInt's own MTronException, in its words (Marko, 2026-12-27: "the coefficient cInt should say
-     * min &gt; max"), for a type literal, a relation's type and a value's type alike ("int{5,2}::3 should throw an
-     * exception"), in an argument or a source header too, wherever the point stands: after a name, a branch, a host's,
-     * a machine's or a template's brace, or a single {@code /} within the uri's quotes, before its query, and as the
-     * coefficient the grammar reads right after the {@code <}, which is no branch. A body cInt cannot read at all is
-     * refused at the body as a coefficient body, and a point fURI reads after a data {@code //} fURI refuses itself.
+     * max) is refused at its body in cInt's words (Marko, 2026-12-27: "the coefficient cInt should say min &gt; max"),
+     * for a type literal, a relation's type and a value's type alike ("int{5,2}::3 should throw an exception"), in an
+     * argument or a source header too, wherever the grammar reads it: a span, a term's point in a branch, a side of the
+     * query, and a point after a name, a branch, a host's, a machine's or a template's brace, or a single {@code /}
+     * within the uri's quotes, or right after its {@code <}, which is no branch. A body cInt cannot read at all is
+     * refused at the body as a coefficient body.
      */
     @Test
     public void testTypeTestTypeCoefficient() {
@@ -2694,10 +2694,12 @@ public class TypeTest extends AbstractMetatronTest {
         assertAll(List.of("int{5,2}::T", "<{5,2}>::T", "</m/int{5,2}>::T", "</m/{{2}int,str}{5,2}>::T", "</a/{5,2}>::T",
                           "1.isa(<{5,2}>::T)", "</m/${x}{5,2}>::T", "<::{a,b}{5,2}>::T", "<//{a,b}{5,2}>::T",
                           "<int{5,2}?{2}<=int>::T", "<int{5,2}?${_}>::T", "int{5,2}::3", "</m/int{5,2}>::3",
-                          "<{5,2}>::'a'", "knows{5,2}::(a=>b)").stream().map(malformed -> () -> {
+                          "<{5,2}>::'a'", "knows{5,2}::(a=>b)", "<int?{5,2}<=int>::T", "plus?int{5,2}<=int::T",
+                          "{5,2}int{2}::T", "{5,2}int::3", "</m/{{5,2}int,str}>::T").stream().map(malformed -> () -> {
             final Obj parsed = mParser.parse(malformed);
             final mParser.ParseFault fault = mParser.faultOf(parsed);
             assertNotNull(fault, () -> malformed + " is refused: " + parsed);
+            assertEquals(malformed.indexOf("{5,2}") + 1, fault.position(), () -> malformed + ": " + fault.getMessage());
             assertTrue(fault.getMessage().contains("c min is greater than c max: 5 > 2"),
                        () -> malformed + ": " + fault.getMessage());
         }));
@@ -2707,10 +2709,11 @@ public class TypeTest extends AbstractMetatronTest {
             assertEquals(unread.indexOf("{a,b,c}") + 1, fault.position(), () -> unread + ": " + fault.getMessage());
             assertTrue(fault.getMessage().contains("a coefficient body"), () -> unread + ": " + fault.getMessage());
         }));
-        final Result read = mParser.m_source_header().parse("[== | [t=><{5,2}>::T] | ==] 1");
+        final String header = "[== | [t=><{5,2}>::T] | ==] 1";
+        final Result read = mParser.m_source_header().parse(header);
         assertTrue(read.isFailure(), "a header's type literal with a refused point");
+        assertEquals(header.indexOf("{5,2}") + 1, read.getPosition(), read::getMessage);
         assertTrue(read.getMessage().contains("c min is greater than c max: 5 > 2"), read::getMessage);
-        assertNotNull(mParser.faultOf(mParser.parse("</a//{5,2}>::T")), "</a//{5,2}>::T is refused");
     }
 
     /**

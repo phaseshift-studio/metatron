@@ -711,7 +711,7 @@ public class mParser {
                     try {
                         parsed = this.block.parseOn(new Context(source, position));
                     } catch (final ParseError e) {
-                        // a refusal no rule reads past (a type literal's malformed point), as step() reports one
+                        // a refusal no rule reads past (a malformed coefficient on a type), as step() reports one
                         return e.getFailure();
                     } catch (final MTronException e) {
                         // a refusal of the whole parse (TypeAloneRefusal), at the header's start, as step() reports one
@@ -1200,8 +1200,10 @@ public class mParser {
             return new Step(null, position,
                             parseFail(prepared, position, "infinite recursion in the parser — possible left recursion"));
         } catch (final ParseError e) {
-            // a refusal no other rule may read past (a type literal's malformed point), reported where it was refused
-            return new Step(null, position, parseFail(prepared, e.getFailure()));
+            // a refusal no other rule may read past (a malformed coefficient on a type), reported where it was refused
+            // in its own words, cInt's or the grammar's, which the parse message simplifier would replace
+            final Failure refused = e.getFailure();
+            return new Step(null, position, parseFail(prepared, prepared.toOriginal(refused.getPosition()), refused.getMessage()));
         } catch (final MTronException e) {
             // a construction-time type violation (nat::-3): the grammar read the value and the
             // value's type rejected it. It is already a mtron failure; keep its text, name the
@@ -1895,15 +1897,18 @@ public class mParser {
      * A type's brace is a COEFFICIENT, not a branch: {@code int{3}::T} is three ints, and
      * {@code int{a,b,c}::T} is a malformed coefficient rather than a type with a branch segment. The
      * {@code ::T} is what tells the parser it is in a type position, so the check runs over the
-     * type text: the trailing {@code {...}}, its opening brace matched by depth, is handed to
-     * {@link cInt}, the authority on coefficient bodies. A point cInt refuses ({@code {5,2}}, min &gt;
-     * max) is refused by cInt's own MTronException, and a body cInt cannot read at all as a parse
-     * failure at the body; either is thrown, for a type literal and a value's type alike
-     * ({@code int{5,2}::3}), so no other rule reads the text again with the point read as
-     * {@code {1}}. The type's text ends where its query starts. A brace after a {@code //}, a {@code ::} or a {@code $} is read as a
-     * host's, a machine's or a template's, whatever its body, and a point fURI reads there
-     * ({@code ::a::{2}}, {@code /a//{2}}) it checks itself; one after a single {@code /} or the
-     * {@code <} that quotes the uri is a branch, save a coefficient the grammar reads there
+     * type text once its prefix is read, and {@link cInt}, the authority on coefficient bodies, checks
+     * every coefficient the grammar reads there: a span, a point, a term's point in a branch and a
+     * side of the query ({@code {5,2}int::T}, {@code /m/{{5,2}int,str}}, {@code int?{5,2}<=int}). The
+     * trailing {@code {...}} on a name, before the query, is the type's point even where the grammar
+     * reads a branch. A point cInt refuses ({@code {5,2}}, min &gt; max) is refused in cInt's words, and
+     * a body cInt cannot read at all as the grammar's coefficient body, at the body, for a type
+     * literal, a relation's type and a value's type alike ({@code int{5,2}::3}): the refusal is
+     * thrown, so no other rule reads the text again with the point read as {@code {1}}. A brace
+     * after a {@code //}, a {@code ::} or a {@code $} is read as a host's, a machine's or a
+     * template's, whatever its body, and a point fURI reads there ({@code ::a::{2}},
+     * {@code /a//{2}}) it checks itself; one after a single {@code /} or the {@code <} that quotes the
+     * uri is a branch, save a coefficient the grammar reads there
      * ({@code /a/{2}}, {@code <{2}>}, {@code <{2}/m/int>}): {@code /m/{{2}int,str}} and
      * {@code <{{3}int,str}>} are sums at the point 1, their terms' points inside the branch, while
      * {@code /m/{{2}int,str}{4}} has the point {@code {4}}. A brace inside the type's bracket is an
@@ -1923,8 +1928,43 @@ public class mParser {
             final Result result = this.inner.parseOn(ctx);
             if (result.isFailure()) return result;
             final String text = ctx.getBuffer().substring(ctx.getPosition(), result.getPosition());
-            // the type's text ends where its query starts, at a ? outside every bracket and brace, as fURI reads it: a
-            // brace in the query is a value's ({2} in ?{2}<=int, a template), never the type's point
+            if (text.indexOf('{') < 0) return result;
+            // EVERY COEFFICIENT THE GRAMMAR READS IS cInt's TO CHECK (Marko, 2026-12-27: "the coefficient cInt should say
+            // min > max"): a span, a point, a term's point in a branch and a side of the query alike. A brace after a //,
+            // a :: or a $ the grammar reads as a host's, a machine's or a template's, whatever its body
+            // (m_furi_host_branch, m_furi_machine_branch, m_furi_template), so it is passed whole, and a point fURI reads
+            // there it checks itself
+            final Parser coefficient = m_furi_coefficient();
+            for (int i = 0, depth = 0; i < text.length(); i++) {
+                final char ch = text.charAt(i);
+                if ('[' == ch) depth++;
+                else if (']' == ch) depth--;
+                else if ('{' == ch && 0 == depth) {
+                    final char before = 0 < i ? text.charAt(i - 1) : 0;
+                    if ('$' == before || (1 < i && ('/' == before || ':' == before) && before == text.charAt(i - 2))) {
+                        for (int braces = 0; i < text.length(); i++) {
+                            if ('{' == text.charAt(i)) braces++;
+                            else if ('}' == text.charAt(i) && 0 == --braces) break;
+                        }
+                        continue;
+                    }
+                    final Result read = coefficient.parseOn(new Context(text, i));
+                    if (read.isFailure()) continue;
+                    try {
+                        cInt.of(read.<String>get());
+                    } catch (final MTronException e) {
+                        // a point cInt refuses (min > max), refused in its words where it stands
+                        throw new ParseError(ctx.failure(e.getMessage(), ctx.getPosition() + i + 1));
+                    } catch (final Exception e) {
+                        throw new ParseError(ctx.failure(
+                                "a coefficient body — {int,int}, {,int}, {int,}, {int}, or a sugar encoding such as {*}, {**}, {?}, {??}, {+}",
+                                ctx.getPosition() + i + 1));
+                    }
+                }
+            }
+            // THE TRAILING BRACE ON A NAME IS THE TYPE'S POINT, whatever the grammar reads there: int{a,b,c}::T is a
+            // malformed point, not a branch. The type's own text ends where its query starts, at a ? outside every
+            // bracket and brace, as fURI reads it
             int close = -1;
             for (int i = 0, depth = 0, braces = 0; i < text.length(); i++) {
                 final char ch = text.charAt(i);
@@ -1944,22 +1984,15 @@ public class mParser {
                 else if ('{' == text.charAt(open) && 0 == --depth) break;
             }
             if (open < 0) return result;
-            // the grammar reads a brace after a //, a :: or a $ as a host's, a machine's or a template's, whatever its body
-            // (m_furi_host_branch, m_furi_machine_branch, m_furi_template), and a point fURI then reads there it checks
-            // itself; after a single / or the < that quotes the uri a brace is a branch, save a coefficient the grammar
-            // reads there (/a/{2}, <{2}>, <{2}/m/int), as m_furi_branch_literal reads it
+            // after a single / or the < that quotes the uri a brace is a branch, and after a //, a :: or a $ a host's, a
+            // machine's or a template's; a coefficient the grammar reads there was checked above
             final char before = 0 < open ? text.charAt(open - 1) : 0;
-            if ('$' == before || (1 < open && ('/' == before || ':' == before) && before == text.charAt(open - 2)) ||
-                    ("/<".indexOf(before) >= 0 && m_furi_coefficient().parseOn(new Context(text, open)).isFailure()))
+            if ("$/<".indexOf(before) >= 0 || (1 < open && ':' == before && ':' == text.charAt(open - 2)))
                 return result; // a path branch, not a coefficient
             // A REFUSED POINT IS FINAL, on a type literal and on a value's type alike (Marko, 2026-12-27: "int{5,2}::3
             // should throw an exception"): thrown, no other rule reads the text again with the point read as {1}
             try {
                 cInt.of(text.substring(open + 1, close));
-            } catch (final MTronException e) {
-                // cInt refuses a point it reads (min > max) with its own MTronException (Marko, 2026-12-27: "the
-                // coefficient cInt should say min > max"), which the statement reports in its words
-                throw e;
             } catch (final Exception e) {
                 // a body cInt cannot read at all is refused at its body as the grammar's coefficient body
                 throw new ParseError(ctx.failure(
