@@ -26,7 +26,6 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.ALL_TYPE;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.isa_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.union_;
 import static studio.phaseshift.metatron.isa.m.type.Poly.MUTABLE;
-import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
@@ -52,6 +51,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.NoObj;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.type.Rel;
 import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.type.Uri;
 import studio.phaseshift.metatron.util.MTronException;
@@ -99,6 +99,15 @@ public interface SchemaSpace extends Space {
     }
 
     /**
+     * WHETHER THE SCHEMA'S TYPE FOR A KEY DESCRIBES THE COLLECTION, declared under the collection's own address so it type
+     * checks no write ({@link Helper#mount}), rather than constraining it: no key does but where a space says otherwise,
+     * as a graph's V and E do (Marko, 2026-12-26: "For now, no. When <{person,software}>::T is supported, yes").
+     */
+    default boolean describes(final String key) {
+        return false;
+    }
+
+    /**
      * The type of a collection — declared, or inferred — for a collection-level read of types, each at its collection's
      * address; a wildcard collection is read as the type of every collection. A collection's own address is read as its
      * data, its type at its {@code ?typeq}: a table's rows, a document collection's documents, a vector collection's
@@ -126,9 +135,8 @@ public interface SchemaSpace extends Space {
      *   <li>A FIELD IS REQUIRED WHEN EVERY RECORD HOLDS IT, counted over every record, not a sample (a SQL NULL is an
      *   absent field); a field's type is the LCD of its values' types ({@code Type.Helper.findLCD}).</li>
      *   <li>A DECLARED TYPE IS DECLARED: a type the space's schema holds for the collection, or one declared at the
-     *   collection's {@code ?typeq}, is never inferred, and a write that breaks it is refused: by typeq's guard for one
-     *   declared at the {@code ?typeq}, by the space's own writer ({@link #admit}) for the schema's, which typeq does not
-     *   hold.</li>
+     *   collection's {@code ?typeq}, is never inferred, and typeq's guard type checks every write by it, the schema's
+     *   declared at its key's {@code ?typeq} when the space mounts ({@link #mount}).</li>
      *   <li>A WRITE TO AN UNDECLARED COLLECTION WIDENS ITS TYPE, so the type holds every record: a new field is
      *   {@code {?}}, a field the record leaves out becomes {@code {?}}, a value of another type widens the field to
      *   the LCD, and a value that is no record joins the type's union ({@link #admit}, by the space's writer).</li>
@@ -231,9 +239,10 @@ public interface SchemaSpace extends Space {
         /**
          * A VALUE IS ABOUT TO BE WRITTEN TO A COLLECTION, as the whole record, or value, the collection will hold: the
          * space's writer asks, once the write has passed the space's q-procs and before it stores the value, so a write
-         * refused anywhere on the way declares nothing. A declared type refuses a value it does not hold; the inferred type
-         * widens to hold it (or, with {@code widen=>false}, refuses it), a record widening the type's record type and any
-         * other value joining its union; a collection's first value is its type.
+         * refused anywhere on the way declares nothing. A declared type is typeq's to type check, the schema's declared
+         * when the space mounts ({@link #mount}); the inferred type widens to hold the value (or, with
+         * {@code widen=>false}, refuses it), a record widening the type's record type and any other value joining its
+         * union; a collection's first value is its type.
          */
         public static void admit(final SchemaSpace space, final String collection, final Obj value) {
             // ONE VALUE AT A TIME: the type is read, widened and declared back under the space's monitor, so two writers'
@@ -246,11 +255,9 @@ public interface SchemaSpace extends Space {
                     publish(space, collection, value.isRec()
                             ? recordType(space, collection, fields(Stream.of(value)))
                             : value.type());
-                else if (!isInferred(space, collection, type)) {
-                    if (!value.test(type))
-                        throw MTronException.of(
-                                "collection %s is declared %s: %s is not one", collection, type.vid(), value);
-                } else if (setting(space, WIDEN).isBool()
+                else if (!isInferred(space, collection, type))
+                    return;
+                else if (setting(space, WIDEN).isBool()
                         && !setting(space, WIDEN).boolValue()) {
                     if (!value.test(type))
                         throw MTronException.of("collection %s is %s: %s is not one", collection, type.vid(), value);
@@ -294,7 +301,8 @@ public interface SchemaSpace extends Space {
 
         /**
          * The space has mounted: its own {@code ?typeq} holds its collections' types from now on (a space that declares
-         * one keeps it), and with {@code infer=>[discover=>eager]} every collection the store holds is inferred now.
+         * one keeps it), each type its schema holds declared there, and with {@code infer=>[discover=>eager]} every
+         * collection the store holds is inferred now.
          * <p>
          * ITS SCHEMA IS ROUTED AT ITS PATTERN'S HEAD (Marko, 2026-12-24): {@code schema => /tp3/modern} on a space at
          * {@code g:#} adds {@code g:schema => /tp3/modern} to its routes, a key at each head of a branched pattern, so
@@ -322,12 +330,25 @@ public interface SchemaSpace extends Space {
                         });
                 space.at(uri(ROUTE), rec(routes), MUTABLE);
             }
-            // A SPACE THAT NAMES A SCHEMA DECLARES WITHOUT VERIFYING (Marko, 2026-12-25): its schema's collections are
-            // declared when it mounts, and judging a declaration reads every record it reaches, so no declaration
-            // through this typeq is judged against what the store holds (writes are). A typeq the space lists itself
-            // keeps its own setting
             if (!space.hasQ(QCollection.TYPEQ_PATTERN))
-                space.addQ(null == schema ? QCollection.typeQ() : QCollection.typeQ(rec(uri(VERIFY), bool(false))));
+                space.addQ(QCollection.typeQ());
+            // ITS SCHEMA IS DECLARED WHEN IT MOUNTS (Marko, 2026-12-25: from() typing without access): each type the
+            // schema holds, at the key it is held under, so the writes after it are type checked by the schema. A
+            // declaration reads no data (Marko, 2026-12-26): the schema is read, never the collections it declares
+            if (null != schema) {
+                final List<Rel> entries = Machine.read(schema.extend("+").asBranch()).stream()
+                        .filter(Obj::isRel)
+                        .map(Obj::asRel)
+                        .filter(entry -> entry.second().isType())
+                        .toList();
+                if (entries.isEmpty())
+                    space.logger().warn("schema %s holds no type for %s to declare", schema, space.vid());
+                entries.forEach(entry -> {
+                    final String key = entry.first().uriValue().toString();
+                    final Type type = entry.second().asType();
+                    declare(space, key, space.describes(key) ? type.vid(address(space, key)).asType() : type);
+                });
+            }
             if (setting(space, DISCOVER).isUri()
                     && EAGER.equals(setting(space, DISCOVER).uriValue().toString()))
                 types(space).forEach(type -> {});

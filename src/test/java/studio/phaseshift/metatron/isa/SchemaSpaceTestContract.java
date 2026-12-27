@@ -394,8 +394,8 @@ public interface SchemaSpaceTestContract {
      * {@code schema => /kennel}, a space of its own whose fen type names fen's fields, the schema reads through the
      * space at each head's {@code schema} (routed from the root, a head is a collection, so the key is a record
      * position of it), a write there is refused, as spaces share a schema and it changes at its own address, and fen
-     * is declared by it: a record its type does not hold is refused, one it holds admitted. The rows are {@code the
-     * mount's pattern % its heads}.
+     * is declared by it at fen's {@code ?typeq} when the space mounts: a record its type does not hold is refused, one
+     * it holds admitted. The rows are {@code the mount's pattern % its heads}.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -414,6 +414,9 @@ public interface SchemaSpaceTestContract {
             for (final String head : heads.split(","))
                 assertEquals(fen, ObjmtronSerializer.single().write(Machine.read(f(head.trim() + "/schema/fen"))),
                         () -> head + "'s schema is the kennel");
+            // the mount declared fen as the kennel holds it, at fen's ?typeq, whose guard type checks fen's records
+            AbstractMetatronTest.checkEquality(log, SchemaSpace.Helper.records(Machine.read(f("/kennel/fen")).asType()),
+                    QCollection.held(schemed, SchemaSpace.Helper.address((SchemaSpace) schemed, "fen")), true);
             AbstractMetatronTest.checkCodeParseApply(log, "</fen/schema/fen> -> noobj", "<ERROR>");
             AbstractMetatronTest.checkCodeParseApply(log, "/fen/2 -> [name=>'mole',age=>'old']", "<ERROR>");
             AbstractMetatronTest.checkCodeEvaluate(

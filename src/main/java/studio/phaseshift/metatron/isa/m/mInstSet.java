@@ -1289,7 +1289,7 @@ public class mInstSet extends AbstractInstSet {
                                                                          "*tree?subq                                              [-- all subs for tree      --]",
                                                                          "*tree/#?subq                                            [-- all subs for all tree  --]")
                                                                  .create(), SUB_TYPE, PUB_TYPE, LOCK_TYPE, ANALQ_TYPE,
-                                                         docWrap(TYPEQ_TYPE, "addr type constraint qproc. typeq::[verify=>false] stores a declaration without judging the data already there (a space that names a schema mounts one); writes are judged either way",
+                                                         docWrap(TYPEQ_TYPE, "addr type constraint qproc. a declaration is stored without reading the data it covers, and the writes after it are type checked by it",
                                                                  "abc?typeq -> int::T             [-- abc can only reference a single integer --]",
                                                                  "abc -> 'not an int'             [-- yields a fail::T --]",
                                                                  "abc?typeq -> int{?}::T          [-- one integer or none: abc can be deleted --]",

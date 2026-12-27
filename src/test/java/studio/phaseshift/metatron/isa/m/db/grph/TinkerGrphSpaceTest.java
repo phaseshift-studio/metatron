@@ -327,11 +327,10 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                 Machine.current().memory().removeSpace(kl.vid());
                 kl.close();
             }
-            // A SCHEMA'S LABELS ARE DECLARED WHEN THE GRAPH MOUNTS, NONE JUDGED (Marko, 2026-12-25: "imagine a billion
-            // edge janusgraph"): the typeq a mount gives a graph that names a schema does not verify, so a graph whose
-            // data breaks its schema mounts with each label declared as the schema holds it, at the key it is held
-            // under. A graph that lists a typeq of its own keeps it, and as it verifies, its labels are left undeclared:
-            // the mount reads no element
+            // A SCHEMA'S LABELS ARE DECLARED WHEN THE GRAPH MOUNTS, AND NO ELEMENT IS READ (Marko, 2026-12-25: "imagine
+            // a billion edge janusgraph"; 2026-12-26: a declaration reads no data): a graph whose data breaks its schema
+            // mounts with each label declared as the schema holds it, at the key it is held under, and so does a graph
+            // that lists a typeq of its own
             final Rec loaded = rec(uri(grphSpace.DATASET), uri(GraphLoader.MODERN), uri(Graph.GRAPH), uri(TinkerGraph.class.getName()));
             if (configured) {
                 final AtomicInteger reads = new AtomicInteger();
@@ -347,7 +346,8 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                         uri(ROUTE), rec(uri("v:"), uri(""))), f("/sys/space/grph/listed"));
                 try {
                     checkEquality(LOG, jnt(0), jnt(reads.get()), true);
-                    checkEquality(LOG, noobj(), QCollection.held(listed, SchemaSpace.Helper.address(listed, "person")), true);
+                    checkEquality(LOG, SchemaSpace.Helper.records(Machine.read(MODERN_SCHEMA.extend("person")).asType()),
+                            QCollection.held(listed, SchemaSpace.Helper.address(listed, "person")), true);
                 } finally {
                     Machine.current().memory().removeSpace(listed.vid());
                     listed.close();

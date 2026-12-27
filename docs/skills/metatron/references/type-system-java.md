@@ -397,31 +397,31 @@ nearest declaration, a union as its members, without reading the data or inferri
 `#{*}::T` where nothing is declared. The selector types a read (`*x`) by it where one type is declared at the address
 itself, so that compile reads no data. A collection that reads as its records (`SchemaSpace.readsRecords`, a graph's
 label as its elements) is typed at its own address by its records' declaration, one level below it, so `*g:person`
-compiles to `/tp3/modern/person{*}` with nothing read. A graph that names a schema declares each label the schema holds,
-at the key it is held under, when it mounts, through the `typeq::[verify=>false]` the mount gives it, so no element is
-read; a graph that lists a typeq of its own that verifies leaves its labels undeclared, as judging them would read every
-element. The schema's `V` and `E` are declared at V's and E's `?typeq` as the schema states them, named by their
-addresses, so they describe the vertices and the edges and type check no write: which labels' types each is the union of is
-the schema's to say, and a graph builds, widens or infers no union (Marko, 2026-12-26: "In no way should union type
+compiles to `/tp3/modern/person{*}` with nothing read. A space that names a schema declares each type the schema holds,
+at the key it is held under, when it mounts (`SchemaSpace.Helper.mount`), and reads no element: a declaration reads no
+data (Marko, 2026-12-26: "Type errors will be found (if they exist) through normal operations"). The schema's `V` and
+`E` are declared at V's and E's `?typeq` as the schema states them, named by their addresses (`SchemaSpace.describes`),
+so they describe the vertices and the edges and type check no write: which labels' types each is the union of is the
+schema's to say, and a graph builds, widens or infers no union (Marko, 2026-12-26: "In no way should union type
 reasoning be in grphSpace"). No type is derived from the store's elements, and no write updates one. A write is type
-checked by the type checker alone (its construction, typeq's guard, the typer's checks): a write at a label's address by the
-label's declaration, and one at `g:V/<id>` or `g:E/<id>`, or on a graph whose own typeq verifies (which declares nothing
-at mount), by no declaration; an update there (`@g:V/1>>=[age=>'old']`) is still refused by its construction under the
-element's type. A label's kind, vertex or edge, is type information the schema answers (`InstSet.Helper.isMember`:
-the label's type is one of the types the schema's `V` or `E` is the union of, `Type.getUnionPredicate`), never the graph,
-so a compile whose rewrite guard asks it of a schema's label reads no data and is kept for its text (`Cache`). A label the
-schema names no kind of is read as both kinds; whether its data lies among the elements or in the flat namespace is a
-query of the data (`grphSpace.carries`, which touches the cache), and a pushdown plan reads it as one traversal of both
-kinds (`g.union`).
-The address `Typer.type` is handed is the one a read names, its prefix aligned and `~` located (the selector
-names it so). The selector reads the data where several types may hold (a union, as below `g:V`): the sum of their
-names, `/tp3/modern/{person,software}`, admits a value by its name alone, where the union admits one by its members'
-predicates. It reads the data too where the declaration holds only below any other address, for a
-read through a q-proc, of a branch, of a sum or a named path, and for a read a route places elsewhere. A stream of
-several types ({1,'a'}, typed /m/{int,str}) meets a call that takes it an obj at a time at the lcd of its terms, and the
-lcd's binding stands only where every term resolves the call to the same instruction; otherwise the call waits for run
-time, where each obj takes its own (`Resolver.Helper.agreed`, Marko 2026-12-26: rule (i)). The typer's `analyzer` counts whether a declaration answered each ask (`type/known`) or
-none did (`type/unknown`), read at `::compiler/process/typer/analyzer/analysis`.
+checked by the type checker alone (its construction, typeq's guard, the typer's checks): a write at a label's address by
+the label's declaration, and one at `g:V/<id>` or `g:E/<id>` by no declaration; an update there
+(`@g:V/1>>=[age=>'old']`) is still refused by its construction under the element's type. A label's kind, vertex or edge,
+is type information the schema answers (`InstSet.Helper.isMember`: the label's type is one of the types the schema's `V`
+or `E` is the union of, `Type.getUnionPredicate`), never the graph, so a compile whose rewrite guard asks it of a
+schema's label reads no data and is kept for its text (`Cache`). A label the schema names no kind of is read as both
+kinds; whether its data lies among the elements or in the flat namespace is a query of the data (`grphSpace.carries`,
+which touches the cache), and a pushdown plan reads it as one traversal of both kinds (`g.union`). The address
+`Typer.type` is handed is the one a read names, its prefix aligned and `~` located (the selector names it so). The
+selector reads the data where several types may hold (a union, as below `g:V`): the sum of their names,
+`/tp3/modern/{person,software}`, admits a value by its name alone, where the union admits one by its members'
+predicates. It reads the data too where the declaration holds only below any other address, for a read through a q-proc,
+of a branch, of a sum or a named path, and for a read a route places elsewhere. A stream of several types ({1,'a'},
+typed /m/{int,str}) meets a call that takes it an obj at a time at the lcd of its terms, and the lcd's binding stands
+only where every term resolves the call to the same instruction; otherwise the call waits for run time, where each obj
+takes its own (`Resolver.Helper.agreed`, Marko 2026-12-26: rule (i)). The typer's `analyzer` counts whether a
+declaration answered each ask (`type/known`) or none did (`type/unknown`), read at
+`::compiler/process/typer/analyzer/analysis`.
 
 ```java
 Typer.Helper.asserts(Typer.INST_DOM);   // is a point on?

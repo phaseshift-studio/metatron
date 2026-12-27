@@ -241,11 +241,7 @@ public final class QCollection {
     public static final Type TYPEQ_TYPE = TypeBuilder.build()
             .tid(QPROC_TID)
             .vid(TYPEQ_TID)
-            .isaPredicate(
-                    rec(uri(VERIFY).maybe().asUri(), T(BOOL_TID)),
-                    mutableMap(
-                            uri(VERIFY).maybe(), "false: a declaration is stored without judging the data it covers (writes are judged)"))
-            .constructor(rec -> QCollection.typeQ(rec.isRec() ? rec.asRec() : rec()))
+            .constructor(_ -> QCollection.typeQ())
             .create();
     //
     public static final fURI SUBQ_PATTERN = f("subq");
@@ -605,40 +601,26 @@ public final class QCollection {
      * member with the union's span and point (TypeHelper.expanded). A part below it is the union of its members' parts.
      * A reader that decides by a declaration reads it unexpanded ({@link #held(Addressable, fURI)}).
      * <p>
-     * A DECLARATION THE DATA ALREADY BREAKS IS REFUSED (Marko, 2026-11-30): each level it reaches is judged as it stands.
-     * Open: an address that stores nothing reads as its subtree (Space.Helper.valueAt), so a level whose addresses only
-     * lead to data further down is judged by that view, until Space.Helper can tell a stored value from a view.
+     * A DECLARATION READS NO DATA (Marko, 2026-12-26: "Type errors will be found (if they exist) through normal
+     * operations"): it is stored without reading what its levels hold, and the writes after it are type checked by it.
+     * Open: an address that stores nothing reads as its subtree (Space.Helper.valueAt), so a write to a level whose
+     * addresses only lead to data further down is type checked by that view, until Space.Helper can tell a stored value
+     * from a view.
      * <p>
      * A TYPE NAMED BY ITS OWN DECLARATION'S ADDRESS DESCRIBES, AND JUDGES NOTHING. A database space declares what each
      * collection holds, inferred from its records and widened as they come, at the collection's ?typeq, the type named by
      * the collection's address, no query in it (Marko, 2026-12-25: "No more ?typeq in the type uri"; 2026-12-06: "the
      * address will now be /usr/dr/message?typeq"; SchemaSpace.Helper). It is read as any declaration is, but it is no
-     * constraint, so neither a write nor the data it was read from is judged by it, and a collection holding values
-     * beside its records (a document store's wrapped values) keeps them. Nor does it own its subtree: a declaration above
-     * it judges the collection's records as if it were not there, whichever came first. A type declared there under any
-     * other name constrains. The name is the type's own and goes where it goes: the inferred type read back
+     * constraint, so it type checks no write, and a collection holding values beside its records (a document store's
+     * wrapped values) keeps them. Nor does it own its subtree: a declaration above it type checks the writes to the
+     * collection's records as if it were not there, whichever came first. A type declared there under any other name
+     * constrains. The name is the type's own and goes where it goes: the inferred type read back
      * ({@code *db:x/1?typeq}) and declared again at {@code db:x?typeq} still describes, and at any other address it
      * constrains, so a collection's inferred type is frozen at its own ?typeq under a name of its own.
      *
      * @return the typeq q-proc, its declarations held in its own memspace (the q-proc's obj)
      */
     public static QProc typeQ() {
-        return typeQ(rec());
-    }
-
-    /**
-     * THE TYPEQ A SPACE DECLARES, {@code typeq::[verify=>bool::T]} (Marko, 2026-12-25): {@code verify=>false} stores a
-     * declaration without judging the data it covers when it lands, as judging reads every record the declaration
-     * reaches, which a space that names a schema does not pay to declare it (SchemaSpace.Helper.mount). Data already
-     * there that breaks a declaration is not refused then; every declaration through it is stored so, not only a
-     * schema's, and writes are judged as ever. {@link #typeQ()} verifies.
-     *
-     * @param config the q-proc's config
-     * @return the typeq q-proc
-     */
-    public static QProc typeQ(final Rec config) {
-        final Obj setting = config.at(uri(VERIFY));
-        final boolean verify = !setting.isBool() || setting.boolValue();
         // THE DECLARATIONS, a memspace keyed by the address each declares (Marko, 2026-12-04), so what holds at an
         // address
         // is found by walking its tree up to the nearest declaration (TypeHelper.nearest), not by testing every
@@ -661,7 +643,7 @@ public final class QCollection {
                                              .toList())))
                         .filter(entry -> !entry.obj().isNoObj())
                         .iterator();
-        final QProc typeq = QProc.Helper.build(TYPEQ_TID, TYPEQ_PATTERN)
+        return QProc.Helper.build(TYPEQ_TID, TYPEQ_PATTERN)
                 .obj(f(OBJ), declarations)
                 // write: ?typeq declares what an address may hold, and its span the levels below it that hold it too:
                 // {1,3}int::T at x sweeps x, x/+ and x/+/+, {3}int::T holds at x/+/+ alone (TypeHelper.below). Each
@@ -671,9 +653,7 @@ public final class QCollection {
                 // and opened by a trailing # (any depth, the head included: x/a/# -> int::T is {*}int::T, {0} being the
                 // identity). A declaration replaces the levels it names and keeps the others its head holds. ?typeq ->
                 // noobj withdraws: at an address every level it holds, at a pattern the levels the pattern names. A
-                // DECLARATION THE DATA ALREADY BREAKS IS REFUSED (Marko, 2026-11-30): each level it reaches is judged
-                // as
-                // it stands, past the addresses a nearer declaration owns
+                // DECLARATION READS NO DATA (Marko, 2026-12-26): it is stored without reading what its levels hold
                 .preWrite((vid, obj) -> {
                     // ONE DECLARATION AT A TIME: a declaration reads what its head holds and stores it back with its
                     // own
@@ -732,25 +712,12 @@ public final class QCollection {
                             return admitted.isNoObj() ? T(ALL.maybeSome()) : admitted;
                         }
                         final Obj term = wild.isEmpty() ? obj : TypeHelper.span(obj, levels);
-                        // each level a run reaches, as it stands, the span unfolding as a uri's span does, within the
-                        // typer's bound: a span with a last level is judged by it before any data is read, an open one
-                        // level by level, as deep as the data runs. A type named by its own declaration's address
-                        // describes the data it was read from, and judges nothing, and a typeq that does not verify
-                        // judges no declaration
-                        if (verify && !target.equals(Type.Helper.unit(term).vid()))
+                        // the span unfolds as a uri's span does, within the typer's bound, so a span with a last
+                        // level past it is refused, no data read. A type named by its own declaration's address
+                        // describes, and is not bounded
+                        if (null != levels.max() && !target.equals(Type.Helper.unit(term).vid()))
                             try {
-                                if (null != levels.max()) Typer.Helper.unfolds(Typer.UNFOLD_URI, levels.max());
-                                for (int depth = 0; ; depth++) {
-                                    final Obj holds = TypeHelper.below(term, depth);
-                                    if (holds.isNoObj()) break;
-                                    Typer.Helper.unfolds(Typer.UNFOLD_URI, depth + 1L);
-                                    if (!cInt.ONE().within(holds.tid().s())) continue;
-                                    final Map<fURI, Obj> level = typeqLevel(target, depth, judging);
-                                    // nothing at this depth: nothing below it either
-                                    if (level.isEmpty()) break;
-                                    final Obj judged = typeqJudge(holds, () -> level, level);
-                                    if (judged.isFail()) return judged;
-                                }
+                                Typer.Helper.unfolds(Typer.UNFOLD_URI, levels.max());
                             } catch (final MTronException e) {
                                 return fail(e);
                             }
@@ -992,27 +959,11 @@ public final class QCollection {
                     return noobj();
                 })
                 .create();
-        // ... and keeps the setting it was given, which its type checks (verify=>bool::T) and its space reads (verifies)
-        if (!setting.isNoObj()) typeq.jvm().put(uri(VERIFY), setting);
-        return typeq;
     }
 
     /**
-     * WHETHER A SPACE'S TYPEQ JUDGES A DECLARATION against the data already there, as one does unless it was built
-     * {@code typeq::[verify=>false]}; false where the space keeps no typeq.
-     *
-     * @param source the space whose typeq is asked
-     * @return whether a declaration through it reads the data it covers
-     */
-    public static boolean verifies(final Addressable source) {
-        return source.qs().lstValue().stream()
-                .anyMatch(q -> q instanceof QProc proc && TYPEQ_PATTERN.equals(proc.pattern())
-                        && !bool(false).equals(proc.asRec().at(uri(VERIFY))));
-    }
-
-    /**
-     * THE LEVEL OF A DECLARATION {@code depth} steps below its address: each address there with what it holds, read
-     * through the space, but for the addresses a nearer declaration owns.
+     * THE LEVEL OF A DECLARATION {@code depth} steps below its address, one or more: each address there with what it
+     * holds, read through the space, but for the addresses a nearer declaration owns.
      */
     private static Map<fURI, Obj> typeqLevel(
             final fURI declarer,
@@ -1023,17 +974,6 @@ public final class QCollection {
                 .filter(at -> !at.equals(declarer))
                 .toList();
         final Map<fURI, Obj> level = new LinkedHashMap<>();
-        if (0 == depth) {
-            // the declarer's own value AS STORED, its arrow in a branch read of the level it sits at: a read of the
-            // address would fire a stored !* (a directory's program runs only when its key is called)
-            final fURI above = 1 == declarer.segmentLength() ? Space.Helper.root(declarer) : declarer.retract(1);
-            Machine.read(above.extend("+").asBranch()).stream()
-                    .filter(Obj::isRel)
-                    .map(Obj::asRel)
-                    .filter(entry -> above.extend(entry.first().uriValue()).equals(declarer))
-                    .forEach(entry -> level.put(declarer, entry.second()));
-            return level;
-        }
         fURI at = declarer;
         for (int step = 0; step < depth; step++) at = at.extend("+");
         // a branch read keys each address below the declarer, the pattern's literal head (Space.Helper.resolveRead)

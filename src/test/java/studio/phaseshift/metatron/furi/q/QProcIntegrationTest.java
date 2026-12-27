@@ -138,7 +138,7 @@ public class QProcIntegrationTest extends AbstractMetatronTest {
             final String desc) {
         final fURI target = f(BASE + uri);
 
-        // Declare type constraint (preWrite holds the address's data to it, then declares it)
+        // Declare type constraint (preWrite stores it, reading no data)
         assertFalse(
                 space.write(f(BASE + uri + "?typeq"), ObjmtronSerializer.parse(typeConstraint))
                         .isFail(),

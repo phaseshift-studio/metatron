@@ -181,7 +181,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                  final grphSpace space = new grphSpace(graphTraversalSource, grph.jvm(), vid, supportsUserIds);
                  space.remoteConnection = driverRemoteConnection;
                  SchemaSpace.Helper.mount(space);
-                 space.declareSchema();
                  return space;
              });
          } catch (final RuntimeException e) {
@@ -331,31 +330,14 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
      }
 
      /**
-      * A SCHEMA'S TYPES ARE DECLARED WHEN THE GRAPH MOUNTS (Marko, 2026-12-25: from() typing without access): each type
-      * the schema holds, at the key it is held under, at that key's ?typeq as its elements ({@code {2}T{*}},
-      * SchemaSpace.Helper.declare), so a read of a label, or of an element below it, is typed with no element read. V and
-      * E are declared as the schema states them: which labels' types each is the union of is the schema's to say (Marko,
-      * 2026-12-26: "In no way should union type reasoning be in grphSpace"), named by their addresses, so they describe
-      * the vertices and the edges and type check no write, as V and E always have. They are declared only through a typeq that
-      * does not verify (SchemaSpace.Helper.mount gives a space one): a typeq the graph lists itself verifies unless it
-      * says otherwise, and verifying each label would read every element the graph holds, so its labels are left undeclared.
+      * V AND E DESCRIBE THE VERTICES AND THE EDGES (Marko, 2026-12-26: "For now, no. When <{person,software}>::T is
+      * supported, yes"): the mount declares them under their addresses, copies of the schema's own, so they type check
+      * no write, as a type named by its collection's address does. Which labels' types each is the union of is the
+      * schema's to say (Marko, 2026-12-26: "In no way should union type reasoning be in grphSpace").
       */
-     private void declareSchema() {
-         final fURI schema = SchemaSpace.Helper.schema(this);
-         if (null == schema || QCollection.verifies(this)) return;
-         Machine.read(schema.extend("+").asBranch()).stream()
-                 .filter(Obj::isRel)
-                 .map(Obj::asRel)
-                 .filter(entry -> entry.second().isType())
-                 .forEach(entry -> {
-                     final String key = entry.first().uriValue().toString();
-                     final Type type = entry.second().asType();
-                     // V and E describe the vertices and the edges: named by their addresses, they type check no
-                     // write (as a type named by its collection's address does, SchemaSpace.Helper), each a copy of
-                     // the schema's own
-                     SchemaSpace.Helper.declare(this, key, "V".equals(key) || "E".equals(key)
-                             ? type.vid(SchemaSpace.Helper.address(this, key)).asType() : type);
-                 });
+     @Override
+     public boolean describes(final String key) {
+         return "V".equals(key) || "E".equals(key);
      }
 
      /**

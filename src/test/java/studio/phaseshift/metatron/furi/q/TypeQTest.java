@@ -28,6 +28,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
+import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
@@ -36,6 +37,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -186,9 +188,10 @@ public interface TypeQTest extends QProcTest {
     }
 
     /**
-     * A UNION IS ONE TERM, AND READS AS ITS MEMBERS (Marko, 2026-12-24): a union of types judges its level as their sum,
-     * a value admitted when it is any member, and a declaration the data already breaks is refused. typeq returns it
-     * expanded, each member with the union's span and point, at its address and below it, a member's parts included.
+     * A UNION IS ONE TERM, AND READS AS ITS MEMBERS (Marko, 2026-12-24): a union of types type checks its level as
+     * their sum, a value admitted when it is any member, and declared over data it does not hold, it is stored and type
+     * checks the writes after it. typeq returns it expanded, each member with the union's span and point, at its address
+     * and below it, a member's parts included.
      */
     @Test
     default void testAUnionReadsAsItsMembers() {
@@ -200,7 +203,8 @@ public interface TypeQTest extends QProcTest {
         for (final String read : List.of("*$$/un?typeq", "*$$/un/a?typeq"))
             assertEquals(List.of(INT_TID, REAL_TID), this.apply(read).stream().map(type -> type.tid().basePath()).toList(), read);
         assertFalse(this.apply("$$/ub/a -> 'x'").isFail());
-        assertTrue(this.apply("$$/ub?typeq -> {2}#{*}::T[union(int::T,real::T)]@int_or_real").isFail());
+        assertFalse(this.apply("$$/ub?typeq -> {2}#{*}::T[union(int::T,real::T)]@int_or_real").isFail());
+        assertTrue(this.apply("$$/ub/b -> 'y'").isFail());
         assertFalse(this.apply("$$/ud?typeq -> {2}#{*}::T[union(rec::T[?[name=>str::T]],int::T)]@rec_or_int").isFail());
         assertTrue(this.apply("$$/ud/a -> 'anything'").isFail(), "a str is neither member of rec_or_int");
         assertEquals(2L, this.apply("*$$/ud/a?typeq").stream().count());
@@ -228,36 +232,43 @@ public interface TypeQTest extends QProcTest {
     }
 
     /**
-     * A DECLARATION THE DATA ALREADY BREAKS IS REFUSED (Marko, 2026-11-30): declaring an address holds each value at a
-     * level its span sweeps to the declaration first, and a refused declaration declares nothing. A typeq that does not
-     * verify (typeq::[verify=>false], Marko, 2026-12-25: judging reads every record a declaration reaches) stores it
-     * unjudged, and judges the writes after it as ever.
+     * A DECLARATION READS NO DATA (Marko, 2026-12-26: "Type errors will be found (if they exist) through normal
+     * operations"): declared over values it does not hold, at its address and at the level its span sweeps, it is
+     * stored with none of them read, in a space of its own whose reads are counted, and they are left as they are. A
+     * read typed by it meets them as a type error, and every write after it is type checked by it: a value the type
+     * does not hold is refused, one it holds is not, and neither is the delete of a value it does not hold.
      */
     @Test
-    default void testADeclarationTheDataBreaksIsRefused() {
-        this.typeQSpace();
-        assertFalse(this.apply("$$/v -> 'hello'").isFail());
-        assertTrue(this.apply("$$/v?typeq -> int::T").isFail());
-        assertFalse(this.apply("$$/v -> 'still free'").isFail());
-        assertFalse(this.apply("$$/w/a -> 1").isFail());
-        assertFalse(this.apply("$$/w/b -> 'x'").isFail());
-        assertTrue(this.apply("$$/w?typeq -> {2}int::T").isFail());
-        assertFalse(this.apply("$$/w/c -> 'y'").isFail());
-        assertFalse(this.apply("$$/v?typeq -> str::T").isFail());
-        assertTrue(this.apply("$$/v -> noobj").isFail());
-        assertEquals(this.apply("'still free'"), this.apply("*$$/v"));
-        // a span is held to the levels it sweeps alone: w and the strs one level below it are no level of {3}
-        assertFalse(this.apply("$$/w?typeq -> {3}int::T").isFail());
-        assertTrue(this.apply("$$/w/c/d -> 'z'").isFail());
-        // ... and verify is a bool, nothing else
-        assertTrue(this.apply("typeq::[verify=>'false']").isFail());
-        assertFalse(this.apply("memspace::[pattern=>/vq/#,q=>[typeq::[verify=>false]]]@::mem/space/vq").isFail());
+    default void testADeclarationReadsNoData() {
+        final AtomicInteger reads = new AtomicInteger();
+        final memSpace space = memSpace.of(f("/typeq_nodata/#"), f("/sys/space/typeq_nodata"));
+        space.addQ(QCollection.typeQ());
+        space.addQ(QProc.Helper.build(f("/test/typeq_nodata_read"), f("typeq_nodata_read"))
+                           .qlessRead((vid, obj) -> {
+                               reads.incrementAndGet();
+                               return noobj();
+                           })
+                           .create());
         try {
-            assertFalse(this.apply("/vq/v -> 'hello'").isFail());
-            assertFalse(this.apply("/vq/v?typeq -> int::T").isFail());
-            assertTrue(this.apply("/vq/v -> 'again'").isFail());
+            assertFalse(this.apply("/typeq_nodata/v -> 'hello'").isFail());
+            assertFalse(this.apply("/typeq_nodata/w/a -> 1").isFail());
+            assertFalse(this.apply("/typeq_nodata/w/b -> 'x'").isFail());
+            assertFalse(this.apply("/typeq_nodata/w/d -> 'z'").isFail());
+            reads.set(0);
+            assertFalse(this.apply("/typeq_nodata/v?typeq -> int::T").isFail());
+            assertFalse(this.apply("/typeq_nodata/w?typeq -> {2}int{*}::T").isFail());
+            assertEquals(0, reads.get(), "a declaration reads none of the data it covers");
+            final Obj read = this.apply("*/typeq_nodata/v");
+            assertTrue(read.isFail() && read.toString().contains("/m/int"), read::toString);
+            assertTrue(this.apply("/typeq_nodata/v -> 'again'").isFail());
+            assertFalse(this.apply("/typeq_nodata/v -> 5").isFail());
+            assertTrue(this.apply("/typeq_nodata/w/c -> 'y'").isFail());
+            assertFalse(this.apply("/typeq_nodata/w/c -> 3").isFail());
+            assertFalse(this.apply("/typeq_nodata/w/d -> noobj").isFail());
+            assertFalse(this.apply("/typeq_nodata/w?typeq -> noobj").isFail());
+            assertEquals(this.apply("'x'"), this.apply("*/typeq_nodata/w/b"), "the declaration left the data as it was");
         } finally {
-            Machine.current().memory().removeSpace(f("::mem/space/vq"));
+            Machine.current().memory().removeSpace(space.vid());
         }
     }
 
@@ -572,7 +583,8 @@ public interface TypeQTest extends QProcTest {
         assertEquals(ObjmtronSerializer.parse("#{*}::T"), this.apply("$$/lv/+?typeq -> noobj"));
         assertFalse(this.apply("$$/lv/b -> 'x'").isFail());
         assertTrue(this.apply("$$/lv -> 5").isFail());
-        assertTrue(this.apply("$$/lv/+?typeq -> int{*}::T").isFail());
+        // declared again over the str below, which it does not hold: a declaration reads no data
+        assertFalse(this.apply("$$/lv/+?typeq -> int{*}::T").isFail());
         assertFalse(this.apply("$$/lv?typeq -> noobj").isFail());
         assertFalse(this.apply("$$/lv -> 5").isFail());
         assertEquals(ObjmtronSerializer.parse("#{*}::T"), this.apply("*$$/lv?typeq"));
@@ -614,10 +626,11 @@ public interface TypeQTest extends QProcTest {
         assertTrue(this.apply("$$/rng/b -> {2}3").isFail());
         assertFalse(this.apply("$$/rng/a/b -> {3,4}").isFail());
         assertFalse(this.apply("$$/rng/a/b/c -> 'free'").isFail());
-        // a declaration over data is counted as the level stands
+        // a declaration over data reads none of it: the writes after it are counted as the level stands
         assertFalse(this.apply("$$/dc/a -> 1").isFail());
         assertFalse(this.apply("$$/dc/b -> 2").isFail());
-        assertTrue(this.apply("$$/dc?typeq -> {2}int::T").isFail());
+        assertFalse(this.apply("$$/dc?typeq -> {2}int::T").isFail());
+        assertTrue(this.apply("$$/dc/c -> 3").isFail());
         assertFalse(this.apply("$$/dc?typeq -> {2}int{2}::T").isFail());
     }
 
@@ -783,25 +796,14 @@ public interface TypeQTest extends QProcTest {
     }
 
     /**
-     * THE DATA CHECK READS THE LEVELS THE SPAN SWEEPS AND NO OTHER: a value above the window or below it never refuses
-     * a declaration, an open window reads down until a level holds nothing, and a span unfolds no further than the
-     * typer's bound for a uri's span (::compiler/process/typer/unfold/uri, 100 by default).
+     * A SPAN UNFOLDS NO FURTHER THAN THE TYPER'S BOUND for a uri's span (::compiler/process/typer/unfold/uri, 100 by
+     * default): a declaration whose span has a last level past it is refused, a pattern's wildcards counting as levels,
+     * and no data is read to tell, so an open span is stored however deep the data runs (Marko, 2026-12-26: a
+     * declaration reads no data).
      */
     @Test
-    default void testTheDataCheckReadsTheSweptLevels() {
+    default void testASpanUnfoldsNoFurtherThanTheTypersBound() {
         this.typeQSpace();
-        assertFalse(this.apply("$$/dk -> 'above'").isFail());
-        assertFalse(this.apply("$$/dk/a -> 1").isFail());
-        assertFalse(this.apply("$$/dk/a/b -> 'below'").isFail());
-        assertFalse(this.apply("$$/dk?typeq -> {2}int::T").isFail());
-        assertTrue(this.apply("$$/dk?typeq -> {2,3}int::T").isFail());
-        assertEquals(ObjmtronSerializer.parse("{2}int::T"), this.apply("*$$/dk?typeq"));
-        assertFalse(this.apply("$$/dl -> 1").isFail());
-        assertFalse(this.apply("$$/dl/a -> 2").isFail());
-        assertFalse(this.apply("$$/dl/a/b -> 3").isFail());
-        assertFalse(this.apply("$$/dl/a/b/c -> 'deep'").isFail());
-        assertTrue(this.apply("$$/dl?typeq -> {+}int::T").isFail());
-        assertFalse(this.apply("$$/dl?typeq -> {1,3}int::T").isFail());
         assertFalse(
                 Machine.write(f(make("$$/du")).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("{100}int::T"))
                         .isFail());
@@ -811,8 +813,6 @@ public interface TypeQTest extends QProcTest {
         assertTrue(Machine.write(
                         f(make("$$/dw/+")).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("{100}int::T"))
                            .isFail());
-        // a span with a last level is judged by it before any data is read, an open one level by level as deep as the
-        // data
         assertTrue(Machine.write(
                         f(make("$$/dx")).addQ(TYPEQ_PATTERN.toString()), ObjmtronSerializer.parse("{1,101}int::T"))
                            .isFail());
@@ -821,11 +821,10 @@ public interface TypeQTest extends QProcTest {
         assertFalse(this.apply("$$/ob/a/b -> 3").isFail());
         try {
             Machine.current().compiler().process().typer().at("unfold/uri", jnt(2), Poly.MUTABLE);
-            assertTrue(this.apply("$$/ob?typeq -> {+}int::T").isFail());
+            assertFalse(this.apply("$$/ob?typeq -> {+}int::T").isFail());
         } finally {
             Machine.current().compiler().process().typer().at("unfold/uri", jnt(Typer.UNFOLD_DEFAULT), Poly.MUTABLE);
         }
-        assertFalse(this.apply("$$/ob?typeq -> {+}int::T").isFail());
     }
 
     /**
@@ -885,9 +884,9 @@ public interface TypeQTest extends QProcTest {
     /**
      * A TYPE NAMED BY ITS OWN DECLARATION'S ADDRESS DESCRIBES, AND JUDGES NOTHING (Marko, 2026-12-06; SchemaSpace.Helper):
      * a database space declares what a collection holds under the collection's address, no ?typeq in the name (Marko,
-     * 2026-12-25: "No more ?typeq in the type uri"), so neither the data it was read from nor a value written beside its
-     * records is judged by it, while the same type under its own name refuses both. Each declaration reads back as
-     * written.
+     * 2026-12-25: "No more ?typeq in the type uri"), so a value written beside its records is not type checked by it,
+     * while the same type under its own name refuses one. Either is declared over data it does not hold, as a declaration
+     * reads no data (Marko, 2026-12-26). Each declaration reads back as written.
      */
     @Test
     default void testATypeNamedByItsDeclarationDescribes() {
@@ -906,13 +905,10 @@ public interface TypeQTest extends QProcTest {
                     "a describing type is declared over data it does not hold");
             assertFalse(Machine.write(declared.extend("old"), ObjmtronSerializer.parse("'was here'"))
                                 .isFail());
-            assertTrue(
+            assertFalse(
                     Machine.write(declared.addQ(TYPEQ_PATTERN.toString()), records)
                             .isFail(),
-                    "a constraining type is refused over data it does not hold");
-            Machine.write(declared.extend("old"), noobj());
-            assertFalse(Machine.write(declared.addQ(TYPEQ_PATTERN.toString()), records)
-                                .isFail());
+                    "a constraining type is declared over data it does not hold");
             assertFalse(
                     Machine.write(described.extend("a"), ObjmtronSerializer.parse("'free'"))
                             .isFail(),
@@ -975,9 +971,9 @@ public interface TypeQTest extends QProcTest {
     }
 
     /**
-     * A DESCRIPTION OWNS NO SUBTREE (SchemaSpace.Helper): a declaration above a describing type judges the levels it
-     * reaches as if the description were not there, whichever came first, so a collection already described is no more
-     * free than one not yet described. A description declared at a pattern describes too, and the same type declared at
+     * A DESCRIPTION OWNS NO SUBTREE (SchemaSpace.Helper): a declaration above a describing type type checks the writes
+     * to the levels it reaches as if the description were not there, whichever came first, so a collection already
+     * described is no more free than one not yet described. A description declared at a pattern describes too, and the same type declared at
      * another address constrains, its name being its own.
      */
     @Test
@@ -989,22 +985,15 @@ public interface TypeQTest extends QProcTest {
         final fURI aviary = zoo.extend("aviary");
         final Obj rows = ObjmtronSerializer.parse("{2}int{*}::T");
         try {
-            // described first, constrained from above later: the data check reads the described collection's rows
-            assertFalse(Machine.write(pens.extend("a"), ObjmtronSerializer.parse("'lion'"))
-                                .isFail());
+            // described first, constrained from above later
             assertFalse(
                     Machine.write(pens.addQ(typeq), rows.vid(pens)).isFail());
-            assertTrue(
-                    Machine.write(zoo.addQ(typeq), ObjmtronSerializer.parse("{3}int::T"))
-                            .isFail(),
-                    "a declaration above a description judges the data below it");
-            Machine.write(pens.extend("a"), noobj());
             assertFalse(Machine.write(zoo.addQ(typeq), ObjmtronSerializer.parse("{3}int::T"))
                                 .isFail());
             assertTrue(
                     Machine.write(pens.extend("b"), ObjmtronSerializer.parse("'tiger'"))
                             .isFail(),
-                    "a write below a description is judged by the declaration above it");
+                    "a write below a description is type checked by the declaration above it");
             assertFalse(Machine.write(pens.extend("b"), ObjmtronSerializer.parse("5"))
                                 .isFail());
             // constrained from above first, described later: the same
@@ -1040,7 +1029,6 @@ public interface TypeQTest extends QProcTest {
             Machine.write(aviary.addQ(typeq), noobj());
             Machine.write(zoo.extend("barn").addQ(typeq), noobj());
             Machine.write(zoo.extend("moat").addQ(typeq), noobj());
-            Machine.write(pens.extend("a"), noobj());
             Machine.write(pens.extend("b"), noobj());
             Machine.write(zoo.extend("barn").extend("d"), noobj());
         }
