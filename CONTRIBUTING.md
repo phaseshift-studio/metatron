@@ -35,10 +35,10 @@ This document defines PR expectations, coding standards, and contribution guidel
 **Example:**
 
 ```java
-@ParameterizedTest(name = "[{index}] {4}")
+@ParameterizedTest
 @CsvSource(value = {
-    "/c1 | \"immutable\" | \"mutated\" | blocks overwrite after constQ",
-    "/c2 | \"first\"     | \"second\"  | preserves initial value",
+    "/c1 % \"immutable\" % \"mutated\" % blocks overwrite after constQ",
+    "/c2 % \"first\"     % \"second\"  % preserves initial value",
 }, delimiter = '%')
 void testConstQ(String uri, String initial, String mutate, String desc) { ... }
 ```

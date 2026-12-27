@@ -37,8 +37,8 @@ links here where it applies. [src/test/AGENTS.md](../../src/test/AGENTS.md) is t
         "@/sys/thread/executor >>= noobj"
 })
 @CsvSource(value = {
-        "/c1 | \"immutable\" | \"mutated\" | blocks overwrite after constQ",
-        "/c2 | \"first\"     | \"second\"  | preserves initial value",
+        "/c1 % \"immutable\" % \"mutated\" % blocks overwrite after constQ",
+        "/c2 % \"first\"     % \"second\"  % preserves initial value",
 }, delimiter = '%')
 void testConstQ(String uri, String initial, String mutate, String desc) { ...}
 ```
