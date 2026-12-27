@@ -69,7 +69,6 @@ import studio.phaseshift.metatron.util.Tuple;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
@@ -86,7 +85,6 @@ import static studio.phaseshift.metatron.isa.m.db.grph.grphInstSet.GRPH_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.db.grph.space.GraphLoader.MODERN;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
@@ -359,15 +357,12 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     /**
-     * A WRITE OF A NEW LABEL UPDATES THE SCHEMA (Marko, 2026-12-26: "if you write a likes, then the schema gets updated",
-     * as a table space's novel column alters its table): an edge written through the space, by ?incrq or addE, declares
-     * its label's type as a vertex does, each label joins its kind's union, and a write that widens a label's type
-     * replaces its member. An edge's record is judged by its label's declared type as a vertex's is, a refused edge is
-     * not added, and an edge whose ends the graph does not hold declares nothing. The elements written are read, and
-     * answer.
+     * A WRITE THROUGH THE SPACE ADDS ITS ELEMENT AND DECLARES NO TYPE (Marko, 2026-12-26: "In no universe is it okay to do
+     * a linear scan of the database to derive types. The user creates a schema"): an edge by ?incrq, a vertex by ?incrq and
+     * an edge by addE are each read back, and V's and E's declarations, and the new labels' ?typeq, are as they were.
      */
     @Test
-    public void testAWriteOfANewLabelUpdatesTheSchema() {
+    public void testAWriteAddsItsElementAndDeclaresNoType() {
         final grphSpace gs = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
         final Map<fURI, Obj> held = new LinkedHashMap<>();
         for (final String kind : List.of("V", "E")) {
@@ -378,38 +373,52 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             final Obj edge = ObjmtronSerializer.parse(ids("/g/E/_?incrq -> [LABEL=>shares,outV=>{marko},inV=>{lop},stars=>5]")).apply();
             final Obj vertex = ObjmtronSerializer.parse("/g/V/_?incrq -> [LABEL=>marmot,name=>'fizz']").apply();
             ObjmtronSerializer.eval("<" + vertexVid("marko") + ">.addE(cheers,<" + vertexVid("lop") + ">,[loud=>true])");
-            for (final List<String> written : List.of(List.of("E", "shares"), List.of("V", "marmot"), List.of("E", "cheers")))
-                checkEquality(LOG, bool(true), bool(kind(gs, written.getFirst()).stream().map(Obj::vid)
-                        .anyMatch(SchemaSpace.Helper.address(gs, written.getLast())::equals)), true);
-            // ... and a write that widens a label's type replaces its member: a second marmot with an age
-            ObjmtronSerializer.parse("/g/V/_?incrq -> [LABEL=>marmot,name=>'kit',age=>2]").apply();
-            final Type marmot = SchemaSpace.Helper.type(gs, "marmot");
-            checkEquality(LOG, bool(true), bool(kind(gs, "V").stream().anyMatch(member -> marmot.vid().equals(member.vid())
-                    && Objects.equals(marmot.isPredicateObj(), member.isPredicateObj()))), true);
             AbstractMetatronTest.checkCodeParseApply(LOG, "*" + edge.vid() + ">>stars", "5");
             AbstractMetatronTest.checkCodeParseApply(LOG, "*" + vertex.vid() + ">>name", "'fizz'");
-            // an edge's record is judged by its label's declared type, as a vertex's is: person names a name and an age
-            AbstractMetatronTest.checkCodeParseApply(LOG, "<" + vertexVid("marko") + ">.addE(person,<" + vertexVid("lop") + ">)", "<ERROR>");
-            checkEquality(LOG, bool(false), bool(gs.sjvm().E().hasLabel("person").hasNext()), true);
-            // ... and an edge to a vertex the graph does not hold is refused before its label's type is declared
-            AbstractMetatronTest.checkCodeParseApply(LOG, "<" + vertexVid("marko") + ">.addE(phantom,<" + gs.vertexVID(999999999L) + ">)", "<ERROR>");
-            checkEquality(LOG, bool(true),
-                    bool(QCollection.held(gs, SchemaSpace.Helper.address(gs, "phantom").addQ(QCollection.TYPEQ)).isNoObj()), true);
+            checkEquality(LOG, jnt(1), jnt(gs.sjvm().E().hasLabel("shares").count().next()), true);
+            held.forEach((typeq, was) -> checkEquality(LOG, was, QCollection.held(gs, typeq), true));
+            for (final String label : List.of("shares", "marmot", "cheers"))
+                checkEquality(LOG, noobj(), QCollection.held(gs, SchemaSpace.Helper.address(gs, label).addQ(QCollection.TYPEQ)), true);
         } finally {
             // toList(), not iterate(): a 3.8 client's iterate() sends a discard() step a 3.7 server (JanusGraph 1.1) rejects
-            gs.sjvm().E().hasLabel("shares", "cheers", "person").drop().toList();
+            gs.sjvm().E().hasLabel("shares", "cheers").drop().toList();
             gs.sjvm().V().hasLabel("marmot").drop().toList();
-            held.forEach(Machine::write);
-            for (final String label : List.of("shares", "marmot", "cheers", "phantom"))
-                Machine.write(SchemaSpace.Helper.address(gs, label).addQ(QCollection.TYPEQ), noobj());
         }
     }
 
-    /** the label types the graph's V or E declares, its union's members in order */
-    private static List<Type> kind(final grphSpace gs, final String kind) {
-        return QCollection.held(gs, SchemaSpace.Helper.address(gs, kind).addQ(QCollection.TYPEQ)).stream()
-                .flatMap(term -> Type.Helper.unit(term).asType().getUnionPredicate().stream())
-                .toList();
+    /**
+     * A LABEL THE SCHEMA NAMES NO KIND OF IS ITS ELEMENTS, FOUND BY THEIR IDS (Marko, 2026-12-26: a label's kind is type
+     * information, the schema's to say, never the graph's): it is read as both kinds, an element at an id is the label's
+     * only where it carries the label, and the adjacency below its wildcard is its own elements'. A write at the id of an
+     * edge that carries it writes that edge, and a property below it is written on it and deleted from it, while a write
+     * at an id no element of it holds adds a vertex, as a new element is one (an edge is added with addE).
+     */
+    @Test
+    public void testALabelTheSchemaNamesNoKindOfIsItsElementsFoundByTheirIds() {
+        final grphSpace gs = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
+        final Object marko = gs.sjvm().V().has("name", "marko").next().id();
+        final Object ferret = gs.sjvm().addV("ferret").property("name", "fizz").next().id();
+        final Object envies = gs.sjvm().V(marko).addE("envies").to(gs.sjvm().V(ferret).next()).property("w", 1).next().id();
+        try {
+            AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/ferret/" + ferret + "/name", "'fizz'");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/ferret/" + marko + "/name", "noobj");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/ferret/+/OUT.count()", "0");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/envies/+/w", "1");
+            Machine.write(f("/g/envies").extend(String.valueOf(envies)), rec(uri("w"), jnt(2)));
+            checkEquality(LOG, jnt(2), jnt(((Number) gs.sjvm().E(envies).values("w").next()).longValue()), true);
+            Machine.write(f("/g/envies").extend(String.valueOf(envies)).extend("w"), jnt(3));
+            checkEquality(LOG, jnt(3), jnt(((Number) gs.sjvm().E(envies).values("w").next()).longValue()), true);
+            Machine.write(f("/g/envies").extend(String.valueOf(envies)).extend("w"), noobj());
+            checkEquality(LOG, jnt(0), jnt(gs.sjvm().E(envies).values("w").count().next()), true);
+            Machine.write(f("/g/envies/99999"), rec(uri("w"), jnt(1)));
+            checkEquality(LOG, jnt(1), jnt(gs.sjvm().V().hasLabel("envies").count().next()), true);
+            checkEquality(LOG, jnt(1), jnt(gs.sjvm().E().hasLabel("envies").count().next()), true);
+        } finally {
+            // toList(), not iterate(): a 3.8 client's iterate() sends a discard() step a 3.7 server (JanusGraph 1.1) rejects
+            gs.sjvm().V().hasLabel("envies").drop().toList();
+            gs.sjvm().E(envies).drop().toList();
+            gs.sjvm().V(ferret).drop().toList();
+        }
     }
 
     /**
@@ -510,7 +519,8 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     /**
      * A LABEL'S ADDRESS READS AS THE LABEL UNDER A SINGLE ROOT (2026-12-12): a graph mounted at {@code /fen/#} routed
      * {@code [/ => <>]} reads {@code /fen} as the label fen, as {@code /g/person} reads person under {@code /g/#}: the
-     * stream of its elements (Marko, 2026-12-23), with its type at {@code /fen?typeq}. The graph's root, which reads as
+     * stream of its elements (Marko, 2026-12-23), and no type at {@code /fen?typeq}, as nothing declares one (Marko,
+     * 2026-12-26: no type is derived from a graph's elements). The graph's root, which reads as
      * the graph's pgrph, is the address the store's empty path is read at, and the pattern's head, /fen, was taken for
      * it. The graph's vertices are named by V ({@code /V/1}), which such a mount reads only where its pattern holds V.
      */
@@ -520,7 +530,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         try {
             mounted.write(f("/fen/1"), rec(uri("name"), str("ratty")));
             checkEquality(LOG, str("ratty"), Machine.read(f("/fen")).stream().findFirst().orElseThrow().asRec().at(uri("name")), true);
-            assertEquals(f("/fen"), Machine.read(f("/fen?typeq")).vid(), "the label's type, named by its address, is at its ?typeq");
+            checkEquality(LOG, ObjmtronSerializer.parse("#{*}::T"), Machine.read(f("/fen?typeq")), true);
         } finally {
             Machine.current().memory().removeSpace(mounted.vid());
             mounted.close();
@@ -1024,15 +1034,14 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     /**
-     * V AND E ARE EVERY VERTEX AND EVERY EDGE (Marko, 2026-12-06): their ?typeq answers the types of the labels their
-     * elements carry, declared (the modern schema's) or inferred (a label the schema does not name), as *g:V answers
-     * them, each in the form a label's ?typeq declares ({2}T{*}); a vertex label is no edge's. The graph's branch ?typeq,
-     * read at its root, lists the labels' types and V's and E's, each keyed by its path below the root. A LABEL'S READ IS
-     * TYPED BY ITS ELEMENTS' DECLARATION, NOTHING READ (Marko, 2026-12-25: from() typing without access): the typer's type
-     * at a declared label is its elements' (a label reads as them), so *g:person, its schema's label declared when the
-     * graph mounted, is typed by the schema's type, and *g:ferret, inferred and declared by the ?typeq read above, by its
-     * records' tid, none of the graph read. Only a label's own address is typed by its records: a flat entry under a {2}
-     * declaration keeps the type declared there.
+     * V AND E ARE EVERY VERTEX AND EVERY EDGE (Marko, 2026-12-06): their ?typeq answers the types of the labels of their
+     * kind, as the schema states V and E, each in the form a label's ?typeq declares ({2}T{*}); a vertex label is no
+     * edge's. A label the schema does not name is in neither and has no type: no type is derived from a graph's elements
+     * (Marko, 2026-12-26: "In no universe is it okay to do a linear scan of the database to derive types"). The graph's
+     * branch ?typeq, read at its root, keys each declared label's type by its path below the root. A LABEL'S READ IS
+     * TYPED BY ITS ELEMENTS' DECLARATION, NOTHING READ (Marko, 2026-12-25: from() typing without access): *g:person, its
+     * schema's label declared when the graph mounted, is typed by the schema's type, none of the graph read. Only a
+     * label's own address is typed by its records: a flat entry under a {2} declaration keeps the type declared there.
      */
     @Test
     public void testVAndETypeqAnswerTheirLabelsTypes() {
@@ -1044,29 +1053,31 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         try {
             final Set<Obj> vertices = Machine.read(f("/g/V?typeq")).stream().collect(Collectors.toSet());
             final Set<Obj> edges = Machine.read(f("/g/E?typeq")).stream().collect(Collectors.toSet());
-            for (final String label : List.of("person", "software", "ferret")) {
-                final Obj declared = SchemaSpace.Helper.records(SchemaSpace.Helper.type(gs, label));
+            for (final String label : List.of("person", "software")) {
+                final Obj declared = SchemaSpace.Helper.records(SchemaSpace.Helper.declared(gs, label));
                 assertTrue(
                         vertices.contains(declared) && !edges.contains(declared),
                         label + " is a vertex label: " + vertices);
             }
             for (final String label : List.of("knows", "created")) {
-                final Obj declared = SchemaSpace.Helper.records(SchemaSpace.Helper.type(gs, label));
+                final Obj declared = SchemaSpace.Helper.records(SchemaSpace.Helper.declared(gs, label));
                 assertTrue(
                         edges.contains(declared) && !vertices.contains(declared),
                         label + " is an edge label: " + edges);
             }
+            // a label the schema does not name has no type, and V and E hold none of it
+            checkEquality(LOG, noobj(), QCollection.held(gs, SchemaSpace.Helper.address(gs, "ferret").addQ(QCollection.TYPEQ)), true);
+            checkEquality(LOG, jnt(4), jnt(vertices.size() + edges.size()), true);
             final Map<fURI, Obj> labels = new LinkedHashMap<>();
             Machine.read(f("/g/?typeq")).stream()
                     .forEach(arrow -> labels.put(
                             arrow.asRel().first().uriValue(), arrow.asRel().second()));
             assertEquals(
-                    Machine.read(f("/g/ferret?typeq")),
-                    labels.get(f("ferret")),
+                    Machine.read(f("/g/person?typeq")),
+                    labels.get(f("person")),
                     "the root's branch keys each label: " + labels.keySet());
-            for (final String label : List.of("person", "ferret"))
-                checkEquality(LOG, TypeHelper.below(SchemaSpace.Helper.records(SchemaSpace.Helper.type(gs, label)), 1),
-                        Machine.current().compiler().process().typer().type(f("/g").extend(label)), true);
+            checkEquality(LOG, TypeHelper.below(SchemaSpace.Helper.records(SchemaSpace.Helper.declared(gs, "person")), 1),
+                    Machine.current().compiler().process().typer().type(f("/g").extend("person")), true);
             // ... a label's own address alone: a flat entry under a {2} declaration reads as itself, its type as declared
             assertFalse(Machine.write(f("/g/kv_store/qc?typeq"), ObjmtronSerializer.parse("{2}int{*}::T")).isFail());
             try {
@@ -1084,50 +1095,38 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
                     .create();
             gs.addQ(observer);
             try {
-                for (final Map.Entry<String, String> typed : Map.of("person", "/tp3/modern/person", "ferret", "rec{*}").entrySet())
-                    checkEquality(LOG, T(f(typed.getValue())),
-                            T(Parser.Helper.toCode(Machine.parse("*/g/" + typed.getKey())).resolve(noobj()).insts().getFirst().rng().typeId()),
-                            true);
+                checkEquality(LOG, T(f("/tp3/modern/person")),
+                        T(Parser.Helper.toCode(Machine.parse("*/g/person")).resolve(noobj()).insts().getFirst().rng().typeId()),
+                        true);
                 checkEquality(LOG, jnt(0), jnt(reads.get()), true);
             } finally {
                 gs.qs().lstValue().remove(observer);
             }
         } finally {
             assertFalse(gs.sjvm().V(id).drop().hasNext());
-            Machine.write(f("/g/ferret?typeq"), noobj());
         }
     }
 
     /**
      * AN ELEMENT'S ?TYPEQ IS READ UP ITS PATH (Marko, 2026-12-24: "?typeq needs to walk up the uri tree and return what
-     * it finds at g:V?typeq"): a label's own type is read at each of its elements, inferred before the read when nothing
-     * has inferred it; V's type is the union of its labels' types, declared at V?typeq and named by V's address, read at
-     * each vertex a level down as its members, and a field below one as the labels' rec types declare it; E's likewise.
+     * it finds at g:V?typeq"): V's type, the schema's V, declared at V?typeq and named by V's address, is read at each
+     * vertex a level down as its members, and a field below one as the labels' rec types declare it; E's likewise.
      */
     @Test
     public void testAnElementsTypeqIsTheTypeAboveIt() {
         final grphSpace gs = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
-        final Object ferret = gs.sjvm().addV("ferret").property("name", "fizz").next().id();
-        try {
-            final Set<Obj> ferrets = Machine.read(f("/g/ferret").extend(String.valueOf(ferret)).addQ(QCollection.TYPEQ))
-                    .stream().collect(Collectors.toSet());
-            assertEquals(typesBelow(gs, 1, "ferret"), ferrets);
-            final Set<Obj> vertices = typesBelow(gs, 1, "person", "software", "ferret");
-            assertEquals(vertices, Machine.read(f(ids("/g/V/{marko}")).addQ(QCollection.TYPEQ)).stream().collect(Collectors.toSet()));
-            assertEquals(vertices, Machine.read(f("/g/V/+").addQ(QCollection.TYPEQ)).stream().collect(Collectors.toSet()));
-            assertEquals(typesBelow(gs, 1, "knows", "created"),
-                    Machine.read(f(ids("/g/E/{marko-knows->josh}")).addQ(QCollection.TYPEQ)).stream().collect(Collectors.toSet()));
-            checkEquality(LOG, ObjmtronSerializer.parse("str::T"), Machine.read(f(ids("/g/V/{marko}/name")).addQ(QCollection.TYPEQ)), true);
-        } finally {
-            gs.sjvm().V(ferret).drop().toList();
-            Machine.write(f("/g/ferret").addQ(QCollection.TYPEQ), noobj());
-        }
+        final Set<Obj> vertices = typesBelow(gs, 1, "person", "software");
+        assertEquals(vertices, Machine.read(f(ids("/g/V/{marko}")).addQ(QCollection.TYPEQ)).stream().collect(Collectors.toSet()));
+        assertEquals(vertices, Machine.read(f("/g/V/+").addQ(QCollection.TYPEQ)).stream().collect(Collectors.toSet()));
+        assertEquals(typesBelow(gs, 1, "knows", "created"),
+                Machine.read(f(ids("/g/E/{marko-knows->josh}")).addQ(QCollection.TYPEQ)).stream().collect(Collectors.toSet()));
+        checkEquality(LOG, ObjmtronSerializer.parse("str::T"), Machine.read(f(ids("/g/V/{marko}/name")).addQ(QCollection.TYPEQ)), true);
     }
 
     /**
-     * A BRANCH ?TYPEQ READ OF THE GRAPH LISTS V AND E (Marko, 2026-12-24): the read declares every label's type and V's
-     * and E's, so the listing keys V and E beside the labels, each the union of its labels' types, as its members, and
-     * named by its address, as a label's type is.
+     * A BRANCH ?TYPEQ READ OF THE GRAPH LISTS V AND E (Marko, 2026-12-24): the graph declares its schema's labels' types
+     * and V's and E's when it mounts, so the listing keys V and E beside the labels, each the union of its labels' types,
+     * as its members, and named by its address.
      */
     @Test
     public void testABranchTypeqReadOfTheGraphListsVAndE() {
@@ -1153,7 +1152,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
 
     /** each label's type {@code depth} levels below the label, as an address there reads it */
     private static Set<Obj> typesBelow(final grphSpace gs, final int depth, final String... labels) {
-        return Stream.of(labels).map(label -> TypeHelper.below(SchemaSpace.Helper.records(SchemaSpace.Helper.type(gs, label)), depth))
+        return Stream.of(labels).map(label -> TypeHelper.below(SchemaSpace.Helper.records(SchemaSpace.Helper.declared(gs, label)), depth))
                 .collect(Collectors.toSet());
     }
 

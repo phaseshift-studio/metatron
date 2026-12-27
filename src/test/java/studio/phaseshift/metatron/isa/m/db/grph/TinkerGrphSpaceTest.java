@@ -65,7 +65,6 @@ import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.start_;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
@@ -90,6 +89,16 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
         // a graph keeps values on its vertices and edges: /g/ints and /g/rec are neither, so the typed lst and the rec
         // written there are not kept, and each update answers [] with nothing typed to fail
         @SkipRegexTest.Skip(method = "testAFailedUpdateAnswersItsFail"),
+        // a graph infers no type from its elements (Marko, 2026-12-26: "In no universe is it okay to do a linear scan of the
+        // database to derive types"): the contract's inferred and widened collections are the stores' that still infer,
+        // and a graph keeps the rows of declared ones
+        @SkipRegexTest.Skip(method = "testSchemaInference",
+                params = {"^(kennel|aviary|stable|burrow|hive|apiary|roost|warren|coop)$"}),
+        @SkipRegexTest.Skip(method = "testABranchTypeqReadListsEveryCollectionsType|testACollectionIsTypedWhereItsRoutesPutIt"),
+        // V AND E TYPE CHECK NO WRITE FOR NOW (Marko, 2026-12-26: "For now, no. When <{person,software}>::T is supported,
+        // yes"): a plain write at V that breaks its element's label type (marko without a name) was refused only by
+        // grphSpace.admit, which is gone; an update there is still refused by its construction (testVertexUpdate)
+        @SkipRegexTest.Skip(method = "testARefusedWriteLeavesTheVertex", params = {"^/g/V/1 -> \\[age=>30\\]$"}),
         // the space is mounted at /sys/space/test_<n>, outside ::mem/space, so memory indexes it under its whole vid and
         // no address reaches its analyzer: a row reading $space/analyzer has nothing to read (2026-12-24)
         @SkipRegexTest.Skip(method = "testAnalQ(Analysis|Readings|Requests|Declaration)", params = {"\\$space"})
@@ -174,23 +183,23 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
     }
 
     /**
-     * A GRAPH THAT DECLARES NO KIND KEEPS ITS KINDS LAZY (review, 2026-12-26): a write through a graph that names no schema
-     * declares its label's type, and no V or E, which are inferred from the store when they are asked for, as a table
-     * space's collections are. Declared from the one label written, V would hold no other label the store holds.
+     * A GRAPH THAT NAMES NO SCHEMA DECLARES NO TYPE (Marko, 2026-12-26: "The user creates a schema"): a write through it
+     * adds its element, which reads back with its label, and declares neither its label's type nor V's or E's.
      */
     @Test
-    public void testAGraphThatDeclaresNoKindKeepsItsKindsLazy() {
+    public void testAGraphThatNamesNoSchemaDeclaresNoType() {
         final grphSpace graph = grphSpace.of(rec(uri(PATTERN), uri("tl:#"), uri(ROUTE), rec(uri("tl:"), uri(""))),
-                f("/sys/space/grph/lazy"));
+                f("/sys/space/grph/unschemed"));
         try {
             Machine.write(f("tl:marmot/1"), rec(uri("name"), str("fizz")));
-            checkEquality(LOG, bool(false),
-                    bool(QCollection.held(graph, SchemaSpace.Helper.address(graph, "marmot").addQ(QCollection.TYPEQ)).isNoObj()), true);
-            for (final String kind : List.of("V", "E"))
-                checkEquality(LOG, bool(true),
-                        bool(QCollection.held(graph, SchemaSpace.Helper.address(graph, kind).addQ(QCollection.TYPEQ)).isNoObj()), true);
+            Machine.write(f("tl:marmot/2"), rec(uri("name"), str("kit")));
+            checkCodeParseApply(LOG, "*tl:marmot>>name", "{'fizz','kit'}");
+            for (final String key : List.of("marmot", "V", "E"))
+                checkEquality(LOG, noobj(),
+                        QCollection.held(graph, SchemaSpace.Helper.address(graph, key).addQ(QCollection.TYPEQ)), true);
         } finally {
             Machine.current().memory().removeSpace(graph.vid());
+            graph.close();
         }
     }
 
@@ -234,9 +243,8 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
 
     /**
      * AN EMPTY GRAPH KEEPS ITS SCHEMA'S KINDS (Marko, 2026-12-26): V and E hold the labels the schema states as theirs,
-     * whatever the store holds, so a ?typeq read of V, which declares V again from the store, keeps them, and a compile
-     * that asks a label's kind still reads the declarations and is kept for its text. A label the schema states and the
-     * store holds is one member.
+     * whatever the store holds, a ?typeq read of V declaring nothing, and a compile that asks a label's kind reads the
+     * schema and is kept for its text. A label the schema states and the store holds is one member.
      */
     @Test
     void testAnEmptyGraphKeepsItsSchemasKinds() {
@@ -266,18 +274,17 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
     }
 
     /**
-     * A LABEL NO SCHEMA PLACES IS ASKED OF THE GRAPH, whatever type it shares (review, 2026-12-26): a vertex label and an
-     * edge label declared with one type, and V declared again from the store, which puts that type in V's union, leave
-     * the edge label an edge label, as labels share types and a type names no label's kind.
+     * A LABEL THE SCHEMA NAMES NO KIND OF IS READ AS BOTH KINDS, whatever type it is declared (review, 2026-12-26): a
+     * vertex label and an edge label declared with one type each count their own elements, as labels share types and a
+     * type names no label's kind, and a pushdown plan counts both kinds of it in one traversal.
      */
     @Test
-    void testALabelNoSchemaPlacesIsAskedOfTheGraph() {
+    void testALabelTheSchemaNamesNoKindOfIsReadAsBothKinds() {
         final grphSpace gs = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
         gs.sjvm().addV("weasel").as("w").addE("envies").from("w").to("w").iterate();
         try {
             ObjmtronSerializer.parse("/g/weasel?typeq -> {2}rec{*}::T").apply();
             ObjmtronSerializer.parse("/g/envies?typeq -> {2}rec{*}::T").apply();
-            Machine.read(f("/g/V").addQ(QCollection.TYPEQ));
             checkCodeParseApply(LOG, "*/g/envies.count()", "1");
             checkCodeParseApply(LOG, "*/g/weasel.count()", "1");
         } finally {
@@ -406,6 +413,8 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     space.sjvm().addV("person").property("name", "ada").next().id();
             AbstractMetatronTest.checkCodeEvaluate(LOG, "<t:> >>", "<t:> >>", "{t:V,t:E}");
             AbstractMetatronTest.checkCodeEvaluate(LOG, "<t:V> >>", "<t:V> >>", "t:V/" + id);
+            // a graph that names no schema states no V or E, and its root's walk still reaches its elements
+            AbstractMetatronTest.checkCodeParseApply(LOG, "*t:+.count().gt(0)", "true");
         } finally {
             Machine.current().memory().removeSpace(f("/sys/space/grph/scheme_root"));
         }
@@ -961,6 +970,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
             value = {
                     "/g/V/1 -> [age=>30]",
                     "/g/V/1 -> [1=>'one',name=>'dr.marko',age=>30]",
+                    "@/g/V/1>>=[age=>'old']",
                     "/g/software/1 -> [name=>'gremlin',lang=>'java']",
             },
             delimiter = '%')
@@ -1347,21 +1357,16 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
     }
 
     /**
-     * A WRITE THAT ADDS A PROPERTY TO ONE ELEMENT LEAVES ITS LABEL'S OTHER ELEMENTS IN THE TYPE, as every SchemaSpace
-     * infers (SchemaSpace.Helper): a property not on every element is optional. Two pets nothing declares, one given an
-     * age, are both pets, reached at their label's ?typeq (the type is named by the label's address, which reads as the
-     * label's elements, never as its type, so an element's tid never refuses the write that widens it). A declared label
-     * keeps its declared type (Marko, 2026-11-16): marko given likes, vadas is still
-     * a person, and the declared person refuses marko dropping his age (testVertexUpdate). Before, the write regenerated
-     * the label's type with every property required, and vadas, fido and every later test's persons fell out of it.
+     * A WRITE THAT ADDS A PROPERTY TO ONE ELEMENT CHANGES NO TYPE (Marko, 2026-12-26: no type is derived from a graph's
+     * elements): two pets nothing declares, one given an age, are read and written, and pet has no type; a declared
+     * label keeps its declared type (Marko, 2026-11-16): marko given likes, vadas is still a person, and the declared
+     * person refuses marko dropping his age (testVertexUpdate).
      */
     @Test
-    public void testAPropertyAddedToOneElementLeavesTheRestInTheType() {
+    public void testAPropertyAddedToOneElementChangesNoType() {
         final studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace gs =
                 (studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace)
                         Machine.current().memory().getSpaceFor(f("/g"));
-        final fURI petName = SchemaSpace.Helper.address(gs, "pet").addQ(QCollection.TYPEQ);
-        final String pet = ObjmtronSerializer.typeName(petName) + "::T";
         gs.sjvm()
                 .addV("pet")
                 .property(org.apache.tinkerpop.gremlin.structure.T.id, 100)
@@ -1372,9 +1377,9 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                 .property(org.apache.tinkerpop.gremlin.structure.T.id, 101)
                 .property("name", "fido")
                 .next();
-        AbstractMetatronTest.checkCodeEvaluate(LOG, "@/g/V/100>>=+[age=>3]", "*/g/V/100.?" + pet + ">>age", "3");
-        AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/V/101.?" + pet + ">>name", "'fido'");
-        AbstractMetatronTest.checkCodeParseApply(LOG, "{[name=>'kit'],[age=>2]}.isa(" + pet + ").count()", "1");
+        AbstractMetatronTest.checkCodeEvaluate(LOG, "@/g/V/100>>=+[age=>3]", "*/g/V/100>>age", "3");
+        AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/V/101>>name", "'fido'");
+        checkEquality(LOG, noobj(), QCollection.held(gs, SchemaSpace.Helper.address(gs, "pet").addQ(QCollection.TYPEQ)), true);
         AbstractMetatronTest.checkCodeEvaluate(LOG, "@/g/V/1>>=+[likes=>food]", "*/g/V/1.?person::T>>likes", "food");
         AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/V/2.?person::T>>name", "'vadas'");
     }

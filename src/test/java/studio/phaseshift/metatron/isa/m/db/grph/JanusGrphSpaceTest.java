@@ -49,7 +49,13 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
         @SkipRegexTest.Skip(method = "testAddEdgeChain"),
         // a graph keeps values on its vertices and edges: /g/ints and /g/rec are neither, so the typed lst and the rec
         // written there are not kept, and each update answers [] with nothing typed to fail
-        @SkipRegexTest.Skip(method = "testAFailedUpdateAnswersItsFail")
+        @SkipRegexTest.Skip(method = "testAFailedUpdateAnswersItsFail"),
+        // a graph infers no type from its elements (Marko, 2026-12-26: "In no universe is it okay to do a linear scan of the
+        // database to derive types"): the contract's inferred and widened collections are the stores' that still infer,
+        // and a graph keeps the rows of declared ones
+        @SkipRegexTest.Skip(method = "testSchemaInference",
+                params = {"^(kennel|aviary|stable|burrow|hive|apiary|roost|warren|coop)$"}),
+        @SkipRegexTest.Skip(method = "testABranchTypeqReadListsEveryCollectionsType|testACollectionIsTypedWhereItsRoutesPutIt"),
 })
 public class JanusGrphSpaceTest extends AbstractGrphSpaceTest {
 

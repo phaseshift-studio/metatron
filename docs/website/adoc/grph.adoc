@@ -93,8 +93,8 @@ A graph never writes the schema it names: to change a schema, copy it to a locat
 <4> a write the label's type does not hold is refused.
 <5> vertex `1` keeps its age.
 
-A label the schema does not name is typed by the elements that carry it.
-The type is inferred, named by the label's address (`g:likes`), and widened as elements are written, a property that only some elements hold being optional (`{?}`).
+A label the schema does not name has no type: no type is derived from the elements that carry it.
+A read of such a label reads its vertices and its edges, as the schema names no kind of it.
 --
 
 .integrating a remote graph

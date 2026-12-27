@@ -280,6 +280,21 @@ public interface InstSet extends Space, Component.Prefix {
             return instC(tid.dom(CODE_TID).rng(CODE_TID.maybe()), lst(rules),
                          (lhs, inst) -> rewrite.apply(lhs.asCode(), inst.arg(0).asRec()));
         }
+
+        /**
+         * WHETHER A TYPE IS ONE OF A UNION'S, as the instruction sets declare them: the type named {@code type} is one of
+         * the types the type named {@code union} is the union of ({@link Type#getUnionPredicate}), each resolved by its
+         * name, the registry's own read (MType.T), never by the data they type (Marko, 2026-12-26: "You have the instset.
+         * You simply query the instruction set. It's tiny."). A schema's {@code person} is one of its {@code V}'s, so a
+         * person is a vertex.
+         *
+         * @param type  the name of the type asked about
+         * @param union the name of the type it may be one of
+         * @return whether one of the union's types is named {@code type}
+         */
+        public static boolean isMember(final fURI type, final fURI union) {
+            return T(union).getUnionPredicate().stream().anyMatch(member -> type.equals(member.vid()));
+        }
     }
 
     /*

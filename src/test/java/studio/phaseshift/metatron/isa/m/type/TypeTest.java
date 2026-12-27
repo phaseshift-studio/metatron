@@ -2938,4 +2938,26 @@ public class TypeTest extends AbstractMetatronTest {
     public void testATypeIsAPointedFilter(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
+
+    /**
+     * WHETHER A TYPE IS ONE OF A UNION'S (InstSet.Helper.isMember): one of the types the union is the union of, each
+     * resolved by its name, never by the data it types; a type is the union of itself alone, a refinement of a member is
+     * no member, and a name nothing declares is the union of nothing it is asked about.
+     */
+    @ParameterizedTest
+    @TestData(value = {
+            "pet -> rec::T[?[name=>str::T]]@pet",
+            "car -> rec::T[?[make=>str::T]]@car",
+            "puppy -> pet::T[?[age=>int::T]]@puppy",
+            "animal -> #::T[union(pet::T,car::T)]@animal"})
+    @CsvSource(delimiter = '%', value = {
+            // the type % the union % whether it is one of the union's types
+            "pet   % animal  % true",
+            "car   % animal  % true",
+            "puppy % animal  % false",
+            "pet   % pet     % true",
+            "pet   % nothing % false"})
+    void testATypeIsOneOfAUnionsTypesByName(final String type, final String union, final boolean member) {
+        assertEquals(member, InstSet.Helper.isMember(T(f(type)).vid(), T(f(union)).vid()), type + " in " + union);
+    }
 }

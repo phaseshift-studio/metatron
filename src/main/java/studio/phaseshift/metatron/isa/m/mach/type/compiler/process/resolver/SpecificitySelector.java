@@ -464,9 +464,8 @@ public class SpecificitySelector extends Component.Base implements Selector {
      * address (a collection's {@code {2}T{*}} holds below it), where nothing is declared ({@code #{*}}), and where several
      * may (a vertex below V is a person or a software): those reads read what they type. THE SUM OF THEIR NAMES TYPES NO
      * SUCH READ (review, 2026-12-26; Marko: revert the sum, fix the rest): a type named by a sum admits a value by its
-     * name alone, where a declared union admits one by its members' predicates, and V's and E's unions hold the labels
-     * the graph was written or asked about, not one its store held before it mounted or took around the space, so a read
-     * typed by the sum refused values its address holds.
+     * name alone, where a declared union admits one by its members' predicates, and a store may hold a label its
+     * schema's V does not name, so a read typed by the sum refused values its address holds.
      */
     private static Obj typed(final Obj type) {
         final List<Obj> held = type.stream().filter(term -> term.isType() && cInt.ONE().within(term.tid().s())).toList();

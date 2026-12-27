@@ -96,7 +96,8 @@ public class grphIncrQ extends BaseQ {
                                         : studio.phaseshift.metatron.isa.m.type.impl.MRec.rec(
                                         mutableMap(uri("val"), obj));
 
-                                // an edge for E or an edge label (the schema's E, else one the graph holds edges under); any other is a vertex label
+                                // an edge for E or a label the schema's E names (its instruction set says, never the graph); any
+                                // other is a vertex
                                 final boolean isV = "V".equals(collection);
                                 final boolean isE = "E".equals(collection);
                                 final boolean isEdge = isE || (!isV && !space.isVertexLabel(collection) && space.isEdgeLabel(collection));
@@ -123,9 +124,6 @@ public class grphIncrQ extends BaseQ {
                                             && !value.isNoObj() && !value.isNone() && !value.isAuto())
                                         record.put(key, value);
                                 });
-                                // the record is admitted to its label's type, an edge's as a vertex's, as writeStructured admits
-                                // one, and the label joins V's or E's union (Marko, 2026-12-26: a write updates the schema)
-                                space.admit(label, studio.phaseshift.metatron.isa.m.type.impl.MRec.rec(record), isEdge);
                                 record.forEach((key, value) -> insert.property(
                                         key.isUri() ? key.uriValue().name() : key.toString(), ObjTP3Serializer.tp3Value(value)));
                                 final Element element = insert.next();

@@ -335,15 +335,62 @@ public interface SchemaSpaceTestContract {
     }
 
     /**
-     * A COLLECTION READS AND IS TYPED WHERE ITS SPACE'S ROUTES PUT IT, WHATEVER THE PATTERN (2026-12-12): a space
-     * mounted at a branch pattern routed from the root ({@code /{fen,dell}/#}), or at a single root ({@code /fen/#}),
-     * reads fen's record at {@code /fen/1}, walks below {@code /fen/+}, and keeps fen's type at {@code /fen?typeq}
-     * (Space.Helper.routeToSpace), a type that holds fen's records and refuses another. Built from the pattern's head,
-     * the type was declared at {@code /{fen,dell}/fen?typeq} and {@code /fen/fen?typeq}, where no read of the
-     * collection looks; a document store named its documents below that head, so a walk below {@code /fen/+} read
-     * nothing; and a graph took the single root's {@code fen/1} for the db fen.
-     * <p>
-     * A SPACE'S SCHEMA IS ITS SCHEMA FIELD, ROUTED AT EACH HEAD OF ITS PATTERN (Marko, 2026-12-24): mounted again with
+     * A COLLECTION READS WHERE ITS SPACE'S ROUTES PUT IT, WHATEVER THE PATTERN (2026-12-12): a space mounted at a branch
+     * pattern routed from the root ({@code /{fen,dell}/#}), or at a single root ({@code /fen/#}), reads fen's record at
+     * {@code /fen/1} and walks below {@code /fen/+}. A document store named its documents below the pattern's head, so a
+     * walk below {@code /fen/+} read nothing, and a graph took the single root's {@code fen/1} for the db fen. The rows
+     * are {@code the mount's pattern % its heads}.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "/{fen,dell}/# % /fen,/dell",
+            "/fen/#        % /fen",
+    })
+    default void testACollectionReadsWhereItsRoutesPutIt(final String pattern, final String heads) {
+        this.dropDeducedCollection("fen");
+        final GraphittyLogger log = Graphitty.log(SchemaSpaceTestContract.class);
+        final Space mounted = this.mountRoutedFromRoot(pattern);
+        try {
+            AbstractMetatronTest.checkCodeEvaluate(
+                    log, "/fen/1 -> [name=>'ratty',age=>3]", "*</fen/1/name>", "'ratty'");
+            AbstractMetatronTest.checkCodeParseApply(log, "*</fen/+/name>", "'ratty'");
+        } finally {
+            Machine.current().memory().removeSpace(mounted.vid());
+            mounted.close();
+            this.dropDeducedCollection("fen");
+        }
+    }
+
+    /**
+     * A COLLECTION IS TYPED WHERE ITS SPACE'S ROUTES PUT IT (2026-12-12): its inferred type is kept at {@code /fen?typeq}
+     * (Space.Helper.routeToSpace), a type that holds fen's records and refuses another. Built from the pattern's head, the
+     * type was declared at {@code /{fen,dell}/fen?typeq} and {@code /fen/fen?typeq}, where no read of the collection
+     * looks. A space that infers no type (a graph, Marko 2026-12-26) skips it.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "/{fen,dell}/# % /fen,/dell",
+            "/fen/#        % /fen",
+    })
+    default void testACollectionIsTypedWhereItsRoutesPutIt(final String pattern, final String heads) {
+        this.dropDeducedCollection("fen");
+        final GraphittyLogger log = Graphitty.log(SchemaSpaceTestContract.class);
+        final Space mounted = this.mountRoutedFromRoot(pattern);
+        try {
+            AbstractMetatronTest.checkCodeEvaluate(
+                    log, "/fen/1 -> [name=>'ratty',age=>3]", "*</fen/1/name>", "'ratty'");
+            assertEquals(f("/fen"), Machine.read(f("/fen?typeq")).vid(), "fen's type, named by the collection's address");
+            AbstractMetatronTest.checkCodeParseApply(log, "{[name=>'mole',age=>4],[name=>4]}.isa("
+                    + ObjmtronSerializer.typeName(f("/fen?typeq")) + "::T).count()", "1");
+        } finally {
+            Machine.current().memory().removeSpace(mounted.vid());
+            mounted.close();
+            this.dropDeducedCollection("fen");
+        }
+    }
+
+    /**
+     * A SPACE'S SCHEMA IS ITS SCHEMA FIELD, ROUTED AT EACH HEAD OF ITS PATTERN (Marko, 2026-12-24): mounted with
      * {@code schema => /kennel}, a space of its own whose fen type names fen's fields, the schema reads through the
      * space at each head's {@code schema} (routed from the root, a head is a collection, so the key is a record
      * position of it), a write there is refused, as spaces share a schema and it changes at its own address, and fen
@@ -355,21 +402,9 @@ public interface SchemaSpaceTestContract {
             "/{fen,dell}/# % /fen,/dell",
             "/fen/#        % /fen",
     })
-    default void testACollectionReadsAndIsTypedWhereItsRoutesPutIt(final String pattern, final String heads) {
+    default void testASpacesSchemaIsItsSchemaFieldAtEachHead(final String pattern, final String heads) {
         this.dropDeducedCollection("fen");
         final GraphittyLogger log = Graphitty.log(SchemaSpaceTestContract.class);
-        final Space mounted = this.mountRoutedFromRoot(pattern);
-        try {
-            AbstractMetatronTest.checkCodeEvaluate(
-                    log, "/fen/1 -> [name=>'ratty',age=>3]", "*</fen/1/name>", "'ratty'");
-            AbstractMetatronTest.checkCodeParseApply(log, "*</fen/+/name>", "'ratty'");
-            assertEquals(f("/fen"), Machine.read(f("/fen?typeq")).vid(), "fen's type, named by the collection's address");
-            AbstractMetatronTest.checkCodeParseApply(log, "{[name=>'mole',age=>4],[name=>4]}.isa("
-                    + ObjmtronSerializer.typeName(f("/fen?typeq")) + "::T).count()", "1");
-        } finally {
-            Machine.current().memory().removeSpace(mounted.vid());
-            mounted.close();
-        }
         final Obj kennel = ObjmtronSerializer.eval(
                 "memspace::[pattern=>/kennel/#,q=>[typeq::[=>],incrq::[=>]]]@<::mem/space/kennel>");
         Machine.write(f("/kennel/fen"), ObjmtronSerializer.parse("rec::T[?[name=>str::T,age=>int::T]]@/kennel/fen"));
