@@ -126,14 +126,15 @@ public final class MTest {
                 uri(INSTSET), uri(isa.vid()),
                 uri(MODULE), uri(address),
                 uri(CASES), lst(cases.stream().map(Obj.class::cast)),
+                uri(TOTAL), jnt(cases.size()),
                 uri(PASSED), jnt(passed),
                 uri(FAILED), jnt(cases.size() - passed),
                 uri(WIRE), wireReport(isa, parent));
-        fields.put(uri(FORMAT), str(format(rec(fields))));
+        fields.put(uri(FORMAT), str(format(rec(fields), false)));
         return rec(fields);
     }
 
-    private static List<Rec> testCases(final ModuleSource module, final Machine parent) {
+    static List<fURI> testSources(final ModuleSource module, final Machine parent) {
         final Obj selector = module.metadata().atDirect(uri(TEST));
         if (!selector.isNoObj() && !selector.isUri())
             throw MTronException.of("module test metadata must be a relative URI: %s", selector);
@@ -151,11 +152,15 @@ public final class MTest {
         final Obj directory = pattern.hasPattern() ? Machine.Helper.evalAt(parent, () -> Machine.read(head)) : noobj();
         final Stream<fURI> files = pattern.hasPattern() ? testFiles(head, directory) : Stream.of(pattern);
         final fURI match = pattern.hasHost() ? pattern.localize() : pattern;
-        final List<Rec> cases = new ArrayList<>();
-        for (final fURI path : files.filter(file ->
+        return files.filter(file ->
                         file.name().endsWith(".test.mtron") && (file.hasHost() ? file.localize() : file).test(match))
                 .sorted(Comparator.comparing(fURI::toString))
-                .toList()) {
+                .toList();
+    }
+
+    private static List<Rec> testCases(final ModuleSource module, final Machine parent) {
+        final List<Rec> cases = new ArrayList<>();
+        for (final fURI path : testSources(module, parent)) {
             final Obj value = Machine.Helper.evalAt(parent, () -> Machine.read(ModuleSource.asBytes(path)));
             final Obj fileName = uri(f(path.name().replaceFirst("[.]test[.]mtron$", "")));
             if (!value.isBytes()) {
@@ -165,9 +170,17 @@ public final class MTest {
             final String source = new String(value.asBytes().jvm().array(), StandardCharsets.UTF_8);
             ModuleSource.inFrame(() -> {
                 // a test file is a value, read as one: its typed expectations constructed (?proto, Marko 2026-12-26)
-                final Obj parsed = ObjmtronSerializer.parse(source);
+                final Obj parsed;
+                try {
+                    parsed = ObjmtronSerializer.parse(source);
+                } catch (final RuntimeException e) {
+                    cases.add(result(fileName, path, false, noobj(), noobj(), "cannot parse test source: " + e));
+                    return noobj();
+                }
                 if (!parsed.isRec()) {
                     cases.add(result(fileName, path, false, noobj(), parsed, "expected a test record"));
+                } else if (parsed.asRec().jvm().isEmpty()) {
+                    cases.add(result(fileName, path, false, noobj(), parsed, "empty test suite"));
                 } else if (parsed.asRec().jvm().containsKey(uri(RUN))) {
                     cases.add(runCase(fileName, path, parsed));
                 } else {
@@ -176,7 +189,8 @@ public final class MTest {
                 return noobj();
             });
         }
-        if (cases.isEmpty() && !selector.isNoObj()) throw MTronException.of("no test files matched %s", pattern);
+        if (cases.isEmpty() && !module.metadata().atDirect(uri(TEST)).isNoObj())
+            throw MTronException.of("no test files matched %s under %s", module.metadata().atDirect(uri(TEST)), module.address());
         return cases;
     }
 
@@ -200,13 +214,16 @@ public final class MTest {
                     ? run.asLst().lstValue().getFirst()
                     : run;
             final Obj expect = test.asRec().atDirect(uri(EXPECT));
-            if (!code.isObjCall() || !test.asRec().jvm().containsKey(uri(EXPECT)))
-                return result(name, file, false, expect, noobj(), "expected a quoted call and an expect field");
+            if ((!code.isObjCall() && !code.isStr()) || !test.asRec().jvm().containsKey(uri(EXPECT)))
+                return result(name, file, false, expect, noobj(), "expected a quoted call or source string and an expect field");
             try {
-                final Obj actual = code.apply(noobj());
-                return result(name, file, expect.equals(actual), expect, actual, "");
+                // Defer construction of invalid typed values until this case runs.
+                final Obj actual = code.isStr() ? Machine.evaluate(code.strValue()) : code.apply(noobj());
+                final boolean passed = expect.isType() && FAIL_TID.equals(expect.tid().basePath())
+                        ? actual.isFail() : expect.equals(actual);
+                return result(name, file, passed, expect, actual, passed ? "" : "run       " + code);
             } catch (final RuntimeException e) {
-                return result(name, file, false, expect, noobj(), String.valueOf(e.getMessage()));
+                return result(name, file, false, expect, noobj(), "run       " + code + "\n        " + e);
             }
         });
     }
@@ -296,13 +313,19 @@ public final class MTest {
         return value.isPoly() && value.asPoly().elements().anyMatch(MTest::containsNativeBody);
     }
 
-    private static String format(final Rec report) {
+    static String summary(final long passed, final long failed) {
+        return (passed + failed) + " tests, " + passed + " passed, " + failed + " failed";
+    }
+
+    static String format(final Rec report, final boolean failuresOnly) {
         final StringBuilder text =
-                new StringBuilder(report.atDirect(uri(INSTSET)).toString()).append('\n');
+                new StringBuilder(report.atDirect(uri(INSTSET)).toString())
+                        .append(" (").append(report.<Obj>atDirect(uri(MODULE))).append(")\n");
         report.atDirect(uri(CASES)).asLst().lstValue().forEach(obj -> {
             final Rec result = obj.asRec();
             final Obj name = result.atDirect(uri(NAME));
             final boolean passed = result.atDirect(uri(PASSED)).boolValue();
+            if (passed && failuresOnly) return;
             text.append(passed ? "  PASS  " : "  FAIL  ").append(name).append('\n');
             if (!passed) {
                 text.append("        source    ")
@@ -319,10 +342,9 @@ public final class MTest {
                         .append('\n');
             }
         });
-        text.append(report.<Obj>atDirect(uri(PASSED)))
-                .append(" passed, ")
-                .append(report.<Obj>atDirect(uri(FAILED)))
-                .append(" failed\n");
+        text.append(summary(report.atDirect(uri(PASSED)).intValue(), report.atDirect(uri(FAILED)).intValue()))
+                .append('\n');
+        if (failuresOnly) return text.toString();
         final Rec wire = report.atDirect(uri(WIRE));
         text.append("mtron wire round trip: ")
                 .append(wire.atDirect(uri(FRIENDLY)).boolValue() ? "OK" : "issues found");

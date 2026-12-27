@@ -410,7 +410,7 @@ public class InstSetDocGenerator {
      * Read through {@code jvm()}, never {@code at()}: a union level's {@code at()} walks the enclosing
      * machine, which would answer the parent's declarations as this level's.
      */
-    static List<Inst> declaredInsts(final InstSet is) {
+    public static List<Inst> declaredInsts(final InstSet is) {
         final Map<String, Inst> rows = new LinkedHashMap<>();
         final Obj declared = is.jvm().get(uri(INST));
         if (declared != null && !declared.isNoObj() && declared.isLst())

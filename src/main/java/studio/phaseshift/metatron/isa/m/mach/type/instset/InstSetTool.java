@@ -29,8 +29,12 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import studio.phaseshift.metatron.docs.MtronPreprocessor;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.parser.mParser;
@@ -52,19 +56,43 @@ public final class InstSetTool {
 
     private InstSetTool() {}
 
-    public record Report(fURI instset, List<String> warnings, long testsPassed) {
+    public record Report(fURI instset, List<String> warnings, long testsPassed, long testsFailed,
+                         long examples, List<String> failures) {
         public Report {
             warnings = List.copyOf(warnings);
+            failures = List.copyOf(failures);
         }
+
+        public String summary() {
+            return instset + ": " + MTest.summary(testsPassed, testsFailed) + ", " + examples + " documentation examples, "
+                    + failures.size() + " diagnostics";
+        }
+
+        public Report check() {
+            if (!failures.isEmpty()) throw MTronException.of("%s\n%s", summary(), String.join("\n", failures));
+            return this;
+        }
+    }
+
+    public static String summary(final int found, final List<Report> reports) {
+        return found + " modules, " + (found - reports.size()) + " incomplete, "
+                + MTest.summary(reports.stream().mapToLong(Report::testsPassed).sum(),
+                        reports.stream().mapToLong(Report::testsFailed).sum())
+                + ", " + reports.stream().mapToLong(Report::examples).sum() + " documentation examples, "
+                + reports.stream().filter(report -> !report.failures().isEmpty()).count() + " failed modules";
     }
 
     /** Verify one package using the instruction set address as the suffix of its directory path. */
     public static Report verify(final Path directory) throws IOException {
-        return verifyDirectory(directory.toAbsolutePath().normalize(), null);
+        return verifyDirectory(directory.toAbsolutePath().normalize(), null).check();
     }
 
     /** Verify a package whose instruction set address is relative to a known package root. */
     public static Report verify(final Path root, final Path directory) throws IOException {
+        return inspect(root, directory).check();
+    }
+
+    public static Report inspect(final Path root, final Path directory) throws IOException {
         final Path base = root.toAbsolutePath().normalize();
         final Path packagePath = directory.toAbsolutePath().normalize();
         if (!packagePath.startsWith(base) || packagePath.equals(base))
@@ -102,21 +130,40 @@ public final class InstSetTool {
             requireFile(directory.resolve("doc").resolve(name + ".doc.html"));
         }
         final boolean hasTests = optionalDirectory(directory, TEST, warnings);
-        if (hasTests) requireFile(directory.resolve(TEST).resolve(name + ".test.mtron"));
-        final boolean runTests = hasTests && !metadata.atDirect(uri(TEST)).isNoObj();
-        final long passed = exercise(directory, source.getFileName().toString(), name, instset, runTests, warnings);
+        if (hasTests) {
+            try (final var files = Files.walk(directory.resolve(TEST))) {
+                if (files.noneMatch(file -> Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)
+                        && file.getFileName().toString().endsWith(".test.mtron")))
+                    throw MTronException.of("missing test source such as %s", directory.resolve(TEST).resolve(name + ".test.mtron"));
+            }
+        }
+        final boolean runTests = hasTests || !metadata.atDirect(uri(TEST)).isNoObj();
+        final Report report = exercise(directory, source.getFileName().toString(), name, instset, runTests, warnings);
         warnings.forEach(warning -> LOG.warn("%s: %s", directory, warning));
-        return new Report(instset, warnings, passed);
+        return report;
     }
 
-    private static long exercise(
+    private static Report exercise(
             final Path directory, final String filename, final String name, final fURI instset,
             final boolean runTests, final List<String> warnings) throws IOException {
         final Path temporary = Files.createTempDirectory("metatron-instset-");
         try {
             final Path copy = temporary.resolve(name);
             copyWithoutDocumentation(directory, copy);
-            final Rec tests = ModuleSource.inFrame(() -> {
+            final List<String> failures = new ArrayList<>();
+            final Map<Path, String> guides = new LinkedHashMap<>();
+            if (Files.isDirectory(directory.resolve("doc"))) {
+                try (final var files = Files.walk(directory.resolve("doc"))) {
+                    for (final Path file : files.sorted().toList())
+                        if (Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) && file.toString().endsWith(".md"))
+                            guides.put(file, Files.readString(file));
+                }
+            }
+            final Report report = ModuleSource.inFrame(() -> {
+                InstSet.importInstSet(f("/m/struct"));
+                InstSet.importInstSet(f("/m/web"));
+                InstSet.importInstSet(f("/m/math"));
+                Machine.evaluate("@<~::proc/tracer> >>= [timeout=>[future=>millis::120000.0]]");
                 fsSpace.of(copy.getFileSystem(), rec(
                         uri(PATTERN), uri(FILES + "#"),
                         uri(QPROC), lst(QCollection.mimeQ()),
@@ -125,21 +172,42 @@ public final class InstSetTool {
                 final fURI source = f(FILES + filename);
                 final Obj generated = MDoc.run(rec(uri("module"), uri(source), uri("output"), uri(FILES + "doc/")));
                 if (generated.isFail()) throw generated.asFail().asException();
-                return runTests ? MTest.run(source) : rec();
+                final Rec tests = runTests ? MTest.run(source) : rec();
+                final long passed = runTests ? tests.atDirect(uri("passed")).intValue() : 0;
+                final long failed = runTests ? tests.atDirect(uri("failed")).intValue() : 0;
+                if (runTests && passed + failed == 0) failures.add("no test cases under " + directory.resolve(TEST));
+                if (failed > 0) failures.add(directory + "\n" + MTest.format(tests, true));
+                if (runTests && !tests.atDirect(uri(WIRE)).asRec().atDirect(uri("friendly")).boolValue())
+                    warnings.add("instruction set is not wire friendly: " + tests.atDirect(uri(WIRE)));
+                final long examples = guides.entrySet().stream()
+                        .mapToLong(guide -> checkGuide(guide.getKey(), guide.getValue(), failures)).sum();
+                return new Report(instset, warnings, passed, failed, examples, failures);
             });
             final String markdown = Files.readString(copy.resolve("doc").resolve(name + ".doc.md"));
             final String html = Files.readString(copy.resolve("doc").resolve(name + ".doc.html"));
             if (!markdown.startsWith("# " + name + "\n") || !markdown.contains("`" + instset + "`")
                     || !html.startsWith("<!doctype html>") || !html.contains(HTMLMarkdownSerializer.toHTML(markdown)))
                 throw MTronException.of("invalid regenerated documentation for %s", directory);
-            if (!runTests) return 0;
-            if (tests.atDirect(uri("failed")).intValue() != 0)
-                throw MTronException.of("module tests failed in %s: %s", directory, tests.atDirect(uri(FORMAT)));
-            if (!tests.atDirect(uri(WIRE)).asRec().atDirect(uri("friendly")).boolValue())
-                warnings.add("instruction set is not wire friendly: " + tests.atDirect(uri(WIRE)));
-            return tests.atDirect(uri("passed")).intValue();
+            return report;
         } finally {
             CommonUtil.deleteDirectory(temporary);
+        }
+    }
+
+    private static long checkGuide(final Path guide, final String markdown, final List<String> failures) {
+        try {
+            final var compiled = ModuleSource.inFrame(() -> new MtronPreprocessor(
+                    MtronPreprocessor.MARKDOWN_HEADER, false, error -> failures.add(guide + ": " + error))
+                    .compile(markdown));
+            final String html = HTMLMarkdownSerializer.toHTML(compiled.text());
+            if (html.isBlank()) failures.add(guide + ": empty Markdown");
+            if (html.contains("class=\"language-mtron_pre\""))
+                failures.add(guide + ": unclosed or unevaluated mtron_pre block");
+            return compiled.blocks().stream().flatMap(block -> block.statements().stream())
+                    .filter(statement -> !statement.input().isBlank()).count();
+        } catch (final RuntimeException e) {
+            failures.add(guide + ": " + e);
+            return 0;
         }
     }
 

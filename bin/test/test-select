@@ -26,7 +26,7 @@ How:
      lowercase (fsSpace -> fsspace: a space's mtron type is spelled that way). A .mtron file gives its file name
      and the names it defines (`name -> |...`, `name => |...`, `name?rng<=dom(...)`, `...@name`). Any other file
      under src/, boot/ or docs/website/js/ (the portal's JS, whose users include the node peer and the portal's
-     routes) gives its file name; files elsewhere are ignored. A file name another file there carries is given with
+     routes) gives its file name; lib/ selects ModulesTest directly. Other files are ignored. A file name another file there carries is given with
      its directory (grph/peer.boot.mtron): five boot files are named peer.boot.mtron, users name the one they boot by
      its path, and by the bare name a change to one selected the users of all five and the tests that write a
      peer.boot.mtron of their own (Marko, 2026-12-24: tone the gate down, erring on the side of caution). A symbol
@@ -180,6 +180,8 @@ def names_of(arg: str, root: Path, shared: set[str]) -> list[str]:
     if Path(arg).is_absolute() and Path(arg).is_relative_to(root):
         arg = Path(arg).relative_to(root).as_posix()
     arg = arg.removeprefix('./')
+    if arg.startswith('lib/'):  # module discovery is dynamic, so no individual module name occurs in the suite
+        return ['ModulesTest']
     if '/' in arg or (root / arg).exists() or FILE_NAME.search(arg):
         if ('/' in arg or (root / arg).exists()) and not arg.startswith(SEARCHED):
             return []

@@ -1,0 +1,9 @@
+[
+  valid_point => [run => "/phaseshift/geo/point::[1.0,2.0]", expect => /phaseshift/geo/point::[1.0,2.0]],
+  short_point => [run => "/phaseshift/geo/point::[1.0]", expect => fail::T],
+  integer_point => [run => "/phaseshift/geo/point::[1,2]", expect => fail::T],
+  flat_line => [run => "/phaseshift/geo/line::[1.0,2.0]", expect => fail::T],
+  flat_polygon => [run => "/phaseshift/geo/polygon::[[1.0,2.0]]", expect => fail::T],
+  wrong_kind => [run => "'POINT (1 2)'.as(/phaseshift/geo/line::T)", expect => fail::T],
+  invalid_number => [run => "'POINT (1 junk 2)'.as(/phaseshift/geo/point::T)", expect => fail::T]
+]

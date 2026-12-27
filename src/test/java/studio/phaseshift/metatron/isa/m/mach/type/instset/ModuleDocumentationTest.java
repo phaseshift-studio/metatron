@@ -46,6 +46,8 @@ class ModuleDocumentationTest extends AbstractMetatronTest {
                 packageDirectory.resolve("mtrx.instset.mtron"));
         Machine.evaluate("fsspace::[pattern=>fixture:#,q=>[mimeq::[=>]],route=>[fixture:=><" + this.directory
                 + ">]]@~::mem/space/fixture");
+        final Path tests = Files.createDirectory(packageDirectory.resolve("test"));
+        Files.writeString(tests.resolve("example.test.mtron"), "[example=>[run=>[start(1)],expect=>1]]");
         final Path docs = Files.createDirectories(packageDirectory.resolve("doc"));
         final String authored = """
                 # mtrx guide
@@ -106,6 +108,10 @@ class ModuleDocumentationTest extends AbstractMetatronTest {
         assertFalse(html.lines().anyMatch(line -> !line.isEmpty() && line.isBlank()), () -> html);
         assertFalse(html.contains("mtron_pre"), () -> html);
         assertTrue(html.contains("<h1>mtrx guide</h1>"), () -> html);
+        for (final String text : java.util.List.of("Instruction set reference", "drstynx", "sparse integer matrices",
+                "mtrx:", "Types", "Instructions", "Sugars", "Rewrites", "Constants", "iden_matrix_removal",
+                "test/example.test.mtron"))
+            assertTrue(html.contains(text), () -> "missing " + text + " in " + html);
         assertTrue(html.contains("<figure class=\"tikz-figure\"><svg xmlns="), () -> html);
         assertTrue(html.contains("https://metatron.phaseshift.studio/css/metatron.css"), () -> html);
         assertTrue(html.contains("https://metatron.phaseshift.studio/highlight/highlight.min.js"), () -> html);

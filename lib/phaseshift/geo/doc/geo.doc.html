@@ -702,6 +702,159 @@ mtron&gt; geo:point::[1.0,2.0,15.0]
 <p>Keep the worked session alongside the module tests so the examples follow the public instructions. To inspect the generated declaration reference, point <code>mdoc</code> at a separate output directory. To refresh this HTML edition, set the output directory to <code>&lt;fs:lib/phaseshift/geo/doc/&gt;</code>.</p>
 <pre><code class="language-mtron">mdoc::[module=&gt;&lt;fs:lib/phaseshift/geo/geo.instset.mtron&gt;,output=&gt;&lt;fs:/tmp/geo-reference/&gt;].run()
 </code></pre>
+<details class="module-reference"><summary>Instruction set reference</summary>
+<p>Instruction set <code>/phaseshift/geo</code></p>
+<p>GeoJSON geometries and bounding boxes, distance, length, area, containment and WKT.</p>
+<p>Prefix <code>geo:</code></p>
+<p>Test selector <code>test/#</code></p>
+<table>
+<thead>
+<tr><th align="right">Types</th><th align="right">Instructions</th><th align="right">Sugars</th><th align="right">Rewrites</th><th align="right">Constants</th></tr>
+</thead>
+<tbody>
+<tr><td align="right">7</td><td align="right">53</td><td align="right">0</td><td align="right">0</td><td align="right">0</td></tr>
+</tbody>
+</table>
+<h2>Types</h2>
+<pre><code class="language-mtron">lst::T@/phaseshift/geo/geometry
+</code></pre>
+<pre><code class="language-mtron">lst::T@/phaseshift/geo/bbox
+</code></pre>
+<pre><code class="language-mtron">geometry::T[?[real::T,real::T,real{?}::T]]@/phaseshift/geo/point
+</code></pre>
+<pre><code class="language-mtron">geometry::T[?[geometry{+}::T[?[real::T,real::T,real{?}::T]]@/phaseshift/geo/point]]@/phaseshift/geo/line
+</code></pre>
+<pre><code class="language-mtron">geometry::T[?[geometry{+}::T[?[geometry{+}::T[?[real::T,real::T,real{?}::T]]@/phaseshift/geo/point]]@/phaseshift/geo/line]]@/phaseshift/geo/polygon
+</code></pre>
+<pre><code class="language-mtron">bbox::T[?[real::T,real::T,real::T,real::T]]@/phaseshift/geo/bbox2d
+</code></pre>
+<pre><code class="language-mtron">bbox::T[?[real::T,
+          real::T,
+          real::T,
+          real::T,
+          real::T,
+          real::T]]@/phaseshift/geo/bbox3d
+</code></pre>
+<h2>Instructions</h2>
+<h3><code>/m/lst</code></h3>
+<pre><code class="language-mtron">as?line&lt;=lst(target=&gt;line::T)
+</code></pre>
+<pre><code class="language-mtron">as?polygon&lt;=lst(target=&gt;polygon::T)
+</code></pre>
+<pre><code class="language-mtron">geojson?json&lt;=lst()
+</code></pre>
+<pre><code class="language-mtron">as?bbox2d&lt;=lst(target=&gt;bbox2d::T)
+</code></pre>
+<pre><code class="language-mtron">as?bbox3d&lt;=lst(target=&gt;bbox3d::T)
+</code></pre>
+<pre><code class="language-mtron">as?point&lt;=lst(target=&gt;point::T)
+</code></pre>
+<pre><code class="language-mtron">wkt_position?str&lt;=lst()
+</code></pre>
+<pre><code class="language-mtron">wkt_ring?str&lt;=lst()
+</code></pre>
+<pre><code class="language-mtron">haversine?real&lt;=lst(other=&gt;lst::T)
+</code></pre>
+<pre><code class="language-mtron">chain?real&lt;=lst(closed=&gt;bool::T)
+</code></pre>
+<pre><code class="language-mtron">interp?real&lt;=lst(q=&gt;lst::T,probe=&gt;/phaseshift/geo/point)
+</code></pre>
+<pre><code class="language-mtron">crosses?bool&lt;=lst(q=&gt;lst::T,probe=&gt;/phaseshift/geo/point)
+</code></pre>
+<pre><code class="language-mtron">moment?real&lt;=lst(axis=&gt;int::T)
+</code></pre>
+<h3><code>/m/real</code></h3>
+<pre><code class="language-mtron">rad?real&lt;=real()
+</code></pre>
+<h3><code>/m/rec</code></h3>
+<pre><code class="language-mtron">read_geojson?&lt;=rec()
+</code></pre>
+<pre><code class="language-mtron">geojson?json&lt;=rec()
+</code></pre>
+<pre><code class="language-mtron">read_geometry?geometry&lt;=rec()
+</code></pre>
+<pre><code class="language-mtron">as?geometry&lt;=rec(target=&gt;geometry::T)
+</code></pre>
+<pre><code class="language-mtron">as?point&lt;=rec(target=&gt;point::T)
+</code></pre>
+<pre><code class="language-mtron">as?line&lt;=rec(target=&gt;line::T)
+</code></pre>
+<pre><code class="language-mtron">as?polygon&lt;=rec(target=&gt;polygon::T)
+</code></pre>
+<pre><code class="language-mtron">inside?geometry{?}&lt;=rec(container=&gt;lst::T)
+</code></pre>
+<h3><code>/m/str</code></h3>
+<pre><code class="language-mtron">read_position?point&lt;=str()
+</code></pre>
+<pre><code class="language-mtron">read_line?line&lt;=str()
+</code></pre>
+<pre><code class="language-mtron">read_geometry?geometry&lt;=str()
+</code></pre>
+<pre><code class="language-mtron">as?geometry&lt;=str(target=&gt;geometry::T)
+</code></pre>
+<pre><code class="language-mtron">as?point&lt;=str(target=&gt;point::T)
+</code></pre>
+<pre><code class="language-mtron">as?line&lt;=str(target=&gt;line::T)
+</code></pre>
+<pre><code class="language-mtron">as?polygon&lt;=str(target=&gt;polygon::T)
+</code></pre>
+<h3><code>/m/web/mime/json</code></h3>
+<pre><code class="language-mtron">read_geojson?&lt;=json()
+</code></pre>
+<pre><code class="language-mtron">read_json?rec&lt;=json()
+</code></pre>
+<h3><code>/phaseshift/geo/bbox</code></h3>
+<pre><code class="language-mtron">has?bbox{?}&lt;=bbox(other=&gt;geometry::T)
+</code></pre>
+<h3><code>/phaseshift/geo/bbox3d</code></h3>
+<pre><code class="language-mtron">as?bbox2d&lt;=bbox3d(target=&gt;bbox2d::T)
+</code></pre>
+<h3><code>/phaseshift/geo/geometry</code></h3>
+<pre><code class="language-mtron">geojson?json&lt;=geometry()
+</code></pre>
+<pre><code class="language-mtron">as?json&lt;=geometry(target=&gt;json::T)
+</code></pre>
+<pre><code class="language-mtron">document?rec&lt;=geometry()
+</code></pre>
+<pre><code class="language-mtron">as?bbox2d&lt;=geometry(target=&gt;bbox2d::T)
+</code></pre>
+<pre><code class="language-mtron">coordinates?lst&lt;=geometry()
+</code></pre>
+<pre><code class="language-mtron">within?bool&lt;=geometry(container=&gt;lst::T)
+</code></pre>
+<pre><code class="language-mtron">inside?geometry{?}&lt;=geometry(container=&gt;lst::T)
+</code></pre>
+<pre><code class="language-mtron">has?geometry{?}&lt;=geometry(other=&gt;geometry::T)
+</code></pre>
+<pre><code class="language-mtron">wkt?str&lt;=geometry()
+</code></pre>
+<pre><code class="language-mtron">contains_point?bool&lt;=geometry(probe=&gt;/phaseshift/geo/point)
+</code></pre>
+<pre><code class="language-mtron">intersects?bool&lt;=geometry(other=&gt;/phaseshift/geo/geometry)
+</code></pre>
+<pre><code class="language-mtron">distance?meter&lt;=geometry(other=&gt;/phaseshift/geo/geometry)
+</code></pre>
+<pre><code class="language-mtron">length?meter&lt;=geometry&amp;law=[blocked]()
+</code></pre>
+<pre><code class="language-mtron">area?real&lt;=geometry&amp;law=[blocked]()
+</code></pre>
+<h3><code>/phaseshift/geo/line</code></h3>
+<pre><code class="language-mtron">as?point&lt;=line(target=&gt;point::T)
+</code></pre>
+<h3><code>/phaseshift/geo/point</code></h3>
+<pre><code class="language-mtron">same_position?bool&lt;=point(other=&gt;/phaseshift/geo/point)
+</code></pre>
+<pre><code class="language-mtron">min_haversine?real&lt;=point(other=&gt;/phaseshift/geo/geometry)
+</code></pre>
+<h3><code>/phaseshift/geo/polygon</code></h3>
+<pre><code class="language-mtron">crossings?int&lt;=polygon(probe=&gt;/phaseshift/geo/point)
+</code></pre>
+<pre><code class="language-mtron">polygon_moment?real&lt;=polygon(axis=&gt;int::T)
+</code></pre>
+<pre><code class="language-mtron">as?point&lt;=polygon(target=&gt;point::T)
+</code></pre>
+</details>
+<details><summary>Test sources (2)</summary><ul><li><code>test/geo.test.mtron</code></li><li><code>test/invalid.test.mtron</code></li></ul></details>
 </main>
 <script src="https://metatron.phaseshift.studio/highlight/highlight.min.js"></script>
 <script src="https://metatron.phaseshift.studio/highlight/languages/mtron.min.js"></script>

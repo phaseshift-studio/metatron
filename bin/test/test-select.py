@@ -416,11 +416,16 @@ class RecordedIncidentsTest(unittest.TestCase):
         # weather and tble boots' users, and the tests that write a peer.boot.mtron of their own
         grph = 'src/test/resources/boot/space/grph/peer.boot.mtron'
         self.premise(grph, 'AbstractDistributedComputingTest', 'AbstractDistributedStructuresTest',
-                     'AbstractMultiServerSingleSpaceTest', 'RemotePeerNodeTest', 'NetworkInstSetTest')
+                     'AbstractMultiServerSingleSpaceTest', 'RemotePeerNodeTest')
         picked = self.select(grph)
         self.assertIn('DistributedComputingWSTest', picked)
         self.assertFalse(picked & {'DistributedStructuresWSTest', 'MariaDBMultiServerSingleSpaceTest',
-                                   'RemotePeerNodeTest', 'NetworkInstSetTest'}, picked)
+                                   'RemotePeerNodeTest'}, picked)
+
+    def test_module_edits_select_the_library_suite(self):
+        for path in ('lib/vendor/example/example.instset.mtron', 'lib/vendor/example/doc/example.doc.md',
+                     'lib/vendor/example/test/extra.test.mtron'):
+            self.assertIn('ModulesTest', self.select(path))
 
     def test_a_composed_test_annotation_makes_a_test_class(self):  # @StatefulParametrizedTest is a @TestTemplate
         scripted = {'MachineComponentScriptTest', 'MachineIsolationScriptTest', 'InstSetIsolationScriptTest',

@@ -33,6 +33,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -134,6 +135,7 @@ public final class MtronPreprocessor {
 
     private final Pattern header;
     private final boolean adoc;
+    private final Consumer<String> onFailure;
 
     /**
      * @param header block header pattern; its second capture group is the body
@@ -141,6 +143,11 @@ public final class MtronPreprocessor {
      *               false for the markdown species (attributes + fence wrapper)
      */
     public MtronPreprocessor(final Pattern header, final boolean adoc) {
+        this(header, adoc, message -> {});
+    }
+
+    public MtronPreprocessor(final Pattern header, final boolean adoc, final Consumer<String> onFailure) {
+        this.onFailure = onFailure;
         this.header = header;
         this.adoc = adoc;
     }
@@ -526,7 +533,9 @@ public final class MtronPreprocessor {
                 final Obj result = constructOrFail(input).apply();
                 if (result.isFail() && !error) {
                     LOG.error("no [ERROR] modifier in code block (docs are buggy): %s\n\t[{{r}}bad expression{{X}}]: %s\n", result, expr);
-                    //System.exit(1);
+                    this.onFailure.accept(typed + " => " + result);
+                } else if (error && !result.isFail()) {
+                    this.onFailure.accept(typed + " expected an error, got " + result);
                 }
                 if (!hidden && !noOutput && !result.isNoObj()) {
                     result.stream().forEach(o -> outputs.add(resultLine(SER.write(o))));
@@ -539,6 +548,7 @@ public final class MtronPreprocessor {
                 // its fails under the computer that ran it, ~::proc/comp/<n>/fail)
                 if (!hidden) SER.inputBytes("~::proc/fail -> noobj").apply();
             } catch (final Exception e) {
+                if (!error) this.onFailure.accept(typed + " => " + e);
                 if (!hidden) outputs.add("==>ERROR: " + e.getMessage());
             }
 

@@ -38,7 +38,9 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import studio.phaseshift.metatron.docs.DocsUtil;
+import studio.phaseshift.metatron.docs.InstSetDocGenerator;
 import studio.phaseshift.metatron.docs.MtronPreprocessor;
 import studio.phaseshift.metatron.docs.TikzPreprocessor;
 import studio.phaseshift.metatron.furi.fURI;
@@ -51,6 +53,7 @@ import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
+import studio.phaseshift.metatron.isa.m.web.parser.HTMLMarkdownSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
@@ -179,7 +182,12 @@ public final class MDoc {
             final String content = figures.entrySet().stream()
                     .reduce(stripped, (text, figure) -> text.replace(figure.getKey(), figure.getValue()),
                             (left, right) -> right);
-            final String html = page(name, content);
+            final String reference = preserveMarkdown && !input.equals(markdown)
+                    ? "<details class=\"module-reference\"><summary>Instruction set reference</summary>\n"
+                            + HTMLMarkdownSerializer.toHTML(markdown.substring(markdown.indexOf('\n') + 1))
+                            + "</details>\n"
+                    : "";
+            final String html = page(name, content + reference + testSources(module));
             if (preserveMarkdown) publishHtml(htmlFile, html);
             else publish(markdownFile, source, htmlFile, html);
         } catch (final IOException e) {
@@ -190,10 +198,22 @@ public final class MDoc {
         return rec(uri("markdown"), uri(markdownFile), uri("html"), uri(htmlFile));
     }
 
+    private static String testSources(final ModuleSource module) {
+        final List<fURI> sources = MTest.testSources(module, Machine.current());
+        if (sources.isEmpty()) return "";
+        final StringBuilder html = new StringBuilder("<details><summary>Test sources (")
+                .append(sources.size()).append(")</summary><ul>");
+        final int base = module.address().retract(1).path().size();
+        for (final fURI source : sources)
+            html.append("<li><code>").append(DocsUtil.esc(String.join("/", source.path().subList(base, source.path().size()))))
+                    .append("</code></li>");
+        return html.append("</ul></details>\n").toString();
+    }
+
     private static String page(final String name, final String content) {
         // A module runs in its own document, outside the site's MathJax loader.
         final String math = content.contains("\\(") || content.contains("\\[")
-                ? "<script defer src=\"https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js\"></script>"
+                ? "  <script defer src=\"https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js\"></script>\n"
                 : "";
         return """
                 <!doctype html>
@@ -205,8 +225,7 @@ public final class MDoc {
                   <link rel="stylesheet" href="%s/css/bootstrap.min.css">
                   <link rel="stylesheet" href="%s/css/metatron.css">
                   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.5.0/styles/night-owl.min.css">
-                  %s
-                </head>
+                %s</head>
                 <body>
                 <main class="container markdown-body py-4">
                 %s</main>
@@ -273,12 +292,44 @@ public final class MDoc {
         if (!author.isNoObj())
             page.append("Author ").append(DocsUtil.esc(author.toString())).append("\n\n");
         appendDescription(page, metadata);
+        final Obj prefix = metadata.atDirect(uri(PREFIX));
+        if (prefix.isUri()) page.append("Prefix `").append(prefix).append(":`\n\n");
+        final Obj tests = metadata.atDirect(uri(TEST));
+        if (tests.isUri()) page.append("Test selector `").append(tests).append("`\n\n");
+        final List<Inst> instructions = InstSetDocGenerator.declaredInsts(isa);
+        page.append("| Types | Instructions | Sugars | Rewrites | Constants |\n")
+                .append("| ---: | ---: | ---: | ---: | ---: |\n| ")
+                .append(declarations(isa, TYPE).size()).append(" | ")
+                .append(instructions.size()).append(" | ")
+                .append(declarations(isa, SUGAR).size()).append(" | ")
+                .append(declarations(isa, REWRITE).size()).append(" | ")
+                .append(declarations(isa, CONST).size()).append(" |\n\n");
         appendDeclarations(page, isa, TYPE, "Types", serializer);
-        appendDeclarations(page, isa, INST, "Instructions", serializer);
+        if (!instructions.isEmpty()) {
+            page.append("## Instructions\n\n");
+            final Map<String, List<Inst>> domains = new TreeMap<>();
+            for (final Inst inst : instructions) {
+                final var domain = inst.dom();
+                final String key = (domain.vid() == null ? domain.tid() : domain.vid()).toString();
+                domains.computeIfAbsent(key, ignored -> new ArrayList<>()).add(inst);
+            }
+            domains.forEach((domain, rows) -> {
+                page.append("### `").append(domain).append("`\n\n");
+                for (final Inst inst : rows) {
+                    appendCode(page, serializer.write(instB(inst.tid(), inst.args())));
+                    appendDescription(page, declarationDoc(inst, true));
+                }
+            });
+        }
         appendDeclarations(page, isa, REWRITE, "Rewrites", serializer);
         appendDeclarations(page, isa, SUGAR, "Sugars", serializer);
         appendDeclarations(page, isa, CONST, "Constants", serializer);
         return page.toString().stripTrailing() + "\n";
+    }
+
+    private static List<Obj> declarations(final InstSet isa, final String field) {
+        final Obj declaration = isa.jvm().get(uri(field));
+        return declaration != null && declaration.isLst() ? declaration.lstValue() : List.of();
     }
 
     private static void appendDeclarations(
@@ -287,16 +338,12 @@ public final class MDoc {
             final String field,
             final String heading,
             final ObjmtronSerializer serializer) {
-        final Obj declaration = isa.jvm().get(uri(field));
-        if (declaration == null
-                || !declaration.isLst()
-                || declaration.lstValue().isEmpty()) return;
+        final List<Obj> values = declarations(isa, field);
+        if (values.isEmpty()) return;
         page.append("## ").append(heading).append("\n\n");
-        for (final Obj value : declaration.lstValue()) {
-            final boolean signature = INST.equals(field) && value instanceof Inst;
-            final Obj display = signature ? instB(value.tid(), value.asInst().args()) : value;
-            appendCode(page, serializer.write(display));
-            appendDescription(page, declarationDoc(value, signature));
+        for (final Obj value : values) {
+            appendCode(page, serializer.write(value));
+            appendDescription(page, declarationDoc(value, false));
         }
     }
 
