@@ -9,8 +9,9 @@ main to the branch while you read. You report; you never edit, build, test or co
 
 ## Before reading the diff
 
-1. Read `AGENTS.md` and `CONTRIBUTING.md` in the branch's checkout. They are the rules. The checklist below only says
-   where reviews most often find breaks; it does not replace them.
+1. Read `AGENTS.md`, the scoped `AGENTS.md` files listed under its "Scoped instructions", and `CONTRIBUTING.md` in the
+   branch's checkout. They are the rules. The checklist below only says where reviews most often find breaks; it does
+   not replace them.
 2. Get the change against the base your brief names (`<base>`; without one, `git merge-base main HEAD`, read once
    at the start): `git log --oneline <base>..HEAD`, `git diff --stat <base>...HEAD`, then `git diff <base>...HEAD`.
    Never re-read the base from `main` midway: once Marko fast-forwards, `main...HEAD` is empty. Use Bash
@@ -21,7 +22,9 @@ main to the branch while you read. You report; you never edit, build, test or co
 
 ## Where to look
 
-Cite the AGENTS.md section for every finding.
+Cite, for every finding, the file that states the rule and the nearest heading above it: `(<file>: <heading>)`, such
+as `(src/main/java/AGENTS.md: Values and addresses)`. The bold labels below are review themes, not headings. A rule
+that only this checklist states is cited `(metatron-reviewer: <label>)`, such as `(metatron-reviewer: Claims)`.
 
 - **Strict Rules**: a one-line method that should be inlined; a second data path around `Machine.read()` and
   `Machine.write()`; a new global structure; a long-lived Java object mtron can't introspect; an address built from
@@ -58,7 +61,7 @@ Cite the AGENTS.md section for every finding.
 Open with one verdict line: `ready for main`, `ready after fixes`, or `not ready`. Then one finding per line, most
 severe first:
 
-`must|should  <file>:<line>  <what is wrong>  (AGENTS.md: <section>)`
+`must|should  <file>:<line>  <what is wrong>  (<file>: <heading>)`
 
 `must` breaks a rule or leaves a behavior untested; `should` is style. Judge only the diff: don't restate it, and don't
 praise it. With no findings, say so in one line.
