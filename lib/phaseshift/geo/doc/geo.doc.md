@@ -2,7 +2,11 @@
 
 Instruction set `/phaseshift/geo`
 
-The GeoJSON (RFC 7946) data model as mtron types, ported from the Java `geoInstSet` at `/m/math/geo`. A point is a coordinate pair or triple, a line is an ordered list of points, and a polygon is a list of lines. The kind is the type, so a value carries no `type` or `coordinates` key. The geodesic and planar measures `distance`, `length`, and `area` are ported. The Java set's remaining instructions (`coordinates`, `wkt`, `has`, `inside`, and the `as` doors) are not ported yet.
+The geo module implements GeoJSON (RFC 7946) in mtron. A point is a coordinate pair or triple, a line is an ordered list of points, and a polygon is a list of lines. The kind is the type, so a value carries no `type` or `coordinates` key. Use distance and length for meters, area for square meters, and coordinates for the ordered points.
+The has filter returns the container and inside returns the contained geometry.
+Cast a line or polygon to a point for its centroid, or a geometry to bbox2d for its envelope.
+Cast a geometry to json for GeoJSON or call wkt() for Well-Known Text.
+Use geo:geojson() and geo:read_geojson() for Features and collections.
 
 ## Types
 
@@ -21,7 +25,7 @@ There is no `position`, `multipoint`, `multilinestring`, `multipolygon`, `geomet
 ## Loading
 
 ```mtron_pre
-import(*<lib:phaseshift/geo/geo.instset.mtron>,geo)
+import(<lib:phaseshift/geo/geo.instset.mtron>,geo)
 ```
 
 ## Maintaining this guide

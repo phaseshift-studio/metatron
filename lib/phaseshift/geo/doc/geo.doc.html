@@ -12,7 +12,11 @@
 <main class="container markdown-body py-4">
 <h1 id="geo">geo</h1>
 <p>Instruction set <code>/phaseshift/geo</code></p>
-<p>The GeoJSON (RFC 7946) data model as mtron types, ported from the Java <code>geoInstSet</code> at <code>/m/math/geo</code>. A point is a coordinate pair or triple, a line is an ordered list of points, and a polygon is a list of lines. The kind is the type, so a value carries no <code>type</code> or <code>coordinates</code> key. The geodesic and planar measures <code>distance</code>, <code>length</code>, and <code>area</code> are ported. The Java set's remaining instructions (<code>coordinates</code>, <code>wkt</code>, <code>has</code>, <code>inside</code>, and the <code>as</code> doors) are not ported yet.</p>
+<p>The geo module implements GeoJSON (RFC 7946) in mtron. A point is a coordinate pair or triple, a line is an ordered list of points, and a polygon is a list of lines. The kind is the type, so a value carries no <code>type</code> or <code>coordinates</code> key. Use distance and length for meters, area for square meters, and coordinates for the ordered points.
+The has filter returns the container and inside returns the contained geometry.
+Cast a line or polygon to a point for its centroid, or a geometry to bbox2d for its envelope.
+Cast a geometry to json for GeoJSON or call wkt() for Well-Known Text.
+Use geo:geojson() and geo:read_geojson() for Features and collections.</p>
 <h2 id="types">Types</h2>
 <table>
 <thead>
@@ -30,7 +34,7 @@
 </table>
 <p>There is no <code>position</code>, <code>multipoint</code>, <code>multilinestring</code>, <code>multipolygon</code>, <code>geometrycollection</code>, or <code>feature</code> type. A multi-point is a bag of points (<code>point{2,}::T</code>), a multi-line a bag of lines, and a collection a bag of geometries — coefficients, not types. A feature is a rec with a <code>geo:</code>-prefixed fiber.</p>
 <h2 id="loading">Loading</h2>
-<pre><code class="language-mtron">import(*&lt;lib:phaseshift/geo/geo.instset.mtron&gt;,geo)</code></pre>
+<pre><code class="language-mtron">import(&lt;lib:phaseshift/geo/geo.instset.mtron&gt;,geo)</code></pre>
 <h2 id="maintaining-this-guide">Maintaining this guide</h2>
 <p>Keep the worked session alongside the module tests so the examples follow the public instructions. To inspect the generated declaration reference, point <code>mdoc</code> at a separate output directory. Its default destination is the directory containing this authored guide and its HTML edition.</p>
 <pre><code class="language-mtron">mdoc::[module=&gt;&lt;fs:lib/phaseshift/geo/geo.instset.mtron&gt;,output=&gt;&lt;fs:/tmp/geo-reference/&gt;].run()</code></pre>

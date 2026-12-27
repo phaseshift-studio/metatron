@@ -729,7 +729,7 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
             // the tid and vid it was written with: a count in its tid and not its vid (bool{?}::T@/m/bool), in both
             // (str{?}::T@/m/str{?}), or a name an instruction holds from before the name was defined (as/geo/line's
             // arg). Resolving it would read the definition the name has here, its tid that definition's base
-            // (/m/math/geo/geometry), which the name never said.
+            // (/phaseshift/geo/geometry), which the name never said.
             if (predicate.isNoObj() && constructor.isNoObj() && !parts.has(Tokens.INST) && null != vid)
                 return MObjFactory.of().toObj(Tuple.Pair.with((Call) null, (Call) null), tid, vid, Type.class);
             // written with either it is a definition, resolved as the parser resolves one, its tid and vid then the

@@ -134,8 +134,8 @@ instruction list. The rewrite function receives a `Map<Inst, Inst>`
 mapping pattern instructions to matched source instructions.
 
 ```java
-// geoRewrite.pushdown: over a space with native spatial support, the generic operator becomes the space's own
-InstSet.Helper.rewriter(GEO_REWRITE_TID.extend("native_" + nativeTid.name()), code -> {
+// A space with native support can substitute its own instruction.
+InstSet.Helper.rewriter(rewriteTid.extend("native_" + nativeTid.name()), code -> {
     if (!readsNativeSpace(code, nativeSupport))
         return code;
     return code.selfJVM(RewriterBuilder.search(code.insts())

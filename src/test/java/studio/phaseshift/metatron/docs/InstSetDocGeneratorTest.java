@@ -44,20 +44,20 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 /**
  * WHO PROVIDED AN INSTRUCTION — the question the reference used to answer with an address alone.
  * <p>
- * The regression this pins: geo declares its coordinate casts at /m/inst/as (an address memory routes to /m),
- * so /m's page presented {@code as?point<=str} as its own while geo's page — the set that declared it — showed
+ * The regression this pins: math declares its datetime casts at /m/inst/as (an address memory routes to /m),
+ * so /m's page presented {@code as?datetime<=str} as its own while math's page — the set that declared it — showed
  * nothing at all. The fix reads each set's DECLARATION list rather than only its addresses, which is what these
  * assertions measure: the author records the contract, the address owner does not claim it as a declaration,
  * and the row carries a link to the author's page.
  */
 public class InstSetDocGeneratorTest extends AbstractMetatronTest {
 
-    private static final String GEO = "/m/math/geo";
+    private static final String MATH = "/m/math";
     private static final String M = "/m";
 
     @BeforeEach
     public void scope() {
-        InstSetDocGenerator.documented(List.of(M, GEO));
+        InstSetDocGenerator.documented(List.of(M, MATH));
         // the renderer's serializer is chosen once, AFTER the VM boots (an eager field initializer would touch the
         // type system while Obj.Helper.SERIALIZER is still null — the boot NPE this test's class documents)
         InstSetDocGenerator.initSerializers();
@@ -69,61 +69,61 @@ public class InstSetDocGeneratorTest extends AbstractMetatronTest {
     }
 
     /**
-     * the contract geo's point kind declares at /m/inst/as — the row the issue is about.
+     * the contract math's datetime kind declares at /m/inst/as — the row the issue is about.
      */
-    private static Inst geoPointCast(final List<Inst> declared) {
+    private static Inst mathDatetimeCast(final List<Inst> declared) {
         return declared.stream()
                 .filter(inst -> inst.tid().toString().contains("/m/inst/as?")
-                        && inst.tid().toString().contains(GEO + "/point"))
+                        && inst.tid().toString().contains(MATH + "/datetime"))
                 .findFirst()
-                .orElseThrow(() -> new AssertionError("geo's point cast at /m/inst/as is not in its declaration list"));
+                .orElseThrow(() -> new AssertionError("math's datetime cast at /m/inst/as is not in its declaration list"));
     }
 
     @Test
     public void testAnAuthorRecordsAContractItsAddressCannot() {
-        InstSet.importInstSet(f(GEO));
-        final InstSet geo = (InstSet) Machine.read(f(GEO));
+        InstSet.importInstSet(f(MATH));
+        final InstSet math = (InstSet) Machine.read(f(MATH));
         final InstSet m = (InstSet) Machine.read(f(M));
 
-        final Inst pointCast = geoPointCast(InstSetDocGenerator.declaredInsts(geo));
+        final Inst datetimeCast = mathDatetimeCast(InstSetDocGenerator.declaredInsts(math));
 
         // the ADDRESS is /m's, and the two questions have different answers
-        assertTrue(InstSetDocGenerator.owns(pointCast.tid().toString(), M, List.of(M, GEO)),
+        assertTrue(InstSetDocGenerator.owns(datetimeCast.tid().toString(), M, List.of(M, MATH)),
                 "the operation's address is /m's");
-        assertFalse(InstSetDocGenerator.owns(pointCast.tid().toString(), GEO, List.of(M, GEO)),
-                "and it is not geo's address");
-        // the AUTHOR is geo, and the address owner must not claim the declaration
+        assertFalse(InstSetDocGenerator.owns(datetimeCast.tid().toString(), MATH, List.of(M, MATH)),
+                "and it is not math's address");
+        // the AUTHOR is math, and the address owner must not claim the declaration
         assertFalse(InstSetDocGenerator.declaredInsts(m).stream()
-                        .anyMatch(inst -> inst.tid().toString().equals(pointCast.tid().toString())),
+                        .anyMatch(inst -> inst.tid().toString().equals(datetimeCast.tid().toString())),
                 "/m holds the contract but did not declare it");
-        // ... and geo does, for the row declared through the type's builder as well as for its own list
-        assertTrue(InstSetDocGenerator.declaredInsts(geo).stream()
-                        .anyMatch(inst -> inst.tid().toString().contains("/m/inst/has?")
-                                && inst.tid().toString().contains(GEO + "/geometry")),
-                "geo also records the has contracts it declares at /m/inst/has");
+        // ... and math does, for the percent cast declared through the type builder as well as the datetime cast
+        assertTrue(InstSetDocGenerator.declaredInsts(math).stream()
+                        .anyMatch(inst -> inst.tid().toString().contains("/m/inst/as?")
+                                && inst.tid().toString().contains(MATH + "/percent")),
+                "math also records the percent cast it declares at /m/inst/as");
     }
 
     @Test
     public void testTheRowSaysWhoDefinedItAndPointsAtTheAuthorsPage() {
-        InstSet.importInstSet(f(GEO));
-        final Inst pointCast = geoPointCast(
-                InstSetDocGenerator.declaredInsts((InstSet) Machine.read(f(GEO))));
-        final String tid = pointCast.tid().toString();
-        final Map<String, String> declaring = Map.of(tid, GEO);
-        final Set<String> built = Set.of(M, GEO);
+        InstSet.importInstSet(f(MATH));
+        final Inst datetimeCast = mathDatetimeCast(
+                InstSetDocGenerator.declaredInsts((InstSet) Machine.read(f(MATH))));
+        final String tid = datetimeCast.tid().toString();
+        final Map<String, String> declaring = Map.of(tid, MATH);
+        final Set<String> built = Set.of(M, MATH);
 
-        final String ownerChip = InstSetDocGenerator.provenanceChip(pointCast, M, declaring, built, false);
-        assertTrue(ownerChip.contains("defined by geo"), "the address page names the author: " + ownerChip);
-        assertTrue(ownerChip.contains("m_math_geo.html#defined-__m__inst__as"),
+        final String ownerChip = InstSetDocGenerator.provenanceChip(datetimeCast, M, declaring, built, false);
+        assertTrue(ownerChip.contains("defined by math"), "the address page names the author: " + ownerChip);
+        assertTrue(ownerChip.contains("m_math.html#defined-__m__inst__as"),
                 "and links to the author's page, at a STABLE operation anchor: " + ownerChip);
 
-        final String authorChip = InstSetDocGenerator.provenanceChip(pointCast, GEO, declaring, built, true);
+        final String authorChip = InstSetDocGenerator.provenanceChip(datetimeCast, MATH, declaring, built, true);
         assertTrue(authorChip.contains("address: <span class=\"text-danger\">/m</span>"),
                 "the author's page names the address, in red: " + authorChip);
         assertTrue(authorChip.contains("m.html#__m__inst__as"),
                 "and links to the page that documents it: " + authorChip);
 
-        assertEquals("", InstSetDocGenerator.provenanceChip(pointCast, M, Map.of(tid, M), built, false),
+        assertEquals("", InstSetDocGenerator.provenanceChip(datetimeCast, M, Map.of(tid, M), built, false),
                 "a row this page both owns and declared carries no chip");
     }
 
@@ -158,10 +158,10 @@ public class InstSetDocGeneratorTest extends AbstractMetatronTest {
      */
     @Test
     public void testAnInlineMtronFragmentIsWhatTheHighlighterSelects() {
-        final String html = InstSetDocGenerator.mtronInline("/m/math/geo/bbox::T");
+        final String html = InstSetDocGenerator.mtronInline("/phaseshift/geo/bbox::T");
         assertTrue(html.startsWith("<pre class=\"d-inline mb-0 align-baseline mtron-inline\"><code class=\"language-mtron\">"),
                 "hljs.highlightAll() selects `pre code`, so the fragment must be one: " + html);
-        assertTrue(html.contains("/m/math/geo/bbox::T") && html.endsWith("</code></pre>"), html);
+        assertTrue(html.contains("/phaseshift/geo/bbox::T") && html.endsWith("</code></pre>"), html);
         assertTrue(InstSetDocGenerator.mtronInline("a<=b").contains("a&lt;=b"),
                 "the fragment is text: `<` must be escaped or the highlighter sees markup");
     }

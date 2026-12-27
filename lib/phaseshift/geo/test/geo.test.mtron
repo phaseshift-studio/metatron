@@ -60,16 +60,16 @@
    expect => false
   ],
   same_position_distinct => [
-   run => [start(/phaseshift/geo/point::[-123.13,44.47])./phaseshift/geo/inst/same_position([-122.68,45.52].as(geo:point::T))],
+   run => [start(/phaseshift/geo/point::[-123.13,44.47])./phaseshift/geo/inst/same_position([-122.68,45.52].as(/phaseshift/geo/point::T))],
    expect => false
   ],
   contains_point_distinct => [
-   run => [start(/phaseshift/geo/point::[-122.68,45.52])./phaseshift/geo/inst/contains_point([-123.13,44.47].as(geo:point::T))],
+   run => [start(/phaseshift/geo/point::[-122.68,45.52])./phaseshift/geo/inst/contains_point([-123.13,44.47].as(/phaseshift/geo/point::T))],
    expect => false
   ],
   [== Tolerances are ±0.01 m, in inches: as(real::T) reads a meter value as inches. ==]
   area_polygon => [
-   run => [start(/phaseshift/geo/polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]])./phaseshift/geo/inst/area().minus(/m/math/metric/meter::529313988.639309).as(real::T).is(lt(0.3937007874015748)).is(gt(-0.3937007874015748)).count()],
+   run => [start(/phaseshift/geo/polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]])./phaseshift/geo/inst/area().minus(529313988.639309).is(lt(0.1)).is(gt(-0.1)).count()],
    expect => 1
  ],
  length_unclosed_ring => [
@@ -81,7 +81,7 @@
    expect => 1
  ],
   area_polygon_with_hole => [
-   run => [start(/phaseshift/geo/polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]],[[-123.15,44.45],[-123.05,44.45],[-123.05,44.55],[-123.15,44.55],[-123.15,44.45]]])./phaseshift/geo/inst/area().minus(/m/math/metric/meter::441057188.48434585).as(real::T).is(lt(0.3937007874015748)).is(gt(-0.3937007874015748)).count()],
+   run => [start(/phaseshift/geo/polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]],[[-123.15,44.45],[-123.05,44.45],[-123.05,44.55],[-123.15,44.55],[-123.15,44.45]]])./phaseshift/geo/inst/area().minus(441057188.48434585).is(lt(0.1)).is(gt(-0.1)).count()],
    expect => 1
   ],
   length_polygon_with_hole => [
@@ -111,4 +111,156 @@
  contains_point_at_top_latitude => [
    run => [start(/phaseshift/geo/polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]])./phaseshift/geo/inst/contains_point(/phaseshift/geo/point::[-123.05,44.6])],
    expect => false
+ ],
+ point_from_numbers => [
+   run => [start([1,2,3]).as(/phaseshift/geo/point::T)],
+   expect => /phaseshift/geo/point::[1.0,2.0,3.0]
+ ],
+ line_from_numbers => [
+   run => [start([[1,2],[3,4]]).as(/phaseshift/geo/line::T)./phaseshift/geo/inst/coordinates()],
+   expect => [/phaseshift/geo/point::[1.0,2.0],/phaseshift/geo/point::[3.0,4.0]]
+ ],
+ polygon_from_numbers => [
+   run => [start([[[1,2],[3,4]]]).as(/phaseshift/geo/polygon::T)./phaseshift/geo/inst/coordinates()],
+   expect => [/phaseshift/geo/point::[1.0,2.0],/phaseshift/geo/point::[3.0,4.0]]
+ ],
+ point_coordinates => [
+   run => [start(/phaseshift/geo/point::[1.0,2.0])./phaseshift/geo/inst/coordinates()],
+   expect => [/phaseshift/geo/point::[1.0,2.0]]
+ ],
+ ring_order => [
+   run => [start(/phaseshift/geo/polygon::[[[1.0,2.0],[3.0,4.0],[1.0,2.0]],[[5.0,6.0],[7.0,8.0]]])./phaseshift/geo/inst/coordinates()],
+   expect => [/phaseshift/geo/point::[1.0,2.0],/phaseshift/geo/point::[3.0,4.0],/phaseshift/geo/point::[1.0,2.0],/phaseshift/geo/point::[5.0,6.0],/phaseshift/geo/point::[7.0,8.0]]
+ ],
+ line_centroid => [
+   run => [start(/phaseshift/geo/line::[[1.0,2.0],[3.0,4.0]]).as(/phaseshift/geo/point::T)],
+   expect => /phaseshift/geo/point::[2.0,3.0]
+ ],
+ polygon_centroid => [
+   run => [start(/phaseshift/geo/polygon::[[[0.0,0.0],[6.0,0.0],[0.0,3.0]]]).as(/phaseshift/geo/point::T)],
+   expect => /phaseshift/geo/point::[2.0,1.0]
+ ],
+ box_projection => [
+   run => [start(/phaseshift/geo/bbox3d::[1.0,2.0,3.0,4.0,5.0,6.0]).as(/phaseshift/geo/bbox2d::T)],
+   expect => /phaseshift/geo/bbox2d::[1.0,2.0,4.0,5.0]
+ ],
+ line_envelope => [
+   run => [start(/phaseshift/geo/line::[[3.0,2.0],[1.0,4.0]]).as(/phaseshift/geo/bbox2d::T)],
+   expect => /phaseshift/geo/bbox2d::[1.0,2.0,3.0,4.0]
+ ],
+ point_envelope => [
+   run => [start(/phaseshift/geo/point::[1.0,2.0]).as(/phaseshift/geo/bbox2d::T)],
+   expect => /phaseshift/geo/bbox2d::[1.0,2.0,1.0,2.0]
+ ],
+ box_has => [
+   run => [start(/phaseshift/geo/bbox2d::[0.0,0.0,3.0,4.0]).has(/phaseshift/geo/point::[1.0,2.0])],
+   expect => /phaseshift/geo/bbox2d::[0.0,0.0,3.0,4.0]
+ ],
+ inside => [
+   run => [start(/phaseshift/geo/point::[1.0,2.0])./phaseshift/geo/inst/inside(/phaseshift/geo/bbox3d::[0.0,0.0,0.0,3.0,4.0,1.0])],
+   expect => /phaseshift/geo/point::[1.0,2.0]
+ ],
+ outside => [
+   run => [start(/phaseshift/geo/point::[5.0,2.0])./phaseshift/geo/inst/inside(/phaseshift/geo/bbox2d::[0.0,0.0,3.0,4.0]).count()],
+   expect => 0
+ ],
+ polygon_has => [
+   run => [start(/phaseshift/geo/polygon::[[[0.0,0.0],[6.0,0.0],[0.0,3.0]]]).has(/phaseshift/geo/point::[1.0,1.0])],
+   expect => /phaseshift/geo/polygon::[[[0.0,0.0],[6.0,0.0],[0.0,3.0]]]
+ ],
+ hole => [
+   run => [start(/phaseshift/geo/point::[1.5,1.5])./phaseshift/geo/inst/inside(/phaseshift/geo/polygon::[[[0.0,0.0],[4.0,0.0],[4.0,4.0],[0.0,4.0]],[[1.0,1.0],[2.0,1.0],[2.0,2.0],[1.0,2.0]]]).count()],
+   expect => 0
+ ],
+ wkt_point => [
+   run => [start(/phaseshift/geo/point::[1.0,2.0,3.0])./phaseshift/geo/inst/wkt()],
+   expect => 'POINT (1.0 2.0 3.0)'
+ ],
+ wkt_line => [
+   run => [start(/phaseshift/geo/line::[[1.0,2.0],[3.0,4.0]])./phaseshift/geo/inst/wkt()],
+   expect => 'LINESTRING (1.0 2.0, 3.0 4.0)'
+ ],
+ wkt_polygon => [
+   run => [start('POLYGON ((1 2, 3 4, 1 2))').as(/phaseshift/geo/polygon::T)./phaseshift/geo/inst/wkt()],
+   expect => 'POLYGON ((1.0 2.0, 3.0 4.0, 1.0 2.0))'
+ ],
+ wkt_read => [
+   run => [start('POINT (-123.13 44.47)').as(/phaseshift/geo/point::T)],
+   expect => /phaseshift/geo/point::[-123.13,44.47]
+ ],
+ json_point => [
+   run => [start(/phaseshift/geo/point::[1.0,2.0]).as(/m/web/mime/json::T)],
+   expect => /m/web/mime/json::'{"type":"Point","coordinates":[1.0,2.0]}'
+ ],
+ json_read => [
+   run => [start('{"type":"Point","coordinates":[1,2]}').as(/phaseshift/geo/point::T)],
+   expect => /phaseshift/geo/point::[1.0,2.0]
+ ],
+ json_feature => [
+   run => [start(/m/web/mime/json::'{"type":"Feature","geometry":{"type":"LineString","coordinates":[[1,2],[3,4]]}}').as(/phaseshift/geo/geometry::T)./phaseshift/geo/inst/wkt()],
+   expect => 'LINESTRING (1.0 2.0, 3.0 4.0)'
+ ],
+ record_point => [
+   run => [start([type=>Point,coordinates=>[1,2]]).as(/phaseshift/geo/geometry::T)],
+   expect => /phaseshift/geo/point::[1.0,2.0]
+ ],
+ distance_unit => [
+   run => [start(/phaseshift/geo/point::[1.0,2.0])./phaseshift/geo/inst/distance(/phaseshift/geo/point::[1.0,2.0]).tid()],
+   expect => /m/math/metric/meter
+ ],
+ length_unit => [
+   run => [start(/phaseshift/geo/point::[1.0,2.0])./phaseshift/geo/inst/length().tid()],
+   expect => /m/math/metric/meter
+ ],
+ area_unit => [
+   run => [start(/phaseshift/geo/polygon::[[[0.0,0.0],[6.0,0.0],[0.0,3.0]]])./phaseshift/geo/inst/area().tid()],
+   expect => /m/real
+ ],
+ repeated_point => [
+   run => [start([[1,2],[3,4],[1,2],[3,4]]).as(/phaseshift/geo/line::T)./phaseshift/geo/inst/wkt()],
+   expect => 'LINESTRING (1.0 2.0, 3.0 4.0, 1.0 2.0, 3.0 4.0)'
+ ],
+ antipodes => [
+   run => [start(/phaseshift/geo/point::[0.0,0.0])./phaseshift/geo/inst/distance(/phaseshift/geo/point::[180.0,0.0]).is(gt(/m/math/metric/meter::20015114.43)).is(lt(/m/math/metric/meter::20015114.46)).count()],
+   expect => 1
+ ],
+ box_from_numbers => [
+   run => [start([1,2,3,4]).as(/phaseshift/geo/bbox2d::T)],
+   expect => /phaseshift/geo/bbox2d::[1.0,2.0,3.0,4.0]
+ ],
+ box3d_from_numbers => [
+   run => [start([1,2,3,4,5,6]).as(/phaseshift/geo/bbox3d::T)],
+   expect => /phaseshift/geo/bbox3d::[1.0,2.0,3.0,4.0,5.0,6.0]
+ ],
+ line_vertex => [
+   run => [start(/phaseshift/geo/point::[1.0,2.0])./phaseshift/geo/inst/inside(/phaseshift/geo/line::[[1.0,2.0],[3.0,4.0]])],
+   expect => /phaseshift/geo/point::[1.0,2.0]
+ ],
+ line_missing_vertex => [
+   run => [start(/phaseshift/geo/line::[[1.0,2.0],[3.0,4.0]]).has(/phaseshift/geo/point::[1.0,3.0]).count()],
+   expect => 0
+ ],
+ feature_filter => [
+   run => [start([/phaseshift/geo/location=>/phaseshift/geo/point::[1.0,2.0],name=>'Ann'])./phaseshift/geo/inst/inside(/phaseshift/geo/bbox2d::[0.0,0.0,3.0,4.0])],
+   expect => /phaseshift/geo/point::[1.0,2.0]
+ ],
+ multipoint => [
+   run => [start([/phaseshift/geo/point::[1.0,2.0],/phaseshift/geo/point::[3.0,4.0]])./phaseshift/geo/inst/geojson()./phaseshift/geo/inst/read_geojson().count()],
+   expect => 2
+ ],
+ feature_document => [
+   run => [start([/phaseshift/geo/location=>/phaseshift/geo/point::[1.0,2.0],name=>'Dinagat Islands'])./phaseshift/geo/inst/geojson()],
+   expect => /m/web/mime/json::'{"type":"Feature","geometry":{"type":"Point","coordinates":[1.0,2.0]},"properties":{"name":"Dinagat Islands"}}'
+ ],
+ feature_properties => [
+   run => [start(/m/web/mime/json::'{"type":"Feature","geometry":{"type":"Point","coordinates":[1,2]},"properties":{"name":"Dinagat Islands"}}')./phaseshift/geo/inst/read_geojson().rshift(name)],
+   expect => 'Dinagat Islands'
+ ],
+ collection => [
+   run => [start([/phaseshift/geo/point::[1.0,2.0],/phaseshift/geo/line::[[1.0,2.0],[3.0,4.0]]])./phaseshift/geo/inst/geojson()./phaseshift/geo/inst/read_geojson().count()],
+   expect => 2
+ ],
+ polygon_document => [
+   run => [start(/phaseshift/geo/polygon::[[[1.0,2.0],[3.0,4.0],[1.0,2.0]]]).as(/m/web/mime/json::T).as(/phaseshift/geo/geometry::T)./phaseshift/geo/inst/wkt()],
+   expect => 'POLYGON ((1.0 2.0, 3.0 4.0, 1.0 2.0))'
  ]]

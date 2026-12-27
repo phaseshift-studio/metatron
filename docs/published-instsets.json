@@ -28,10 +28,6 @@
     "enabled": false
   },
   {
-    "vid": "/m/math/geo",
-    "enabled": true
-  },
-  {
     "vid": "/m/sys/ui",
     "enabled": true
   },

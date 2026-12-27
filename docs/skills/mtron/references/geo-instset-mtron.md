@@ -1,20 +1,20 @@
 ---
 name: geo instruction set
 description: |
-  The GeoJSON (RFC 7946) model at `/m/math/geo`, in six types: a point IS a position, a line IS an ordered list of
+  The GeoJSON (RFC 7946) model at `/phaseshift/geo`, in seven types: a point IS a position, a line IS an ordered list of
   points, a polygon IS a list of lines — the kind is the type's name, and there is no `type` or `coordinates` key
   anywhere in the model. Every `Multi*` form is a coefficient, a Feature is a rec with a `geo:`-prefixed fiber, and the
-  JSON vocabulary lives only in `ObjGeoJSONSerializer`. Plus the geodesic and planar measures (distance, length,
+  module reads and writes GeoJSON. Plus the geodesic and planar measures (distance, length,
   area), the containment filter (`has`/`inside`), the shape reductions as casts (`as(point::T)` is the centroid,
   `as(bbox2d::T)` the envelope), and the two encodings (GeoJSON and WKT).
   TRIGGER: when reading or writing a GeoJSON document, building a geometry from a list or from text, measuring a
   geometry, asking whether one geometry contains, lies inside or intersects another, handing a geometry to a spatial
-  database as WKT, or declaring a native spatial pushdown.
+  database as WKT.
 ---
 
-# the geographic instruction set (`/m/math/geo`)
+# the geographic instruction set (`/phaseshift/geo`)
 
-`/m/math/geo` is GeoJSON with the JSON taken out of it. The wire format's `type`, `coordinates`, `geometry`,
+`/phaseshift/geo` is GeoJSON with the JSON taken out of it. The wire format's `type`, `coordinates`, `geometry`,
 `properties` and `features` keys exist because JSON has no type system: a point cannot say "I am a position", so the
 document says it for the point. mtron does not need the help. **A point IS a position. A line IS an ordered list of
 points. A polygon IS a list of lines.** The model is the value, the kind is the value's type name, and everything
@@ -24,7 +24,7 @@ boundary and nowhere else.
 **The names carry no `geo_` prefix: the instruction set's namespace IS the prefix.**
 
 ```mtron_pre
-[NO_OUTPUT] import(/m/math/geo,geo)
+[NO_OUTPUT] import(<lib:phaseshift/geo/geo.instset.mtron>,geo)
 ```
 
 ## the model
@@ -40,7 +40,7 @@ bbox::T[?[real::T,real::T,real::T,real::T]]@bbox2d      [λmin, φmin, λmax, φ
 bbox::T[?[real::T,real::T,real::T,real::T,real::T,real::T]]@bbox3d   [λmin, φmin, hmin, λmax, φmax, hmax]
 ```
 
-Six types. The two bases declare **no poly** — a refinement declares its own shape, so `geometry` is the family label
+Seven types. The two bases declare **no poly** — a refinement declares its own shape, so `geometry` is the family label
 and `point`, `line`, `polygon` are the shapes:
 
 ```
@@ -59,7 +59,7 @@ There is **no `position`, no `multipoint`, no `multilinestring`, no `multipolygo
 bag of geometries, and a feature is a rec — coefficients and fields, not types. The bag/list distinction is real (a bag
 has no order, a line does) and JSON has no way to say it; that difference is the serializer's business.
 
-A `point` is two or more reals: the RFC's two or three, plus the further elements §3.1.1 allows after the altitude. A
+A `point` is two or three reals. A
 `line` needs at least one point and a `polygon` at least one line, and construction is checked against exactly those
 declarations:
 
@@ -95,12 +95,19 @@ The mapping table is the whole of GeoJSON's extra vocabulary, and every row is a
 
 The document's `type` is consumed on the way in (the tid says the kind) and derived on the way out; its `coordinates`
 is the value itself; a `Feature`'s `properties` come back **into** the rec, flattened, because properties are just the
-rec's other fields. `ObjGeoJSONSerializer` is the only place any of these words appear.
+rec's other fields. Use `geo:read_geojson()` to keep a Feature's properties or read a collection as a stream.
+Use `as(geo:geometry::T)` to extract just the geometry. To write a collection, pass a list of members
+to `geo:geojson()`. A typed line writes as a LineString and a plain list of points writes as a MultiPoint.
 
 ```mtron_pre
 geo:point::[-123.13,44.47].as(json::T)      [-- json::'{"type":"Point","coordinates":[-123.13,44.47]}' --]
 geo:line::[[-123.13,44.47],[-121.18,45.61]].as(json::T)
 '{"type":"Point","coordinates":[-123.13,44.47]}'.as(geo:point::T)   [-- back to the bare point --]
+```
+
+```mtron_pre
+[geo:point::[1.0,2.0],geo:point::[3.0,4.0]].geo:geojson()
+[geo:location=>geo:point::[1.0,2.0],name=>'Dinagat Islands'].geo:geojson().geo:read_geojson()
 ```
 
 ### a feature is a rec, and the wild-fiber is how you say so
@@ -114,7 +121,7 @@ fiber exposes, so the point inside the person receives it.
 person::[name=>'marko',geo:location=>geo:point::[-123.0,44.5]]@marko
 
 *marko.type()                                         [-- the point type: the geometry at the fiber answers --]
-*marko.inside(geo:bbox2d::[-123.2,44.4,-122.9,44.6])  [-- the point itself, since the filter answers the contained --]
+*marko.geo:inside(geo:bbox2d::[-123.2,44.4,-122.9,44.6])  [-- the point itself, since the filter answers the contained --]
 *marko>>geo:location                                   [-- the point itself --]
 ```
 
@@ -127,9 +134,9 @@ and on the way back in the properties are flattened into the rec again. No featu
 |------------------------------------------------------|-------------------------------------------------------------------------------|
 | `g.type()`                                           | the kind — the type's name, `point::T`, `line::T`, `polygon::T`                |
 | `geo:coordinates()`                                  | every stored position, in document order, as stamped points                   |
-| `geo:distance(g)`                                    | geodesic metres to `g`; `0` when they intersect (a point in a polygon)        |
-| `geo:length()`                                       | geodesic metres of every polyline and polygon boundary                        |
-| `geo:area()`                                          | square metres of the polygonal part, shell positive and holes negative        |
+| `geo:distance(g)`                                    | geodesic meters to `g`; `0` when they intersect (a point in a polygon)        |
+| `geo:length()`                                       | geodesic meters of every polyline and polygon boundary                        |
+| `geo:area()`                                          | square meters of the polygonal part, shell positive and holes negative        |
 | `has(g)` / `geo:inside(g)`                       | the containment FILTER: `has` answers the container, `inside` the contained; both take a geometry or an envelope |
 | `geo:wkt()` / `as(json::T)` / `as(<kind>::T)`        | the two string encodings, out and in                                          |
 
@@ -137,24 +144,24 @@ The two shape reductions are **casts**, not instructions, because construction a
 
 | cast | what it is |
 |------|------------|
-| `plane::[…].as(point::T)` | the centroid — a point from any geometry |
-| `line::[…].as(bbox2d::T)` | the envelope — the box around every stored position |
-| `bbox3d::[…].as(bbox2d::T)` | the 2D box: z dropped, lossy and stated |
+| `polygon::[…].as(geo:point::T)` | the centroid — a point from any geometry |
+| `line::[…].as(geo:bbox2d::T)` | the envelope — the box around every stored position |
+| `bbox3d::[…].as(geo:bbox2d::T)` | the 2D box: z dropped, lossy and stated |
 
 ```mtron_pre
 geo:point::[-123.13,44.47].type()                            [-- the point type --]
-geo:line::[[-123.13,44.47],[-121.18,45.61]].as(bbox2d::T)    [-- geo:bbox2d::[-123.13,44.47,-121.18,45.61] --]
+geo:line::[[-123.13,44.47],[-121.18,45.61]].as(geo:bbox2d::T)    [-- geo:bbox2d::[-123.13,44.47,-121.18,45.61] --]
 geo:line::[[-123.13,44.47],[-121.18,45.61]].geo:length()     [-- meter::198845.05… — Portland to The Dalles --]
 geo:polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]].geo:area()   [-- about 5.3e8 m² --]
 geo:polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]].has(geo:point::[-123.05,44.5])   [-- the polygon itself --]
 geo:point::[-123.05,44.5].geo:inside(geo:bbox2d::[-123.2,44.4,-122.9,44.6])   [-- the point itself --]
-geo:polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]].as(point::T)   [-- the centroid --]
+geo:polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]].as(geo:point::T)   [-- the centroid --]
 ```
 
 ## what the numbers mean
 
 - **distance** is the great-circle distance (haversine, IUGG mean radius 6371008.8 m) — exact on the sphere to
-  centimetres, and `0` when the geometries intersect, so a point inside a polygon is at distance zero rather than at the
+  centimeters, and `0` when the geometries intersect, so a point inside a polygon is at distance zero rather than at the
   distance to the nearest vertex;
 - **length** sums the same distance along each polyline, and along a polygon's boundary (closing the ring);
 - **area** is the planar shoelace formula scaled by $R^2\cos\bar\varphi$ at the mean latitude of the stored positions:
@@ -165,27 +172,3 @@ geo:polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,4
 What is *not* modeled is stated rather than half-done: there is no antimeridian cutting (RFC 7946 §3.1.9), no ring
 closure check (a "ring" is a line, and the RFC's first-point-equals-last is the caller's to honour), no altitude in any
 measurement, and no 3D envelope on a geometry (a `bbox3d` is a value of its own, not a field the model carries).
-
-## the algebra the rewriter may use
-
-Each geo instruction declares beside itself (`?decq`) what a rewrite may do to it: a native spatial operator may be substituted
-only where the laws license it, so **an undeclared instruction is one the optimizer must leave alone.**
-
-| instruction                                     | laws                            | what it licenses                                                                 |
-|-------------------------------------------------|---------------------------------|----------------------------------------------------------------------------------|
-| `geo:distance`                                  | `pure`                          | no effect, so a rewrite may move or drop it; symmetric, but not `commutative`: geometry × geometry → meter is not closed |
-| `has` / `geo:inside`                            | `pure`                          | converses, not inverses (`a.inside(b)` iff `b.has(a)`): a pushdown may swap the operands, no law cancels them |
-| `geo:coordinates`, `geo:wkt`                    | `pure`                          | structural projections have no effect, so a rewrite can move or drop them        |
-| `geo:area`, `geo:length`                        | `pure`, `blocked`               | measured here, not floatable to a native operator                                |
-
-A geometry is not a ring, a monoid or a lattice: there is no `plus` of two geometries, so the family declares no
-carrier algebra of its own. A geo type that declares nothing reads the first declaration on its path, and a geometry
-refines `lst`, so its `?decq` answers lst's word ring; no geo instruction is an operation of it on geometries. The
-measures are homomorphisms **to** the reals, not operations on geometries.
-
-## pushdown
-
-The instructions are for spaces that have **no** spatial support. One that does — PostGIS behind `/m/db/tble`, a
-document store's geo operator, a graph database's predicate — should answer `from(<path>).geo:inside(<polygon>)` with an
-indexed operator and never materialize the geometry in the VM. `geoRewrite` provides the pushdown factories; nothing is
-registered by default, because a pushdown is a claim about a backend, not about this family.

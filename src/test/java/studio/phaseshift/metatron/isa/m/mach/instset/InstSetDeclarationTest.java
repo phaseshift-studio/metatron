@@ -48,8 +48,8 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * ADDRESS.
  * <p>
  * Memory routes an instruction write to the most specific instruction set ("the most specific gains the
- * write"), so a set that declares {@code as?point<=str} has that contract placed in /m's table — /m's
- * address — while the declaration was made by /m/math/geo. The address cannot say who wrote it: the tid is
+ * write"), so a set that declares {@code as?datetime<=str} has that contract placed in /m's table — /m's
+ * address — while the declaration was made by /m/math. The address cannot say who wrote it: the tid is
  * the shared operation's, and the docs follow the object into the address owner's {@code ?docq} space. What
  * can say it is the declaring set's own {@code inst} list, which this test pins for both ways an instruction
  * set declares one — a row in its setup's {@code inst} list, and a row a TYPE it registers declared through
