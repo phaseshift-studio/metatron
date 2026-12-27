@@ -59,7 +59,9 @@ import studio.phaseshift.metatron.util.MTronException;
 /**
  * A space over a database whose collections (tables, document collections, graph labels) have types. A collection's
  * type is DECLARED (by the space's schema, or at the collection's {@code ?typeq}) or INFERRED from the records the
- * store holds. One algorithm infers them all: {@link Helper}. A space supplies only what its store knows.
+ * store holds. One algorithm infers them: {@link Helper}. A space supplies only what its store knows, and a graph, a
+ * document and a vector store supply no record, so they infer nothing (Marko, 2026-12-26: "In no universe is it okay
+ * to do a linear scan of the database to derive types"): only a table's type is still inferred.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
@@ -79,14 +81,6 @@ public interface SchemaSpace extends Space {
      */
     Rec fields(final String collection);
 
-    /**
-     * THE TYPES OF THE VALUES A COLLECTION HOLDS BESIDE ITS RECORDS (a document store's wrapped values), each once: the
-     * collection's type is their union with its records' type (Marko, 2026-12-24). None for a store whose collections
-     * hold records alone.
-     */
-    default Stream<Type> valueTypes(final String collection) {
-        return Stream.empty();
-    }
 
     /**
      * WHETHER A READ OF A COLLECTION'S ADDRESS ANSWERS ITS RECORDS, one by one, as a graph's label answers its elements
@@ -124,7 +118,8 @@ public interface SchemaSpace extends Space {
 
     /**
      * ONE SCHEMA-INFERENCE ALGORITHM FOR EVERY DATABASE SPACE (Marko, 2026-11-16), ITS TYPES HELD IN {@code ?typeq}
-     * (Marko, 2026-12-06).
+     * (Marko, 2026-12-06). A store that reads no record for it ({@link SchemaSpace#fields} empty: a graph, a document and
+     * a vector store) infers nothing, its types declared alone.
      * <ul>
      *   <li>A COLLECTION'S TYPE IS DECLARED AT THE COLLECTION'S OWN ADDRESS, in the space's own {@code ?typeq}: its
      *   records are the level below it, any number of them ({@code db:person?typeq} holds {@code {2}T{*}}), so
@@ -381,20 +376,16 @@ public interface SchemaSpace extends Space {
         }
 
         /**
-         * Infer a collection the store holds, unless its type is declared or already held: its records' type, as the
-         * union with the types of the values it holds beside them ({@link SchemaSpace#valueTypes}).
+         * Infer a collection the store holds, unless its type is declared or already held: its records' type, from the
+         * fields the store reads. A store that derives no type from its data (Marko, 2026-12-26: "In no universe is it
+         * okay to do a linear scan of the database to derive types") reads none, so a collection it lists is declared
+         * nothing.
          */
         private static void infer(final SchemaSpace space, final String collection) {
             if (null != schemaType(space, collection) || null != held(space, collection)) return;
             final Rec fields = space.fields(collection);
-            final List<Obj> values = space.valueTypes(collection).<Obj>map(type -> type).toList();
-            if (!fields.isEmpty() || !values.isEmpty() || space.collections().anyMatch(collection::equals))
-                publish(space, collection, TypeHelper.union(Stream.concat(
-                                fields.isEmpty() && !values.isEmpty()
-                                        ? Stream.<Obj>empty()
-                                        : Stream.<Obj>of(recordType(space, collection, fields)),
-                                values.stream())
-                        .toList()).as());
+            if (!fields.isEmpty())
+                publish(space, collection, recordType(space, collection, fields));
         }
 
         /**

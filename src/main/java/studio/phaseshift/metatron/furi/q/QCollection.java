@@ -607,7 +607,8 @@ public final class QCollection {
      * addresses only lead to data further down is type checked by that view, until Space.Helper can tell a stored value
      * from a view.
      * <p>
-     * A TYPE NAMED BY ITS OWN DECLARATION'S ADDRESS DESCRIBES, AND JUDGES NOTHING. A database space declares what each
+     * A TYPE NAMED BY ITS OWN DECLARATION'S ADDRESS DESCRIBES, AND TYPE CHECKS NOTHING. A database space that infers
+     * (a table space: a graph, a document and a vector store infer nothing, Marko, 2026-12-26) declares what each
      * collection holds, inferred from its records and widened as they come, at the collection's ?typeq, the type named by
      * the collection's address, no query in it (Marko, 2026-12-25: "No more ?typeq in the type uri"; 2026-12-06: "the
      * address will now be /usr/dr/message?typeq"; SchemaSpace.Helper). It is read as any declaration is, but it is no

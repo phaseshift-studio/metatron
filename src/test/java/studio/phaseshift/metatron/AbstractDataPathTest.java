@@ -63,7 +63,8 @@ public abstract class AbstractDataPathTest extends AbstractSpaceTest {
     public void testDataPathSegmentTypes(final String code, final String segmentType, final String answer) {
         // THE PLAN AS WELL AS THE ANSWER (CommonRewritesTestContract.runRewriteTest): the rewriter's plan is applied on its
         // own too, as a fresh code over its instructions. Each
-        // answer has its own row, so each reads a space of its own: a read infers its collection's type, which then
+        // answer has its own row, so each reads a space of its own: a read infers its collection's type where its store
+        // infers (a table space; a graph, a document and a vector store infer none), which then
         // types whatever reads the collection after it, a plan's entries included. A lone collection read has no plan
         // (every DB rule matches two instructions or more), so its rows ask the evaluation alone
         final String source;

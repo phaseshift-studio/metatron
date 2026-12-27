@@ -13,7 +13,7 @@ isa/tble/tbleInstSet.java            ← instruction set + SQL rewrite registrat
 isa/tble/KVStoreUtil.java            ← key-value URI-to-SQL LIKE translation
 isa/tble/schema/SQLRewriteUtils.java ← SQL condition formatting (equality, comparison, AND-joiner)
 isa/tble/space/ExistingTableSchema.java  ← table metadata, ALTER TABLE, type coercion, foreign keys, fields()
-isa/SchemaSpace.java (Helper)            ← a table's type: declared, or inferred from its rows (every SchemaSpace)
+isa/SchemaSpace.java (Helper)            ← a table's type: declared, or inferred from its rows (grph, dcmnt, vec infer none)
 isa/tble/space/tbleIncrQ.java            ← DB-backed increment queue
 isa/tble/schema/storage/TableSchema.java ← table-mapped read path
 isa/tble/schema/storage/TypedKeyValueSchema.java  ← KV-store read path with type coercion
@@ -275,7 +275,9 @@ stripped by `DBRewriteBuilder.build()`, and one that replaced an `@` keeps them,
 
 ## A table's type
 
-tble infers a table's type with the algorithm every database space shares, `SchemaSpace.Helper` (Marko, 2026-11-16):
+tble infers a table's type with the algorithm in `SchemaSpace.Helper` (Marko, 2026-11-16), which a graph space, a
+document space and a vector space no longer run: they derive no type from their data (Marko, 2026-12-26: "In no universe
+is it okay to do a linear scan of the database to derive types. The user creates a schema"):
 
 - the type is declared at the table's own address in the space's `?typeq` (Marko, 2026-12-06), its rows the level below
   the table, any number of them: `*db:<table>?typeq` reads `{2}T{*}`, `*db:<table>/<id>?typeq` a row's type, and the

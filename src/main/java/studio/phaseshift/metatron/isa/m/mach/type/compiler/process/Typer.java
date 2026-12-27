@@ -216,7 +216,7 @@ public interface Typer extends Component, Compiler.Stage<Code> {
      * the nearest declaration, and a union as its members, a stream of types being their coproduct. {@code g:V} declares
      * {@code {2}} the union of its labels' types, so the type at {@code g:V/1} is person's and software's, a level below.
      * It is the declaration as the space's {@code ?typeq} holds it ({@link QCollection#held}): no data is read, and no
-     * type is inferred, which a schema space does when its {@code ?typeq} is first read through it. A COLLECTION THAT
+     * type is inferred, which a table space does when its {@code ?typeq} is first read through it. A COLLECTION THAT
      * READS AS ITS RECORDS ({@link SchemaSpace#readsRecords}, a graph's label as its elements) is typed by them (Marko,
      * 2026-12-25): at the collection's own address, where nothing holds but its records, the level below it
      * ({@code {2}T{*}}), the type is theirs, so the type at {@code g:person} is the person elements' type; any other

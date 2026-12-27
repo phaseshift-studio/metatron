@@ -50,7 +50,9 @@ import studio.phaseshift.metatron.util.MTronException;
 
 /**
  * ONE SCHEMA-INFERENCE SEMANTICS FOR EVERY DATABASE SPACE (Marko, 2026-11-16), proved on each backend that implements
- * this contract: SQLite, MySQL, MariaDB, PostgreSQL, Mongo, TinkerGraph, JanusGraph and Chroma.
+ * this contract: SQLite, MySQL, MariaDB, PostgreSQL, Mongo, TinkerGraph, JanusGraph and Chroma. Mongo, the graphs and
+ * Chroma derive no type from their data (Marko, 2026-12-26: "In no universe is it okay to do a linear scan of the
+ * database to derive types"), so they skip the rows that infer one, and prove the declared rows alone.
  * <ul>
  *   <li>a field is required when every record of the collection has it, counted over every record (a sql NULL is an
  *   absent field), and optional ({@code {?}}) otherwise;</li>
@@ -204,7 +206,7 @@ public interface SchemaSpaceTestContract {
                         "2"),
                 // ── a declaration at another level ──
                 Arguments.of(
-                        "a declaration below the records says nothing of them: the collection is inferred",
+                        "a declaration below the records says nothing of them: the collection is inferred where its store infers",
                         "nest",
                         none,
                         List.of(
