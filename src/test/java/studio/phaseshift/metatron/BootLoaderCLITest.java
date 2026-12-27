@@ -26,6 +26,7 @@ import java.io.InputStream;
 import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -329,7 +330,7 @@ public class BootLoaderCLITest extends AbstractMetatronTest {
         assertFalse(stdout().contains("ran"), stdout());
         assertTrue(stderr().contains("compiled " + source), stderr());
         final String written = Files.readString(compiled);
-        assertTrue(written.contains("/m/inst/plus"), written);
+        assertTrue(written.contains("plus?int<=int(2)"), written);
         assertFalse(written.startsWith("[=="), written);
     }
 
@@ -358,8 +359,24 @@ public class BootLoaderCLITest extends AbstractMetatronTest {
         assertEquals(0, assertThrows(TestExit.class, () -> BootLoader.main(
                 new String[]{"-b", boot.toString(), "-f", source.toString(), "-c", compiled.toString()})).code, stderr());
         assertTrue(BootLoader.ONE_SHOT, "no console was built, so the run stayed one-shot");
-        assertTrue(Files.readString(compiled).contains("/m/inst/plus"));
+        assertTrue(Files.readString(compiled).contains("plus?int<=int(2)"));
         assertFalse(BootLoader.COMPILING, "the compile is over");
+    }
+
+    /// A COMPILED FILE IS ONE STATEMENT A LINE (Marko, 2026-12-27), laid out by the pretty printer, and runs as its source
+    /// does.
+    @Test
+    void testACompiledFileIsAStatementALine(@TempDir final Path directory) throws Exception {
+        final Path source = directory.resolve("lines.mtron");
+        final Path compiled = directory.resolve("lines.c.mtron");
+        Files.writeString(source, "/cli/a -> 1;\n/cli/b -> 2;\n*/cli/a.plus(*/cli/b)\n");
+        assertEquals(0, assertThrows(TestExit.class, () -> BootLoader.main(
+                new String[]{"-f", source.toString(), "-c", compiled.toString()})).code, stderr());
+        final List<String> lines = Files.readAllLines(compiled);
+        assertEquals(3, lines.size(), String.join("\n", lines));
+        assertFalse(String.join("\n", lines).contains("{<j>}"), String.join("\n", lines));
+        assertEquals(0, again("-f", compiled.toString()), stderr());
+        assertEquals("3\n", stdout());
     }
 
     /// A COMPILED FILE RUNS AS ITS SOURCE DOES: -f reads the program the compile wrote and runs it.

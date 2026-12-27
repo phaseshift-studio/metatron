@@ -29,6 +29,7 @@ import studio.phaseshift.metatron.isa.m.sys.ui.console.Console;
 import studio.phaseshift.metatron.isa.m.sys.ui.console.Highlighter;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.util.IteratorUtil;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.io.ByteArrayInputStream;
@@ -40,6 +41,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static studio.phaseshift.metatron.Tokens.ARGS;
@@ -723,13 +725,25 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
         if (fits)
             return sb.append("{").append(String.join(".", inline)).append("}");
         sb.append("{\n").append(" ".repeat(indent));
-        column = indent;
+        this.layOut(sb, parts, depth + 1, indent, width);
+        // the closing brace keeps the last instruction company: a line of its own would read as
+        // another statement of the body
+        return sb.append(" }");
+    }
+
+    /**
+     * A chain of instructions laid out from {@code indent}, each drawn at {@code depth}: an {@code end()} is a hard
+     * newline, so the statement after it starts a line and its dot stays behind, and a line also breaks before an
+     * instruction that no longer fits {@code width}. Every line after the first starts at {@code indent}.
+     */
+    private void layOut(final StringBuilder sb, final List<Inst> parts, final int depth, final int indent, final int width) {
+        int column = indent;
         int onLine = 0;
         boolean ended = false;
         for (int i = 0; i < parts.size(); i++) {
             final Inst part = parts.get(i);
             int start = onLine == 0 ? indent : column;
-            String text = this.generateInstText(part, depth + 1, start);
+            String text = this.generateInstText(part, depth, start);
             // an instruction that draws nothing is not a compose boundary either: writing its
             // dot would leave a `..` no reader (and no parser) can use
             if (text.isEmpty())
@@ -743,7 +757,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
                 // the instruction starts the line now, so its arguments measure breaks against
                 // the line-start column, not the column it almost landed at
                 start = indent;
-                text = this.generateInstText(part, depth + 1, start);
+                text = this.generateInstText(part, depth, start);
             }
             sb.append(text);
             column = this.endColumn(text, start);
@@ -754,9 +768,26 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
                 column++;
             }
         }
-        // the closing brace keeps the last instruction company: a line of its own would read as
-        // another statement of the body
-        return sb.append(" }");
+    }
+
+    /**
+     * A PROGRAM LAID OUT AS AN INSTRUCTION'S BODY IS (Marko, 2026-12-27): each ';' statement starts a line, a line fills
+     * to {@link #CODE_LINE_WIDTH} and ends at the {@code .} that composes the chain, and each instruction is named by
+     * its short name with no Java body marker ({@link #writeInstBody}). It reads back as the program it is: what a
+     * compile ({@code -c}) writes.
+     */
+    public String writeProgram(final Obj program) {
+        if (!this.beginWrite(program))
+            return this.writeNoObj(noobj());
+        try {
+            final List<Inst> parts = (program.isCode() ? IteratorUtil.stream(program.asCode().insts()) :
+                    Stream.of(program.asInst())).filter(part -> !this.skipped(part)).toList();
+            final StringBuilder sb = new StringBuilder();
+            this.layOut(sb, parts, 0, 0, this.codeLineWidth());
+            return this.postWrite(sb.toString());
+        } finally {
+            this.endWrite();
+        }
     }
 
     /**

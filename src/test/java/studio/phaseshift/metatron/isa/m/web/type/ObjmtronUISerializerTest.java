@@ -50,6 +50,23 @@ public class ObjmtronUISerializerTest extends AbstractMetatronTest {
     public ObjmtronUISerializerTest() {
     }
 
+    /**
+     * A PROGRAM IS LAID OUT AS AN INSTRUCTION'S BODY IS (Marko, 2026-12-27): each ';' statement starts a line that ends at
+     * the {@code .} composing the chain, no instruction carries a Java body marker, and the text reads back as the
+     * program it is, which runs to what the program runs to.
+     */
+    @Test
+    public void testAProgramIsWrittenAStatementALine() {
+        final Obj compiled = Machine.compile("1.plus(2);\n3.mult(4)");
+        final String written = ObjmtronUISerializer.prettyPrint().writeProgram(compiled);
+        final List<String> lines = written.lines().toList();
+        Assertions.assertEquals(2, lines.size(), written);
+        Assertions.assertTrue(lines.getFirst().endsWith("."), written);
+        Assertions.assertTrue(lines.getFirst().contains("plus?int<=int(2)"), written);
+        Assertions.assertFalse(written.contains("{<j>}"), written);
+        checkEquality(this.LOG, Machine.evaluate(ObjmtronSerializer.single().write(compiled)), Machine.evaluate(written), true);
+    }
+
     @Test
     public void testUrisAreTaggedAsLinks() {
         Obj obj = ObjmtronSerializer.parse("uri::/a/b/c").apply();

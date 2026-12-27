@@ -62,6 +62,7 @@ import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRec;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRecClient;
 import studio.phaseshift.metatron.isa.m.web.type.MIME;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.IteratorUtil;
 import studio.phaseshift.metatron.util.MTronException;
@@ -516,12 +517,13 @@ public class BootLoader implements Rec, Feature.SelfClone {
     }
 
     /**
-     * -c: COMPILE THE -f FILE AND RUN NONE OF IT ({@link Machine#compile}), and write the compiled program to {@code out}
-     * as mtron. The compiler is a linker (Marko, 2026-12-27): it links the program's names against the vocabulary of the
-     * machine it compiles on, the boot's, and leaves a name it can not link to link when the program runs. A program
-     * compiled on a boot starts with a header naming it ({@code [== | [boot=><boot>] | ==]}), the boot -f boots to run
-     * it when no -b is given. stderr reports the time, the names this machine does not know, left to link when the
-     * program runs, and the instruction sets beyond the core the program links against.
+     * -c: COMPILE THE -f FILE AND RUN NONE OF IT ({@link Machine#compile}), and write the compiled program to {@code
+     * out} as mtron, one statement a line ({@link ObjmtronUISerializer#writeProgram}). The compiler is a linker (Marko,
+     * 2026-12-27): it links the program's names against the vocabulary of the machine it compiles on, the boot's, and
+     * leaves a name it can not link to link when the program runs. A program compiled on a boot starts with a header
+     * naming it ({@code [== | [boot=><boot>] | ==]}), the boot -f boots to run it when no -b is given. stderr reports
+     * the time, the names this machine does not know, left to link when the program runs, and the instruction sets
+     * beyond the core the program links against.
      *
      * @return noobj: a compile answers nothing
      */
@@ -535,7 +537,8 @@ public class BootLoader implements Rec, Feature.SelfClone {
         final String header = boot.isUri()
                 ? "[== | " + ObjmtronSerializer.single().write(rec(new LinkedHashMap<>(Map.of(uri(BOOT), boot)))) + " | ==]\n"
                 : "";
-        Files.writeString(Path.of(out), header + ObjmtronSerializer.single().write(compiled) + "\n");
+        // one statement a line, laid out as an instruction's body is, by the pretty printer (Marko, 2026-12-27)
+        Files.writeString(Path.of(out), header + ObjmtronUISerializer.prettyPrint().writeProgram(compiled) + "\n");
         System.err.printf("metatron: compiled %s to %s in %d ms%n", in, out, (System.nanoTime() - start) / 1_000_000);
         final Set<String> unknown = new TreeSet<>();
         final Set<String> vocabulary = new TreeSet<>();
