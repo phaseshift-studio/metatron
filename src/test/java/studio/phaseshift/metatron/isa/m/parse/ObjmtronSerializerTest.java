@@ -51,6 +51,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
@@ -89,6 +90,20 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
         assertEquals("/mtron/test@</wiki/Robertson–Seymour_(theorem)?hop=0>", ObjmtronSerializer.single().write(titled));
         checkEquality(LOG, titled, ObjmtronSerializer.single().read(ObjmtronSerializer.single().write(titled)), true);
         idem(titled);
+    }
+
+    /**
+     * AN ADDRESSED RELATION KEEPS ITS ADDRESS: its vid stands after its parentheses, {@code (a=>b)@/mtron/rel}, as a
+     * typed relation's type stands before them (Marko, 2026-12-27: a type binds tighter than a relation). Written
+     * bare, {@code a=>b@/mtron/rel} read back with the vid on the range. Built in Java, as a literal with a vid is
+     * constructed where it is read.
+     */
+    @Test
+    void testAnAddressedRelationKeepsItsAddress() {
+        final Obj addressed = rel(uri("a"), uri("b")).selfVID(f("/mtron/rel"));
+        assertEquals("(a=>b)@/mtron/rel", ObjmtronSerializer.single().write(addressed));
+        checkEquality(LOG, addressed, ObjmtronSerializer.single().read(ObjmtronSerializer.single().write(addressed)), true);
+        idem(addressed);
     }
 
     /**

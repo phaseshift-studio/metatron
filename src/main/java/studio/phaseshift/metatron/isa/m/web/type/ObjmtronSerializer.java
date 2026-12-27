@@ -535,7 +535,8 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         final boolean secondCyclic = this.skipped(second);
         final boolean firstRel = !firstCyclic && first.isRel();
         final boolean secondRel = !secondCyclic && second.isRel();
-        final boolean relWrap = !rel.tid().equals(REL_TID);
+        // a relation's type, point and vid stand around its parentheses (mParser): a bare a=>b@x is a=>(b@x)
+        final boolean relWrap = !rel.tid().equals(REL_TID) || null != rel.vid();
         final StringBuilder sb = new StringBuilder();
         if (!this.beginWrite(rel)) return this.writeNoObj(noobj());
         try {

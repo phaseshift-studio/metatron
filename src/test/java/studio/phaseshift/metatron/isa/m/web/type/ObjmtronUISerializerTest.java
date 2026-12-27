@@ -337,8 +337,8 @@ public class ObjmtronUISerializerTest extends AbstractMetatronTest {
     }
 
     /**
-     * AN ADDRESSED REL IS WRAPPED WHOLE, its address after it: bare, {@code a=>b@/x} is {@code b}'s address.  Built in
-     * Java, as mtron reads {@code (a=>b)@/x} as an {@code at}.
+     * AN ADDRESSED REL IS WRAPPED WHOLE, its address after it: bare, {@code a=>b@/x} is {@code b}'s address, and mtron
+     * reads {@code (a=>b)@/x} as the relation at {@code /x} (mParser). Built in Java.
      */
     @Test
     public void testAnAddressedRelIsWrapped() {

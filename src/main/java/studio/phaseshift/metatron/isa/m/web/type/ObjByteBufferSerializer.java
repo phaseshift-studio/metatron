@@ -142,7 +142,11 @@ public class ObjByteBufferSerializer extends AbstractObjSerializer<ByteBuffer> {
 
     @Override
     public ByteBuffer writeRel(final Rel rel) {
-        return ByteBuffer.wrap(handleIds(rel, new String(this.write(rel.first()).array()) + "=>" + new String(this.write(rel.second()).array())).getBytes());
+        // A REL'S TYPE STANDS BEFORE ITS PARENTHESES, <tid>::(a=>b): a type binds tighter than a relation (mParser), so
+        // </m/rel>::a=>b read back as the relation of the uri a, typed /m/rel, to b
+        // its ends as stored: first() and second() carry the rel's point, which its tid already writes
+        return ByteBuffer.wrap(handleIds(rel, "(" + new String(this.write(rel.jvm().get0()).array()) + "=>"
+                + new String(this.write(rel.jvm().get1()).array()) + ")").getBytes());
     }
 
     @Override

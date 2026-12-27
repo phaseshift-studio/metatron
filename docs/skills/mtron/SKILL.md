@@ -291,6 +291,8 @@ Where a brace stands decides what it means:
 | `{1,2}?>5`    | glued to a prefix sugar: that sugar's leading brace, so this is `{1,2}is(gt(5))` with no lhs  |
 | `{1,2}.?>5`   | after a dot: the literal `{1,2}`, filtered                                                    |
 | `?hop={0}3`   | in a query value, `{x}y` reads before a bare `{0}`: the value is `{0}3`, and `{0}` alone is noobj |
+| `{2}a=>b`     | before a bare relation: its domain's count, as a type before it is its domain's, so `({2}a)=>b` |
+| `{2}(a=>b)`   | before a relation's parentheses: the relation's own point, as `created::(a=>b)` is its type    |
 
 The stream sugars `-<`, `>-` and `-<|` are the exception to the glued rule: they read a glued brace as their lhs.
 

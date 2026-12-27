@@ -276,26 +276,36 @@ public class mParser {
         // is an arrow of created's converse, the span its label's power, as the writer prints the tid, and
         // created{-1}::(lop=>marko) is the arrow's point, its additive inverse. A coefficient with no type after it is
         // the point, {-1}(a=>b). A coefficient after the closing parenthesis is the relation value's span.
+        // A TYPE BINDS TIGHTER THAN A RELATION (Marko, 2026-12-27): a prefix before a bare relation is its domain's, so
+        // T::a=>b is (T::a)=>b, knows::T=>_ relates the type knows::T to _, and V::T=>E::T=>V::T is V::T=>(E::T=>V::T),
+        // a type or a rec before => being a relation's domain wherever an obj is read. A relation's own type and point
+        // are written before its parentheses, T::(a=>b) and {2}(a=>b), and a domain reads them too: T::(a=>b)=>c is
+        // (T::(a=>b))=>c, where an instruction name before :: read T::(a=>b) as the call T(a=>b)
         final Parser ends = seq(obj_rel_back_parser, of("=>").trim(), m_obj());
         final Parser relType = choice(m_type_prefix(null), m_type_prefix(Tokens.REL_TID));
-        rel_parser.set(seq(relType, choice(seq(m_paren_wrap(ends, true), opt(m_furi_coefficient(), null),
-                                               choice(of('{'), of("=>")).not()), ends.map(pair -> Arrays.asList(pair, null)))).token().map((Token token) -> {
-            final List<?> t = token.getValue();
-            final List<?> body = pick(t, 1);
-            final List<?> pair = pick(body, 0);
-            final fURI tid = pick(t, 0);
-            return rel(pick(pair, 0), pick(pair, 2),
-                       proto(null == pick(body, 1) ? tid : tid.s(coefficientOrOne(pick(body, 1))), null, token), null);
-        }));
-        final Parser groupedRel = m_paren_wrap(m_rel(), true);
+        // ITS VID FOLLOWS THEM, as every literal's does: (a=>b)@x is the relation at x, which the writers write
+        // wherever a relation carries one, where the @ after a group read as the at sugar
+        final Parser typedRel = seq(relType, m_paren_wrap(ends, true), opt(m_furi_coefficient(), null),
+                                    FuriRules.VID_POSTFIX, of('{').not())
+                .token().map((Token token) -> {
+                    final List<?> t = token.getValue();
+                    final List<?> pair = pick(t, 1);
+                    final fURI tid = pick(t, 0);
+                    final fURI vid = pick(t, 3);
+                    return rel(pick(pair, 0), pick(pair, 2),
+                               proto(null == pick(t, 2) ? tid : tid.s(coefficientOrOne(pick(t, 2))), vid, token), vid);
+                });
+        rel_parser.set(choice(seq(typedRel, of("=>").not()).pick(0),
+                              ends.map(pair -> rel(pick(pair, 0), pick(pair, 2), Tokens.REL_TID, null))));
+        final Parser groupedRel = choice(typedRel, m_paren_wrap(m_rel(), true));
         obj_no_call_parser.set(
                 choice(m_comment(), m_type(), m_rec(), groupedRel, m_fail(), m_noobj(), m_bytes(),
                        m_bool(), m_real(), m_int(), m_str(), m_lst(), m_uri(), m_objs()));
         obj_no_code_parser.set(
-                choice(m_comment(), m_type(), m_rec(), m_rel(), m_fail(), m_noobj(), m_bytes(), m_bool(), m_real(),
+                choice(m_comment(), m_rel(), m_type(), m_rec(), m_fail(), m_noobj(), m_bytes(), m_bool(), m_real(),
                        m_int(), m_str(), m_lst(), m_inst(), m_uri(), m_objs()));
         obj_parser.set(
-                choice(m_comment(), m_type(), m_rec(), m_rel(), m_fail(), m_noobj(), m_bytes(), m_bool(), m_real(),
+                choice(m_comment(), m_rel(), m_type(), m_rec(), m_fail(), m_noobj(), m_bytes(), m_bool(), m_real(),
                        m_int(), m_str(), m_code(), inst_parser, m_lst(), m_uri(), m_objs()));
         obj_rel_back_parser.set(
                 choice(m_comment(), m_type(), m_rec(), groupedRel, m_fail(), m_noobj(), m_bytes(),
@@ -977,7 +987,10 @@ public class mParser {
         return forced ? group : choice(seq(group, of("=>").not(), seq(m_furi_coefficient().not(), of('{')).not()).pick(0), parser);
     }
 
-    /** Only a relation value owns a coefficient after the group. Other groups leave it for their caller. */
+    /**
+     * Only a relation value owns a coefficient after the group, and a vid after that, (a=>b){2}@x, as a typed
+     * relation does (typedRel). Other groups leave both for their caller.
+     */
     private static final class RelationSpanParser extends Parser {
         private final Parser group;
         private final Parser span = m_furi_coefficient();
@@ -991,7 +1004,13 @@ public class mParser {
             final Result result = this.group.parseOn(ctx);
             if (result.isFailure() || !(result.get() instanceof Rel arrow)) return result;
             final Result suffix = this.span.parseOn(result);
-            return suffix.isFailure() ? result : suffix.success(arrow.tid(arrow.tid().s(coefficientOrOne(suffix.get()))));
+            final Rel spanned = suffix.isFailure() ? arrow : arrow.tid(arrow.tid().s(coefficientOrOne(suffix.get()))).asRel();
+            final Result at = suffix.isFailure() ? result : suffix;
+            final Result vid = FuriRules.VID_POSTFIX.parseOn(at);
+            if (vid.isFailure() || null == vid.get()) return at.success(spanned);
+            final fURI address = vid.get();
+            final Token token = new Token(ctx.getBuffer(), ctx.getPosition(), vid.getPosition(), null);
+            return vid.success(rel(spanned.jvm(), proto(spanned.tid(), address, token), address));
         }
 
         @Override

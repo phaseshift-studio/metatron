@@ -184,6 +184,10 @@ team -> duo[a,b]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai
 
 ```mtron_pre             
 name=>'marko'
+int::T=>str::T             [-- a type binds tighter than =>: a relation of types --]
+(int::T=>str::T).dom()     [-- its domain is the type int::T --]
+({2}a=>b).rng()            [-- b: a count before a bare relation is its domain's, two a's related to b --]
+{2}(a=>b)                  [-- a relation's own point and type stand before its parentheses --]
 (a=>b){0}                  [-- the arrow a=>b with span zero on its type --]
 name=>'marko'=>age=>29
 name=>'marko'=>age=>29.>>.>>.>>

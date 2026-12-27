@@ -187,6 +187,42 @@ public class RelTest extends AbstractObjTest {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
+    /**
+     * A TYPE BINDS TIGHTER THAN A RELATION (Marko, 2026-12-27): a prefix before a bare relation is its domain's, so
+     * vertex/person::marko=>lop relates the typed uri vertex/person::marko to lop, vertex::T=>edge::T=>vertex::T
+     * relates types, and a type or a rec before => is a domain as a statement too. A coefficient is a prefix too:
+     * {2}a=>b relates two a's to b. A relation's own type and point stand before its parentheses and its vid after
+     * them, created::(marko=>lop), {2}(a=>b) and (a=>b)@/x, and a domain and a rec's key read them so. The test's types are named apart from the rest
+     * of the class's, as a type a statement declares stays declared for the class's VM. A row is
+     * {@code code % expected}.
+     */
+    @ParameterizedTest
+    @TestData({"uri::T@vertex", "uri::T@edge", "vertex::T@vertex/person", "created -> rel::T@created"})
+    @CsvSource(value = {
+            "(vertex/person::marko=>lop).dom()                           % vertex/person::marko",
+            "(vertex/person::marko=>lop).rng()                           % lop",
+            "(vertex/person::marko=>vertex/person::lop).rng()            % vertex/person::lop",
+            "(vertex::T=>edge::T=>vertex::T).dom()                       % vertex::T",
+            "(vertex::T=>edge::T=>vertex::T).rng()                       % (edge::T=>vertex::T)",
+            "vertex::T=>edge::T=>vertex::T                               % (vertex::T=>(edge::T=>vertex::T))",
+            "int::T=>str::T                                              % (int::T=>str::T)",
+            "[a=>1]=>b                                                   % ([a=>1]=>b)",
+            "(created::(marko=>lop)=>josh).dom()                         % created::(marko=>lop)",
+            "(created::(marko=>lop)=>josh).rng()                         % josh",
+            "(a=>created::(marko=>lop)).rng()                            % created::(marko=>lop)",
+            "created::(marko=>lop).dom()                                 % marko",
+            "({2}(a=>b)=>c).dom()                                        % {2}(a=>b)",
+            "({2}(a=>b)=>c).rng()                                        % c",
+            "({2}a=>b).dom()                                             % {2}a",
+            "({2}a=>b).rng()                                             % b",
+            "[created::(marko=>lop)=>josh].dom()                         % created::(marko=>lop)",
+            "((a=>b)@/prec/x).vid()                                      % /prec/x",
+            "(created::(marko=>lop)@/prec/y=>josh).dom().vid()           % /prec/y",
+    }, delimiter = '%')
+    public void testATypeBindsTighterThanARelation(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
 ///////////////////////////////////////////////////////////////////////////
 // TYPE CONVERSIONS
 
@@ -1830,39 +1866,39 @@ public class RelTest extends AbstractObjTest {
     })
     @CsvSource(value = {
             // ---- {n}: exactly n values at that vertex ----
-            "rel[int,{2}uri]::(1=>{bob,marko})                                          % rel[int,{2}uri]::1=>{bob,marko}",
+            "rel[int,{2}uri]::(1=>{bob,marko})                                          % rel[int,{2}uri]::(1=>{bob,marko})",
             "rel[int,{2}uri]::(1=>bob)                                                  % <ERROR>",
             "rel[int,{2}uri]::(1=>{a,b,c})                                              % <ERROR>",
             // ... and the same rule where a same-vid type match cannot see the coefficient: a rec vertex
-            "rel[int,{2}person]::(1=>{person::[name=>'bob'],person::[name=>'marko']})   % rel[int,{2}person]::1=>{person::[name=>'bob'],person::[name=>'marko']}",
+            "rel[int,{2}person]::(1=>{person::[name=>'bob'],person::[name=>'marko']})   % rel[int,{2}person]::(1=>{person::[name=>'bob'],person::[name=>'marko']})",
             "rel[int,{2}person]::(1=>person::[name=>'bob'])                             % <ERROR>",
             // ---- no coefficient and {1}: exactly one ----
-            "rel[int,{1}uri]::(1=>bob)                                                  % rel[int,uri]::1=>bob",
+            "rel[int,{1}uri]::(1=>bob)                                                  % rel[int,uri]::(1=>bob)",
             "rel[int,{1}uri]::(1=>{bob,marko})                                          % <ERROR>",
             "rel[int,uri]::(1=>{bob,marko})                                             % <ERROR>",
             // ---- {n,m}: an inclusive range ----
-            "rel[int,{2,3}person]::(1=>{person::[name=>'a'],person::[name=>'b']})       % rel[int,{2,3}person]::1=>{person::[name=>'a'],person::[name=>'b']}",
-            "rel[int,{2,3}person]::(1=>{person::[name=>'a'],person::[name=>'b'],person::[name=>'c']}) % rel[int,{2,3}person]::1=>{person::[name=>'a'],person::[name=>'b'],person::[name=>'c']}",
+            "rel[int,{2,3}person]::(1=>{person::[name=>'a'],person::[name=>'b']})       % rel[int,{2,3}person]::(1=>{person::[name=>'a'],person::[name=>'b']})",
+            "rel[int,{2,3}person]::(1=>{person::[name=>'a'],person::[name=>'b'],person::[name=>'c']}) % rel[int,{2,3}person]::(1=>{person::[name=>'a'],person::[name=>'b'],person::[name=>'c']})",
             "rel[int,{2,3}person]::(1=>{person::[name=>'a'],person::[name=>'b'],person::[name=>'c'],person::[name=>'d']}) % <ERROR>",
             // ---- {+}: at least one — one suffices, and the vertex is still REQUIRED (the absent row follows) ----
-            "rel[int,{+}person]::(1=>person::[name=>'a'])                               % rel[int,{+}person]::1=>person::[name=>'a']",
-            "rel[int,{+}person]::(1=>{person::[name=>'a'],person::[name=>'b']})         % rel[int,{+}person]::1=>{person::[name=>'a'],person::[name=>'b']}",
+            "rel[int,{+}person]::(1=>person::[name=>'a'])                               % rel[int,{+}person]::(1=>person::[name=>'a'])",
+            "rel[int,{+}person]::(1=>{person::[name=>'a'],person::[name=>'b']})         % rel[int,{+}person]::(1=>{person::[name=>'a'],person::[name=>'b']})",
             "rel[int,{+}person,str]::(1=>'tally')                                       % <ERROR>",
-            "rel[int,{+}person,str]::(1=>(person::[name=>'a']=>'tally'))                % rel[int,{+}person,str]::1=>(person::[name=>'a']=>'tally')",
+            "rel[int,{+}person,str]::(1=>(person::[name=>'a']=>'tally'))                % rel[int,{+}person,str]::(1=>(person::[name=>'a']=>'tally'))",
             // ---- {?}: zero or one — absent, or ONE value that is still its type ----
-            "rel[int,{?}person,str]::(1=>'tally')                                       % rel[int,{?}person,str]::1=>'tally'",
-            "rel[int,{?}person]::(1=>person::[name=>'a'])                               % rel[int,{?}person]::1=>person::[name=>'a']",
+            "rel[int,{?}person,str]::(1=>'tally')                                       % rel[int,{?}person,str]::(1=>'tally')",
+            "rel[int,{?}person]::(1=>person::[name=>'a'])                               % rel[int,{?}person]::(1=>person::[name=>'a'])",
             "rel[int,{?}person]::(1=>{person::[name=>'a'],person::[name=>'b']})         % <ERROR>",
             // ---- {*}: zero or more — absent is legal, and a multiplicity is that multiplicity, not a repeat ----
-            "rel[int,{*}person,str]::(1=>'tally')                                       % rel[int,{*}person,str]::1=>'tally'",
-            "rel[int,{*}person]::(1=>{person::[name=>'a'],person::[name=>'b']})         % rel[int,{*}person]::1=>{person::[name=>'a'],person::[name=>'b']}",
+            "rel[int,{*}person,str]::(1=>'tally')                                       % rel[int,{*}person,str]::(1=>'tally')",
+            "rel[int,{*}person]::(1=>{person::[name=>'a'],person::[name=>'b']})         % rel[int,{*}person]::(1=>{person::[name=>'a'],person::[name=>'b']})",
             // ... at a MIDDLE vertex too: the multiplicity is the value there, and the path goes on
             "rel[int,{*}person,str]::(1=>({person::[name=>'a'],person::[name=>'b']}=>'tally'))   % rel[int,{*}person,str]::(1=>({person::[name=>'a'],person::[name=>'b']}=>'tally'))",
             // ---- a PREDICATED vertex type: the multiplicity is judged as for a bare one ----
             "rel[int,{2}pilgrim]::(1=>pilgrim::[name=>'bob'])                           % <ERROR>",
             "rel[int,pilgrim]::(1=>pilgrim::[name=>'bob'])                              % rel[int,pilgrim]::(1=>pilgrim::[name=>'bob'])",
             // ---- the LEADING vertex obeys the same rule: its coefficient is the value there, not a hop count ----
-            "rel[{2}int,uri]::({1,2}=>bob)                                              % rel[{2}int,uri]::{1,2}=>bob",
+            "rel[{2}int,uri]::({1,2}=>bob)                                              % rel[{2}int,uri]::({1,2}=>bob)",
             "rel[{2}int,uri]::(1=>bob)                                                  % <ERROR>",
     }, delimiter = '%', quoteCharacter = '~')
     public void testVertexCoefficientIsTheValueMultiplicity(final String code, final String expected) {
@@ -1992,8 +2028,10 @@ public class RelTest extends AbstractObjTest {
      * A PATH CONFERS NO LIFTING EITHER. A rec wrapper's declared components join the stream an instruction is applied
      * to ({@code person[ninja]} answers a {@code dom=ninja} call through its {@code role}), but a path is not a
      * wrapper: an instruction whose domain names a vertex type does NOT reach that vertex through the chain. The
-     * same instruction DOES fire on the vertex when the vertex is the lhs, so the silence is the path's, not the
-     * instruction's.
+     * same instruction DOES fire on the vertex when the vertex is the lhs, so the refusal is the path's, not the
+     * instruction's. The vertex types are declared as statements. Declared {@code path_site -> uri::T@path_site}, as
+     * they were, {@code *path_site} returned the uri {@code path_site} and no type was registered, so
+     * {@code 5.isa(path_site::T)} kept 5 and path_mark applied to anything (2026-12-27).
      */
     @Training(
             instruction = "given the definitions in the test data, what does {{{code}}} evaluate to?",
@@ -2001,14 +2039,16 @@ public class RelTest extends AbstractObjTest {
             output = "{{{expected}}}")
     @ParameterizedTest
     @TestData(value = {
-            "path_site -> uri::T@path_site",
-            "path_hop -> uri::T@path_hop",
+            "uri::T@path_site",
+            "uri::T@path_hop",
             "path_mark -> |inst?<=path_site(){ 7 }",
             "path_chain -> rel[path_site,path_hop]::(path_site::a=>path_hop::b)",
     })
     @CsvSource(value = {
-            // no fan-out: the vertex is not a candidate of the chain, so nothing answers
-            "*path_chain.path_mark()            % noobj",
+            // the chain is the typed path, not a call
+            "*path_chain                        % rel[path_site,path_hop]::(path_site::a=>path_hop::b)",
+            // no fan-out: the vertex is not a candidate of the chain, so no instruction applies
+            "*path_chain.path_mark()            % <ERROR>",
             // ... while the vertex itself is an ordinary candidate for the very same instruction
             "path_site::a.path_mark()           % 7",
     }, delimiter = '%')
@@ -2132,8 +2172,8 @@ public class RelTest extends AbstractObjTest {
     /**
      * INSTRUCTIONS ON A PATH TYPE, AND ON A VERTEX TYPE. An instruction whose domain is a named path runs on a value
      * typed by that path and on a plain chain whose vertices are the path's, and on nothing that is not a rel. An
-     * instruction whose domain is a vertex type runs on that vertex's value, and a path holding such a value does not
-     * answer for it.
+     * instruction whose domain is a vertex type runs on that vertex's value and not on a path holding such a value:
+     * no instruction applies, as none applies to 5.
      */
     @Training(
             instruction = "given the definitions in the test data, what does {{{code}}} evaluate to?",
@@ -2154,7 +2194,8 @@ public class RelTest extends AbstractObjTest {
             "5.pace_kind()                           % <ERROR>",
             // ---- the vertex's own instruction runs on the vertex value, not through the path ----
             "[2,'b'].ticket_tag()                    % 'b'",
-            "*a_leg.ticket_tag()                     % noobj",
+            "*a_leg                                  % leg::(1=>[2,'b'])",
+            "*a_leg.ticket_tag()                     % <ERROR>",
     }, delimiter = '%', quoteCharacter = '~')
     public void testPathTypeInstructions(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
