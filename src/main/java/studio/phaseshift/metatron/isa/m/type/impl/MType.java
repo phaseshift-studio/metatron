@@ -43,7 +43,7 @@ public class MType extends MObj implements Type {
     }
 
     private MType(final Tuple.Pair<Call, Call> jvm, final fURI tid, final fURI vid, final boolean register) {
-        super(jvm, tid.big().s(null), null == vid ? null : vid.big().s(null));
+        super(jvm, tid.big(), null == vid ? null : vid.big());
         // Only a CANONICAL form (coefficient one) auto-registers. Resolving a coefficient variant
         // ({2}, {+}, {?*} ...) of an already-named type -- e.g. the resolver asking for
         // T(vid=nat{?*}) while scoping a `*nat` read -- must not overwrite the name's registration
