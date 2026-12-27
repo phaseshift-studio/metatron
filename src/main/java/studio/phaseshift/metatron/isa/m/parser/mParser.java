@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.isa.m.parser;
 
 import org.petitparser.context.Context;
 import org.petitparser.context.Failure;
+import org.petitparser.context.ParseError;
 import org.petitparser.context.Result;
 import org.petitparser.context.Token;
 import org.petitparser.parser.Parser;
@@ -1168,6 +1169,9 @@ public class mParser {
         } catch (final StackOverflowError e) {
             return new Step(null, position,
                             parseFail(prepared, position, "infinite recursion in the parser — possible left recursion"));
+        } catch (final ParseError e) {
+            // a refusal no other rule may read past (a type literal's malformed point), reported where it was refused
+            return new Step(null, position, parseFail(prepared, e.getFailure()));
         } catch (final MTronException e) {
             // a construction-time type violation (nat::-3): the grammar read the value and the
             // value's type rejected it. It is already a mtron failure; keep its text, name the
@@ -1856,13 +1860,15 @@ public class mParser {
 
     /**
      * A type's brace is a COEFFICIENT, not a branch: {@code int{3}::T} is three ints, and
-     * {@code int{BAD}::T} is a malformed coefficient rather than a type with a branch segment. The
+     * {@code int{a,b,c}::T} is a malformed coefficient rather than a type with a branch segment. The
      * {@code ::T} is what tells the parser it is in a type position, so the check runs over the
      * type text: the trailing {@code {...}}, its opening brace matched by depth, is handed to
      * {@link cInt}, the authority on coefficient bodies, and a rejection becomes a positioned parse
-     * failure instead of a constructed type. A brace that opens a path segment, after a {@code /} or
-     * the {@code <} that quotes the uri, is a branch, save a coefficient the grammar reads after the
-     * {@code <} ({@code <{2}>}, {@code <{2}/m/int>}): {@code /m/{{2}int,str}} and
+     * failure instead of a constructed type. Where the type's {@code T} follows, the rejection is
+     * thrown, so no other rule reads the text again as a value under the type. A brace that opens a
+     * path segment is a branch: after a {@code //} whatever its body, a host's, and after a {@code /}
+     * or the {@code <} that quotes the uri, save a coefficient the grammar reads there
+     * ({@code /a/{2}}, {@code <{2}>}, {@code <{2}/m/int>}): {@code /m/{{2}int,str}} and
      * {@code <{{3}int,str}>} are sums at the point 1, their terms' points inside the branch, while
      * {@code /m/{{2}int,str}{4}} has the point {@code {4}}. A brace inside the type's bracket is an
      * entry's, a slot's coefficient or a branch of slots ({@code rec[{left,right,up}]::T}), never the
@@ -1896,17 +1902,23 @@ public class mParser {
                 if ('}' == text.charAt(open)) depth++;
                 else if ('{' == text.charAt(open) && 0 == --depth) break;
             }
-            // after the < that quotes the uri, a brace the grammar reads as a coefficient is one (<{2}>, <{2}/m/int), as
+            // after a // a brace is a host branch, whatever its body (m_furi_host_branch); after a / or the < that quotes
+            // the uri it is a branch, save a coefficient the grammar reads there (/a/{2}, <{2}>, <{2}/m/int), as
             // m_furi_branch_literal reads it
-            if (open < 0 || (open > 0 && ('/' == text.charAt(open - 1) || ('<' == text.charAt(open - 1) &&
-                    m_furi_coefficient().parseOn(new Context(text, open)).isFailure()))))
+            if (open < 0 || (open > 1 && '/' == text.charAt(open - 1) && '/' == text.charAt(open - 2)) ||
+                    (open > 0 && "/<".indexOf(text.charAt(open - 1)) >= 0 &&
+                            m_furi_coefficient().parseOn(new Context(text, open)).isFailure()))
                 return result; // a path branch, not a coefficient
             try {
                 cInt.of(text.substring(open + 1, close));
             } catch (final Exception e) {
-                return ctx.failure(
+                final Failure refused = ctx.failure(
                         "a coefficient body — {int,int}, {,int}, {int,}, {int}, or a sugar encoding such as {*}, {**}, {?}, {??}, {+}",
                         ctx.getPosition() + open + 1);
+                // a type literal's refusal is final: where its T follows, no other rule may read the text again as a
+                // value under the type (the uri T), so the refusal is thrown to the statement, which reports it
+                if (ctx.getBuffer().startsWith("T", result.getPosition())) throw new ParseError(refused);
+                return refused;
             }
             return result;
         }

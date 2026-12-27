@@ -22,7 +22,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.petitparser.context.Result;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.Tokens;
@@ -2669,8 +2668,9 @@ public class TypeTest extends AbstractMetatronTest {
      *   lst[int{4}]       a bracket entry, written as a value — a run of four int indices
      * </pre>
      * Nothing follows the {@code ::T} ({@link #testNothingFollowsTheTypesT}). A point {@link cInt} refuses is refused
-     * by the type rule at its body, wherever the point stands: after a name or a branch within the uri's quotes, and as
-     * the coefficient the grammar reads right after the {@code <}, which is no branch.
+     * at its body, wherever the point stands: after a name, a branch or a {@code /} within the uri's quotes, and as the
+     * coefficient the grammar reads right after the {@code <}, which is no branch. The parse reports the refusal, for a
+     * type literal in an argument too: no other rule reads the text again as a value under the type.
      */
     @Test
     public void testTypeTestTypeCoefficient() {
@@ -2680,12 +2680,14 @@ public class TypeTest extends AbstractMetatronTest {
         assertTrue(ranged.isType(), "int{2,4}::T should be a type: " + ranged);
         assertEquals(cInt.of(2, 4), ranged.tid().c(), "the point rides on the tid");
         assertEquals(cInt.of(2, 4), ranged.c(), "c() surfaces the tid's point");
-        for (final String malformed : List.of("<{5,2}>::T", "</m/int{5,2}>::T", "</m/{{2}int,str}{5,2}>::T")) {
-            final Result read = mParser.m_type().parse(malformed);
-            assertTrue(read.isFailure(), () -> malformed + " is no type: " + read);
-            assertEquals(malformed.indexOf("{5,2}") + 1, read.getPosition(), () -> malformed + ": " + read);
-            assertTrue(read.getMessage().contains("a coefficient body"), () -> malformed + ": " + read.getMessage());
-        }
+        assertAll(List.of("<{5,2}>::T", "</m/int{5,2}>::T", "</m/{{2}int,str}{5,2}>::T", "</a/{5,2}>::T",
+                          "1.isa(<{5,2}>::T)").stream().map(malformed -> () -> {
+            final Obj parsed = mParser.parse(malformed);
+            final mParser.ParseFault fault = mParser.faultOf(parsed);
+            assertNotNull(fault, () -> malformed + " is refused: " + parsed);
+            assertEquals(malformed.indexOf("{5,2}") + 1, fault.position(), () -> malformed + ": " + fault.getMessage());
+            assertTrue(fault.getMessage().contains("a coefficient body"), () -> malformed + ": " + fault.getMessage());
+        }));
     }
 
     /**
