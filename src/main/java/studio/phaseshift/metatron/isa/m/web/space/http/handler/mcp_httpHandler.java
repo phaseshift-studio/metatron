@@ -20,15 +20,15 @@ package studio.phaseshift.metatron.isa.m.web.space.http.handler;
 
 import com.sun.net.httpserver.HttpExchange;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Type;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.isa.m.web.space.http.HttpRec;
 import studio.phaseshift.metatron.isa.m.web.space.http.SseStream;
 import studio.phaseshift.metatron.isa.m.web.type.MIME;
 import studio.phaseshift.metatron.isa.m.web.type.mcpServer;
-import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -74,7 +74,7 @@ public class mcp_httpHandler extends HttpRec {
                     uri(RESOURCE).maybe().asUri(), T(ALL),
                     uri(PROMPT).maybe().asUri(), T(ALL)))
             .constructor(instC(INST_CTOR_TID.dom(ALL.maybe()).rng(HTTP_MCP_HANDLER_TID), lst(T(REC_TID)),
-                    (lhs, inst) -> new mcp_httpHandler(mutableMap(inst.arg(0).asRec().jvm()), HTTP_MCP_HANDLER_TID, inst.arg(0).vid())))
+                               (lhs, inst) -> new mcp_httpHandler(mutableMap(inst.arg(0).asRec().jvm()), HTTP_MCP_HANDLER_TID, inst.arg(0).vid())))
             .create();
 
     // Transport-agnostic protocol handler (composition)
@@ -180,18 +180,18 @@ public class mcp_httpHandler extends HttpRec {
             this.drainOutbox(sse, outbox);
             // 2 — live push: wake on each notification the server writes to its outbox
             Machine.current().memory().write(outbox.extend("#").addQ(SUBQ),
-                    rec(mutableMap(
-                                    uri(TARGET), uri(outbox.extend("#")),
-                                    uri(CODE), instC(f("mcp_sse_push").dom(LST_TID).rng(NOOBJ_TID), lst(),
-                                            (lhs, inst) -> {
-                                                try {
-                                                    sse.send("message", this.JSON.write(lhs.asLst().at(1)).toString());
-                                                } catch (final IOException e) {
-                                                    // client gone — the heartbeat loop below notices and closes
-                                                }
-                                                return noobj();
-                                            })),
-                            SUBQ_SUB_TID, null));
+                                             rec(mutableMap(
+                                                         uri(TARGET), uri(outbox.extend("#")),
+                                                         uri(CODE), instC(f("mcp_sse_push").dom(LST_TID).rng(NOOBJ_TID), lst(),
+                                                                          (lhs, inst) -> {
+                                                                              try {
+                                                                                  sse.send("message", this.JSON.write(lhs.asLst().at(1)).toString());
+                                                                              } catch (final IOException e) {
+                                                                                  // client gone — the heartbeat loop below notices and closes
+                                                                              }
+                                                                              return noobj();
+                                                                          })),
+                                                 SUBQ_SUB_TID, null));
             // 3 — hold the stream open, heartbeat until the client disconnects
             while (!sse.isClosed()) {
                 try {
@@ -254,7 +254,7 @@ public class mcp_httpHandler extends HttpRec {
         final String sessionId = exchange.getRequestHeaders().getFirst("Mcp-Session-Id");
         if (sessionId != null) {
             sessions.remove(sessionId);
-            LOG.info("removed mcp session: %s", sessionId);
+            LOG.status(DEBUG, "removed mcp session: %s", sessionId);
         }
         exchange.sendResponseHeaders(204, -1);
     }
