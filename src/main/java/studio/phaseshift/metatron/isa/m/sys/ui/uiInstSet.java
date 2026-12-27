@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.sys.ui;
 
+import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
@@ -125,6 +126,9 @@ public class uiInstSet extends AbstractInstSet {
                                 .tid(REC_TID)
                                 .vid(UI_CONSOLE_TID, "a terminal user interface")
                                 .constructor(arg -> {
+                                    // a compile (-c) is never interactive: the console a boot opens is not built
+                                    if (BootLoader.COMPILING)
+                                        return arg;
                                     final Console console = new Console(arg.as(), arg.vid());
                                     final CommandPalette palette = new CommandPalette(console);
                                     palette.attach(rec());

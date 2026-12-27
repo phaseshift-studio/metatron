@@ -333,6 +333,35 @@ public class BootLoaderCLITest extends AbstractMetatronTest {
         assertFalse(written.startsWith("[=="), written);
     }
 
+    /// A COMPILE REPORTS THE NAMES THIS MACHINE DOES NOT KNOW, at any depth, a cut's code included: those link when the
+    /// program runs, and a boot that knows them would link them here. noobj, a start's argument, is no call.
+    @Test
+    void testCompileReportsTheNamesItDoesNotKnow(@TempDir final Path directory) throws Exception {
+        final Path source = directory.resolve("unknown.mtron");
+        Files.writeString(source, "1.plus(2);\nmove(~).zq_far();\n2.zq_near()\n");
+        assertEquals(0, assertThrows(TestExit.class, () -> BootLoader.main(new String[]{
+                "-f", source.toString(), "-c", directory.resolve("unknown.c.mtron").toString()})).code, stderr());
+        assertTrue(stderr().contains("unknown here, left to link when it runs: zq_far, zq_near"), stderr());
+        assertFalse(stderr().contains("noobj"), stderr());
+        assertFalse(stderr().contains("/m/inst/end"), stderr());
+    }
+
+    /// A COMPILE IS NEVER INTERACTIVE (Marko, 2026-12-27): a console the boot opens is not built, so the run stays
+    /// one-shot and the compile runs.
+    @Test
+    void testCompileOnABootThatOpensAConsole(@TempDir final Path directory) throws Exception {
+        final Path boot = directory.resolve("console.boot.mtron");
+        final Path source = directory.resolve("sum.mtron");
+        final Path compiled = directory.resolve("sum.c.mtron");
+        Files.writeString(boot, "[== | [boot_probe=>1] | ==]\nimport(/m/sys/ui,ui);\nconsole::[=>]@/sys/console;\n");
+        Files.writeString(source, "1.plus(2)\n");
+        assertEquals(0, assertThrows(TestExit.class, () -> BootLoader.main(
+                new String[]{"-b", boot.toString(), "-f", source.toString(), "-c", compiled.toString()})).code, stderr());
+        assertTrue(BootLoader.ONE_SHOT, "no console was built, so the run stayed one-shot");
+        assertTrue(Files.readString(compiled).contains("/m/inst/plus"));
+        assertFalse(BootLoader.COMPILING, "the compile is over");
+    }
+
     /// A COMPILED FILE RUNS AS ITS SOURCE DOES: -f reads the program the compile wrote and runs it.
     @Test
     void testACompiledFileRuns(@TempDir final Path directory) throws Exception {

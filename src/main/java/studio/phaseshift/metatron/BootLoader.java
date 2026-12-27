@@ -114,6 +114,12 @@ public class BootLoader implements Rec, Feature.SelfClone {
 
     public static boolean TESTING = false;
     public static boolean ONE_SHOT = false;
+
+    /**
+     * A COMPILE IS NEVER INTERACTIVE (-c; Marko, 2026-12-27): a console the boot opens is not built while it is set,
+     * so the boot ends, the run stays one-shot and the compile runs. -e and -f keep the console a boot opens.
+     */
+    public static volatile boolean COMPILING = false;
     /**
      * Read-only type-test mode. When {@code true}, type-checking and obj
      * construction run without the incidental space-write (clone+save) side
@@ -407,6 +413,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
 
         // --- Boot the system ------------------------------------------------
         if (evalExpr != null || filePath != null) ONE_SHOT = true;
+        COMPILING = null != compileFile;
         BootLoader.load(ARGS, bootSource);
 
         // --- Evaluate expression or file, print result to stdout, exit ------
@@ -443,6 +450,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
                 System.err.println("metatron: " + e.getMessage());
                 exitCode = 1;
             } finally {
+                COMPILING = false;
                 close();
                 EXIT_HANDLER.accept(REBOOT ? EXIT_REBOOT : exitCode);
             }
@@ -519,8 +527,8 @@ public class BootLoader implements Rec, Feature.SelfClone {
      * as mtron. The compiler is a linker (Marko, 2026-12-27): it links the program's names against the vocabulary of the
      * machine it compiles on, the boot's, and leaves a name it can not link to link when the program runs. A program
      * compiled on a boot starts with a header naming it ({@code [== | [boot=><boot>] | ==]}), the boot -f boots to run
-     * it when no -b is given. stderr reports the time, the calls left to link and the instruction sets beyond the core
-     * the program links against.
+     * it when no -b is given. stderr reports the time, the names this machine does not know, left to link when the
+     * program runs, and the instruction sets beyond the core the program links against.
      *
      * @return noobj: a compile answers nothing
      */
@@ -536,24 +544,33 @@ public class BootLoader implements Rec, Feature.SelfClone {
                 : "";
         Files.writeString(Path.of(out), header + ObjmtronSerializer.single().write(compiled) + "\n");
         System.err.printf("metatron: compiled %s to %s in %d ms%n", in, out, (System.nanoTime() - start) / 1_000_000);
-        final Set<String> unlinked = new TreeSet<>();
+        final Set<String> unknown = new TreeSet<>();
         final Set<String> vocabulary = new TreeSet<>();
-        links(compiled, unlinked, vocabulary);
-        if (!unlinked.isEmpty())
-            System.err.printf("metatron: left to link when it runs: %s%n", String.join(", ", unlinked));
+        links(compiled, unknown, vocabulary);
+        if (!unknown.isEmpty())
+            System.err.printf("metatron: unknown here, left to link when it runs: %s%n", String.join(", ", unknown));
         if (!vocabulary.isEmpty())
             System.err.printf("metatron: linked against %s%n", String.join(", ", vocabulary));
         return noobj();
     }
 
     /**
-     * The calls a compiled program left unlinked, and the instruction sets beyond the core ({@code /m}) its linked calls
-     * come from. A blocking instruction's arguments are its own to compile when it applies them
-     * ({@link Inst#isResolved(boolean)}), so they are not looked into.
+     * The names a compiled program calls that this machine does not know, at any depth, a blocking instruction's
+     * arguments included (a cut's code links where it lands, and a name unknown here may be known there), and the
+     * instruction sets beyond the core ({@code /m}) its linked calls come from. An unlinked call this machine knows (a
+     * read, or an end after a call it could not type) links when it runs, and is not reported: only a boot that knows a
+     * name could link it here. A name is known when reading it answers its declarations, as the resolver reads them.
      */
-    private static void links(final Obj obj, final Set<String> unlinked, final Set<String> vocabulary) {
+    private static void links(final Obj obj, final Set<String> unknown, final Set<String> vocabulary) {
+        if (obj.isNoObj())
+            return;
         if (obj.isCode()) {
-            obj.asCode().insts().forEach(inst -> links(inst, unlinked, vocabulary));
+            obj.asCode().insts().forEach(inst -> links(inst, unknown, vocabulary));
+            return;
+        }
+        if (obj.isRel()) {
+            links(obj.asRel().first(), unknown, vocabulary);
+            links(obj.asRel().second(), unknown, vocabulary);
             return;
         }
         if (!obj.isInst())
@@ -566,10 +583,9 @@ public class BootLoader implements Rec, Feature.SelfClone {
                     .max(Comparator.comparingInt((final fURI vid) -> vid.toString().length()))
                     .filter(vid -> !M_ISA_TID.equals(vid))
                     .ifPresent(vid -> vocabulary.add(vid.toString()));
-        else
-            unlinked.add(operation.toString());
-        if (!inst.isBlocking())
-            inst.args().elements().forEach(arg -> links(arg, unlinked, vocabulary));
+        else if (Machine.read(operation).isNoObj())
+            unknown.add(operation.toString());
+        inst.args().elements().forEach(arg -> links(arg, unknown, vocabulary));
     }
 
     /**
