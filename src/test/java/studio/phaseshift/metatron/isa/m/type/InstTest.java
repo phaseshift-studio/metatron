@@ -1146,6 +1146,32 @@ public class InstTest extends AbstractObjTest {
     }
 
     /**
+     * A VALUE THE SELECTOR BINDS NOTHING FOR TAKES THE ONE DEFINITION THAT ADMITS IT (2026-12-27). A stream met whole binds
+     * no overload of a type variable, and the fallback reads every overload when the call runs: the one whose domain
+     * admits the value and whose slot takes the call's argument is bound, as a lone definition always was, and where
+     * several do, or none, the call stays unbound. Each row: the overloads' domains % whether the call on {1,2} is bound.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "value_admits_one   % A,uri    % true",    // the uri overload refuses the ints, so the generic one is bound
+            "value_admits_two   % A,B      % false",   // two generic overloads admit them, and neither stands in for the other
+            "value_admits_none  % str,uri  % false",
+    }, delimiter = '%')
+    public void testAValueTakesTheOneDefinitionThatAdmitsIt(final String name, final String doms, final boolean bound) {
+        for (final String dom : doms.split(",")) {
+            final fURI kind = "uri".equals(dom.trim()) ? Tokens.URI_TID : "str".equals(dom.trim()) ? Tokens.STR_TID : f(dom.trim());
+            final Inst overload = InstBuilder.build().tid(f("/m/inst/" + name), "an overload over " + dom.trim())
+                    .dom(kind, "the lhs").rng(Tokens.INT_TID.any(), "the lhs")
+                    .argLst(T(Tokens.INT_TID), "an int")
+                    .body((obj, inst) -> obj)
+                    .create();
+            Machine.write(overload.tid(), overload);
+        }
+        final Obj resolved = ObjmtronSerializer.<Obj>parse(name + "(1)").asInst().resolve(ObjmtronSerializer.<Obj>parse("{1,2}"));
+        assertEquals(bound, resolved.isInst() && resolved.asInst().hasf(), () -> doms + " over {1,2}: " + resolved);
+    }
+
+    /**
      * THE CONTRACTS THAT TAKE THEIR LHS WHOLE ARE ITS OWN KIND'S (2026-12-18), the fallback's when an operation's grains
      * mix, as plus takes an int one obj at a time and each rec whole ({@link Inst.Helper#answering}): an overload that
      * states its form over a dom of any count answers an lhs it admits whose slot the call's literal argument fills, and

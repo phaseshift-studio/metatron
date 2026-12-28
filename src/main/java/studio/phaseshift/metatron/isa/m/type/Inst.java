@@ -455,6 +455,20 @@ public interface Inst extends Call {
         // whose 3.5 fills no rec slot, lifts into its real fiber
         if (!resolved2.isObjInst() && null == Helper.grain(resolved2.stream().map(v -> v.tid().dom().c()).distinct().toList()))
             resolved2 = Helper.answering(resolved2, lhs, this);
+        // A VALUE THE SELECTOR BINDS NOTHING FOR TAKES THE ONE DEFINITION THAT ADMITS IT (2026-12-27): a call that runs
+        // cannot be left for later, and definitions of one cardinality stood in each other's way where a lone one was bound
+        // ({'a','b'}.dedup(>>active) failed once rshift had a uri contract beside its generic one): the one definition
+        // that admits the value and the call's arguments is bound, as a lone definition always was, and where several do,
+        // or none, the call stays unbound. A type is what the compiler meets, and a call it cannot bind is left for the
+        // run, as before. A cast is left as it is: the processor completes a cast that has no function by retagging the
+        // value (1.as(ab::T) is 1)
+        if (!resolved2.isObjInst() && !lhs.isType() && !lhs.isNoObj() && !AS_INST_TID.equals(this.tid().basePath())) {
+            final List<Inst> admitting = resolved2.stream().filter(Obj::isObjInst).map(Obj::asInst)
+                    .filter(definition -> Helper.admitsIgnoringCoefficient(definition, lhs) && Helper.admitsArgs(definition, this))
+                    .toList();
+            if (1 == admitting.size())
+                resolved2 = admitting.getFirst();
+        }
         // re-typed and re-argued below: an unaddressed copy, or the re-typed definition writes itself back
         if (resolved2.isObjInst()) {
             resolved2 = Helper.unaddressed(resolved2.asInst());
