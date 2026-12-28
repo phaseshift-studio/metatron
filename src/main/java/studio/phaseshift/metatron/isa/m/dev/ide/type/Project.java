@@ -79,14 +79,14 @@ public class Project extends MRec {
                                 uri(MIN), isa_(INT_TYPE).else_(jnt(0)).tryToInst(),
                                 uri(MAX), isa_(INT_TYPE).else_(jnt(Long.MAX_VALUE)).tryToInst()),
                         from_(uri(FILE)).split_(str("\n")).as_(REC_TYPE)
-                                .select_(rec(is_(gte_(from_(uri(MIN)))), id_()))
-                                .select_(rec(is_(lt_(from_(uri(MAX)))), id_())).tryToInst())));
+                                .select_(rec(is_(gte_(from_(uri(MIN)))).tryToInst(), id_().tryToInst()))
+                                .select_(rec(is_(lt_(from_(uri(MAX)))).tryToInst(), id_().tryToInst())).tryToInst())));
         project.addSubscription(f("auto_save"),
                 ObjmtronSerializer.parse("""
                                          sub::[code=> >>0.as(rec::T)>>path==[_,_,_,_,_].
                                                           as?uri<=lst(uri::T).to(x).*(_).>>=[location=>none].as(web:java::T).
-                                                          to(*(*x.>>location).side(-<[location=>_,user=>/usr/marko,status=>saved,time=>!math:datetime_now()].print("saved ",_,"\\n")))];
-                                         """));
+                                                          to(*(*x.>>location).side(-<[location=>_,user=>/usr/marko,status=>saved,time=>!math:datetime_now()].print("saved ",_,"\\n")))]
+                                         """).asRec());
         return project(project.selfTID(projectType.vid()).asRec());
     }
 

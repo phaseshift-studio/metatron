@@ -293,6 +293,14 @@ public class ideInstSetTest extends AbstractMetatronTest {
         assertEquals(noobj(), back, "skill -> project must not be a registered as-view — %s".formatted(back));
     }
 
+    @ParameterizedTest
+    @CsvSource(value = {
+            "<fs:src/test/resources/scratch>@</dev/scratch>.as(project::T)>>root % <fs:src/test/resources/scratch>",
+    }, delimiter = '%')
+    void testProjectFromUri(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
     @Disabled("the pull fails: unable to locate inst-f noobj::T => pp/src/Greeter() (measured 2026-12-08)")
     @Test
     public void testPullAfterSpaceRoundTrip() throws Exception {
