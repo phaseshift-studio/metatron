@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.web.space.http;
 import org.jsoup.Connection;
 import org.jsoup.Jsoup;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.furi.q.PartQ;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
@@ -33,7 +34,9 @@ import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.ByteBuffer;
 import java.time.Duration;
+import java.util.TreeMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -41,6 +44,7 @@ import java.util.Set;
 import static studio.phaseshift.metatron.Tokens.HEADER;
 import static studio.phaseshift.metatron.Tokens.HOST;
 import static studio.phaseshift.metatron.furi.q.QCollection.MIMEQ_PATTERN;
+import static studio.phaseshift.metatron.furi.q.QCollection.PARTQ_PATTERN;
 import static studio.phaseshift.metatron.isa.m.mInstSet.REC_TYPE;
 import static studio.phaseshift.metatron.isa.m.mInstSet.URI_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -143,6 +147,8 @@ public final class httpClient {
         final fURI target = 0 == address.segmentLength() && address.hasHost() ? address.asBranch() : address;
         try {
             final Map<String, String> sent = Str.Helper.cleanStrings(header.jvm());
+            if (target.hasQ(PARTQ_PATTERN))
+                return PartQ.read(target, (key, from, to) -> readBytes(key, sent, from, to), noobj());
             fURI running = target;
             int steps = 0;
             while (true) {
@@ -187,6 +193,41 @@ public final class httpClient {
             if (null != e.getMessage() && e.getMessage().contains("no bytes"))
                 return noobj();
             return fail(e);
+        }
+    }
+
+    /** HTTP ranges include their last byte. A server may ignore Range and send the whole representation. */
+    private static PartQ.Content readBytes(final fURI key, final Map<String, String> header, final long from, final long to) {
+        if (from >= to) return new PartQ.Content(ByteBuffer.allocate(0), null);
+        final Map<String, String> sent = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        sent.putAll(header);
+        sent.put("Accept-Encoding", "identity");
+        sent.remove("Range");
+        final boolean range = to != Long.MAX_VALUE;
+        if (range) sent.put("Range", "bytes=" + from + "-" + (to - 1));
+        try {
+            final Connection.Response response = fetch(key.toString(), sent, true);
+            if (response.statusCode() == 404) return null;
+            final byte[] body = response.bodyAsBytes();
+            if (body.length > MAX_TEXT_BYTES)
+                throw new IOException("response exceeds " + MAX_TEXT_BYTES + " bytes");
+            final ByteBuffer bytes = ByteBuffer.wrap(body);
+            if (response.statusCode() == 206) {
+                final String bounds = "bytes " + from + "-" + (to - 1) + "/";
+                final String received = response.header("Content-Range");
+                if (!range || null == received || !received.startsWith(bounds) || body.length != to - from)
+                    throw new IOException("unexpected Content-Range " + received);
+            } else if (response.statusCode() == 200) {
+                final String length = response.header("Content-Length");
+                if (null != length && !response.hasHeader("Content-Encoding") && body.length != Long.parseLong(length))
+                    throw new IOException("incomplete response");
+                bytes.limit((int) Math.min(to, body.length));
+                bytes.position((int) Math.min(from, bytes.limit()));
+            } else throw new IOException("GET " + key + " answered " + response.statusCode());
+            final MIME.MIMEType mime = MIME.MIMEType.of(response.contentType());
+            return new PartQ.Content(bytes, null != mime && (mime.isJson() || mime.isMtron()) ? mime : null);
+        } catch (final IOException e) {
+            throw studio.phaseshift.metatron.util.MTronException.of(e);
         }
     }
 

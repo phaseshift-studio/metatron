@@ -25,6 +25,7 @@ import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.type.impl.LazyObjs;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.util.TriFunction;
 
@@ -164,6 +165,8 @@ public class BaseQ extends MRec implements QProc {
         public Optional<Obj> preRead(final fURI vid) {
             if (null == this.preRead) return Optional.empty();
             final Obj result = this.preRead.apply(vid);
+            // Probing a lazy stream consumes input. An empty stream is still the requested result.
+            if (result instanceof LazyObjs) return Optional.of(result);
             return result.isNoObj() ? Optional.empty() : Optional.of(result);
         }
 

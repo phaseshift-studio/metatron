@@ -41,6 +41,8 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -215,6 +217,48 @@ public class httpGatewayTest extends AbstractMetatronTest {
         final String text = read("/lines.json?mimeq=text/plain");
         assertEquals(LINES.length(), text.length());
         assertEquals(LINES, text);
+    }
+
+    @Test
+    void readHttpPartsDirectlyOrFromOneDownload() {
+        Network.Helper.connect(network(), f(GATEWAY));
+        final byte[] body = "{\"n\":1}\n{\"n\":2}\n".getBytes(StandardCharsets.UTF_8);
+        final List<String> requests = new java.util.concurrent.CopyOnWriteArrayList<>();
+        far.createContext("/records", exchange -> {
+            try (exchange) {
+                final String range = exchange.getRequestHeaders().getFirst("Range");
+                requests.add(exchange.getRequestURI() + " " + range);
+                exchange.getResponseHeaders().set("Content-Type", "application/ld+json");
+                if (null == range || exchange.getRequestURI().getPath().endsWith(".jsonl")) {
+                    exchange.sendResponseHeaders(200, body.length);
+                    exchange.getResponseBody().write(body);
+                } else {
+                    final int start = range.equals("bytes=0-7") ? 0 : 8;
+                    exchange.getResponseHeaders().set("Content-Range", "bytes " + start + "-" + (start + 7) + "/16");
+                    exchange.sendResponseHeaders(206, 8);
+                    exchange.getResponseBody().write(body, start, 8);
+                }
+            }
+        });
+        Machine.evaluate("memspace::[pattern=>/downloads/#,q=>[partq::[=>]]]@::mem/space/downloads");
+        try {
+            final String endpoint = far() + "/records";
+            final Map<Obj, Obj> parts = Machine.evaluate("*<" + endpoint + "?partq=2>").jvmAs();
+            assertEquals(List.of(1L, 2L), parts.values().stream().flatMap(part -> Machine.read(part.uriValue()).stream())
+                    .map(row -> row.asRec().at("n").intValue()).toList());
+            assertEquals(List.of("/records null", "/records bytes=0-7", "/records bytes=8-15"), requests);
+            assertEquals(2L, Machine.read(endpoint + ".jsonl?partq=8-16").stream().findFirst().orElseThrow()
+                    .asRec().at("n").intValue().longValue());
+            requests.clear();
+            Machine.evaluate("*<" + endpoint + "?mimeq=text/plain>.to(/downloads/data.jsonld)");
+            final Map<Obj, Obj> local = Machine.evaluate("*</downloads/data.jsonld?partq=2>").jvmAs();
+            assertEquals(List.of(1L, 2L), local.values().stream().flatMap(part -> Machine.read(part.uriValue()).stream())
+                    .map(row -> row.asRec().at("n").intValue()).toList());
+            assertEquals(1, requests.size());
+        } finally {
+            far.removeContext("/records");
+            Machine.current().memory().removeSpace(f("::mem/space/downloads"));
+        }
     }
 
     @Test

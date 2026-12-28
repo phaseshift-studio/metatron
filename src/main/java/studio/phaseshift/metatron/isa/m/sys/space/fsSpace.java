@@ -27,8 +27,7 @@ import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.instset.ModuleSource;
 import studio.phaseshift.metatron.isa.m.type.*;
-import studio.phaseshift.metatron.isa.m.type.impl.LazyObjs;
-import studio.phaseshift.metatron.isa.m.type.impl.MFail;
+import studio.phaseshift.metatron.furi.q.PartQ;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.web.type.MIME;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
@@ -55,20 +54,18 @@ import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.MIMEQ_PATTERN;
-import static studio.phaseshift.metatron.furi.q.QCollection.PARTQ_PATTERN;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.sys.sysInstSet.FS_SPACE_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBytes.bytes;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
-public class fsSpace extends AbstractSpace<FileSystem> {
+public class fsSpace extends AbstractSpace<FileSystem> implements PartQ.Source {
 
     private static final Uri NOOBJ_URI = uri(f(""), URI_TID.zero(), null);
 
@@ -164,13 +161,6 @@ public class fsSpace extends AbstractSpace<FileSystem> {
         final MIME.MIMEType mimeType = qMap.containsKey(MIMEQ_PATTERN.toString())
                 ? MIME.MIMEType.of(qMap.get(MIMEQ_PATTERN.toString()))
                 : MIME.MIMEType.fromProbe(file, MIME.MIMEType.fromExtension(file.getName(), MIME.MIMEType.TEXT_PLAIN));
-        // A FILE IN PARTS (?partq) is cut at its members' starts, never read whole to be parsed
-        final String partq = qMap.get(PARTQ_PATTERN.toString());
-        if (null != partq) {
-            if (MIME.MIMEType.APPLICATION_MTRON != mimeType)
-                throw MTronException.of("?partq cuts an mtron bag at its members, and %s is %s", file.getPath(), mimeType.value);
-            return this.parts(file, partq.strip());
-        }
         final FileInputStream fs = new FileInputStream(file);
         byte[] fileBytes = fs.readAllBytes();
         fs.close();
@@ -213,9 +203,8 @@ public class fsSpace extends AbstractSpace<FileSystem> {
         if (MIME.MIMEType.APPLICATION_MTRON == mimeType) {
             final String text = new String(fileBytes, StandardCharsets.UTF_8);
             final Obj reject = this.rejected();
-            final int close = bagClose(text);
-            if (0 <= close)
-                return LazyObjs.lazyObjs(members(text, text.indexOf('{') + 1, close, reject, false));
+            final Optional<Obj> bag = PartQ.bag(text, reject);
+            if (bag.isPresent()) return bag.get();
             // ... tested as written, before it is read: the serializer reads mtron by evaluating it (ObjmtronSerializer.read)
             if (!reject.isNoObj() && ObjmtronSerializer.parse(text).test(reject))
                 throw MTronException.of("the space %s refuses %s: it is %s", this.vid(), file.getPath(), reject);
@@ -237,213 +226,19 @@ public class fsSpace extends AbstractSpace<FileSystem> {
         return null == reject ? noobj() : reject;
     }
 
-    /**
-     * Where the bag a text opens with closes: the index of its closing brace when nothing but whitespace follows it,
-     * else -1, as the text is no bag, or a bag and more ({@code {1,2}.sum()}).
-     */
-    private static int bagClose(final String text) {
-        int at = 0;
-        while (at < text.length() && Character.isWhitespace(text.charAt(at)))
-            at++;
-        if (at >= text.length() || '{' != text.charAt(at))
-            return -1;
-        at++;
-        while (at < text.length()) {
-            final int stop = scan(text, at, text.length());
-            if (stop >= text.length())
-                return -1;
-            if (',' != text.charAt(stop))
-                return '}' == text.charAt(stop) && text.substring(stop + 1).isBlank() ? stop : -1;
-            at = stop + 1;
+    @Override
+    public PartQ.Content readBytes(final fURI address, final long from, final long to) {
+        final File file = Path.of(Space.Helper.routeFromSpace(Space.Helper.key(address), this.routes()).toString()).toFile();
+        if (!file.isFile()) return null;
+        try (final RandomAccessFile input = new RandomAccessFile(file, "r")) {
+            final long end = Math.min(to, input.length());
+            final byte[] range = new byte[Math.toIntExact(Math.max(0L, end - from))];
+            input.seek(from);
+            input.readFully(range);
+            return new PartQ.Content(ByteBuffer.wrap(range), null);
+        } catch (final IOException e) {
+            throw MTronException.of(e);
         }
-        return -1;
-    }
-
-    /**
-     * The members between two offsets of a bag's text, each parsed as it is taken: a member that does not parse, or
-     * that tests as what the space refuses, is a caught fail in its place. A text read as Latin-1, one char a byte, has
-     * each member decoded as the UTF-8 it is.
-     */
-    private static Iterator<Obj> members(final String text, final int from, final int to, final Obj reject, final boolean latin) {
-        return new Iterator<>() {
-            private int at = from;
-            private String member = null;
-
-            @Override
-            public boolean hasNext() {
-                while (null == this.member && this.at < to) {
-                    final int stop = scan(text, this.at, to);
-                    final String next = text.substring(this.at, stop).strip();
-                    this.at = stop + 1;
-                    if (!next.isEmpty())
-                        this.member = latin ? new String(next.getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8) : next;
-                }
-                return null != this.member;
-            }
-
-            @Override
-            public Obj next() {
-                if (!this.hasNext())
-                    throw new NoSuchElementException("the bag is read");
-                final String next = this.member;
-                this.member = null;
-                final Obj obj;
-                try {
-                    obj = ObjmtronSerializer.parse(next);
-                } catch (final RuntimeException e) {
-                    return MFail.fail(e, "unable to read %s", next).caught();
-                }
-                // the parser answers what does not parse as a fail value
-                final Obj failed = obj.stream().filter(Obj::isFail).findFirst().orElse(null);
-                if (null != failed)
-                    return failed.asFail().caught();
-                return reject.isNoObj() || !obj.test(reject) ? obj
-                        : MFail.fail("the space refuses %s: it is %s", next, reject).caught();
-            }
-        };
-    }
-
-    private static final java.util.regex.Pattern BYTES = java.util.regex.Pattern.compile("(\\d+)-(\\d+)");
-
-    /**
-     * A FILE IN PARTS (Marko, 2026-12-17: ?partq): a .mtron bag cut at its members' starts, so a part holds whole
-     * members and every member is in one part. A count cuts it in equal parts labeled 1 to n, a lst by the weights its
-     * labels' points state ({@code [{2}//0,//1]}: //0 twice //1's bytes), and a path alternates a cut and the label it
-     * takes ({@code 4/3/2/1}: of four the third, of that in two the first). A cut answers a rec of its parts, each label
-     * the read of its bytes ({@code *<f?partq=a-b>}, read where it is applied), and a take, or a byte range, answers
-     * the members whose text begins there, each parsed as it is taken. Its text is read one char a byte (Latin-1), so an
-     * offset is a byte, and a structural char, ASCII, is never part of a member's UTF-8.
-     */
-    private Obj parts(final File file, final String partq) throws IOException {
-        final Obj reject = this.rejected();
-        final java.util.regex.Matcher range = BYTES.matcher(partq);
-        if (range.matches()) {
-            final String text = slice(file, Long.parseLong(range.group(1)), Long.parseLong(range.group(2)));
-            return LazyObjs.lazyObjs(members(text, 0, text.length(), reject, true));
-        }
-        final String text = new String(Files.readAllBytes(file.toPath()), StandardCharsets.ISO_8859_1);
-        final int close = bagClose(text);
-        if (0 > close)
-            throw MTronException.of("%s holds no bag, so ?partq=%s has no members to cut", file.getPath(), partq);
-        int from = text.indexOf('{') + 1;
-        int to = close;
-        final fURI address = this.redirect(f(file.getPath()), false);
-        if (partq.startsWith("[")) {
-            final List<Obj> labels = ObjmtronSerializer.parse(partq).asLst().lstValue();
-            final long[] weights = labels.stream().mapToLong(label -> null == label.c().min() ? 1L : label.c().min()).toArray();
-            return this.parts(address, labels.stream().map(label -> label.c(1L)).toList(), cut(text, from, to, weights));
-        }
-        final String[] path = partq.split("/");
-        for (int i = 0; i < path.length; i += 2) {
-            final int count = Integer.parseInt(path[i].strip());
-            if (1 > count)
-                throw MTronException.of("a file is cut in one part or more, never %s: ?partq=%s", count, partq);
-            final int[] bounds = cut(text, from, to, java.util.stream.LongStream.generate(() -> 1L).limit(count).toArray());
-            if (i + 1 == path.length)
-                return this.parts(address, java.util.stream.IntStream.rangeClosed(1, count).mapToObj(label -> (Obj) jnt(label)).toList(), bounds);
-            final int label = Integer.parseInt(path[i + 1].strip());
-            if (1 > label || label > count)
-                throw MTronException.of("a cut in %s parts has no part %s: ?partq=%s", count, label, partq);
-            from = bounds[label - 1];
-            to = bounds[label];
-        }
-        return LazyObjs.lazyObjs(members(text, from, to, reject, true));
-    }
-
-    /**
-     * the rec of a cut's parts, each label the from of the bytes its part spans (Marko, 2026-12-18: "go with just a *"),
-     * so a part is read when its from is applied
-     */
-    private Obj parts(final fURI address, final List<Obj> labels, final int[] bounds) {
-        final Map<Obj, Obj> parts = new LinkedHashMap<>();
-        for (int i = 0; i < labels.size(); i++)
-            parts.put(labels.get(i), uri(address.addQ(PARTQ_PATTERN.toString(), bounds[i] + "-" + bounds[i + 1])));
-        return MRec.rec(parts);
-    }
-
-    /**
-     * The bounds of a range cut by weights: each cut is received at the first member's start at or past its share of the
-     * range's bytes, so a part may be empty where a member is longer than a share.
-     */
-    private static int[] cut(final String text, final int from, final int to, final long[] weights) {
-        final long total = java.util.Arrays.stream(weights).sum();
-        if (1 > total || java.util.Arrays.stream(weights).anyMatch(weight -> 0 > weight))
-            throw MTronException.of("a part weighs nothing or less: %s", java.util.Arrays.toString(weights));
-        final int[] bounds = new int[weights.length + 1];
-        bounds[0] = from;
-        bounds[weights.length] = to;
-        long share = 0;
-        int k = 1;
-        int at = from;
-        while (k < weights.length) {
-            share += weights[k - 1];
-            final long target = from + (to - from) * share / total;
-            while (at < to && at < target)
-                at = scan(text, at, to) + 1;
-            bounds[k++] = Math.min(at, to);
-        }
-        return bounds;
-    }
-
-    /**
-     * the bytes a range spans, one char a byte
-     */
-    private static String slice(final File file, final long from, final long to) throws IOException {
-        try (RandomAccessFile bytes = new RandomAccessFile(file, "r")) {
-            final long end = Math.min(to, bytes.length());
-            final byte[] range = new byte[(int) Math.max(0L, end - from)];
-            bytes.seek(from);
-            bytes.readFully(range);
-            return new String(range, StandardCharsets.ISO_8859_1);
-        }
-    }
-
-    /**
-     * The index of the first comma or closing bracket at the depth the scan starts at, from {@code from}, else
-     * {@code end}: a nested bracket, a quoted string and a {@code [-- --]} comment are passed over whole.
-     */
-    private static int scan(final String text, final int from, final int end) {
-        int depth = 0;
-        int at = from;
-        while (at < end) {
-            final char c = text.charAt(at);
-            if ('\'' == c || '"' == c) {
-                at = quoted(text, at, end);
-            } else if ('[' == c && text.startsWith("--", at + 1)) {
-                final int stop = text.indexOf("--]", at + 3);
-                at = 0 > stop ? end : stop + 3;
-            } else {
-                if ('{' == c || '[' == c || '(' == c)
-                    depth++;
-                else if ('}' == c || ']' == c || ')' == c) {
-                    if (0 == depth)
-                        return at;
-                    depth--;
-                } else if (',' == c && 0 == depth)
-                    return at;
-                at++;
-            }
-        }
-        return end;
-    }
-
-    /**
-     * the index past the string quoted at {@code at}, its escapes passed over, or past a triple-quoted block
-     */
-    private static int quoted(final String text, final int at, final int end) {
-        if (text.startsWith("\"\"\"", at)) {
-            final int stop = text.indexOf("\"\"\"", at + 3);
-            return 0 > stop ? end : stop + 3;
-        }
-        final char quote = text.charAt(at);
-        for (int i = at + 1; i < end; i++) {
-            final char c = text.charAt(i);
-            if ('\\' == c)
-                i++;
-            else if (quote == c)
-                return i + 1;
-        }
-        return end;
     }
 
     @Override
