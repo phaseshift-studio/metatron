@@ -11,7 +11,22 @@ SCRIPT = ROOT / "src/main/resources/studio/phaseshift/metatron/isa/m/mach/type/i
 CHECK = """
 <script>
 const reference = document.querySelector("details.module-reference");
-if (!reference.open) reference.querySelector("summary").click();
+const resources = document.querySelector("header details.module-resources");
+const toggle = resources.querySelector("summary");
+if (resources.open || toggle.textContent !== "module resources") throw Error("resources menu");
+toggle.click();
+const links = Array.from(resources.querySelectorAll("a"));
+for (const href of ["../geo.instset.mtron", "../geo.svg", "geo.doc.md", "geo.doc.html",
+                    "../test/geo.test.mtron", "../test/invalid.test.mtron"]) {
+    if (!links.some(a => a.getAttribute("href") === href && a.getClientRects().length))
+        throw Error("missing resource " + href);
+}
+links[0].focus();
+links[0].dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
+if (resources.open || document.activeElement !== toggle) throw Error("Escape");
+toggle.click();
+reference.querySelector("summary").click();
+if (resources.open || !reference.open) throw Error("reference disclosure");
 const groups = reference.querySelector(".module-groups");
 const rows = Array.from(groups.querySelectorAll("[data-name]"));
 if (!rows.length || rows.length !== Number(reference.querySelectorAll("summary b")[1].textContent))

@@ -72,6 +72,7 @@ class ModuleDocumentationTest extends AbstractMetatronTest {
                 + ">]]@~::mem/space/fixture");
         final Path tests = Files.createDirectory(packageDirectory.resolve("test"));
         Files.writeString(tests.resolve("example.test.mtron"), "[example=>[run=>[start(1)],expect=>1]]");
+        Files.writeString(Files.createDirectory(tests.resolve("more")).resolve("extra.test.mtron"), "");
         final Path docs = Files.createDirectories(packageDirectory.resolve("doc"));
         final String authored = """
                 # mtrx guide
@@ -136,12 +137,18 @@ class ModuleDocumentationTest extends AbstractMetatronTest {
         assertTrue(html.contains("href=\"http://metatron.phaseshift.studio\""));
         assertTrue(html.contains("/images/metatron-character-mini.png\" alt=\"\">metatron</a>"));
         assertTrue(html.indexOf("<h1>mtrx guide</h1>") < html.indexOf("<details class=\"module-reference\""));
-        assertTrue(html.indexOf("</details>") < html.indexOf("A scalar"));
+        assertTrue(html.indexOf("</details>", html.indexOf("<details class=\"module-reference\"")) < html.indexOf("A scalar"));
+        final String header = html.substring(html.indexOf("<header"), html.indexOf("</header>"));
+        assertTrue(header.contains("<summary>module resources</summary>"));
+        assertFalse(html.contains("Test sources"));
+        for (final String href : java.util.List.of("../mtrx.instset.mtron", "../mtrx.svg", "mtrx.doc.md", "mtrx.doc.html",
+                "../test/example.test.mtron", "../test/more/extra.test.mtron"))
+            assertTrue(header.contains("href=\"" + href + "\""), () -> "missing " + href + " in " + header);
         assertTrue(html.contains("type: <b>2</b>") && html.contains("inst: <b>3</b>"));
         assertTrue(html.contains("const: <b>0</b>"));
         assertTrue(html.contains("data-name=\"mult\" data-dom=\"/phaseshift/mtrx/mtrx\" data-rng=\"/phaseshift/mtrx/mtrx\""), () -> html);
         for (final String text : java.util.List.of("data-by=\"name\"", "data-by=\"dom\"", "data-by=\"rng\"",
-                "Instruction set reference", "drstynx", "sparse integer matrices",
+                "instruction set reference", "drstynx", "sparse integer matrices",
                 "mtrx:", "Types", "Instructions", "Sugars", "Rewrites", "iden_matrix_removal",
                 "test/example.test.mtron"))
             assertTrue(html.contains(text), () -> "missing " + text + " in " + html);
@@ -183,6 +190,7 @@ class ModuleDocumentationTest extends AbstractMetatronTest {
         assertTrue(published.isRec(), published::toString);
         final Path html = this.directory.resolve("out/sample.doc.html");
         final String page = Files.readString(html);
+        assertTrue(page.contains("href=\"../sample/test/sample.test.mtron\""), page);
         assertTrue(page.contains("<h2>Verification</h2>"), page);
         assertTrue(page.contains("│ Tests          │      1 │      1 │      0 │"), page);
         checkCodeParseApply(LOG, config + "[module=><other.instset.mtron>,format=>'wrong']].run()", "<ERROR>");

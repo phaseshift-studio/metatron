@@ -274,11 +274,12 @@ public final class MDoc {
             final String title = titled ? content.substring(0, end + 5) : "<h1>" + DocsUtil.esc(name) + "</h1>";
             final String guideBody = !guide ? "" : titled ? content.substring(end + 5) : content;
             final String html = page(name, "<header class=\"module-title\">" + icon(module) + title
+                    + resources(module, markdownFile, htmlFile)
                     + "<a class=\"module-home\" href=\"http://metatron.phaseshift.studio\"><img width=\"36\" height=\"33\""
                     + " src=\"" + SITE + "/images/metatron-character-mini.png\" alt=\"\">metatron</a></header>\n"
                     + "<details class=\"module-reference\"" + (guide ? "" : " open") + ">"
-                    + "<summary><span>Instruction set reference</span>" + reference.counts() + "</summary>\n"
-                    + reference.html() + "</details>\n" + guideBody + testSources(module) + verification);
+                    + "<summary><span class=\"module-toggle\">instruction set reference</span>" + reference.counts() + "</summary>\n"
+                    + reference.html() + "</details>\n" + guideBody + verification);
             if (preserveMarkdown) publishHtml(htmlFile, html);
             else publish(markdownFile, source, htmlFile, html);
         } catch (final IOException e) {
@@ -302,16 +303,49 @@ public final class MDoc {
                 + Base64.getEncoder().encodeToString(data) + "\">";
     }
 
-    private static String testSources(final ModuleSource module) {
-        final List<fURI> sources = MTest.testSources(module, Machine.current());
-        if (sources.isEmpty()) return "";
-        final StringBuilder html = new StringBuilder("<details><summary>Test sources (")
-                .append(sources.size()).append(")</summary><ul>");
-        final int base = module.address().retract(1).path().size();
-        for (final fURI source : sources)
-            html.append("<li><code>").append(DocsUtil.esc(String.join("/", source.path().subList(base, source.path().size()))))
-                    .append("</code></li>");
-        return html.append("</ul></details>\n").toString();
+    private static String resources(final ModuleSource module, final fURI markdown, final fURI html) {
+        final fURI root = module.address().retract(1);
+        final fURI output = html.retract(1);
+        final boolean local = output.path(List.of()).equals(root.path(List.of()));
+        final Path directory = Path.of(String.join("/", output.path()));
+        final Map<String, String> links = new TreeMap<>();
+        // Only a packaged module owns its directory. A loose instruction set can live alongside unrelated files.
+        final List<fURI> files = new ArrayList<>();
+        if (moduleName(module).equals(root.name()))
+            files.addAll(ModuleSource.files(root, Machine.read(root)).toList());
+        else files.addAll(MTest.testSources(module, Machine.current()));
+        files.add(module.address());
+        for (final fURI file : files) {
+            final String path = String.join("/", file.path().subList(root.path().size(), file.path().size()));
+            if (path.isEmpty() || path.startsWith(".") || path.contains("/.")) continue;
+            // Links in a copied module must still resolve from the guide, including a custom output directory.
+            final String href = local ? directory.relativize(Path.of(String.join("/", file.path()))).toString().replace('\\', '/')
+                    : file.toString();
+            links.put(path, href);
+        }
+        // The two editions may be published for the first time after this page is rendered.
+        for (final fURI file : List.of(markdown, html))
+            links.put("doc/" + file.name(), file.name());
+        return "<details class=\"module-resources\"><summary>module resources</summary>"
+                + resourceList(links) + "</details>";
+    }
+
+    private static String resourceList(final Map<String, String> links) {
+        final StringBuilder list = new StringBuilder("<ul>");
+        final Map<String, Map<String, String>> directories = new TreeMap<>();
+        links.forEach((path, href) -> {
+            final int slash = path.indexOf('/');
+            if (slash >= 0) {
+                directories.computeIfAbsent(path.substring(0, slash), key -> new TreeMap<>())
+                        .put(path.substring(slash + 1), href);
+            } else {
+                list.append("<li><a target=\"_blank\" rel=\"noopener\" href=\"").append(DocsUtil.esc(href))
+                        .append("\">").append(DocsUtil.esc(path)).append("</a></li>");
+            }
+        });
+        directories.forEach((name, children) -> list.append("<li>").append(DocsUtil.esc(name))
+                .append(resourceList(children)).append("</li>"));
+        return list.append("</ul>").toString();
     }
 
     private static String page(final String name, final String content) {

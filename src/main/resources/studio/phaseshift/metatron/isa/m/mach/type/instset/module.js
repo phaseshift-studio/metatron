@@ -1,4 +1,15 @@
 (() => {
+    const resources = document.querySelector(".module-resources");
+    document.addEventListener("click", event => {
+        if (!resources.contains(event.target) || event.target.closest("a")) resources.open = false;
+    });
+    resources.addEventListener("keydown", event => {
+        if (event.key === "Escape" && resources.open) {
+            resources.open = false;
+            resources.querySelector("summary").focus();
+        }
+    });
+
     const reference = document.querySelector("main > details.module-reference");
     const groups = reference.querySelector(".module-groups");
     if (!groups) return;
