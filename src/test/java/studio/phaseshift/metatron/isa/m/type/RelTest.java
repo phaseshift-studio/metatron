@@ -32,6 +32,7 @@ import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.q.QCollection.Docs;
 import studio.phaseshift.metatron.isa.AbstractObjTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
@@ -1851,6 +1852,25 @@ public class RelTest extends AbstractObjTest {
     }, delimiter = '%')
     public void testRelPolyIsThePath(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A COUNTED PATH IS THAT MANY OF ITS PATH TYPE: a rel's point counts the chain, never its vertices, though each end
+     * carries it (Rel.firstDirect), so {@code rel[int,str]{2}::(1=>'tally')} is held to {@code rel[int,str]} as two of
+     * it, never as a chain of two ints to two strs. A range check reads a bag so, as a read of two edges of one label that
+     * are equal values ({@code knows{2}::(..)}) is held to its label's relation type.
+     */
+    @Test
+    void testACountedPathIsItsPathTypeCounted() {
+        final Type path = ObjmtronSerializer.eval("rel[int,str]{*}::T").asType();
+        final Obj two = ObjmtronSerializer.eval("rel[int,str]{2}::(1=>'tally')");
+        assertFalse(two.isFail(), two::toString);
+        assertTrue(two.test(path), () -> two + " is two of " + path);
+        final Obj bag = objs(two, ObjmtronSerializer.eval("rel[int,str]::(2=>'mark')"));
+        assertTrue(Typer.Helper.domRngMatch(bag, path), () -> bag + " is a stream of " + path);
+        final Obj chain = ObjmtronSerializer.eval("rel[int,str,bool]{3}::(1=>('tally'=>true))");
+        assertFalse(chain.isFail(), chain::toString);
+        assertTrue(chain.test(ObjmtronSerializer.eval("rel[int,str,bool]{*}::T").asType()), chain::toString);
     }
 
     /**

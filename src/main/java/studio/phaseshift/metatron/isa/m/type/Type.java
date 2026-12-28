@@ -37,6 +37,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 
 public interface Type extends Obj {
@@ -1233,10 +1234,12 @@ public interface Type extends Obj {
 
         /**
          * A pathed rel is a right-nested chain through the vertices its bracket names ({@code rel[A,B,C]} is
-         * {@code A => (B => C)}).
+         * {@code A => (B => C)}). The rel's point counts the chain, which its count is held to, never its vertices, though
+         * each end carries it ({@link Rel#firstDirect}): {@code rel[int,str]{2}::(1=>'tally')} is two of the path, not a
+         * chain of two ints to two strs, so the chain is walked without it.
          */
         public static boolean testPaths(final Rel rel, final Type pathedRel) {
-            return pathTested(rel, pathedRel.relPaths());
+            return pathTested(rel.tid().p().isOne() ? rel : rel(rel.jvm().get0(), rel.jvm().get1()), pathedRel.relPaths());
         }
 
         /**
