@@ -197,7 +197,8 @@ public class MType extends MObj implements Type {
                 // at that address, each serializer at its own obj_json_<configuration> (2026-12-26)
                 if (obj.isType()) {
                     obj = obj.clone().selfTID(obj.tid().p(checkID.p()).s(checkID.s()));
-                    // A change of base type is a redefinition even when neither declaration has a predicate. The bracket may sit on the TID rather than the vid (rel[int,str]::T@route), and
+                    // A change of base type is a redefinition even when neither declaration has a predicate.
+                    // The bracket may sit on the TID rather than the vid (rel[int,str]::T@route), and
                     // checkID is the vid (no bracket of its own), so the TID is what the registered form is compared
                     // against -- otherwise a name that already holds a different base type (web's rec route) silently
                     // answers a rel declaration, dropping its path.

@@ -1697,8 +1697,10 @@ public class RecTest extends AbstractObjTest {
     @Training.SkipTraining(reason = "the person/drifter/ninja declarations are seeded by @TestData, and the ERROR row expects the value's bracket itself to fail")
     @ParameterizedTest
     @TestData(value = {
+            "person -> noobj",
             "person -> rec[role]::T[?[name=>?str::T,age=>?int::T,role=>?rec::T]]@person",
             "drifter -> rec::T[?[name=>?str::T,age=>?int::T]]@drifter",
+            "ninja -> noobj",
             "ninja -> rec::T@ninja",
     })
     @CsvSource(value = {
@@ -1733,8 +1735,11 @@ public class RecTest extends AbstractObjTest {
     @Training.SkipTraining(reason = "type acceptance is asserted against the person/ninja/baker/spectre declarations seeded by @TestData, which the row input does not construct")
     @ParameterizedTest
     @TestData(value = {
+            "person -> noobj",
             "person -> rec[role]::T[?[role=>rec::T]]@person",
+            "ninja -> noobj",
             "ninja -> rec::T[?[name=>str::T]]@ninja",
+            "baker -> noobj",
             "baker -> rec::T[?[name=>int::T]]@baker",
             "spectre -> rec::T@spectre",
     })
@@ -2303,7 +2308,9 @@ public class RecTest extends AbstractObjTest {
     @Training.SkipTraining(reason = "asserts delegation over the @TestData world (*marko and the person/ninja/weaponed/fight/love/ponder declarations), which the row input does not construct")
     @ParameterizedTest
     @TestData(value = {
+            "person -> noobj",
             "person -> rec[role]::T[?[role=>rec::T,name=>?str::T]]@person",
+            "ninja -> noobj",
             "ninja -> rec::T@ninja",
             "weaponed -> rec::T[?[weapon=>str::T]]@weaponed",
             "marko -> person[role]::[role=>ninja::[name=>'dark_assassin',weapon=>'bulldozer'],name=>'marko']@marko",
@@ -2405,7 +2412,9 @@ public class RecTest extends AbstractObjTest {
             output = "{{{expected}}}")
     @ParameterizedTest
     @TestData(value = {
+            "person -> noobj",
             "person -> rec[role,sidekick]::T[?[role=>rec::T,sidekick=>rec::T,name=>?str::T]]@person",
+            "ninja -> noobj",
             "ninja -> rec::T@ninja",
             "twin -> person[role,sidekick]::[role=>ninja::[name=>'kunoichi',power=>11],sidekick=>ninja::[name=>'apprentice',power=>3],name=>'marko']@twin",
             "lame -> person[role,sidekick]::[role=>ninja::[name=>'kunoichi',power=>11],sidekick=>ninja::[name=>'apprentice',power=>'feeble'],name=>'marko']@lame",
@@ -2642,8 +2651,11 @@ public class RecTest extends AbstractObjTest {
     @Training.SkipTraining(reason = "reads *loaf, whose person/ninja/baker/fight/ponder world is seeded by @TestData rather than built by the row")
     @ParameterizedTest
     @TestData(value = {
+            "person -> noobj",
             "person -> rec[role]::T[?[role=>rec::T,name=>?str::T]]@person",
+            "ninja -> noobj",
             "ninja -> rec::T@ninja",
+            "baker -> noobj",
             "baker -> rec::T@baker",
             "loaf -> person[role]::[role=>ninja::[name=>'dark_assassin',weapon=>'bulldozer'],name=>'loaf']@loaf",
             "fight -> |inst?<=ninja(){ \"${>>name} is your name and ${>>weapon} is your weapon\" }",
@@ -2998,6 +3010,7 @@ public class RecTest extends AbstractObjTest {
             output = "{{{expected}}}")
     @ParameterizedTest
     @TestData(value = {
+            "person -> noobj",
             "person -> rec::T@person",
             "student -> person::T@student",
             "greet?dom=person -> |inst?<=person(){ 'a person' }",
