@@ -60,8 +60,6 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * <p>
  * No socket is bound here: {@link Recorder} is the protocol half, and it only counts its releases.
  */
-//@Isolated
-//@Execution(ExecutionMode.SAME_THREAD)
 public class NetworkListenerTest extends AbstractMetatronTest {
 
     private static final fURI SOCKET = f("ws://0.0.0.0:28555");

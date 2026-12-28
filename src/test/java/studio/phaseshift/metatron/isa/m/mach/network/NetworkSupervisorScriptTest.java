@@ -97,8 +97,6 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
  *   [NETWORK_CLEAR]         disconnect every peer and close every server
  * </pre>
  */
-//@Isolated
-//@Execution(ExecutionMode.SAME_THREAD)
 public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
 
     private static final fURI PROBE = f("/m/networkProbe");

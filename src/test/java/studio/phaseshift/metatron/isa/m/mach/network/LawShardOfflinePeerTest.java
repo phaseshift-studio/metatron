@@ -44,8 +44,6 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
  * The peer is another machine, a forked VM ({@link PeerCluster}), since a machine is never its own peer, and the outage
  * is its process stopping with the connect left up.
  */
-//@Isolated
-//@Execution(ExecutionMode.SAME_THREAD)
 public class LawShardOfflinePeerTest extends AbstractMetatronTest {
 
     private static final String FOLD = "{1,2,3,4}.plus(1).sum()";

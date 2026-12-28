@@ -35,8 +35,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-//@Isolated
-//@Execution(ExecutionMode.SAME_THREAD)
 public class mtron_wsHandlerTest extends AbstractWebSocketServerTest {
     @Override
     protected WebSocketRec createServer(final fURI vid) {

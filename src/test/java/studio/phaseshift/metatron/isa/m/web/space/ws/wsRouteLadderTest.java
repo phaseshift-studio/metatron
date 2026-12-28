@@ -81,8 +81,6 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * collides with a running server.
  */
 @Timeout(60)
-//@Isolated
-//@Execution(ExecutionMode.SAME_THREAD)
 class wsRouteLadderTest extends AbstractWebSocketServerIntegrationTest {
 
     private static final String INITIALIZE =

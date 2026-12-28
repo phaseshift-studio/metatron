@@ -58,7 +58,6 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
  * {@code {{port}}} is a free port: the mqtt row connects it and finds no broker. {@code {{corrupt}}} is a memspace data
  * file whose first line loads and whose second does not parse.
  */
-//@Isolated
 @Execution(ExecutionMode.SAME_THREAD)
 public class SpaceConstructionTest extends AbstractMetatronTest {
 

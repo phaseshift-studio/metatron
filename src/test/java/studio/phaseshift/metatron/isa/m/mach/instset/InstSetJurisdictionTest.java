@@ -49,8 +49,6 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * The libraries here are throwaway instruction sets mounted inside a pushed frame, so the machine's real vocabulary is
  * never written and everything leaves with the frame.
  */
-//@Isolated
-//@Execution(ExecutionMode.SAME_THREAD)
 public class InstSetJurisdictionTest extends AbstractMetatronTest {
 
     @AfterEach

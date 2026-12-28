@@ -59,8 +59,6 @@ import studio.phaseshift.metatron.util.MTronException;
  * root's {@code ::net/roster} is the root network's own roster, and the component itself is not a value an address
  * can overwrite. An address under no network branch is still the authority dispatch's.
  */
-// @Isolated
-// @Execution(ExecutionMode.SAME_THREAD)
 public class NetworkBranchTest extends AbstractMetatronTest {
 
     @AfterEach

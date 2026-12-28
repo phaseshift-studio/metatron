@@ -55,8 +55,6 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-//@Isolated
-//@Execution(ExecutionMode.SAME_THREAD)
 public class WireTraceTapTest extends AbstractMetatronTest {
 
     @Test

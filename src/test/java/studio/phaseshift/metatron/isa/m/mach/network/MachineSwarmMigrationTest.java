@@ -49,7 +49,6 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * bounded wait whose catch dumps the mailboxes and what each machine halted with, which is what turns a hang into a
  * diagnosis instead of a wait nobody can explain.
  */
-//@Isolated
 public class MachineSwarmMigrationTest extends AbstractMetatronTest {
 
     private static Machine newMachineAt(final studio.phaseshift.metatron.furi.fURI vid) {

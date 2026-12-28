@@ -57,8 +57,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * mirrors a client's {@code inst}), defaulted from the placement's structure — so every distribution rule reads it through
  * one check, {@link LocationResolver#serves}.
  */
-//@Isolated
-//@Execution(ExecutionMode.SAME_THREAD)
 public class ShardTargetSelectionTest extends AbstractMetatronTest {
 
     private static final fURI SERVANT = f("loop://servant");   // online, serves to

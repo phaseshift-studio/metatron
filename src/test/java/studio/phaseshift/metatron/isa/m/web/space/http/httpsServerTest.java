@@ -67,8 +67,6 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.HTML_TYPE;
  * through {@link #createHttpClient()}, and the gateway client — Jsoup and HttpClient, which both take the JDK's default
  * context — through {@link SSLContext#setDefault}, restored after the class.
  */
-//@Isolated
-//@Execution(ExecutionMode.SAME_THREAD)
 public class httpsServerTest extends AbstractHTTPServerIntegrationTest {
 
     private static final String GATEWAY = "https://#";

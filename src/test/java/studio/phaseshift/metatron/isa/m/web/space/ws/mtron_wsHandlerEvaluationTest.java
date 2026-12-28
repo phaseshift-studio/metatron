@@ -84,8 +84,6 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * and leaves the frame unevaluated, so an endpoint that merely stopped re-applying would answer the program instead
  * of its result. A forked peer cannot install that compiler, which is why that half stays in this JVM.
  */
-//@Isolated
-//@Execution(ExecutionMode.SAME_THREAD)
 public class mtron_wsHandlerEvaluationTest extends AbstractMetatronTest {
 
     private static PeerCluster cluster;

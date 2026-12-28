@@ -64,8 +64,6 @@ import studio.phaseshift.metatron.util.MTronException;
  * its own store. A more specific space still wins its own addresses. A child's addresses are its own space's, reached
  * through its parent's route (ruling 15), and an address carrying a scheme or a host is no machine's part.
  */
-// @Isolated
-// @Execution(ExecutionMode.SAME_THREAD)
 public class MachineSpaceTest extends AbstractMetatronTest {
 
     @AfterEach

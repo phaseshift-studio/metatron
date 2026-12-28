@@ -36,8 +36,6 @@ import static studio.phaseshift.metatron.isa.m.web.space.http.handler.mtron_http
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-//@Isolated
-//@Execution(ExecutionMode.SAME_THREAD)
 public class mtron_httpHandlerTest extends AbstractHTTPServerTest {
 
     @Override

@@ -59,8 +59,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * ({@code branch(place => start(part)·program, …) · combiner}) and through the gap between the two {@code eval} bodies
  * running.
  */
-//@Isolated
-//@Execution(ExecutionMode.SAME_THREAD)
 public class ParallelFanOutTest extends AbstractMetatronTest {
 
     private static final fURI SLOW_A = f("loop://slow-a");

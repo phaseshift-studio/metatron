@@ -64,8 +64,6 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
  * The far side is a plain JDK {@link HttpsServer} with the self-signed test certificate ({@link TlsTestKeys}), trusted
  * through the JDK's default context — which Jsoup and HttpClient both take — for the class.
  */
-//@Isolated
-//@Execution(ExecutionMode.SAME_THREAD)
 public class httpGatewayTest extends AbstractMetatronTest {
 
     private static final String GATEWAY = "https://#";

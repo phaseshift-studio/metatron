@@ -53,8 +53,6 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
  * The far side is a plain JDK {@link HttpsServer} with the self-signed test certificate ({@link TlsTestKeys}), trusted
  * through the JDK's default context for the class.
  */
-//@Isolated
-//@Execution(ExecutionMode.SAME_THREAD)
 public class httpsConnectTest extends AbstractMetatronTest {
 
     private static final String MOTTO = "construction is connection";

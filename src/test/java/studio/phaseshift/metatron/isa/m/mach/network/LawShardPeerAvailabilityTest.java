@@ -56,8 +56,6 @@ import static studio.phaseshift.metatron.isa.m.web.space.ws.wsServer.WS_CLIENT_T
  * {@code loop} transport stands in for one) makes it live. The real listener is the point: a machine's authorities are
  * its sockets, and this is the self-connect the console demo makes.
  */
-//@Isolated
-//@Execution(ExecutionMode.SAME_THREAD)
 public class LawShardPeerAvailabilityTest extends AbstractWebSocketServerIntegrationTest {
 
     /**

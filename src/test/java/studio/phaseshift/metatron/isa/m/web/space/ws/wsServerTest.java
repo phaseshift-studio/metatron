@@ -95,8 +95,6 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
  * the peer and the listener declines a twin ({@link Network#accept}), so the inbound peer is stated through
  * {@link wsServer#admit} with a remote address.
  */
-//@Isolated
-//@Execution(ExecutionMode.SAME_THREAD)
 public class wsServerTest extends AbstractMetatronTest {
 
     private fURI socket;

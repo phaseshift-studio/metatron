@@ -55,8 +55,6 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * constructor indexes the OUTBOUND peer (keyed by our own authority); the listener must not co-mount a second
  * inbound peer keyed by the connector's ephemeral source port, or sharding would fan out over a socket nobody answers.
  */
-//@Isolated
-//@Execution(ExecutionMode.SAME_THREAD)
 public class SelfLoopPeerTest extends AbstractMetatronTest {
 
     private Listener self;

@@ -51,8 +51,6 @@ import static studio.phaseshift.metatron.isa.m.web.space.ws.wsServer.WS_CLIENT_T
  * local read answers. The far side here is this same JVM's machine behind a real websocket, so the
  * equality is checkable without a second process.
  */
-//@Isolated
-//@Execution(ExecutionMode.SAME_THREAD)
 public class NetworkWsConnectTest extends AbstractWebSocketServerIntegrationTest {
 
     @Override

@@ -54,8 +54,6 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
  * {@code https://} host runs the same suite over tls (with {@link #createHttpClient()} trusting its certificate).
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-//@Isolated
-//@Execution(ExecutionMode.SAME_THREAD)
 public abstract class AbstractHTTPServerIntegrationTest extends AbstractMetatronTest {
 
     protected Listener server;

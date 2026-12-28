@@ -50,8 +50,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-//@Isolated
-//@Execution(ExecutionMode.SAME_THREAD)
 public class PlacementEquivalenceTest extends AbstractMetatronTest {
 
     @BeforeEach

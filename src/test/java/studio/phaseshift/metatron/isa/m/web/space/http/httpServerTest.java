@@ -59,8 +59,6 @@ import studio.phaseshift.metatron.isa.m.mach.type.Network;
  * An http_server serving a directory, read back through the web gateway — {@code http_client::[host=><http://#>]}, the
  * peer every http address a program reads goes through — and written to through that client's POST.
  */
-//@Isolated
-//@Execution(ExecutionMode.SAME_THREAD)
 public class httpServerTest extends AbstractMetatronTest {
     private static final String BASE_URL = "http://localhost:" + generatePort();
     private static final String GATEWAY = "http://#";

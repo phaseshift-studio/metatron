@@ -53,8 +53,6 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * apply-and-respond {@code on_message} (instead of the {@code print} default), so the client can answer a
  * server-initiated request over the established socket — the client half of a symmetric peer.
  */
-//@Isolated
-//@Execution(ExecutionMode.SAME_THREAD)
 public class WsClientProtocolTest extends AbstractMetatronTest {
 
     private Listener space;

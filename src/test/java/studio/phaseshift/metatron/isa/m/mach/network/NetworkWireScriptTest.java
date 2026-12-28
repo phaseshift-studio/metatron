@@ -69,8 +69,6 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
  *   [NETWORK_CLEAR]        disconnect every peer and close every script-started server
  * </pre>
  */
-//@Isolated
-//@Execution(ExecutionMode.SAME_THREAD)
 public class NetworkWireScriptTest extends AbstractMetatronTest {
 
     /**

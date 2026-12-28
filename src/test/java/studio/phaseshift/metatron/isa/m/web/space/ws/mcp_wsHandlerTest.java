@@ -48,8 +48,6 @@ import static studio.phaseshift.metatron.isa.m.web.space.ws.handler.mcp_wsHandle
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.MCP_TID;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
-//@Isolated
-//@Execution(ExecutionMode.SAME_THREAD)
 public class mcp_wsHandlerTest extends AbstractWebSocketServerTest {
 
     @Override
