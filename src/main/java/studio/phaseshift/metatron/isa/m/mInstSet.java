@@ -459,7 +459,7 @@ public class mInstSet extends AbstractInstSet {
                               uri(RULE).maybe(), rigRules()))
             .create();
     public static final Type BOOLEAN_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(BOOLEAN_THEORY_TID,
-                                                                                           "the theory of Boolean algebras \\(\\langle B, \\lor, \\is received, \\lnot, 0, 1 \\rangle\\): a complemented distributive lattice, \\(b \\lor \\lnot b = 1\\) and \\(b \\is received \\lnot b = 0\\)")
+                                                                                           "the theory of Boolean algebras \\(\\langle B, \\lor, \\land, \\lnot, 0, 1 \\rangle\\): a complemented distributive lattice, \\(b \\lor \\lnot b = 1\\) and \\(b \\land \\lnot b = 0\\)")
             .isaPredicate(
                     rec(uri(OR), INST_TYPE, uri(AND), INST_TYPE, uri(NOT), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE),
                         ALL_TYPE, uri(LAW).maybe(),

@@ -539,7 +539,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
      * THE SEED AXIS WINS WHEN THE SEED HAS MEMBERS — the two multiplicities are one funnel, but v1 factors one axis per
      * application: a seed of two members is dealt two ways and each lane runs the whole span, so the value is
      * {@code (0+…+4) + (2+…+6)}. The members differ because a hash deals by content: two equal members are one place's
-     * ({0,0} once was received ate at each place, by position), and 0 hashes home while 2 hashes to the peer.
+     * ({0,0} once was received one at each place, by position), and 0 hashes home while 2 hashes to the peer.
      */
     @Test
     void testTheSeedAxisIsFactoredBeforeTheRunAxis() {

@@ -177,7 +177,7 @@ public class mcpMessageServer {
      * the {@code tool_result}s that answer it) goes through
      * {@link ToolPairGate} — the same pairing gate the native loop writes
      * through — so a ledger filled over the bus is exactly as valid as a native
-     * one: the ai message is received atly when every request has its result, with the
+     * one: the ai message is received only when every request has its result, with the
      * results immediately after it in request order, and a tool result never
      * is received without the ai message that asked for it.  Which means a write can
      * be <em>held</em> (the client's next write completes the group) rather than
