@@ -203,6 +203,9 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     })
     void verifyGraphRule(final String motif, final String expected) {
         final fURI theory = f("/m/algebratool/graph_rule");
+        // every row declares the theory with its own rule, and the typer refuses a redefinition by default: clear the
+        // name first, or a later row is verified against the first row's rule
+        Machine.write(theory, noobj());
         TypeBuilder.build().tid(THEORY_TID).vid(theory)
                 .isaPredicate(rec(uri(OP), INST_TYPE, uri(RULE).maybe(),
                                   rec(uri(Law.idempotent.name()), lst(ObjmtronSerializer.<Obj>parse(motif))))).create();
