@@ -185,6 +185,13 @@ The axes include destination-only vertices and use the same order by label in ev
 [//1,//2,//3,//4,//5,//6,//7].push_pop(clstr:topo/clique()).as(/m/strct/mtrx_str::T)
 ```
 
+A matrix reads back into an adjacency record. Each cell that is not a dot is an edge from its row's
+vertex to its column's vertex, and the record lists the sources in the matrix's label order.
+
+```mtron_pre
+*motifs/ring.as(/m/strct/mtrx_str::T).as(/m/strct/adj_rec::T)
+```
+
 ```mtron_pre
 *motifs/ring.clstr:spread(inst(dst=>uri::T){ /
   *::net/prefix.rshift(*dst).-<[host=>_].as(ws_client::T).barrier().>>host /

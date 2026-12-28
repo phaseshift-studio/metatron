@@ -100,7 +100,7 @@ public class strctInstSet extends AbstractInstSet {
                         .dom(ADJ_REC_TID, "the outgoing neighbors of each vertex")
                         .rng(PIPE_STR_TID, "the directed graph as a pipe diagram")
                         .argLst(T(PIPE_STR_TID))
-                        .body((lhs, inst) -> str(PipeDiagramUtility.draw(lhs.asRec()),
+                        .body((lhs, inst) -> str(ObjStrctSerializer.of(PIPE_STR_TID).write(lhs),
                                 inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), lhs.vid()))
                         .create(),
                         InstBuilder.build()
@@ -108,7 +108,15 @@ public class strctInstSet extends AbstractInstSet {
                                 .dom(ADJ_REC_TID, "a record of outgoing neighbors keyed by source")
                                 .rng(MTRX_STR_TID, "a square adjacency matrix with the same vertex order on both axes")
                                 .argLst(T(MTRX_STR_TID))
-                                .body((lhs, inst) -> str(AdjacencyMatrix.draw(lhs.asRec()),
+                                .body((lhs, inst) -> str(ObjStrctSerializer.of(MTRX_STR_TID).write(lhs),
+                                        inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), lhs.vid()))
+                                .create(),
+                        InstBuilder.build()
+                                .tid(AS_INST_TID, "read each cell of an adjacency matrix that is not a dot as an edge from its row to its column")
+                                .dom(MTRX_STR_TID, "a square adjacency matrix with the same vertex order on both axes")
+                                .rng(ADJ_REC_TID, "a record of outgoing neighbors keyed by source, in the order of the row labels")
+                                .argLst(T(ADJ_REC_TID))
+                                .body((lhs, inst) -> rec(ObjStrctSerializer.of(MTRX_STR_TID).readRec(lhs.strValue()).jvm(),
                                         inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), lhs.vid()))
                                 .create())));
         docWrap(this, "a collection of poly refinement structures and instructions that leverage the constraints");

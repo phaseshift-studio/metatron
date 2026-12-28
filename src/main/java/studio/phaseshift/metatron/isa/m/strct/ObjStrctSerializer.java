@@ -1,0 +1,86 @@
+/*
+ * metatron: a ring-oriented distributed virtual machine and language
+ *  Copyright (C) 2025- PhaseShift Studio, LLC
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package studio.phaseshift.metatron.isa.m.strct;
+
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Poly;
+import studio.phaseshift.metatron.isa.m.web.type.AbstractObjSerializer;
+import studio.phaseshift.metatron.util.MTronException;
+
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+
+import static studio.phaseshift.metatron.Tokens.TYPE;
+import static studio.phaseshift.metatron.isa.m.strct.strctInstSet.MTRX_STR_TID;
+import static studio.phaseshift.metatron.isa.m.strct.strctInstSet.PIPE_STR_TID;
+import static studio.phaseshift.metatron.isa.m.strct.strctInstSet.STRCT_ISA_TID;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+
+/**
+ * The serializer of the strct str types, one configuration per type ({@link #of}). An {@code adj_rec} is written as
+ * the {@code mtrx_str} or the {@code pipe_str} asked for, and a {@code mtrx_str} is read back into an {@code adj_rec}.
+ * A {@code pipe_str} is not read back: the pipe drawing drops the edge coefficients.
+ */
+public class ObjStrctSerializer extends AbstractObjSerializer<String> {
+
+    public static final fURI OBJ_STRCT_SERIALIZER_TID = STRCT_ISA_TID.extend("serializer/obj_strct");
+
+    private static final ObjStrctSerializer MATRIX = new ObjStrctSerializer(MTRX_STR_TID);
+    private static final ObjStrctSerializer PIPES = new ObjStrctSerializer(PIPE_STR_TID);
+
+    /**
+     * The configuration that writes the str type {@code type}, a {@code mtrx_str} or a {@code pipe_str}.
+     */
+    public static ObjStrctSerializer of(final fURI type) {
+        if (MTRX_STR_TID.equals(type))
+            return MATRIX;
+        if (PIPE_STR_TID.equals(type))
+            return PIPES;
+        throw MTronException.of("no strct serializer writes %s", type);
+    }
+
+    private ObjStrctSerializer(final fURI type) {
+        super(OBJ_STRCT_SERIALIZER_TID, OBJ_STRCT_SERIALIZER_TID);
+        this.at(uri(TYPE), uri(type), Poly.MUTABLE);
+    }
+
+    private fURI strType() {
+        return this.at(uri(TYPE)).uriValue();
+    }
+
+    @Override
+    public String write(final Obj graph) {
+        return MTRX_STR_TID.equals(this.strType())
+                ? AdjacencyMatrix.draw(graph.asRec())
+                : PipeDiagramUtility.draw(graph.asRec());
+    }
+
+    @Override
+    public Obj read(final String matrix) {
+        if (!MTRX_STR_TID.equals(this.strType()))
+            throw MTronException.of("a %s does not read back, only a %s does", this.strType(), MTRX_STR_TID);
+        return AdjacencyMatrix.read(matrix);
+    }
+
+    @Override
+    public Obj inputBytes(final ByteBuffer bytes) {
+        return this.read(StandardCharsets.UTF_8.decode(bytes).toString());
+    }
+}

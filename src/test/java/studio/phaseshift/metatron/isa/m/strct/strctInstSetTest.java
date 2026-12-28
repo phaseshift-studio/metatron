@@ -18,11 +18,18 @@
 
 package studio.phaseshift.metatron.isa.m.strct;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.util.MTronException;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.isa.AbstractInstSetTest;
 
@@ -32,19 +39,87 @@ class strctInstSetTest extends AbstractInstSetTest {
         super(strctInstSet::new);
     }
 
+    /**
+     * A MATRIX READS BACK INTO THE RECORD IT WAS DRAWN FROM: the two are equal, and the sources come back in the
+     * matrix's label order, as the third column writes them ({c,a,b} reads back {a,b,c}). A rec bulks its neighbors,
+     * so {b,b,b} is {3}b before it is drawn.
+     */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "[=>] % <empty>",
-            "[a=>{2}b] % |   a  b|a  ·  2|b  ·  ·|",
-            "[a=>a] % |   a|a  1|",
-            "[b=>a,a=>b] % |   a  b|a  ·  1|b  1  ·|",
-            "[a=>{b,b,b}] % |   a  b|a  ·  3|b  ·  ·|",
-            "[c=>{a,b},a=>{b,c},b=>{a,c}] % |   a  b  c|a  ·  1  1|b  1  ·  1|c  1  1  ·|"
+            "[=>] % <empty> % [=>]",
+            "[a=>{2}b] % |   a  b|a  ·  2|b  ·  ·| % [a=>{2}b]",
+            "[a=>a] % |   a|a  1| % [a=>a]",
+            "[b=>a,a=>b] % |   a  b|a  ·  1|b  1  ·| % [a=>b,b=>a]",
+            "[a=>{b,b,b}] % |   a  b|a  ·  3|b  ·  ·| % [a=>{3}b]",
+            "[c=>{a,b},a=>{b,c},b=>{a,c}] % |   a  b  c|a  ·  1  1|b  1  ·  1|c  1  1  ·| % [a=>{b,c},b=>{a,c},c=>{a,b}]",
+            "[//3=>//1,//1=>//2,//2=>//3] % |     //1  //2  //3|//1    ·    1    ·|//2    ·    ·    1|//3    1    ·    ·| % [//1=>//2,//2=>//3,//3=>//1]",
+            "[//local=>{//1,//2}] % |         //1  //2  //local|//1        ·    ·        ·|//2        ·    ·        ·|//local    1    1        ·| % [//local=>{//1,//2}]",
+            "['new york'=>'los angeles'] % |               'los angeles'  'new york'|'los angeles'              ·           ·|'new york'                 1           ·| % ['new york'=>'los angeles']",
+            "[1=>{2,3}] % |   1  2  3|1  ·  1  1|2  ·  ·  ·|3  ·  ·  ·| % [1=>{2,3}]",
+            "[a=>{-1}b,b=>{2,3}c,c=>{*}a] % |   a   b    c|a  ·  -1    ·|b  ·   ·  2,3|c  *   ·    ·| % [a=>{-1}b,b=>{2,3}c,c=>{*}a]"
     })
-    void rendersMatrix(final String graph, final String expected) {
+    void rendersMatrixAndReadsItBack(final String graph, final String expected, final String written) {
         final Obj matrix = Machine.evaluate(graph + ".as(/m/strct/adj_rec::T).as(/m/strct/mtrx_str::T)");
         assertEquals(strctInstSet.MTRX_STR_TID, matrix.tid());
         assertEquals(expected.equals("<empty>") ? "" : expected.replace('|', '\n'), matrix.strValue());
+        final Obj back = Machine.evaluate(graph + ".as(/m/strct/adj_rec::T).as(/m/strct/mtrx_str::T).as(/m/strct/adj_rec::T)");
+        assertEquals(strctInstSet.ADJ_REC_TID, back.tid());
+        assertEquals(Machine.evaluate(graph + ".as(/m/strct/adj_rec::T)"), back);
+        assertEquals(List.copyOf(ObjmtronSerializer.<Obj>parse(written).recValue().entrySet()),
+                     List.copyOf(back.recValue().entrySet()));
+    }
+
+    /**
+     * A MATRIX WRITTEN BY HAND READS AS ONE DRAWN: spaces separate its labels and cells, a vertex with no outgoing edge
+     * needs no row, a zero cell is no edge, a repeated row adds its edges, and each label is read as the obj it denotes.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "|  a b|a · 1|b 1 ·|               % [a=>b,b=>a]",
+            "|  a b|a · 2|                     % [a=>{2}b]",
+            "|  a b|a 0 1|b · ·|               % [a=>b]",
+            "|  a b|a · 1|a · 1|               % [a=>{2}b]",
+            "|  1 [,]|1 · 1|                   % [1=>[,]]",
+            "|  \"it's\" 'a  b'|\"it's\" · 1|    % [\"it's\"=>'a  b']"
+    })
+    void readsMatrix(final String matrix, final String expected) {
+        checkCodeParseApply(LOG, "/m/strct/mtrx_str::\"\"\"" + matrix.replace('|', '\n') + "\"\"\".as(/m/strct/adj_rec::T)",
+                            "/m/strct/adj_rec::" + expected);
+    }
+
+    /**
+     * A MALFORMED MATRIX IS REFUSED BY NAME, and a pipe drawing does not read back: only a mtrx_str is an adj_rec's
+     * string.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "mtrx_str % |  a b|a · 1 1| % matrix row a is ragged: its cells [·, 1, 1] do not match the columns [a, b]",
+            "mtrx_str % |  a b|a ·|     % matrix row a is ragged: its cells [·] do not match the columns [a, b]",
+            "mtrx_str % |  a b|c · 1|   % matrix row label c is not a column label of [a, b]",
+            "mtrx_str % |  a b|a · x|   % matrix cell x is neither · nor a coefficient",
+            "mtrx_str % |  a b|a · 1.5| % matrix cell 1.5 is neither · nor a coefficient",
+            "pipe_str % |a|└─► b|       % unable to convert rec::T"
+    })
+    void refusesMalformedMatrix(final String type, final String matrix, final String refusal) {
+        checkCodeRefusal(LOG, "/m/strct/" + type + "::\"\"\"" + matrix.replace('|', '\n') + "\"\"\".as(/m/strct/adj_rec::T)",
+                         refusal);
+    }
+
+    /**
+     * ONE SERIALIZER PER STR TYPE: the matrix configuration reads its own bytes back, the pipe configuration writes but
+     * does not read, and a type with no strct str form has no configuration.
+     */
+    @Test
+    void readsBackOnlyAMatrix() {
+        final Obj graph = Machine.evaluate("[a=>{2}b,b=>{a,c}].as(/m/strct/adj_rec::T)");
+        final ObjStrctSerializer matrix = ObjStrctSerializer.of(strctInstSet.MTRX_STR_TID);
+        assertEquals(graph, matrix.inputBytes(matrix.outputBytes(graph)));
+        final ObjStrctSerializer pipes = ObjStrctSerializer.of(strctInstSet.PIPE_STR_TID);
+        assertNotEquals(matrix, pipes);
+        assertEquals("a /m/strct/pipe_str does not read back, only a /m/strct/mtrx_str does",
+                     assertThrows(MTronException.class, () -> pipes.read(pipes.write(graph))).getMessage());
+        assertEquals("no strct serializer writes /m/strct/adj_rec",
+                     assertThrows(MTronException.class, () -> ObjStrctSerializer.of(strctInstSet.ADJ_REC_TID)).getMessage());
     }
 
     @ParameterizedTest
