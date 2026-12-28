@@ -71,7 +71,7 @@ import studio.phaseshift.metatron.util.MTronException;
  * A remote peer — one mtron instance in its own OS process — both the SPAWNER and the NODE. {@link #spawn} forks a JVM
  * (whose entry point is {@link #main}), declares it in the {@code ::net/roster} roster, and reaps it with the machine
  * that holds its connection ({@link #reap}, from {@code pop()} and {@code close()}). The spawned node also exits with
- * the process that forked it ({@link #PARENT}), so a parent that dies unreaped leaves no node behind.
+ * the process that forked it ({@link #PARENT_ARG}), so a parent that dies unreaped leaves no node behind.
  * <p>
  * A separate process is the point: the child has its own {@code Router}, its own spaces, its own serializer state, and
  * only a socket to the parent — which is exactly what makes an authority-routed read or write a real distributed act
@@ -93,9 +93,9 @@ public final class RemotePeerNode implements PeerNode {
     public static final String READY = "MACH_READY";
 
     /**
-     * the system property naming the pid of the process this node lives no longer than: {@link #spawn} sets it
+     * the launch argument naming the pid of the process this node lives no longer than: {@link #spawn} sets it
      */
-    public static final String PARENT = "metatron.node.parent";
+    private static final String PARENT_ARG = "--parent=";
 
     /**
      * the mtron route served by a WebSocket node
@@ -435,7 +435,7 @@ public final class RemotePeerNode implements PeerNode {
     }
 
     /**
-     * @param parent the pid of the process the node lives no longer than ({@link #PARENT}): this one when {@link #spawn}
+     * @param parent the pid of the process the node lives no longer than ({@link #PARENT_ARG}): this one when {@link #spawn}
      *               forks, a stand-in when a test plays the parent
      */
     static Process fork(final fURI authority, final Path log, final String boot, final Rec bootArgs, final long parent, final Path optionsFile)
@@ -448,12 +448,12 @@ public final class RemotePeerNode implements PeerNode {
                     || arg.startsWith("--enable-native-access")
                     || arg.startsWith("--sun-misc-unsafe-memory-access")) command.add(arg);
         if (optionsFile != null) command.add("-XX:VMOptionsFile=" + optionsFile.toAbsolutePath());
-        command.add("-D" + PARENT + "=" + parent);
         command.add("-cp");
         command.add(System.getProperty("java.class.path"));
         command.add(RemotePeerNode.class.getName());
         command.add(authority.origin().toString());
         command.add(authority.localize().toString());
+        command.add(PARENT_ARG + parent);
         if (null != boot)
             command.add(boot);
         if (bootArgs != null && !bootArgs.isNoObj())
@@ -572,9 +572,10 @@ public final class RemotePeerNode implements PeerNode {
         // A NODE LIVES NO LONGER THAN ITS PARENT. The parent reaps its nodes when a frame pops or the machine closes,
         // but a parent that dies without reaping leaves nothing to destroy this process. The parent names itself by
         // pid.
-        final String parent = System.getProperty(PARENT);
-        if (null != parent)
-            ProcessHandle.of(Long.parseLong(parent))
+        final boolean spawned = args.length > 2 && args[2].startsWith(PARENT_ARG);
+        final long parent = spawned ? Long.parseLong(args[2].substring(PARENT_ARG.length())) : 0L;
+        if (spawned)
+            ProcessHandle.of(parent)
                     .map(ProcessHandle::onExit)
                     .orElse(CompletableFuture.completedFuture(null))
                     .thenRun(() -> {
@@ -588,12 +589,14 @@ public final class RemotePeerNode implements PeerNode {
                 : f().scheme(WS).host("localhost").port(Integer.parseInt(args[0]));
         final int port = origin.port();
         final String root = args[1];
-        final String boot = args.length > 2 ? args[2] : null;
+        final int bootIndex = spawned ? 3 : 2;
+        final String boot = args.length > bootIndex ? args[bootIndex] : null;
         if (null != boot && !"-".equals(boot) && !Files.exists(Path.of(boot)))
             throw new IllegalStateException("boot file does not exist: " + boot);
         BootLoader.BOOTING = true;
         BootLoader.TESTING = true;
         BootLoader.load(rec(uri("log"), uri("warn")));
+        if (spawned) Machine.current().jvm().put(uri(PARENT), jnt(parent));
         InstSet.importInstSet(f("/m/web"));
         if (null != boot) {
             try {

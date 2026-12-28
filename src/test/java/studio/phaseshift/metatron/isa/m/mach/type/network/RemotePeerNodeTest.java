@@ -58,7 +58,7 @@ import studio.phaseshift.metatron.util.MTronException;
  * A FORKED NODE LIVES NO LONGER THAN ITS PARENT. {@link RemotePeerNode} reaps its nodes when a frame pops or the machine
  * closes, but a parent that died without reaping (a hard kill, a crash, a rebuild's restart) left its nodes serving
  * their ports and announcing themselves, and the next spawn at those ports collided. A node watches the pid its parent
- * names ({@link RemotePeerNode#PARENT}) and exits with it. A stand-in process plays the parent here, since the test VM cannot
+ * names when spawning it and exits with it. A stand-in process plays the parent here, since the test VM cannot
  * die mid-test.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -225,13 +225,19 @@ public class RemotePeerNodeTest extends AbstractMetatronTest {
      * its port with it.
      */
     @Test
-    public void testANodeExitsWithItsParent() throws Exception {
+    public void testANodeExitsWithItsParent(@TempDir Path directory) throws Exception {
+        checkCodeParseApply(LOG, "*::parent", "noobj");
         final Process parent = new ProcessBuilder("sleep", "300").start();
         final fURI authority = f("").scheme(WS).host("localhost").port(generatePort()).extend(f("/reaped"));
         final Path log = Files.createTempFile("metatron-node-reap-", ".log");
-        final Process node = RemotePeerNode.fork(authority, log, null, Rec.rec_noobj(), parent.pid(), null);
+        final Path boot = Files.writeString(directory.resolve("parent.boot.mtron"),
+                "*::parent.print('machine parent=',_); *::/parent.count().print('data parents=',_)");
+        final Process node = RemotePeerNode.fork(authority, log, boot.toString(), Rec.rec_noobj(), parent.pid(), null);
         try {
             RemotePeerNode.awaitReady(node, log, authority);
+            final String output = Files.readString(log);
+            assertTrue(output.contains("machine parent=" + parent.pid()), output);
+            assertTrue(output.contains("data parents=0"), output);
             parent.destroy();
             assertTrue(node.waitFor(30, TimeUnit.SECONDS), "the node outlived its parent:\n" + Files.readString(log));
             assertEquals(0, node.exitValue(), "the watch exits cleanly:\n" + Files.readString(log));

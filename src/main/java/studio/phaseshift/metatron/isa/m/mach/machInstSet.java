@@ -1199,6 +1199,8 @@ public class machInstSet extends AbstractInstSet {
                                         (::) is the root machine.
                                         """)
                                 .isaPredicate(
+                                        TypeBuilder.DocArg.of(uri(PARENT).maybe().asUri(), INT_TYPE,
+                                                "the process id of the JVM that spawned this peer, available at ::parent"),
                                         TypeBuilder.DocArg.of(uri(INSTSET).maybe().asUri(), INSTSET_TYPE,
                                                 "the machine's instruction set architecture"),
                                         TypeBuilder.DocArg.of(uri(COMPILER).maybe().asUri(), MACH_COMPILER_TYPE,

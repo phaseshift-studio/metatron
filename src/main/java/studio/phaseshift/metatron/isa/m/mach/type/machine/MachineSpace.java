@@ -142,7 +142,7 @@ public final class MachineSpace extends memSpace {
     /**
      * the parts the machine mounts itself, in its own rec: its components and its pattern (a write at one is no mount)
      */
-    private static final Set<String> MOUNTS_OF_THE_MACHINE = Set.of(MEM, NET, INSTSET, COMPILER, PROC, PATTERN);
+    private static final Set<String> MOUNTS_OF_THE_MACHINE = Set.of(MEM, NET, INSTSET, COMPILER, PROC, PATTERN, PARENT);
     /**
      * the route table, {@code [::a::b:: => λ]}: made once with the space, so pushes into one parent never race to make it,
      * and read at its part ({@code ::a::route}, see {@link #read}). It is no field of the space's rec, which would read
@@ -608,6 +608,8 @@ public final class MachineSpace extends memSpace {
         }
         final String part = null == this.owner || !this.covers(vid) ? null : this.part(vid.qLess());
         final List<String> branch = vid.qLess().segments();
+        if (PARENT.equals(part))
+            return transientFail(MTronException.of("the spawning process id is read-only at %s", vid));
         // the route table is push's and pop's to write, never an address's
         if (ROUTE.equals(part))
             return transientFail(

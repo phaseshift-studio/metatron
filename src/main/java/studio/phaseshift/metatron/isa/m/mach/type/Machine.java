@@ -602,6 +602,8 @@ public interface Machine extends Rec, AutoCloseable {
                 "push(%s) cannot mint a child: clone() returned this machine, so the child would BE the parent",
                 extension);
         child.parent(this);
+        // A pushed frame has an enclosing machine, but only the spawned root has a process id at ::parent.
+        child.jvm().remove(uri(PARENT));
         // The child's memory is a union over this machine's memory: its own fresh level over the enclosing one.
         final MemoryUnion memory = new MemoryUnion(this.memory());
         child.memory(memory);
