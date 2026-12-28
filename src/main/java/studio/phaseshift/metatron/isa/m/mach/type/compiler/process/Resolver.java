@@ -48,6 +48,7 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.IntStream;
 
+import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import static studio.phaseshift.metatron.Tokens.RESOLVER;
@@ -272,6 +273,12 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
          * call that takes the stream an obj at a time meets (Marko, 2026-12-13: a mixed bag's element type is the lcd of
          * its terms). Each term is read for its type alone, never for its written count, which the token's own carries
          */
+        /** a step that changes the current machine ({@link Law#nomadic}): what follows it compiles where it lands */
+        private static boolean nomadic(final Inst inst) {
+            final fURI base = inst.tid().basePath();
+            return Law.Helper.claimants(Law.nomadic).stream().anyMatch(term -> term.tid().basePath().equals(base));
+        }
+
         /** a read: its range is typed by what its address declares, or by the data it holds now */
         private static boolean reads(final Inst inst) {
             final fURI base = inst.tid().basePath();
@@ -379,7 +386,9 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
             boolean unbound = false;
             // A STREAM A BOUND CONTRACT'S RANGE TYPES NAMES ITS ELEMENT (Marko, 2026-12-28: "it needs to compile to a set
             // instruction"): the step after it binds the contract that element selects, once, where the uris a >> returned
-            // each ran the selector again. A range a read states, typed by the data it holds now, is not one (DECLARED)
+            // each ran the selector again. A range a read states, typed by the data it holds now, is not one, nor is an
+            // initial step's, its seed, nor a move's or a cut's: what follows a step that changes the machine compiles
+            // where it lands, where a name it reads may be another (DECLARED)
             boolean declared = false;
             int i = 0;
             for (final Inst inst : code.insts()) {
@@ -536,7 +545,8 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
                                 : resolvedInst.isFilter()
                                 ? Helper.passed(before, resolvedInst)
                                 : resolvedInst.rng();
-                        declared = null == lifted && resolvedInst.hasf() && !Helper.reads(resolvedInst);
+                        declared = null == lifted && resolvedInst.hasf() && !resolvedInst.isInitial() && !Helper.reads(resolvedInst)
+                                && !Helper.nomadic(resolvedInst);
                         if (resolvedInst.isInitial()
                                 && !resolvedInst.hasRng()
                                 && resolvedInst.tid().basePath().equals(START_INST_TID)) {
