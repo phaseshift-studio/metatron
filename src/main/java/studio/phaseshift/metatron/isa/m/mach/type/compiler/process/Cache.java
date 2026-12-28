@@ -388,8 +388,8 @@ public final class Cache extends MRec {
                 if (typer.asserts(Typer.CHECKS.get(point))) checks |= 1 << point;
             return new Version(machine, process.parser(), process.rewriter(), process.resolver().selector(),
                                process.resolver().binder(), typer, checks, machine.memory().typeGraph().generation(),
-                             machine.instset().version(), machine.memory().version(), machine.network().version(),
-                             compiler.version());
+                               machine.instset().version(), machine.memory().version(), machine.network().version(),
+                               compiler.version());
         }
 
         /** the versions of the components the codes hold under, keyed as the machine's parts are ({@link Cache#jvm()}) */

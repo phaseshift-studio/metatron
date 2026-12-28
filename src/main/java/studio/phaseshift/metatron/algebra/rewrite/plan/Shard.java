@@ -181,24 +181,24 @@ public final class Shard {
      * where {@link BranchInst#lanes} would refuse a retired query here rather than where the layout runs.
      */
     static boolean planned(final Inst layout) {
-        return layout.args().<Obj>elements().anyMatch(Shard::hopped);
+        return layout.args().<Obj>elements().anyMatch(Shard::statesHop);
     }
 
     /**
      * whether a route of a layout, or a lane it holds, states a hop budget: a target, a lane's head, or a route found in
      * a table of routes (a partition's deal holds its routes under the hash that places them)
      */
-    private static boolean hopped(final Obj route) {
+    private static boolean statesHop(final Obj route) {
         if (route.isUri())
             return route.uriValue().hasQ(HOP);
         if (route.isRel())
-            return hopped(route.asRel().first()) || hopped(route.asRel().second());
+            return statesHop(route.asRel().first()) || statesHop(route.asRel().second());
         if (route.isRec() || route.isLst() || route.isObjs())
-            return route.<Obj>elements().anyMatch(Shard::hopped);
+            return route.<Obj>elements().anyMatch(Shard::statesHop);
         if (!route.isCall() || route.asCall().insts().isEmpty())
             return false;
         final Inst head = route.asCall().insts().getFirst();
-        return head.tid().hasQ(HOP) || (CUT_INST_TID.equals(head.tid().basePath()) && hopped(head.arg(0)));
+        return head.tid().hasQ(HOP) || (CUT_INST_TID.equals(head.tid().basePath()) && statesHop(head.arg(0)));
     }
 
     /**
@@ -551,7 +551,7 @@ public final class Shard {
                 lane.add(instB(PROFILE_INST_TID, lst()));
             final fURI place = arranged.atDirect(PLACE).uriValue();
             final boolean home = BranchInst.home(place);
-            hop(lane, home ? budget : null);
+            Shard.hop(lane, home ? budget : null);
             final Obj program = code(lane).tryToInst();
             routes.add(deals ? rel(home ? arranged.atDirect(KEY) : uri(place.q(HOP, budget)), program)
                                : home ? program : instB(CUT_INST_TID, lst(uri(place.q(HOP, budget)), program)));
