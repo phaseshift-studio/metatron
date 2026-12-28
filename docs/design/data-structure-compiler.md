@@ -311,7 +311,7 @@ that covers those writes. Publishing a fresh root only needs to expose its compl
    `Env` freezes peer and roster membership and origin authorities for a rewrite. Space
    routes, peer liveness, and capabilities are read separately.
    [StructureCompiler](../../src/main/java/studio/phaseshift/metatron/isa/m/mach/type/compiler/structure/StructureCompiler.java),
-   [PlaceResolver](../../src/main/java/studio/phaseshift/metatron/algebra/rewrite/PlaceResolver.java),
+   [LocationResolver](../../src/main/java/studio/phaseshift/metatron/algebra/rewrite/LocationResolver.java),
    [Env](../../src/main/java/studio/phaseshift/metatron/algebra/rewrite/plan/Env.java).
 4. `Parts` uses the assigner's weighted placement comparison to identify compatible layouts.
    The assigner pairs parts by owner for the converse-and-join case. The referencer supplies
@@ -342,7 +342,7 @@ The process stages remain accessible at their existing compiler addresses during
    projection, and a remote owner that cannot execute a lane. Verify that the rewrite sees
    the same owner-local reads and keeps its decision about when to emit lanes. A per-place
    projection also gives the console or portal a structural overlay on network topology.
-   [PlaceResolverTest](../../src/test/java/studio/phaseshift/metatron/algebra/rewrite/PlaceResolverTest.java),
+   [LocationResolverTest](../../src/test/java/studio/phaseshift/metatron/algebra/rewrite/LocationResolverTest.java),
    [AcceptedPeerShardTest](../../src/test/java/studio/phaseshift/metatron/isa/m/mach/network/AcceptedPeerShardTest.java).
 2. **Rewrite.** Build a dry-run `struct::T` for the weather name and temperature split. Then
    move a paged-string chunk and update the reference to it with the same referencer.

@@ -127,7 +127,7 @@ public class PlaceTest extends AbstractInstSetTest {
     /**
      * An alias whose prefix row states a port is that one transport, while the host names every transport on it.
      * harvest spawns its peers on one host and names each in the prefix table ({@code //0 => ws://localhost:1111}), so
-     * {@code place(<//0>)} is one peer, as {@code ?place=[//0]} is (PlaceResolver reads the same rule). The roster lists
+     * {@code place(<//0>)} is one peer, as {@code ?place=[//0]} is (LocationResolver reads the same rule). The roster lists
      * the host's services at their mtron route, as a spawn files them: a connected service is its connect, never a second
      * transport, and the one address nothing connected is a transport of the host.
      */

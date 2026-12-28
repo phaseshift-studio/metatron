@@ -18,7 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.type.impl;
 
-import studio.phaseshift.metatron.algebra.rewrite.PlaceResolver;
+import studio.phaseshift.metatron.algebra.rewrite.LocationResolver;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Env;
 import studio.phaseshift.metatron.algebra.rewrite.plan.PlaceSet;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Shard;
@@ -151,10 +151,10 @@ public class BranchInst extends MInst {
                 final List<Inst> program = program(route.second());
                 final Obj tail = program.isEmpty() ? code(new ArrayList<>()) : code(program).tryToInst();
                 // A DESIGNATOR KEY NAMES ITS PLACES WHEN THE BRANCH RUNS (stage 3): peer is every connected peer and # every
-                // reachable place, as ?place resolves them (PlaceResolver), one lane at each; any other key is the one
-                // place its path names (none at home), aligned as a move's target
+                // reachable place, as ?place resolves them (LocationResolver), one lane at each; any other key is the
+                // one place its path names (none at home), aligned as a move's target
                 final List<fURI> places = PEER.equals(key.qLess().toString()) || HASH_FURI.equals(key.qLess())
-                        ? PlaceResolver.resolve(PlaceSet.of(uri(key.qLess())), Env.snapshot()).stream().map(PlaceResolver.ResolvedPlace::authority).toList()
+                        ? LocationResolver.resolve(PlaceSet.of(uri(key.qLess())), Env.snapshot()).stream().map(LocationResolver.ResolvedPlace::authority).toList()
                         : Collections.singletonList(home(key) ? null : key.qLess());
                 // a home program whose head names another place would read as a lane there once its key is gone, so a cut
                 // that stays keeps it home; a head that names home or a computed place reads as home already, and stays

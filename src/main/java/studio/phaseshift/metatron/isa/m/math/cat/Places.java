@@ -107,7 +107,7 @@ public final class Places {
                 .toList();
         final List<fURI> transports = new ArrayList<>(connects);
         // the roster (known): a discovered row's addresses, but a service a connect reaches is the connect (a spawn files its
-        // peer's mtron route beside the origin the peer is connected at, as PlaceResolver reads it too)
+        // peer's mtron route beside the origin the peer is connected at, as LocationResolver reads it too)
         network.machines().elements()
                 .filter(kv -> kv.first().isUri() && host.equals(kv.first().uriValue().toString()))
                 .map(Rel::second)
@@ -116,7 +116,7 @@ public final class Places {
                         .forEach(transports::add));
         final List<Obj> uris = transports.stream()
                 .map(fURI::basePath)
-                // an aligned alias whose row states a port is that one transport, the rule PlaceResolver reads too
+                // an aligned alias whose row states a port is that one transport, the rule LocationResolver reads too
                 .filter(transport -> Network.Helper.names(machine, transport))
                 .distinct()
                 .sorted(Comparator.comparing(fURI::toString))

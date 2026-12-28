@@ -360,7 +360,7 @@ fan-out has no authority to delete work; the worst it can do is decline.
 no derived `shape`/`target` (both are read off the axes; the legacy encoding is still *read* for one cycle, and the
 `plan::T` predicate admits a rec that states the axes alone).
 
-- **`?place`** is resolved into lanes (`PlaceResolver`): the designators of §2, one lane per share, the home place's
+- **`?place`** is resolved into lanes (`LocationResolver`): the designators of §2, one lane per share, the home place's
   first, `local` routed by the addressless `eval()`; the emitter's lane count is `k = min(Σ demands, seed)`, then the
   hop's arity caps it.
 - **`?hop`** is the tree shape `height{arity}` (§3): the axis is read in chain order (the first statement wins, `?hop`
@@ -380,12 +380,12 @@ no derived `shape`/`target` (both are read off the axes; the legacy encoding is 
 |---|---|
 | `mParser.java:1207` | *(deferred)* balanced `{}` inside the bracketed value — a weighted designator list has no spelling yet |
 | `PlanInterpreter.hopAxis` / `.split` / `.place` | done: one strict q projection (`strictQValue`), a `str`/`fail`/empty value refused naming the key and the text |
-| `PlanInterpreter.shard` | done: lanes from `PlaceResolver`, `k = Σ demands` clamped by the seed then the arity, lane 0 = `eval()`, the budget on the slave's fold |
+| `PlanInterpreter.shard` | done: lanes from `LocationResolver`, `k = Σ demands` clamped by the seed then the arity, lane 0 = `eval()`, the budget on the slave's fold |
 | `Placement` | done: the axes are the authority, `target`/`shape` derive from them; the recorded enum is read-compat only (C11 deletes it) |
 | `catInstSet.realizedWhere` | done (C8): each realized place carries its realized lane count (`[//ginger=>2,//booger=>1]`, the weighted `?place` spelling), and the addressless route is the `local` designator — clamped first, so the count is what actually ran |
 | `catTypes.PLAN_TYPE.where` | done: `place`/`hop`/`split` are admitted with their coefficients, and `shape` is optional |
 | `Tokens` | done: `PLACE` added, `SPLIT` reused for the q key, `HOPS` → `HOP` with `?hops` as a read-only alias |
-| tests | done: `PlaceResolverTest`, `PlaceLaneTest`, `SplitLegalityTest`, `TreeShardTransportTest`, `PlanBuilderTest`/`DecisionModelTest`/`ObligationsTest` pins |
+| tests | done: `LocationResolverTest`, `PlaceLaneTest`, `SplitLegalityTest`, `TreeShardTransportTest`, `PlanBuilderTest`/`DecisionModelTest`/`ObligationsTest` pins |
 
 **Deferred (C11, in the order of the plan doc):** `Shape`'s deletion and the `TARGET` compat removal; the `key`,
 `owner` and `index` splits (and a stated part count); bands inside a bracketed list; the `m_uri` suffix refusal;

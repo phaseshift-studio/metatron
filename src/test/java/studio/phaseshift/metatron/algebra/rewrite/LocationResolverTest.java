@@ -59,7 +59,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
- * THE ONE PLACE RESOLVER — {@link PlaceResolver}'s seven steps (block S2 of
+ * THE ONE LOCATION RESOLVER — {@link LocationResolver}'s seven steps (block S2 of
  * {@code distributed-qparams-implementation.md}: <em>"specificity, exclusion, wildcard, reach-not-knowledge,
  * offline/no-eval drops"</em>).
  *
@@ -91,7 +91,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  */
 @Isolated
 @Execution(ExecutionMode.SAME_THREAD)
-public class PlaceResolverTest extends AbstractMetatronTest {
+public class LocationResolverTest extends AbstractMetatronTest {
 
     /**
      * Online, declares {@code eval}, carries a {@code host} — a target.
@@ -216,7 +216,7 @@ public class PlaceResolverTest extends AbstractMetatronTest {
             "'[//ginger,//ginger,#]'   % loop://ginger:8555{2}, local{1}",
     }, delimiter = '%')
     public void testThePlaceSetResolves(final String written, final String expected) {
-        assertEquals(null == expected ? "" : expected.trim(), rendered(PlaceResolver.resolve(places(written), universe())),
+        assertEquals(null == expected ? "" : expected.trim(), rendered(LocationResolver.resolve(places(written), universe())),
                 "resolving " + written);
     }
 
@@ -232,7 +232,7 @@ public class PlaceResolverTest extends AbstractMetatronTest {
             "//localhost  % ws://localhost:1111{1}",
     }, delimiter = '%')
     public void testThisMachineIsNeverItsOwnPeer(final String written, final String expected) {
-        assertEquals(expected.trim(), rendered(PlaceResolver.resolve(places(written), env(Set.of(f("ws://0.0.0.0:8555")), ROSTER,
+        assertEquals(expected.trim(), rendered(LocationResolver.resolve(places(written), env(Set.of(f("ws://0.0.0.0:8555")), ROSTER,
                         peer(f("ws://0.0.0.0:8555"), true, true, EVAL_INST_TID),
                         peer(f("ws://localhost:8555"), true, true, EVAL_INST_TID),
                         peer(f("ws://localhost:1111"), true, true, EVAL_INST_TID),
@@ -255,7 +255,7 @@ public class PlaceResolverTest extends AbstractMetatronTest {
         final Rec roster = rec(
                 uri("localhost"), objs(uri("ws://localhost:8555/mtron"), uri("ws://localhost:1111/mtron")),
                 uri("mantis"), objs(uri("loop://mantis:8555/mtron"), uri("loop://mantis:1111/mtron")));
-        assertEquals(expected.trim(), rendered(PlaceResolver.resolve(places(written),
+        assertEquals(expected.trim(), rendered(LocationResolver.resolve(places(written),
                 env(Set.of(f("ws://0.0.0.0:8555"), MINE), roster))), "resolving " + written);
     }
 
@@ -287,7 +287,7 @@ public class PlaceResolverTest extends AbstractMetatronTest {
         aliases.forEach(Machine.current().network()::registerPrefix);
         try {
             assertEquals(null == expected ? "" : expected.trim(),
-                    rendered(PlaceResolver.resolve(places(written), env(Set.of(MINE), PAIR_ROSTER,
+                    rendered(LocationResolver.resolve(places(written), env(Set.of(MINE), PAIR_ROSTER,
                             peer(PAIR_0, true, true, EVAL_INST_TID),
                             peer(PAIR_1, true, true, EVAL_INST_TID),
                             peer(PAIR_DOWN, true, false, EVAL_INST_TID)))),
@@ -320,7 +320,7 @@ public class PlaceResolverTest extends AbstractMetatronTest {
     }, delimiter = '%')
     public void testTheConnectedSetIsThePeerPlace(final String connect, final String written, final String expected) {
         assertEquals(null == expected ? "" : expected.trim(),
-                rendered(PlaceResolver.resolve(places(written), env(Set.of(MINE), ROSTER, connected(connect)))),
+                rendered(LocationResolver.resolve(places(written), env(Set.of(MINE), ROSTER, connected(connect)))),
                 written + " over " + connect);
     }
 
@@ -344,7 +344,7 @@ public class PlaceResolverTest extends AbstractMetatronTest {
     }, delimiter = '%')
     public void testAPeerThatCannotTakeTheRouteIsDropped(final String peer, final String written, final String expected) {
         final Env env = env(Set.of(MINE), ROSTER, connected(peer));
-        assertEquals(null == expected ? "" : expected.trim(), rendered(PlaceResolver.resolve(places(written), env)),
+        assertEquals(null == expected ? "" : expected.trim(), rendered(LocationResolver.resolve(places(written), env)),
                 written + " over " + peer);
     }
 
@@ -357,12 +357,12 @@ public class PlaceResolverTest extends AbstractMetatronTest {
      */
     @Test
     public void testAZeroDemandIsAnExclusionWhateverItsWrittenForm() {
-        assertEquals("", rendered(PlaceResolver.resolve(PlaceSet.of(f("local"), cInt.ZERO()), universe())),
+        assertEquals("", rendered(LocationResolver.resolve(PlaceSet.of(f("local"), cInt.ZERO()), universe())),
                 "a zero demand is no lane");
-        assertEquals("", rendered(PlaceResolver.resolve(PlaceSet.of(f("peer"), cInt.ZERO()), universe())),
+        assertEquals("", rendered(LocationResolver.resolve(PlaceSet.of(f("peer"), cInt.ZERO()), universe())),
                 "and no peer either");
         assertEquals("loop://ginger:8555{1}",
-                rendered(PlaceResolver.resolve(places("[local=>0,peer=>1]"), universe())),
+                rendered(LocationResolver.resolve(places("[local=>0,peer=>1]"), universe())),
                 "the weighted written form removes the local place before expansion");
     }
 
@@ -390,8 +390,9 @@ public class PlaceResolverTest extends AbstractMetatronTest {
     @Test
     public void testASilentMachineHasNoLocalPlace() {
         final Env silent = env(Set.of(), ROSTER, connected("ginger"));
-        assertEquals("", rendered(PlaceResolver.resolve(places("local"), silent)), "nothing listens: no local place");
-        assertEquals("loop://ginger:8555{1}", rendered(PlaceResolver.resolve(places("#"), silent)),
+        assertEquals("", rendered(LocationResolver.resolve(places("local"), silent)),
+                "nothing listens: no local place");
+        assertEquals("loop://ginger:8555{1}", rendered(LocationResolver.resolve(places("#"), silent)),
                 "the wildcard's universe is the connects when there is no home place");
     }
 
@@ -411,7 +412,7 @@ public class PlaceResolverTest extends AbstractMetatronTest {
         authorities.add(f("loop://elsewhere:8555"));
         assertEquals(1L, env.peers().elements().count(), "the connect set is frozen: " + env.peers());
         assertEquals(Set.of(MINE), env.authorities(), "the authority set is frozen: " + env.authorities());
-        assertEquals("loop://ginger:8555{1}", rendered(PlaceResolver.resolve(places("peer"), env)),
+        assertEquals("loop://ginger:8555{1}", rendered(LocationResolver.resolve(places("peer"), env)),
                 "and the resolution reads the frozen tables, not the caller's");
         final Env same = Env.of(rec(uri("connect/one"), peer(SERVANT, true, true, EVAL_INST_TID)), ROSTER, Set.of(MINE));
         peers.atDirect(uri("connect/one")).asRec().at(uri("note"), str("rewired"), MUTABLE);
@@ -439,7 +440,8 @@ public class PlaceResolverTest extends AbstractMetatronTest {
             default -> throw new IllegalArgumentException(structure);
         };
         final PlaceSet places = placement.place();
-        final List<PlaceResolver.ResolvedPlace> resolved = PlaceResolver.resolve(places, universe(), placement.inst());
+        final List<LocationResolver.ResolvedPlace> resolved =
+                LocationResolver.resolve(places, universe(), placement.inst());
         assertFalse(resolved.isEmpty(), "a distributing decision resolves over the synthetic connects: " + structure);
         assertEquals(laws(obligations), placement.obligations(), "obligations(" + structure + ")");
         assertEquals(Placement.Structure.valueOf(structure.toUpperCase()).obligations(), placement.obligations(),
@@ -513,7 +515,7 @@ public class PlaceResolverTest extends AbstractMetatronTest {
             return new Obj[0];
         return Arrays.stream(spec.split(","))
                 .map(String::trim)
-                .map(PlaceResolverTest::peer)
+                .map(LocationResolverTest::peer)
                 .toArray(Obj[]::new);
     }
 
@@ -558,13 +560,13 @@ public class PlaceResolverTest extends AbstractMetatronTest {
     /// /////////////////////////////////////////////////////////////////////////////////////
 
     /**
-     * THE PRE-C4 FILTER CHAIN, verbatim — the oracle {@link PlaceResolver} must agree with. It is kept here, not in
+     * THE PRE-C4 FILTER CHAIN, verbatim — the oracle {@link LocationResolver} must agree with. It is kept here, not in
      * {@code src/main}, because the resolver replaced it: the test's job is to say the two are the same list.
      */
     private static List<fURI> legacyTargets(final Env env, final Placement route) {
         return env.peers().values()
                 .filter(peer -> peer.isRec() && peer.asRec().at(uri(HOST)).isUri())
-                .filter(peer -> PlaceResolver.serves(peer, route))
+                .filter(peer -> LocationResolver.serves(peer, route))
                 .map(peer -> peer.asRec().<Obj>atDirect(uri(ORIGIN)))
                 .filter(Obj::isUri)
                 .map(Obj::uriValue)
@@ -576,9 +578,9 @@ public class PlaceResolverTest extends AbstractMetatronTest {
      * (no authority) is not a target until C5 emits the lane at distance zero.
      */
     private static List<fURI> targets(final Env env, final Placement route) {
-        return PlaceResolver.resolve(route.place(), env, route.inst()).stream()
+        return LocationResolver.resolve(route.place(), env, route.inst()).stream()
                 .filter(place -> !place.isLocal())
-                .map(PlaceResolver.ResolvedPlace::authority)
+                .map(LocationResolver.ResolvedPlace::authority)
                 .toList();
     }
 
@@ -589,8 +591,8 @@ public class PlaceResolverTest extends AbstractMetatronTest {
     /**
      * A resolution as {@code place{demand}}, one per line of text — the form the CSV's expected column reads.
      */
-    private static String rendered(final List<PlaceResolver.ResolvedPlace> places) {
-        return places.stream().map(PlaceResolver.ResolvedPlace::toString).collect(Collectors.joining(", "));
+    private static String rendered(final List<LocationResolver.ResolvedPlace> places) {
+        return places.stream().map(LocationResolver.ResolvedPlace::toString).collect(Collectors.joining(", "));
     }
 
     private static Set<Law> laws(final String rendered) {

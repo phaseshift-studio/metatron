@@ -37,8 +37,8 @@ import static studio.phaseshift.metatron.Tokens.LOCAL;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
- * PlaceResolver — <em>the one place resolver</em>: a {@link PlaceSet} and an {@link Env}, answered as the ordered list
- * of places a distribution's shares may be received at, each with the demand it carries. This is §7 of
+ * LocationResolver — <em>the one location resolver</em>: a {@link PlaceSet} and an {@link Env}, answered as the ordered
+ * list of places a distribution's shares may be received at, each with the demand it carries. This is §7 of
  * {@code distributed-computing-qparams.md} as code, and it is the boundary the emitter reads instead of
  * {@code Machine.current()} (C4 of {@code distributed-qparams-implementation.md}).
  *
@@ -72,7 +72,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *       host's transports — {@code Places.place}'s own reading). The one exception is an alias whose prefix row states
  *       a port ({@code //0 => ws://localhost:1111}): it names that transport, since peers spawned on one host differ
  *       only by port.</li>
- *   <li><b>Liveness</b> — {@link #connected}: a place is a candidate only when {@link PlaceResolver#serves} says so — the client
+ *   <li><b>Liveness</b> — {@link #connected}: a place is a candidate only when {@link LocationResolver#serves} says so — the client
  *       is <em>online</em> ∧ declares the instructions the route requires (a shipped shard travels to its place's
  *       {@code eval}, so {@code eval}). An offline peer is dropped (a shard shipped down it answers
  *       {@code not connected} and poisons the reduction) and so is a client that cannot {@code eval}. A {@code //host}
@@ -88,13 +88,13 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * and nothing else off the machine; {@link Places} is consulted for its <em>predicates</em> ({@code serves}) and
  * {@link Signatures} for the declared liveness of a scheme, both of which are reads of an obj and the ISA rather than
  * of the network. So the same place set resolves over the same <em>membership and reach</em> twice off one
- * {@code Env} — but a member's liveness is read <em>when it is asked</em> ({@code PlaceResolver.serves} reads the client's own
+ * {@code Env} — but a member's liveness is read <em>when it is asked</em> ({@code LocationResolver.serves} reads the client's own
  * status), so a peer that goes offline between the snapshot and the resolution is dropped, exactly as it always was.
  * That is what makes a sweep over synthetic peers — no connect, no forked peer — the same question the emitter asks.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public final class PlaceResolver {
+public final class LocationResolver {
 
     /**
      * What a shipped route requires of its target: the distributing structure's own {@code inst} — {@code eval}, because
@@ -103,7 +103,7 @@ public final class PlaceResolver {
      */
     private static final Set<fURI> SHIPPED_INST = Placement.Structure.TREE.inst();
 
-    private PlaceResolver() {
+    private LocationResolver() {
         // static only
     }
 
@@ -288,7 +288,7 @@ public final class PlaceResolver {
      * {@code peer} — THE DIALED SET, one place per connected peer that can take a share, in the peer map's own order (the
      * order the emitted routes have always had; the emitter canonicalises the lanes it emits, home shares first, which
      * is its rule and not this one's): a peer is a target when it carries a {@code host} (where to connect back from
-     * here — an inbound accept carries none, being a client we cannot ship to) and {@link PlaceResolver#serves} it (online ∧
+     * here — an inbound accept carries none, being a client we cannot ship to) and {@link LocationResolver#serves} it (online ∧
      * declaring the route's {@code inst}). The authority is the peer's {@code origin}: the wire address it answers at,
      * never its key, which is a local path.
      * <p>
@@ -316,7 +316,7 @@ public final class PlaceResolver {
      * An alias is the exception ({@link Network.Helper#names}): when the prefix table maps it to an authority that
      * states a port ({@code //0 => ws://localhost:1111}), the place is that one transport.
      * <p>
-     * The two tables are gated by the half of liveness each one can answer: a connected peer by {@link PlaceResolver#serves}
+     * The two tables are gated by the half of liveness each one can answer: a connected peer by {@link LocationResolver#serves}
      * (there is a client to ask), a roster row by {@link Signatures#resolves} (there is none — the declared half of the
      * test is all a machine this one only knows can be asked for).
      */
@@ -329,7 +329,7 @@ public final class PlaceResolver {
             return List.of();
         // the peer map (realized): the authorities this machine actually connected to that host, if it serves the route.
         // A DIALED PEER, NOT EVERY PEER — the same `host` marker connected() keeps: an accepted inbound session serves
-        // everything a shard needs (PlaceResolver.serves says yes), but it has no host to connect back to, so its origin is an
+        // everything a shard needs (LocationResolver.serves says yes), but it has no host to connect back to, so its origin is an
         // ephemeral port nothing answers at.
         // Every such connect claims its service; only the connects that serve the route are places (connected()).
         final List<fURI> connects = env.peers().values()
@@ -389,7 +389,7 @@ public final class PlaceResolver {
     }
 
     /**
-     * The requirement a target must satisfy, in the one form {@link PlaceResolver#serves} reads it — a placement carrying the
+     * The requirement a target must satisfy, in the one form {@link LocationResolver#serves} reads it — a placement carrying the
      * {@code inst} set. The decision is not resolved here: this placement is a value handed to a predicate, never
      * emitted.
      */

@@ -314,8 +314,8 @@ machine's compiler runs phase 1 (factor again) then phase 2 (place again).
 **The hard line is already drawn in the code.** In `PlanInterpreter.shard`, everything up to and including the
 combiner + seed factoring is stream ring (laws, coefficient shape, `Law.Helper.combiner`, `?split`); everything from
 `resolve()`/`shares()` onward is machine ring (place resolution, lane order, `virtual`/`eval`/`to(uri)`). And
-`PlaceResolver` is already a **separate class** — the machine-ring side is already extracted (the design's C4). So the
-refactor is to *finish* that extraction: `factor` (emit `branch`) and `place` (emit `to(uri)`), meeting only at the
+`LocationResolver` is already a **separate class** — the machine-ring side is already extracted (the design's C4). So
+the refactor is to *finish* that extraction: `factor` (emit `branch`) and `place` (emit `to(uri)`), meeting only at the
 `branch` node.
 
 ### 6.2 `branch()` is the single primitive
@@ -395,7 +395,7 @@ into metatron values. The whole plan is **three metatron-native mechanisms compo
 |---|---|---|
 | **pattern** (find the fold) | `?decq` (form / law / theory) | `Cut`, `Span`, `InstPattern` in `shard` |
 | **transform** (factor + emit) | `as(rec::T)` + `branch` (`-<[]>-`) + `>>=` (index / duplicate / splice) | the `shard` emit (factor + `start/select/merge`) |
-| **route** (place) | `to(uri)` (the vid) | `Placement`, `PlaceSet`, `PlaceResolver` |
+| **route** (place) | `to(uri)` (the vid) | `Placement`, `PlaceSet`, `LocationResolver` |
 
 The transform is the demo in one line:
 

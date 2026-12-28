@@ -82,7 +82,7 @@ Ask each of these of the code, in this order. For every "yes" that should be "no
       and a reader that re-reads `qMap()` with its own splitting is a `MUST FIX` — there must be **one projection**,
       named in one place.
     - `Places` (cat) already has `place()`, `self()`, `reachable()`, `serves()`, `admissible()` — is a new
-      `PlaceResolver` a fourth place-vocabulary, or does it belong in `Places`?
+      `LocationResolver` a fourth place-vocabulary, or does it belong in `Places`?
     - `Tokens.SPLIT`, `/m/inst/split`, and `Span.partition()` already name the partition — does the new
       `Partition` type duplicate one of them?
     - **A q read is `fURI.qValue`.** `qValue(String, Class)` (`furi/form/AbstractfURI.java:965`) and its

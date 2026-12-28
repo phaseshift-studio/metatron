@@ -54,8 +54,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 /**
  * law_bsp, THE SUPERSTEP RULE (Marko, 2026-11-22): a whole-frontier repeat ({@code repeat?<=A{*}}) whose code is pure
  * and floatable deals its frontier over the connected peers every pass. Planned against a synthetic environment of two
- * connected peers that serve {@code eval} (written the way the network writes a peer, as PlaceResolverTest does), so no
- * peer is connected or forked: the rule is a function of the code and the snapshot.
+ * connected peers that serve {@code eval} (written the way the network writes a peer, as LocationResolverTest does), so
+ * no peer is connected or forked: the rule is a function of the code and the snapshot.
  */
 public class BspRuleTest extends AbstractMetatronTest {
 

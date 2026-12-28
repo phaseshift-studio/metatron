@@ -750,7 +750,7 @@ Distribution liveness has the same declared/realized split as a-priori pruning, 
 candidate (**declared**) when some authority's scheme has a dialer in the ISA — `Signatures.resolves(scheme)`, the
 `ws → ws_client`, `http`/`https → http_client`, `loop → id_client` table, read with no dial attempted. A dialed peer
 can *take* a placement (**realized**) when its client **overrides every instruction the placement requires** and is
-`online` — `PlaceResolver.serves(peer, placement)`. A distributing placement ships through `to` + `eval`, so an
+`online` — `LocationResolver.serves(peer, placement)`. A distributing placement ships through `to` + `eval`, so an
 `http_client`
 (no `eval`) is not a shard target; an offline peer is not a target either, so an outage *shrinks* the fan-out rather
 than poisoning the reduction.

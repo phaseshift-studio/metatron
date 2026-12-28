@@ -121,7 +121,7 @@ static Eval eval(String expr, Env env);             // lower + layout + value: o
 | block             | class                                                    | hermetic?  | what it proves                                                                                 |
 |-------------------|----------------------------------------------------------|------------|------------------------------------------------------------------------------------------------|
 | **S1 layout**     | `PlaceSweepTest`, `HopSweepTest`, `SplitSweepTest`       | yes        | the emitted structure per axis value                                                           |
-| **S2 resolution** | `PlaceResolverTest`                                      | yes        | specificity, exclusion, wildcard, reach-not-knowledge, offline/no-`eval` drops                 |
+| **S2 resolution** | `LocationResolverTest`                                   | yes        | specificity, exclusion, wildcard, reach-not-knowledge, offline/no-`eval` drops                 |
 | **S3 law**        | `SplitLegalityTest`                                      | yes        | the gate: `copy` × non-idempotent **declines**; `block` × stream declines; `key` × group emits |
 | **S4 value**      | `PlacementEquivalenceTest` rows + a new `ChainShardTest` | loop peers | point/star/tree/**chain**/S all equal the local fold, with the partials                        |
 | **S5 identity**   | `IdentityShardTest`                                      | yes        | `0`, `n{0}`, `0{0}`, `0{*}` are **byte-identical** to the original chain                       |
@@ -247,8 +247,8 @@ encoding; **`LOCAL`'s two meanings stay apart** (the origin's tail vs the home p
 ### C4 — an injectable `Env`, and resolution *(no production behaviour change)*
 
 **Files:** `Env` (`of(peers, machines, authorities)`; `snapshot()` unchanged); the resolution logic extracted from
-`shardTargets` into `PlaceResolver` (designator → `Places.place`/`self`/`reachable` → `serves`); new
-`PlaceResolutionTest` (block S2). **Acceptance:** every resolution rule has a row: specificity, exclusion-by-omission,
+`shardTargets` into `LocationResolver` (designator → `Places.place`/`self`/`reachable` → `serves`); new
+`LocationResolverTest` (block S2). **Acceptance:** every resolution rule has a row: specificity, exclusion-by-omission,
 wildcard universe = dials ∪
 local, offline drop, no-`eval` drop, `//host:port` (port not a selector), `scheme://` authority. **Commit:**
 `refactor(cat): resolve fan-out targets from an Env, not the live machine`

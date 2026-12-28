@@ -22,7 +22,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.AbstractMetatronTest;
-import studio.phaseshift.metatron.algebra.rewrite.PlaceResolver;
+import studio.phaseshift.metatron.algebra.rewrite.LocationResolver;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Placement;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Plan;
 import studio.phaseshift.metatron.algebra.rewrite.plan.PlanInterpreter;
@@ -55,7 +55,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * client declares {@code eval} — eval is exactly "apply this program and answer its value", and {@code to} alone only
  * writes an obj to an address. The requirement is {@code plan::T} data — each placement's {@code inst} (the key
  * mirrors a client's {@code inst}), defaulted from the placement's structure — so every distribution rule reads it through
- * one check, {@link PlaceResolver#serves}.
+ * one check, {@link LocationResolver#serves}.
  */
 //@Isolated
 //@Execution(ExecutionMode.SAME_THREAD)
@@ -117,19 +117,19 @@ public class ShardTargetSelectionTest extends AbstractMetatronTest {
         final Placement route = Placement.tree(1, Span.at());
         final Obj online = rec(uri(ORIGIN), uri(SERVANT), uri(HOST), uri(SERVANT),
                                uri(CLIENT), client(SERVANT, EVAL_INST_TID, TO_INST_TID));
-        assertTrue(PlaceResolver.serves(online, route), "online and serving eval: a target");
+        assertTrue(LocationResolver.serves(online, route), "online and serving eval: a target");
         final Obj evalOnly = rec(uri(ORIGIN), uri(EVALER), uri(HOST), uri(EVALER),
                                  uri(CLIENT), client(EVALER, EVAL_INST_TID));
-        assertTrue(PlaceResolver.serves(evalOnly, route), "online and serving eval alone: a target — eval is all the route needs");
+        assertTrue(LocationResolver.serves(evalOnly, route), "online and serving eval alone: a target — eval is all the route needs");
         final Obj writer = rec(uri(ORIGIN), uri(EVALER), uri(HOST), uri(EVALER),
                                uri(CLIENT), client(EVALER, FROM_INST_TID, TO_INST_TID));
-        assertFalse(PlaceResolver.serves(writer, route), "online and serving to, but no eval — a POST writer stores a program, it runs none");
+        assertFalse(LocationResolver.serves(writer, route), "online and serving to, but no eval — a POST writer stores a program, it runs none");
         final Obj offline = rec(uri(ORIGIN), uri(SERVANT), uri(HOST), uri(SERVANT),
                                 uri(CLIENT), new DownLink(client(SERVANT, EVAL_INST_TID, TO_INST_TID).asRec().jvm()));
-        assertFalse(PlaceResolver.serves(offline, route), "serving eval, but its link is down: not a target");
+        assertFalse(LocationResolver.serves(offline, route), "serving eval, but its link is down: not a target");
         final Obj silent = rec(uri(ORIGIN), uri(SERVANT), uri(HOST), uri(SERVANT),
                                uri(CLIENT), rec(uri(HOST), uri(SERVANT), uri(INST), client(SERVANT, EVAL_INST_TID, TO_INST_TID).asRec().at(uri(INST))));
-        assertFalse(PlaceResolver.serves(silent, route), "serving eval, but its client never says it is live: not a target");
+        assertFalse(LocationResolver.serves(silent, route), "serving eval, but its client never says it is live: not a target");
     }
 
     @Test

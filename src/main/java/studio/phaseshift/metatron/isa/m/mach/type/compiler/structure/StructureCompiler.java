@@ -27,8 +27,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.UnaryOperator;
 
-import studio.phaseshift.metatron.algebra.rewrite.PlaceResolver.ResolvedPlace;
-import studio.phaseshift.metatron.algebra.rewrite.PlaceResolver;
+import studio.phaseshift.metatron.algebra.rewrite.LocationResolver.ResolvedPlace;
+import studio.phaseshift.metatron.algebra.rewrite.LocationResolver;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Env;
 import studio.phaseshift.metatron.algebra.rewrite.plan.PlaceSet;
 import studio.phaseshift.metatron.furi.fURI;
@@ -245,7 +245,7 @@ public interface StructureCompiler extends Compiler.Branch, Compiler.Stage<Rec> 
 
         /** Resolve a placed term to home or to a reachable authority serving the lane's instructions. */
         public static UnaryOperator<fURI> executableOwner(final Env env, final Set<fURI> required) {
-            final List<fURI> connected = PlaceResolver.resolve(PlaceSet.peer(), env, required).stream()
+            final List<fURI> connected = LocationResolver.resolve(PlaceSet.peer(), env, required).stream()
                     .map(ResolvedPlace::authority).toList();
             return owner -> BranchInst.home(owner) || Network.Helper.reachesSelf(owner, env.authorities())
                     ? fURI.Singleton.f("~")

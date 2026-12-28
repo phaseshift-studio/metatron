@@ -20,8 +20,8 @@ package studio.phaseshift.metatron.algebra.rewrite.plan;
 
 import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.algebra.rewrite.InstPattern;
-import studio.phaseshift.metatron.algebra.rewrite.PlaceResolver;
-import studio.phaseshift.metatron.algebra.rewrite.PlaceResolver.ResolvedPlace;
+import studio.phaseshift.metatron.algebra.rewrite.LocationResolver;
+import studio.phaseshift.metatron.algebra.rewrite.LocationResolver.ResolvedPlace;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Rewriter;
@@ -188,7 +188,7 @@ public final class Bsp {
     private static List<fURI> peers(final Env env) {
         if (env.peers().isEmpty())
             return List.of();
-        return PlaceResolver.resolve(PlaceSet.peer(), env).stream()
+        return LocationResolver.resolve(PlaceSet.peer(), env).stream()
                 .filter(place -> !place.isLocal())
                 .map(ResolvedPlace::authority)
                 .distinct()

@@ -18,8 +18,8 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure;
 
-import studio.phaseshift.metatron.algebra.rewrite.PlaceResolver;
-import studio.phaseshift.metatron.algebra.rewrite.PlaceResolver.ResolvedPlace;
+import studio.phaseshift.metatron.algebra.rewrite.LocationResolver;
+import studio.phaseshift.metatron.algebra.rewrite.LocationResolver.ResolvedPlace;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Env;
 import studio.phaseshift.metatron.algebra.rewrite.plan.PlaceSet;
 import studio.phaseshift.metatron.furi.c.cInt;
@@ -215,7 +215,7 @@ public interface Assigner extends Component, Compiler.Stage<Rec> {
 
         private static List<ResolvedPlace> resolve(final Env env, final Set<fURI> required, final PlaceSet places) {
             try {
-                return PlaceResolver.resolve(places, env, required);
+                return LocationResolver.resolve(places, env, required);
             } catch (final Exception e) {
                 return List.of();
             }
