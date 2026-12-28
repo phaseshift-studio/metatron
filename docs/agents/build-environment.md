@@ -79,7 +79,9 @@ bin/metatron-docker dev [--no-build]                # dev loop: package in docke
   (default `metatron`)** — never run it while that container is the server under test.
 - `DRY_RUN=1 bin/metatron-docker <anything>` prints the docker/mvn commands instead of running them.
 - Image `metatron-build:25` auto-builds on first use from `dist/docker/Dockerfile.build`
-  (maven + Temurin 25 + **patchelf** — patchelf is mandatory: the uber-jar ships a musl-built tree-sitter `.so` that
+  (maven + Temurin 25 + **patchelf** + **MongoDB** (`mongod`/`mongosh` — the adoc docs examples connect to
+  `mongodb://localhost:27017`, so start a throwaway mongod in the container before a docs run) —
+  patchelf is mandatory: the uber-jar ships a musl-built tree-sitter `.so` that
   `ObjJavaSerializer` re-points at glibc on load; without it the VM dies with `UnsatisfiedLinkError` and parks forever
   on the `/sys/thread/main` latch instead of exiting — a hung, non-terminating java process is the symptom).
 - The repo mounts at `/work`; the container runs as the host user; **no ports are published** — the VM's 8555/8777 exist

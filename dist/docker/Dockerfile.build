@@ -43,6 +43,24 @@ RUN set -eu; \
     chmod +x /usr/local/lib/docker/cli-plugins/docker-compose; \
     docker compose version
 
+# MongoDB — the website docs examples (docs/website/adoc/dcmnt.adoc, boot.adoc) boot a
+# document space against mongodb://localhost:27017 and the runner connects to a real mongod
+# (tests use the in-memory mongo-java-server instead). The image carries the server and
+# its shell so a docs build can start one; nothing is started at image build time.
+ARG MONGODB_VERSION=8.0
+RUN set -eu; \
+    . /etc/os-release; \
+    mkdir -p /etc/apt/keyrings; \
+    curl -fsSL "https://www.mongodb.org/static/pgp/server-${MONGODB_VERSION}.asc" \
+      -o "/etc/apt/keyrings/mongodb-server-${MONGODB_VERSION}.asc"; \
+    printf 'deb [ signed-by=%s ] https://repo.mongodb.org/apt/ubuntu %s/mongodb-org/%s multiverse\n' \
+      "/etc/apt/keyrings/mongodb-server-${MONGODB_VERSION}.asc" "${VERSION_CODENAME}" "${MONGODB_VERSION}" \
+      > /etc/apt/sources.list.d/mongodb-org.list; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends mongodb-org-server mongodb-mongosh; \
+    apt-get clean; \
+    rm -rf /var/lib/apt/lists/*
+
 # Build stamp. ensure_build_image() passes this file's sha256 as DOCKERFILE_SHA and
 # rebuilds whenever the stamp differs, so a stale image can no longer hide a missing
 # tool. That is exactly how the js-test step died on "node: not found" while this file
