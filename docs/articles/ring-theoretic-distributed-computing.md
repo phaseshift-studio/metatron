@@ -186,7 +186,7 @@ imported out of view; `law_shard` and `law_bsp` are rules of the base instset `/
              <gremlin.graph> => <org.apache.tinkerpop.gremlin.tinkergraph.structure.TinkerGraph>], /
   route => [g: => <>]]@<~::mem/space/grph/g>
 import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr)
-[//0,//1].harvest(*clstr:topo/clique, *<fs:boot/space/grph/peer.boot.mtron?mimeq=text/plain>)
+[//0,//1].clstr:harvest(*clstr:topo/clique, *<fs:boot/space/grph/peer.boot.mtron?mimeq=text/plain>)
 ```
 
 The serial program
@@ -314,8 +314,8 @@ a lane's default wait of five seconds, so a `timeout` of a minute times the bran
 
 ```mtron_pre
 [HIDDEN] @::proc/tracer/timeout/future + second::60.0
-timeout(second::60.0).branch(<//0> => [//2,//3].harvest(*clstr:topo/clique, *<fs:boot/space/grph/peer.boot.mtron?mimeq=text/plain>), /
-                             <//1> => [//4,//5].harvest(*clstr:topo/clique, *<fs:boot/space/grph/peer.boot.mtron?mimeq=text/plain>))
+timeout(second::60.0).branch(<//0> => [//2,//3].clstr:harvest(*clstr:topo/clique, *<fs:boot/space/grph/peer.boot.mtron?mimeq=text/plain>), /
+                             <//1> => [//4,//5].clstr:harvest(*clstr:topo/clique, *<fs:boot/space/grph/peer.boot.mtron?mimeq=text/plain>))
 ```
 
 Now `//0` holds `//2` and `//3`, and `//1` holds `//4` and `//5`. Each level is the shard identity again: a place deals

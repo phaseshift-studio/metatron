@@ -646,22 +646,13 @@ The sections below run each one on two places.
 
 ## Two places
 
-`harvest` (an instruction from Dr. Stynx's boot file
-[`drstynx.boot.mtron`](../skills/drstynx/assets/drstynx.boot.mtron)) spawns a sibling JVM on this machine for each
-integer it is given. It boots each one from the file it is handed, and dials it as a `ws_client` peer.
+The `clstr:harvest` instruction starts a JVM on this machine for each name in the list. Both places boot
+`boot/space/grph/peer.boot.mtron`. Home dials both places and shares their names and addresses with them.
+With `clstr:topo/clique`, `//0` also dials `//1` and `//1` dials `//0`.
 
 ```mtron_pre
-[MAXOUTPUT 5] harvest?rec<=int{*}(uri{?}::T){ /
-  spawn?uri<=int(<//localhost:${_ + 1111}/${_}>,<//${_}>,*0). /
-    -<[host=>_].as(ws_client::T).barrier()>>host.>-[,].as(rec::T)}@harvest
-{0,1}.harvest(<boot/space/grph/peer.boot.mtron>)
-```
-
-Home has dialed both places. Publish the sibling names, then dial the two directed edges of their clique.
-
-```mtron_pre
-<//{0,1}>.clstr:spread(clstr:prefix())
-[//0,//1].clstr:topo/clique().clstr:spread(clstr:dial()).clstr:spread()
+import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr)
+[//0,//1].clstr:harvest(*clstr:topo/clique, *<fs:boot/space/grph/peer.boot.mtron?mimeq=text/plain>)
 ```
 
 ## A graph partitioned by its rows
