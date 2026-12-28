@@ -130,6 +130,7 @@ public final class httpClient {
      * the most redirects one read follows, as many as jsoup's own following takes
      */
     private static final int MAX_REDIRECTS = 20;
+    private static final int MAX_TEXT_BYTES = 64 * 1024 * 1024;
 
     /**
      * GET — the web gateway's read, with the client's headers. The document is reified by its content type
@@ -145,13 +146,21 @@ public final class httpClient {
             fURI running = target;
             int steps = 0;
             while (true) {
-                final Connection.Response response = fetch(running.toString(), sent);
+                final boolean plain = MIME.MIMEType.TEXT_PLAIN.value.equals(running.q(MIMEQ_PATTERN));
+                final Connection.Response response = fetch(running.toString(), sent, plain);
                 if (404 == response.statusCode()) {
                     if (0 == running.segmentLength())
                         return noobj();
                     steps++;
                     running = running.asRelativeNode().retract(1).asAbsolute();
                     continue;
+                }
+                // An explicit text read may hold a sequence of documents even when the file ends in .json.
+                // Read one byte past the limit so a truncated file is never returned as a successful download.
+                if (plain && 0 == steps && response.statusCode() / 100 == 2) {
+                    if (response.bodyAsBytes().length > MAX_TEXT_BYTES)
+                        throw new IOException("text response exceeds " + MAX_TEXT_BYTES + " bytes");
+                    return str(response.body());
                 }
                 // a text/plain body takes its file extension's type: a .json file served without its content type
                 MIME.MIMEType contentType = MIME.MIMEType.of(response.contentType());
@@ -176,26 +185,30 @@ public final class httpClient {
         }
     }
 
+    private static Connection request(final String address, final boolean plain) {
+        final Connection request = Jsoup.connect(address).ignoreContentType(true).ignoreHttpErrors(true);
+        return plain ? request.maxBodySize(MAX_TEXT_BYTES + 1) : request;
+    }
+
     /**
      * ONE GET, ITS REDIRECTS FOLLOWED. A client's headers are declared for the origin it asks: a redirect within that
      * origin keeps them, and one that leaves it is followed without them, as is every hop after it (jsoup's own
      * following carries them to any host, stripping only Authorization and the cookies). A read with no headers is
      * jsoup's own.
      */
-    private static Connection.Response fetch(final String address, final Map<String, String> header) throws IOException {
+    private static Connection.Response fetch(final String address, final Map<String, String> header, final boolean plain) throws IOException {
         if (header.isEmpty())
-            return Jsoup.connect(address).ignoreContentType(true).ignoreHttpErrors(true).execute();
+            return request(address, plain).execute();
         String at = address;
         for (int hop = 0; hop < MAX_REDIRECTS; hop++) {
-            final Connection.Response response = Jsoup.connect(at).headers(header).followRedirects(false)
-                    .ignoreContentType(true).ignoreHttpErrors(true).execute();
+            final Connection.Response response = request(at, plain).headers(header).followRedirects(false).execute();
             final String location = response.header("Location");
             if (3 != response.statusCode() / 100 || null == location)
                 return response;
             final URI here = URI.create(response.url().toExternalForm());
             final URI next = here.resolve(location);
             if (!origin(here).equals(origin(next)))
-                return fetch(next.toString(), Map.of());
+                return fetch(next.toString(), Map.of(), plain);
             at = next.toString();
         }
         throw new IOException("GET " + address + " redirected more than " + MAX_REDIRECTS + " times");

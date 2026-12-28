@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>location</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://metatron.phaseshift.studio/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://metatron.phaseshift.studio/css/metatron.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.5.0/styles/night-owl.min.css">
+  <style>.module-title, .module-reference summary, .module-counts, .module-counts > span, .module-instructions {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+}
+.module-title { flex-wrap: wrap; row-gap: .25rem; margin: 0 0 .65rem; }
+.module-title h1 { margin: 0; overflow-wrap: anywhere; }
+.markdown-body .module-title a.module-home,
+.markdown-body .module-title a.module-home:hover {
+    margin-left: auto;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .25rem;
+    font: 800 1.2rem/1.2 system-ui, sans-serif;
+    letter-spacing: .015em;
+    color: var(--mred);
+    -webkit-text-stroke: 1.25px white;
+    paint-order: stroke fill;
+    text-decoration: none;
+}
+.module-home:focus-visible { outline: 2px solid currentColor; }
+.module-reference {
+    --accent: #df856c;
+    --rule: #d4c6bd30;
+    background: transparent;
+    float: none;
+    display: block;
+    max-width: none;
+    cursor: auto;
+    border: 0;
+    border-block: 1px solid var(--rule);
+    margin: 0 0 1.6rem;
+    padding: 0 1rem;
+}
+.module-reference:hover { background: rgb(255 255 255 / 2%); box-shadow: none; }
+.module-reference summary {
+    cursor: pointer;
+    list-style: none;
+    font-size: 1rem;
+    font-weight: 600;
+    padding-block: .68rem;
+    flex-wrap: wrap;
+}
+.module-title .module-resources {
+    order: 1;
+    flex-basis: 100%;
+    max-width: none;
+    position: relative;
+    float: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    cursor: auto;
+}
+.module-resources > summary, .module-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: .55rem;
+    padding: .32rem .62rem;
+    border: 1px solid #d4c6bd42;
+    border-radius: .35rem;
+    background: #ebded50a;
+    color: #d6cbc6;
+    font: 500 .84rem/1.35 system-ui, sans-serif;
+    cursor: pointer;
+    list-style: none;
+}
+.module-resources > summary {
+    padding: .2rem .1rem;
+    border: 0;
+    background: transparent;
+    color: #c2b5af;
+    font-weight: 400;
+}
+.module-toggle { font-size: .92rem; }
+.module-resources > summary:hover, .module-resources[open] > summary { color: #fff; }
+.module-reference summary:hover .module-toggle, .module-reference[open] .module-toggle {
+    border-color: #d4c6bd75;
+    background: #ebded514;
+    color: #f3ece9;
+}
+.module-resources > summary::-webkit-details-marker, .module-reference summary::-webkit-details-marker { display: none; }
+.module-title .module-resources > summary::before, details.module-reference > summary::before { content: none; }
+.module-resources > summary::after, .module-toggle::before {
+    content: "";
+    width: .44rem;
+    height: .44rem;
+    border: solid #c6a599;
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-.1rem) rotate(45deg);
+}
+.module-resources[open] > summary::after { transform: translateY(.1rem) rotate(225deg); }
+.module-toggle::before { transform: rotate(-45deg); }
+.module-reference[open] .module-toggle::before { transform: translateY(-.1rem) rotate(45deg); }
+.module-resources summary:focus-visible, .module-resources a:focus-visible {
+    outline: 2px solid #df856c;
+    outline-offset: 2px;
+}
+.module-resources > ul {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + .35rem);
+    left: 0;
+    width: max-content;
+    max-width: min(22rem, 85vw);
+    max-height: 65vh;
+    overflow: auto;
+    padding: .45rem;
+    margin: 0;
+    background: #1d1a1a;
+    border: 1px solid #d4c6bd38;
+    border-radius: .5rem;
+    box-shadow: 0 .6rem 1.5rem #0006;
+    font: .84rem/1.55 ui-monospace, monospace;
+    overflow-wrap: anywhere;
+}
+.module-resources li { list-style: none; color: #af9e97; padding: .1rem .35rem; }
+.module-resources li ul { border-left: 1px solid #d4c6bd38; margin: .2rem 0 0 .3rem; padding-left: .65rem; }
+.markdown-body .module-title .module-resources li a {
+    display: block;
+    padding: .12rem .35rem;
+    margin-inline: -.35rem;
+    border-radius: .25rem;
+    color: #ddd6d2;
+    text-decoration: none;
+}
+.markdown-body .module-title .module-resources li a:hover { background: #ffffff0f; color: white; }
+.module-reference[open] summary { margin-bottom: 1rem; border-bottom: 1px solid var(--rule); }
+.module-counts {
+    margin-left: auto;
+    flex-wrap: wrap;
+    color: #c6bfbc;
+    gap: .45rem 1.2rem;
+    font: 400 .87rem/1.5 ui-monospace, monospace;
+}
+.module-counts > span { gap: .3rem; }
+.module-counts svg {
+    width: 1.15em;
+    height: 1.15em;
+    fill: none;
+    stroke: #bf988b;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.module-counts b { font-weight: 700; color: inherit; }
+.module-reference .module-instructions { margin: 1.5rem 0 1rem; flex-wrap: wrap; }
+.module-reference .module-instructions h2 { margin: 0 auto 0 0; border: none; padding: 0; }
+.module-instructions [role=group]:not([hidden]) {
+    display: inline-flex;
+    border: 1px solid var(--rule);
+    border-radius: .55rem;
+    padding: .2rem;
+}
+.module-instructions button {
+    background: transparent;
+    color: inherit;
+    border: none;
+    border-radius: .35rem;
+    padding: .35rem .85rem;
+    cursor: pointer;
+    font: 500 .9rem/1.4 ui-monospace, monospace;
+}
+.module-instructions button:hover { background: #8883; }
+.module-instructions button[aria-pressed=true] { background: #972f28; color: white; }
+.module-instructions button:focus-visible, .module-reference summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+.module-reference .module-groups h3 {
+    font: 600 .92rem/1.5 ui-monospace, monospace;
+    margin: 1.3rem 0 .5rem;
+    padding: 0;
+    border: none;
+    overflow-wrap: anywhere;
+}
+.module-reference .module-groups h3 code { font: inherit; color: var(--accent); background: none; padding: 0; }
+.module-reference pre { overflow-x: auto; }
+@media (max-width: 52rem) {
+    .module-counts { flex-basis: 100%; gap: .45rem .85rem; }
+}
+</style>
+</head>
+<body>
+<main class="container markdown-body py-4">
+<header class="module-title"><h1>location</h1><details class="module-resources"><summary>module resources</summary><ul><li><a target="_blank" rel="noopener" href="../location.instset.mtron">location.instset.mtron</a></li><li>doc<ul><li><a target="_blank" rel="noopener" href="location.doc.html">location.doc.html</a></li><li><a target="_blank" rel="noopener" href="location.doc.md">location.doc.md</a></li></ul></li><li>test<ul><li><a target="_blank" rel="noopener" href="../test/location.test.mtron">location.test.mtron</a></li></ul></li></ul></details><a class="module-home" href="http://metatron.phaseshift.studio"><img width="36" height="33" src="https://metatron.phaseshift.studio/images/metatron-character-mini.png" alt="">metatron</a></header>
+<details class="module-reference"><summary><span class="module-toggle">instruction set reference</span><span class="module-counts"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4H3v16h5M16 4h5v16h-5M9 12h6"/></svg>type: <b>1</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9-1h7"/></svg>inst: <b>5</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4q0 7-7 8 7 1 7 8 1-7 8-8-7-1-8-8M19 2v6m-3-3h6"/></svg>sugar: <b>0</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg>rewrite: <b>0</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3h8m-4 0v11m-5 7 5-7 5 7M4 9h16"/></svg>const: <b>0</b></span></span></summary>
+<p>Instruction set <code>/phaseshift/location</code></p>
+<p>Load Nominatim JSON lines into a local tblespace and count locations by country.</p>
+<p>Prefix <code>location:</code></p>
+<p>Test selector <code>test/#</code></p>
+<h2>Types</h2>
+<pre><code class="language-mtron">rec::T[?[place_id=&gt;int::T,
+         {?}country_code=&gt;str::T,
+         display_name=&gt;str::T,
+         name=&gt;rec::T]]@/phaseshift/location/place
+</code></pre>
+<p>One source line, assigned a local row id because place_id may repeat. name retains the source record.</p>
+<div class="module-instructions">
+<h2>Instructions</h2>
+<div role="group" aria-label="Group instructions by" hidden>
+  <button type="button" data-by="name" aria-pressed="false">name</button>
+  <button type="button" data-by="dom" aria-pressed="true">dom</button>
+  <button type="button" data-by="rng" aria-pressed="false">rng</button>
+</div></div>
+<div class="module-groups">
+<h3><code>/m/str</code></h3>
+<div data-name="row" data-dom="/m/str" data-rng="/phaseshift/location/place">
+<pre><code class="language-mtron">row?place&lt;=str()
+</code></pre>
+<p>Read one Nominatim JSON object.</p>
+<p><strong>dom</strong>  One line of location.json.</p>
+<p><strong>rng</strong>  A place with its full source record.</p>
+</div>
+<div data-name="load" data-dom="/m/str" data-rng="/m/int">
+<pre><code class="language-mtron">load?int&lt;=str()
+</code></pre>
+<p>Write a partition to /data/place using the database auto-increment key.</p>
+<p><strong>dom</strong>  Newline-delimited JSON text.</p>
+<p><strong>rng</strong>  Number of rows written.</p>
+</div>
+<div data-name="country" data-dom="/m/str" data-rng="/m/int">
+<pre><code class="language-mtron">country?int&lt;=str()
+</code></pre>
+<p>Count matching places on this peer.</p>
+<p><strong>dom</strong>  Lowercase country code.</p>
+<p><strong>rng</strong>  Local count.</p>
+</div>
+<h3><code>/m/uri</code></h3>
+<div data-name="cache" data-dom="/m/uri" data-rng="/m/int">
+<pre><code class="language-mtron">cache?int&lt;=uri()
+</code></pre>
+<p>Reuse the local text file or fetch the pinned OpenStreetMap extract over HTTPS.</p>
+<p><strong>dom</strong>  A writable file URI with a plain text representation.</p>
+<p><strong>rng</strong>  One when the file is available.</p>
+</div>
+<h3><code>/m/web/mime/json</code></h3>
+<div data-name="read_json" data-dom="/m/web/mime/json" data-rng="/m/rec">
+<pre><code class="language-mtron">read_json?rec&lt;=json()
+</code></pre>
+<p>Parse a JSON document as a record.</p>
+<p><strong>dom</strong>  One JSON object.</p>
+<p><strong>rng</strong>  The Nominatim record.</p>
+</div>
+</div>
+</details>
+
+<p>Instruction set <code>/phaseshift/location</code></p>
+<p>Load the <a href="https://github.com/ronaldbradford/data/tree/main/mysql-data/location">Nominatim location extract</a>
+into three peers. The source contains 90,078 JSON objects, one per line. Several rows share a
+<code>place_id</code>. Each peer assigns its own row numbers with <code>_?incrq</code>, so the address of a row
+includes its peer. The <code>name</code> field holds the source record, including its address and bounding box.</p>
+<p>Data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL 1.0.</p>
+<h2>Prepare each peer</h2>
+<p>Use three connected peers named <code>//1</code>, <code>//2</code> and <code>//3</code> at the coordinator. On each peer, use a
+fresh machine with <code>fs:</code>, an HTTPS gateway and the module library available. Import the module,
+then mount a file space for reading ranges of lines. On a shared filesystem, only one peer needs
+to fetch the file. On separate disks run the cache instruction on each peer.</p>
+<pre><code class="language-mtron">import(/m/db/tble)
+import(&lt;fs:lib/phaseshift/location/location.instset.mtron&gt;,location)
+fsspace::[pattern=&gt;source:#,q=&gt;[lineq::[=&gt;],mimeq::[=&gt;]],route=&gt;[source:=&gt;&lt;.data&gt;]]@~::mem/space/source
+&lt;source:location.txt&gt;.location:cache()
+</code></pre>
+<p>The cache uses the pinned GitHub revision. It reads the source with <code>?mimeq=text/plain</code> because
+the file contains multiple JSON objects. A cache hit uses the local file. The complete download
+is 53,068,384 bytes with SHA-256 <code>c9e0cc9f37a6a8cc750ec1e827abe3bb95d358491092d8d59604db77bc3d87ac</code>.</p>
+<p>On peer 1 mount a fresh database as follows. Use <code>location-2.db</code> on peer 2 and <code>location-3.db</code>
+on peer 3. Keep the same pattern and schema on all three.</p>
+<pre><code class="language-mtron">tblespace::[pattern=&gt;&lt;/data/#&gt;,host=&gt;&lt;sqlite:.data/location-1.db&gt;,driver=&gt;&lt;org.sqlite.JDBC&gt;,
+            schema=&gt;/phaseshift/location,q=&gt;[incrq::[=&gt;]],route=&gt;[&lt;/data&gt;=&gt;&lt;&gt;]]@~::mem/space/data
+*&lt;/data/place?typeq&gt;
+</code></pre>
+<p>The declaration is available before the first row. The first write creates the table.
+Read its declaration through <code>*&lt;/data/place?typeq&gt;</code> and a row's type through <code>*&lt;/data/place/1?typeq&gt;</code>.</p>
+<h2>Load one range per peer</h2>
+<p>Line numbers are zero-based and both ends are included. Run only the corresponding line on each
+peer. A load appends rows. When reopening an existing database, skip the load.</p>
+<pre><code class="language-mtron">[-- //1 --]
+*&lt;source:location.txt?lineq=0-30025&gt;.location:load()
+[-- //2 --]
+*&lt;source:location.txt?lineq=30026-60051&gt;.location:load()
+[-- //3 --]
+*&lt;source:location.txt?lineq=60052-90077&gt;.location:load()
+</code></pre>
+<p>Each peer should report 30,026. For a smaller trial use a fresh database and read lines
+<code>0-99</code>. To reduce memory use, load successive smaller ranges without overlapping their endpoints.</p>
+<h2>Query the cluster</h2>
+<p>On a peer, <code>'gb'.location:country()</code> counts the rows with country code <code>gb</code>.
+The three counts are 15, 28 and 10,150. At the coordinator, read all three authorities together.</p>
+<pre><code class="language-mtron">*//{1,2,3}/data/place/+.count()
+*//{1,2,3}/data/place/+.isa([country_code=&gt;'gb']).count()
+*//1/data/place/1/display_name
+*//1/data/place/1/name
+</code></pre>
+<p>The first two queries return 90,078 and 10,193. The last two read one column and the full record.</p>
+<h2>Test and generate the reference</h2>
+<p>The <a href="../test/location.test.mtron">module tests</a> use synthetic records. They need no download.</p>
+<pre><code class="language-mtron">mtest::[module=&gt;&lt;fs:lib/phaseshift/location/location.instset.mtron&gt;].run()&gt;&gt;format
+mdoc::[module=&gt;&lt;fs:lib/phaseshift/location/location.instset.mtron&gt;,output=&gt;&lt;fs:lib/phaseshift/location/doc/&gt;].run()
+</code></pre>
+</main>
+<script>(() => {
+    const resources = document.querySelector(".module-resources");
+    document.addEventListener("click", event => {
+        if (!resources.contains(event.target) || event.target.closest("a")) resources.open = false;
+    });
+    resources.addEventListener("keydown", event => {
+        if (event.key === "Escape" && resources.open) {
+            resources.open = false;
+            resources.querySelector("summary").focus();
+        }
+    });
+
+    const reference = document.querySelector("main > details.module-reference");
+    const groups = reference.querySelector(".module-groups");
+    if (!groups) return;
+    const controls = reference.querySelector(".module-instructions [role=group]");
+    const rows = Array.from(groups.querySelectorAll(":scope > [data-name]"));
+    function groupBy(key) {
+        const sections = new Map();
+        for (const row of rows) {
+            const label = row.dataset[key];
+            if (!sections.has(label)) sections.set(label, []);
+            sections.get(label).push(row);
+        }
+        const fragment = document.createDocumentFragment();
+        for (const label of Array.from(sections.keys()).sort()) {
+            const heading = document.createElement("h3");
+            const code = document.createElement("code");
+            code.textContent = label;
+            heading.append(code);
+            fragment.append(heading, ...sections.get(label));
+        }
+        groups.replaceChildren(fragment);
+    }
+    controls.hidden = false;
+    for (const button of controls.querySelectorAll("button")) {
+        button.addEventListener("click", () => {
+            if (button.getAttribute("aria-pressed") === "true") return;
+            groupBy(button.dataset.by);
+            controls.querySelector("[aria-pressed=true]").setAttribute("aria-pressed", "false");
+            button.setAttribute("aria-pressed", "true");
+        });
+    }
+})();
+</script>
+<script src="https://metatron.phaseshift.studio/highlight/highlight.min.js"></script>
+<script src="https://metatron.phaseshift.studio/highlight/languages/mtron.min.js"></script>
+<script>
+  hljs.configure({ ignoreUnescapedHTML: true, languages: ['mtron'] });
+  hljs.highlightAll();
+</script>
+</body>
+</html>

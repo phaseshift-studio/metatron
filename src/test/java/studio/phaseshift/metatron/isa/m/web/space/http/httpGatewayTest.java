@@ -69,6 +69,7 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
 public class httpGatewayTest extends AbstractMetatronTest {
 
     private static final String GATEWAY = "https://#";
+    private static final String LINES = "{\"n\":1}\n".repeat(300000) + "{\"n\":2}\n";
     private static final String MOTTO = "address first, then tls";
     private static final AtomicReference<String> POSTED = new AtomicReference<>();
     /**
@@ -96,6 +97,7 @@ public class httpGatewayTest extends AbstractMetatronTest {
         far.setHttpsConfigurator(new HttpsConfigurator(httpServer.tls(rec(
                 uri(KEYSTORE), uri(TlsTestKeys.keystore().toAbsolutePath().toString()),
                 uri(PASS), str(TlsTestKeys.PASS)))));
+        far.createContext("/lines.json", exchange -> respond(exchange, MIME.MIMEType.TEXT_PLAIN.value, LINES));
         far.createContext("/motto", exchange -> respond(exchange, MIME.MIMEType.TEXT_PLAIN.value, MOTTO));
         far.createContext("/decide", exchange -> {
             POSTED.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
@@ -198,6 +200,14 @@ public class httpGatewayTest extends AbstractMetatronTest {
         // A READ NEVER DIALS: no client covers the address, so nothing answers it and no peer is left behind
         checkEquality(LOG, Machine.read(far() + "/motto"), noobj(), true);
         checkEquality(LOG, network().peerOf(f(far())), noobj(), true);
+    }
+
+    @Test
+    void explicitPlainTextPreservesAllJsonLines() {
+        Network.Helper.connect(network(), f(GATEWAY));
+        final String text = read("/lines.json?mimeq=text/plain");
+        assertEquals(LINES.length(), text.length());
+        assertEquals(LINES, text);
     }
 
     @Test

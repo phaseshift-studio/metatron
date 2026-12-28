@@ -1,0 +1,43 @@
+[== |
+  [instset => /phaseshift/location,
+   prefix  => location,
+   desc    => "Load Nominatim JSON lines into a local tblespace and count locations by country.",
+   test    => test/#]
+| ==]
+import(/m/web,web);
+/m/instset::[
+  pattern=>location:#,
+  type=>[
+    rec::T[?[place_id=>int::T,{?}country_code=>str::T,display_name=>str::T,name=>rec::T]]@location:place
+  ],
+  inst=>[
+    [== The source is JSON Lines even though its file name ends in .json. ==]
+    location:inst/cache?int<=uri(){ (file=>uri::T){
+      from(*file).else(*<https://raw.githubusercontent.com/ronaldbradford/data/7eaad3049431a38cf3927e3ae9acbc0c8144da05/mysql-data/location/location.json?mimeq=text/plain>.to(*file)).count()
+    } },
+    location:inst/read_json?rec<=/m/web/mime/json(){ (document=>/m/web/mime/json::T){
+      *document.as(rec::T)
+    } },
+    location:inst/row?location:place<=str(){ (line=>str::T){
+      *line.as?str<=str(/m/web/mime/json::T)./phaseshift/location/inst/read_json().
+        split([place_id=>rshift(place_id),country_code=>rshift(address).rshift(country_code).as(str::T),
+               display_name=>rshift(display_name).as(str::T),name=>_]).as(location:place::T)
+    } },
+    location:inst/load?int<=str(){ (text=>str::T){
+      *text.split('\\n').as(rec::T).split().(entry=>rec::T){
+        *entry.rng()./phaseshift/location/inst/row().to(</data/place/_?incrq>)
+      }.count()
+    } },
+    location:inst/country?int<=str(){ (code=>str::T){
+      */data/place/+.isa([country_code=>*code]).count()
+    } }
+  ]
+]@location:;
+
+docs::[desc=>'One source line, assigned a local row id because place_id may repeat. name retains the source record.']@<location:place?docq>;
+docs::[desc=>'Reuse the local text file or fetch the pinned OpenStreetMap extract over HTTPS.',dom=>'A writable file URI with a plain text representation.',rng=>'One when the file is available.']@<location:inst/cache?int<=uri&docq>;
+docs::[desc=>'Parse a JSON document as a record.',dom=>'One JSON object.',rng=>'The Nominatim record.']@<location:inst/read_json?rec<=/m/web/mime/json&docq>;
+docs::[desc=>'Read one Nominatim JSON object.',dom=>'One line of location.json.',rng=>'A place with its full source record.']@<location:inst/row?location:place<=str&docq>;
+docs::[desc=>'Write a partition to /data/place using the database auto-increment key.',dom=>'Newline-delimited JSON text.',rng=>'Number of rows written.']@<location:inst/load?int<=str&docq>;
+docs::[desc=>'Count matching places on this peer.',dom=>'Lowercase country code.',rng=>'Local count.']@<location:inst/country?int<=str&docq>;
+*location:
