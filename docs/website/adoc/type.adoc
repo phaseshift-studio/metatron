@@ -8,7 +8,7 @@
 [mtron]
 ----
 import(/m/math)
-int::T[?>0]@nat
+int::T[?>=0]@nat
 [NO_PROMPT][== clear any earlier chicken: a type is not redefined unless ~::compiler/process/typer/refuse_redefinition is false ==]
 chicken -> noobj
 ----
@@ -22,9 +22,9 @@ Defined as:
 .a structural type
 [source,mtron,role="center"]
 ----
-          int::T[?>0]@nat
-          │    │ │    │
-          │    │ │    └──────────── type vid (type being defined)
+          int::T[?>=0]@nat
+          │    │ │     │
+          │    │ │     └─────────── type vid (type being defined)
           │    │ └───────────────── predicate inst pred?int{?}<=int(int::T)
           │    └─────────────────── type token
           └──────────────────────── type tid (type being refined)
@@ -93,7 +93,7 @@ A structural type can be refined with further structural requirements.
 An example is the concept of age.
 No human being in modern recorded history has been reported to be over the age of 120 years old, and no age is negative.
 Together, an age is a natural number less than 120.
-A value is an `age` when it passes the whole predicate stack on its path: its own `?<120`, and nat's `?>0` beneath it.
+A value is an `age` when it passes the whole predicate stack on its path: its own `?<120`, and nat's `?>=0` beneath it.
 
 NOTE: The examples below make use of mtron's `as?B\<=A(B::T)` instruction.
 For the purpose of these examples, `as()` is being used to determine whether a value meets the structural requirements of the respective type.
@@ -103,7 +103,7 @@ NOTE: `as?B\<=A(B::T)` tests structural fit; `as()` also handles constructors (l
 
 [mtron]
 ----
-int::T[?>0]@nat                                 [-- <1> --]
+int::T[?>=0]@nat                                [-- <1> --]
 nat::T[?<120]@age                               [-- <2> --]
 21.as(int::T).as(nat::T).as(age::T)             [-- <3> --]
 [ERROR] -21.as(int::T).as(nat::T).as(age::T)    [-- <4> --]
@@ -114,7 +114,7 @@ chicken::[name=>'snowbutt',age=>7]              [-- <8> --]
 [ERROR] chicken::[name=>'punky',age=>444]       [-- <9> --]
 ----
 
-<1> A natural number is any integer greater than 0.
+<1> A natural number is any integer of 0 or more.
 <2> An age is any natural number less than 120.
 <3> 21 is an int, a nat, and an age.
 <4> -21 is an int, but not a nat and thus, not an age.
