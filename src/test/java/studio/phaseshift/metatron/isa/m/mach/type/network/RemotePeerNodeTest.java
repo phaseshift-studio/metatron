@@ -225,7 +225,7 @@ public class RemotePeerNodeTest extends AbstractMetatronTest {
      * its port with it.
      */
     @Test
-    public void testANodeExitsWithItsParent(@TempDir Path directory) throws Exception {
+    public void testANodeExitsWithItsParent(@TempDir final Path directory) throws Exception {
         checkCodeParseApply(LOG, "*::parent", "noobj");
         final Process parent = new ProcessBuilder("sleep", "300").start();
         final fURI authority = f("").scheme(WS).host("localhost").port(generatePort()).extend(f("/reaped"));

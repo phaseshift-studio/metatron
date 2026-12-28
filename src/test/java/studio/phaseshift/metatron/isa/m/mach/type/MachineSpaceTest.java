@@ -353,6 +353,30 @@ public class MachineSpaceTest extends AbstractMetatronTest {
     }
 
     @Test
+    public void testOnlyTheSpawnedMachineHoldsTheReadOnlyParentPid() {
+        final Machine peer = Machine.current().push(f("~::peer_pid::"));
+        try {
+            peer.jvm().put(uri(PARENT), jnt(42));
+            for (final String address : List.of("~::parent", "~::parent/x")) {
+                final Obj refused = Machine.write(f(address), jnt(7));
+                assertTrue(refused.isFail() && refused.toString().contains("read-only"), refused::toString);
+            }
+            Machine.write(f("~::/parent"), jnt(7));
+            checkEquality(LOG, jnt(7), Space.Helper.detach(Machine.read(f("~::/parent"))), true);
+            final Machine child = peer.push(f("~::kid::"));
+            try {
+                checkEquality(LOG, noobj(), Machine.read(f("~::parent")), true);
+                checkEquality(LOG, jnt(42), Machine.read(f("::peer_pid::parent")), true);
+            } finally {
+                child.pop();
+            }
+            checkEquality(LOG, jnt(42), Machine.read(f("~::parent")), true);
+        } finally {
+            peer.pop();
+        }
+    }
+
+    @Test
     public void testParentDocumentationMatchesMachineDeclaration() {
         final Obj fields = Machine.evaluate("*machine?docq").asRec().at(ARGS);
         final Obj parent = fields.asRec().atDirect(uri(PARENT).maybe().asUri());

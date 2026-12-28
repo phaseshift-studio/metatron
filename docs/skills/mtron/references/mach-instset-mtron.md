@@ -21,14 +21,19 @@ is the processor of the machine at `::a::`):
 | `net`      | `network::T`   | reach (peers), presence (listeners) and names (prefixes)              |
 | `proc`     | `processor::T` | the runtime that executes `code::T`                                   |
 
+A spawned peer's root machine also holds `{?}parent => int::T`. Read `*::parent` for the process ID of the JVM
+that spawned the peer. An independently started root and a pushed frame have no PID of their own in this slot.
+Use `<~..>` to reach the enclosing machine in the tree. The data address `::/parent` remains independently writable.
+
 ## components
 
-Each slot holds a `component::T` (`/m/mach/component`), a `rec::T`. A component is reached by its accessor, by the
+Each component slot holds a `component::T` (`/m/mach/component`), a `rec::T`. A component is reached by its accessor, by the
 machine rec's slot, by `~::<slot>` and by `<location><slot>` (`::a::proc`); the four views answer one object.
 
 A machine's parts are its **mounts**, each naming a resource as an authority names a host. The machine mounts its
-components and its pattern itself, and push and pop write its route table (`~::route`). A write at any other label
-mounts its obj in the machine's space, `noobj` unmounts it, and a write below the label goes into what is mounted there:
+components and its pattern itself, and push and pop write its route table (`~::route`). The machine reserves the read-only
+label `parent` even when the PID is absent. A write at any other label mounts its obj in the machine's space.
+`noobj` unmounts it, and a write below the label goes into what is mounted there:
 a rec takes a path (a rec written at a branch below the label, `~::notes/meta/`, merges into it), a lst its cells, a
 space its own write. Below a label where nothing is mounted a write fails
 (`machine ::a:: has nothing mounted at ::a::notes`), while data, past the `/`, is pure address and a write creates it. A

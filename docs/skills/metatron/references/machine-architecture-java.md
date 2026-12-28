@@ -470,7 +470,8 @@ deleted at its vid, and so is its doc, which holds the thread (`QCollection.docD
 `monad_processor::T`, `swarm_processor::T`, `compiler::T` (with its `BasicCompiler` constructor, so
 `compiler::[process=>process::[=>],structure=>structure::[=>]]` mints one), the parser family (`parser::T`,
 `mtron_parser::T`), the rewriter/resolver/typer families,
-`memory::T`, `network::T`, and `machine::T` (whose shape is `instset`/`compiler`/`memory`/`network`/`processor`). The
+`memory::T`, `network::T`, and `machine::T` (its five components and the optional integer `parent`, the
+spawning process ID on a peer root). The
 default machine lives at `/sys/mach/default` (a `const` built by `BasicMachine.of`). `sum_gather` — the rewrite that
 turns a monoidic reducer into a distributed gather over `/usr/compute` peers — lives here too.
 
@@ -518,7 +519,10 @@ turns a monoidic reducer into a distributed gather over `/usr/compute` peers —
   before anything is minted. Where no
   machine stands, a write fails without being filed (a popped frame's own fails would come straight back) and a read
   answers `noobj`. An address with a scheme or a host is no machine's part (`ws://peer/sys/…` is the peer's), and a
-  query on the machine or a component (`~::proc?docq`) is answered by the space's q-procs. `~/sys` is a holding
+  query on the machine or a component (`~::proc?docq`) goes through the space's q-procs. When a field has no
+  documentation at its address, `MachineSpace` looks up the field in the enclosing type's `?docq` args.
+  For example, `*::parent?docq` uses the description declared by `TypeBuilder.DocArg` in `*machine?docq`.
+  `~/sys` is a holding
   area: its parts are expected to move into the components.
 - **Fails are filed in the processor** (Marko, 2026-11-04), through the machine's space's `incrq`: a fail raised outside
   any
