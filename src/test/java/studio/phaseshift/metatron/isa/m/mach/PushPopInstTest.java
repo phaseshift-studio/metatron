@@ -45,7 +45,8 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
 /**
  * {@code push_pop(code)}: {@code push()}, the code, {@code pop()}, as one instruction that owns the frame it mints. The
  * code is compiled and run in a fresh child of the calling machine, its results are returned to the caller, and the
- * caller stands where it stood: the child popped is the one pushed, whatever the code did with the thread.
+ * caller stands where it stood unless the code pops the caller's own machine: the child popped is the one
+ * pushed, whatever the code did with the thread.
  */
 public class PushPopInstTest extends AbstractMetatronTest {
 

@@ -832,8 +832,8 @@ reference.
 compiles `c` with its own memory, instruction set and network levels, and applies it to the lhs. The child runs `c` to
 its end before it is popped, and the results keep their types and coefficients. What `c` writes, imports and dials in
 the child is retracted with it. The caller stands where it stood, also when `c` moves the thread, pops the child itself
-or fails; a `c` that pops the caller's own machine leaves the thread where that pop landed, and a machine `c` pushes
-and leaves standing is `c`'s to pop.
+or fails; a `c` that pops the caller's own machine leaves the thread in the machine that pop returns to, and a machine
+`c` pushes and leaves standing is `c`'s to pop.
 
 ```mtron_pre
 41.push_pop(plus(1))

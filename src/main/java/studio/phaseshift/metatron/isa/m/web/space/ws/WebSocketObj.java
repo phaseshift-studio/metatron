@@ -431,10 +431,10 @@ public interface WebSocketObj extends Rec, Closeable {
     }
 
     /**
-     * THE VID A FRAME'S TRIP RIDES ON: its own, or, as no written form puts a vid on a rel, the trip tag where a rel's is received,
-     * on its last element (a=>b@<0x…> reads back with the vid on b). Only a hex tag is read off an element, where
-     * {@link #untagged} takes it. Read off the frame alone, a rel answer matched its trip only while it was its socket's
-     * one outstanding trip (2026-11-28).
+     * THE VID A FRAME'S TRIP RIDES ON: its own, or, as no written form puts a vid on a rel, the trip tag where a rel's
+     * reads back, on its last element (a=>b@<0x…> reads back with the vid on b). Only a hex tag is read off an element,
+     * where {@link #untagged} takes it. Read off the frame alone, a rel answer matched its trip only while it was its
+     * socket's one outstanding trip (2026-11-28).
      */
     static fURI vidOf(final Obj frame) {
         if (null != frame.vid() || frame.isNoObj() || !(frame.isRel() || frame.isObjs()))
