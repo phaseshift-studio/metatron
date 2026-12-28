@@ -299,6 +299,7 @@ Where a brace stands decides what it means:
 | `{2}(a=>b)`   | before a relation's parentheses: the relation's own point, as `created::(a=>b)` is its type    |
 
 The stream sugars `-<`, `>-` and `-<|` are the exception to the glued rule: they read a glued brace as their lhs.
+`;` takes no brace either: it ends its statement, so `x -> {1,2}; *x` writes the stream `{1,2}` and reads it back.
 
 ```mtron_pre
 1.plus(1){7}       [-- 7: the body answers 7 --]

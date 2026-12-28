@@ -438,6 +438,10 @@ public class mParserTest extends AbstractMetatronTest {
             "{1,2}>-<a;b>;2                % 2                             % [1:{1,2}>-<a;b>, 1:2]",
             "5-<<a;b>;2                    % 2                             % [1:5-<<a;b>, 1:2]",
             "[a=>1]>>=<a;b>;2              % 2                             % [1:[a=>1]>>=<a;b>, 1:2]",
+            // the brace before a ';' is its statement's value: {1,2} is a stream, never the span of the end() the ';'
+            // stands for, which once read it as the coefficient {1,2} and lost the write
+            "sb_a -> {1,2}; *sb_a          % {1,2}                         % [1:sb_a -> {1,2}, 1:*sb_a]",
+            "sb_b -> {1,2}; sb_b/b -> 3; *sb_b/b % 3                       % [1:sb_b -> {1,2}, 1:sb_b/b -> 3, 1:*sb_b/b]",
             // an empty statement is none
             "1;;2                          % 2                             % [1:1, 1:2]",
     }, delimiter = '%', quoteCharacter = '~')
@@ -464,6 +468,8 @@ public class mParserTest extends AbstractMetatronTest {
             "1.plus(2).plus(5); 244.plus(30) % start(1).plus(2).plus(5).end().start(244).plus(30)",
             "1;                              % start(1).end()",
             ";1                              % end().start(1)",
+            // a ';' takes no span: the brace before it is the value its statement ends with, as before a written end()
+            "x -> {1,2} ; *x                 % x -> {1,2}.end().*x",
             "[-- a note --] 1 + 2            % 1 + 2",
             "1 [-- a note --] + 2            % 1 + 2",
             "1 + 2 [== a note ==]            % 1 + 2",
