@@ -36,6 +36,7 @@ import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
 import studio.phaseshift.metatron.isa.m.type.impl.MFail;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 import studio.phaseshift.metatron.isa.m.type.impl.MInst;
+import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.IteratorUtil;
@@ -60,7 +61,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.noobjRec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
@@ -274,7 +274,7 @@ public interface Inst extends Call {
 
     /**
      * PURE, DECLARED OR DERIVED ({@link Law#pure}): the result is a function of the lhs and the args alone, and applying
-     * the instruction changes nothing else. The instruction itself answers in three ways:
+     * the instruction changes nothing else. The instruction itself decides it in four ways:
      * <ul>
      *   <li>it names a contract that declares its laws beside itself ({@code ?decq}): pure exactly when that contract
      *       declares {@code pure}, and a Java body is opaque, so its purity is only ever declared;</li>
@@ -282,7 +282,7 @@ public interface Inst extends Call {
      *       instruction made of instructions is deduced, never declared (Marko, 2026-12-03), so a body that writes is
      *       not pure whatever its ?law= says;</li>
      *   <li>it is bound to a domain its tid states apart from any contract's (a hint, {@code rshift?dom=/m/rec}): pure
-     *       when the contract dispatch selects for that domain declares {@code pure} ({@link Helper#boundLaws});</li>
+     *       when the contract dispatch selects for that domain declares {@code pure} ({@link Law.Helper#declared});</li>
      *   <li>it names no contract (a bare instruction, before resolution), or is bound against {@code #}: pure when every
      *       contract its op declares is, since dispatch may resolve to any of them; an undeclared op fails closed.</li>
      * </ul>
@@ -291,8 +291,12 @@ public interface Inst extends Call {
      */
     @Override
     default boolean isPure() {
-        final Rec named = Law.Helper.lawsOf(this.tid());
-        final Rec declared = named.isNoObj() ? Helper.boundLaws(this) : named;
+        // A CALL BOUND AGAINST # MAY RUN ANY CONTRACT (2026-12-28): the generic rshift hands a uri on to uri's own, so
+        // such a call is asked of every contract, as a bare one is
+        final boolean unseen = this.hasDom() && !this.tid().hasQ(LAW)
+                && ALL.basePath().equals(Obj.Helper.specificTypeId(this.dom()).basePath());
+        final Rec named = unseen ? MRec.noobjRec() : Law.Helper.lawsOf(this.tid());
+        final Rec declared = named.isNoObj() && this.hasDom() && !unseen ? Law.Helper.declared(this.tid(), this.dom()) : named;
         final Obj body = this.getMtronFunctionObj();
         // noobj is a call too (the code ring's zero) and has no body of its own, so only a body that is there is read
         final boolean itself = !body.isNoObj() && body.isCall() ? body.<Call>as().isPure() :
@@ -1133,25 +1137,10 @@ public interface Inst extends Call {
         }
 
         /**
-         * THE LAWS OF THE CONTRACT A CALL IS BOUND TO (2026-12-28): the definition dispatch selects for the domain the
-         * call's tid states, as that contract declares them, so a step into a rec bound to rshift's generic contract is
-         * pure where a uri's traversal, uri's own contract, is not (Marko, 2026-12-28: pure reads and writes no state
-         * outside the stream). None for a call bound to no domain or against {@code #}, whose lhs may meet any contract
-         * (the generic hands a uri on to uri's), nor for a contract that declares nothing: the law is then asked of every
-         * contract ({@link Law.Helper#declaresAtEveryContract}).
-         */
-        private static Rec boundLaws(final Inst call) {
-            if (!call.hasDom() || call.dom().isRootType() || call.dom().isGeneric() || !Machine.loaded())
-                return noobjRec();
-            final Inst contract = Typer.Helper.deduceTypeInst(call.dom(), call.tid().basePath());
-            return null == contract ? noobjRec() : Law.Helper.lawsOf(contract.tid());
-        }
-
-        /**
          * A VALUE'S TYPE VOUCHES FOR IT ONLY WHEN THE VALUE IS MADE OF THAT TYPE (2026-12-28): a value whose carrier is
          * not its type's base is one {@link Obj.Helper#objTypeCheck} refuses to construct, so the type its tid names
-         * admits it to no domain that names a type, and the value itself is judged ({@link Obj#test}), as the processor's
-         * domain check judges it. A graph that names no schema read its vertex's record as /tp3/modern/person once the
+         * admits it to no domain that names a type, and the value itself is type checked ({@link Obj#test}), as the processor's
+         * domain check type checks it. A graph that names no schema read its vertex's record as /tp3/modern/person once the
          * modern schema was loaded, a uri type, and by that type the binder took uri's own rshift for the record, which
          * the processor then refused ("lhs range does not match inst domain").
          */

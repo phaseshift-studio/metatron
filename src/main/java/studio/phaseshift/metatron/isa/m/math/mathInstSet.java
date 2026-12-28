@@ -1419,10 +1419,10 @@ public class mathInstSet extends AbstractInstSet {
                         // A DATETIME'S >> SELECTS ITS FIELDS, its own contract of rshift (Marko, 2026-12-27): a datetime is a
                         // uri, and uri's rshift traverses the uri graph, so datetime's field selection is declared here. A
                         // value is a datetime by its type, never by its structure: a bare uri its predicate admits is
-                        // selected here when it runs, and it is traversed as the uri it is. A datetime's fields are read
-                        // off the value the stream carries, so its field selection is pure (Marko, 2026-12-28: pure reads
-                        // and writes no state outside the stream); a call that cannot name its lhs a datetime is judged
-                        // by every contract of rshift, uri's traversal among them, and is not
+                        // selected here when it runs, and it is traversed as the uri it is, as is a key that names no
+                        // field. That traversal reads the uri graph, state outside the stream, so the contract declares
+                        // no pure (Marko, 2026-12-28): a datetime typed as one (datetime::<…>, or as(datetime::T)) binds
+                        // it while it compiles
                         InstBuilder.build().tid(RSHIFT_INST_TID, "the fields of the lhs datetime")
                                 .dom(MATH_DATETIME_TID, "a datetime")
                                 .rng(ALL.maybeSome(), "the fields selected: an int from year to millis, the tz a str")
@@ -1431,7 +1431,6 @@ public class mathInstSet extends AbstractInstSet {
                                         ? datetimeRshift(lhs.asUri(), inst.arg(0))
                                         : Uri.Helper.rshiftUri(lhs.asUri(), inst.arg(0)))
                                 .example("datetime::<//2024.12:25/09/00/00/000?tz=-0500>>>year   [-- 2024 --]")
-                                .law(Law.pure)
                                 .create(),
                         /*instC(MATH_NOW_INST_TID.dom(ALL.maybe()).rng(MATH_TIME_TID), lst(), (lhs, inst) -> real((double) System.currentTimeMillis(), MATH_TIME_TID, null)),
                         instC(AS_INST_TID.dom(MATH_TIME_TID).rng(STR_TID), lst(TIME_TYPE), (lhs, inst) -> {

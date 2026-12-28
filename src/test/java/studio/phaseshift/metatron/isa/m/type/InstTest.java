@@ -46,7 +46,9 @@ import java.util.function.Function;
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.INST_TYPE;
+import static studio.phaseshift.metatron.isa.m.mInstSet.REC_TYPE;
 import static studio.phaseshift.metatron.isa.m.mInstSet.RSHIFT_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.URI_TYPE;
 import static studio.phaseshift.metatron.isa.m.mInstSet.rec;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -1101,6 +1103,7 @@ public class InstTest extends AbstractObjTest {
             "[a=>1]   % rshift(a)    % false   % true",
             "[a=>1]   % rshift()     % false   % true",
             "[1,2]    % rshift(0)    % false   % true",
+            "(a=>b)   % rshift()     % false   % true",
             "<a/b>    % rshift()     % false   % false",
             "<a/b>    % rshift(c)    % false   % false",
     }, delimiter = '%')
@@ -1113,24 +1116,54 @@ public class InstTest extends AbstractObjTest {
     }
 
     /**
-     * A STEP THE COMPILER BINDS BY ITS LHS'S TYPE IS AS PURE AS THAT TYPE'S CONTRACT, and one whose lhs it cannot see
-     * (a read typed {@code #}) may run any contract, so it is pure only where every contract is: a step into the recs a
-     * stream carries ships to a lane, and a step after a read of the machine stays home (Marko, 2026-12-28).
+     * A STEP THE COMPILER BINDS BY ITS LHS'S TYPE IS AS PURE AS THAT TYPE'S CONTRACT (Marko, 2026-12-28: pure reads and
+     * writes no state outside the stream). A step into the recs, the lsts or the rels a stream carries ships to a lane;
+     * a uri's traversal reads the uri graph, and datetime's contract may traverse a bare uri or a key that names no
+     * field; and a step whose lhs the compiler cannot see, after a read typed {@code #} or bound to the generic contract
+     * against {@code #}, which hands a uri on to uri's own, stays home. Each row: the code % whether its last rshift is
+     * pure.
      */
-    @Test
-    public void testACompiledStepIsAsPureAsTheContractItsLhsTypeSelects() {
-        final Inst records = rshiftStep("{[a=>1],[a=>2]}.rshift(a)");
-        assertTrue(records.isPure(), () -> "a step into the stream's recs: " + records);
-        final Inst unseen = rshiftStep("*x.rshift(a)");
-        assertFalse(unseen.isPure(), () -> "a step after a read typed #: " + unseen);
-        final Inst uri = rshiftStep("<a/b>.rshift()");
-        assertFalse(uri.isPure(), () -> "a uri's traversal: " + uri);
+    @ParameterizedTest
+    @CsvSource(value = {
+            "{[a=>1],[a=>2]}.rshift(a)                                      % true",
+            "[1,2].rshift(0)                                                % true",
+            "(a=>b).rshift()                                                % true",
+            "<a/b>.rshift()                                                 % false",
+            "*inst_test_unwritten.rshift(a)                                 % false",
+            "{[a=><x>],[a=><y>]}.rshift(a).rshift()                         % false",
+            "{<a/b>,[c=>3]}.rshift()                                        % false",
+            "datetime::<//2024.12:25/09/00/00/000?tz=-0500>.rshift(year)    % false",
+            "<//2024.12:25/09/00/00/000?tz=-0500>.rshift(year)              % false",
+    }, delimiter = '%')
+    public void testACompiledStepIsAsPureAsTheContractItsLhsTypeSelects(final String source, final boolean pure) {
+        InstSet.importInstSet(f("/m/math"));
+        final Inst step = Machine.compile(source.trim()).asCode().insts().stream()
+                .filter(inst -> RSHIFT_INST_TID.equals(inst.tid().basePath()))
+                .reduce((first, last) -> last).orElseThrow();
+        assertEquals(pure, step.isPure(), () -> source.trim() + ": " + step);
     }
 
-    private static Inst rshiftStep(final String source) {
-        return Machine.compile(source).asCode().insts().stream()
-                .filter(inst -> RSHIFT_INST_TID.equals(inst.tid().basePath()))
-                .findFirst().orElseThrow();
+    /**
+     * A VALUE'S TYPE VOUCHES FOR IT ONLY WHEN THE VALUE IS MADE OF THAT TYPE (2026-12-28): a rec tagged with a uri type,
+     * as a graph that names no schema once tagged its vertex's record with the modern schema's person, is admitted to no
+     * domain by that tag, uri's least, and rshift steps into the rec it is made of; a uri tagged with the same
+     * type is admitted to uri's by it, and the type, applied as a filter, keeps the uri and drops the rec.
+     */
+    @Test
+    public void testATypeVouchesOnlyForAValueMadeOfIt() {
+        Machine.evaluate("uri::T@/inst_test/uriish");
+        final Rec record = rec(uri("a"), jnt(1));
+        record.self(record.jvm(), f("/inst_test/uriish"), null);
+        final Uri address = uri("a/b");
+        address.self(address.jvm(), f("/inst_test/uriish"), null);
+        assertFalse(Inst.Helper.filterOnDomainAllowUnique(record, URI_TYPE), () -> "a rec tagged with a uri type is no uri: " + record);
+        assertTrue(Inst.Helper.filterOnDomainAllowUnique(record, REC_TYPE), () -> "it is the rec it is made of: " + record);
+        assertTrue(Inst.Helper.filterOnDomainAllowUnique(address, URI_TYPE), () -> "a uri tagged with it is a uri by it: " + address);
+        final Inst bound = ObjmtronSerializer.<Obj>parse("rshift(a)").asInst().resolve(record);
+        assertNotEquals(Tokens.URI_TID, bound.tid().dom(), () -> "the rec binds no uri contract: " + bound);
+        checkEquality(LOG, jnt(1), bound.apply(record), true);
+        assertTrue(T(f("/inst_test/uriish")).apply(record).isNoObj(), () -> "the type drops the rec: " + record);
+        checkEquality(LOG, address, T(f("/inst_test/uriish")).apply(address), true);
     }
 
     /**
@@ -1198,14 +1231,15 @@ public class InstTest extends AbstractObjTest {
      * A VALUE THE SELECTOR BINDS NOTHING FOR TAKES THE ONE DEFINITION THAT ADMITS IT (2026-12-27). A stream met whole binds
      * no overload of a type variable, and the fallback reads every overload when the call runs: the one whose domain
      * admits the value and whose slot takes the call's argument is bound, as a lone definition always was, and where
-     * several do, or none, the call stays unbound, and runs each obj by the overload its own type selects. Each row: the
-     * overloads' domains % whether the call on {1,2} is bound % what it returns.
+     * several do, or none, the call stays unbound, and runs each obj by the overload its own type selects. The int
+     * overload multiplies by 10, so what the call returns says which overload ran. Each row: the overloads' domains %
+     * whether the call on {1,2} is bound % what it returns.
      */
     @ParameterizedTest
     @CsvSource(value = {
             "value_admits_one   % A,uri    % true    % {1,2}",      // the uri overload refuses the ints, so the generic one is bound
             "value_admits_two   % A,B      % false   % {1,2}",      // two generic overloads admit them, and neither stands in for the other
-            "value_admits_both  % A,int    % true    % {1,2}",      // the int overload takes one int, so the generic one takes the stream
+            "value_admits_both  % A,int    % true    % {10,20}",    // the generic one takes the stream whole, and run, the call meets int{2} and each int takes int's (x10)
             "value_admits_none  % str,uri  % false   % <ERROR>",
     }, delimiter = '%')
     public void testAValueTakesTheOneDefinitionThatAdmitsIt(final String name, final String doms, final boolean bound, final String result) {
@@ -1215,7 +1249,7 @@ public class InstTest extends AbstractObjTest {
             final Inst overload = InstBuilder.build().tid(f("/m/inst/" + name), "an overload over " + dom.trim())
                     .dom(kind, "the lhs").rng(Tokens.INT_TID.any(), "the lhs")
                     .argLst(T(Tokens.INT_TID), "an int")
-                    .body((obj, inst) -> obj)
+                    .body("int".equals(dom.trim()) ? (obj, inst) -> jnt(obj.intValue() * 10) : (obj, inst) -> obj)
                     .create();
             Machine.write(overload.tid(), overload);
         }

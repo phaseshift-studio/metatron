@@ -2010,6 +2010,44 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     }
 
     /**
+     * THE RETURN HOME WINS, ITS LANES SHOWN (Marko, 2026-12-28): a capped run that starts before explain() stops there,
+     * so the statement returns nothing where each peer's explain() failed, and explain() reports the chain before it as
+     * planned, plus(1) dealt over the peers.
+     */
+    @Test
+    void test_M_a_capped_explain_stops_at_the_return_home() {
+        named(NUMBERS, () -> {
+            checkCodeParseApply(LOG, "{1,2,3,4}.plus(1).explain();", "noobj");
+            checkCodeParseApply(LOG, "{1,2,3,4}.plus(1).explain()>>format.has('branch').count()", "1");
+        });
+    }
+
+    /**
+     * ... and profile(), which runs what it times: the lanes run plus(1), a branch the plan holds before profile(), and
+     * profile() runs at home with the cap after it.
+     */
+    @Test
+    void test_M_a_capped_profile_stops_at_the_return_home() {
+        named(NUMBERS, () -> {
+            final String code = "{1,2,3,4}.plus(1).profile();";
+            final Code planned = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code)).asCode();
+            assertTrue(fansOut(planned), () -> "the lanes run plus(1): " + planned);
+            checkCodeParseApply(LOG, code, "noobj");
+        });
+    }
+
+    /** whether a plan holds a branch or a partition anywhere, an argument's included */
+    private static boolean fansOut(final Obj plan) {
+        if (plan.isCode())
+            return plan.asCode().insts().stream().anyMatch(AbstractDistributedComputingTest::fansOut);
+        if (!plan.isInst())
+            return false;
+        final Inst inst = plan.asInst();
+        return BRANCH_INST_TID.equals(inst.tid().basePath()) || PARTITION_INST_TID.equals(inst.tid().basePath())
+                || inst.args().elements().anyMatch(AbstractDistributedComputingTest::fansOut);
+    }
+
+    /**
      * M ON A GRAPH PLACED BY VERTEX (Marko, 2026-12-01): the modern graph at g:, every element placed by its id at every
      * place (g:+ => hash(<//{1,2}>), the test peer boot), as a graph store keeps a vertex's out-edges with the vertex. So
      * a place's rows of the adjacency matrix are the out-edges of the vertices it is hashed, Δ_p A, read where they are.

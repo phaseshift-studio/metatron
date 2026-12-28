@@ -820,8 +820,21 @@ public final class Shard {
          * nothing
          */
         boolean floats(final int i) {
-            return FLOATS.matches(this.typed.get(i)) || this.paged.get(i);
+            return Shard.floats(this.typed.get(i), this.carriers.get(i)) || this.paged.get(i);
         }
+    }
+
+    /**
+     * WHETHER A STEP FLOATS AT THE CARRIER FLOWING INTO IT, for law_shard and law_bsp alike: its typed contract is
+     * floatable and pure, and a carrier the planner cannot see ({@code #}) may meet any contract of the step's op, so there
+     * the step floats only where every contract of the op is pure (2026-12-28). Typed by the generic contract's claim, a
+     * >> floated on #, and the generic hands a uri on to uri's own contract, a read of the uri graph (Marko, 2026-12-28:
+     * pure reads and writes no state outside the stream).
+     */
+    static boolean floats(final Inst typed, final Type carrier) {
+        return FLOATS.matches(typed) && (null == carrier || carrier.isGeneric()
+                || !fURI.Singleton.ALL.basePath().equals(Obj.Helper.specificTypeId(carrier).basePath())
+                || Law.Helper.declaresAtEveryContract(typed.tid(), Law.pure));
     }
 
     /**

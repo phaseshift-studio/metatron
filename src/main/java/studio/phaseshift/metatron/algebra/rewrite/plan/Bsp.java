@@ -19,7 +19,6 @@
 package studio.phaseshift.metatron.algebra.rewrite.plan;
 
 import studio.phaseshift.metatron.algebra.Law;
-import studio.phaseshift.metatron.algebra.rewrite.InstPattern;
 import studio.phaseshift.metatron.algebra.rewrite.LocationResolver;
 import studio.phaseshift.metatron.algebra.rewrite.LocationResolver.ResolvedLocation;
 import studio.phaseshift.metatron.furi.fURI;
@@ -79,8 +78,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * every level, so the tree answers what the flat deal answers.
  */
 public final class Bsp {
-
-    private static final InstPattern FLOATS = InstPattern.law(Law.floatable);
 
     private Bsp() {
     }
@@ -185,7 +182,7 @@ public final class Bsp {
             if (BRANCH_INST_TID.equals(inst.tid().basePath()) || PARTITION_INST_TID.equals(inst.tid().basePath()) || inst.isGather())
                 return false;
             final Inst typed = Law.Helper.keyed(inst, at);
-            if (!FLOATS.matches(typed))
+            if (!Shard.floats(typed, at))
                 return false;
             at = typed.rng();
         }

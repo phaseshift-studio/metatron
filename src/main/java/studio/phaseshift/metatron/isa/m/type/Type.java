@@ -1044,7 +1044,7 @@ public interface Type extends Obj {
             // AN AUTHORITY-ONLY SLOT IS ONE STEP (rec[//1,//2]): its uri has no path segments, so read segment by segment
             // it denoted no field and returned the fibered type itself, whose test then asked its own fibers forever.
             // A SLOT'S AUTHORITY IS ITS FIRST STEP (Marko, 2026-12-28: "It also allows us to have fibers that are across
-            // the network"): //2/a walks //2 and then a, as role/weapon walks role and then weapon, where read by its
+            // the network"): //2/a is the path //2, then a, as role/weapon is role, then weapon, where read by its
             // segments alone it lost its authority and was typed as a slot named a
             final fURI path = fiber.basePath();
             final List<fURI> steps = new ArrayList<>();

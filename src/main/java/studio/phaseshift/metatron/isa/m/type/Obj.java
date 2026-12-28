@@ -2209,6 +2209,11 @@ public interface Obj
                                                                                                                                                                            """).body((lhs, inst) -> MIME.MIMEType.of(inst.arg(0).tid().toString(),
                                                                                                                                                                                                                      MIME.MIMEType.APPLICATION_MTRON).serializer().inputBytes(inst.arg(0).strValue())).create(),
                                                //  "|-<[_,_].swap(||mult(_))  [-- [mult(_),mult(_)] --]"
+                                               // A STEP INTO AN OBJ READS ONLY THE OBJ (Marko, 2026-12-28: pure reads and writes no
+                                               // state outside the stream), so record access >> runs in a lane (Marko, 2026-12-27).
+                                               // Bound against an lhs the compiler cannot see (#) it may hand a uri on to uri's own
+                                               // contract, a read of the uri graph, so such a call is asked of every contract
+                                               // (Inst.isPure), and law_shard keeps it home (Shard)
                                                InstBuilder.build().tid(RSHIFT_INST_TID).dom(A, "any obj")
                                                        .rng(B.maybeSome(), "the obj descended into from the lhs")
                                                        .argLst(T(C.maybeSome()), "the depth or path to descend by (default 1)")
