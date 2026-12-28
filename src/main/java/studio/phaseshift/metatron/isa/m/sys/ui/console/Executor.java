@@ -333,8 +333,8 @@ public final class Executor extends MRec {
             }));
             return mach;
         } catch (final Exception | StackOverflowError e) {
-            // A JOB WHOSE ANSWER CANNOT BE RECEIVED IS NO JOB: started without its watcher, it would run unseen and stay
-            // listed as running forever, so it is stopped and its fail is received in its place
+            // A JOB WHOSE ANSWER CANNOT BE RECEIVED IS NO JOB: started without its watcher, it would run unseen and
+            // stay listed as running forever, so it is stopped and its fail is received instead
             if (null != started)
                 started.stop();
             return this.receive(submit, who, e instanceof StackOverflowError ? fail("stack overflow evaluating console input at %s", MTronException.originOf(e)) : fail(e), started, null);
@@ -475,9 +475,9 @@ public final class Executor extends MRec {
     }
 
     /**
-     * Receive an answer: the next entry of the stream, naming the submit it responds to, who submitted it, and the machine
-     * that answered it, if one did — which is let go in the same act. The submitter is handed the answer as it came;
-     * the ledger holds (Marko, 2026-12-02):
+     * Receive an answer: the next entry of the stream, naming the submit it responds to, who submitted it, and the
+     * machine that replied to it, if one did — which is let go in the same act. The submitter is handed the answer as
+     * it came; the ledger holds (Marko, 2026-12-02):
      * <ul>
      * <li>a fail CAUGHT: an obj the ledger's readers can interact with, not a poisoning fail;</li>
      * <li>an answer read from the console's own space (the console, this executor, its access points) as a LAZY POINTER to
@@ -505,8 +505,8 @@ public final class Executor extends MRec {
         final Obj received = answer.isFail() ? answer.asFail().caught()
                 : null != read ? auto_from_(read).tryToInst()
                 : clip(answer);
-        // WHAT THE JOB PRINTED IS RECEIVED WITH ITS ANSWER, as std:out: a started job is let go as it is received, and its capture
-        // closes (a thread it started that outlives it prints to the terminal)
+        // WHAT THE JOB PRINTED IS RECEIVED WITH ITS ANSWER, as std:out: a started job is let go as it is received, and
+        // its capture closes (a thread it started that outlives it prints to the terminal)
         final Job job = null == machine ? null : this.running.remove(machine.vid());
         final mSystem.Capture kept = null == job ? printed : job.printed();
         final String text = null == kept ? "" : kept.take();

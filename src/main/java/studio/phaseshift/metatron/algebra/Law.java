@@ -547,9 +547,10 @@ public enum Law {
         }
 
         /**
-         * A {@code ?decq} DECLARATION WRITTEN TO {@code address} ({@code QCollection.EVICT}, which a claim the store already
-         * held never reaches): the snapshot is retaken on its next read, and every instruction under the address's base
-         * path is read again, since a changed claim can change an equation, a law or the instructions that state one.
+         * A {@code ?decq} DECLARATION WRITTEN TO {@code address} ({@code QCollection.EVICT}, which a claim the store
+         * already held never reaches): the snapshot is retaken on its next read, and every instruction under the
+         * address's base path is read again, since a changed claim can change an equation, a law or
+         * the instructions that state one.
          */
         public static void evict(final fURI address) {
             EVICTED.add(address.basePath());

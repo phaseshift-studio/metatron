@@ -431,11 +431,11 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE TAIL IS COMPILED WHERE IT IS RECEIVED: a cut into this machine's own root compiles plus(1).sum() when it runs, and
-     * that compilation deals it over the peer the root connected; the fold answers its value either way.
+     * THE TAIL IS COMPILED WHERE IT IS RECEIVED: a cut into this machine's own root compiles plus(1).sum() when it
+     * runs, and that compilation deals it over the peer the root connected; the fold returns its value either way.
      */
     @Test
-    void testACutsTailCompilesWhereItIsWritten() {
+    void testACutsTailCompilesWhereItIsReceived() {
         Network.Helper.connect(Machine.current().network(), SIBLING);
         checkCodeParseApply(LOG, "{1,2,3,4}.move(<::>).plus(1).sum()", "14");
     }

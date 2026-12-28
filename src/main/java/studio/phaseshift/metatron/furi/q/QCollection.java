@@ -784,18 +784,18 @@ public final class QCollection {
                     final Obj declared = TypeHelper.expanded(TypeHelper.held(TypeHelper.nearest(at, stored), at));
                     return declared.isNoObj() ? T(ALL.maybeSome()) : declared;
                 })
-                // qless write: every write to the space is judged on each level it is received at, the level of an address
-                // being its depth below its nearest declaration and the term that reaches it there. A PATTERN WRITE
-                // IS RECEIVED
-                // AT THE ADDRESSES IT MATCHES, all at once, so a level is type checked with every change on it, and a BRANCH
-                // on the entries it lays out (Space.Helper.resolveWrite: x/ -> [a=>1] writes x/a, the rest of x kept).
+                // qless write: every write to the space is type checked on each level it is received at, the level of
+                // an address being its depth below its nearest declaration and the term that reaches it there. A
+                // PATTERN WRITE IS RECEIVED AT THE ADDRESSES IT MATCHES, all at once, so a level is type checked with
+                // every change on it, and a BRANCH on the entries it lays out (Space.Helper.resolveWrite: x/ -> [a=>1]
+                // writes x/a, the rest of x kept).
                 // A LEVEL IS CLOSED WHATEVER WRITES IT: a poly written at an address puts its parts on the levels below
-                // (x -> [a=>'s'] puts 's' at x/a, as x/a -> 's' does), so its parts are judged where a declaration
-                // reaches them. A WRITE BELOW A DECLARED POLY EDITS IT (Marko, 2026-12-05: "they need not write a
-                // lst[int,str]::T to edit index 0"): where a lst, rec or rel is declared at the nearest declaration's
-                // address or at a level its span sweeps, the poly the head holds with the writes set in it
-                // (Poly.IMMUTABLE, a clone) is judged by that type, so x/0 holds what lst[int,str]::T says index 0
-                // holds
+                // (x -> [a=>'s'] puts 's' at x/a, as x/a -> 's' does), so its parts are type checked where a
+                // declaration reaches them. A WRITE BELOW A DECLARED POLY EDITS IT (Marko, 2026-12-05: "they need not
+                // write a lst[int,str]::T to edit index 0"): where a lst, rec or rel is declared at the nearest
+                // declaration's address or at a level its span sweeps, the poly the head holds with the writes set in
+                // it (Poly.IMMUTABLE, a clone) is type checked by that type, so x/0 holds what
+                // lst[int,str]::T says index 0 holds
                 .qlessWrite((vid, obj) -> {
                     final fURI at = vid.qLess();
                     // nothing judging at, above or below what the write reaches: nothing to judge, and a pattern's

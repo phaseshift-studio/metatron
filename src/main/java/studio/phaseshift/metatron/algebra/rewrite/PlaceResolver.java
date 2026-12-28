@@ -108,7 +108,7 @@ public final class PlaceResolver {
     }
 
     /**
-     * ONE PLACE A DECISION MAY BE RECEIVED AT: the wire {@code authority} the share travels to, and the {@code demand} the
+     * ONE LOCATION A SHARE MAY BE RECEIVED AT: the wire {@code authority} it travels to, and the {@code demand} the
      * designator stated for it. A {@code null} authority is the <em>local</em> place — the one that ships nothing,
      * because the code already stands there (the home key {@code <~>} the layout reads as a lane at distance zero,
      * {@code DistributedSweep.Lane}).

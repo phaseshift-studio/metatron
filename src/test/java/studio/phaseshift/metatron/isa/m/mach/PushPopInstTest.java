@@ -143,7 +143,7 @@ public class PushPopInstTest extends AbstractMetatronTest {
             "[STATE] pop()",
             "*~.vid() % <::>",
     })
-    void testACodeThatPopsItsCallerLeavesTheThreadWhereThatPopLanded() {
+    void testACodeThatPopsItsCallerLeavesTheThreadWhereThatPopWasReceived() {
     }
 
     /**

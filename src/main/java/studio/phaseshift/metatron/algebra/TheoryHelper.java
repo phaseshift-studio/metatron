@@ -192,9 +192,9 @@ public class TheoryHelper extends MRec {
     private static final AtomicLong WRITES = new AtomicLong();
 
     /**
-     * A {@code ?decq} DECLARATION WRITTEN TO {@code address} ({@code QCollection.EVICT}): its type's memoized algebra is
-     * dropped, so is every algebra a type inherited (the declaration may lie on its path), and a read already in flight
-     * will not memoize what it saw before.
+     * A {@code ?decq} DECLARATION WRITTEN TO {@code address} ({@code QCollection.EVICT}): its type's memoized algebra
+     * is dropped, so is every algebra a type inherited (the declaration may lie on its path), and a read already in
+     * flight will not memoize what it saw before.
      */
     public static void evict(final fURI address) {
         WRITES.incrementAndGet();
