@@ -92,6 +92,7 @@ public class webInstSet extends AbstractInstSet {
     public static final fURI XML_TID = MIME_TYPE_TID.extend("xml");
     public static final fURI HTML_TID = MIME_TYPE_TID.extend("html");
     public static final fURI WEB_JSON_TID = MIME_TYPE_TID.extend("json");
+    public static final fURI WEB_JSONLD_TID = MIME_TYPE_TID.extend("jsonld");
     public static final fURI CSS_TID = MIME_TYPE_TID.extend("css");
     public static final fURI MARKDOWN_TID = MIME_TYPE_TID.extend("markdown");
     public static final fURI JAVA_TID = MIME_TYPE_TID.extend("java");
@@ -168,6 +169,19 @@ public class webInstSet extends AbstractInstSet {
                 }
             })
             .create();
+    public static final Type WEB_JSONLD_TYPE = TypeBuilder.build()
+            .tid(STR_TID)
+            .vid(WEB_JSONLD_TID)
+            .predicate((lhs, inst) -> {
+                try {
+                    String firstLine = inst.arg(0).strValue().substring(0, inst.arg(0).strValue().indexOf("\n"));
+                    JsonParser.parseString(firstLine);
+                    return lhs;
+                } catch (final JsonSyntaxException e) {
+                    return noobj();
+                }
+            })
+            .create();
     public static final Type YAML_TYPE = TypeBuilder.build()
             .tid(STR_TID)
             .vid(YAML_TID)
@@ -204,8 +218,7 @@ public class webInstSet extends AbstractInstSet {
                 }
             })
             .create();
-    public static final Type CSS_TYPE =
-            TypeBuilder.build().tid(STR_TID).vid(CSS_TID).create();
+    public static final Type CSS_TYPE = TypeBuilder.build().tid(STR_TID).vid(CSS_TID).create();
     public static final Type MARKDOWN_TYPE = TypeBuilder.build()
             .tid(STR_TID)
             .vid(MARKDOWN_TID)
@@ -240,10 +253,7 @@ public class webInstSet extends AbstractInstSet {
     public static Type MIME_OBJ_TYPE = TypeBuilder.build()
             .tid(URI_TID)
             .vid(MIME_TYPE_TID)
-            .predicate(union_(Stream.of(MIME.MIMEType.values())
-                                      .map(m -> uri(m.value))
-                                      .toArray(Obj[]::new))
-                               .tryToInst())
+            .predicate(union_(Stream.of(MIME.MIMEType.values()).map(m -> uri(m.value)).toArray(Obj[]::new)).tryToInst())
             .create();
     // ── Serializer type definitions ──────────────────────────────────
     public static Type OBJ_SERIALIZER_TYPE;
@@ -280,166 +290,71 @@ public class webInstSet extends AbstractInstSet {
                 .putAll(mutableMap(
                         uri(CONST),
                         lst(
-                                docWrap(
-                                        rec(
-                                                mutableMap(uri("remote_console"), webHelper.remoteConsole()),
-                                                REC_TID,
-                                                WEB_ISA_TID.extend("helper")),
+                                docWrap(rec(mutableMap(uri("remote_console"), webHelper.remoteConsole()), REC_TID, WEB_ISA_TID.extend("helper")),
                                         "a collection of web related utilities"),
-                                docWrap(
-                                        ObjXMLSerializer.single(),
-                                        "the xml serializer — parses an xml document into a rec and writes a rec back as xml: \\(\\mathrm{xml} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{xml}\\)"),
-                                docWrap(
-                                        ObjHTMLSerializer.single(),
-                                        "the html serializer — parses an html document into a rec and writes a rec back as html: \\(\\mathrm{html} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{html}\\)"),
-                                docWrap(
-                                        ObjJSONSerializer.single(),
-                                        "the lossless json serializer (application/x-mtron+json) — writes an obj as data, its every tid, coefficient and vid kept, and reads that data back as the obj; a plain json document reads as a rec: \\(\\mathrm{obj} \\leadsto \\mathrm{json} \\leadsto \\mathrm{obj}\\)"),
-                                docWrap(
-                                        ObjMarkdownSerializer.single(),
-                                        "the markdown serializer — parses a markdown document into a rec and writes a rec back as markdown: \\(\\mathrm{markdown} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{markdown}\\)"),
-                                docWrap(
-                                        ObjPlainTextSerializer.single(),
-                                        "the plain text serializer — reads text as an untyped str and writes an obj back as plain text: \\(\\mathrm{text} \\leadsto \\mathrm{str}\\)"),
-                                docWrap(
-                                        ObjmtronSerializer.single(),
-                                        "the mtron string serializer — parses metatron source text into objs and writes objs back as metatron source: \\(\\mathrm{mtron} \\leadsto \\mathrm{obj} \\leadsto \\mathrm{mtron}\\)"),
-                                docWrap(
-                                        ObjByteBufferSerializer.singleton(),
-                                        "the byte buffer serializer — parses raw bytes into objs and writes objs back as raw bytes: \\(\\mathrm{bytes} \\leadsto \\mathrm{obj} \\leadsto \\mathrm{bytes}\\)"),
-                                docWrap(
-                                        ObjJSONSerializer.simple(),
-                                        "the json serializer in its simple configuration — transparent output (plain json arrays and objects), uri-biased and lossy: \\(\\mathrm{json} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{json}\\)"),
-                                docWrap(
-                                        ObjJSONSerializer.literal(),
-                                        "the json serializer in its literal configuration — the simple configuration with no mtron parse: a json string is the str it is written, its quotes dropped when it is quoted ('x' reads x), unless it reads as an address (<…>, http:, https:, uri::…, or a token with no space that parses as one) or as bytes (0x…): \\(\\mathrm{json} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{json}\\)"),
-                                docWrap(
-                                        ObjJSONSerializer.web(),
-                                        "the json serializer for plain web json — transparent output with every uri written as its bare text, and a json string read as mtron source (a uri where it is written as one, <…> or http:), the str it is written when it does not parse: \\(\\mathrm{json} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{json}\\)"),
-                                docWrap(
-                                        ObjBSONSerializer.single(),
-                                        "the bson serializer — parses a bson document into a rec and writes a rec back as bson: \\(\\mathrm{bson} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{bson}\\)"),
-                                docWrap(
-                                        ObjXSVSerializer.single(),
-                                        "the xsv serializer — parses a {comma,tab,etc.}-separated values document into a rec and writes a rec back as xsv: \\(\\mathrm{xsv} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{xsv}\\)"),
-                                docWrap(
-                                        ObjYAMLSerializer.single(),
-                                        "the yaml serializer — parses a yaml document into a rec and writes a rec back as yaml: \\(\\mathrm{yaml} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{yaml}\\)"),
-                                docWrap(
-                                        ObjZipSerializer.single(),
-                                        "the zip serializer — writes an obj as mtron source inside a zip archive and reads it back, and zips a file or directory an obj names rather than an obj of the file: \\(\\mathrm{zip} \\leadsto \\mathrm{obj} \\leadsto \\mathrm{zip}\\)")),
+                                docWrap(ObjXMLSerializer.single(), "the xml serializer — parses an xml document into a rec and writes a rec back as xml: \\(\\mathrm{xml} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{xml}\\)"),
+                                docWrap(ObjHTMLSerializer.single(), "the html serializer — parses an html document into a rec and writes a rec back as html: \\(\\mathrm{html} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{html}\\)"),
+                                docWrap(ObjJSONSerializer.single(), "the lossless json serializer (application/x-mtron+json) — writes an obj as data, its every tid, coefficient and vid kept, and reads that data back as the obj; a plain json document reads as a rec: \\(\\mathrm{obj} \\leadsto \\mathrm{json} \\leadsto \\mathrm{obj}\\)"),
+                                docWrap(ObjMarkdownSerializer.single(), "the markdown serializer — parses a markdown document into a rec and writes a rec back as markdown: \\(\\mathrm{markdown} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{markdown}\\)"),
+                                docWrap(ObjPlainTextSerializer.single(), "the plain text serializer — reads text as an untyped str and writes an obj back as plain text: \\(\\mathrm{text} \\leadsto \\mathrm{str}\\)"),
+                                docWrap(ObjmtronSerializer.single(), "the mtron string serializer — parses metatron source text into objs and writes objs back as metatron source: \\(\\mathrm{mtron} \\leadsto \\mathrm{obj} \\leadsto \\mathrm{mtron}\\)"),
+                                docWrap(ObjByteBufferSerializer.singleton(), "the byte buffer serializer — parses raw bytes into objs and writes objs back as raw bytes: \\(\\mathrm{bytes} \\leadsto \\mathrm{obj} \\leadsto \\mathrm{bytes}\\)"),
+                                docWrap(ObjJSONSerializer.simple(), "the json serializer in its simple configuration — transparent output (plain json arrays and objects), uri-biased and lossy: \\(\\mathrm{json} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{json}\\)"),
+                                docWrap(ObjJSONSerializer.literal(), "the json serializer in its literal configuration — the simple configuration with no mtron parse: a json string is the str it is written, its quotes dropped when it is quoted ('x' reads x), unless it reads as an address (<…>, http:, https:, uri::…, or a token with no space that parses as one) or as bytes (0x…): \\(\\mathrm{json} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{json}\\)"),
+                                docWrap(ObjJSONSerializer.web(), "the json serializer for plain web json — transparent output with every uri written as its bare text, and a json string read as mtron source (a uri where it is written as one, <…> or http:), the str it is written when it does not parse: \\(\\mathrm{json} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{json}\\)"),
+                                docWrap(ObjBSONSerializer.single(), "the bson serializer — parses a bson document into a rec and writes a rec back as bson: \\(\\mathrm{bson} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{bson}\\)"),
+                                docWrap(ObjXSVSerializer.single(), "the xsv serializer — parses a {comma,tab,etc.}-separated values document into a rec and writes a rec back as xsv: \\(\\mathrm{xsv} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{xsv}\\)"),
+                                docWrap(ObjYAMLSerializer.single(), "the yaml serializer — parses a yaml document into a rec and writes a rec back as yaml: \\(\\mathrm{yaml} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{yaml}\\)"),
+                                docWrap(ObjZipSerializer.single(), "the zip serializer — writes an obj as mtron source inside a zip archive and reads it back, and zips a file or directory an obj names rather than an obj of the file: \\(\\mathrm{zip} \\leadsto \\mathrm{obj} \\leadsto \\mathrm{zip}\\)")),
                         uri(TYPE),
                         lst(
-                                docWrap(
-                                        MIME_OBJ_TYPE,
-                                        "indicates the media type of the data as specified by RFC-9110"),
+                                docWrap(MIME_OBJ_TYPE, "indicates the media type of the data as specified by RFC-9110"),
                                 docWrap(XML_TYPE, "a markup str with a root element"),
-                                docWrap(
-                                        HTML_TYPE,
+                                docWrap(HTML_TYPE,
                                         "a markup str with an explicit html root element",
                                         "*<http://metatron.phaseshift.studio> [-- yields an html::T --]"),
                                 docWrap(WEB_JSON_TYPE, "a json document"),
                                 docWrap(YAML_TYPE, "a yaml document"),
-                                docWrap(
-                                        XSV_TYPE,
-                                        "an xsv verified str encoding of a {comma,tab,etc.}-separated values document"),
-                                docWrap(
-                                        CSV_TYPE,
-                                        "a csv verified str encoding of a comma-separated values document"),
+                                docWrap(XSV_TYPE, "an xsv verified str encoding of a {comma,tab,etc.}-separated values document"),
+                                docWrap(CSV_TYPE, "a csv verified str encoding of a comma-separated values document"),
                                 docWrap(CSS_TYPE, "a str encoding of a css document"),
                                 docWrap(MARKDOWN_TYPE, "a str encoding of a markdown document"),
                                 docWrap(JAVA_TYPE, "a str encoding of a java source file"),
                                 OBJ_SERIALIZER_TYPE = TypeBuilder.build()
                                         .tid(OBJ_SERIALIZER_TID)
-                                        .vid(
-                                                OBJ_SERIALIZER_TID,
-                                                "a serializer for converting objs to/from external formats")
+                                        .vid(OBJ_SERIALIZER_TID, "a serializer for converting objs to/from external formats")
                                         .create(),
                                 OBJ_MTRON_SERIALIZER_TYPE = TypeBuilder.build()
                                         .tid(OBJ_SERIALIZER_TID)
                                         .vid(OBJ_MTRON_SERIALIZER_TID)
                                         .isaPredicate(rec(
-                                                uri(CLIP),
-                                                rec(
-                                                        uri(REC_TID)
-                                                                .maybe()
-                                                                .asUri(),
-                                                        isa_(INT_TYPE)
-                                                                .orElse(jnt(7)),
-                                                        uri(LST_TID)
-                                                                .maybe(),
-                                                        isa_(INT_TYPE)
-                                                                .orElse(jnt(10)),
-                                                        uri(STR_TID)
-                                                                .maybe(),
-                                                        isa_(INT_TYPE)
-                                                                .orElse(jnt(60)),
-                                                        uri(URI_TID)
-                                                                .maybe(),
-                                                        isa_(INT_TYPE)
-                                                                .orElse(jnt(Integer.MAX_VALUE)),
-                                                        uri(REAL_TID)
-                                                                .maybe(),
-                                                        isa_(INT_TYPE)
-                                                                .orElse(jnt(4)),
-                                                        uri(BYTES_TID)
-                                                                .maybe(),
-                                                        isa_(INT_TYPE)
-                                                                .orElse(jnt(60)),
-                                                        uri(FAIL_TID)
-                                                                .maybe(),
-                                                        isa_(INT_TYPE)
-                                                                .orElse(jnt(60))),
-                                                uri("pointer").maybe(),
-                                                isa_(STR_TYPE).orElse(str("address")),
-                                                uri("pager").maybe(),
-                                                isa_(BOOL_TYPE).orElse(BOOL_TRUE)))
-                                        .constructor(instC(
-                                                INST_CTOR_TID.rng(OBJ_MTRON_SERIALIZER_TID),
-                                                lst(T(OBJ_MTRON_SERIALIZER_TID)),
-                                                (lhs, inst) -> ObjmtronUISerializer.of(
-                                                        inst.arg(0).asRec(),
-                                                        inst.arg(0).vid())))
-                                        .refinement(
-                                                "mtron string serializer",
+                                                uri(CLIP), rec(
+                                                        uri(REC_TID).maybe().asUri(), isa_(INT_TYPE).orElse(jnt(7)),
+                                                        uri(LST_TID).maybe(), isa_(INT_TYPE).orElse(jnt(10)),
+                                                        uri(STR_TID).maybe(), isa_(INT_TYPE).orElse(jnt(60)),
+                                                        uri(URI_TID).maybe(), isa_(INT_TYPE).orElse(jnt(Integer.MAX_VALUE)),
+                                                        uri(REAL_TID).maybe(), isa_(INT_TYPE).orElse(jnt(4)),
+                                                        uri(BYTES_TID).maybe(), isa_(INT_TYPE).orElse(jnt(60)),
+                                                        uri(FAIL_TID).maybe(), isa_(INT_TYPE).orElse(jnt(60))),
+                                                uri("pointer").maybe(), isa_(STR_TYPE).orElse(str("address")),
+                                                uri("pager").maybe(), isa_(BOOL_TYPE).orElse(BOOL_TRUE)))
+                                        .constructor(instC(INST_CTOR_TID.rng(OBJ_MTRON_SERIALIZER_TID), lst(T(OBJ_MTRON_SERIALIZER_TID)), (lhs, inst) -> ObjmtronUISerializer.of(inst.arg(0).asRec(), inst.arg(0).vid())))
+                                        .refinement("mtron string serializer",
                                                 "the UI serializer: the mtron string format rendered for a reader — clipped, indented, uris tagged as links",
                                                 mutableMap(
-                                                        uri(f(CLIP).extend(REC_TID))
-                                                                .maybe()
-                                                                .asUri(),
-                                                        "the max number of relations",
-                                                        uri(f(CLIP).extend(LST_TID))
-                                                                .maybe()
-                                                                .asUri(),
-                                                        "the max number of elements",
-                                                        uri(f(CLIP).extend(STR_TID))
-                                                                .maybe()
-                                                                .asUri(),
-                                                        "the max number of characters",
-                                                        uri(f(CLIP).extend(URI_TID))
-                                                                .maybe()
-                                                                .asUri(),
-                                                        "the max number of characters for a URI",
-                                                        uri(f(CLIP).extend(REAL_TID))
-                                                                .maybe()
-                                                                .asUri(),
-                                                        "the max number of significant decimal places",
-                                                        uri(f(CLIP).extend(BYTES_TID))
-                                                                .maybe()
-                                                                .asUri(),
-                                                        "the max number of bytes to display",
-                                                        uri(f(CLIP).extend(FAIL_TID))
-                                                                .maybe()
-                                                                .asUri(),
-                                                        "the max number of characters for a fail message",
+                                                        uri(f(CLIP).extend(REC_TID)).maybe().asUri(), "the max number of relations",
+                                                        uri(f(CLIP).extend(LST_TID)).maybe().asUri(), "the max number of elements",
+                                                        uri(f(CLIP).extend(STR_TID)).maybe().asUri(), "the max number of characters",
+                                                        uri(f(CLIP).extend(URI_TID)).maybe().asUri(), "the max number of characters for a URI",
+                                                        uri(f(CLIP).extend(REAL_TID)).maybe().asUri(), "the max number of significant decimal places",
+                                                        uri(f(CLIP).extend(BYTES_TID)).maybe().asUri(), "the max number of bytes to display",
+                                                        uri(f(CLIP).extend(FAIL_TID)).maybe().asUri(), "the max number of characters for a fail message",
                                                         // uri(f(CLIP).extend(INST_TID)).maybe().asUri(), "the
                                                         // max number of instructions to display",
                                                         // uri(f(CLIP).extend(CODE_TID)).maybe().asUri(), "the
                                                         // max number of code statements to display",
-                                                        uri("pointer").maybe(),
-                                                        "how auto-pointer instructions are drawn: address (the console REPL style) or body (wrapped in one link)",
-                                                        uri("pager").maybe(),
-                                                        "whether a render longer than the terminal opens the pager"))
+                                                        uri("pointer").maybe(), "how auto-pointer instructions are drawn: address (the console REPL style) or body (wrapped in one link)",
+                                                        uri("pager").maybe(), "whether a render longer than the terminal opens the pager"))
                                         .desc("a serializer for converting objs to/from mtron string format")
                                         .example("obj_mtron::[clip=>[m=>[rec=>10]]]")
                                         .create(),
@@ -449,71 +364,38 @@ public class webInstSet extends AbstractInstSet {
                                 // rec and which no serializer was
                                 OBJ_JSON_SERIALIZER_TYPE = TypeBuilder.build()
                                         .tid(OBJ_SERIALIZER_TID)
-                                        .vid(
-                                                OBJ_JSON_SERIALIZER_TID,
-                                                "the json serializers, each at its own obj_json_<configuration> address: lossless, simple, literal and web")
+                                        .vid(OBJ_JSON_SERIALIZER_TID, "the json serializers, each at its own obj_json_<configuration> address: lossless, simple, literal and web")
                                         .create(),
                                 OBJ_BSON_SERIALIZER_TYPE = TypeBuilder.build()
                                         .tid(OBJ_SERIALIZER_TID)
-                                        .vid(
-                                                OBJ_BSON_SERIALIZER_TID,
-                                                "a serializer for converting objs to/from bson format")
+                                        .vid(OBJ_BSON_SERIALIZER_TID, "a serializer for converting objs to/from bson format")
                                         .create(),
                                 OBJ_YAML_SERIALIZER_TYPE = TypeBuilder.build()
                                         .tid(OBJ_SERIALIZER_TID)
-                                        .vid(
-                                                OBJ_YAML_SERIALIZER_TID,
-                                                "a serializer for converting objs to/from yaml format")
-                                        .constructor(instC(
-                                                INST_CTOR_TID.rng(OBJ_YAML_SERIALIZER_TID),
-                                                lst(T(OBJ_YAML_SERIALIZER_TID)),
-                                                (lhs, inst) -> ObjYAMLSerializer.of(
-                                                        inst.arg(0).jvm())))
+                                        .vid(OBJ_YAML_SERIALIZER_TID, "a serializer for converting objs to/from yaml format")
+                                        .constructor(instC(INST_CTOR_TID.rng(OBJ_YAML_SERIALIZER_TID), lst(T(OBJ_YAML_SERIALIZER_TID)), (lhs, inst) -> ObjYAMLSerializer.of(inst.arg(0).jvm())))
                                         .create(),
                                 OBJ_BYTE_BUFFER_SERIALIZER_TYPE = TypeBuilder.build()
                                         .tid(OBJ_SERIALIZER_TID)
                                         .vid(OBJ_BYTE_BUFFER_SERIALIZER_TID, "byte buffer serializer")
                                         .isaPredicate(rec(
-                                                uri("pretty").maybe().asUri(),
-                                                BOOL_TYPE,
-                                                uri("indent").maybe(),
-                                                jnt(2)))
-                                        .constructor(instC(
-                                                INST_CTOR_TID.rng(OBJ_BYTE_BUFFER_SERIALIZER_TID),
-                                                lst(T(OBJ_BYTE_BUFFER_SERIALIZER_TID)),
-                                                (lhs, inst) -> ObjByteBufferSerializer.of(
-                                                        inst.arg(0).asRec(),
-                                                        inst.arg(0).vid())))
-                                        .example(
-                                                "a serializer for converting objs to/from raw byte buffers",
-                                                "obj_bytebuffer::[=>]")
+                                                uri("pretty").maybe().asUri(), BOOL_TYPE,
+                                                uri("indent").maybe(), jnt(2)))
+                                        .constructor(instC(INST_CTOR_TID.rng(OBJ_BYTE_BUFFER_SERIALIZER_TID), lst(T(OBJ_BYTE_BUFFER_SERIALIZER_TID)), (lhs, inst) -> ObjByteBufferSerializer.of(inst.arg(0).asRec(), inst.arg(0).vid())))
+                                        .example("a serializer for converting objs to/from raw byte buffers", "obj_bytebuffer::[=>]")
                                         .create(),
                                 OBJ_XSV_SERIALIZER_TYPE = TypeBuilder.build()
                                         .tid(OBJ_SERIALIZER_TID)
                                         .vid(OBJ_XSV_SERIALIZER_TID)
                                         .isaPredicate(rec(
-                                                uri("delimiter").maybe().asUri(),
-                                                isa_(STR_TYPE).orElse(str(",")),
-                                                uri("header").maybe().asUri(),
-                                                isa_(BOOL_TYPE).orElse(BOOL_FALSE)))
-                                        .constructor(instC(
-                                                INST_CTOR_TID.rng(OBJ_XSV_SERIALIZER_TID),
-                                                lst(T(OBJ_XSV_SERIALIZER_TID)),
-                                                (lhs, inst) -> ObjXSVSerializer.of(
-                                                        inst.arg(0).asRec(),
-                                                        inst.arg(0).vid())))
-                                        .refinement(
-                                                "xsv serializer",
+                                                uri("delimiter").maybe().asUri(), isa_(STR_TYPE).orElse(str(",")),
+                                                uri("header").maybe().asUri(), isa_(BOOL_TYPE).orElse(BOOL_FALSE)))
+                                        .constructor(instC(INST_CTOR_TID.rng(OBJ_XSV_SERIALIZER_TID), lst(T(OBJ_XSV_SERIALIZER_TID)), (lhs, inst) -> ObjXSVSerializer.of(inst.arg(0).asRec(), inst.arg(0).vid())))
+                                        .refinement("xsv serializer",
                                                 "a serializer for converting objs to/from {comma,tab,etc.}-separated values",
                                                 mutableMap(
-                                                        uri("delimiter")
-                                                                .maybe()
-                                                                .asUri(),
-                                                        "the column delimiter token (e.g. ',' or '\\t')",
-                                                        uri("header")
-                                                                .maybe()
-                                                                .asUri(),
-                                                        "whether the first row is a header row parsed into rec::T keys"))
+                                                        uri("delimiter").maybe().asUri(), "the column delimiter token (e.g. ',' or '\\t')",
+                                                        uri("header").maybe().asUri(), "whether the first row is a header row parsed into rec::T keys"))
                                         .desc("obj_xsv::[delimiter => ',', header => true]")
                                         .create(),
                                 OBJ_ZIP_SERIALIZER_TYPE = TypeBuilder.build()
@@ -541,7 +423,8 @@ public class webInstSet extends AbstractInstSet {
                                                 uri(ID).maybe().asUri(), URI_TYPE,
                                                 uri(TID).maybe().asUri(), URI_TYPE,
                                                 uri(CARD).maybe(), T(LST_TID.poly(OBJ_CARD_TID.maybeSome())),
-                                                uri(VID).maybe(), URI_TYPE, uri(LABEL).maybe(), STR_TYPE,
+                                                uri(VID).maybe(), URI_TYPE,
+                                                uri(LABEL).maybe(), STR_TYPE,
                                                 uri(VIEW).maybe(), union_(uri(MTRON), uri(JSON), uri(PANEL)),
                                                 uri(SPAN).maybe(), rec(
                                                         uri(COL).maybe().asUri(), is_(gte_(jnt(1))).is_(lte_(jnt(4))).tryToInst(),
@@ -551,10 +434,8 @@ public class webInstSet extends AbstractInstSet {
                                         .tid(REC_TID)
                                         .vid(PORTAL_PAGE_TID)
                                         .isaPredicate(rec(
-                                                uri(TITLE),
-                                                STR_TYPE,
-                                                uri(LAYOUT),
-                                                T(LST_TID.poly(OBJ_CARD_TID.maybeSome()))))
+                                                uri(TITLE), STR_TYPE,
+                                                uri(LAYOUT), T(LST_TID.poly(OBJ_CARD_TID.maybeSome()))))
                                         .create(),
                                 docWrap(HTTP_SERVER_TYPE,
                                         """
@@ -567,8 +448,7 @@ public class webInstSet extends AbstractInstSet {
                                         "http_server::[origin=><http://0.0.0.0:8777>,route=>[/=><fs:docs/website>,/mcp=>mcp_mtron]]           [-- serve the site and mcp on 8777 --]",
                                         "http_server::[origin=><https://0.0.0.0:8443>,keystore=><conf/server.p12>,pass=>'changeit',route=>[/=><fs:docs/website>]] [-- the site over tls --]"),
                                 /////////////////////////////////////////////////////////////////////////////////////////////////////
-                                docWrap(TypeBuilder.build().tid(SPACE_TID).vid(PORTAL_TID)
-                                                .constructor(config -> PortalSpace.of(config.asRec())).create(),
+                                docWrap(TypeBuilder.build().tid(SPACE_TID).vid(PORTAL_TID).constructor(config -> PortalSpace.of(config.asRec())).create(),
                                         "a routed space for portal card definitions and live session records; each session keeps its renderer sources. "
                                                 + "write a session record to /portal/snapshot/<name>, then reconnect with ?snapshot=<name> to restore it"),
                                 docWrap(WS_WEBSOCKET_TYPE, "a generic websocket obj which can be refined with useful behaviors"),
@@ -590,13 +470,11 @@ public class webInstSet extends AbstractInstSet {
                                 docWrap(HTTP_HANDLER_TYPE, "a http server which should be refined to implement protocol specs"),
                                 // documented by its builder, beside the predicate its fields are declared in
                                 HTTP_CLIENT_TYPE,
-                                docWrap(HTTP_MCP_EMULTATOR_TYPE,
-                                        "an http mcp emulator server that provides an agent a stateful environment of mcp server access"),
+                                docWrap(HTTP_MCP_EMULTATOR_TYPE, "an http mcp emulator server that provides an agent a stateful environment of mcp server access"),
                                 docWrap(HTTP_MTRON_HANDLER_TYPE,
                                         "a simple http handler accepting mtron expressions and return mtron results",
                                         "mtron_http::[=>]"),
-                                docWrap(HTTP_MCP_HANDLER_TYPE,
-                                        "an abstract mcp http handler providing necessary json-rpc infrastructure for mcp servers to leverage"),
+                                docWrap(HTTP_MCP_HANDLER_TYPE, "an abstract mcp http handler providing necessary json-rpc infrastructure for mcp servers to leverage"),
                                 docWrap(STDIO_MCP_HANDLER_TYPE,
                                         """
                                                 an mcp stdio carrier — the transport-agnostic mcp server served over the process's own stdin/stdout.
@@ -624,9 +502,9 @@ public class webInstSet extends AbstractInstSet {
                                                 uri(PROMPT).maybe().asUri(), T(ALL)))
                                         .constructor(instC(INST_CTOR_TID.dom(ALL.maybe()).rng(MCP_SERVER_TID), lst(T(REC_TID)), (lhs, inst) -> new mcpServer(mutableMap(inst.arg(0).asRec().jvm()), MCP_SERVER_TID, inst.arg(0).vid())))
                                         .refinement("an mcp server specification", "a transport-agnostic mcp server",
-                                                    Map.of(uri(TOOL).maybe(), "a collection of inst::T, tool::T, or skill::T objs",
-                                                           uri(RESOURCE).maybe(), "a collection of obj references (various obj types handled accordingly)",
-                                                           uri(PROMPT).maybe(), "a collection of prompts (various obj types handled accordingly"))
+                                                Map.of(uri(TOOL).maybe(), "a collection of inst::T, tool::T, or skill::T objs",
+                                                        uri(RESOURCE).maybe(), "a collection of obj references (various obj types handled accordingly)",
+                                                        uri(PROMPT).maybe(), "a collection of prompts (various obj types handled accordingly"))
                                         .desc("transport-agnostic mcp json-rpc protocol handler")
                                         .create(),
                                 ROUTE_TYPE = TypeBuilder.build()
@@ -686,27 +564,18 @@ public class webInstSet extends AbstractInstSet {
                                         // why this
                                         // type is nominal: its content is its constructor, not its structure.
                                         .isaPredicate(rec(uri(STATUS).maybe().asUri(), BOOL_TYPE),
-                                                      Map.of(uri(STATUS).maybe(), "true while this handler is live and finding machines — the one field discovery::T requires. OPTIONAL here and required there, deliberately: the constructor installs it, so demanding it of the rec a user writes would reject every one of them. derived on read, never stored, so an interface that went away reads false rather than stale true"))
+                                                Map.of(uri(STATUS).maybe(), "true while this handler is live and finding machines — the one field discovery::T requires. OPTIONAL here and required there, deliberately: the constructor installs it, so demanding it of the rec a user writes would reject every one of them. derived on read, never stored, so an interface that went away reads false rather than stale true"))
                                         .constructor(mdns -> new mdnsDiscovery(mutableMap(mdns.asRec().jvm()), mdns.asRec().vid()))
                                         .example("mdns_discovery::[=>]",
-                                                 "~::net/roster/discover/+.?[status=>false] [-- the discovery protocols that are down --]")
+                                                "~::net/roster/discover/+.?[status=>false] [-- the discovery protocols that are down --]")
                                         .create(),
                                 // declared *after* its members so their Type objects exist when the union is
                                 // built
                                 PROTOCOL_TYPE = TypeBuilder.build()
                                         .tid(REC_TID)
                                         .vid(PROTOCOL_TID, "the protocol-API umbrella — the union of the protocol types, so it *classifies* rather than labels")
-                                        .isaPredicate(union_(
-                                                HTTP_TYPE,
-                                                WS_TYPE,
-                                                MCP_TYPE,
-                                                REST_TYPE,
-                                                MTRON_TYPE,
-                                                STREAM_TYPE,
-                                                DISCOVERY_TYPE)
-                                                              .tryToInst())
-                                        .example(
-                                                "a value is protocol::T iff it is an http::T, ws::T, rest::T, mcp::T, mtron::T, stream::T or discovery::T",
+                                        .isaPredicate(union_(HTTP_TYPE, WS_TYPE, MCP_TYPE, REST_TYPE, MTRON_TYPE, STREAM_TYPE, DISCOVERY_TYPE).tryToInst())
+                                        .example("a value is protocol::T iff it is an http::T, ws::T, rest::T, mcp::T, mtron::T, stream::T or discovery::T",
                                                 "without the union, protocol::T would be purely nominal and could not decide an arbitrary rec")
                                         .create(),
                                 MCP_CLIENT_TYPE = TypeBuilder.build()
@@ -731,102 +600,48 @@ public class webInstSet extends AbstractInstSet {
                                                 uri(RESOURCE).maybe(), T(ALL),
                                                 uri("resources").maybe(), T(ALL),
                                                 uri(STATUS).maybe(), BOOL_TYPE))
-                                        .constructor(instC(
-                                                INST_CTOR_TID
-                                                        .dom(ALL.maybe())
-                                                        .rng(MCP_CLIENT_TID),
-                                                lst(REC_TYPE),
-                                                (x, inst) -> {
-                                                    final mcpClient client = new mcpClient(
-                                                            inst.arg(0)
-                                                                    .asRec()
-                                                                    .jvm(),
-                                                            MCP_CLIENT_TID,
-                                                            inst.arg(0).vid());
-                                                    studio.phaseshift.metatron.isa.m.mach.type.Network.Helper
-                                                            .index(client);
-                                                    return client;
-                                                }))
-                                        .refinement(
-                                                "an mcp client type specification",
+                                        .constructor(instC(INST_CTOR_TID.dom(ALL.maybe()).rng(MCP_CLIENT_TID), lst(REC_TYPE), (x, inst) -> {
+                                            final mcpClient client = new mcpClient(inst.arg(0).asRec().jvm(), MCP_CLIENT_TID, inst.arg(0).vid());
+                                            studio.phaseshift.metatron.isa.m.mach.type.Network.Helper.index(client);
+                                            return client;
+                                        }))
+                                        .refinement("an mcp client type specification",
                                                 "a connection to an existing mcp server",
                                                 mutableMap(
-                                                        uri(HOST).maybe(),
-                                                        "the mcp server endpoint (optional for stdio)",
-                                                        uri(PATTERN).maybe(),
-                                                        "the client's claim, the remote address space it reaches (ws://localhost:8555/mcp/#): the endpoint is the pattern retracted, ahead of url and host",
-                                                        uri(URL).maybe(),
-                                                        "the mcp server endpoint as an mcp.json writes it; it wins over host",
-                                                        uri(TRANSPORT).maybe(),
-                                                        "specify the transport if host schema resolution isn't sufficient (streamable-http)",
-                                                        uri(TYPE).maybe(),
-                                                        "the transport as an mcp.json writes it; transport wins over it",
-                                                        uri(HEADER).maybe(),
-                                                        "the http headers sent with every request to an http(s) server (Authorization => 'Bearer <token>'); a ws(s) server is sent none, and a stdio server's process (command) runs with them in its environment, under env",
-                                                        uri(COMMAND).maybe(),
-                                                        "only necessary for stdio mcp servers, where the client is the server",
-                                                        uri(ENV).maybe(),
-                                                        "environment variables for the stdio server process (command), over header: env wins a name both give",
-                                                        uri(VERSION).maybe(),
-                                                        "the mcp protocol version the client asks for (" + mcpServer.PROTOCOL_VERSION + " when absent)",
-                                                        uri(HEADER_AWARE).maybe(),
-                                                        "true when the client acts on the source header leading a tool's answer: what the server printed ([== | [std:out=>'…'] | ==]) is printed on the caller's stdout. false when absent: the header is dropped",
-                                                        uri("inst_map").maybe(),
-                                                        "{instruction tid => tool name}: the server's tools that stand in for the primitive instructions (eval, from, to); an entry wins over the eval_mtron derivation",
-                                                        uri(TOOL).maybe(),
-                                                        "the tools/functions available for use on the mcp server",
-                                                        uri(RESOURCE).maybe(),
-                                                        "the resources the mcp server exposes (listed beside its tools)",
-                                                        uri("resources").maybe(),
-                                                        "the MCP methods the client answers (resources/read)",
-                                                        uri(STATUS).maybe(),
-                                                        "the current status of the mcp client/server connection"))
-                                        .desc(
-                                                "a client implementing the model content protocol used by llms for the acquisition of tools and access to external software systems")
-                                        .example(
-                                                "mcp_client::[host => <http://127.0.0.1:29170/index-mcp/streamable-http>]@/usr/ai/mcp/intellij [-- connection populates tool and status      --]")
-                                        .example(
-                                                "mcp_client::[host => <ws://localhost:8999>]@/usr/ai/mcp/mtron                                 [-- mtron router server exposes an mcp server --]")
+                                                        uri(HOST).maybe(), "the mcp server endpoint (optional for stdio)",
+                                                        uri(PATTERN).maybe(), "the client's claim, the remote address space it reaches (ws://localhost:8555/mcp/#): the endpoint is the pattern retracted, ahead of url and host",
+                                                        uri(URL).maybe(), "the mcp server endpoint as an mcp.json writes it; it wins over host",
+                                                        uri(TRANSPORT).maybe(), "specify the transport if host schema resolution isn't sufficient (streamable-http)",
+                                                        uri(TYPE).maybe(), "the transport as an mcp.json writes it; transport wins over it",
+                                                        uri(HEADER).maybe(), "the http headers sent with every request to an http(s) server (Authorization => 'Bearer <token>'); a ws(s) server is sent none, and a stdio server's process (command) runs with them in its environment, under env",
+                                                        uri(COMMAND).maybe(), "only necessary for stdio mcp servers, where the client is the server",
+                                                        uri(ENV).maybe(), "environment variables for the stdio server process (command), over header: env wins a name both give",
+                                                        uri(VERSION).maybe(), "the mcp protocol version the client asks for (" + mcpServer.PROTOCOL_VERSION + " when absent)",
+                                                        uri(HEADER_AWARE).maybe(), "true when the client acts on the source header leading a tool's answer: what the server printed ([== | [std:out=>'…'] | ==]) is printed on the caller's stdout. false when absent: the header is dropped",
+                                                        uri("inst_map").maybe(), "{instruction tid => tool name}: the server's tools that stand in for the primitive instructions (eval, from, to); an entry wins over the eval_mtron derivation",
+                                                        uri(TOOL).maybe(), "the tools/functions available for use on the mcp server",
+                                                        uri(RESOURCE).maybe(), "the resources the mcp server exposes (listed beside its tools)",
+                                                        uri("resources").maybe(), "the MCP methods the client answers (resources/read)",
+                                                        uri(STATUS).maybe(), "the current status of the mcp client/server connection"))
+                                        .desc("a client implementing the model content protocol used by llms for the acquisition of tools and access to external software systems")
+                                        .example("mcp_client::[host => <http://127.0.0.1:29170/index-mcp/streamable-http>]@/usr/ai/mcp/intellij [-- connection populates tool and status      --]")
+                                        .example("mcp_client::[host => <ws://localhost:8999>]@/usr/ai/mcp/mtron                                 [-- mtron router server exposes an mcp server --]")
                                         .create()),
                         uri(INST),
                         lst(
-                                docWrap(
-                                        instC(
-                                                WEB_ISA_TID
-                                                        .extend("inst/ping")
-                                                        .dom(ALL.maybe())
-                                                        .rng(MATH_TIME_TID),
-                                                lst(URI_TYPE),
-                                                (lhs, inst) -> {
-                                                    final fURI host = inst.arg(0)
-                                                            .uriValue()
-                                                            .hasScheme()
-                                                            ? inst.arg(0)
-                                                            .uriValue()
-                                                            : f("http://"
-                                                                        + inst.arg(0)
-                                                            .uriValue());
-                                                    long start = System.currentTimeMillis();
-                                                    try (final SocketChannel sc = SocketChannel.open()) {
-                                                        sc.connect(new InetSocketAddress(
-                                                                host.host(), host.port()));
-                                                        long latency = System.currentTimeMillis() - start;
-                                                        LOG.info(
-                                                                "%s available with latency %d ms",
-                                                                sc.getRemoteAddress(), latency);
-                                                        return real(
-                                                                Long.valueOf(latency)
-                                                                        .doubleValue(),
-                                                                MATH_MILLIS_TID,
-                                                                null);
-                                                    } catch (final Exception e) {
-                                                        LOG.error(
-                                                                "%s unavailable",
-                                                                inst.arg(0)
-                                                                        .uriValue());
-                                                        return real(-1.0d, MATH_MILLIS_TID, null);
-                                                    }
-                                                }),
+                                docWrap(instC(WEB_ISA_TID.extend("inst/ping").dom(ALL.maybe()).rng(MATH_TIME_TID), lst(URI_TYPE), (lhs, inst) -> {
+                                    final fURI host = inst.arg(0).uriValue().hasScheme() ? inst.arg(0).uriValue() : f("http://" + inst.arg(0).uriValue());
+                                    long start = System.currentTimeMillis();
+                                    try (final SocketChannel sc = SocketChannel.open()) {
+                                        sc.connect(new InetSocketAddress(host.host(), host.port()));
+                                        long latency = System.currentTimeMillis() - start;
+                                        LOG.info("%s available with latency %d ms", sc.getRemoteAddress(), latency);
+                                        return real(Long.valueOf(latency).doubleValue(), MATH_MILLIS_TID, null);
+                                    } catch (final Exception e) {
+                                        LOG.error("%s unavailable", inst.arg(0).uriValue());
+                                        return real(-1.0d, MATH_MILLIS_TID, null);
+                                    }
+                                }),
                                         "maybe an obj",
                                         "the mean ping time",
                                         Map.of(jnt(0), "the host machine and port to ping"),
@@ -834,91 +649,32 @@ public class webInstSet extends AbstractInstSet {
                                         "<http://metatron.phaseshift.studio>.ping(_)",
                                         "ping(localhost:8777)",
                                         "virtual::[code=>ping(localhost:8777)-<{@x+*0,@y+1},loop=>second::2.0]"),
-                                docWrap(
-                                        instC(
-                                                WEB_ISA_TID
-                                                        .extend("inst/format")
-                                                        .dom(MARKDOWN_TID)
-                                                        .rng(STR_TID),
-                                                lst(),
-                                                (lhs, inst) -> str(ObjMarkdownSerializer.format(
-                                                        ObjMarkdownSerializer.single()
-                                                                .write(lhs)
-                                                                .getChars()
-                                                                .toString()))),
+                                docWrap(instC(WEB_ISA_TID.extend("inst/format").dom(MARKDOWN_TID).rng(STR_TID), lst(), (lhs, inst) -> str(ObjMarkdownSerializer.format(ObjMarkdownSerializer.single().write(lhs).getChars().toString()))),
                                         "render a markdown::T document into a formatted str for the terminal",
                                         "*<fs:.>/README.md.format(_)   [-- the document as formatted str --]"),
-                                docWrap(
-                                        instC(
-                                                AS_INST_TID
-                                                        .dom(MARKDOWN_TID)
-                                                        .rng(LLM_SKILL_TID),
-                                                lst(STR_TYPE),
-                                                (lhs, inst) -> mSkill.of(lhs.asStr())),
+                                docWrap(instC(AS_INST_TID.dom(MARKDOWN_TID).rng(LLM_SKILL_TID), lst(STR_TYPE), (lhs, inst) -> mSkill.of(lhs.asStr())),
                                         "parse a markdown skill document into an llm_skill::T",
                                         "*<fs:.>/.metatron/skills/mtron/SKILL.md.as(llm_skill::T)   [-- an llm_skill::T with the skill's tools and resources --]"),
-                                docWrap(
-                                        instC(
-                                                AS_INST_TID
-                                                        .dom(WEB_JSON_TID)
-                                                        .rng(REC_TID),
-                                                lst(REC_TYPE),
-                                                (lhs, inst) -> ObjJSONSerializer.simple()
-                                                        .inputBytes(lhs.strValue())),
+                                docWrap(instC(AS_INST_TID.dom(WEB_JSON_TID).rng(REC_TID), lst(REC_TYPE), (lhs, inst) -> ObjJSONSerializer.simple().inputBytes(lhs.strValue())),
                                         "parse a json document into a rec",
                                         "*<http://localhost:8555/api/status>.as(rec::T)   [-- a json response parsed into rec::T --]"),
-                                docWrap(
-                                        instC(
-                                                AS_INST_TID
-                                                        .dom(YAML_TID)
-                                                        .rng(REC_TID),
-                                                lst(REC_TYPE),
-                                                (lhs, inst) -> ObjYAMLSerializer.single()
-                                                        .inputBytes(lhs.strValue())),
+                                docWrap(instC(AS_INST_TID.dom(WEB_JSONLD_TID).rng(REC_TID.maybeSome()), lst(T(REC_TID.maybeSome())), (lhs, inst) -> objs(Stream.of(lhs.strValue().split("\n")).map(line -> ObjJSONSerializer.simple().inputBytes(line)))),
+                                        "parse a jsonld document into many recs",
+                                        "*<http://localhost:8555/api/status>.as(rec{*}::T)                    [-- a jsonld response parsed into rec{*}::T --]",
+                                        "*<http://localhost:8555/api/status>.as(jsonld{*}::T).as(rec{*}::T)   [-- as jsonld prior to rec{*}::T conversion --]"),
+                                docWrap(instC(AS_INST_TID.dom(YAML_TID).rng(REC_TID), lst(REC_TYPE), (lhs, inst) -> ObjYAMLSerializer.single().inputBytes(lhs.strValue())),
                                         "parse a yaml document into a rec",
                                         "*<fs:conf/settings.yaml>.as(rec::T)   [-- a yaml document parsed into rec::T --]"),
-                                docWrap(
-                                        instC(
-                                                AS_INST_TID.dom(REC_TID).rng(WEB_JSON_TID),
-                                                lst(WEB_JSON_TYPE),
-                                                (lhs, inst) -> str(
-                                                        new String(
-                                                                ObjJSONSerializer.web()
-                                                                        .outputBytes(lhs)
-                                                                        .array(),
-                                                                StandardCharsets.UTF_8),
-                                                        WEB_JSON_TID,
-                                                        null)),
+                                docWrap(instC(AS_INST_TID.dom(REC_TID).rng(WEB_JSON_TID), lst(WEB_JSON_TYPE), (lhs, inst) -> str(new String(ObjJSONSerializer.web().outputBytes(lhs).array(), StandardCharsets.UTF_8), WEB_JSON_TID, null)),
                                         "serialize a rec as a json document",
                                         "[name=>'metatron',port=>8555].as(json::T)   [-- the rec as a json document --]"),
-                                docWrap(
-                                        instC(
-                                                AS_INST_TID.dom(XML_TID).rng(REC_TID),
-                                                lst(REC_TYPE),
-                                                (lhs, inst) -> ObjXMLSerializer.parse(lhs.strValue())),
+                                docWrap(instC(AS_INST_TID.dom(XML_TID).rng(REC_TID), lst(REC_TYPE), (lhs, inst) -> ObjXMLSerializer.parse(lhs.strValue())),
                                         "parse an xml document into a rec",
                                         "*<fs:conf/settings.xml>.as(rec::T)   [-- an xml document parsed into rec::T --]"),
-                                docWrap(
-                                        instC(
-                                                AS_INST_TID.dom(REC_TID).rng(XML_TID),
-                                                lst(XML_TYPE),
-                                                (lhs, inst) -> str(
-                                                        new String(
-                                                                ObjXMLSerializer.single()
-                                                                        .outputBytes(lhs)
-                                                                        .array(),
-                                                                StandardCharsets.UTF_8),
-                                                        XML_TID,
-                                                        null)),
+                                docWrap(instC(AS_INST_TID.dom(REC_TID).rng(XML_TID), lst(XML_TYPE), (lhs, inst) -> str(new String(ObjXMLSerializer.single().outputBytes(lhs).array(), StandardCharsets.UTF_8), XML_TID, null)),
                                         "serialize a rec as an xml document",
                                         "[tag=>config,port=>'8555'].as(xml::T)   [-- the rec as an xml document --]"),
-                                docWrap(
-                                        instC(
-                                                AS_INST_TID
-                                                        .dom(HTML_TID)
-                                                        .rng(REC_TID),
-                                                lst(REC_TYPE),
-                                                (lhs, inst) -> ObjHTMLSerializer.parse(lhs.strValue())),
+                                docWrap(instC(AS_INST_TID.dom(HTML_TID).rng(REC_TID), lst(REC_TYPE), (lhs, inst) -> ObjHTMLSerializer.parse(lhs.strValue())),
                                         """
                                                 html::[html=>
                                                        [head=>
@@ -927,25 +683,10 @@ public class webInstSet extends AbstractInstSet {
                                                          [out=>[
                                                           [tag=>a,href=>...],
                                                           [tag...]]]]"""),
-                                docWrap(
-                                        instC(
-                                                AS_INST_TID.dom(REC_TID).rng(HTML_TID),
-                                                lst(HTML_TYPE),
-                                                (lhs, inst) -> str(
-                                                        ObjHTMLSerializer.single()
-                                                                .write(lhs)
-                                                                .outerHtml(),
-                                                        HTML_TID,
-                                                        null)),
+                                docWrap(instC(AS_INST_TID.dom(REC_TID).rng(HTML_TID), lst(HTML_TYPE), (lhs, inst) -> str(ObjHTMLSerializer.single().write(lhs).outerHtml(), HTML_TID, null)),
                                         "serialize a rec as an html document",
                                         "[html=>[head=>[title=>'metatron']]].as(html::T)   [-- the rec as an html document --]"),
-                                docWrap(
-                                        instC(
-                                                AS_INST_TID
-                                                        .dom(MARKDOWN_TID)
-                                                        .rng(REC_TID),
-                                                lst(REC_TYPE),
-                                                (lhs, inst) -> ObjMarkdownSerializer.parse(lhs.strValue())),
+                                docWrap(instC(AS_INST_TID.dom(MARKDOWN_TID).rng(REC_TID), lst(REC_TYPE), (lhs, inst) -> ObjMarkdownSerializer.parse(lhs.strValue())),
                                         "parse a markdown document into a rec",
                                         "*<fs:.>/README.md.as(rec::T)   [-- the markdown document parsed into rec::T structure --]"),
                                 // md ⇄ html via HTMLMarkdownSerializer — the generalized markdown⇄html
@@ -954,218 +695,96 @@ public class webInstSet extends AbstractInstSet {
                                 // (its read() direction) was added together with that swap. A dereferenced
                                 // .md file already comes back as a markdown::T str (fsSpace MIME-read), so
                                 // the instructions run on the raw document text.
-                                docWrap(
-                                        instC(
-                                                AS_INST_TID
-                                                        .dom(MARKDOWN_TID)
-                                                        .rng(HTML_TID),
-                                                lst(HTML_TYPE),
-                                                (lhs, inst) -> str(
-                                                        "<html><body>"
-                                                                + HTMLMarkdownSerializer.toHTML(lhs.strValue())
-                                                                + "</body></html>",
-                                                        HTML_TID,
-                                                        null)),
+                                docWrap(instC(AS_INST_TID.dom(MARKDOWN_TID).rng(HTML_TID), lst(HTML_TYPE), (lhs, inst) -> str("<html><body>" + HTMLMarkdownSerializer.toHTML(lhs.strValue()) + "</body></html>", HTML_TID, null)),
                                         "convert a markdown document to html — the same engine the docs site-html pass uses",
                                         "*<fs:docs/website/skills/mtron/README.md>.as(html::T)   [-- the document as an html::T --]"),
-                                docWrap(
-                                        instC(
-                                                AS_INST_TID
-                                                        .dom(HTML_TID)
-                                                        .rng(MARKDOWN_TID),
-                                                lst(MARKDOWN_TYPE),
-                                                (lhs, inst) -> str(
-                                                        HTMLMarkdownSerializer.toMarkdown(lhs.strValue()),
-                                                        MARKDOWN_TID,
-                                                        null)),
+                                docWrap(instC(AS_INST_TID.dom(HTML_TID).rng(MARKDOWN_TID), lst(MARKDOWN_TYPE), (lhs, inst) -> str(HTMLMarkdownSerializer.toMarkdown(lhs.strValue()), MARKDOWN_TID, null)),
                                         "convert an html document back to markdown",
                                         "*<http://metatron.phaseshift.studio>.as(markdown::T)   [-- the page's html as markdown --]"),
-                                docWrap(
-                                        instC(
-                                                AS_INST_TID.dom(REC_TID).rng(MARKDOWN_TID),
-                                                lst(MARKDOWN_TYPE),
-                                                (lhs, inst) -> str(
-                                                        ObjMarkdownSerializer.single()
-                                                                .write(lhs)
-                                                                .getChars()
-                                                                .toString(),
-                                                        MARKDOWN_TID,
-                                                        null)),
+                                docWrap(instC(AS_INST_TID.dom(REC_TID).rng(MARKDOWN_TID), lst(MARKDOWN_TYPE), (lhs, inst) -> str(ObjMarkdownSerializer.single().write(lhs).getChars().toString(), MARKDOWN_TID, null)),
                                         "serialize a rec as a markdown document",
                                         "[title=>'metatron',body=>'greeting'].as(markdown::T)   [-- the rec as a markdown::T document --]"),
-                                docWrap(
-                                        instC(
-                                                AS_INST_TID
-                                                        .dom(JAVA_TID)
-                                                        .rng(REC_TID),
-                                                lst(REC_TYPE),
-                                                (lhs, inst) -> ObjJavaSerializer.single()
-                                                        .inputBytes(lhs.strValue()
-                                                                            .getBytes())),
+                                docWrap(instC(AS_INST_TID.dom(JAVA_TID).rng(REC_TID), lst(REC_TYPE), (lhs, inst) -> ObjJavaSerializer.single().inputBytes(lhs.strValue().getBytes())),
                                         "parse a java source file into a rec",
                                         "*<fs:.>/Tokens.java.as(rec::T)   [-- the java source parsed into a rec --]"),
-                                docWrap(
-                                        instC(
-                                                AS_INST_TID.dom(REC_TID).rng(JAVA_TID),
-                                                lst(JAVA_TYPE),
-                                                (lhs, inst) -> str(
-                                                        new String(ObjJavaSerializer.single()
-                                                                           .outputBytes(lhs)
-                                                                           .array()),
-                                                        JAVA_TID,
-                                                        null)),
+                                docWrap(instC(AS_INST_TID.dom(REC_TID).rng(JAVA_TID), lst(JAVA_TYPE), (lhs, inst) -> str(new String(ObjJavaSerializer.single().outputBytes(lhs).array()), JAVA_TID, null)),
                                         "serialize a rec as java source",
                                         "[name=>'port',value=>8555].as(java::T)   [-- the rec as java source text --]"),
-                                docWrap(
-                                        instC(
-                                                AS_INST_TID.dom(STR_TID).rng(JAVA_TID),
-                                                lst(JAVA_TYPE),
-                                                (lhs, inst) -> str(lhs.strValue(), JAVA_TID, null)),
+                                docWrap(instC(AS_INST_TID.dom(STR_TID).rng(JAVA_TID), lst(JAVA_TYPE), (lhs, inst) -> str(lhs.strValue(), JAVA_TID, null)),
                                         "tag a plain str as java source, without validation",
                                         "'int x = 3;'.as(java::T)   [-- int x = 3; tagged as java::T --]"),
-                                docWrap(
-                                        instC(
-                                                AS_INST_TID.dom(STR_TID).rng(XSV_TID),
-                                                lst(XSV_TYPE),
-                                                (lhs, inst) -> str(
-                                                        ObjXSVSerializer.single()
-                                                                .write(ObjXSVSerializer.single()
-                                                                               .read(lhs.strValue())),
-                                                        XSV_TID,
-                                                        null)),
+                                docWrap(instC(AS_INST_TID.dom(STR_TID).rng(XSV_TID), lst(XSV_TYPE), (lhs, inst) -> str(ObjXSVSerializer.single().write(ObjXSVSerializer.single().read(lhs.strValue())), XSV_TID, null)),
                                         "normalize a plain str as an xsv document",
                                         "'city,population; santa fe,45000'.as(xsv::T)   [-- the text as a canonical xsv::T --]"),
-                                docWrap(
-                                        instC(
-                                                AS_INST_TID.dom(STR_TID).rng(CSV_TID),
-                                                lst(CSV_TYPE),
-                                                (lhs, inst) -> str(
-                                                        ObjXSVSerializer.csv()
-                                                                .write(ObjXSVSerializer.csv()
-                                                                               .read(lhs.strValue())),
-                                                        CSV_TID,
-                                                        null)),
+                                docWrap(instC(AS_INST_TID.dom(STR_TID).rng(CSV_TID), lst(CSV_TYPE), (lhs, inst) -> str(ObjXSVSerializer.csv().write(ObjXSVSerializer.csv().read(lhs.strValue())), CSV_TID, null)),
                                         "normalize a plain str as a csv document",
                                         "'city,population; santa fe,45000'.as(csv::T)   [-- the text as a canonical csv::T --]"),
 
                                 // cs (coarse schema) — cs_java::T is a rec::T refinement: the parse IS the
                                 // cast.  as?cs_java<=java(cs_java::T) parses a dereferenced java::T str into
                                 // the coarse rec; the rec↔cs_java paths re-tag (rec::T <-> cs_java::T).
-                                docWrap(
-                                        instC(
-                                                AS_INST_TID
-                                                        .dom(MCP_CLIENT_TID)
-                                                        .rng(WEB_JSON_TID),
-                                                lst(WEB_JSON_TYPE),
-                                                (lhs, inst) -> {
-                                                    final mcpClient client = (mcpClient) lhs;
-                                                    final Map<Obj, Obj> configMap = mutableMap();
-                                                    // type
-                                                    if (client.jvm().containsKey(uri(TYPE)))
-                                                        configMap.put(
-                                                                uri("type"),
-                                                                client.jvm()
-                                                                        .get(uri("type")));
-                                                    // url (use host value if url key is absent)
-                                                    if (client.jvm().containsKey(uri(URL)))
-                                                        configMap.put(
-                                                                uri(URL),
-                                                                client.jvm()
-                                                                        .get(uri(URL)));
-                                                    else if (client.jvm()
-                                                            .containsKey(uri(HOST)))
-                                                        configMap.put(
-                                                                uri(URL),
-                                                                client.jvm()
-                                                                        .get(uri(HOST)));
-                                                    // header, which mcp.json calls headers
-                                                    if (client.jvm().containsKey(uri(HEADER)))
-                                                        configMap.put(
-                                                                uri(HEADERS),
-                                                                client.jvm()
-                                                                        .get(uri(HEADER)));
-                                                    final Rec configRec = rec(configMap, REC_TID, null);
-                                                    final byte[] jsonBytes = ObjJSONSerializer.simple()
-                                                            .outputBytes(configRec)
-                                                            .array();
-                                                    return str(
-                                                            new String(jsonBytes, StandardCharsets.UTF_8),
-                                                            WEB_JSON_TID,
-                                                            null);
-                                                }),
+                                docWrap(instC(AS_INST_TID.dom(MCP_CLIENT_TID).rng(WEB_JSON_TID), lst(WEB_JSON_TYPE), (lhs, inst) -> {
+                                    final mcpClient client = (mcpClient) lhs;
+                                    final Map<Obj, Obj> configMap = mutableMap();
+                                    // type
+                                    if (client.jvm().containsKey(uri(TYPE)))
+                                        configMap.put(uri("type"), client.jvm().get(uri("type")));
+                                    // url (use host value if url key is absent)
+                                    if (client.jvm().containsKey(uri(URL)))
+                                        configMap.put(uri(URL), client.jvm().get(uri(URL)));
+                                    else if (client.jvm().containsKey(uri(HOST)))
+                                        configMap.put(uri(URL), client.jvm().get(uri(HOST)));
+                                    // header, which mcp.json calls headers
+                                    if (client.jvm().containsKey(uri(HEADER)))
+                                        configMap.put(uri(HEADERS), client.jvm().get(uri(HEADER)));
+                                    final Rec configRec = rec(configMap, REC_TID, null);
+                                    final byte[] jsonBytes = ObjJSONSerializer.simple().outputBytes(configRec).array();
+                                    return str(new String(jsonBytes, StandardCharsets.UTF_8), WEB_JSON_TID, null);
+                                }),
                                         "export an mcp client's connection settings (type, url, headers) as a json document",
                                         "*/usr/ai/mcp/mtron.as(json::T)   [-- the client's settings as a json document --]"),
-                                docWrap(
-                                        instC(
-                                                AS_INST_TID
-                                                        .dom(WEB_JSON_TID)
-                                                        .rng(MCP_CLIENT_TID.some()),
-                                                lst(MCP_CLIENT_TYPE),
-                                                (lhs, inst) -> {
-                                                    final Rec parse = ObjJSONSerializer.simple()
-                                                            .inputBytes(lhs.strValue())
-                                                            .asRec();
-                                                    List<Rec> servers = new ArrayList<>();
-                                                    if (parse.has(MCP_SERVERS)) {
-                                                        parse.at(MCP_SERVERS)
-                                                                .asRec()
-                                                                .values()
-                                                                .forEach(v -> servers.add(v.asRec()));
-                                                    } else {
-                                                        servers.add(parse);
-                                                    }
-                                                    return objs(servers.stream()
-                                                                        .map(next -> {
-                                                                            // ── command (str or list) + args (list) →
-                                                                            // command list ──
-                                                                            final List<Obj> merged = new ArrayList<>();
-                                                                            if (next.has(COMMAND)) {
-                                                                                final Obj cmd = next.at(COMMAND);
-                                                                                if (cmd.isStr() || cmd.isUri())
-                                                                                    merged.add(cmd);
-                                                                                else if (cmd.isLst())
-                                                                                    merged.addAll(cmd.lstValue());
-                                                                                next.jvm()
-                                                                                        .remove(uri(COMMAND));
-                                                                            }
-                                                                            if (next.has(ARGS)) {
-                                                                                next.at(ARGS)
-                                                                                        .elements()
-                                                                                        .forEach(merged::add);
-                                                                                next.jvm()
-                                                                                        .remove(uri(ARGS));
-                                                                            }
-                                                                            if (!merged.isEmpty())
-                                                                                next.at(COMMAND, lst(merged), MUTABLE);
-                                                                            // env stays env: the client runs a stdio
-                                                                            // server with its env over its header,
-                                                                            // which mcp.json calls headers
-                                                                            if (next.has(HEADERS))
-                                                                                next.jvm()
-                                                                                        .put(uri(HEADER), next.jvm().remove(uri(HEADERS)));
-                                                                            if (next.has(URL)) {
-                                                                                next.jvm()
-                                                                                        .put(uri(HOST), next.at(URL));
-                                                                            }
-                                                                            final mcpClient client = new mcpClient(
-                                                                                    next.asRec()
-                                                                                            .jvm(),
-                                                                                    MCP_CLIENT_TID,
-                                                                                    lhs.vid());
-                                                                            studio.phaseshift.metatron.isa.m.mach.type
-                                                                                    .Network.Helper.index(client);
-                                                                            return client;
-                                                                        }));
-                                                }),
+                                docWrap(instC(AS_INST_TID.dom(WEB_JSON_TID).rng(MCP_CLIENT_TID.some()), lst(MCP_CLIENT_TYPE), (lhs, inst) -> {
+                                    final Rec parse = ObjJSONSerializer.simple().inputBytes(lhs.strValue()).asRec();
+                                    List<Rec> servers = new ArrayList<>();
+                                    if (parse.has(MCP_SERVERS)) {
+                                        parse.at(MCP_SERVERS).asRec().values().forEach(v -> servers.add(v.asRec()));
+                                    } else {
+                                        servers.add(parse);
+                                    }
+                                    return objs(servers.stream().map(next -> {
+                                        // ── command (str or list) + args (list) →
+                                        // command list ──
+                                        final List<Obj> merged = new ArrayList<>();
+                                        if (next.has(COMMAND)) {
+                                            final Obj cmd = next.at(COMMAND);
+                                            if (cmd.isStr() || cmd.isUri())
+                                                merged.add(cmd);
+                                            else if (cmd.isLst())
+                                                merged.addAll(cmd.lstValue());
+                                            next.jvm().remove(uri(COMMAND));
+                                        }
+                                        if (next.has(ARGS)) {
+                                            next.at(ARGS).elements().forEach(merged::add);
+                                            next.jvm().remove(uri(ARGS));
+                                        }
+                                        if (!merged.isEmpty())
+                                            next.at(COMMAND, lst(merged), MUTABLE);
+                                        // env stays env: the client runs a stdio
+                                        // server with its env over its header,
+                                        // which mcp.json calls headers
+                                        if (next.has(HEADERS))
+                                            next.jvm().put(uri(HEADER), next.jvm().remove(uri(HEADERS)));
+                                        if (next.has(URL)) {
+                                            next.jvm().put(uri(HOST), next.at(URL));
+                                        }
+                                        final mcpClient client = new mcpClient(next.asRec().jvm(), MCP_CLIENT_TID, lhs.vid());
+                                        studio.phaseshift.metatron.isa.m.mach.type.Network.Helper.index(client);
+                                        return client;
+                                    }));
+                                }),
                                         "import a json document as mcp client(s), merging command and args into one command and reading its headers as header",
                                         "*<fs:conf/mcp.json>.as(mcp_client::T)   [-- an mcp client imported from the json document --]"),
-                                docWrap(
-                                        instC(
-                                                AS_INST_TID
-                                                        .dom(LLM_SKILL_TID)
-                                                        .rng(MCP_SERVER_TID),
-                                                lst(MCP_SERVER_TYPE),
-                                                (lhs, inst) -> mcpServer.of(lhs.as())),
+                                docWrap(instC(AS_INST_TID.dom(LLM_SKILL_TID).rng(MCP_SERVER_TID), lst(MCP_SERVER_TYPE), (lhs, inst) -> mcpServer.of(lhs.as())),
                                         "a skill",
                                         "an mcp server",
                                         mutableMap(jnt(0), "the server type"),
@@ -1173,8 +792,7 @@ public class webInstSet extends AbstractInstSet {
                                         "skill.as(mcp_server::T)"))));
         //  instC(AS_INST_TID.dom(ALL).rng(STR_TID), lst(JSON_STRING_TYPE), (lhs, inst) ->
         // str(ObjJSONSerializer.simple().write(lhs).toString())))))
-        docWrap(
-                this,
+        docWrap(this,
                 "the world of the web widens metatron",
                 "/usr/idea -> *<http://metatron.phaseshift.studio/html/head/title>");
         super.setup();
