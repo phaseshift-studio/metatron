@@ -965,6 +965,7 @@ this bundle declares `name`, `age`, `role` and `position`, not a position's `tit
 
 ```mtron_pre
 [HEADER] a fibered type: the declaration names and types the slots, the value names its fibers
+[HIDDEN] ninja -> noobj      [== clear an earlier ninja (the skill docs share one VM): a type is not redefined unless ~::compiler/process/typer/refuse_redefinition is false ==]
 ninja -> rec::T@ninja
 position -> rec::T@position
 person -> rec[role,position]::T[?[name=>str::T,age=>nat::T,role=>ninja::T,position=>position::T]]@person

@@ -9,6 +9,8 @@
 ----
 import(/m/math)
 int::T[?>0]@nat
+[NO_PROMPT][== clear any earlier chicken: a type is not redefined unless ~::compiler/process/typer/refuse_redefinition is false ==]
+chicken -> noobj
 ----
 ====
 
@@ -106,9 +108,10 @@ nat::T[?<120]@age                               [-- <2> --]
 21.as(int::T).as(nat::T).as(age::T)             [-- <3> --]
 [ERROR] -21.as(int::T).as(nat::T).as(age::T)    [-- <4> --]
 [ERROR] 121.as(int::T).as(nat::T).as(age::T)    [-- <5> --]
-rec::T[?[name=>str::T,age=>age::T]]@chicken     [-- <6> --]
-chicken::[name=>'snowbutt',age=>7]              [-- <7> --]
-[ERROR] chicken::[name=>'punky',age=>444]       [-- <8> --]
+chicken -> noobj                                [-- <6> --]
+rec::T[?[name=>str::T,age=>age::T]]@chicken     [-- <7> --]
+chicken::[name=>'snowbutt',age=>7]              [-- <8> --]
+[ERROR] chicken::[name=>'punky',age=>444]       [-- <9> --]
 ----
 
 <1> A natural number is any integer greater than 0.
@@ -116,9 +119,13 @@ chicken::[name=>'snowbutt',age=>7]              [-- <7> --]
 <3> 21 is an int, a nat, and an age.
 <4> -21 is an int, but not a nat and thus, not an age.
 <5> 121 is an int and a nat, but not an age.
-<6> A chicken's age has been redefined to be an `age::T`.
-<7> Snowbutt is still, according to the new definition, a chicken.
-<8> Punky's specified age places him outside the definition of a chicken.
+<6> The old definition of a chicken is cleared from space before it is redefined.
+<7> A chicken's age has been redefined to be an `age::T`.
+<8> Snowbutt is still, according to the new definition, a chicken.
+<9> Punky's specified age places him outside the definition of a chicken.
+
+NOTE: By default, a name that holds a type is not redefined: a different definition is refused with a warning, so `chicken \-> noobj` clears the old chicken first.
+This is configurable per machine at `~::compiler/process/typer/refuse_redefinition`, where `false` permits replacement without a warning.
 
 [discrete]
 === Nominal Types
@@ -161,20 +168,22 @@ When no usable quality discriminates a value, use a type label.
 ----
 rec::T[?[name=>str::T,age=>age::T]]@being               [-- <1> --]
 being::T@human                                          [-- <2> --]
-being::T@chicken                                        [-- <3> --]
-[ERROR] human::[name=>'marko',age=>29].as(chicken::T)   [-- <4> --]
-[ERROR] chicken::[name=>'snowbutt',age=>7].as(human::T) [-- <5> --]
-[name=>'fuzzy feet',age=>2].as(chicken::T)              [-- <6> --]
-[ERROR] chicken::'punky'                                [-- <7> --]
+chicken -> noobj                                        [-- <3> --]
+being::T@chicken                                        [-- <4> --]
+[ERROR] human::[name=>'marko',age=>29].as(chicken::T)   [-- <5> --]
+[ERROR] chicken::[name=>'snowbutt',age=>7].as(human::T) [-- <6> --]
+[name=>'fuzzy feet',age=>2].as(chicken::T)              [-- <7> --]
+[ERROR] chicken::'punky'                                [-- <8> --]
 ----
 
 <1> A being is a `rec::T` with a name and age.
 <2> A human is a type of being.
-<3> A chicken is a type of being.
-<4> The human named marko is not a chicken.
-<5> The chicken named snowbutt is not a human.
-<6> A base type value can be nominalized...
-<7> ...as long as the base type of the nominal type matches.
+<3> The structural chicken is cleared from space, as a type is not redefined unless `~::compiler/process/typer/refuse_redefinition` is `false`.
+<4> A chicken is a type of being.
+<5> The human named marko is not a chicken.
+<6> The chicken named snowbutt is not a human.
+<7> A base type value can be nominalized...
+<8> ...as long as the base type of the nominal type matches.
 
 Structurally speaking, there is nothing that prevents the human named marko from also being a chicken.
 However, nominally, that is not the case.
