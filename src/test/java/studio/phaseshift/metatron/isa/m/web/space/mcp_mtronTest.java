@@ -829,7 +829,8 @@ public class mcp_mtronTest extends AbstractMcpMtronHandlerTest implements mInstS
         assertAll(code,
                 () -> mcp_stdioHandlerTest.checkStdio(this.mcp, mTool.toolName(EVAL_MTRON_TID),
                         rec(uri(CODE), str(code)), code, expected,
-                        value -> {
+                        text -> {
+                            final var value = JsonParser.parseString(text);
                             assertTrue(value.isJsonPrimitive() && value.getAsJsonPrimitive().isString(), code);
                             mInstSetCases.checkCodeResult(LOG, "stdio " + code, expected, idem(value.getAsString()));
                         }),
