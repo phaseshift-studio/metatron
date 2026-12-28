@@ -57,13 +57,13 @@ public class ChatStack implements FrameService {
      *   2. Give sub-agents a frame.  `miniChat`'s translator carries a `ChatFeature` only; it
      *      must attach a frame feature so its `chat()` pushes a frame.
      *   3. Derive, don't count.  `ChatStack.push` reads the parent frame's `depth` back from
-     *      space and stamps `depth = parent.depth + 1` — this constructor-injected `depth` field
+     *      space and sets `depth = parent.depth + 1` — this constructor-injected `depth` field
      *      disappears — while still writing the `parent` link so the whole tree traversals.
      *   4. Read depth from the frame.  `Agent.chatDepth()` returns the current frame's `depth`
      *      (via `frameService`) instead of the `currentDepth` field; `currentDepth` is deleted.
      *
      * Ordering caveat that keeps this correct: `chatDepth()` is consumed during `onBeforeChat`
-     * (store creation + message stamping) *before* any frame is pushed, so the depth must be
+     * (store creation + message tagging) *before* any frame is pushed, so the depth must be
      * resolvable pre-push.  That forces the parent to be threaded into `chat()` up front (so the
      * ChatStack is built with the derived depth before `onBeforeChat` runs) or the frame to be
      * pushed ahead of `onBeforeChat`.  Neither is cheap — which is why 1a (inject the recursion
@@ -96,7 +96,7 @@ public class ChatStack implements FrameService {
         final fURI parent = this.stack.peek();
         // d<depth> carries the recursion level (1-based, from agent.chatDepth()) plus the
         // shadow-stack position, so a top-level turn is received at d1 and a within-turn shadow at
-        // d2 — the same depth the message ledger stamps (SpaceChatSessionStore.sessionRels).
+        // d2 — the same depth the message ledger records (SpaceChatSessionStore.sessionRels).
         final int frameDepth = this.depth + this.stack.size();
         final fURI uri = this.frameURI(frameDepth);
         frame.session(this.session).chatId(this.chatId).depth(frameDepth);

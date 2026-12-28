@@ -341,7 +341,7 @@ public final class ToolPairGate {
     }
 
     /**
-     * The chat id an ai message was stamped with, or null when it carries none.
+     * The chat id an ai message was tagged with, or null when it carries none.
      */
     private static String chatIdOf(final Rec aiMessage) {
         final Obj chatId = aiMessage.at(uri(CHAT_ID));
@@ -352,12 +352,12 @@ public final class ToolPairGate {
 
     /**
      * A group is <b>one turn</b>, so it has one scope — the scope of the assistant
-     * message that asked for it.  Every member of the group is stamped with it.
+     * message that asked for it.  Every member of the group is tagged with it.
      *
      * <p>This is not bookkeeping.  A result is built when its tool <em>returns</em>,
      * which for a slow tool is not when its turn is running: an interrupted turn
      * unwinds to the idle depth before the last results are staged, and a result
-     * stamped then is received in a scope its own request is not in.  The store projects
+     * tagged then is received in a scope its own request is not in.  The store projects
      * the ledger per {@code session}/{@code depth}, so a group split across scopes
      * is <em>torn</em> in the model's window — the assistant message keeps its
      * {@code tool_calls} and loses the tool messages that answer them, and every

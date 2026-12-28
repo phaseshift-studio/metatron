@@ -248,7 +248,7 @@ public class MemoryIsolationScriptTest extends AbstractMetatronTest {
 
     @StatefulParametrizedTest
     @StatefulCSVSource({
-        // build a 7-machine hierarchy — root → {a→{a1,a2}, b→{b1}, c} — each machine stamps its root frame with `who`
+        // build a 7-machine hierarchy — root → {a→{a1,a2}, b→{b1}, c} — each machine tags its root frame with `who`
         "[STATE] ~/sys/who -> 0; who -> 0;",
         "[STATE] *~.push(~::a::)",
         "[STATE] ~/sys/who -> 1; who -> 11",

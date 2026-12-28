@@ -61,7 +61,7 @@ public class ChatStackTest extends AbstractMetatronTest {
         final Frame root = stack.push(new ChatFrame(mutableMap(uri(RUNTIME), real(40.0, MATH_MILLIS_TID, null), uri(TIME), mathInstSet.nowDatetime()), null).prompt("hello"));
         assertNotNull(stack.current(), "push must address the frame");
         assertEquals(1, root.depth(), "root is depth 1");
-        assertEquals(2, root.chatId(), "chat id is stamped");
+        assertEquals(2, root.chatId(), "chat id is set");
         assertEquals("hello", root.prompt(), "prompt is the argument");
         assertNull(root.parentURI(), "root has no parent");
 

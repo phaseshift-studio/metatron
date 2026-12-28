@@ -253,7 +253,7 @@ public class ToolRequestResultPairingTest extends AbstractMetatronTest {
         store.updateMessages(sessionVID("idempotent"), memory);
         assertEquals(3, ledger("idempotent").size(), "the ai message and both of its results");
 
-        // the same memory list offered again — the read side stamps _w, the
+        // the same memory list offered again — the read side sets _w, the
         // write side knows the group, neither may duplicate the ledger
         store.updateMessages(sessionVID("idempotent"), memory);
         assertEquals(3, ledger("idempotent").size(), "a republished group must not duplicate the ledger");

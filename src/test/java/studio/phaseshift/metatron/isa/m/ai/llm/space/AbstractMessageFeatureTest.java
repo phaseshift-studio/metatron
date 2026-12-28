@@ -290,7 +290,7 @@ public class AbstractMessageFeatureTest extends AbstractMetatronTest {
      * depth, so the results are filtered out from under their own request and the
      * assistant message is left holding {@code tool_calls} that nothing answers.
      *
-     * <p>The results are right there — only the stamp is wrong, because a result is
+     * <p>The results are right there — only the tag is wrong, because a result is
      * built when its tool returns, which for a slow tool is after its turn unwound.
      * So this must be its own finding with its own repair, and the repair must
      * <b>move</b> the result rather than drop the request: reporting it as misplaced
@@ -298,7 +298,7 @@ public class AbstractMessageFeatureTest extends AbstractMetatronTest {
      * answer that was never missing.
      */
     @Test
-    public void testAResultStampedIntoAnotherScopeIsMovedNotLost() {
+    public void testAResultTaggedWithAnotherScopeIsMovedNotLost() {
         final fURI root = freshRoot();
         final fURI session = root.extend(SESSION).extend("1");
         writeScopedAiRequest(root, session, CALL_ID);
@@ -326,7 +326,7 @@ public class AbstractMessageFeatureTest extends AbstractMetatronTest {
     }
 
     /**
-     * An ai request stamped with an explicit scope.
+     * An ai request tagged with an explicit scope.
      */
     private static void writeScopedAiRequest(final fURI root, final fURI session, final String callId) {
         MessageBuilder.build(AI_MESSAGE_TID)
@@ -343,7 +343,7 @@ public class AbstractMessageFeatureTest extends AbstractMetatronTest {
     }
 
     /**
-     * The result that answers it, stamped with whatever depth it was written at.
+     * The result that replies to it, tagged with whatever depth it was written at.
      */
     private static void writeScopedToolResult(final fURI root, final fURI session, final String callId, final int depth) {
         MessageBuilder.build(TOOL_RESULT_MESSAGE_TID)

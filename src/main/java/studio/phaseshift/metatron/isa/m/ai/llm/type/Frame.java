@@ -99,7 +99,7 @@ public class Frame extends MRec {
         return p.isStr() ? p.strValue() : null;
     }
 
-    // ── identity writes (the ChatStack stamps these on push) ────────
+    // ── identity writes (the ChatStack sets these on push) ──────────
 
     public Frame session(final fURI session) {
         this.at(uri(SESSION), uri(session), MUTABLE);

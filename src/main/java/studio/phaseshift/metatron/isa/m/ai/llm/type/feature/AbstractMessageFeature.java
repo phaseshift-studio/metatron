@@ -430,7 +430,7 @@ public abstract class AbstractMessageFeature extends AbstractFeature implements 
 
     /**
      * Findings: a request whose results <em>are</em> right next to it in the ledger,
-     * but stamped into another scope — so the store's projection of the turn tears
+     * but tagged with another scope — so the store's projection of the turn tears
      * the group apart.
      */
     public static final String MISSCOPED = "misscoped";
@@ -603,13 +603,13 @@ public abstract class AbstractMessageFeature extends AbstractFeature implements 
             // the raw-ledger traversal.  A result is built when its tool *returns*, which
             // for a slow tool is not when its turn was running, so a result that
             // answers this message can be standing in another scope.
-            final Map<String, Rec> misstamped = new LinkedHashMap<>();
+            final Map<String, Rec> misscoped = new LinkedHashMap<>();
             for (int j = i + 1; j < messages.size() && isToolResult(messages.get(j)); j++) {
                 final String id = callIdOf(messages.get(j));
                 if (calls.get(i).contains(id) && !scopes.get(j).equals(scopes.get(i)))
-                    misstamped.put(id, messages.get(j));
+                    misscoped.put(id, messages.get(j));
             }
-            torn.add(misstamped);
+            torn.add(misscoped);
         }
 
         // every result id the ledger holds, per scope — the difference between an
@@ -655,7 +655,7 @@ public abstract class AbstractMessageFeature extends AbstractFeature implements 
                 continue;
             }
             // A request can be unanswered in its scope while its results are sitting
-            // right there in another one: they were stamped with the depth the agent
+            // right there in another one: they were tagged with the depth the agent
             // had drifted to by the time their tools returned.  That is a scope tear,
             // not a lost answer — so it is its own finding, and its own repair, which
             // rescopes the results rather than dropping the request.  Reporting it as
@@ -690,7 +690,7 @@ public abstract class AbstractMessageFeature extends AbstractFeature implements 
                 for (int j = next[i]; j >= 0 && isToolResult(messages.get(j)); j = next[j])
                     placed.add(messages.get(j).vid());
                 // a torn result is not an orphan: it has a home, it just carries the
-                // wrong stamp, and respace() is what puts it back
+                // wrong tag, and respace() is what puts it back
                 torn.get(i).values().forEach(result -> placed.add(result.vid()));
             }
         for (final Rec message : messages)
@@ -766,12 +766,12 @@ public abstract class AbstractMessageFeature extends AbstractFeature implements 
     }
 
     /**
-     * Move a mis-stamped result into the scope of the request it answers — the
+     * Move a misscoped result into the scope of the request it replies to — the
      * non-destructive repair for a torn group.
      *
      * <p>The result is the right result for the right call id, and it already stands
-     * next to its request in the ledger; only the scope stamp is wrong.  So nothing is
-     * dropped and nothing is invented — the stamp is corrected, and the group is whole
+     * next to its request in the ledger; only the scope tag is wrong.  So nothing is
+     * dropped and nothing is invented — the tag is corrected, and the group is whole
      * again in the projection the model reads.
      *
      * <p>Note the {@code vid(null)}.  The row is copied to a <em>value</em> first, so

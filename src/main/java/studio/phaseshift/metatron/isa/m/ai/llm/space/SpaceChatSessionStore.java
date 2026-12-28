@@ -393,7 +393,7 @@ public class SpaceChatSessionStore implements ChatMemoryStore {
     }
 
     /**
-     * Stamp the in-memory {@code _w} marker (the updateMessages dedup key,
+     * Tag the message with the in-memory {@code _w} marker (the updateMessages dedup key,
      * riding LC4j attributes) and convert a ledger record to its ChatMessage.
      */
     private ChatMessage toChatMessage(final Rec message) {
@@ -446,7 +446,7 @@ public class SpaceChatSessionStore implements ChatMemoryStore {
                 final Rec msgRec = SERIALIZER.read(msg).asRec();
                 if (!msgRec.tid().equals(AI_MESSAGE_TID))
                     continue;
-                // Already persisted — _w was stamped by getMessages(),
+                // Already persisted — _w was attached by getMessages(),
                 // rode through LangChain4j's ChatMessage.attributes()
                 if (!msgRec.at(uri(WRITTEN_KEY)).isNoObj())
                     continue;

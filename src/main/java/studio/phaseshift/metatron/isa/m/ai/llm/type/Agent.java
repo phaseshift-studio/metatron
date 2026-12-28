@@ -164,7 +164,7 @@ public class Agent extends MRec {
     // ── User message ───────────────────────────────────────────────
 
     public String userMessage() {
-        // the frame is the source of truth when a provider is attached — the prompt stamped at push
+        // the frame is the source of truth when a provider is attached — the prompt recorded at push
         return null != this.currentResult && null != this.currentResult.prompt()
                 ? this.currentResult.prompt()
                 : this.userMessage;
