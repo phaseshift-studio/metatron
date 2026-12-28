@@ -2212,7 +2212,9 @@ public interface Obj
                                                        .rng(B.maybeSome(), "the obj descended into from the lhs")
                                                        .argLst(T(C.maybeSome()), "the depth or path to descend by (default 1)")
                                                        .desc("a shift function \\(f(x) \\mapsto x'\\): descends into the lhs obj (sugar'd >>); a step into an anchored poly is anchored at its own address, so @x>>a is @x/a")
-                                                       .body(RSHIFT).create(), InstBuilder.build().tid(LSHIFT_INST_TID).dom(A, "any obj")
+                                                       .body(RSHIFT)
+                                                       .law(Law.pure)
+                                                       .create(), InstBuilder.build().tid(LSHIFT_INST_TID).dom(A, "any obj")
                                                        .rng(B.maybeSome(), "the keys selected from a rec, or the shortened uri")
                                                        .argLst(T(C.maybeSome()),
                                                                "the values to look up on a rec, or the count of segments to drop from a uri, or the divisor whose paths come off its terms")

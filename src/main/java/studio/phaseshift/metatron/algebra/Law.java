@@ -99,10 +99,11 @@ public enum Law {
      */
     blocked,
     /**
-     * the effect axis: the result is a function of the lhs and args alone, and applying it changes nothing else — no
-     * write, no print, no spawn. Declared, never inferred: an instruction that does not declare {@code pure} is
-     * effectful, so a rule that moves, drops or replicates code ({@code law_absorbing}'s swallowed prefix,
-     * {@code law_shard}'s floatable run) admits only declared-pure instructions
+     * the effect axis: applying it changes no state — no write, no print, no spawn. Purity is about the mutation of
+     * state, not its reading (Marko, 2026-12-27): a read of the state it runs in, as a uri's >> lists the addresses below
+     * it, is pure, so a pure step dealt to a peer reads that peer's state. Declared, never inferred: an instruction that
+     * does not declare {@code pure} is effectful, so a rule that moves, drops or replicates code ({@code law_absorbing}'s
+     * swallowed prefix, {@code law_shard}'s floatable run) admits only declared-pure instructions
      */
     pure,
     /**
@@ -340,8 +341,10 @@ public enum Law {
             case floatable ->
                     "commutes through the stream ring's parallel/serial structure — the coefficient floats off F\\Fr";
             case blocked -> "cannot float past a barrier — a reduce anchors the coefficient in place";
-            case pure -> "the effect axis: the result is a function of the lhs and args alone, and applying it changes "
-                    + "nothing else — no write, no print, no spawn. Declared, never inferred: an instruction that does not "
+            case pure -> "the effect axis: applying it changes no state — no write, no print, no spawn. Purity is about "
+                    + "the mutation of state, not its reading: a read of the state it runs in, as a uri's >> lists the "
+                    + "addresses below it, is pure, so a pure step dealt to a peer reads that peer's state. Declared, "
+                    + "never inferred: an instruction that does not "
                     + "declare pure is effectful, so a rule that moves, drops or replicates code (law_absorbing's swallowed "
                     + "prefix, law_shard's floatable run) admits only declared-pure instructions";
             case nomadic -> "the machine axis: applying it changes the current machine, so what follows it runs, and "

@@ -1480,7 +1480,7 @@ public class InstSetDocGenerator {
             Map.entry("partial", "pass-through or drop \\(A \\to A^{?}\\) — the optional, zeroable lift of a value (\\(\\{0,1\\}\\))"),
             Map.entry("floatable", "commutes through the stream ring's parallel/serial structure — the coefficient floats off \\(F \\backslash F_r\\)"),
             Map.entry("blocked", "cannot float past a barrier — a reduce anchors the coefficient in place"),
-            Map.entry("pure", "the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred"),
+            Map.entry("pure", "the effect axis: applying it changes no state — no write, no print, no spawn. A read of the state it runs in is pure. Declared, never inferred"),
             Map.entry("nomadic", "the machine axis: applying it changes the current machine, so what follows it runs — and is compiled — in another machine, a compilation boundary no stage crosses. move, push, pop and cut declare it"),
             Map.entry("incidence", "outI and inI are each their own converse, and outA is the converse of inA, counting multiplicities: "
                     + "\\(\\mathrm{outI}^{\\top}=\\mathrm{outI},\\quad \\mathrm{inI}^{\\top}=\\mathrm{inI},\\quad \\mathrm{outA}^{\\top}=\\mathrm{inA}\\)"),

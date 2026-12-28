@@ -549,6 +549,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "{1,2,3,4,5,6}.is(gt(2)).sum()               % branch().sum()                     % 18",
             "{1,2,3,4,5,6}.is(gt(2)).sum().mult(2)       % branch().sum().mult(2)             % 36",
             "{1,2,3,4,5,6}.is(gt(2)).is(lt(6)).sum()     % branch(start().is(gt(2)).is(lt(6)).sum(),start().is(gt(2)).is(lt(6)).sum()).sum() % 12",
+            // a step into a field is pure, so it floats: each lane runs it on its part, and home folds what they return
+            "{[a=>1],[a=>2],[a=>3],[a=>4]}.rshift(a).sum()  % branch(start().rshift(),start().rshift()).sum()  % 10",
     }, delimiter = '%')
     void test_D_parallel_fan_out(final String code, final String expectedRewriteForm, final String expectedResult) {
         named(NUMBERS, () -> checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true));
@@ -1408,6 +1410,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             // of one, and resolving the start of its tail cloned the bag onto the member with the bag's absent vid, so a
             // vertex a superstep dealt alone was no vertex there (SuperstepTraversalTest)
             "start({3}[a=>1]@h:V/5).repeat?<=rec{*}(code=>is(true),until=>loop()?>0) % start({3}[a=>1]@h:V/5).repeat?<=rec{*}&hop=0(code=>is(true),until=>loop()?>0)",
+            // a step into a field is pure, so it floats into the lane, anchored at its member's address there
+            "start({3}[a=>[b=>1]]@h:V/5).repeat?<=rec{*}(code=>rshift(a),until=>loop()?>0)  % start({3}[a=>[b=>1]]@h:V/5).repeat?<=rec{*}&hop=0(code=>rshift(a),until=>loop()?>0)",
     }, delimiter = '%')
     void test_conservation_a_bulked_seed_answers_as_at_home(final String program, final String home) {
         conserved(program, home);
