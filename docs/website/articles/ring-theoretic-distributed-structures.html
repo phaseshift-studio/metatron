@@ -730,13 +730,13 @@ The peers acknowledge no peers.</p>
 mtron&gt; *//0::net/prefix
 ==&gt;[//1=&gt;ws://localhost:1112/mtron,
     //0=&gt;//local,
-    //2=&gt;ws://localhost:43535/mtron,
-    //3=&gt;ws://localhost:42049/mtron]
+    //2=&gt;ws://localhost:40399/mtron,
+    //3=&gt;ws://localhost:45623/mtron]
 mtron&gt; *//1::net/prefix
 ==&gt;[//0=&gt;ws://localhost:1111/mtron,
     //1=&gt;//local,
-    //4=&gt;ws://localhost:42215/mtron,
-    //5=&gt;ws://localhost:41933/mtron]
+    //4=&gt;ws://localhost:33767/mtron,
+    //5=&gt;ws://localhost:33113/mtron]
 </code></pre>
 <p>Both peer tables are empty, written as <code>[=&gt;]</code>. To each peer, the coordinator is simply a client that connects to read
 and write data.</p>
@@ -837,16 +837,16 @@ The network prefix table resolves <code>//1</code> to its WebSocket address. A r
 records takes both branches of <code>//{0,1}/data/weather</code>. Each peer serves its local partition,
 and the coordinator combines the two replies.</p>
 <pre><code class="language-mtron">mtron&gt; {0,10}random(10000)-&lt;[_,hash(&lt;//{0,1}/data/weather&gt;)]
-==&gt;[6510,//1/data/weather]
-==&gt;[3992,//1/data/weather]
-==&gt;[1411,//1/data/weather]
-==&gt;[1138,//0/data/weather]
-==&gt;[9634,//1/data/weather]
-==&gt;[9569,//0/data/weather]
-==&gt;[9975,//0/data/weather]
-==&gt;[8797,//1/data/weather]
-==&gt;[6202,//1/data/weather]
-==&gt;[6953,//0/data/weather]
+==&gt;[6617,//1/data/weather]
+==&gt;[8370,//0/data/weather]
+==&gt;[2387,//0/data/weather]
+==&gt;[6975,//1/data/weather]
+==&gt;[4859,//1/data/weather]
+==&gt;[8786,//1/data/weather]
+==&gt;[8493,//0/data/weather]
+==&gt;[5257,//0/data/weather]
+==&gt;[6275,//1/data/weather]
+==&gt;[8875,//0/data/weather]
 </code></pre>
 </aside>
 <h3 id="sec-path-bindings">Path bindings</h3>

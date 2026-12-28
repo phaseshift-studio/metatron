@@ -276,8 +276,6 @@ mtron> *<fs:src/test/resources/scratch/src/main/java/com/example/scratch/Echo.ja
        }
    }
    """
-   
-   
 ```
 The standard template for selective editing of code is provided below where `[X=>Y]` is a placeholder for patterns
 itemized in the subsequent table.

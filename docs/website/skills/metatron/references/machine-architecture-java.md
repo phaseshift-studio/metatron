@@ -287,7 +287,8 @@ A bare `compiler::[=>]` constructs both. `compiler::[process=>process::[rewriter
 overrides the process rewriter.
 
 `Cache`, the process compiler's `cache` slot, keeps the code each program text compiled to, so
-`Machine.evaluate(String)` of a text it compiled before answers that code without parsing or rewriting it again. A door
+`Machine.compile(String)` of a text it compiled before answers that code without parsing or rewriting it again, and
+`Machine.evaluate(String)`, which runs what `Machine.compile(String)` compiles, runs it. A door
 that receives a program's text hands the compiler that text, never a parse of its own: the console's executor, an mtron
 ws frame, an mqtt `$eval` request, `eval_mtron` and `console_submit`. A compile is kept only when it touched no state
 outside its text (`Cache.touch`: a space's read, a frame's variable, a peer's answer, a write, a type's constructor, and

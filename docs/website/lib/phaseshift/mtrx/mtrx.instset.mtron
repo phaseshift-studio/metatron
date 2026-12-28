@@ -3,6 +3,7 @@
   [instset => /phaseshift/mtrx,
    prefix  => mtrx,
    author  => drstynx,
+   icon    => <mtrx.svg>,
    desc    => "sparse integer matrices. a row key maps column keys to cells. missing cells are zero.",
    test    => test/# ]
 | ==]

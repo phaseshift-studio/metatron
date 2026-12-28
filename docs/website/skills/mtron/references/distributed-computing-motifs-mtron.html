@@ -651,16 +651,16 @@ mtron&gt; import(*&lt;fs:lib/phaseshift/clstr/clstr.instset.mtron&gt;,clstr)
 their listeners, and returns the coordinator's bindings. The operating system chooses the ports.
 A second harvest of the same names from this coordinator reuses its live children.</p>
 <pre><code class="language-mtron">mtron&gt; [//1,//2,//3].harvest().to(motifs/listeners)
-==&gt;[//1=&gt;ws://localhost:32905/mtron,
-    //2=&gt;ws://localhost:35405/mtron,
-    //3=&gt;ws://localhost:39865/mtron]
+==&gt;[//1=&gt;ws://localhost:44147/mtron,
+    //2=&gt;ws://localhost:46591/mtron,
+    //3=&gt;ws://localhost:40155/mtron]
 mtron&gt; *motifs/listeners.dom().-&lt;[//local=&gt;_].sum?rec&lt;=rec{*}().to(motifs/spawn)
 ==&gt;[//local=&gt;{//1,//2,//3}]
 mtron&gt; *::net/prefix
-==&gt;[//peer=&gt;ws://localhost:46535/mtron,
-    //1=&gt;ws://localhost:32905/mtron,
-    //2=&gt;ws://localhost:35405/mtron,
-    //3=&gt;ws://localhost:39865/mtron]
+==&gt;[//peer=&gt;ws://localhost:44541/mtron,
+    //1=&gt;ws://localhost:44147/mtron,
+    //2=&gt;ws://localhost:46591/mtron,
+    //3=&gt;ws://localhost:40155/mtron]
 mtron&gt; 1.cut(&lt;//{1,2,3}&gt;,plus(1))
 ==&gt;{3}2
 </code></pre>
@@ -676,10 +676,10 @@ parent before the next expression crosses that hop.</p>
 <pre><code class="language-mtron">mtron&gt; push(::spawn_example::)
 [== ... ==]
 mtron&gt; move(::spawn_example::).spawn(&lt;//localhost/left&gt;,//left).to(motifs/left_listener)
-==&gt;ws://localhost:41019/mtron
+==&gt;ws://localhost:34609/mtron
 [== ... ==]
 mtron&gt; move(::spawn_example::).timeout(millis::120000.0).move(//left).spawn(&lt;//localhost/right&gt;,//right).to(motifs/right_listener)
-==&gt;ws://localhost:41197/mtron
+==&gt;ws://localhost:34465/mtron
 [== ... ==]
 </code></pre>
 <p>The coordinator resolves the first hop of <code>move(//left//right)</code>. The left child resolves the second.
@@ -708,21 +708,21 @@ Publish its bindings to the children so that an instruction running at <code>//1
 <pre><code class="language-mtron">mtron&gt; *motifs/spawn.clstr:spread(clstr:prefix()).to(motifs/prefix_program)
 ==&gt;spread_program::[//local=&gt;{[//1=&gt;prefix()],[//2=&gt;prefix()],[//3=&gt;prefix()]}]
 mtron&gt; *motifs/prefix_program.clstr:spread().to(motifs/prefix_rows)
-==&gt;[//local=&gt;{[//1=&gt;[//peer=&gt;ws://localhost:46535/mtron,
-                     //3=&gt;ws://localhost:39865/mtron,
-                     //2=&gt;ws://localhost:35405/mtron,
-                     //1=&gt;//local]],[//2=&gt;[//peer=&gt;ws://localhost:46535/mtron,
-                                           //3=&gt;ws://localhost:39865/mtron,
-                                           //1=&gt;ws://localhost:32905/mtron,
+==&gt;[//local=&gt;{[//1=&gt;[//peer=&gt;ws://localhost:44541/mtron,
+                     //3=&gt;ws://localhost:40155/mtron,
+                     //2=&gt;ws://localhost:46591/mtron,
+                     //1=&gt;//local]],[//2=&gt;[//peer=&gt;ws://localhost:44541/mtron,
+                                           //1=&gt;ws://localhost:44147/mtron,
+                                           //3=&gt;ws://localhost:40155/mtron,
                                            //2=&gt;//local]],[//3=&gt;[
-                                            //peer=&gt;ws://localhost:46535/mtron,
-                                            //1=&gt;ws://localhost:32905/mtron,
-                                            //2=&gt;ws://localhost:35405/mtron,
+                                            //peer=&gt;ws://localhost:44541/mtron,
+                                            //1=&gt;ws://localhost:44147/mtron,
+                                            //2=&gt;ws://localhost:46591/mtron,
                                             //3=&gt;//local]]}]
 mtron&gt; *&lt;//1::net/prefix&gt;
-==&gt;[//peer=&gt;ws://localhost:46535/mtron,
-    //3=&gt;ws://localhost:39865/mtron,
-    //2=&gt;ws://localhost:35405/mtron,
+==&gt;[//peer=&gt;ws://localhost:44541/mtron,
+    //3=&gt;ws://localhost:40155/mtron,
+    //2=&gt;ws://localhost:46591/mtron,
     //1=&gt;//local]
 </code></pre>
 <p>In the row read from <code>//1</code>, the entry for <code>//1</code> is <code>//local</code>. The entries for <code>//2</code> and <code>//3</code>
@@ -790,9 +790,9 @@ mtron&gt; [//1,//2,//3,//4,//5,//6,//7].push_pop(clstr:topo/clique()).as(/m/stru
                       *::net/prefix.rshift(*dst).split([host=&gt;id()]).as(ws_client::T).barrier().
                       rshift(host) }]]
 mtron&gt; *motifs/dial_program.clstr:spread().to(motifs/ring_listeners)
-==&gt;[//1=&gt;[//2=&gt;fail::[inst rhs does not match inst range: expected # (got null) : /m/inst(dst=&gt;//2){*::net/prefix./m/inst/rshift(*dst)./m/inst/split([host=&gt;/m/inst/id()])./m/inst/as(web_socket::T[?[{?}host=&gt;uri::T,{?}pattern=&gt;uri::T,{?}protocol=&gt;&lt;#&gt;::T,{?}header_aware=&gt;bool::T,{?}in=&gt;uri::T[/m/inst/union(application/bson,application/json,application/ld+json,application/zip,media/,media/mpeg,application/octet-stream,application/atom+xml,application/xml,application/x-mtron,application/x-mtron-ui,application/x-mtron+json,application/yaml,application/javascript,text/html,text/plain,text/css,text/markdown,text/javascript,text/x-shellscript,text/x-java,text/x-python,text/event-stream,image/png,image/jpeg,image/gif,image/svg+xml,image/x-icon,application/xhtml+xml)]@mime,{?}out=&gt;uri::T[/m/inst/union(application/bson,application/json,application/ld+json,application/zip,media/,media/mpeg,application/octet-stream,application/atom+xml,application/xml,application/x-mtron,application/x-mtron-ui,application/x-mtron+json,application/yaml,application/javascript,text/html,text/plain,text/css,text/markdown,text/javascript,text/x-shellscript,text/x-java,text/x-python,text/event-stream,image/png,image/jpeg,image/gif,image/svg+xml,image/x-icon,application/xhtml+xml)]@mime,{?}on_open=&gt;&lt;#&gt;::T,{?}on_message=&gt;&lt;#&gt;::T,{?}on_error=&gt;&lt;#&gt;::T,{?}on_close=&gt;&lt;#&gt;::T,{?}send=&gt;inst::T,{?}send_recv=&gt;inst::T,{?}close=&gt;inst::T,{?}inst=&gt;rec::T,{?}status=&gt;bool::T]][/m/inst/ctor?/m/web/ws/web_socket&lt;=(rec::T)]@ws_client)./m/inst/barrier()./m/inst/rshift(host)}@&lt;1&gt;]],
-    //2=&gt;[//3=&gt;fail::[inst rhs does not match inst range: expected # (got null) : /m/inst(dst=&gt;//3){*::net/prefix./m/inst/rshift(*dst)./m/inst/split([host=&gt;/m/inst/id()])./m/inst/as(web_socket::T[?[{?}host=&gt;uri::T,{?}pattern=&gt;uri::T,{?}protocol=&gt;&lt;#&gt;::T,{?}header_aware=&gt;bool::T,{?}in=&gt;uri::T[/m/inst/union(application/bson,application/json,application/ld+json,application/zip,media/,media/mpeg,application/octet-stream,application/atom+xml,application/xml,application/x-mtron,application/x-mtron-ui,application/x-mtron+json,application/yaml,application/javascript,text/html,text/plain,text/css,text/markdown,text/javascript,text/x-shellscript,text/x-java,text/x-python,text/event-stream,image/png,image/jpeg,image/gif,image/svg+xml,image/x-icon,application/xhtml+xml)]@mime,{?}out=&gt;uri::T[/m/inst/union(application/bson,application/json,application/ld+json,application/zip,media/,media/mpeg,application/octet-stream,application/atom+xml,application/xml,application/x-mtron,application/x-mtron-ui,application/x-mtron+json,application/yaml,application/javascript,text/html,text/plain,text/css,text/markdown,text/javascript,text/x-shellscript,text/x-java,text/x-python,text/event-stream,image/png,image/jpeg,image/gif,image/svg+xml,image/x-icon,application/xhtml+xml)]@mime,{?}on_open=&gt;&lt;#&gt;::T,{?}on_message=&gt;&lt;#&gt;::T,{?}on_error=&gt;&lt;#&gt;::T,{?}on_close=&gt;&lt;#&gt;::T,{?}send=&gt;inst::T,{?}send_recv=&gt;inst::T,{?}close=&gt;inst::T,{?}inst=&gt;rec::T,{?}status=&gt;bool::T]][/m/inst/ctor?/m/web/ws/web_socket&lt;=(rec::T)]@ws_client)./m/inst/barrier()./m/inst/rshift(host)}@&lt;1&gt;]],
-    //3=&gt;[//1=&gt;fail::[inst rhs does not match inst range: expected # (got null) : /m/inst(dst=&gt;//1){*::net/prefix./m/inst/rshift(*dst)./m/inst/split([host=&gt;/m/inst/id()])./m/inst/as(web_socket::T[?[{?}host=&gt;uri::T,{?}pattern=&gt;uri::T,{?}protocol=&gt;&lt;#&gt;::T,{?}header_aware=&gt;bool::T,{?}in=&gt;uri::T[/m/inst/union(application/bson,application/json,application/ld+json,application/zip,media/,media/mpeg,application/octet-stream,application/atom+xml,application/xml,application/x-mtron,application/x-mtron-ui,application/x-mtron+json,application/yaml,application/javascript,text/html,text/plain,text/css,text/markdown,text/javascript,text/x-shellscript,text/x-java,text/x-python,text/event-stream,image/png,image/jpeg,image/gif,image/svg+xml,image/x-icon,application/xhtml+xml)]@mime,{?}out=&gt;uri::T[/m/inst/union(application/bson,application/json,application/ld+json,application/zip,media/,media/mpeg,application/octet-stream,application/atom+xml,application/xml,application/x-mtron,application/x-mtron-ui,application/x-mtron+json,application/yaml,application/javascript,text/html,text/plain,text/css,text/markdown,text/javascript,text/x-shellscript,text/x-java,text/x-python,text/event-stream,image/png,image/jpeg,image/gif,image/svg+xml,image/x-icon,application/xhtml+xml)]@mime,{?}on_open=&gt;&lt;#&gt;::T,{?}on_message=&gt;&lt;#&gt;::T,{?}on_error=&gt;&lt;#&gt;::T,{?}on_close=&gt;&lt;#&gt;::T,{?}send=&gt;inst::T,{?}send_recv=&gt;inst::T,{?}close=&gt;inst::T,{?}inst=&gt;rec::T,{?}status=&gt;bool::T]][/m/inst/ctor?/m/web/ws/web_socket&lt;=(rec::T)]@ws_client)./m/inst/barrier()./m/inst/rshift(host)}@&lt;1&gt;]]]
+==&gt;[//1=&gt;[//2=&gt;ws://localhost:46591/mtron],
+    //2=&gt;[//3=&gt;ws://localhost:40155/mtron],
+    //3=&gt;[//1=&gt;ws://localhost:44147/mtron]]
 mtron&gt; *::net/topology &gt;&gt; format
 ==&gt;pipe_str::&quot;&quot;&quot;
     ┌────┐
@@ -861,9 +861,9 @@ mtron&gt; *motifs/clique.minus(*motifs/ring).to(motifs/missing)
 mtron&gt; *motifs/missing.clstr:spread(inst(dst=&gt;uri::T){
          *::net/prefix.rshift(*dst).-&lt;[host=&gt;_].as(ws_client::T).barrier().&gt;&gt;host
        }).clstr:spread().to(motifs/added_listeners)
-==&gt;[//1=&gt;[//3=&gt;fail::[inst rhs does not match inst range: expected # (got null) : /m/inst(dst=&gt;//3){*::net/prefix./m/inst/rshift(*dst)./m/inst/split([host=&gt;/m/inst/id()])./m/inst/as(web_socket::T[?[{?}host=&gt;uri::T,{?}pattern=&gt;uri::T,{?}protocol=&gt;&lt;#&gt;::T,{?}header_aware=&gt;bool::T,{?}in=&gt;uri::T[/m/inst/union(application/bson,application/json,application/ld+json,application/zip,media/,media/mpeg,application/octet-stream,application/atom+xml,application/xml,application/x-mtron,application/x-mtron-ui,application/x-mtron+json,application/yaml,application/javascript,text/html,text/plain,text/css,text/markdown,text/javascript,text/x-shellscript,text/x-java,text/x-python,text/event-stream,image/png,image/jpeg,image/gif,image/svg+xml,image/x-icon,application/xhtml+xml)]@mime,{?}out=&gt;uri::T[/m/inst/union(application/bson,application/json,application/ld+json,application/zip,media/,media/mpeg,application/octet-stream,application/atom+xml,application/xml,application/x-mtron,application/x-mtron-ui,application/x-mtron+json,application/yaml,application/javascript,text/html,text/plain,text/css,text/markdown,text/javascript,text/x-shellscript,text/x-java,text/x-python,text/event-stream,image/png,image/jpeg,image/gif,image/svg+xml,image/x-icon,application/xhtml+xml)]@mime,{?}on_open=&gt;&lt;#&gt;::T,{?}on_message=&gt;&lt;#&gt;::T,{?}on_error=&gt;&lt;#&gt;::T,{?}on_close=&gt;&lt;#&gt;::T,{?}send=&gt;inst::T,{?}send_recv=&gt;inst::T,{?}close=&gt;inst::T,{?}inst=&gt;rec::T,{?}status=&gt;bool::T]][/m/inst/ctor?/m/web/ws/web_socket&lt;=(rec::T)]@ws_client)./m/inst/barrier()./m/inst/rshift(host)}@&lt;1&gt;]],
-    //2=&gt;[//1=&gt;fail::[inst rhs does not match inst range: expected # (got null) : /m/inst(dst=&gt;//1){*::net/prefix./m/inst/rshift(*dst)./m/inst/split([host=&gt;/m/inst/id()])./m/inst/as(web_socket::T[?[{?}host=&gt;uri::T,{?}pattern=&gt;uri::T,{?}protocol=&gt;&lt;#&gt;::T,{?}header_aware=&gt;bool::T,{?}in=&gt;uri::T[/m/inst/union(application/bson,application/json,application/ld+json,application/zip,media/,media/mpeg,application/octet-stream,application/atom+xml,application/xml,application/x-mtron,application/x-mtron-ui,application/x-mtron+json,application/yaml,application/javascript,text/html,text/plain,text/css,text/markdown,text/javascript,text/x-shellscript,text/x-java,text/x-python,text/event-stream,image/png,image/jpeg,image/gif,image/svg+xml,image/x-icon,application/xhtml+xml)]@mime,{?}out=&gt;uri::T[/m/inst/union(application/bson,application/json,application/ld+json,application/zip,media/,media/mpeg,application/octet-stream,application/atom+xml,application/xml,application/x-mtron,application/x-mtron-ui,application/x-mtron+json,application/yaml,application/javascript,text/html,text/plain,text/css,text/markdown,text/javascript,text/x-shellscript,text/x-java,text/x-python,text/event-stream,image/png,image/jpeg,image/gif,image/svg+xml,image/x-icon,application/xhtml+xml)]@mime,{?}on_open=&gt;&lt;#&gt;::T,{?}on_message=&gt;&lt;#&gt;::T,{?}on_error=&gt;&lt;#&gt;::T,{?}on_close=&gt;&lt;#&gt;::T,{?}send=&gt;inst::T,{?}send_recv=&gt;inst::T,{?}close=&gt;inst::T,{?}inst=&gt;rec::T,{?}status=&gt;bool::T]][/m/inst/ctor?/m/web/ws/web_socket&lt;=(rec::T)]@ws_client)./m/inst/barrier()./m/inst/rshift(host)}@&lt;1&gt;]],
-    //3=&gt;[//2=&gt;fail::[inst rhs does not match inst range: expected # (got null) : /m/inst(dst=&gt;//2){*::net/prefix./m/inst/rshift(*dst)./m/inst/split([host=&gt;/m/inst/id()])./m/inst/as(web_socket::T[?[{?}host=&gt;uri::T,{?}pattern=&gt;uri::T,{?}protocol=&gt;&lt;#&gt;::T,{?}header_aware=&gt;bool::T,{?}in=&gt;uri::T[/m/inst/union(application/bson,application/json,application/ld+json,application/zip,media/,media/mpeg,application/octet-stream,application/atom+xml,application/xml,application/x-mtron,application/x-mtron-ui,application/x-mtron+json,application/yaml,application/javascript,text/html,text/plain,text/css,text/markdown,text/javascript,text/x-shellscript,text/x-java,text/x-python,text/event-stream,image/png,image/jpeg,image/gif,image/svg+xml,image/x-icon,application/xhtml+xml)]@mime,{?}out=&gt;uri::T[/m/inst/union(application/bson,application/json,application/ld+json,application/zip,media/,media/mpeg,application/octet-stream,application/atom+xml,application/xml,application/x-mtron,application/x-mtron-ui,application/x-mtron+json,application/yaml,application/javascript,text/html,text/plain,text/css,text/markdown,text/javascript,text/x-shellscript,text/x-java,text/x-python,text/event-stream,image/png,image/jpeg,image/gif,image/svg+xml,image/x-icon,application/xhtml+xml)]@mime,{?}on_open=&gt;&lt;#&gt;::T,{?}on_message=&gt;&lt;#&gt;::T,{?}on_error=&gt;&lt;#&gt;::T,{?}on_close=&gt;&lt;#&gt;::T,{?}send=&gt;inst::T,{?}send_recv=&gt;inst::T,{?}close=&gt;inst::T,{?}inst=&gt;rec::T,{?}status=&gt;bool::T]][/m/inst/ctor?/m/web/ws/web_socket&lt;=(rec::T)]@ws_client)./m/inst/barrier()./m/inst/rshift(host)}@&lt;1&gt;]]]
+==&gt;[//1=&gt;[//3=&gt;ws://localhost:40155/mtron],
+    //2=&gt;[//1=&gt;ws://localhost:44147/mtron],
+    //3=&gt;[//2=&gt;ws://localhost:46591/mtron]]
 mtron&gt; *motifs/clique.clstr:spread(inst(dst=&gt;uri::T){
          *::net/peer.&gt;&gt;.&gt;&gt;host.is(eq(*::net/prefix.rshift(*dst))).count()
        }).clstr:spread().to(motifs/clique_clients)
@@ -880,17 +880,17 @@ records saved during construction, so inspecting a program here leaves its clien
 <table>
 <thead><tr><th>motif</th><th>code</th><th>output</th><th>description</th></tr></thead>
 <tbody>
-<tr><td>Harvest result</td><td><pre class="nowrap"><code class="language-mtron">*motifs/listeners</code></pre></td><td><pre><code class="language-mtron">[//1=&gt;ws://localhost:32905/mtron,&#10; //2=&gt;ws://localhost:35405/mtron,&#10; //3=&gt;ws://localhost:39865/mtron]</code></pre></td><td>Each child name maps to its listener at the coordinator.</td></tr>
+<tr><td>Harvest result</td><td><pre class="nowrap"><code class="language-mtron">*motifs/listeners</code></pre></td><td><pre><code class="language-mtron">[//1=&gt;ws://localhost:44147/mtron,&#10; //2=&gt;ws://localhost:46591/mtron,&#10; //3=&gt;ws://localhost:40155/mtron]</code></pre></td><td>Each child name maps to its listener at the coordinator.</td></tr>
 <tr><td>Spawn graph</td><td><pre class="nowrap"><code class="language-mtron">*motifs/spawn</code></pre></td><td><pre><code class="language-mtron">[//local=&gt;{//1,//2,//3}]</code></pre></td><td>The coordinator is the source of all three spawn edges.</td></tr>
 <tr><td>Code on the spawn graph</td><td><pre class="nowrap"><code class="language-mtron">*motifs/prefix_program</code></pre></td><td><pre><code class="language-mtron">spread_program::[//local=&gt;{[//1=&gt;prefix()],[//2=&gt;prefix()],[//3=&gt;prefix()]}]</code></pre></td><td>At the coordinator, apply prefix() to each child name.</td></tr>
-<tr><td>Published prefix rows</td><td><pre class="nowrap"><code class="language-mtron">*motifs/prefix_rows</code></pre></td><td><pre><code class="language-mtron">[//local=&gt;{[//1=&gt;[//peer=&gt;ws://localhost:46535/mtron,&#10;                  //3=&gt;ws://localhost:39865/mtron,&#10;                  //2=&gt;ws://localhost:35405/mtron,&#10;                  //1=&gt;//local]],[//2=&gt;[//peer=&gt;ws://localhost:46535/mtron,&#10;                                        //3=&gt;ws://localhost:39865/mtron,&#10;                                        //1=&gt;ws://localhost:32905/mtron,&#10;                                        //2=&gt;//local]],[//3=&gt;[&#10;                                         //peer=&gt;ws://localhost:46535/mtron,&#10;                                         //1=&gt;ws://localhost:32905/mtron,&#10;                                         //2=&gt;ws://localhost:35405/mtron,&#10;                                         //3=&gt;//local]]}]</code></pre></td><td>For each parent and child, the returned row records how that child resolves the names.</td></tr>
+<tr><td>Published prefix rows</td><td><pre class="nowrap"><code class="language-mtron">*motifs/prefix_rows</code></pre></td><td><pre><code class="language-mtron">[//local=&gt;{[//1=&gt;[//peer=&gt;ws://localhost:44541/mtron,&#10;                  //3=&gt;ws://localhost:40155/mtron,&#10;                  //2=&gt;ws://localhost:46591/mtron,&#10;                  //1=&gt;//local]],[//2=&gt;[//peer=&gt;ws://localhost:44541/mtron,&#10;                                        //1=&gt;ws://localhost:44147/mtron,&#10;                                        //3=&gt;ws://localhost:40155/mtron,&#10;                                        //2=&gt;//local]],[//3=&gt;[&#10;                                         //peer=&gt;ws://localhost:44541/mtron,&#10;                                         //1=&gt;ws://localhost:44147/mtron,&#10;                                         //2=&gt;ws://localhost:46591/mtron,&#10;                                         //3=&gt;//local]]}]</code></pre></td><td>For each parent and child, the returned row records how that child resolves the names.</td></tr>
 <tr><td>Ring graph</td><td><pre class="nowrap"><code class="language-mtron">*motifs/ring</code></pre></td><td><pre><code class="language-mtron">adj_rec::[//1=&gt;//2,//2=&gt;//3,//3=&gt;//1]</code></pre></td><td>Each source has one successor.</td></tr>
 <tr><td>Code on the ring</td><td><pre class="nowrap"><code class="language-mtron">*motifs/dial_program</code></pre></td><td><pre><code class="language-mtron">spread_program::[//1=&gt;[//2=&gt;inst(dst=&gt;uri::T){&#10;  *::net/prefix.rshift(*dst).split([host=&gt;id()]).as(ws_client::T).barrier().rshift(host) }],&#10;                 //2=&gt;[//3=&gt;inst(dst=&gt;uri::T){&#10;                   *::net/prefix.rshift(*dst).split([host=&gt;id()]).as(ws_client::T).barrier().&#10;                   rshift(host) }],&#10;                 //3=&gt;[//1=&gt;inst(dst=&gt;uri::T){&#10;                   *::net/prefix.rshift(*dst).split([host=&gt;id()]).as(ws_client::T).barrier().&#10;                   rshift(host) }]]</code></pre></td><td>At each source, resolve the target and open a WebSocket client.</td></tr>
-<tr><td>Ring dial results</td><td><pre class="nowrap"><code class="language-mtron">*motifs/ring_listeners</code></pre></td><td><pre><code class="language-mtron">[//1=&gt;[//2=&gt;fail::[inst rhs does not match inst range: expected # (got null) : /m/inst(dst=&gt;//2){*::net/prefix./m/inst/rshift(*dst)./m/inst/split([host=&gt;/m/inst/id()])./m/inst/as(web_socket::T[?[{?}host=&gt;uri::T,{?}pattern=&gt;uri::T,{?}protocol=&gt;&lt;#&gt;::T,{?}header_aware=&gt;bool::T,{?}in=&gt;uri::T[/m/inst/union(application/bson,application/json,application/ld+json,application/zip,media/,media/mpeg,application/octet-stream,application/atom+xml,application/xml,application/x-mtron,application/x-mtron-ui,application/x-mtron+json,application/yaml,application/javascript,text/html,text/plain,text/css,text/markdown,text/javascript,text/x-shellscript,text/x-java,text/x-python,text/event-stream,image/png,image/jpeg,image/gif,image/svg+xml,image/x-icon,application/xhtml+xml)]@mime,{?}out=&gt;uri::T[/m/inst/union(application/bson,application/json,application/ld+json,application/zip,media/,media/mpeg,application/octet-stream,application/atom+xml,application/xml,application/x-mtron,application/x-mtron-ui,application/x-mtron+json,application/yaml,application/javascript,text/html,text/plain,text/css,text/markdown,text/javascript,text/x-shellscript,text/x-java,text/x-python,text/event-stream,image/png,image/jpeg,image/gif,image/svg+xml,image/x-icon,application/xhtml+xml)]@mime,{?}on_open=&gt;&lt;#&gt;::T,{?}on_message=&gt;&lt;#&gt;::T,{?}on_error=&gt;&lt;#&gt;::T,{?}on_close=&gt;&lt;#&gt;::T,{?}send=&gt;inst::T,{?}send_recv=&gt;inst::T,{?}close=&gt;inst::T,{?}inst=&gt;rec::T,{?}status=&gt;bool::T]][/m/inst/ctor?/m/web/ws/web_socket&lt;=(rec::T)]@ws_client)./m/inst/barrier()./m/inst/rshift(host)}@&lt;1&gt;]],&#10; //2=&gt;[//3=&gt;fail::[inst rhs does not match inst range: expected # (got null) : /m/inst(dst=&gt;//3){*::net/prefix./m/inst/rshift(*dst)./m/inst/split([host=&gt;/m/inst/id()])./m/inst/as(web_socket::T[?[{?}host=&gt;uri::T,{?}pattern=&gt;uri::T,{?}protocol=&gt;&lt;#&gt;::T,{?}header_aware=&gt;bool::T,{?}in=&gt;uri::T[/m/inst/union(application/bson,application/json,application/ld+json,application/zip,media/,media/mpeg,application/octet-stream,application/atom+xml,application/xml,application/x-mtron,application/x-mtron-ui,application/x-mtron+json,application/yaml,application/javascript,text/html,text/plain,text/css,text/markdown,text/javascript,text/x-shellscript,text/x-java,text/x-python,text/event-stream,image/png,image/jpeg,image/gif,image/svg+xml,image/x-icon,application/xhtml+xml)]@mime,{?}out=&gt;uri::T[/m/inst/union(application/bson,application/json,application/ld+json,application/zip,media/,media/mpeg,application/octet-stream,application/atom+xml,application/xml,application/x-mtron,application/x-mtron-ui,application/x-mtron+json,application/yaml,application/javascript,text/html,text/plain,text/css,text/markdown,text/javascript,text/x-shellscript,text/x-java,text/x-python,text/event-stream,image/png,image/jpeg,image/gif,image/svg+xml,image/x-icon,application/xhtml+xml)]@mime,{?}on_open=&gt;&lt;#&gt;::T,{?}on_message=&gt;&lt;#&gt;::T,{?}on_error=&gt;&lt;#&gt;::T,{?}on_close=&gt;&lt;#&gt;::T,{?}send=&gt;inst::T,{?}send_recv=&gt;inst::T,{?}close=&gt;inst::T,{?}inst=&gt;rec::T,{?}status=&gt;bool::T]][/m/inst/ctor?/m/web/ws/web_socket&lt;=(rec::T)]@ws_client)./m/inst/barrier()./m/inst/rshift(host)}@&lt;1&gt;]],&#10; //3=&gt;[//1=&gt;fail::[inst rhs does not match inst range: expected # (got null) : /m/inst(dst=&gt;//1){*::net/prefix./m/inst/rshift(*dst)./m/inst/split([host=&gt;/m/inst/id()])./m/inst/as(web_socket::T[?[{?}host=&gt;uri::T,{?}pattern=&gt;uri::T,{?}protocol=&gt;&lt;#&gt;::T,{?}header_aware=&gt;bool::T,{?}in=&gt;uri::T[/m/inst/union(application/bson,application/json,application/ld+json,application/zip,media/,media/mpeg,application/octet-stream,application/atom+xml,application/xml,application/x-mtron,application/x-mtron-ui,application/x-mtron+json,application/yaml,application/javascript,text/html,text/plain,text/css,text/markdown,text/javascript,text/x-shellscript,text/x-java,text/x-python,text/event-stream,image/png,image/jpeg,image/gif,image/svg+xml,image/x-icon,application/xhtml+xml)]@mime,{?}out=&gt;uri::T[/m/inst/union(application/bson,application/json,application/ld+json,application/zip,media/,media/mpeg,application/octet-stream,application/atom+xml,application/xml,application/x-mtron,application/x-mtron-ui,application/x-mtron+json,application/yaml,application/javascript,text/html,text/plain,text/css,text/markdown,text/javascript,text/x-shellscript,text/x-java,text/x-python,text/event-stream,image/png,image/jpeg,image/gif,image/svg+xml,image/x-icon,application/xhtml+xml)]@mime,{?}on_open=&gt;&lt;#&gt;::T,{?}on_message=&gt;&lt;#&gt;::T,{?}on_error=&gt;&lt;#&gt;::T,{?}on_close=&gt;&lt;#&gt;::T,{?}send=&gt;inst::T,{?}send_recv=&gt;inst::T,{?}close=&gt;inst::T,{?}inst=&gt;rec::T,{?}status=&gt;bool::T]][/m/inst/ctor?/m/web/ws/web_socket&lt;=(rec::T)]@ws_client)./m/inst/barrier()./m/inst/rshift(host)}@&lt;1&gt;]]]</code></pre></td><td>Each edge carries the listener its source dialed.</td></tr>
+<tr><td>Ring dial results</td><td><pre class="nowrap"><code class="language-mtron">*motifs/ring_listeners</code></pre></td><td><pre><code class="language-mtron">[//1=&gt;[//2=&gt;ws://localhost:46591/mtron],&#10; //2=&gt;[//3=&gt;ws://localhost:40155/mtron],&#10; //3=&gt;[//1=&gt;ws://localhost:44147/mtron]]</code></pre></td><td>Each edge carries the listener its source dialed.</td></tr>
 <tr><td>Observed ring clients</td><td><pre class="nowrap"><code class="language-mtron">*motifs/ring_clients</code></pre></td><td><pre><code class="language-mtron">[//1=&gt;[//2=&gt;1],&#10; //2=&gt;[//3=&gt;1],&#10; //3=&gt;[//1=&gt;1]]</code></pre></td><td>Each edge carries the count of matching clients at its source.</td></tr>
 <tr><td>Clique graph</td><td><pre class="nowrap"><code class="language-mtron">*motifs/clique</code></pre></td><td><pre><code class="language-mtron">adj_rec::[//1=&gt;{//2,//3},&#10;          //2=&gt;{//1,//3},&#10;          //3=&gt;{//1,//2}]</code></pre></td><td>Each source has both siblings as targets.</td></tr>
 <tr><td>Clique minus ring</td><td><pre class="nowrap"><code class="language-mtron">*motifs/missing</code></pre></td><td><pre><code class="language-mtron">adj_rec::[//1=&gt;//3,//2=&gt;//1,//3=&gt;//2]</code></pre></td><td>Only these three edges still need clients.</td></tr>
-<tr><td>Additional dial results</td><td><pre class="nowrap"><code class="language-mtron">*motifs/added_listeners</code></pre></td><td><pre><code class="language-mtron">[//1=&gt;[//3=&gt;fail::[inst rhs does not match inst range: expected # (got null) : /m/inst(dst=&gt;//3){*::net/prefix./m/inst/rshift(*dst)./m/inst/split([host=&gt;/m/inst/id()])./m/inst/as(web_socket::T[?[{?}host=&gt;uri::T,{?}pattern=&gt;uri::T,{?}protocol=&gt;&lt;#&gt;::T,{?}header_aware=&gt;bool::T,{?}in=&gt;uri::T[/m/inst/union(application/bson,application/json,application/ld+json,application/zip,media/,media/mpeg,application/octet-stream,application/atom+xml,application/xml,application/x-mtron,application/x-mtron-ui,application/x-mtron+json,application/yaml,application/javascript,text/html,text/plain,text/css,text/markdown,text/javascript,text/x-shellscript,text/x-java,text/x-python,text/event-stream,image/png,image/jpeg,image/gif,image/svg+xml,image/x-icon,application/xhtml+xml)]@mime,{?}out=&gt;uri::T[/m/inst/union(application/bson,application/json,application/ld+json,application/zip,media/,media/mpeg,application/octet-stream,application/atom+xml,application/xml,application/x-mtron,application/x-mtron-ui,application/x-mtron+json,application/yaml,application/javascript,text/html,text/plain,text/css,text/markdown,text/javascript,text/x-shellscript,text/x-java,text/x-python,text/event-stream,image/png,image/jpeg,image/gif,image/svg+xml,image/x-icon,application/xhtml+xml)]@mime,{?}on_open=&gt;&lt;#&gt;::T,{?}on_message=&gt;&lt;#&gt;::T,{?}on_error=&gt;&lt;#&gt;::T,{?}on_close=&gt;&lt;#&gt;::T,{?}send=&gt;inst::T,{?}send_recv=&gt;inst::T,{?}close=&gt;inst::T,{?}inst=&gt;rec::T,{?}status=&gt;bool::T]][/m/inst/ctor?/m/web/ws/web_socket&lt;=(rec::T)]@ws_client)./m/inst/barrier()./m/inst/rshift(host)}@&lt;1&gt;]],&#10; //2=&gt;[//1=&gt;fail::[inst rhs does not match inst range: expected # (got null) : /m/inst(dst=&gt;//1){*::net/prefix./m/inst/rshift(*dst)./m/inst/split([host=&gt;/m/inst/id()])./m/inst/as(web_socket::T[?[{?}host=&gt;uri::T,{?}pattern=&gt;uri::T,{?}protocol=&gt;&lt;#&gt;::T,{?}header_aware=&gt;bool::T,{?}in=&gt;uri::T[/m/inst/union(application/bson,application/json,application/ld+json,application/zip,media/,media/mpeg,application/octet-stream,application/atom+xml,application/xml,application/x-mtron,application/x-mtron-ui,application/x-mtron+json,application/yaml,application/javascript,text/html,text/plain,text/css,text/markdown,text/javascript,text/x-shellscript,text/x-java,text/x-python,text/event-stream,image/png,image/jpeg,image/gif,image/svg+xml,image/x-icon,application/xhtml+xml)]@mime,{?}out=&gt;uri::T[/m/inst/union(application/bson,application/json,application/ld+json,application/zip,media/,media/mpeg,application/octet-stream,application/atom+xml,application/xml,application/x-mtron,application/x-mtron-ui,application/x-mtron+json,application/yaml,application/javascript,text/html,text/plain,text/css,text/markdown,text/javascript,text/x-shellscript,text/x-java,text/x-python,text/event-stream,image/png,image/jpeg,image/gif,image/svg+xml,image/x-icon,application/xhtml+xml)]@mime,{?}on_open=&gt;&lt;#&gt;::T,{?}on_message=&gt;&lt;#&gt;::T,{?}on_error=&gt;&lt;#&gt;::T,{?}on_close=&gt;&lt;#&gt;::T,{?}send=&gt;inst::T,{?}send_recv=&gt;inst::T,{?}close=&gt;inst::T,{?}inst=&gt;rec::T,{?}status=&gt;bool::T]][/m/inst/ctor?/m/web/ws/web_socket&lt;=(rec::T)]@ws_client)./m/inst/barrier()./m/inst/rshift(host)}@&lt;1&gt;]],&#10; //3=&gt;[//2=&gt;fail::[inst rhs does not match inst range: expected # (got null) : /m/inst(dst=&gt;//2){*::net/prefix./m/inst/rshift(*dst)./m/inst/split([host=&gt;/m/inst/id()])./m/inst/as(web_socket::T[?[{?}host=&gt;uri::T,{?}pattern=&gt;uri::T,{?}protocol=&gt;&lt;#&gt;::T,{?}header_aware=&gt;bool::T,{?}in=&gt;uri::T[/m/inst/union(application/bson,application/json,application/ld+json,application/zip,media/,media/mpeg,application/octet-stream,application/atom+xml,application/xml,application/x-mtron,application/x-mtron-ui,application/x-mtron+json,application/yaml,application/javascript,text/html,text/plain,text/css,text/markdown,text/javascript,text/x-shellscript,text/x-java,text/x-python,text/event-stream,image/png,image/jpeg,image/gif,image/svg+xml,image/x-icon,application/xhtml+xml)]@mime,{?}out=&gt;uri::T[/m/inst/union(application/bson,application/json,application/ld+json,application/zip,media/,media/mpeg,application/octet-stream,application/atom+xml,application/xml,application/x-mtron,application/x-mtron-ui,application/x-mtron+json,application/yaml,application/javascript,text/html,text/plain,text/css,text/markdown,text/javascript,text/x-shellscript,text/x-java,text/x-python,text/event-stream,image/png,image/jpeg,image/gif,image/svg+xml,image/x-icon,application/xhtml+xml)]@mime,{?}on_open=&gt;&lt;#&gt;::T,{?}on_message=&gt;&lt;#&gt;::T,{?}on_error=&gt;&lt;#&gt;::T,{?}on_close=&gt;&lt;#&gt;::T,{?}send=&gt;inst::T,{?}send_recv=&gt;inst::T,{?}close=&gt;inst::T,{?}inst=&gt;rec::T,{?}status=&gt;bool::T]][/m/inst/ctor?/m/web/ws/web_socket&lt;=(rec::T)]@ws_client)./m/inst/barrier()./m/inst/rshift(host)}@&lt;1&gt;]]]</code></pre></td><td>Each new edge carries its listener.</td></tr>
+<tr><td>Additional dial results</td><td><pre class="nowrap"><code class="language-mtron">*motifs/added_listeners</code></pre></td><td><pre><code class="language-mtron">[//1=&gt;[//3=&gt;ws://localhost:40155/mtron],&#10; //2=&gt;[//1=&gt;ws://localhost:44147/mtron],&#10; //3=&gt;[//2=&gt;ws://localhost:46591/mtron]]</code></pre></td><td>Each new edge carries its listener.</td></tr>
 <tr><td>Observed clique clients</td><td><pre class="nowrap"><code class="language-mtron">*motifs/clique_clients</code></pre></td><td><pre><code class="language-mtron">[//1=&gt;{[//2=&gt;1],[//3=&gt;1]},&#10; //2=&gt;{[//1=&gt;1],[//3=&gt;1]},&#10; //3=&gt;{[//1=&gt;1],[//2=&gt;1]}]</code></pre></td><td>All six directed edges have a matching client.</td></tr>
 </tbody>
 </table>
@@ -987,9 +987,9 @@ local nodes, the time went from ~42 seconds to ~10 seconds.</p>
 <pre><code class="language-mtron">mtron&gt; 1.-&lt;[*&lt;//1::net/ghost&gt;=&gt;*&lt;//1/data/g/+&gt;.count(),
             *&lt;//2::net/ghost&gt;=&gt;*&lt;//2/data/g/+&gt;.count(),
             *&lt;//3::net/ghost&gt;=&gt;*&lt;//3/data/g/+&gt;.count()]
-==&gt;[//1=&gt;37008,//2=&gt;37194,//3=&gt;34504]
+==&gt;[//1=&gt;37008,//2=&gt;37194,//3=&gt;34608]
 mtron&gt; */data/g/+.count()
-==&gt;108706
+==&gt;108810
 </code></pre>
 <h3>Profile the computation</h3>
 <p>Read the accumulated analyzer statistics at the coordinator.</p>
@@ -997,13 +997,13 @@ mtron&gt; */data/g/+.count()
 ==&gt;analysis::[computer=&gt;[
                raw_computer=&gt;[count=&gt;counter::24],
                single_computer=&gt;[count=&gt;counter::248],
-               swarm_computer=&gt;[count=&gt;counter::250]],
-              eval=&gt;counter::522,
+               swarm_computer=&gt;[count=&gt;counter::255]],
+              eval=&gt;counter::527,
               time=&gt;timer::[
-               count=&gt;522,
-               total=&gt;218298359211,
-               min=&gt;54942,
-               max=&gt;12063144566]]
+               count=&gt;527,
+               total=&gt;234381318839,
+               min=&gt;62377,
+               max=&gt;13699902643]]
 </code></pre>
 <p>Another process analyzer can be created to record statistics for as long as it is alive. Thus, to analyze a particular
 expression or series of expressions, create the analyzer, evaluate the expressions of interest, and then turn the
@@ -1011,7 +1011,7 @@ analyzer off.</p>
 <pre><code class="language-mtron">mtron&gt; &lt;//{local,1,2,3}::proc/analyzer/profile&gt; -&gt; /data/results/run_1
 ==&gt;/data/results/run_1
 mtron&gt; */data/g/+.count()
-==&gt;108706
+==&gt;108810
 mtron&gt; *::net/prefix.&lt;&lt;.-&lt;[_ =&gt; mult(&lt;/data/results/run_1/analysis&gt;).*_].sum?rec&lt;=rec{*}().to(/data/results/run_1/peer);
 mtron&gt; */data/results/run_1
 ==&gt;analyzer::[state=&gt;!λ(#{*}::T){&lt;j&gt;},
@@ -1023,44 +1023,44 @@ mtron&gt; */data/results/run_1
                 apply=&gt;[
                  apply=&gt;timer::[
                   count=&gt;1,
-                  total=&gt;146936814,
-                  min=&gt;146936814,
-                  max=&gt;146936814],
+                  total=&gt;176725082,
+                  min=&gt;176725082,
+                  max=&gt;176725082],
                  next=&gt;timer::[
                   count=&gt;1,
-                  total=&gt;8236,
-                  min=&gt;8236,
-                  max=&gt;8236],
+                  total=&gt;7964,
+                  min=&gt;7964,
+                  max=&gt;7964],
                  split=&gt;timer::[
                   count=&gt;1,
-                  total=&gt;32100,
+                  total=&gt;43271,
    ...
 mtron&gt; */data/results/run_1&gt;&gt;format
-==&gt;&quot;&quot;&quot;                                                                                                 
-    probe                                 meter   //local   //1       //2      //3       total      
-    apply/apply                           timer   492768565 146936814 90102635 138481903 868289917  
-    apply/next                            timer   59784     8236      24356    10399     102775     
-    apply/split                           timer   310588    32100     18655    29355     390698     
-    cache/hits                            counter 37040     13853     13712    13745     78350      
-    flow/c_sum                            counter 31        37009     37195    34505     108740     
-    flow/monads                           counter 43        3         3        3         52         
-    flow/processors                       counter 24        2         2        2         30         
-    per_inst/0/c_out                      counter 13        37008     37194    34504     108719     
-    per_inst/0/monad_out                  counter 14        1         1        1         17         
-    per_inst/0/time                       timer   201303706 146936814 90102635 138481903 576825058  
-    per_inst/1/c_in                       counter 13        37008     37194    34504     108719     
-    per_inst/1/c_out                      counter 12        1         1        1         15         
-    per_inst/1/monad_in                   counter 14        1         1        1         17         
-    per_inst/1/monad_out                  counter 13        1         1        1         16         
-    per_inst/1/time                       timer   1317289                                1317289    
-    per_inst/2/c_in                       counter 8                                      8          
-    per_inst/2/c_out                      counter 7                                      7          
-    per_inst/2/monad_in                   counter 5                                      5          
-    per_inst/2/monad_out                  counter 8                                      8          
-    per_inst/2/time                       timer   284567798                              284567798  
-    per_inst/3/c_in                       counter 4                                      4          
-    per_inst/3/c_out                      counter 1                                      1          
-    per_inst/3/monad_in                   counter 4                                      4          
+==&gt;&quot;&quot;&quot;                                                                                                  
+    probe                                 meter   //local   //1       //2       //3       total      
+    apply/apply                           timer   563694300 176725082 107525205 103933567 951878154  
+    apply/next                            timer   57460     7964      15408     8205      89037      
+    apply/split                           timer   283881    43271     21881     22412     371445     
+    cache/hits                            counter 37107     13853     13712     13754     78426      
+    flow/c_sum                            counter 31        37009     37195     34609     108844     
+    flow/monads                           counter 43        3         3         3         52         
+    flow/processors                       counter 24        2         2         2         30         
+    per_inst/0/c_out                      counter 13        37008     37194     34608     108823     
+    per_inst/0/monad_out                  counter 14        1         1         1         17         
+    per_inst/0/time                       timer   233932009 176725082 107525205 103933567 622115863  
+    per_inst/1/c_in                       counter 13        37008     37194     34608     108823     
+    per_inst/1/c_out                      counter 12        1         1         1         15         
+    per_inst/1/monad_in                   counter 14        1         1         1         17         
+    per_inst/1/monad_out                  counter 13        1         1         1         16         
+    per_inst/1/time                       timer   1237341                                 1237341    
+    per_inst/2/c_in                       counter 8                                       8          
+    per_inst/2/c_out                      counter 7                                       7          
+    per_inst/2/monad_in                   counter 5                                       5          
+    per_inst/2/monad_out                  counter 8                                       8          
+    per_inst/2/time                       timer   321380637                               321380637  
+    per_inst/3/c_in                       counter 4                                       4          
+    per_inst/3/c_out                      counter 1                                       1          
+    per_inst/3/monad_in                   counter 4                                       4          
    ...
 mtron&gt; &lt;//{local,1,2,3}::proc/analyzer/profile&gt; -&gt; noobj
 </code></pre>
@@ -1068,36 +1068,36 @@ mtron&gt; &lt;//{local,1,2,3}::proc/analyzer/profile&gt; -&gt; noobj
 evenly the work was spread.</p>
 <pre><code class="language-mtron">mtron&gt; */data/g/+.count().profile()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-     master //local   apply 926.217 ms, 3 places
-       places      3, gathered in 926.217 ms (the master's apply, its gather wait included)
+     master //local   apply 975.261 ms, 3 places
+       places      3, gathered in 975.261 ms (the master's apply, its gather wait included)
        place      objs  apply (ms)   share
-       //1       37008      90.949   31.2%
-       //2       37194     105.248   36.1%  straggler
-       //3       34504      95.688   32.8%
-       apply       min 90.949   max 105.248   mean 97.295 (ms)
-       imbalance   1.08 (max ÷ mean apply)
-       efficiency  0.105 (Σ lane apply ÷ (k × gather wait))
-       tree        depth 1   leaves 3   objs 108706   lane time 291.886 ms
-       level 1     3 places, imbalance 1.08
-       critical    //2 105.248 ms
+       //1       37008     107.459   33.7%
+       //2       37194     109.003   34.2%  straggler
+       //3       34608     102.350   32.1%
+       apply       min 102.350   max 109.003   mean 106.271 (ms)
+       imbalance   1.03 (max ÷ mean apply)
+       efficiency  0.109 (Σ lane apply ÷ (k × gather wait))
+       tree        depth 1   leaves 3   objs 108810   lane time 318.812 ms
+       level 1     3 places, imbalance 1.03
+       critical    //2 109.003 ms
        stage     min (ms)   max (ms)
-       rewrite      6.786     14.891
-       resolve      0.016      0.077
-       apply      926.217   1464.368
+       rewrite      5.371     12.814
+       resolve      0.015      0.054
+       apply      975.261   1649.642
        insts     1
        resolve sub-stages (avg ms):
-         inst-resolve         0.026    4.2%
-         generic-binding      0.362   58.4%
-         inst-composition     0.232   37.4%
+         inst-resolve         0.022    4.5%
+         generic-binding      0.281   56.6%
+         inst-composition     0.193   38.9%
        rewrite rules:
-                     law_shard           branch_factor       gremlin_pushdown    theory_unit_removal nomadic_extract     branch_collapse     
+                     law_shard           branch_factor       nomadic_extract     gremlin_pushdown    theory_unit_removal branch_collapse     
            insts.in  20                  20                  20                  20                  20                  20                  
            insts.out 20                  20                  20                  20                  20                  20                  
-           time(ms)  40.052              2.525               0.697               0.688               0.682               0.438               
-           TOTAL     inst.in 1   inst.out 1   time(ms) 53.407
+           time(ms)  31.694              2.246               0.565               0.542               0.447               0.381               
+           TOTAL     inst.in 1   inst.out 1   time(ms) 42.919
        apply sub-stages (avg ms):
-         split        0.029    0.0%
-         apply     1182.923  100.0%
+         split        0.022    0.0%
+         apply     1182.001  100.0%
          next         0.002    0.0%
        per-instruction (per iteration):
                      branch    
@@ -1105,68 +1105,68 @@ evenly the work was spread.</p>
            in.coeff  0         
            out.monad 1         
            out.coeff 3         
-           time(ms)  1182.923  
+           time(ms)  1182.001  
        flow       monads=5 coeff-sum=0 compression=0.00 processors=10
-       cache     hits=21292 misses=0 hit=100.0%
-       //1   apply 90.949 ms, a leaf, objs 37008
+       cache     hits=21283 misses=0 hit=100.0%
+       //1   apply 107.459 ms, a leaf, objs 37008
          stage     min (ms)   max (ms)
-         rewrite      3.071      7.224
-         resolve      0.024      0.047
-         apply       90.949    211.571
+         rewrite      3.010      6.390
+         resolve      0.026      0.035
+         apply      107.459    126.660
          insts     2
          resolve sub-stages (avg ms):
-           inst-resolve         0.110   11.9%
-           generic-binding      0.540   58.3%
-           inst-composition     0.276   29.8%
+           inst-resolve         0.103   12.1%
+           generic-binding      0.466   54.4%
+           inst-composition     0.286   33.5%
          rewrite rules:
-                       law_shard           branch_factor       nomadic_extract     theory_unit_removal at_move             split_merge_collapse
+                       law_shard           branch_factor       theory_unit_removal nomadic_extract     at_move             profile_analysis    
              insts.in  10                  10                  10                  10                  10                  10                  
              insts.out 10                  10                  10                  10                  10                  10                  
-             time(ms)  19.471              0.652               0.306               0.267               0.223               0.184               
-             TOTAL     inst.in 2   inst.out 2   time(ms) 23.007
+             time(ms)  18.850              0.809               0.239               0.222               0.200               0.194               
+             TOTAL     inst.in 2   inst.out 2   time(ms) 22.459
          apply sub-stages (avg ms):
-           split        0.034    0.0%
-           apply      108.586  100.0%
-           next         0.004    0.0%
+           split        0.023    0.0%
+           apply       98.926  100.0%
+           next         0.003    0.0%
          per-instruction (per iteration):
                        from      count     
              in.monad  0         1         
              in.coeff  0         37008     
              out.monad 1         1         
              out.coeff 37008     1         
-             time(ms)  108.586   0.000     
+             time(ms)  98.926    0.000     
          flow       monads=15 coeff-sum=185045 compression=12336.33 processors=10
-         cache     hits=72838 misses=0 hit=100.0%
-       //2   apply 105.248 ms, a leaf, objs 37194, straggler
+         cache     hits=72839 misses=0 hit=100.0%
+       //2   apply 109.003 ms, a leaf, objs 37194, straggler
          stage     min (ms)   max (ms)
-         rewrite      4.433      8.081
-         resolve      0.033      0.070
-         apply      105.248    179.335
+         rewrite      3.540      6.015
+         resolve      0.029      0.053
+         apply      109.003    130.959
          insts     2
          resolve sub-stages (avg ms):
-           inst-resolve         0.143   13.4%
-           generic-binding      0.635   59.2%
-           inst-composition     0.294   27.4%
+           inst-resolve         0.108   12.1%
+           generic-binding      0.529   59.0%
+           inst-composition     0.260   28.9%
          rewrite rules:
-                       law_shard           explain_analysis    branch_factor       nomadic_extract     at_move             theory_unit_removal 
+                       law_shard           branch_factor       theory_unit_removal nomadic_extract     at_move             form_map_unwrap     
              insts.in  10                  10                  10                  10                  10                  10                  
              insts.out 10                  10                  10                  10                  10                  10                  
-             time(ms)  25.940              0.882               0.708               0.355               0.327               0.287               
-             TOTAL     inst.in 2   inst.out 2   time(ms) 30.843
+             time(ms)  17.785              0.521               0.239               0.226               0.206               0.162               
+             TOTAL     inst.in 2   inst.out 2   time(ms) 20.760
          apply sub-stages (avg ms):
-           split        0.026    0.0%
-           apply      112.964  100.0%
-           next         0.003    0.0%
+           split        0.040    0.0%
+           apply      102.812  100.0%
+           next         0.004    0.0%
          per-instruction (per iteration):
                        from      count     
              in.monad  0         1         
              in.coeff  0         37194     
              out.monad 1         1         
              out.coeff 37194     1         
-             time(ms)  112.964   0.000     
+             time(ms)  102.812   0.000     
          flow       monads=15 coeff-sum=185975 compression=12398.33 processors=10
-         cache     hits=72133 misses=0 hit=100.0%
-       //3   apply 95.688 ms, a leaf, objs 34504
+         cache     hits=72134 misses=0 hit=100.0%
+       //3   apply 102.350 ms, a leaf, objs 34608
    ...
 </code></pre>
 <h3>Deep dive into machine frames</h3>

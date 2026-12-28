@@ -2,6 +2,7 @@
 [== |
   [instset => /phaseshift/geo,
    prefix  => geo,
+   icon    => <geo.svg>,
    desc    => "GeoJSON geometries and bounding boxes, distance, length, area, containment and WKT.",
    test    => test/# ]
 | ==]

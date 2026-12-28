@@ -182,13 +182,13 @@ mtron> *::net/prefix
 mtron> *//0::net/prefix
 ==>[//1=>ws://localhost:1112/mtron,
     //0=>//local,
-    //2=>ws://localhost:43535/mtron,
-    //3=>ws://localhost:42049/mtron]
+    //2=>ws://localhost:40399/mtron,
+    //3=>ws://localhost:45623/mtron]
 mtron> *//1::net/prefix
 ==>[//0=>ws://localhost:1111/mtron,
     //1=>//local,
-    //4=>ws://localhost:42215/mtron,
-    //5=>ws://localhost:41933/mtron]
+    //4=>ws://localhost:33767/mtron,
+    //5=>ws://localhost:33113/mtron]
 ```
 Both peer tables are empty, written as `[=>]`. To each peer, the coordinator is simply a client that connects to read
 and write data.
@@ -306,16 +306,16 @@ and the coordinator combines the two replies.
 
 ```mtron
 mtron> {0,10}random(10000)-<[_,hash(<//{0,1}/data/weather>)]
-==>[6510,//1/data/weather]
-==>[3992,//1/data/weather]
-==>[1411,//1/data/weather]
-==>[1138,//0/data/weather]
-==>[9634,//1/data/weather]
-==>[9569,//0/data/weather]
-==>[9975,//0/data/weather]
-==>[8797,//1/data/weather]
-==>[6202,//1/data/weather]
-==>[6953,//0/data/weather]
+==>[6617,//1/data/weather]
+==>[8370,//0/data/weather]
+==>[2387,//0/data/weather]
+==>[6975,//1/data/weather]
+==>[4859,//1/data/weather]
+==>[8786,//1/data/weather]
+==>[8493,//0/data/weather]
+==>[5257,//0/data/weather]
+==>[6275,//1/data/weather]
+==>[8875,//0/data/weather]
 ```
 </aside>
 

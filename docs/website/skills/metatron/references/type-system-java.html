@@ -694,7 +694,7 @@ Call constructor = jvm.get1(); // transforms values (null or noobj if none)
 </code></pre>
 <ul>
 <li><strong>Predicate</strong> (<code>jvm.get0()</code>): Tests whether a value qualifies as this type. Applied by <code>test()</code> and the first stage of <code>as()</code>.</li>
-<li><strong>Constructor</strong> (<code>jvm.get1()</code>): Transforms a value to fit the type. Applied by <code>as()</code> when the predicate fails. If absent, <code>as()</code> is a pure test (fails on non-members).</li>
+<li><strong>Constructor</strong> (<code>jvm.get1()</code>): Transforms a value to fit the type. Applied by <code>as()</code> when the predicate fails. If absent, <code>as()</code> is a pure test (fails on non-members), save under a sum: where <code>type_pred</code> type checks construction, <code>as()</code> of a sum re-tags the value with the one term that holds it, as construction does (<code>1.as(ab::T)</code> is <code>1</code> under <code>&lt;/m/{int,str}&gt;::T@ab</code>), and refuses a value two terms hold (ambiguous).</li>
 </ul>
 <p>A structural type has a predicate; a nominal type does not. Either can have a constructor.</p>
 <h4>Predicate stack</h4>
@@ -761,7 +761,9 @@ personType.isRefinementOf(artifactType);  // true (by design)
 <p><strong>Limitation</strong>: Cannot match types whose only common ancestor is ALL_TYPE, because the while loop exits on root types before checking ALL's VID against other's TID.</p>
 <h4>test()</h4>
 <p>Full type checking including predicates. Type-vs-type <code>test()</code>:</p>
-<ol>
+<ol start="0">
+<li>A sum (the other type's tid branches) → within one of its terms and carrying its own predicate
+(<code>Type.Helper.testSum</code>, which <code>Obj.Helper.testObjs</code> asks for a value and <code>Type.apply</code> for a filter's member)</li>
 <li>Same VID → coefficient check + exact predicate equality</li>
 <li>Other is root type → coefficient check only</li>
 <li>VID pattern match → coefficient + exact predicate equality</li>
@@ -902,8 +904,9 @@ read as both kinds; whether its data lies among the elements or in the flat name
 The address <code>Typer.type</code> is handed is the one a read names, its prefix aligned and <code>~</code> located (the selector names it
 so). The selector reads the data where several types may hold (a union, as below <code>g:V</code>): the sum of their names,
 <code>/tp3/modern/{person,software}</code>, admits a value one of its terms holds (<code>Type.Helper.testSum</code>), but a store may hold a
-label its schema's <code>V</code> does not name, so a read typed by the sum would refuse values its address holds. It reads the data too where the declaration holds only below any other address, for a read through a q-proc,
-of a branch, of a sum or a named path, and for a read a route places elsewhere. A stream of several types ({1,'a'},
+label its schema's <code>V</code> does not name, so a read typed by the sum would refuse values its address holds. It reads the
+data too where the declaration holds only below any other address, for a read through a q-proc, of a branch, of a sum
+or a named path, and for a read a route places elsewhere. A stream of several types ({1,'a'},
 typed /m/{int,str}) meets a call that takes it an obj at a time at the lcd of its terms, and the lcd's binding stands
 only where every term resolves the call to the same instruction; otherwise the call waits for run time, where each obj
 takes its own (<code>Resolver.Helper.agreed</code>, Marko 2026-12-26: rule (i)). The typer's <code>analyzer</code> counts whether a

@@ -2,6 +2,7 @@
 [== |
   [instset => /phaseshift/clstr,
    prefix  => clstr,
+   icon    => <clstr.svg>,
    desc    => "construct cluster topologies, spread code across them, and publish peer prefixes."]
 | ==]
 /m/instset::[

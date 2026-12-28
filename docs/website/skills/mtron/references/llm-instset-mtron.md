@@ -204,8 +204,6 @@ mtron> """
        """.as(json::T).as(rec::T)>>mcpServers/local.as(json::T)@/usr/ai/mcp/local_cfg
 ==>
    json::'{"type":"streamable-http","url":"http://localhost:8777/mcp","headers":{}}'
-   
-   
 ```
 That value is a `json::T` str — exactly what the client cast takes — so a published snippet becomes a client in
 one line:

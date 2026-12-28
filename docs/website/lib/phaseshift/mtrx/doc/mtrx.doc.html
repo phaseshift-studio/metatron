@@ -7,26 +7,141 @@
   <link rel="stylesheet" href="https://metatron.phaseshift.studio/css/bootstrap.min.css">
   <link rel="stylesheet" href="https://metatron.phaseshift.studio/css/metatron.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.5.0/styles/night-owl.min.css">
+  <style>.module-title, .module-reference summary, .module-counts, .module-counts > span, .module-instructions {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+}
+.module-title { margin: 0 0 1rem; }
+.module-title h1 { margin: 0; overflow-wrap: anywhere; }
+.module-home { margin-left: auto; flex: none; display: flex; padding: .25rem; }
+.module-home:focus-visible { outline: 2px solid currentColor; }
+.module-reference {
+    --accent: #df856c;
+    --rule: #8886;
+    float: none;
+    display: block;
+    max-width: none;
+    cursor: auto;
+    border: 0;
+    border-block: 1px solid var(--rule);
+    margin: 0 0 1.6rem;
+    padding: 0 1rem;
+}
+.module-reference summary {
+    cursor: pointer;
+    list-style: none;
+    font-size: 1rem;
+    font-weight: 600;
+    padding-block: .9rem;
+    flex-wrap: wrap;
+}
+.module-reference summary::-webkit-details-marker { display: none; }
+.module-reference summary::before {
+    content: "";
+    margin: 0;
+    color: var(--accent);
+    width: .5rem;
+    height: .5rem;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(-45deg);
+}
+.module-reference[open] summary::before { content: ""; transform: translateY(-.12rem) rotate(45deg); }
+.module-reference[open] summary { margin-bottom: 1rem; border-bottom: 1px solid var(--rule); }
+.module-counts {
+    margin-left: auto;
+    flex-wrap: wrap;
+    gap: .45rem 1.2rem;
+    font: 400 .87rem/1.5 ui-monospace, monospace;
+}
+.module-counts > span { gap: .3rem; }
+.module-counts svg {
+    width: 1.15em;
+    height: 1.15em;
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.module-counts b { font-weight: 700; color: inherit; }
+.module-reference .module-instructions { margin: 1.5rem 0 1rem; flex-wrap: wrap; }
+.module-reference .module-instructions h2 { margin: 0 auto 0 0; border: none; padding: 0; }
+.module-instructions [role=group]:not([hidden]) {
+    display: inline-flex;
+    border: 1px solid var(--rule);
+    border-radius: .55rem;
+    padding: .2rem;
+}
+.module-instructions button {
+    background: transparent;
+    color: inherit;
+    border: none;
+    border-radius: .35rem;
+    padding: .35rem .85rem;
+    cursor: pointer;
+    font: 500 .9rem/1.4 ui-monospace, monospace;
+}
+.module-instructions button:hover { background: #8883; }
+.module-instructions button[aria-pressed=true] { background: #972f28; color: white; }
+.module-instructions button:focus-visible, .module-reference summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+.module-reference .module-groups h3 {
+    font: 600 .92rem/1.5 ui-monospace, monospace;
+    margin: 1.3rem 0 .5rem;
+    padding: 0;
+    border: none;
+    overflow-wrap: anywhere;
+}
+.module-reference .module-groups h3 code { font: inherit; color: var(--accent); background: none; padding: 0; }
+.module-reference pre { overflow-x: auto; }
+@media (max-width: 52rem) {
+    .module-counts { flex-basis: 100%; gap: .45rem .85rem; }
+}
+</style>
 </head>
 <body>
 <main class="container markdown-body py-4">
-<h1>mtrx</h1>
+<header class="module-title"><img width="42" height="42" alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZWY5NjdhIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICA8cGF0aCBkPSJNMTEgNUg1djM4aDZNMzcgNWg2djM4aC02Ii8+CiAgPHBhdGggc3Ryb2tlLXdpZHRoPSI0IiBkPSJNMTQgMTNoMW05IDBoMW05IDBoMU0xNCAyNGgxbTkgMGgxbTkgMGgxTTE0IDM1aDFtOSAwaDFtOSAwaDEiLz4KPC9zdmc+Cg=="><h1>mtrx</h1><a class="module-home" href="http://metatron.phaseshift.studio"><img width="36" height="33" src="https://metatron.phaseshift.studio/images/metatron-character-mini.png" alt="metatron home"></a></header>
+<details class="module-reference" open><summary><span>Instruction set reference</span><span class="module-counts"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4H3v16h5M16 4h5v16h-5M9 12h6"/></svg>type: <b>2</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9-1h7"/></svg>inst: <b>3</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4q0 7-7 8 7 1 7 8 1-7 8-8-7-1-8-8M19 2v6m-3-3h6"/></svg>sugar: <b>1</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg>rewrite: <b>1</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3h8m-4 0v11m-5 7 5-7 5 7M4 9h16"/></svg>const: <b>0</b></span></span></summary>
 <p>Instruction set <code>/phaseshift/mtrx</code></p>
 <p>Author drstynx</p>
 <p>sparse integer matrices. a row key maps column keys to cells. missing cells are zero.</p>
+<p>Prefix <code>mtrx:</code></p>
+<p>Test selector <code>test/#</code></p>
 <h2>Types</h2>
 <pre><code class="language-mtron">rec::T[/m/inst/branch(/m/inst/is(/m/inst/eq([=&gt;])),/m/inst/isa([uri::T=&gt;rec::T[?[uri::T=&gt;int::T]]]))]@/phaseshift/mtrx/mtrx
 </code></pre>
 <pre><code class="language-mtron">mtrx::T[?[uri::T=&gt;rec::T[/m/inst/isa([&lt;0&gt;=&gt;int::T])./m/inst/is(/m/inst/dom()./m/inst/count()./m/inst/eq(1))]]]@/phaseshift/mtrx/vec
 </code></pre>
+<div class="module-instructions">
 <h2>Instructions</h2>
+<div role="group" aria-label="Group instructions by" hidden>
+  <button type="button" data-by="name" aria-pressed="false">name</button>
+  <button type="button" data-by="dom" aria-pressed="true">dom</button>
+  <button type="button" data-by="rng" aria-pressed="false">rng</button>
+</div></div>
+<div class="module-groups">
+<h3><code>#{?}</code></h3>
+<div data-name="iden" data-dom="#{?}" data-rng="/phaseshift/mtrx/mtrx">
 <pre><code class="language-mtron">iden?mtrx&lt;=(n=&gt;nat::T)
 </code></pre>
+</div>
+<h3><code>/phaseshift/mtrx/mtrx</code></h3>
+<div data-name="mult" data-dom="/phaseshift/mtrx/mtrx" data-rng="/phaseshift/mtrx/mtrx">
+<pre><code class="language-mtron">mult?mtrx&lt;=mtrx(right=&gt;mtrx::T)
+</code></pre>
+</div>
+<h3><code>noobj{0}</code></h3>
+<div data-name="hada" data-dom="noobj{0}" data-rng="/phaseshift/mtrx/mtrx">
 <pre><code class="language-mtron">hada?mtrx&lt;={0}(a=&gt;mtrx::T,
                b=&gt;mtrx::T)
 </code></pre>
-<pre><code class="language-mtron">mult?mtrx&lt;=mtrx(right=&gt;mtrx::T)
-</code></pre>
+</div>
+</div>
 <h2>Rewrites</h2>
 <pre><code class="language-mtron">/phaseshift/mtrx/rewrite/iden_matrix_removal?code&lt;=code(){
   update([iden(n::T).mult(iden(n::T))=&gt;iden(n::T)]) }
@@ -34,7 +149,43 @@
 <h2>Sugars</h2>
 <pre><code class="language-mtron">[' o ',/phaseshift/mtrx/inst/hada]
 </code></pre>
+</details>
+<details><summary>Test sources (2)</summary><ul><li><code>test/invalid.test.mtron</code></li><li><code>test/mtrx.test.mtron</code></li></ul></details>
 </main>
+<script>(() => {
+    const reference = document.querySelector("main > details.module-reference");
+    const groups = reference.querySelector(".module-groups");
+    if (!groups) return;
+    const controls = reference.querySelector(".module-instructions [role=group]");
+    const rows = Array.from(groups.querySelectorAll(":scope > [data-name]"));
+    function groupBy(key) {
+        const sections = new Map();
+        for (const row of rows) {
+            const label = row.dataset[key];
+            if (!sections.has(label)) sections.set(label, []);
+            sections.get(label).push(row);
+        }
+        const fragment = document.createDocumentFragment();
+        for (const label of Array.from(sections.keys()).sort()) {
+            const heading = document.createElement("h3");
+            const code = document.createElement("code");
+            code.textContent = label;
+            heading.append(code);
+            fragment.append(heading, ...sections.get(label));
+        }
+        groups.replaceChildren(fragment);
+    }
+    controls.hidden = false;
+    for (const button of controls.querySelectorAll("button")) {
+        button.addEventListener("click", () => {
+            if (button.getAttribute("aria-pressed") === "true") return;
+            groupBy(button.dataset.by);
+            controls.querySelector("[aria-pressed=true]").setAttribute("aria-pressed", "false");
+            button.setAttribute("aria-pressed", "true");
+        });
+    }
+})();
+</script>
 <script src="https://metatron.phaseshift.studio/highlight/highlight.min.js"></script>
 <script src="https://metatron.phaseshift.studio/highlight/languages/mtron.min.js"></script>
 <script>

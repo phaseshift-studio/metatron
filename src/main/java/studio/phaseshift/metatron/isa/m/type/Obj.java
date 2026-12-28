@@ -2211,6 +2211,7 @@ public interface Obj
                                                        .argLst(T(C.maybeSome()),
                                                                "the values to look up on a rec, or the count of segments to drop from a uri, or the divisor whose paths come off its terms")
                                                        .desc("a shift function \\(f(x) \\mapsto x'\\): looks up values in a rec's converse, or retracts a uri, or takes its right quotient by a uri (sugar'd <<)")
+                                                       .law(Law.pure)
                                                        .body((lhs, inst) -> {
                                                            final Obj arg = inst.arg(0);
                                                            if (lhs.isRec())

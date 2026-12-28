@@ -894,6 +894,8 @@ mtron&gt; {1,1,1,2,2,3}.plus(2).sum()
 <tr><td><code>{1,2}?&gt;5</code></td><td>glued to a prefix sugar: that sugar's leading brace, so this is <code>{1,2}is(gt(5))</code> with no lhs</td></tr>
 <tr><td><code>{1,2}.?&gt;5</code></td><td>after a dot: the literal <code>{1,2}</code>, filtered</td></tr>
 <tr><td><code>?hop={0}3</code></td><td>in a query value, <code>{x}y</code> reads before a bare <code>{0}</code>: the value is <code>{0}3</code>, and <code>{0}</code> alone is noobj</td></tr>
+<tr><td><code>{2}a=&gt;b</code></td><td>before a bare relation: its domain's count, as a type before it is its domain's, so <code>({2}a)=&gt;b</code></td></tr>
+<tr><td><code>{2}(a=&gt;b)</code></td><td>before a relation's parentheses: the relation's own point, as <code>created::(a=&gt;b)</code> is its type</td></tr>
 </tbody>
 </table>
 <p>The stream sugars <code>-&lt;</code>, <code>&gt;-</code> and <code>-&lt;|</code> are the exception to the glued rule: they read a glued brace as their lhs.</p>

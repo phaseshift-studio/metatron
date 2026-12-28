@@ -822,7 +822,8 @@ per-candidate selection, so there is no separate binder).</li>
 A bare <code>compiler::[=&gt;]</code> constructs both. <code>compiler::[process=&gt;process::[rewriter=&gt;fixpoint_rewriter::[max=&gt;3]]]</code>
 overrides the process rewriter.</p>
 <p><code>Cache</code>, the process compiler's <code>cache</code> slot, keeps the code each program text compiled to, so
-<code>Machine.evaluate(String)</code> of a text it compiled before answers that code without parsing or rewriting it again. A door
+<code>Machine.compile(String)</code> of a text it compiled before answers that code without parsing or rewriting it again, and
+<code>Machine.evaluate(String)</code>, which runs what <code>Machine.compile(String)</code> compiles, runs it. A door
 that receives a program's text hands the compiler that text, never a parse of its own: the console's executor, an mtron
 ws frame, an mqtt <code>$eval</code> request, <code>eval_mtron</code> and <code>console_submit</code>. A compile is kept only when it touched no state
 outside its text (<code>Cache.touch</code>: a space's read, a frame's variable, a peer's answer, a write, a type's constructor, and

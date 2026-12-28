@@ -1156,7 +1156,8 @@ integer it is given. It boots each one from the file it is handed, and dials it 
            -&lt;[host=&gt;_].as(ws_client::T).barrier()&gt;&gt;host.&gt;-[,].as(rec::T)}@harvest
 ==&gt;[=&gt;]
 mtron&gt; {0,1}.harvest(&lt;boot/space/grph/peer.boot.mtron&gt;)
-==&gt;[=&gt;]
+==&gt;[0=&gt;ws://localhost:1111/mtron,
+    1=&gt;ws://localhost:1112/mtron]
 </code></pre>
 <p>Home has dialed both places. Publish the sibling names, then dial the two directed edges of their clique.</p>
 <pre><code class="language-mtron">mtron&gt; &lt;//{0,1}&gt;.clstr:spread(clstr:prefix())
@@ -1201,9 +1202,9 @@ four terms, and in the modern graph only one is not zero, \((\Delta_{1}\mathbf{A
 through josh). In the other order the product is zero, as software points to no one. A product of two blocks runs where
 its left factor lives and reads the right one by its address, so the first product runs at place 1:</p>
 <pre><code class="language-mtron">mtron&gt; *//1/data/g * *//0/data/g
-==&gt;fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1111 (at /m/inst/pure_from)]@::proc/fail/4
+==&gt;fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1111 (at /m/inst/pure_from)]@::proc/fail/5
 mtron&gt; *//0/data/g * *//1/data/g
-==&gt;fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/6
+==&gt;fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/8
 mtron&gt; *//1/data/g.mult(*//0/data/g).explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
     op      dom      rng      args                                                                 f    desc      c_dom  c_rng  c_out 
@@ -1218,7 +1219,7 @@ mtron&gt; *//1/data/g.mult(*//0/data/g).explain()&gt;&gt;format
 <p>A block times the whole graph is that place's rows of the square. Place 0's rows end at software, so its rows of the
 square are the empty rec (the zero of the rec's sum):</p>
 <pre><code class="language-mtron">mtron&gt; *//0/data/g * */data/g
-==&gt;fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/8
+==&gt;fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/11
 </code></pre>
 <p>The three placements below split the whole product, each keeping the blocks where they are.</p>
 <h3 id="sec-rows-stay-where-they-are-deltapmathbfamathbfa">Rows stay where they are: \((\Delta_{p}\mathbf{A})\,\mathbf{A}\)</h3>
@@ -1288,8 +1289,8 @@ multiplies its rows of \(\mathbf{C}^{(t)}\) by \(\mathbf{C}\) and writes them be
 key's name, alike in every data set, so the route keeps each row of \(\mathbf{C}^{(t+1)}\) at the place that computed
 it. Home starts each step, and no walk comes home:</p>
 <pre><code class="language-mtron">mtron&gt; */data/c * */data/c.to(/data/c2);
-==&gt;fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/14
-==&gt;fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1111 (at /m/inst/pure_from)]@::proc/fail/16
+==&gt;fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/20
+==&gt;fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1111 (at /m/inst/pure_from)]@::proc/fail/23
 mtron&gt; *//0/data/c2
 mtron&gt; *//1/data/c2
 mtron&gt; */data/c2 * */data/c.to(/data/c3);
@@ -1346,7 +1347,7 @@ and a read of a copy at every place names no place, so each lane reads <code>/da
     g·a = Σₚ (Δₚg)·a
    &quot;&quot;&quot;
 mtron&gt; */data/g * */data/a.to(/data/g2);
-==&gt;fail{2}::[inst apply failure: pure_from reads an address that names its machine, a scheme and a host: /data/a (at /m/inst/pure_from)]@::proc/fail/20
+==&gt;fail{2}::[inst apply failure: pure_from reads an address that names its machine, a scheme and a host: /data/a (at /m/inst/pure_from)]@::proc/fail/26
 mtron&gt; *//1/data/g2
 mtron&gt; */data/g2
 mtron&gt; *modern * *modern
@@ -1570,8 +1571,8 @@ mtron&gt; *//1/data/k
 ==&gt;marko=&gt;josh
 ==&gt;marko=&gt;vadas
 mtron&gt; */data/k.mult(*/data/k).mult(*/data/k.conv())
-==&gt;fail{3}::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/22
-==&gt;fail{3}::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1111 (at /m/inst/pure_from)]@::proc/fail/24
+==&gt;fail{3}::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/32
+==&gt;fail{3}::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1111 (at /m/inst/pure_from)]@::proc/fail/35
 mtron&gt; */data/k.mult(*/data/k).mult(*/data/k.conv()).explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
     op      dom      rng        args                                                                                                                                                                                                                                                    f    desc      c_dom  c_rng  c_out 

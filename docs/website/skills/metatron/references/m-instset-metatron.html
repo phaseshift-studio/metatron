@@ -572,6 +572,9 @@ modules</a>.</p>
 <code>InstSetDocGenerator</code>, it reads the module's declaration lists, queries <code>?docq</code> for descriptions, and uses the mtron UI
 serializer for signatures. Reading the declaration lists includes instructions the module contributes at another
 instruction set's address.</p>
+<p>Set <code>icon =&gt; &lt;mtrx.svg&gt;</code> in the module header to display an icon beside the title. Use the name of an SVG
+in the same directory as the module source. MDoc embeds it in the standalone HTML. Open the instruction set
+reference below the title to group instructions by name, domain (<code>dom</code>), or range (<code>rng</code>).</p>
 <p>For modules with a source prefix, <code>ModuleSource</code> expands matching URI tokens against the header's instruction set
 address while parsing the body. The mounted declarations carry absolute addresses, so the importing machine can
 choose its own alias.</p>
@@ -587,10 +590,13 @@ expressions in code blocks retain their literal spelling.</p>
 The full build validates the assembled <code>module::T</code> before publishing the typed documents with one <code>Machine.write</code>.</p>
 <p>An <code>.instset.mtron</code> file can contain the <code>/m/instset::[…]</code> declaration directly after its header. Use <code>import()</code>
 to load the module. A callable wrapper is useful when the file itself serves as an instruction.</p>
-<p><code>InstSetTool.verify(Path)</code> validates one package directory in a booted machine. The overload that takes a package
-root checks the header's <code>instset</code> against the directory's exact path below that root. The tool validates the file
-layout, regenerates both documentation files in a temporary copy, and runs the tests selected by the header when
-<code>test/</code> is present. Missing optional fields and directories are reported as warnings.</p>
+<p>Use <code>mtest::[module=&gt;&lt;lib:phaseshift/mtrx/mtrx.instset.mtron&gt;].run()</code> to verify a library package.
+The report's <code>total</code>, <code>passed</code> and <code>failed</code> count test cases. The <code>doc</code> record counts Markdown files and examples,
+including hidden examples. Read <code>&gt;&gt;success</code> for the overall result or <code>&gt;&gt;format</code> for a table and diagnostics.
+A malformed package or a broken guide can fail verification even when every test passes. Missing optional
+metadata and wire serialization issues appear as warnings. Verification leaves the authored files untouched.</p>
+<p>For a source module, pass the result as <code>report</code> to <code>mdoc</code> to include verification results on the generated
+page. The report must name the same module. Generating documentation alone does not run the test suite.</p>
 
     </div>
 </main>

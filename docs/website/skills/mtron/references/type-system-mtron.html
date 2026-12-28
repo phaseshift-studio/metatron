@@ -828,11 +828,14 @@ mtron&gt; outlier::50                 [-- neither branch admits it --]
 </code></pre>
 <p>Keep the branches disjoint. A value that two branches admit is answered twice, and construction refuses that
 multiplicity: under <code>int::T[branch(is(gt(0)),is(gt(100)))]</code>, 5 constructs and 150 does not.</p>
-<p>A type whose tid is a sum of types admits a value one of its terms admits. Under <code>&lt;/m/{int,str}&gt;::T@ab</code>, <code>ab::'a'</code> and
-<code>ab::1</code> construct, <code>ab::1.5</code> is refused, and <code>int::T</code> is an <code>ab</code>; a term may be a named type (<code>&lt;{person,int}&gt;::T</code>). A
-term keeps its point, and a predicate on the sum holds besides a term: <code>&lt;/m/{int,real}&gt;::T[?&gt;0]@posnum</code> admits 5 and
-not 0. An obj is asked one at a time, as <code>isa</code> asks (<code>{1,1.3,'a'}.?ab::T</code> is <code>{1,'a'}</code>), while a stream type checked
-whole is held to the sum as a bag: <code>{1,2,3,'abc'}</code> is a <code>/m/{{3}int,str}</code>.</p>
+<p>A type whose tid is a sum of types admits a value one of its terms admits, and where construction is type checked
+(<code>type_pred</code>), a value built under it is built as the term that holds it, at its own count, so it carries the term's
+name and never the sum's. Under <code>&lt;/m/{int,str}&gt;::T@ab</code>, <code>ab::1</code> is <code>1</code>, <code>ab{2}::1</code> is <code>int{2}::1</code> and <code>ab::'a'</code> is
+<code>'a'</code>, <code>ab::1.5</code> is refused, and <code>int::T</code> is an <code>ab</code>; under <code>&lt;{nat_a,str}&gt;::T@sum_n</code>, with <code>int::T@nat_a</code>,
+<code>sum_n::1</code> is <code>nat_a::1</code>. A value two terms hold is refused as ambiguous. A predicate on the sum holds besides a
+term: <code>&lt;/m/{int,real}&gt;::T[?&gt;0]@posnum</code> admits 5 and not 0. An obj is asked one at
+a time, as <code>isa</code> asks (<code>{1,1.3,'a'}.?ab::T</code> is <code>{1,'a'}</code>), while a stream type checked whole is held to the sum as a
+bag: <code>{1,2,3,'abc'}</code> is a <code>/m/{{3}int,str}</code>.</p>
 <h4>the predicate stack</h4>
 <p>A refinement inherits every predicate on its path, and a value must pass each level. An age is a <code>nat</code> under 120, so
 -21 passes the age's own <code>?&lt;120</code>, and <code>nat</code>'s <code>?&gt;=0</code> beneath it refuses it:</p>
@@ -1023,12 +1026,12 @@ its theory's name (<code>shuffle_ring</code>, <code>shuffle_commutative_monoid</
 <p>Reading <code>*monoid_theory</code> shows its <code>rule</code> record. The <code>unit</code> entry holds two mtron code objects,
 <code>*$a.$op(*$id).eq(*$a)</code> and <code>*$id.$op(*$a).eq(*$a)</code>. Each returns a boolean for the sample bound to <code>$a</code>.
 The selected monoid instance supplies the instruction bound to <code>$op</code> and the value bound to <code>$id</code>.</p>
-<p>Verify a selected instance by passing the named lists <code>carriers</code> and <code>samples</code>. Each carrier has one nonempty sample pool at the same index.
-For example, <code>*int?decq.&gt;&gt;theory/mul_monoid.verify(carriers=&gt;[int::T],samples=&gt;[[2,3]])</code> returns <code>true</code>.
+<p>Verify a selected instance by passing the named lists <code>carrier</code> and <code>sample</code>. Each carrier has one nonempty sample pool at the same index.
+For example, <code>*int?decq.&gt;&gt;theory/mul_monoid.verify(carrier=&gt;[int::T],sample=&gt;[[2,3]])</code> returns <code>true</code>.
 Each stored motif runs over all assignments of its sample slots, including repeated values.
 A single-sort theory defaults to <code>[[A,a,b,c]]</code>. A theory can declare <code>sort=&gt;[[A,a,b,c],[S,s,t]]</code>
 to bind <code>$A</code> and <code>$S</code> to the two carrier types and draw each named sample from its corresponding pool.
-For example, <code>carriers=&gt;[int::T,real::T],samples=&gt;[[1,2],[2.3]]</code> supplies two integers and one real.
+For example, <code>carrier=&gt;[int::T,real::T],sample=&gt;[[1,2],[2.3]]</code> supplies two integers and one real.
 The magma closure rule gathers the operation's whole result and tests it against the declared carrier.
 For <code>int::T</code> that requires one integer. For <code>rel{*}::T</code> the empty bag and a bag containing multiple arrows both satisfy closure.</p>
 <p>A counterexample returns <code>false</code>. A sample outside the carrier, a missing witness, or a theory without
@@ -1207,10 +1210,10 @@ mtron&gt; ~::compiler/process/typer/audit(/farm/age::T)&gt;&gt;structural     [-
 </table>
 <p>Select an instance from the declaration to verify its rules. For integers, multiplying by one preserves each sample.
 A commutative monoid declaration for string concatenation fails on the pair <code>'a'</code>, <code>'b'</code>.</p>
-<pre><code class="language-mtron">mtron&gt; *int?decq.&gt;&gt;theory/mul_monoid.verify(carriers=&gt;[int::T],samples=&gt;[[2,3]])
-==&gt;fail::[inst apply failure: verify requires one sample pool per carrier (at /m/inst/verify@2)]
-mtron&gt; commutative_monoid_theory::[op=&gt;!*&lt;/m/inst/plus?rng=/m/str&amp;dom=/m/str&gt;,id=&gt;''].verify(carriers=&gt;[str::T],samples=&gt;[['a','b']])
-==&gt;fail::[inst apply failure: verify requires one sample pool per carrier (at /m/inst/verify)]
+<pre><code class="language-mtron">mtron&gt; *int?decq.&gt;&gt;theory/mul_monoid.verify(carrier=&gt;[int::T],sample=&gt;[[2,3]])
+==&gt;true
+mtron&gt; commutative_monoid_theory::[op=&gt;!*&lt;/m/inst/plus?rng=/m/str&amp;dom=/m/str&gt;,id=&gt;''].verify(carrier=&gt;[str::T],sample=&gt;[['a','b']])
+==&gt;false
 </code></pre>
 <h3>poly types: three readings of the bracket</h3>
 <p>A type's bracket — the <code>[...]</code> after its name — has exactly one meaning per base type. The general category is <strong>poly

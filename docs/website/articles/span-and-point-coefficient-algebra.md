@@ -577,8 +577,8 @@ mtron> 1.branch(plus(1).count(),plus(2).count())
 mtron> 1.branch(plus(1),plus(2)).count()
 ==>2
 mtron> {1,2}.branch(count().plus(1),count().plus(2))
-==>{2}2
-==>{2}3
+==>3
+==>4
 mtron> {1,2}.count().branch(plus(1),plus(2))
 ==>3
 ==>4
