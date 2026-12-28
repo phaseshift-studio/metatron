@@ -90,8 +90,10 @@ public class MType extends MObj implements Type {
         // read of that type
         if (null != tid && tid.isProto() || null != vid && vid.isProto())
             return T(null == tid ? null : tid.removeQ(PROTO), null == vid ? null : vid.removeQ(PROTO), predicate, constructor);
-        if (null == BootLoader.ROOT_MACHINE)
-            // class-init phase, before a machine exists to hold a graph: resolve directly (no memo)
+        // A named declaration must see the current typer policy even when the same request was refused earlier.
+        // References still use the machine's type graph once boot has installed it.
+        if (null == BootLoader.ROOT_MACHINE
+                || (null != tid && null != vid && !tid.equals(vid) && !Typer.Helper.refuseRedefinition()))
             return T0(tid, vid, predicate, constructor);
         // NOTHING REFINES TO NOTHING. a {0} point, in the tid or in the vid, is the noobj type whatever
         // it is named: there is nothing in nothing to refine, so the set cannot get any smaller. a {0} span is not
@@ -195,9 +197,7 @@ public class MType extends MObj implements Type {
                 // at that address, each serializer at its own obj_json_<configuration> (2026-12-26)
                 if (obj.isType()) {
                     obj = obj.clone().selfTID(obj.tid().p(checkID.p()).s(checkID.s()));
-                    // A DEFINITION WINS OVER THE REGISTERED NAME. A request that names BOTH a base type and a vid
-                    // (X::T[...]@name) says what the name IS, so the registered form answers it only when it already
-                    // IS that type. The bracket may sit on the TID rather than the vid (rel[int,str]::T@route), and
+                    // A change of base type is a redefinition even when neither declaration has a predicate. The bracket may sit on the TID rather than the vid (rel[int,str]::T@route), and
                     // checkID is the vid (no bracket of its own), so the TID is what the registered form is compared
                     // against -- otherwise a name that already holds a different base type (web's rec route) silently
                     // answers a rel declaration, dropping its path.
@@ -233,8 +233,7 @@ public class MType extends MObj implements Type {
                                 return checkPolyPoly(obj.asType());
                             }
                         }
-                        // A request that names BOTH a base type and a vid (X::T[...]@name) is a DEFINITION: it wins
-                        // over the registered form, so a re-registration may rebase a name onto a different type.
+                        // A permitted definition can rebase a name onto a different type.
                         // A name-only request (T(name), or X::T with no @name) is a REFERENCE, not a definition: it
                         // derives from the registered form (the stored ids, since the "tid" argument here is the name
                         // being looked up) and NEVER registers what it derives. Registering it by construction (canonical coefficient,
