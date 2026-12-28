@@ -1092,11 +1092,9 @@ public class mInstSetTest extends AbstractInstSetTest implements mInstSetCases {
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "1.throw('bad');5                                                       % {fail::['bad'],5}",
             "{1,2}.map(throw('bad'));5                                              % {fail{2}::['bad'],5}",
             "1.throw('bad');2.throw('worse');3                                      % {fail::['bad'],fail::['worse'],3}",
             "1.throw('bad');                                                        % fail::['bad']",
-            "1.throw('bad').catch(_);5                                              % 5",
             "1.plus(1);5                                                            % 5",
     }, delimiter = '%')
     public void testAnUncaughtFailStopsAtEnd(final String code, final String expected) {

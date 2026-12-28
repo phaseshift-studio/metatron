@@ -451,6 +451,9 @@ public interface mInstSetCases {
             "1.plus('a').catch(cause().cause().cause().cause())                       % noobj",
             "1.plus('a').catch(throw('bad')).catch(_)                               % fail::['bad'].catch(_)",
             "1.plus(mult(throw('bad'))).mult(23).catch(34).plus(2)                  % 36",
+            // The wire can render a caught fail and an uncaught fail alike. At end() only the uncaught one survives.
+            "1.throw('bad');5                                                       % {fail::['bad'],5}",
+            "1.throw('bad').catch(_);5                                              % 5",
             // A protocol contributes its own callers after the path frame.
             "1.plus(1).throw('bad').catch(_).path().has('apply_inst: /m/inst/path[?]rng=/m/str&dom=/m/fail').count() % 1",
     }, delimiter = '%')
@@ -483,6 +486,8 @@ public interface mInstSetCases {
     @ParameterizedTest
     @CsvSource(value = {
             "1.and(gt(2),lt(5))                           % false",
+            "1.or(gt(2),lt(5))                            % true",
+            "3.or(lt(2),gt(5))                            % false",
             //"1.gt(2) & lt(5)                            % false",
             // and takes two to eight bools, so a lone predicate resolves no and
             "{1,2,3,4,5}.and(gt(2))                       % <ERROR>",

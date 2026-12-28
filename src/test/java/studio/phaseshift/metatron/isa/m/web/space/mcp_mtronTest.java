@@ -845,8 +845,9 @@ public class mcp_mtronTest extends AbstractMcpMtronHandlerTest implements mInstS
             return;
         }
         final Obj answer = mInstSetCases.expectedResult(expected);
-        // The generic JSON reader keeps a rendered fail as text. A caught fail is a successful tool reply.
-        if (answer.isCaughtFail()) {
+        // The generic JSON reader keeps the entire rendering as text when any member parses as a fail.
+        // Both a caught fail and a stream carrying a fail are successful tool replies.
+        if (answer.isCaughtFail() || (answer.isObjs() && answer.stream().anyMatch(Obj::isFail))) {
             assertTrue(result.isStr(), () -> transport + " expected a rendered fail for " + code + ", got " + result);
             mInstSetCases.checkCodeResult(LOG, transport + " " + code, answer, idem(result.strValue()));
         } else
