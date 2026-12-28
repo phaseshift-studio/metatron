@@ -278,9 +278,10 @@ public class DeclarationMemoTest extends AbstractMetatronTest {
             assertFalse(cycled.stream().anyMatch(Obj::isRec), "a cycle on the path ends the traversal, from either side, got " + cycled);
             assertTrue(instances(side).isEmpty(), "and neither side models an algebra");
         }
-        // dusk refines real, dawn refines dusk, and dusk is bound again to refine dawn: a cycle in this frame
+        // dusk refines real, dawn refines dusk, and dusk, cleared, is bound again to refine dawn: a cycle in this frame
         ObjmtronSerializer.parse("real::T@dusk").apply();
         ObjmtronSerializer.parse("dusk::T@dawn").apply();
+        Machine.write(f("dusk"), noobj());
         ObjmtronSerializer.parse("dawn::T@dusk").apply();
         assertTrue(T(f("dusk")).pathIncludes(T(f("dawn"))), "dusk refines dawn");
         assertTrue(T(f("dawn")).pathIncludes(T(f("dusk"))), "and dawn refines dusk");
