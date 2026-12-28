@@ -35,9 +35,9 @@ public class TbleDatasetTest extends AbstractMetatronTest {
 
     @Test
     void cacheVerifiedSource(@TempDir final Path directory) throws Exception {
-        final Path source = Files.writeString(directory.resolve("words.txt"), "one\ntwo\nthree\n");
+        final Path source = Files.writeString(directory.resolve("words.txt"), "one\ntwo\nthree\nfour\nfive\n");
         final TbleDataset words = new TbleDataset(source.toUri(),
-                "b6285c57e8797db5d4c51c80d6f11938afda9b11c6a003549709189e9b4b92a2", 3,
+                "bd730ce8302e79285f8badd523321160eee75d1023990d6a4f9f703cae7ef184", 5,
                 "CREATE TABLE words (id INTEGER PRIMARY KEY, word TEXT)", "INSERT INTO words VALUES (?, ?)",
                 (statement, id, line) -> {
                     statement.setInt(1, id);
@@ -48,20 +48,22 @@ public class TbleDatasetTest extends AbstractMetatronTest {
         Files.delete(source);
         assertEquals(source.getFileName(), copy.getFileName());
         assertEquals(copy, words.cached(cache));
-        final List<String> expected = List.of("one", "two", "three");
+        final List<String> expected = List.of("one", "two", "three", "four", "five");
         assertEquals(expected, Files.readAllLines(copy));
         final SqliteDatabaseConfig[] databases = words.load(copy, directory);
         assertEquals(3, databases.length);
+        final List<List<String>> partitions = List.of(List.of("one"), List.of("two", "three"), List.of("four", "five"));
+        int id = 0;
         for (int i = 0; i < databases.length; i++) {
             try (final var connection = databases[i].getConnection();
                  final var query = connection.createStatement();
-                 final var result = query.executeQuery("SELECT id, word FROM words")) {
+                 final var result = query.executeQuery("SELECT id, word FROM words ORDER BY id")) {
                 final List<String> values = new ArrayList<>();
                 while (result.next()) {
-                    assertEquals(i + 1, result.getInt(1));
+                    assertEquals(++id, result.getInt(1));
                     values.add(result.getString(2));
                 }
-                assertEquals(List.of(expected.get(i)), values);
+                assertEquals(partitions.get(i), values);
             }
         }
         Files.writeString(copy, "incomplete");

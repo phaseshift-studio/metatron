@@ -26,6 +26,7 @@ import org.junit.jupiter.api.io.TempDir;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 
 import java.net.URI;
+import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
@@ -53,6 +54,11 @@ public class LocationDatasetTest extends AbstractMetatronTest {
     @Test
     void locations(@TempDir final Path directory) throws Exception {
         final Path file = LOCATION.cached(Path.of(System.getProperty("dataset.dir", "target/datasets")));
+        final String first;
+        try (final var input = Files.newBufferedReader(file)) {
+            first = input.readLine();
+        }
+        final String displayName = JsonParser.parseString(first).getAsJsonObject().get("display_name").getAsString();
         LOCATION.query(file, directory, () -> {
             checkCodeParseApply(LOG, "*//1/data/place/+.count()", "30026");
             checkCodeParseApply(LOG, "*//2/data/place/+.count()", "30026");
@@ -63,6 +69,8 @@ public class LocationDatasetTest extends AbstractMetatronTest {
             checkCodeParseApply(LOG, "*//3/data/place/+.isa([country_code=>'gb']).count()", "10150");
             checkCodeParseApply(LOG, "*//{1,2,3}/data/place/+.isa([country_code=>'gb']).count()", "10193");
             checkCodeParseApply(LOG, "*//1/data/place/1/place_id", "112226120");
+            checkCodeParseApply(LOG, "*//1/data/place/1/display_name", "'" + displayName + "'");
+            checkCodeParseApply(LOG, "*//1/data/place/1/name", "'" + first + "'");
         });
     }
 }
