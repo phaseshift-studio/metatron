@@ -50,12 +50,12 @@ import java.util.concurrent.TimeUnit;
  * A STORED OBJ HAS NO VID (Marko, 2026-12-05): "vids are not store with an obj (nor internal to a poly's objs). The @
  * vid stamping is stripped (one write) and added (on read) at the Space.read/write boundary." So a write strips every
  * vid, the root's and every member's ({@link Space.Helper#strip}); a read answers a copy stamped with the address it
- * answered from ({@link Space.Helper#stamp}); {@code *} detaches that copy and {@code @} anchors mutations to it; and
+ * read from ({@link Space.Helper#anchorPlain}); {@code *} detaches that copy and {@code @} anchors mutations to it; and
  * {@code Machine.write} resolves {@code ~} before anything else, so no relative vid is ever stored.
  * <p>
  * What the store holds is read through a DETACHED traversal: {@code *x>>a} reads the member the store keeps, with no stamp
  * of its own, so its vid is the vid stored inside. An ANCHORED traversal anchors each step at its own address
- * ({@link Space.Helper#anchor(Obj, Obj, Obj)}): {@code @x>>a} is {@code @x/a}.
+ * ({@link Space.Helper#anchorRead(Obj, Obj, Obj)}): {@code @x>>a} is {@code @x/a}.
  */
 public class SpaceAnchorTest extends AbstractMetatronTest {
 
@@ -322,19 +322,19 @@ public class SpaceAnchorTest extends AbstractMetatronTest {
     void testAFrameStampsItsLocation() {}
 
     /**
-     * A STEP BELOW A Q-PROC'S ADDRESS IS NO ANCHOR (Space.Helper.anchor): a poly anchored at /x?analq answers its steps as
+     * A STEP BELOW A Q-PROC'S ADDRESS IS NO ANCHOR (Space.Helper.anchorRead): a poly anchored at /x?analq returns its steps as
      * values, since its key below would be another address's q-proc, while an address query stays on the step's address.
      * A poly anchored at a q-proc's answer is hard to reach from mtron, so the helper is asked directly.
      */
     @Test
     void testAStepBelowAQProcAddressIsNoAnchor() {
         assertNull(
-                Space.Helper.anchor(jnt(1), rec(uri("a"), jnt(1)).selfVID(f("/anchor/qx?analq")), uri("a"))
+                Space.Helper.anchorRead(jnt(1), rec(uri("a"), jnt(1)).selfVID(f("/anchor/qx?analq")), uri("a"))
                         .vid(),
                 "a step below a q-proc's address answers a value");
         assertEquals(
                 f("/anchor/qy/a?a=3"),
-                Space.Helper.anchor(jnt(1), rec(uri("a"), jnt(1)).selfVID(f("/anchor/qy?a=3")), uri("a"))
+                Space.Helper.anchorRead(jnt(1), rec(uri("a"), jnt(1)).selfVID(f("/anchor/qy?a=3")), uri("a"))
                         .vid(),
                 "a step below an address query is anchored with the query on its address");
     }

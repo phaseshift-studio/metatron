@@ -918,17 +918,17 @@ public interface Lst extends Poly<Lst, List<Obj>> {
         }
 
         /**
-         * a step into an anchored lst is anchored at its slot's address ({@link Space.Helper#anchor(Obj, Obj, Obj)}):
-         * {@code @x>>0} is {@code @x/0}
+         * a step into an anchored lst is anchored at its slot's address
+         * ({@link Space.Helper#anchorRead(Obj, Obj, Obj)}): {@code @x>>0} is {@code @x/0}
          */
         public static Obj rshiftLst(final Lst lhs, final Obj arg) {
             if (!arg.isNoObj())
-                return objs(arg.stream().map(k -> Space.Helper.anchor(lhs.at(k), lhs, k)));
+                return objs(arg.stream().map(k -> Space.Helper.anchorRead(lhs.at(k), lhs, k)));
             // an unanchored lst's slots need no index, so the traversal of a literal builds none
             if (null == lhs.vid())
                 return objs(lhs.valueElements());
             final AtomicInteger slot = new AtomicInteger(0);
-            return objs(lhs.<Obj>valueElements().map(element -> Space.Helper.anchor(element, lhs, jnt(slot.getAndIncrement()))));
+            return objs(lhs.<Obj>valueElements().map(element -> Space.Helper.anchorRead(element, lhs, jnt(slot.getAndIncrement()))));
         }
 
         /**

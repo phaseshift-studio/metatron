@@ -925,9 +925,9 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          * bimatches, never an address that runs through it or under it. Between two of them bimatching is equality, so
          * the converse lists one as a letter ({@link #letter}). A key below a term's key is read only by an end that runs
          * through that key, a relative path of more than one segment, which is no letter. It is a plain path, written as
-         * its path alone as {@link Space.Helper#anchor(Obj, Obj, Obj)} reads a step: a node with a segment, no scheme,
-         * host, query, bracket or point, no pattern, branch or dot segment, so {@code <>}, {@code //h/m/x} and
-         * {@code /m/x?a=1} are none.
+         * its path alone as {@link Space.Helper#anchorRead(Obj, Obj, Obj)} reads a step: a node with a segment,
+         * no scheme, host, query, bracket or point, no pattern, branch or dot segment, so {@code <>}, {@code //h/m/x}
+         * and {@code /m/x?a=1} are none.
          */
         private static boolean isAbsolutePath(final Obj obj) {
             if (!obj.isUri())
@@ -1214,19 +1214,19 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
         }
 
         /**
-         * a step into an anchored rec is anchored at its key's address ({@link Space.Helper#anchor(Obj, Obj, Obj)}):
-         * {@code @x>>a} is {@code @x/a}
+         * a step into an anchored rec is anchored at its key's address
+         * ({@link Space.Helper#anchorRead(Obj, Obj, Obj)}): {@code @x>>a} is {@code @x/a}
          */
         public static Obj rshiftRec(final Rec lhs, final Obj arg) {
             if (arg.isNoObj() || (arg.isUri() && arg.c().isOne() && HASH_FURI.equals(arg.uriValue())))
-                return objs(lhs.elements().map(entry -> Space.Helper.anchor(entry.second(), lhs, entry.first())));
+                return objs(lhs.elements().map(entry -> Space.Helper.anchorRead(entry.second(), lhs, entry.first())));
             return objs(arg.stream().map(key -> {
                 // Uri lookup handles selector points itself. A bulked scalar repeats an ordinary lookup
                 // when its exact written form names no stored key.
                 final cInt point = key.tid().p();
                 if (!key.isUri() && !point.isOne() && !lhs.jvm().containsKey(key))
                     return lhs.at(key.p(cInt.ONE())).c(c -> c.mult(point));
-                return Space.Helper.anchor(lhs.at(key), lhs, key);
+                return Space.Helper.anchorRead(lhs.at(key), lhs, key);
             }));
         }
 

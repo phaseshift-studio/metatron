@@ -106,7 +106,7 @@ public final class SpaceCache extends AbstractSpace<Map<fURI, Obj>> {
     public Obj read(final fURI address) {
         if (!this.directLookup) return super.read(address);
         final Obj hit = this.entries.get(address);
-        if (hit != null) return Space.Helper.stamp(hit.isPoly() ? Obj.Helper.deepClone(hit) : hit, address);
+        if (hit != null) return Space.Helper.anchorPlain(hit.isPoly() ? Obj.Helper.deepClone(hit) : hit, address);
         this.check(address);
         return noobj();
     }

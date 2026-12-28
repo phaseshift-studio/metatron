@@ -299,7 +299,7 @@ public interface FiberedRec extends Rec {
                 if (segments.size() > steps.size()
                         && segments.subList(segments.size() - steps.size(), segments.size()).equals(steps)) {
                     final fURI retracted = address.retract(steps.size());
-                    final Obj holder = Space.Helper.anchor(Machine.read(retracted), retracted);
+                    final Obj holder = Space.Helper.anchorRead(Machine.read(retracted), retracted);
                     if (!holder.isNoObj())
                         holders.add(holder);
                 }

@@ -272,7 +272,7 @@ public class SpaceChatSessionStore implements ChatMemoryStore {
             // address it by one (a repair, a receipt's location)
             final fURI ledger = SpaceChatSessionStore.this.memoryRoot.extend(MESSAGE);
             for (int i = start; i < projected.size(); i++)
-                window.add(Space.Helper.anchor(projected.get(i).second(), ledger.extend(projected.get(i).first().uriValue())).asRec());
+                window.add(Space.Helper.anchorRead(projected.get(i).second(), ledger.extend(projected.get(i).first().uriValue())).asRec());
             return window;
         }
 

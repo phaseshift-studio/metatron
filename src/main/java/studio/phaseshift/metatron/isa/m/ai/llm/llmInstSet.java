@@ -843,7 +843,7 @@ public class llmInstSet extends AbstractInstSet {
                                 "communicate with am llm enriched by tools, skills, etc. and receive response in particular format", // desc
                                 "*<ollama:qwen3:latest>+[response=>[to=>print(_)],think=>to(/ai/thoughts/_?incrq)].chat('what is 4+2?',[answer=>int::T])"),
                         // SUMMARIZE INSTRUCTION — distill a session into claim::T recs. A session's model is its agent's,
-                        // read and then stepped into: the session is anchored, so >>agent is too (Space.Helper.anchor), and
+                        // read and then stepped into: the session is anchored, so >>agent is too (Space.Helper.anchorRead), and
                         // the uri product >>agent * model, which keeps its vid, wrote <agent>/model over the session's agent
                         docWrap(instC(LLM_INST_TID.extend("summary").dom(LLM_ISA_TID.extend("session_or_agent").maybe()).rng(REC_TID), rec(
                                                 uri("session_or_agent").maybe().asUri(), T(LLM_ISA_TID.extend("session_or_agent").maybe()),

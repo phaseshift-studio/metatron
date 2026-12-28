@@ -398,8 +398,8 @@ public final class MachineSpace extends memSpace {
         // A SPACE MOUNTED AT A LABEL answers below it, its query and all, as the network does below itself: what
         // follows
         // the / is "under the control of the last reference ::obj" (ruling 17). It is handed the path past the label,
-        // and
-        // what it answers is named where the caller asked: each answer's stamp (Space.Helper.stamp) is its own address,
+        // and what it returns
+        // is named where the caller asked: each answer's stamp (Space.Helper.anchorPlain) is its own address,
         // which names nothing in this machine, so an anchor taken there would write elsewhere. A branch read's arrows
         // are keyed below the head (Space.Helper.head), the same path below the mounted space's head as below the
         // caller's, so they pass as they are

@@ -897,7 +897,8 @@ public abstract class AbstractMessageFeature extends AbstractFeature implements 
                 // back on every read).  Everything downstream needs it: the ledger-id sort
                 // (adjacency is meaningless without order) and every repair (which
                 // rewrites the message at its vid).
-                .map(rel -> Space.Helper.anchor(rel.second(), messageCollection.extend(rel.first().uriValue())).asRec())
+                .map(rel -> Space.Helper.anchorRead(rel.second(),
+                        messageCollection.extend(rel.first().uriValue())).asRec())
                 .forEach(messages::add);
         // ledger id order — the gate writes a group contiguously, so adjacency is
         // only meaningful once the messages are in the order the ledger holds them

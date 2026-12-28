@@ -428,7 +428,7 @@ public final class QCollection {
                     if (null == mimeType) throw MTronException.of("unknown mime type: %s", mime);
                     if (!mime.equals(mimeType.value))
                         throw MTronException.of("mime-type mismatch: %s %s", mime, mimeType.value);
-                    // A REPRESENTATION IS OF THE VALUE, never of the stamp a read put on it (Space.Helper.stamp):
+                    // A REPRESENTATION IS OF THE VALUE, never of the stamp a read put on it (Space.Helper.anchorPlain):
                     // retagged,
                     // a stamped answer wrote itself back to its address, and rendered, it carried the address as text
                     obj = Space.Helper.detach(obj);
@@ -1895,8 +1895,8 @@ public final class QCollection {
      * when the obj was given the address written ({@code rec@<x/_?incrq>}), which is then the entry's, as Machine.write
      * re-anchors in place only an obj written at its own vid. It is attached to a copy otherwise: a value written there
      * by {@code ->} (a literal a code writes once per run) answers each write at its own id and is never stamped itself.
-     * The copy is a clone, as a read's stamp is (Space.Helper.stamp), so an element a graph read answers keeps its live
-     * view of the element.
+     * The copy is a clone, as a read's stamp is (Space.Helper.anchorPlain), so an element a graph read returns keeps
+     * its live view of the element.
      */
     public static Obj stamped(final fURI written, final Obj obj, final fURI id) {
         return (written.equals(obj.vid()) ? obj : obj.clone()).selfVID(id);

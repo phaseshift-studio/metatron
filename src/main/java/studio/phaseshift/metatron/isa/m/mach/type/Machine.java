@@ -202,7 +202,7 @@ public interface Machine extends Rec, AutoCloseable {
         // with its machine current and the reader's arg frames set aside (Marko, 2026-12-21: "it should move to ::a:: and
         // dereference the x on a"), and a machine that does not exist responds fail::T, as a host no peer is connected at
         // does. A peer's (//1:::c) is sent localized, and the peer reads it so. A value anchored at the address its
-        // machine's store keeps it at (rnx:k, Space.Helper.stamp) is that machine's, so it is located there, and a change
+        // machine's store keeps it at (rnx:k, Space.Helper.anchorPlain) is that machine's, so it is located there, and a change
         // made through @ is written back to it
         if (!name.hasHost() && name.hasMachine() && name.isRelative()) {
             final Obj owner = Helper.owner(machine, name);
@@ -1085,7 +1085,7 @@ public interface Machine extends Rec, AutoCloseable {
             if (null != space && !Space.Helper.places(space.routes(), address, true).isEmpty())
                 return machine.memory().write(vid, obj);
             synchronized (null == space ? machine.memory() : space) {
-                final Obj held = Space.Helper.anchor(Machine.read(address), address.removeQ(HOP));
+                final Obj held = Space.Helper.anchorRead(Machine.read(address), address.removeQ(HOP));
                 return obj.isCall() ? Machine.evaluate(held, MCode.code(obj.asCall())) : obj.apply(held);
             }
         }

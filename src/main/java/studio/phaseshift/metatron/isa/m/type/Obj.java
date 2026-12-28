@@ -1904,7 +1904,7 @@ public interface Obj
                                                            final fURI address =
                                                                    Machine.Helper.locate(Machine.current().vid(), inst.arg(0).uriValue());
                                                            // the anchor names the address, never its point, as @'s does
-                                                           return Space.Helper.anchor(Machine.read(address).autoResolve(lhs), address.p(cInt.ONE()));
+                                                           return Space.Helper.anchorRead(Machine.read(address).autoResolve(lhs), address.p(cInt.ONE()));
                                                        }).create(), InstBuilder.build().tid(AUTO_TO_INST_TID).dom(ALL.maybe(), "any obj")
                                                        .rng(ALL, "the uri (if possible) that refers to the obj arg")
                                                        .argLst(ALL_TYPE, "the obj to reference")
@@ -1958,7 +1958,7 @@ public interface Obj
                                                        .argLst(T(URI_TID), "the uri or uri pattern to read")
                                                        .desc("a spatial read function: reads the obj at the arg uri, preserving its spatial location (sugar'd @)")
                                                        .body((lhs, inst) -> {
-                                                           // A COPY IS ANCHORED, never what the source holds (Space.Helper.anchor): stamping the
+                                                           // A COPY IS ANCHORED, never what the source holds (Space.Helper.anchorRead): stamping the
                                                            // answer in place wrote the vid into the store, a ~ read's relative one included. The
                                                            // address is read with ~ resolved, and a pattern answers each match at its own address,
                                                            // the pattern's head extended by the key its branch read answers (Space.Helper.head).
@@ -1967,7 +1967,7 @@ public interface Obj
                                                            final fURI pattern =
                                                                    Machine.Helper.locate(Machine.current().vid(), inst.arg(0).uriValue());
                                                            if (!pattern.hasPattern())
-                                                               return Space.Helper.anchor(Machine.read(pattern), pattern.p(cInt.ONE()));
+                                                               return Space.Helper.anchorRead(Machine.read(pattern), pattern.p(cInt.ONE()));
                                                            // A BRANCH SET IS READ ARM BY ARM, each match anchored below its own arm's head: a read
                                                            // keys an arm's matches below that arm's head, and the head of the whole set names no
                                                            // address (x/{a,b}, whose write is received on every term)
@@ -1975,7 +1975,7 @@ public interface Obj
                                                                                .flatMap(arm -> {
                                                                                    final fURI head = Space.Helper.head(arm);
                                                                                    return Machine.read(arm.asBranch()).stream()
-                                                                                           .map(x -> Space.Helper.anchor(x.asRel().second(),
+                                                                                           .map(x -> Space.Helper.anchorRead(x.asRel().second(),
                                                                                                                          head.extend(x.asRel().first().uriValue())));
                                                                                }).toList());
                                                        }).create(),

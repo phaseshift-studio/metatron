@@ -316,8 +316,8 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
         final Obj read = this.sjvm.read(at);
         // a branch read's arrows are keyed below its head (Space.Helper.head), the same path below the store's head as
         // below the caller's, so they are the caller's as they are. Each answer the store stamped with its own key
-        // (Space.Helper.stamp) is a path relative to the level: an anchor at a relative address would write into the
-        // reader's variables
+        // (Space.Helper.anchorPlain) is a path relative to the level: an anchor at a relative address would write
+        // into the reader's variables
         return vid.isRelative() || vid.isBranch()
                 ? read
                 : objs(read.stream()
