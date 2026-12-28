@@ -76,6 +76,25 @@ public class ProfileInstTest extends AbstractMetatronTest {
         assertTrue(fmt.tid().c().isOne(), ">>format should be one text table, not a multiplicity: " + fmt.tid());
     }
 
+    /**
+     * EVERY INSTRUCTION AFTER THE MARKER RUNS ON THE REPORT, as every instruction after {@code explain()} runs on the
+     * explanation. The {@code profile_analysis} rule kept only the first two after {@code profile()}, so a third read into
+     * the report returned the record it read from, a statement lost its closing {@code ;} ({@code end()}), and a program
+     * lost every statement after a profiled one. Each row: the program % what it returns.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            // the first two after the marker were always kept
+            "1.plus(2).profile()>>format.count()                 % 1",
+            "1.plus(2).profile()>>format.count().plus(1)         % 2",
+            "1.plus(2).profile()>>per_inst>>1>>name              % plus",
+            "1.plus(2).profile()>>format.count();                % noobj",
+            "1.plus(2).profile()>>format.count(); 5              % 5",
+    }, delimiter = '%')
+    public void testEveryInstructionAfterTheMarkerRuns(final String program, final String expected) {
+        checkCodeParseApply(LOG, program, expected);
+    }
+
     @Test
     public void testBareProfileIsNoOp() {
         // bare profile() with no preceding code is a no-op (returns the lhs), like bare explain()

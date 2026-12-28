@@ -1393,8 +1393,7 @@ public class mInstSet extends AbstractInstSet {
                                                                 final Inst capInst = insts.get(profileInst.get0() + 1);
                                                                 bundledCode.add(capInst.dom(PROFILE_REPORT_TYPE));
                                                                 if (profileInst.get0() + 2 < insts.size()) {
-                                                                    bundledCode.addAll(
-                                                                            insts.subList(profileInst.get0() + 2, profileInst.get0() + 3));
+                                                                    bundledCode.addAll(insts.subList(profileInst.get0() + 2, insts.size()));
                                                                 }
                                                             }
                                                             return code.jvm(bundledCode);
