@@ -293,7 +293,7 @@ that receives a program's text hands the compiler that text, never a parse of it
 ws frame, an mqtt `$eval` request, `eval_mtron` and `console_submit`. A compile is kept only when it touched no state
 outside its text (`Cache.touch`: a space's read, a frame's variable, a peer's answer, a write, a type's constructor, and
 a rewrite guard that asks its store, as a graph's labels, a table space's tables and a document store's collections
-are). The codes hold while one `Cache.Stamp` holds: the same machine and stages by identity, the typer's check points,
+are). The codes hold while one `Cache.Version` holds: the same machine and stages by identity, the typer's check points,
 the type graph's generation (its level's graph and every graph above it, `TypeGraph.previous`), and the versions of the machine's instset, memory, network and compiler
 (`Component.version()`). A `?typeq` declaration moves the version of the memory level that holds its space. A frame's
 change to its instruction set, memory, network or compiler leaves its parent's codes kept, but a write where a type is

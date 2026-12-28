@@ -130,7 +130,7 @@ public class ExecutorTest extends AbstractMetatronTest {
         // THE LINE IS HANDED TO THE COMPILER AS TEXT, as Machine.evaluate(String) hands it: a compile that holds nothing
         // an edit changes is kept for its text, so the same line again is the code it compiled to
         final ProcessCompiler process = Machine.current().compiler().process();
-        final Code again = process.<Cache>atDirect(CACHE).get(line, Cache.Stamp.of(process));
+        final Code again = process.<Cache>atDirect(CACHE).get(line, Cache.Version.of(process));
         assertEquals(kept, null != again, line + " kept for its text");
     }
 

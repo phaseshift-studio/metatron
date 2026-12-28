@@ -309,8 +309,6 @@ public final class Tokens {
     public static final String DISCOVERY = "discovery";
     public static final String SUPERVISOR = "supervisor";
     public static final String CACHE = "cache";
-    // what a cache's codes hold under: the versions of the components they were compiled with (Cache.Stamp)
-    public static final String STAMP = "stamp";
     public static final String CONST = "const";
     public static final String CONSTQ = "constq";
     public static final String CLIENT = "client";

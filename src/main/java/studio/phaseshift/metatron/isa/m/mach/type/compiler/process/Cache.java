@@ -55,7 +55,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * only when it touched no state outside its text ({@link #TOUCHED}): it read no data (a read typed by its address's
  * declaration, {@link Typer#type}, reads none, and an instruction set is no data), wrote nothing, and ran no type's
  * constructor, whose obj a parse builds and whose work (a connect, a mount) the code would not do again. The codes hold
- * while the machine compiles as it did, which its {@link Stamp} says: the same machine and stages, the same check
+ * while the machine compiles as it did, which its {@link Version} says: the same machine and stages, the same check
  * points, the same types ({@link TypeGraph#generation}) and the same version of each component a compile reads
  * ({@link Component#version()}): its instruction set, its memory (what it mounts, routes and declares), its network
  * (the names a hosted address is aligned through) and its compiler. A pushed machine's instruction set, memory and
@@ -77,7 +77,7 @@ public final class Cache extends MRec {
     // each program's text to its code: replaced whole under the cache's lock, never edited, so a reader iterates it
     // unlocked
     private Map<Obj, Obj> codes = new LinkedHashMap<>();
-    private Stamp stamp;
+    private Version version;
     // the texts whose codes were typed where their machine stands, which a pushed machine's warm cache leaves behind
     private Set<Obj> here = Set.of();
     // the instructions each name read, and what they were read from: replaced whole, never cleared, so a copy of this
@@ -90,7 +90,7 @@ public final class Cache extends MRec {
 
     /**
      * THE CACHE AS IT IS READ (Marko, 2026-12-25: "memo is not at ::compiler/process/cache?"):
-     * {@code [code=>[<text>=><code>], inst=>[<name>=><insts>], stamp=>[instset=>..,mem=>..,net=>..,compiler=>..]]},
+     * {@code [code=>[<text>=><code>], inst=>[<name>=><insts>], version=>[instset=>..,mem=>..,net=>..,compiler=>..]]},
      * the codes it keeps, the instructions its memo read, and the versions of the components the codes hold under (the
      * memo holds under the types and the versions of the instruction set and the memory), each as it stands when the
      * cache is read. The compiler keeps them, so a write of this rec changes none of them, but a write below it is a
@@ -104,7 +104,7 @@ public final class Cache extends MRec {
             final Map<Obj, Obj> cache = new LinkedHashMap<>();
             cache.put(uri(CODE), rec(new LinkedHashMap<>(this.codes)));
             cache.put(uri(INST), this.memo.read());
-            if (null != this.stamp) cache.put(uri(STAMP), this.stamp.read());
+            if (null != this.version) cache.put(uri(VERSION), this.version.read());
             return cache;
         }
     }
@@ -128,7 +128,7 @@ public final class Cache extends MRec {
     /**
      * a compile touched state outside its text: it read data (a space's read, a frame's variable, a peer's answer),
      * wrote, or ran a type's constructor. An instruction set is read where no space's read reaches
-     * (AbstractInstSet.read), so its instructions, rewrites and types, which the stamp sees, touch nothing
+     * (AbstractInstSet.read), so its instructions, rewrites and types, which the version sees, touch nothing
      */
     public static void touch() {
         if (TOUCHED.isBound()) TOUCHED.get().set(true);
@@ -160,16 +160,16 @@ public final class Cache extends MRec {
     }
 
     /**
-     * the code {@code text} compiled to under {@code stamp}, or null; a stamp that no longer holds drops them all. The
-     * map is read and replaced under the cache's lock, which is held across nothing that can compile
+     * the code {@code text} compiled to under {@code version}, or null; a version that no longer holds drops them all.
+     * The map is read and replaced under the cache's lock, which is held across nothing that can compile
      */
-    public Code get(final String text, final Stamp stamp) {
+    public Code get(final String text, final Version version) {
         final Obj key = str(text);
         synchronized (this) {
-            if (null == this.stamp || !this.stamp.holds(stamp)) {
+            if (null == this.version || !this.version.holds(version)) {
                 this.codes = new LinkedHashMap<>();
                 this.here = Set.of();
-                this.stamp = stamp;
+                this.version = version;
                 return null;
             }
             return this.codes.get(key) instanceof Code code ? code : null;
@@ -177,14 +177,15 @@ public final class Cache extends MRec {
     }
 
     /**
-     * keep the code {@code text} compiled to, when the stamp it was compiled under held from {@code before} to
+     * keep the code {@code text} compiled to, when the version it was compiled under held from {@code before} to
      * {@code after} and is the cache's; the oldest code goes when the cache is full. A code typed {@code here}, where its
      * machine stands ({@link #here}), is kept for that machine alone
      */
-    public boolean put(final String text, final Code code, final boolean here, final Stamp before, final Stamp after) {
+    public boolean put(final String text, final Code code, final boolean here, final Version before,
+                       final Version after) {
         final Obj key = str(text);
         synchronized (this) {
-            if (null == this.stamp || !this.stamp.holds(before) || !before.holds(after)) return false;
+            if (null == this.version || !this.version.holds(before) || !before.holds(after)) return false;
             final Map<Obj, Obj> codes = new LinkedHashMap<>(this.codes);
             if (codes.size() >= CAP && !codes.containsKey(key)) codes.remove(codes.keySet().iterator().next());
             codes.put(key, code);
@@ -202,24 +203,24 @@ public final class Cache extends MRec {
      * A PUSHED MACHINE'S CACHE IS WARM (Marko, 2026-12-25: "it's possible to then create a new process/cache, copy over
      * the parent's existing cache so the child machine is "warmed" being a clone, it evolves separately from its parent
      * machine's cache."): {@code child}'s compiler is a deep clone of {@code parent}'s, its cache with it. Where the
-     * parent's codes and memo still hold for the parent, the child holds them under its own stamp, every code but those
-     * typed where the parent stands ({@link #here}); else it holds none. From then on each cache is its own.
+     * parent's codes and memo still hold for the parent, the child holds them under its own version, every code but
+     * those typed where the parent stands ({@link #here}); else it holds none. From then on each cache is its own.
      */
     public static void warm(final Machine parent, final Machine child) {
         if (!(parent.compiler().process().atDirect(CACHE) instanceof Cache held)
                 || !(child.compiler().process().atDirect(CACHE) instanceof Cache warm))
             return;
-        // the child's stamp is read first: a change the parent takes between the two reads to what the child holds of
-        // the parent's (its instruction set, memory, prefix names, types) is then in the parent's stamp, which its codes
-        // no longer hold, so none is held under a child's stamp that predates the change. The child's compiler is its
+        // the child's version is read first: a change the parent takes between the two reads to what the child holds of
+        // the parent's (its instruction set, memory, prefix names, types) is then in the parent's version, which its codes
+        // no longer hold, so none is held under a child's version that predates the change. The child's compiler is its
         // own, a clone taken before this, whose version and check points are the parent's as they stood then (a clone
         // copies them): where the parent's now differ, the parent's compiler changed after the clone, and its codes are
         // not the child's to hold (review, 2026-12-26)
-        final Stamp to = Stamp.of(child, child.compiler());
-        final Stamp from = Stamp.of(parent, parent.compiler());
+        final Version to = Version.of(child, child.compiler());
+        final Version from = Version.of(parent, parent.compiler());
         final Map<Obj, Obj> codes = new LinkedHashMap<>();
         synchronized (held) {
-            if (null != held.stamp && held.stamp.holds(from) && from.compiler() == to.compiler() && from.checks() == to.checks()) {
+            if (null != held.version && held.version.holds(from) && from.compiler() == to.compiler() && from.checks() == to.checks()) {
                 codes.putAll(held.codes);
                 codes.keySet().removeAll(held.here);
             }
@@ -231,7 +232,7 @@ public final class Cache extends MRec {
         synchronized (warm) {
             warm.codes = codes;
             warm.here = Set.of();
-            warm.stamp = to;
+            warm.version = to;
             warm.memo = reads;
         }
     }
@@ -368,25 +369,25 @@ public final class Cache extends MRec {
      * what a compile is compiled with: the machine and its stages by identity, the rest by value, each component a
      * compile reads by its version
      */
-    public record Stamp(Machine machine, Parser parser, Rewriter rewriter, Selector selector, Binder binder,
-                        Typer typer, int checks, long types, long instset, long memory, long network, long compiler) {
+    public record Version(Machine machine, Parser parser, Rewriter rewriter, Selector selector, Binder binder,
+                          Typer typer, int checks, long types, long instset, long memory, long network, long compiler) {
 
-        public static Stamp of(final ProcessCompiler process) {
+        public static Version of(final ProcessCompiler process) {
             return of(Machine.current(), Compiler.current(), process);
         }
 
         /** what {@code machine} compiles with through {@code compiler}, wherever the thread stands */
-        public static Stamp of(final Machine machine, final Compiler compiler) {
+        public static Version of(final Machine machine, final Compiler compiler) {
             return of(machine, compiler, compiler.process());
         }
 
-        private static Stamp of(final Machine machine, final Compiler compiler, final ProcessCompiler process) {
+        private static Version of(final Machine machine, final Compiler compiler, final ProcessCompiler process) {
             final Typer typer = process.typer();
             int checks = 0;
             for (int point = 0; point < Typer.CHECKS.size(); point++)
                 if (typer.asserts(Typer.CHECKS.get(point))) checks |= 1 << point;
-            return new Stamp(machine, process.parser(), process.rewriter(), process.resolver().selector(),
-                             process.resolver().binder(), typer, checks, machine.memory().typeGraph().generation(),
+            return new Version(machine, process.parser(), process.rewriter(), process.resolver().selector(),
+                               process.resolver().binder(), typer, checks, machine.memory().typeGraph().generation(),
                              machine.instset().version(), machine.memory().version(), machine.network().version(),
                              compiler.version());
         }
@@ -401,7 +402,7 @@ public final class Cache extends MRec {
             return rec(read);
         }
 
-        boolean holds(final Stamp other) {
+        boolean holds(final Version other) {
             return this.machine == other.machine && this.parser == other.parser && this.rewriter == other.rewriter
                     && this.selector == other.selector && this.binder == other.binder && this.typer == other.typer
                     && this.checks == other.checks && this.types == other.types && this.instset == other.instset

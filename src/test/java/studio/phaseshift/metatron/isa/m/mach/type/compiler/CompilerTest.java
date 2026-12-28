@@ -1586,7 +1586,7 @@ public class CompilerTest extends AbstractMetatronTest {
                     final ProcessCompiler framed = frame.compiler().process();
                     // A PUSHED MACHINE'S CACHE STARTS WARM (Marko, 2026-12-25): it answers its parent's codes, all but
                     // a read typed where its parent stands (~), which it compiles for itself
-                    final Code warm = framed.<Cache>atDirect(CACHE).get("*" + read, Cache.Stamp.of(framed));
+                    final Code warm = framed.<Cache>atDirect(CACHE).get("*" + read, Cache.Version.of(framed));
                     if (read.startsWith("~")) assertNull(warm, "*" + read + " is typed where its parent stands");
                     else assertSame(first, warm, "a pushed machine answers its parent's codes");
                 } finally {

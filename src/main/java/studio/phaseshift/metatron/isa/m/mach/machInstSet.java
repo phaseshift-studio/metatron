@@ -697,7 +697,7 @@ public class machInstSet extends AbstractInstSet {
                                         TypeBuilder.DocArg.of(uri(REWRITER).maybe(), T(MACH_REWRITER_TID), "rewrites the parsed code"),
                                         TypeBuilder.DocArg.of(uri(RESOLVER).maybe(), T(MACH_RESOLVER_TID), "resolves instructions"),
                                         TypeBuilder.DocArg.of(uri(TYPER).maybe(), T(MACH_TYPER_TID), "checks types"),
-                                        TypeBuilder.DocArg.of(uri(CACHE).maybe(), T(REC_TID), "the codes it compiled from text, each answered for its text again while what it was compiled from holds, read as [code=>[<text>=><code>], inst=>[<name>=><insts>], stamp=>[instset=>..,mem=>..,net=>..,compiler=>..]]: the codes, the instructions its memo read, and the versions of the components the codes hold under"))
+                                        TypeBuilder.DocArg.of(uri(CACHE).maybe(), T(REC_TID), "the codes it compiled from text, each returned for its text again while what it was compiled from holds, read as [code=>[<text>=><code>], inst=>[<name>=><insts>], version=>[instset=>..,mem=>..,net=>..,compiler=>..]]: the codes, the instructions its memo read, and the versions of the components the codes hold under"))
                                 .constructor(arg -> new BasicProcessCompiler(arg.asRec().jvm(), arg.vid()))
                                 .create(),
                         MACH_DECIDER_TYPE = TypeBuilder.build()

@@ -87,7 +87,7 @@ public interface ProcessCompiler extends Compiler.Branch, Compiler.Stage<Code> {
         // side built it, where a compile here builds and saves it, so it is compiled as it comes
         final Cache cache = report == Report.NoopReport.INSTANCE && source.isStr() && !Obj.Helper.SELF_VID.isBound()
                 && this.atDirect(CACHE) instanceof Cache codes ? codes : null;
-        final Cache.Stamp before = null == cache ? null : Cache.Stamp.of(this);
+        final Cache.Version before = null == cache ? null : Cache.Version.of(this);
         if (null != cache) {
             final Code kept = cache.get(source.strValue(), before);
             if (null != kept) {
@@ -122,7 +122,7 @@ public interface ProcessCompiler extends Compiler.Branch, Compiler.Stage<Code> {
             // a sum compiled with no decider policy is never kept: a policy set later (Decider.policy edits its rec in
             // place) decides it
             if (null != cache && !sum && !touched.get() && !compiled.isFail() && Cache.keepable(compiled)
-                    && cache.put(source.strValue(), compiled, here.get(), before, Cache.Stamp.of(this)))
+                    && cache.put(source.strValue(), compiled, here.get(), before, Cache.Version.of(this)))
                 Analyzer.Helper.incr(analyzer, CACHE_KEPT, 1L);
             return compiled;
         });

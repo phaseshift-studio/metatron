@@ -49,7 +49,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * parent machine's cache."): the child answers the codes its parent kept, each machine keeps its own from then on, and
  * a parent whose codes no longer hold warms nothing. A code typed where its parent stands stays behind
  * ({@code CompilerTest#testAPlacedReadIsTypedWhereItsPlaceAnswers}, the {@code ~/qc/a} row). A cache is read as its
- * codes, its memo's instructions and its stamp.
+ * codes, its memo's instructions and its version.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
@@ -60,7 +60,7 @@ public class CacheTest extends AbstractMetatronTest {
 
     /** the code {@code machine}'s cache answers {@code text} with, or null */
     private static Code kept(final Machine machine, final String text) {
-        return machine.compiler().process().<Cache>atDirect(CACHE).get(text, Cache.Stamp.of(machine, machine.compiler()));
+        return machine.compiler().process().<Cache>atDirect(CACHE).get(text, Cache.Version.of(machine, machine.compiler()));
     }
 
     /** {@code text} compiled where the thread stands until its cache keeps it, and the code it keeps */
@@ -129,12 +129,12 @@ public class CacheTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE CACHE IS READ AS ITS CODES, ITS MEMO'S INSTRUCTIONS AND ITS STAMP (Marko, 2026-12-25: "memo is not at
+     * THE CACHE IS READ AS ITS CODES, ITS MEMO'S INSTRUCTIONS AND ITS VERSION (Marko, 2026-12-25: "memo is not at
      * ::compiler/process/cache?"): the code a text was kept as, each name a compile resolved to the instructions it read,
      * and the versions of the components they hold under, which the version instruction answers as well
      */
     @Test
-    void theCacheIsReadAsItsCodesItsInstructionsAndItsStamp() {
+    void theCacheIsReadAsItsCodesItsInstructionsAndItsVersion() {
         final Machine root = Machine.current();
         final Machine machine = root.push(f("~::read::"));
         try {
@@ -144,8 +144,8 @@ public class CacheTest extends AbstractMetatronTest {
             checkEquality(LOG, bool(false), bool(cache.jvm().get(uri(INST)).asRec().jvm().isEmpty()), true);
             for (final String component : List.of(INSTSET, MEM, NET, COMPILER))
                 checkEquality(LOG, Machine.evaluate("*~::" + component + ".version()"),
-                              cache.jvm().get(uri(STAMP)).asRec().jvm().get(uri(component)), true);
-            checkCodeParseApply(LOG, "*~::compiler/process/cache/stamp/mem.eq(*~::mem.version())", "true");
+                              cache.jvm().get(uri(VERSION)).asRec().jvm().get(uri(component)), true);
+            checkCodeParseApply(LOG, "*~::compiler/process/cache/version/mem.eq(*~::mem.version())", "true");
         } finally {
             Machine.current(machine);
             machine.pop();

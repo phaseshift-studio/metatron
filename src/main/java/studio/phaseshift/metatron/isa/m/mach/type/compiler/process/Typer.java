@@ -608,7 +608,7 @@ public interface Typer extends Component, Compiler.Stage<Code> {
          * this sets to a new value is a stage written, so it moves the compiler's version ({@link Component#version()}),
          * as the mtron write does. Setting a point to the value it holds changes nothing, so it moves nothing: the docs
          * runner sets its points before every example. A stage's own {@link Typer#asserts(fURI, boolean)} moves no
-         * version; the compile cache's stamp reads the check points themselves.
+         * version; the compile cache's version reads the check points themselves.
          */
         public static void set(final fURI flag, final boolean value) {
             if (!Machine.loaded()) return;
