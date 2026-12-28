@@ -302,7 +302,7 @@ public class Placement extends MRec {
      *   <li>{@code peer}/{@code star}/{@code space} — one named address at no stated depth; the peer and the star are
      *       the same decision here (what separates them is the cut, which a placement does not hold), so the axes
      *       answer one of them and a recorded token keeps the other — see {@link #structure()};</li>
-     *   <li>{@code chain} — one named address on a one-child hop, which is the design's {@code ?hop=n{1}}: a
+     *   <li>{@code chain} — one named address on a one-child hop, the pair {@code ?hop=[n,1]} (Hop.of): a
      *       sequential forward, so the merge preserves order and the decision demands {@code monoidic} alone;</li>
      *   <li>{@code peers} — the connected set at no stated depth, the depth-1 fan-out being the tree's radius one;</li>
      *   <li>{@code tree} — the connected set at the budget the rec stated;</li>

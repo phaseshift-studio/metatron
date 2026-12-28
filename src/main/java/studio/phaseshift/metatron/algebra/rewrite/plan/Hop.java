@@ -24,6 +24,7 @@ import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
@@ -98,8 +99,9 @@ public final class Hop {
     }
 
     /**
-     * Read the axis from the value a {@code hop} key holds: a counted int (the value is the height, the coefficient
-     * the arity, a zero one too: {@code {0}3}) or the pair {@code [height, arity]}.
+     * Read the axis from the value a {@code hop} key holds: a counted int (the value is the height, the point the
+     * arity, a zero one too: {@code {0}3}) or the pair {@code [height, arity]}. No number it is written with carries a
+     * span.
      *
      * <p><b>A bare int is TODAY, not one child:</b> no coefficient means "the receiver's local out-degree"
      * ({@code cInt.ANY()}) — every {@code ?hop=n} in the tree means exactly that — so this reader must not turn it into
@@ -107,6 +109,13 @@ public final class Hop {
      * form ({@code {0}n}, {@code [n,0]}).
      */
     public static Hop of(final Obj value) {
+        // A HOP'S ARITY IS ITS POINT (Marko, 2026-12-28: spans are multiplication and points are addition): {2}4 is
+        // height 4 with an arity of two, and a span on any number a hop is written with (4{2}, 4{1,2}, 1{*},
+        // [4{1,2},2]) states no arity
+        if ((value.isLst() ? value.asLst().elements() : Stream.of(value))
+                .anyMatch(number -> number.isInt() && !number.tid().s().isOne()))
+            throw MTronException.of("a hop's arity is its point, never a span: write {arity}height, as {2}4: %s",
+                                    value);
         if (value.isLst()) {
             final List<Obj> pair = value.asLst().elements().toList();
             if (2 != pair.size() || !pair.get(0).isInt() || !pair.get(1).isInt())
@@ -114,7 +123,7 @@ public final class Hop {
             return new Hop(pair.get(0).asInt().intValue().intValue(), cInt.of(pair.get(1).asInt().intValue()));
         }
         if (!value.isInt())
-            throw MTronException.of("a hop is a counted int (the value is the height, the coefficient the arity) or a [height, arity] pair: %s", value);
+            throw MTronException.of("a hop is a counted int (the value is the height, the point the arity) or a [height, arity] pair: %s", value);
         // a bare int is today's written form: the height stated, the arity unstated (the local out-degree). The height is read
         // off the int itself: a zero arity ({0}3) makes the int a zero, and asInt() answers a zero with the int noobj,
         // which has no value

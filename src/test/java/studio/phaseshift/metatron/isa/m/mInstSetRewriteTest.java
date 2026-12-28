@@ -451,8 +451,9 @@ public class mInstSetRewriteTest extends AbstractInstSetTest {
      * a silent zero plans no distribution at all. These are the structures the object grammar leaves behind: a bare
      * non-numeric uri ({@code abc}), a list that is not the pair form ({@code [1,2,3]}; the pair
      * {@code [height, arity]} is a hop), a quoted str where a value was required, a backslash value the parser cannot
-     * read, and a trailing range on a number ({@code 4{1,2}}, a number's trailing coefficient being its span). The
-     * rewrite answers the refusal as a fail. Each row: the chain % the text the refusal must name.
+     * read, and a span on a number it is written with ({@code 4{2}}, {@code 4{1,2}}, {@code 1{*}},
+     * {@code [4{1,2},2]}): a span multiplies and a point adds, so a hop's arity is its point, {@code {2}4} (Marko,
+     * 2026-12-28). The rewrite returns the refusal as a fail. Each row: the chain % the text the refusal must name.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -461,6 +462,9 @@ public class mInstSetRewriteTest extends AbstractInstSetTest {
             "start?hop=\"ab\"({1,2,3,4}).plus(1).sum()       % ?hop=\"ab\"",
             "start?hop=\\x({1,2,3,4}).plus(1).sum()          % ?hop=\\x",
             "start?hop=4{1,2}({1,2,3,4}).plus(1).sum()       % ?hop=4{1,2}",
+            "start?hop=4{2}({1,2,3,4}).plus(1).sum()         % ?hop=4{2}",
+            "start?hop=1{*}({1,2,3,4}).plus(1).sum()         % ?hop=1{*}",
+            "start?hop=[4{1,2},2]({1,2,3,4}).plus(1).sum()   % ?hop=[4{1,2},2]",
     }, delimiter = '%')
     void testTheShardRefusesAnUnreadableHop(final String chain, final String stated) {
         final String refusal = refusal(shard(ObjmtronSerializer.parse(chain)));

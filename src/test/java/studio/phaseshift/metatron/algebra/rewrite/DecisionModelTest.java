@@ -427,6 +427,12 @@ public class DecisionModelTest extends AbstractInstSetTest {
                 "a hop is a counted int or a pair");
         assertThrows(MTronException.class, () -> Hop.of(ObjmtronSerializer.parse("[1,2,3]")),
                 "a hop pair is exactly [height, arity]");
+        assertThrows(MTronException.class, () -> Hop.of(ObjmtronSerializer.parse("4{2}")),
+                "a hop's arity is its point, {2}4: a span multiplies");
+        assertThrows(MTronException.class, () -> Hop.of(ObjmtronSerializer.parse("[4{1,2},2]")),
+                "a hop pair's height carries no span");
+        assertThrows(MTronException.class, () -> Hop.of(ObjmtronSerializer.parse("[4,2{1,2}]")),
+                "a hop pair's arity carries no span");
         assertThrows(MTronException.class, () -> Partition.of(ObjmtronSerializer.parse("2")),
                 "a split is a counted uri");
         assertThrows(MTronException.class, () -> Partition.of(ObjmtronSerializer.parse("{**}streams")),
