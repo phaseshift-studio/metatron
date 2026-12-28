@@ -605,7 +605,7 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
 
     /**
      * A LANE KEEPS ITS POINTS ACROSS THE WIRE, built in Java as law_shard builds a layout, never parsed: a keyed branch
-     * whose rec holds one code per place, each lane stamped with its budget and carrying a narrowed share
+     * whose rec holds one code per location, each lane given its budget and carrying a narrowed share
      * ({@code plus{2}}) and the run's other point ({@code plus{3}}). A peer reads exactly this text, so a point the
      * writer drops is a point the peer never runs.
      */

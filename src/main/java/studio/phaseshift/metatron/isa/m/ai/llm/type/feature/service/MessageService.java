@@ -39,7 +39,7 @@ public interface MessageService {
     fURI sessionVID();
 
     /**
-     * Advance the session's monotonic turn counter and stamp it on the agent — the pre-chat
+     * Advance the session's monotonic turn counter and set it on the agent — the pre-chat
      * half of the message feature's setup, split out so the agent can run it <em>before</em>
      * the frame is pushed (the frame's {@code c<cid>} segment needs the turn id).
      *

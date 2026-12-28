@@ -42,7 +42,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
  * <ul>
  *   <li>keys are the <em>raw</em> arguments as passed (value-equality: fURI / Call),
  *       so equal arguments resolve to the same entry regardless of call site</li>
- *   <li>router writes to a watched type path bump {@link #generation}; entries stamped
+ *   <li>router writes to a watched type path bump {@link #generation}; entries recorded
  *       with an older generation are dropped, and an entry computed concurrently with a
  *       write is never cached</li>
  *   <li>while the VM is booting the registry is still being assembled -- never memoize
@@ -115,7 +115,7 @@ public final class TypeGraph {
      * through, {@link #onWrite(fURI)} retires the label so the next resolution
      * yields the registered form -- see {@link #replaceEphemeralBy(fURI)}
      * <p>
-     * generation-stamped: if an invalidation is received while {@code resolve} is running,
+     * every entry records its generation: if an invalidation is received while {@code resolve} is running,
      * the (possibly stale) result is returned to this caller but never cached.
      * <p>
      * a PROFILED run ({@link Analyzer#PROFILE}) counts each lookup's hit or miss into its analyzer

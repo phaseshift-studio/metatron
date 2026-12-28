@@ -67,7 +67,7 @@ public class MidChatFeatureTest extends AbstractMetatronTest {
     public static void mountMidChatSpace() {
         InstSet.importInstSet(f("/m/ai/llm"));
         // the two-arg form also registers the math: scheme — pushMidChatMessage
-        // evaluates !math:datetime_now() to stamp how long a message waited
+        // evaluates !math:datetime_now() to record how long a message waited
         InstSet.importInstSet(MATH_ISA_TID, f("math"));
         memSpace.of(f("/usr/test/#"), f("::mem/space/usr/test")).addQ(incrQ());
     }

@@ -330,7 +330,7 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
      * a VM restart, and inside a container it belongs to that container.  {@code docker:compose/<name>
      * -> noobj} must still tear the stack down (it did report {@code noobj} while leaving the
      * containers running, which is how orphaned stacks accumulate), so it falls back to the
-     * {@code com.docker.compose.project} labels compose stamped on the objects.
+     * {@code com.docker.compose.project} labels compose set on the objects.
      */
     @Test
     @Order(4)
@@ -389,7 +389,7 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
     }
 
     /**
-     * An {@code owner} on the space is stamped on everything it creates, and the declared
+     * An {@code owner} on the space is set on everything it creates, and the declared
      * {@code on_close} reaps what that owner marks.  This is the whole point of the label: the
      * question "what belongs to me?" is answered by the daemon, not by the VM's short-lived cache.
      */

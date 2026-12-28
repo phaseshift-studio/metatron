@@ -136,7 +136,7 @@ public final class PendingWrites {
 
     /**
      * ONE PENDING WRITE: the address it writes to and the value it writes. A record rather than a live
-     * action, because the value must survive EXACTLY as the builder made it — it is already stamped with the vid, tid
+     * action, because the value must survive EXACTLY as the builder made it — it is already built with the vid, tid
      * and any q the declaration carries, and translating it on the way out would publish something other than what
      * was declared.
      */

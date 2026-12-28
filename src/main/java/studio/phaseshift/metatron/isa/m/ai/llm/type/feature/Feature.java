@@ -236,7 +236,7 @@ public interface Feature extends Rec {
      * The single Class -> feature tid association.  A feature class declares its tid
      * once as {@code public static final fURI FEATURE_TID = LLM_<x>_FEATURE_TID;}; this
      * reads it and caches per class.  There is no parallel Java registry — the tid on
-     * the class is the same one stamped on every instance at construction.
+     * the class is the same one set on every instance at construction.
      */
     final class Helper {
         private Helper() {

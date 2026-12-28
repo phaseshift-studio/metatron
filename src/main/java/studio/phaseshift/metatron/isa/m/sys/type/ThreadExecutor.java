@@ -184,7 +184,7 @@ public class ThreadExecutor extends AbstractExecutorService implements Rec {
     // ======================== Metatron-aware thread execution ========================
 
     /**
-     * Execute a metatron {@code AbstractThread} through this executor: its start time is stamped, it is added to the
+     * Execute a metatron {@code AbstractThread} through this executor: its start time is recorded, it is added to the
      * {@code run} list, and making its task starts it (its state is run from then on, see
      * {@link AbstractThread#createTask()}); on completion it moves to {@code stop}, which keeps the newest
      * {@link #HISTORY} ended threads and every named one.

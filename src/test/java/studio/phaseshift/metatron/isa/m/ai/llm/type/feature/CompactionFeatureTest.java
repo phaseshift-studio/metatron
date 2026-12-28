@@ -115,7 +115,7 @@ public class CompactionFeatureTest extends AbstractMetatronTest {
             "resumed the bug fix % user asked to fix the null pointer in the compaction write path",
             "short % a very very long digest spanning many many tokens to summarize away"
     })
-    void writeCompactionStampsSummaryAndStats(final String summary, final String digest) {
+    void writeCompactionRecordsSummaryAndStats(final String summary, final String digest) {
         final fURI agentHome = f("/usr/test/compact/sentinel");
         final fURI sessionVID = agentHome.extend("session").extend("1");
         final Rec sentinel = CompactionFeature.writeCompaction(Agent.agent(rec(mutableMap(uri(ROOT), uri(agentHome), uri(NAME), str(CommonUtil.mintShortUUID(f(), false).toString()), uri(SESSION), uri(sessionVID)))), msgs(U(), A()), digest, summary);

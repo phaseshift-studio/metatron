@@ -273,7 +273,7 @@ public class CompactionFeature extends AbstractFeature {
 
     /**
      * Compact a session's message ledger into a single {@code compaction_message::T}
-     * sentinel whose {@code text} is a resume summary, stamped with the token
+     * sentinel whose {@code text} is a resume summary, recorded with the token
      * compression stats ({@code in}, {@code out}, {@code compression}).  The
      * trailing few messages are re-appended after the sentinel so the immediate
      * context is not lost in the summary.  Shared by the {@code compact} inst and
@@ -340,7 +340,7 @@ public class CompactionFeature extends AbstractFeature {
 
     /**
      * Write the compaction sentinel — its {@code text} is the resume summary,
-     * stamped with {@code in}/{@code out}/{@code compression} token stats — then
+     * recorded with {@code in}/{@code out}/{@code compression} token stats — then
      * re-append the recent-tail after it, pair-safe (a {@code tool_result} is
      * never orphaned from its {@code ai} message).  Extracted from
      * {@link #compactSession} so the write-path is testable without an LLM

@@ -66,7 +66,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * member maps, {@code peer} and {@code listener}, each ONE entry keyed by its members' path encodings
  * ({@code ws/localhost/8555/mtron => peer::T}). A path-keyed rec is addressed through its keys as in any space, so a
  * member and its fields are read at their keys' paths and the uri tree traversals a map a segment at a time.
- * {@link #mount} stamps the branch, {@code <location>net/#}, and the machine's own space
+ * {@link #mount} sets the network's pattern to the branch, {@code <location>net/#}, and the machine's own space
  * ({@link studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace}) hands every address below it here:
  * <pre>
  *   *<::net/roster>                                   [-- what the system knows --]
@@ -140,7 +140,8 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
 
     /**
      * the pattern a network carries until it is mounted: the network branch of the machine it serves, unresolved. It
-     * claims no address (a resolved vid never begins with {@code ~}), and {@link #mount} stamps the resolved branch.
+     * claims no address (a resolved vid never begins with {@code ~}), and {@link #mount} replaces it with the resolved
+     * branch.
      */
     private static final fURI UNMOUNTED = f("~::net/#");
     private static final fURI TOPOLOGY_PATH = f(TOPOLOGY);
@@ -227,7 +228,7 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
 
     /**
      * Mount this level as {@code machine}'s network branch, {@code <location>net/#} (the part {@code net}, ruling 13): the
-     * pattern is stamped, and the branch is answered through the machine's own space
+     * pattern is set, and the branch is read through the machine's own space
      * ({@link studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace}), which hands every address below it to
      * this level — the network is not a space in memory. A pushed frame's network answers for that frame alone and
      * leaves with it, as its space does.

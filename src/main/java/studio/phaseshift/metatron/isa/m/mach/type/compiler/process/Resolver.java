@@ -93,7 +93,7 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
 
     default Code apply(final Obj lhs, final Code code) {
         // compile-once: already fully-resolved code skips the resolve traversal — but "resolved" is not
-        // the whole precondition. The resolver is also what NUMBERS a chain: resolveCode stamps each
+        // the whole precondition. The resolver is also what NUMBERS a chain: resolveCode marks each
         // inst with its position vid (selfVID), and the processor traversals a chain by that number
         // (Code.nextInst). A whole-chain rewriter (explain_analysis/profile_analysis) mints its
         // replacement with instC, whose lambda makes it read as resolved (Inst.isResolved == hasf)
@@ -167,7 +167,7 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
         }
 
         /**
-         * Whether every inst of {@code code} carries the position vid the resolver stamps on it.
+         * Whether every inst of {@code code} carries the position vid the resolver sets on it.
          * A null vid means the chain has not been through {@link #resolveCode} — a rewrite's freshly
          * minted insts are exactly that — and the processor traversals a chain by that number
          * ({@code Code.nextInst}), so such a chain must not be treated as compile-once.

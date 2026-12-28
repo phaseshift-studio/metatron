@@ -71,7 +71,7 @@ answer but the VM's cache cannot: **what did this space create, and is its creat
 
 Two config fields answer it.
 
-`owner` names the scope that owns everything this space creates. It is stamped on the objects themselves as the docker
+`owner` names the scope that owns everything this space creates. It is set on the objects themselves as the docker
 label `com.phaseshift.metatron.owner=<owner>`:
 
 * a container run (`docker:container/<name> -> […]`) gets `--label com.phaseshift.metatron.owner=<owner>`;

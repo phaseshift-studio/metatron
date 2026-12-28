@@ -178,7 +178,7 @@ public abstract class AbstractMessageFeature extends AbstractFeature implements 
     protected abstract ChatMemory buildMemory(fURI sessionID, int max, SpaceChatSessionStore store);
 
     /**
-     * The descriptive name this provider stamps on the session policy (e.g. {@code token_window}).
+     * The descriptive name this provider sets on the session policy (e.g. {@code token_window}).
      */
     protected abstract String algorithmName();
 

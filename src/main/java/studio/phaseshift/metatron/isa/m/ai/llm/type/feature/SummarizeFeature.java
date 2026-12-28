@@ -304,7 +304,7 @@ public class SummarizeFeature extends AbstractFeature {
      * are scanned by {@link WatermarkUtil} into the
      * ChatFrame's {@code watermark} lst and anchored by {@code summarize()} as
      * {@code claim::T} at {@code <agent>/claim/}.
-     * The {@code source} (message vids) is stamped by the inst, not the model — the
+     * The {@code source} (message vids) is set by the inst, not the model — the
      * model never sees message vids, only the digest text.
      */
     private static final String SUMMARIZE_PROMPT = """
@@ -439,7 +439,7 @@ public class SummarizeFeature extends AbstractFeature {
                             rec.at(uri("claim"), lst(claimVids.stream()
                                     .map(v -> (Obj) auto_from_(v.uriValue()).tryToInst())
                                     .toList()), MUTABLE);
-                        // time is stamped by the inst, not the model
+                        // time is recorded by the inst, not the model
                         rec.at(uri(TIME), nowDatetime(), MUTABLE);
                         rec = rec.tid(LLM_LOOSE_END_TID);
                         final fURI vid = Machine.write(outputBase.extend("loose_end").extend("_").addQ(INCRQ), rec).vid();

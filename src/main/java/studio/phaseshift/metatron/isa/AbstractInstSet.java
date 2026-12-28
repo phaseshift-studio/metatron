@@ -800,7 +800,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
                 // {{r}}!{{/r}} %s", this.simpeToString(), obj);
             }
             // ... and once more where it ends: a view a reader memoized while the table changed was
-            // stamped with the first bump, so this one retakes it
+            // recorded with the first bump, so this one retakes it
             this.isaChanged();
             return obj;
         });

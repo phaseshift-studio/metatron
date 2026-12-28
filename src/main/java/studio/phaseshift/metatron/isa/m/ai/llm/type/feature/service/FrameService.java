@@ -37,7 +37,7 @@ public interface FrameService {
     fURI current();
 
     /**
-     * Allocate a shadow frame at depth+1, stamp its identity and {@code parent} link, write it
+     * Allocate a shadow frame at depth+1, set its identity and {@code parent} link, write it
      * flat to its URI, and return it.
      *
      * @param frame the frame to push (its argument already set)

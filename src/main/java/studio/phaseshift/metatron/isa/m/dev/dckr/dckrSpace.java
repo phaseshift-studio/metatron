@@ -93,7 +93,7 @@ public class dckrSpace extends AbstractMemorySpace {
     private static final ObjYAMLSerializer YAML_SERIALIZER = ObjYAMLSerializer.single();
     private static final ObjDockerSerializer DOCKER_SERIALIZER = ObjDockerSerializer.single();
     /**
-     * The docker label this space stamps on everything it creates when its config declares an
+     * The docker label this space sets on everything it creates when its config declares an
      * {@code owner}.  It is what makes reaping ownership-driven rather than time-based: the label
      * outlives the VM, so a later boot -- or the close of the frame that asked for it -- can ask
      * "what belongs to me?" ({@code *docker:container/+.?[owner=></usr/avatar>]}) instead of
@@ -742,7 +742,7 @@ public class dckrSpace extends AbstractMemorySpace {
      * by an earlier run therefore has no yaml left to {@code -p <name> down} with, and leaving its
      * containers running while the write reports {@code noobj} is the worst possible answer: the
      * caller believes the stack is gone.  So the yaml path is an optimization and the labels
-     * compose stamps on the objects themselves are the durable one.
+     * compose sets on the objects themselves are the durable one.
      */
     private void composeDown(final String name) {
         try {
@@ -772,7 +772,7 @@ public class dckrSpace extends AbstractMemorySpace {
     }
 
     /**
-     * Remove every container and network compose stamped {@code com.docker.compose.project=<name>}.
+     * Remove every container and network compose labeled {@code com.docker.compose.project=<name>}.
      * <p>
      * Volumes are deliberately kept, matching {@code docker compose down} without {@code -v}: a
      * stack's data outlives its containers.  Idempotent, so it can follow a successful

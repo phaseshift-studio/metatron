@@ -533,8 +533,8 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
             }
             return obj;
         } finally {
-            // ... and once more where the tables are done: a view a reader memoized while they changed was stamped with
-            // the first bump, so this one retakes it
+            // ... and once more where the tables are done: a view a reader memoized while they changed was recorded
+            // with the first bump, so this one retakes it
             this.isaChanged();
         }
     }

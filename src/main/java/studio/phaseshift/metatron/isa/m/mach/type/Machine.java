@@ -309,8 +309,8 @@ public interface Machine extends Rec, AutoCloseable {
             return Machine.write(located, obj);
         }
         // ... and a write to a branch uri writes each of its terms through this access point again, each its own copy, as if
-        // the obj were written once per term: a write may stamp what it is given (a ?subq registration records its
-        // target in the sub), and one obj written to n terms would carry the first term's stamp to the rest. It
+        // the obj were written once per term: a write may change what it is given (a ?subq registration records its
+        // target in the sub), and one obj written to n terms would carry the first term's change to the rest. It
         // answers as any write does, with the obj (x -> y is y, terms or not), unless a term's write failed: then
         // the fails, so one refused term is never hidden behind the others
         if (vid.hasBranches()) {
@@ -859,7 +859,7 @@ public interface Machine extends Rec, AutoCloseable {
                 // THE NETWORK ANSWERS BELOW ITS BRANCH, through the machine's space: every field at its own address and
                 // a
                 // peer or a listener at its key's path, held in the network's store, and a noobj write on a member that
-                // member's retraction. mount stamps the branch; the network is not a space in memory.
+                // member's retraction. mount sets its pattern to the branch; the network is not a space in memory.
                 if (machine.network() instanceof BasicNetwork network) network.mount(machine);
                 // this machine's log sink, in its space's ~/sys: a machine with none answers noobj, and
                 // GraphittyObjLogger.doLog then logs every level

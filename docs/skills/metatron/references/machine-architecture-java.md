@@ -189,8 +189,8 @@ knows in its store, an unregistered `memSpace` (its `sjvm`), at addresses RELATI
 `roster`, `prefix`, `host`, `status`, `topology`, `supervisor`), so a network holds its state before it has a machine.
 Each member
 map is ONE entry keyed by its members' path encodings (`peer => [<ws/localhost/8555/mtron> => peer::T]`, the shape
-`network::T` declares). `Machine.Helper.bootstrap()` stamps the branch `<location>net/#`, and the machine's
-`MachineSpace`
+`network::T` declares). `Machine.Helper.bootstrap()` sets the network's pattern to the branch `<location>net/#`,
+and the machine's `MachineSpace`
 hands it every address below the component, its raw reader included, so the uri tree (`<::net>.>>.>>`) walks the
 level (the component itself, `<location>net`, is read live like any component); `BasicNetwork` takes the branch off,
 and its own methods use the relative form. Its raw reader is the store's, and every read is derived from it once, by
