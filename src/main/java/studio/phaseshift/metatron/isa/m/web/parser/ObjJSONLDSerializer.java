@@ -45,7 +45,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
  */
 public class ObjJSONLDSerializer extends AbstractObjSerializer<Stream<JsonObject>> {
 
-    public static final fURI OBJ_JSONLD_SERIALIZER_TID = webInstSet.OBJ_SERIALIZER_TID.extend("obj_jsonld");
+    public static final fURI OBJ_JSONLD_SERIALIZER_TID = webInstSet.OBJ_JSONLD_SERIALIZER_TID;
 
     private static final ObjJSONLDSerializer INSTANCE = new ObjJSONLDSerializer();
 

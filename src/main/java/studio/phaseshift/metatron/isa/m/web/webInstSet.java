@@ -117,6 +117,7 @@ public class webInstSet extends AbstractInstSet {
     public static final fURI OBJ_PLAINTEXT_SERIALIZER_TID = OBJ_SERIALIZER_TID.extend("obj_text");
     public static final fURI OBJ_XSV_SERIALIZER_TID = OBJ_SERIALIZER_TID.extend("obj_xsv");
     public static final fURI OBJ_ZIP_SERIALIZER_TID = OBJ_SERIALIZER_TID.extend("obj_zip");
+    public static final fURI OBJ_JSONLD_SERIALIZER_TID = OBJ_SERIALIZER_TID.extend("obj_jsonld");
 
     public static final fURI PORTAL_TID = WEB_ISA_TID.extend("portal");
     public static final fURI PORTAL_PAGE_TID = WEB_ISA_TID.extend("portal_page");
@@ -174,8 +175,9 @@ public class webInstSet extends AbstractInstSet {
             .vid(WEB_JSONLD_TID)
             .predicate((lhs, inst) -> {
                 try {
-                    String firstLine = inst.arg(0).strValue().substring(0, inst.arg(0).strValue().indexOf("\n"));
-                    JsonParser.parseString(firstLine);
+                    final String text = inst.arg(0).strValue();
+                    final int newline = text.indexOf('\n');
+                    JsonParser.parseString(newline < 0 ? text : text.substring(0, newline));
                     return lhs;
                 } catch (final JsonSyntaxException e) {
                     return noobj();
@@ -264,6 +266,7 @@ public class webInstSet extends AbstractInstSet {
     public static Type OBJ_BYTE_BUFFER_SERIALIZER_TYPE;
     public static Type OBJ_XSV_SERIALIZER_TYPE;
     public static Type OBJ_ZIP_SERIALIZER_TYPE;
+    public static Type OBJ_JSONLD_SERIALIZER_TYPE;
     public static Type MCP_CLIENT_TYPE;
     public static Type MCP_SERVER_TYPE;
     public static Type PROTOCOL_TYPE;
@@ -305,7 +308,8 @@ public class webInstSet extends AbstractInstSet {
                                 docWrap(ObjBSONSerializer.single(), "the bson serializer — parses a bson document into a rec and writes a rec back as bson: \\(\\mathrm{bson} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{bson}\\)"),
                                 docWrap(ObjXSVSerializer.single(), "the xsv serializer — parses a {comma,tab,etc.}-separated values document into a rec and writes a rec back as xsv: \\(\\mathrm{xsv} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{xsv}\\)"),
                                 docWrap(ObjYAMLSerializer.single(), "the yaml serializer — parses a yaml document into a rec and writes a rec back as yaml: \\(\\mathrm{yaml} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{yaml}\\)"),
-                                docWrap(ObjZipSerializer.single(), "the zip serializer — writes an obj as mtron source inside a zip archive and reads it back, and zips a file or directory an obj names rather than an obj of the file: \\(\\mathrm{zip} \\leadsto \\mathrm{obj} \\leadsto \\mathrm{zip}\\)")),
+                                docWrap(ObjZipSerializer.single(), "the zip serializer — writes an obj as mtron source inside a zip archive and reads it back, and zips a file or directory an obj names rather than an obj of the file: \\(\\mathrm{zip} \\leadsto \\mathrm{obj} \\leadsto \\mathrm{zip}\\)"),
+                                docWrap(ObjJSONLDSerializer.single(), "the json-ld serializer — one json object per line, each line a rec read and written through the lossless json serializer; a stream of lines is an objs of recs, and any other obj is not a valid jsonld object: \\(\\mathrm{jsonld} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{jsonld}\\)")),
                         uri(TYPE),
                         lst(
                                 docWrap(MIME_OBJ_TYPE, "indicates the media type of the data as specified by RFC-9110"),
@@ -314,6 +318,7 @@ public class webInstSet extends AbstractInstSet {
                                         "a markup str with an explicit html root element",
                                         "*<http://metatron.phaseshift.studio> [-- yields an html::T --]"),
                                 docWrap(WEB_JSON_TYPE, "a json document"),
+                                docWrap(WEB_JSONLD_TYPE, "a json-ld document"),
                                 docWrap(YAML_TYPE, "a yaml document"),
                                 docWrap(XSV_TYPE, "an xsv verified str encoding of a {comma,tab,etc.}-separated values document"),
                                 docWrap(CSV_TYPE, "a csv verified str encoding of a comma-separated values document"),
@@ -401,6 +406,10 @@ public class webInstSet extends AbstractInstSet {
                                 OBJ_ZIP_SERIALIZER_TYPE = TypeBuilder.build()
                                         .tid(OBJ_SERIALIZER_TID)
                                         .vid(OBJ_ZIP_SERIALIZER_TID, "a serializer for moving an obj, or the files and directories it names, as a zip archive")
+                                        .create(),
+                                OBJ_JSONLD_SERIALIZER_TYPE = TypeBuilder.build()
+                                        .tid(OBJ_SERIALIZER_TID)
+                                        .vid(OBJ_JSONLD_SERIALIZER_TID, "a serializer for converting objs to/from json-ld format")
                                         .create(),
                                 TypeBuilder.build()
                                         .tid(REC_TID)
@@ -658,10 +667,13 @@ public class webInstSet extends AbstractInstSet {
                                 docWrap(instC(AS_INST_TID.dom(WEB_JSON_TID).rng(REC_TID), lst(REC_TYPE), (lhs, inst) -> ObjJSONSerializer.simple().inputBytes(lhs.strValue())),
                                         "parse a json document into a rec",
                                         "*<http://localhost:8555/api/status>.as(rec::T)   [-- a json response parsed into rec::T --]"),
-                                docWrap(instC(AS_INST_TID.dom(WEB_JSONLD_TID).rng(REC_TID.maybeSome()), lst(T(REC_TID.maybeSome())), (lhs, inst) -> objs(Stream.of(lhs.strValue().split("\n")).map(line -> ObjJSONSerializer.simple().inputBytes(line)))),
+                                docWrap(instC(AS_INST_TID.dom(WEB_JSONLD_TID).rng(REC_TID.maybeSome()), lst(T(REC_TID.maybeSome())), (lhs, inst) -> ObjJSONLDSerializer.single().inputBytes(lhs.strValue())),
                                         "parse a jsonld document into many recs",
                                         "*<http://localhost:8555/api/status>.as(rec{*}::T)                    [-- a jsonld response parsed into rec{*}::T --]",
                                         "*<http://localhost:8555/api/status>.as(jsonld{*}::T).as(rec{*}::T)   [-- as jsonld prior to rec{*}::T conversion --]"),
+                                docWrap(instC(AS_INST_TID.dom(REC_TID).rng(WEB_JSONLD_TID), lst(WEB_JSONLD_TYPE), (lhs, inst) -> str(new String(ObjJSONLDSerializer.single().outputBytes(lhs).array(), StandardCharsets.UTF_8), WEB_JSONLD_TID, null)),
+                                        "serialize a rec as a jsonld document",
+                                        "[name=>'metatron',port=>8555].as(jsonld::T)   [-- the rec as a jsonld document --]"),
                                 docWrap(instC(AS_INST_TID.dom(YAML_TID).rng(REC_TID), lst(REC_TYPE), (lhs, inst) -> ObjYAMLSerializer.single().inputBytes(lhs.strValue())),
                                         "parse a yaml document into a rec",
                                         "*<fs:conf/settings.yaml>.as(rec::T)   [-- a yaml document parsed into rec::T --]"),

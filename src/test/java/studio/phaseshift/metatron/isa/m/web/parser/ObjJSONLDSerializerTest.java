@@ -48,6 +48,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.isa.m.web.webInstSet.OBJ_JSONLD_SERIALIZER_TID;
+import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_JSONLD_TID;
 
 public class ObjJSONLDSerializerTest extends AbstractMetatronTest {
 
@@ -201,6 +203,33 @@ public class ObjJSONLDSerializerTest extends AbstractMetatronTest {
         assertEquals(List.of(marko(), alma()),
                 ObjJSONLDSerializer.single().inputBytes(ByteBuffer.wrap(text.getBytes(StandardCharsets.UTF_8))).stream().toList(),
                 "the lines read back as the recs");
+    }
+
+    @Test
+    void testWebInstSetAddressIsTheSerializersOwn() {
+        assertEquals(OBJ_JSONLD_SERIALIZER_TID, ObjJSONLDSerializer.single().vid(),
+                "the registered serializer sits at its obj_jsonld address");
+    }
+
+    @Test
+    void testAsJsonLdToRecs() {
+        final Obj recs = ObjmtronSerializer.parse("'{\"a\":1}\n{\"b\":2}'.as(jsonld::T).as(rec{*}::T)").apply();
+        assertEquals(List.of(ObjJSONSerializer.single().read(jsonObject("{\"a\":1}")),
+                        ObjJSONSerializer.single().read(jsonObject("{\"b\":2}"))),
+                recs.stream().toList(), "each line reads as a rec through the webInstSet as");
+        // a single line: the jsonld::T predicate takes the whole text, not a first line
+        final Obj single = ObjmtronSerializer.parse("'{\"a\":1}'.as(jsonld::T).as(rec{*}::T)").apply();
+        assertEquals(ObjJSONSerializer.single().read(jsonObject("{\"a\":1}")), single);
+    }
+
+    @Test
+    void testAsRecsToJsonLd() {
+        final Obj written = ObjmtronSerializer.parse("[name=>'metatron',port=>8555].as(jsonld::T)").apply();
+        assertTrue(written.isStr(), "must produce a str");
+        assertEquals(WEB_JSONLD_TID, written.tid(), "must be tagged as jsonld::T");
+        final Obj back = ObjmtronSerializer.parse("'" + written.strValue() + "'.as(jsonld::T).as(rec{*}::T)").apply();
+        assertEquals(ObjmtronSerializer.parse("[name=>'metatron',port=>8555]").apply(), back,
+                "the rec reads back through the webInstSet as");
     }
 
     @Test
