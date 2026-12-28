@@ -36,6 +36,7 @@ import studio.phaseshift.metatron.isa.m.web.type.mcpMetatronBuilder;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static studio.phaseshift.metatron.Tokens.CODE;
 import static studio.phaseshift.metatron.Tokens.TOOL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -94,6 +95,7 @@ public class mToolEvalMtronTest extends AbstractMetatronTest implements mInstSet
     @Override
     public void checkExpression(final String code, final String expected) {
         final Obj answer = applyEvalMtron(code);
+        assertEquals("<ERROR>".equals(expected), answer.isFail(), code);
         mInstSetCases.checkCodeResult(LOG, code, expected, answer.isFail() ? answer : ObjmtronSerializer.parse(answer.strValue()));
     }
 }

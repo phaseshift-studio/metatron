@@ -834,7 +834,22 @@ public class mcp_mtronTest extends AbstractMcpMtronHandlerTest implements mInstS
                             assertTrue(value.isJsonPrimitive() && value.getAsJsonPrimitive().isString(), code);
                             mInstSetCases.checkCodeResult(LOG, "stdio " + code, expected, idem(value.getAsString()));
                         }),
-                () -> mInstSetCases.checkCodeResult(LOG, "http " + code, expected, evalMtron(this.httpEval, code)),
-                () -> mInstSetCases.checkCodeResult(LOG, "ws " + code, expected, evalMtron(this.wsEval, code)));
+                () -> checkEvalMtron(this.httpEval, "http", code, expected),
+                () -> checkEvalMtron(this.wsEval, "ws", code, expected));
+    }
+
+    private void checkEvalMtron(final mcpClient client, final String transport, final String code, final String expected) {
+        final Obj result = evalMtron(client, code);
+        if ("<ERROR>".equals(expected)) {
+            mInstSetCases.checkCodeResult(LOG, transport + " " + code, expected, result);
+            return;
+        }
+        final Obj answer = mInstSetCases.expectedResult(expected);
+        // The generic JSON reader keeps a rendered fail as text. A caught fail is a successful tool reply.
+        if (answer.isCaughtFail()) {
+            assertTrue(result.isStr(), () -> transport + " expected a rendered fail for " + code + ", got " + result);
+            mInstSetCases.checkCodeResult(LOG, transport + " " + code, answer, idem(result.strValue()));
+        } else
+            mInstSetCases.checkCodeResult(LOG, transport + " " + code, answer, result);
     }
 }

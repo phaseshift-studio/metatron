@@ -188,7 +188,7 @@ public class mcp_stdioHandlerTest extends AbstractMcpHandlerTest implements mIns
         checkStdio(this.mcp, "m_inst_eval", rec(uri(LHS), str(code)), code, expected, text -> {
             // Plain JSON flattens streams and drops coefficients. Compare its value directly, except that
             // URI equality resolves path segments (a/b/c/.. and a/b name the same address).
-            final Obj answer = idem(expected);
+            final Obj answer = mInstSetCases.expectedResult(expected);
             if (answer.isNoObj()) {
                 assertEquals("null", text, code);
                 return;

@@ -981,93 +981,6 @@ public class mInstSetTest extends AbstractInstSetTest implements mInstSetCases {
         AbstractMetatronTest.checkCodeParseApply(LOG, read, expected);
     }
 
-
-    @Training(instruction = "what does the mtron expression {{{code}}} evaluate to?", input = "{{{code}}}", output = "{{{expected}}}")
-    @ParameterizedTest
-    @TestData(value = {
-            "x -> noobj",
-            "x -> {[1=>1,3=>[1=>11]],[2=>2,4=>[2=>12]],[3=>3,5=>[3=>13]]}"
-    })
-    @CsvSource(value = {
-            "1-<[_,_]                                                                 % [1,1]",
-            "1-<|[is(gt(0))=>plus(6),_=>plus(100)].rng()                              % 7",
-            "1-<|[is(gt(1))=>plus(6),_=>plus(100)].rng()                              % 101",
-            "1-<[is(gt(0))=>plus(6),_=>plus(100)].rng()                               % {7,101}",
-            "{1,2,3}-<|[is(gt(1))=>1.plus(5),_=>9.plus(89.plus(3))].rng()             % {101,6,6}",
-            "{1,2,3}-<|[is(gt(1))=>plus(6),_=>plus(100)].rng()                        % {101,8,9}",
-            "{1,2,3}-<[is(gt(1))=>plus(6),_=>plus(100)].rng()                         % {101,8,102,9,103}",
-            "{1,2,3}-<[is(gt(1))=>plus(6),_=>plus(100)].rng().sum()                   % {101,8,102,9,103}.sum()",
-            "{1,2,3}-<[is(gt(1))=>plus(6),_=>plus(100)].rng().sum().type()            % 1.type()",
-            "{1,2,3}.split?rec<=int([_=>_,+2=>-<[_=>+10]])                            % {[1=>1,3=>[1=>11]],[2=>2,4=>[2=>12]],[3=>3,5=>[3=>13]]}",
-            "{1,2,3}.split?<=int([_=>_,+2=>-<[_=>+10]])                               % {[1=>1,3=>[1=>11]],[2=>2,4=>[2=>12]],[3=>3,5=>[3=>13]]}",
-            "{1,2,3}-<?<=int([_=>_,+2=>-<[_=>+10]])                                   % {[1=>1,3=>[1=>11]],[2=>2,4=>[2=>12]],[3=>3,5=>[3=>13]]}",
-            "{1,2,3}.-<?<=int[_=>_,+2=>-<[_=>+10]]                                    % {[1=>1,3=>[1=>11]],[2=>2,4=>[2=>12]],[3=>3,5=>[3=>13]]}",
-            "{1,2,3}.split?rec<=int([_=>_,+2=>-<[_=>+10]])                            % *x",
-            "{1,2,3}.split?<=int([_=>_,+2=>-<[_=>+10]])                               % *x",
-            "{1,2,3}.-<?<=int([_=>_,+2=>-<[_=>+10]])                                  % *x",
-            "{1,2,3}.-<?<=int[_=>_,+2=>-<[_=>+10]]                                    % *x",
-            "{1,2,3}.split?rec<=int([_=>_,+2=>-<[_=>+10]]).is?rec{*}<=rec{*}(eq(*x))  % *x",
-            "{1,2,3}.split?<=int([_=>_,+2=>-<[_=>+10]]).is?rec{*}<=rec{*}(eq(*x))     % *x",
-            "{1,2,3}.-<?<=int([_=>_,+2=>-<[_=>+10]]).is?rec{*}<=rec{*}(eq(*x))        % {[1=>1,3=>[1=>11]],[2=>2,4=>[2=>12]],[3=>3,5=>[3=>13]]}",
-            "{1,2,3}.-<?<=int([_=>_,+2=>-<[_=>+10]]).is?rec{*}<=rec{*}(neq(*x))       % noobj",
-    }, delimiter = '%')
-    public void testBranches(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
-    }
-
-    @Training(instruction = "what does the mtron expression {{{code}}} evaluate to?", input = "{{{code}}}", output = "{{{expected}}}")
-    @ParameterizedTest
-    @CsvSource(value = {
-            // AN ARGUMENT IS REACHED BY SIGIL, NOT BY NAME — positionally with *<0>, or by the argument's own
-            // sigil with *a. The argument here is an INST (plus(2)) applied to the lhs, so both give 1+2=3:
-            //     "1.inst(+2){ *<0> }"                % 3
-            //     "1.inst(a=>plus(2)){ *a }"          % 3
-            // A bare word is not an argument reference at all: an unbound word is a URI. So `plus(a)` is
-            // `plus(uri a)` — `a.plus(a)`, a multiplicity `{2}a` when the lhs is a uri, and "unable to
-            // determine inst function" when the lhs is an int, because it tries to apply the uri as an
-            // instruction. Neither outcome is about the stack, so neither belongs in a test here.
-            // The constraint for the arg-frame traversal: a plain-name lookup must NEVER match an argument entry.
-            // The 8 mInstSet cases below enforce that from the other side — they broke exactly when a plain
-            // name began matching an entry in an argument frame.
-            "1.inst(+2){ *<0> }                                                       % 3",
-            "1.inst(a=>plus(2)){ *a }                                                 % 3",
-            "1.inst(a=>plus(2)){ plus(*a) }                                           % 4",
-            "10.(a=>plus(2)){ plus(*a) }                                              % 22",
-            "10.inst?int<=str(a=>plus(2)){ plus(*a) }                                 % <ERROR>",
-            "{1,3,8}.inst?int<=int(a=>plus(2)){ plus(*a) }                            % {4,8,18}",
-            // AN ARGUMENT NAMED BY ITS OWN VID IS READ BY NAME (Marko, 2026-11-08: names in any instruction): a call that
-            // names every argument keys its frame, so (plus(2)@a) reads as (a=>plus(2)) does
-            "1.inst(plus(2)@a){ *a }                                                  % 3",
-            "1.inst(plus(2)@a){ plus(*a) }                                            % 4",
-            "{1,3,8}.inst?int<=int(plus(2)@a){ plus(*a) }                             % {4,8,18}",
-            "{1,3,8}.xyz?int<=int(a=>plus(2)){ plus(*a) }                             % {4,8,18}", // TODO: should inline named inst definitions be allowed?
-            "{1,2,3}.(){ *lhs }                                                       % {1,2,3}",
-            "{1,2,3}.xyz?int<=int(x=>int::T){ *x + *lhs }                             % {2,4,6}",
-            // A BODY READS ITS CALL THROUGH TWO FRAMES (Marko, 2026-12-03): *lhs and *args above, the args as computed
-            // below, so a lst of args stays a lst and a user's own lhs is shadowed, not bulked with the lhs
-            "5.inst(10{5}){ *args }                                                   % [10,10,10,10,10]",
-            "5.inst(10,20){ *args/1 }                                                 % 20",
-            "5.inst({2}int::T){ *0 + *1 }                                             % 10",
-            "5.inst(x=>3){ *args }                                                    % [x=>3]",
-            "5.inst(x=>3){ *args/x }                                                  % 3",
-            "5.inst(x=>3){ *lhs + *x }                                                % 8",
-            "5.inst(lhs=>3){ *lhs }                                                   % 5",
-            "5.inst(lhs=>3){ *args/lhs }                                              % 3",
-            "5.inst(args=>3){ *args/args }                                            % 3",
-            // a key may be an instruction: it computes against the lhs, and the frame is keyed by what it answers
-            "5.inst(as(uri::T)=>+5){ *5 }                                             % 10",
-            "5.inst(?>0=>+5){ *args }                                                 % [5=>10]",
-            "-5.inst(?>0=>+5){ *args }                                                % [=>]",
-            // an inner body's frames shadow the outer's and are gone after it, and a java inst's thunk reads the body
-            "5.inst(x=>3){ inst(x=>100){ *x + *lhs } }                                % 105",
-            "5.inst(x=>3){ inst(x=>100){ *x }.plus(*x) }                              % 103",
-            "5.inst(7){ {1,2}.map(plus(*0)).sum() }                                   % 17",
-            //  "{1,2,3}.zzz?int<=int{*}(){ *lhs.sum() }                                  % 6"
-    }, delimiter = '%')
-    public void testLambda(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
-    }
-
     @ParameterizedTest
     @CsvSource(value = {
             // A SIGNATURE SIDE MAY BE A COEFFICIENT ALONE (Marko, 2026-12-03): the unstated type, #, in that amount, and
@@ -1157,46 +1070,9 @@ public class mInstSetTest extends AbstractInstSetTest implements mInstSetCases {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
-
     @ParameterizedTest
     @CsvSource(value = {
-            "1.repeat(code=>plus(1),until=>loop().is(eq(10)))                                                                                   % 11",
-            "1.repeat(code=>plus(1),until=>loop().is(eq(1)))                                                                                    % 2",
-            "1.repeat(code=>plus(1),until=>loop().is(gt(3)))                                                                                    % 5",
-            "1.repeat(code=>plus(1),until=>loop().is(lt(3)))                                                                                    % 1",
-            "10.repeat(code=>plus(1),until=>loop().is(eq(5)))                                                                                   % 15",
-            "0.repeat(code=>plus(1),until=>loop().is(eq(5)))                                                                                    % 5",
-            "1.repeat(code=>mult(2),until=>loop().is(eq(4)))                                                                                    % 16",
-            "1.repeat(code=>plus(1),until=>is(gt(10)))                                                                                          % 11",
-            "1.repeat(code=>plus(1),until=>is(gt(4)))                                                                                           % 5",
-            "1.repeat(code=>plus(1),until=>is(gte(4)))                                                                                          % 4",
-            "1.repeat(code=>plus(1),until=>is(eq(5)))                                                                                           % 5",
-            "1.repeat(code=>plus(1),until=>_.gt(4))                                                                                             % 5",
-            "5.repeat(code=>plus(1),until=>is(gt(4)))                                                                                           % 5",
-            "5.repeat(code=>minus(1),until=>is(eq(0)))                                                                                          % 0",
-            "1.plus(10).repeat(code=>minus(1),until=>is(lt(0)))                                                                                 % -1",
-            "1.repeat(code=>plus(2),until=>is(gt(10)))                                                                                          % 11",
-            "1.repeat(code=>plus(1).plus(1),until=>is(gt(10)))                                                                                  % 11",
-            "{10,20}.repeat(code=>plus(1),until=>is(gt(12)))                                                                                    % {20,13}",
-            "1.repeat(code=>plus(1),until=>loop().is(eq(5)),emit=>true)                                                                         % {1,2,3,4,5,6}",
-            "1.repeat(code=>plus(1),until=>loop().is(eq(5)),emit=>is(eq(3)))                                                                    % {3,6}",
-            "1.repeat(code=>plus(1),until=>loop().is(eq(5)),emit=>loop().is(eq(3)))                                                             % {4,6}",
-            "1.repeat(code=>plus(1),until=>loop().is(eq(5)),emit=>false)                                                                        % 6",
-            "1.repeat(code=>plus(1),until=>loop().is(eq(10)),emit=>is(eq(5)))                                                                   % {5,11}",
-            "1.repeat(code=>plus(1),until=>loop().is(eq(3))).repeat(code=>mult(2),until=>loop().is(eq(2)))                                      % 16",
-            "1.repeat(code=>_.repeat(code=>plus(1),until=>loop().is(eq(3))),until=>loop().is(eq(2)))                                            % 7",
-            "1.repeat(code=>_.repeat(code=>plus(1),until=>loop().is(eq(2))),until=>loop().is(eq(4)))                                            % 9",
-            "1.repeat(code=>_.repeat(code=>mult(2),until=>loop().is(eq(3))),until=>loop().is(eq(2)))                                            % 64",
-            "1.repeat(code=>_.repeat(code=>_.repeat(code=>plus(1),until=>loop().is(eq(2))),until=>loop().is(eq(2))),until=>loop().is(eq(2)))    % 9",
-            // a repeat past a barrier: the reducer's monad hands repeat a fresh state to count its loops in
-            "{1,2,3}.sum().repeat(code=>plus(1),until=>loop().is(eq(2)))                                                                        % 8",
-    }, delimiter = '%')
-    public void testRepeat(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
-    }
-
-    @ParameterizedTest
-    @CsvSource(value = {
+            "1.plus(1).throw('bad').catch(_).path()                                 % 1.plus(1).throw('bad').catch(_).path()",
             // the traversed path is [inst, obj, inst, obj, ...] — one pair per instruction, seeded by start
             "1.path()>>.count()                                                      % 2",
             "1.plus(2).path()>>.count()                                              % 4",
@@ -1205,23 +1081,6 @@ public class mInstSetTest extends AbstractInstSetTest implements mInstSetCases {
             //"1.repeat(code=>plus(1),until=>loop()?>10).path()>>.count()              % 22"
     }, delimiter = '%')
     public void testPath(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
-    }
-
-    @ParameterizedTest
-    @CsvSource(value = {
-            "fail::['bad']['really bad']['oh no'].catch('okay now')                   % \"okay now\"",
-            "fail::['bad']['really bad']['oh no'].plus('okay now').catch(_)           % fail::['bad']['really bad']['oh no'].catch(_)",
-            "1.plus(1).throw('bad').plus(2).plus(3).catch(_)                        % fail::['bad'].catch(_)",
-            "1.plus(1).throw('bad').plus(2).catch(34).plus(3)                       % 37",
-            "1.plus('a').catch(cause().cause().cause())                               % noobj",
-            "1.plus('a').catch(cause().cause().cause().cause())                       % noobj",
-            "1.plus('a').catch(throw('bad')).catch(_)                               % fail::['bad'].catch(_)",
-            "1.plus(mult(throw('bad'))).mult(23).catch(34).plus(2)                  % 36",
-            "1.plus(1).throw('bad').catch(_).path()                                 % 1.plus(1).throw('bad').catch(_).path()",
-
-    }, delimiter = '%')
-    public void testFailureCatch(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
@@ -1724,27 +1583,6 @@ public class mInstSetTest extends AbstractInstSetTest implements mInstSetCases {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
-    @ParameterizedTest
-    @CsvSource(value = {
-            "{1,1,1,1,1}.dedup()                       % 1",
-            "int{3}::1.dedup()                         % 1",
-            "{a,b,c}.dedup()                           % {a,b,c}",
-            "{a,a,a,b,c,c}.dedup()                     % {a,b,c}",
-            "{1,<1>,'1'}.dedup()                       % {1,<1>,'1'}",
-            // an objs whose members share no path at all: the fold of its members' tids factors into a branch, so
-            // the count has to ride on that union (MObjs.tid) or the objs can not satisfy the type it derives from
-            "{[a,b],1,<c>}.dedup()                     % {[a,b],1,<c>}",
-            //"{1,2,3}.dedup(map?int<=int(0))            % 0",
-            "{[a=>1,b=>2],[a=>1,b=>3]}.dedup()         % {[a=>1,b=>2],[a=>1,b=>3]}",
-            //"{[a=>1,b=>2],[a=>1,b=>3]}.dedup(>>a)      % {[a=>1,b=>2]}",
-            // dedup takes no argument, and one given is run on the whole stream when the call runs: of rshift's
-            // contracts only the generic admits strs, and it is bound (Inst.resolve's fallback)
-            "{'a','b'}.dedup(>>active).count()          % 2",
-    }, delimiter = '%')
-    public void testDedup(final String code, final String expected) throws Exception {
-        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
-    }
-
     /**
      * A ONE-OBJ INSTRUCTION AFTER A STREAM OF UNKNOWN COUNT runs one obj at a time, as it does after a counted bulk:
      * {@code barrier()} and {@code dedup()} emit {@code A{*}}, and what follows them must mean what it means without
@@ -1923,27 +1761,6 @@ public class mInstSetTest extends AbstractInstSetTest implements mInstSetCases {
             ">|[,]                                        % noobj",
     }, delimiter = '%')
     public void testCascade(final String code, final String expected) throws Exception {
-        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
-    }
-
-    @Training(instruction = "what does the mtron expression {{{code}}} evaluate to?", input = "{{{code}}}", output = "{{{expected}}}")
-    @ParameterizedTest
-    @CsvSource(value = {
-            "1.and(gt(2),lt(5))                           % false",
-            //"1.gt(2) & lt(5)                            % false",
-            // and takes two to eight bools, so a lone predicate resolves no and
-            "{1,2,3,4,5}.and(gt(2))                       % <ERROR>",
-            "{1,2,3,4,5}.and(gt(2),lt(5))                 % {false,false,true,true,false}",
-            "{1,2,3,4,5}.and(gt(2),eq(3),lt(5))           % {false,false,true,false,false}",
-            "1.is(and(gt(2),lt(5)))                       % noobj",
-            "3.is(true)                                   % 3",
-            "3.is(gt(2))                                  % 3",
-            "{1,2,3,4,5,5}.is(gt(2))                      % {3,4,5,5}",
-            "3.is(and(gt(2),lt(5)))                       % 3",
-            "{1,2,3,4,5}.is(and(gt(2),lt(5)))             % {3,4}",
-            "{1,2,3,4,5}.is(and(gt(2),eq(3),lt(5)))       % 3",
-    }, delimiter = '%')
-    public void testAndOr(final String code, final String expected) throws Exception {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
