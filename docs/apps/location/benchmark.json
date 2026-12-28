@@ -35,7 +35,7 @@
     "peers": 3,
     "backend": "SQLite through tblespace",
     "rows": 3,
-    "acceptance": "15 harness checks, 0 failed, with a cached file",
+    "acceptance": "13 checks passed with a cached file, plus two elapsed times",
     "seconds": {
       "boot_to_console": 21.26,
       "checked": 57.41
