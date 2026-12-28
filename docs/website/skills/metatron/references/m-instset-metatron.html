@@ -590,11 +590,20 @@ expressions in code blocks retain their literal spelling.</p>
 The full build validates the assembled <code>module::T</code> before publishing the typed documents with one <code>Machine.write</code>.</p>
 <p>An <code>.instset.mtron</code> file can contain the <code>/m/instset::[…]</code> declaration directly after its header. Use <code>import()</code>
 to load the module. A callable wrapper is useful when the file itself serves as an instruction.</p>
+<p>Separate the instruction set and subsequent expressions with a semicolon. An addressed
+<code>docs::[desc=&gt;'…',dom=&gt;'…',rng=&gt;'…',args=&gt;[n=&gt;'…']]@&lt;prefix:inst/name?int&lt;=int&amp;docq&gt;</code>
+or <code>decs::[=&gt;]@&lt;prefix:inst/name?int&lt;=int&amp;decq&gt;</code> can omit <code>obj</code>. The constructor reads the target after
+removing the query key. Use the full signature to distinguish overloads. MDoc warns about a missing
+description, applicable domain or range, and each undocumented argument. Examples go in the <code>example</code> list.</p>
 <p>Use <code>mtest::[module=&gt;&lt;lib:phaseshift/mtrx/mtrx.instset.mtron&gt;].run()</code> to verify a library package.
 The report's <code>total</code>, <code>passed</code> and <code>failed</code> count test cases. The <code>doc</code> record counts Markdown files and examples,
 including hidden examples. Read <code>&gt;&gt;success</code> for the overall result or <code>&gt;&gt;format</code> for a table and diagnostics.
 A malformed package or a broken guide can fail verification even when every test passes. Missing optional
-metadata and wire serialization issues appear as warnings. Verification leaves the authored files untouched.</p>
+metadata, missing instruction documentation and wire serialization issues appear as warnings.
+Read <code>&gt;&gt;coverage&gt;&gt;inst</code> and <code>&gt;&gt;coverage&gt;&gt;type</code> for <code>total</code>, <code>covered</code> and the <code>untested</code> addresses.
+Coverage observes local instruction applications and module types in inputs, arguments and results during
+each case’s <code>run</code>, including failing cases. A hit does not establish what the test asserted. Guide examples,
+expected values and work executed on remote peers do not contribute. Verification leaves the authored files untouched.</p>
 <p>For a source module, pass the result as <code>report</code> to <code>mdoc</code> to include verification results on the generated
 page. The report must name the same module. Generating documentation alone does not run the test suite.</p>
 

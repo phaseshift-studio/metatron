@@ -18,18 +18,21 @@ To pick one thing out of everything, we need a boundary. Sometimes we can trace 
 Sometimes it takes a definition. A type gives that boundary a definition precise enough that we can
 ask of something else, *does this other thing belong here too?*
 
-Let's try it in mtron. What type is `5`? 
+Let's try it in mtron. What type is `5`?
 
 ```mtron_pre
 5.type()
 ```
-An `int`. That means `5` _is a_ `int::T`. 
+
+An `int`. That means `5` _is a_ `int::T`.
 
 ```mtron_pre
 5.isa(int::T)
 ```
 
-The short hand (syntax sugar) for the above expression is `5?int::T`. And if we point at three integers together, what type is `{1,2,3}`?
+The short hand (syntax sugar) for the above expression is `5?int::T`. And if we point at three integers together, what
+type is `{1,2,3}`?
+
 ```mtron_pre5.ty
 {1,2,3}.type()
 ```
@@ -72,11 +75,15 @@ For a *base type*, the JVM supplies the realization. The type obj has no predica
 Try constructing `int::5` and the console prints `5`. Try `int::'5'`.
 
 ```mtron_pre
-int::'5'
+[ERROR] int::'5'
 ```
 
 Putting `int::` in front of a value asks that the value satisfy the type.
-The quotes make a difference. That difference is what separates an integer from a string containing a single character that has the same shape as the character used to denote the integer 5. Two things can look alike and not be the same thing. In fact, if there are two things, then they must be different things else it would only be one thing. How can "two things" that are the same coexist? Isn't that simply called the existence of the thing (no co- needed)? Hold that question for now as it will be put to the test when discussing type coefficients.
+The quotes make a difference. That difference is what separates an integer from a string containing a single character
+that has the same shape as the character used to denote the integer 5. Two things can look alike and not be the same
+thing. In fact, if there are two things, then they must be different things else it would only be one thing. How can
+"two things" that are the same coexist? Isn't that simply called the existence of the thing (no co- needed)? Hold that
+question for now as it will be put to the test when discussing type coefficients.
 
 # Type predicates
 
@@ -109,20 +116,21 @@ counts the integers in the stream. They can have three different values, as ours
 Why call it a coefficient if it tells us how many? In stream ring theory, a natural-number point
 counts summands: $3a = a + a + a$. On a type, that gives us a way to express cardinality in the
 fURI itself. The same point on an instruction, as in `plus{3}(1)`, counts parallel evaluations.
-The algebra behind both uses is developed in [A Span and Point Coefficient Algebra for Stream Rings](./span-and-point-coefficient-algebra.md).
+The algebra behind both uses is developed
+in [A Span and Point Coefficient Algebra for Stream Rings](./span-and-point-coefficient-algebra.md).
 
 Suppose we only know the bounds. A *range coefficient* gives the least and greatest cardinalities
 allowed. Some ranges occur often enough to have the same shorthand you'd recognize from a regular
 expression.
 
-| Type fURI | Point coefficient | Allowed number of integers |
-|---|---|---|
-| `/m/int` | `{1}` (implicit) | Exactly one |
-| `/m/int{3}` | `{3}` | Exactly three |
-| `/m/int{23,456}` | `{23,456}` | From 23 through 456, inclusive |
-| `/m/int{?}` | `{0,1}` | Zero or one |
-| `/m/int{*}` | `{0,}` | Zero or more |
-| `/m/int{+}` | `{1,}` | One or more |
+| Type fURI        | Point coefficient | Allowed number of integers     |
+|------------------|-------------------|--------------------------------|
+| `/m/int`         | `{1}` (implicit)  | Exactly one                    |
+| `/m/int{3}`      | `{3}`             | Exactly three                  |
+| `/m/int{23,456}` | `{23,456}`        | From 23 through 456, inclusive |
+| `/m/int{?}`      | `{0,1}`           | Zero or one                    |
+| `/m/int{*}`      | `{0,}`            | Zero or more                   |
+| `/m/int{+}`      | `{1,}`            | One or more                    |
 
 So what is an optional integer? `int{?}::T`. One integer can come through, or the stream can be
 empty (`noobj`, the zero of stream ring theory). The integer `0` still counts as one integer.
@@ -143,13 +151,16 @@ A matching obj comes through as itself. We can read that behavior right off the 
 isa?A{?}<=A(A{?}::T)
 ```
 
-Start at `<=`. Immediately to its right is the domain, `A`, and to its left is the range, `A{?}`. And to fill the page with more "this is just a that" information, realize that `A{?}<=A` is fURI sugar for the query parameters `?rng=A{?}&dom=A`. The instruction de-sugard is:
+Start at `<=`. Immediately to its right is the domain, `A`, and to its left is the range, `A{?}`. And to fill the page
+with more "this is just a that" information, realize that `A{?}<=A` is fURI sugar for the query parameters
+`?rng=A{?}&dom=A`. The instruction de-sugard is:
 
 ```mtron
 /m/inst/isa?rng=A{0,1}&dom=A&arg=[A{0,1}::T]
 ```
 
-Fortunately, thanks in part to the mtron parser, it can be written using the more common functional notation previously demonstrated.
+Fortunately, thanks in part to the mtron parser, it can be written using the more common functional notation previously
+demonstrated.
 
 The instruction's parentheses hold the type argument used for the test. Here `A` is a generic. A fully capitalized
 URI, such as `A`, `B`, or `THING`, is a generic URI. For this example, take `A` to be `int`.

@@ -719,24 +719,24 @@ The <code>clstr:harvest?rec&lt;=lst[uri{+}]()</code> instruction gathers peers a
 machine (the coordinator).</p>
 <pre><code class="language-mtron">mtron&gt; import(*&lt;lib:phaseshift/clstr/clstr.instset.mtron&gt;,clstr)
 mtron&gt; [//0,//1].clstr:harvest()
-==&gt;[//0=&gt;ws://localhost:1111/mtron,
-    //1=&gt;ws://localhost:1112/mtron]
+==&gt;[//0=&gt;ws://localhost:38075/mtron,
+    //1=&gt;ws://localhost:44951/mtron]
 </code></pre>
 <p>The coordinator is aware of the other two nodes as identified by its respective network prefix table.
 The peers acknowledge no peers.</p>
 <pre><code class="language-mtron">mtron&gt; *::net/prefix
-==&gt;[//0=&gt;ws://localhost:1111/mtron,
-    //1=&gt;ws://localhost:1112/mtron]
+==&gt;[//0=&gt;ws://localhost:38075/mtron,
+    //1=&gt;ws://localhost:44951/mtron]
 mtron&gt; *//0::net/prefix
-==&gt;[//1=&gt;ws://localhost:1112/mtron,
+==&gt;[//1=&gt;ws://localhost:44951/mtron,
     //0=&gt;//local,
-    //2=&gt;ws://localhost:40399/mtron,
-    //3=&gt;ws://localhost:45623/mtron]
+    //2=&gt;ws://localhost:33251/mtron,
+    //3=&gt;ws://localhost:36885/mtron]
 mtron&gt; *//1::net/prefix
-==&gt;[//0=&gt;ws://localhost:1111/mtron,
+==&gt;[//0=&gt;ws://localhost:38075/mtron,
     //1=&gt;//local,
-    //4=&gt;ws://localhost:33767/mtron,
-    //5=&gt;ws://localhost:33113/mtron]
+    //4=&gt;ws://localhost:39785/mtron,
+    //5=&gt;ws://localhost:34755/mtron]
 </code></pre>
 <p>Both peer tables are empty, written as <code>[=&gt;]</code>. To each peer, the coordinator is simply a client that connects to read
 and write data.</p>
@@ -837,16 +837,16 @@ The network prefix table resolves <code>//1</code> to its WebSocket address. A r
 records takes both branches of <code>//{0,1}/data/weather</code>. Each peer serves its local partition,
 and the coordinator combines the two replies.</p>
 <pre><code class="language-mtron">mtron&gt; {0,10}random(10000)-&lt;[_,hash(&lt;//{0,1}/data/weather&gt;)]
-==&gt;[6617,//1/data/weather]
-==&gt;[8370,//0/data/weather]
-==&gt;[2387,//0/data/weather]
-==&gt;[6975,//1/data/weather]
-==&gt;[4859,//1/data/weather]
-==&gt;[8786,//1/data/weather]
-==&gt;[8493,//0/data/weather]
-==&gt;[5257,//0/data/weather]
-==&gt;[6275,//1/data/weather]
-==&gt;[8875,//0/data/weather]
+==&gt;[5810,//0/data/weather]
+==&gt;[5123,//1/data/weather]
+==&gt;[7435,//1/data/weather]
+==&gt;[8501,//0/data/weather]
+==&gt;[6561,//1/data/weather]
+==&gt;[6817,//0/data/weather]
+==&gt;[5037,//0/data/weather]
+==&gt;[7202,//1/data/weather]
+==&gt;[2903,//0/data/weather]
+==&gt;[7069,//1/data/weather]
 </code></pre>
 </aside>
 <h3 id="sec-path-bindings">Path bindings</h3>
@@ -995,15 +995,15 @@ while it emits one arrow per reading. The one-row name table continues from <cod
          rng()&gt;&gt;readings.map(-&lt;[_=&gt;*station.dom()])
        }.sum?rec&lt;=rec{*}().to(by_reading)
 ==&gt;[16=&gt;{mesa_ridge,santa_fe},
-    17=&gt;mesa_ridge,
     18=&gt;{mesa_ridge,santa_fe},
+    15=&gt;santa_fe,
+    30=&gt;nvidia_blackwell,
+    32=&gt;nvidia_blackwell,
+    17=&gt;mesa_ridge,
+    21=&gt;taos,
     22=&gt;taos,
     23=&gt;taos,
-    30=&gt;nvidia_blackwell,
-    31=&gt;nvidia_blackwell,
-    32=&gt;nvidia_blackwell,
-    21=&gt;taos,
-    15=&gt;santa_fe]
+    31=&gt;nvidia_blackwell]
 mtron&gt; [santa_fe=&gt;'Santa Fe'].to(by_station)
 ==&gt;[santa_fe=&gt;'Santa Fe']
 mtron&gt; *by_reading.mult(*by_station).to(named_readings)

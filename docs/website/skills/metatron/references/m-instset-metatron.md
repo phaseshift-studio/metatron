@@ -36,11 +36,21 @@ The full build validates the assembled `module::T` before publishing the typed d
 An `.instset.mtron` file can contain the `/m/instset::[…]` declaration directly after its header. Use `import()`
 to load the module. A callable wrapper is useful when the file itself serves as an instruction.
 
+Separate the instruction set and subsequent expressions with a semicolon. An addressed
+`docs::[desc=>'…',dom=>'…',rng=>'…',args=>[n=>'…']]@<prefix:inst/name?int<=int&docq>`
+or `decs::[=>]@<prefix:inst/name?int<=int&decq>` can omit `obj`. The constructor reads the target after
+removing the query key. Use the full signature to distinguish overloads. MDoc warns about a missing
+description, applicable domain or range, and each undocumented argument. Examples go in the `example` list.
+
 Use `mtest::[module=><lib:phaseshift/mtrx/mtrx.instset.mtron>].run()` to verify a library package.
 The report's `total`, `passed` and `failed` count test cases. The `doc` record counts Markdown files and examples,
 including hidden examples. Read `>>success` for the overall result or `>>format` for a table and diagnostics.
 A malformed package or a broken guide can fail verification even when every test passes. Missing optional
-metadata and wire serialization issues appear as warnings. Verification leaves the authored files untouched.
+metadata, missing instruction documentation and wire serialization issues appear as warnings.
+Read `>>coverage>>inst` and `>>coverage>>type` for `total`, `covered` and the `untested` addresses.
+Coverage observes local instruction applications and module types in inputs, arguments and results during
+each case’s `run`, including failing cases. A hit does not establish what the test asserted. Guide examples,
+expected values and work executed on remote peers do not contribute. Verification leaves the authored files untouched.
 
 For a source module, pass the result as `report` to `mdoc` to include verification results on the generated
 page. The report must name the same module. Generating documentation alone does not run the test suite.

@@ -885,26 +885,31 @@ nearest declaration, a union as its members, without reading the data or inferri
 <code>#{*}::T</code> where nothing is declared. The selector types a read (<code>*x</code>) by it where one type is declared at the address
 itself, so that compile reads no data. A collection that reads as its records (<code>SchemaSpace.readsRecords</code>, a graph's
 label as its elements) is typed at its own address by its records' declaration, one level below it, so <code>*g:person</code>
-compiles to <code>/tp3/modern/person{*}</code> with nothing read. A space that names a schema declares each type the schema holds,
-at the key it is held under, when it mounts (<code>SchemaSpace.Helper.mount</code>), and reads no element: a declaration reads no
-data (Marko, 2026-12-26: &quot;Type errors will be found (if they exist) through normal operations&quot;). The schema's <code>V</code> and
-<code>E</code> are declared at V's and E's <code>?typeq</code> as the schema states them, named by their addresses (<code>SchemaSpace.describes</code>),
-so they describe the vertices and the edges and type check no write: which labels' types each is the union of is the
-schema's to say, and a graph builds, widens or infers no union (Marko, 2026-12-26: &quot;In no way should union type
+compiles to <code>/tp3/modern/person/prop{*}</code> with nothing read: a graph's vertex reads as its properties, typed by its label's
+prop type (<code>SchemaSpace.recordType</code>, Marko 2026-12-27: <code>person::g:V/1</code>, <code>person/prop::[name=&gt;'marko',age=&gt;29]</code>). A space
+that names a schema declares the records of each key the schema holds, at that key, when it mounts
+(<code>SchemaSpace.Helper.mount</code>): the type held there, or the one <code>SchemaSpace.recordType</code> names (a graph's vertex label
+<code>person</code> its <code>person/prop</code>), and reads no element: a declaration reads no
+data (Marko, 2026-12-26: &quot;Type errors will be found (if they exist) through normal operations&quot;). The schema's <code>V/prop</code>
+(the sum of its vertex labels' prop types, what a vertex reads as) and <code>E</code> are declared at V's and E's <code>?typeq</code> as the
+schema states them, named by their addresses (<code>SchemaSpace.describes</code>), so they describe the vertices and the edges and
+type check no write: which labels' types each is the union or the sum of is the schema's to say, and a graph builds, widens or infers no union (Marko, 2026-12-26: &quot;In no way should union type
 reasoning be in grphSpace&quot;). No type is derived from the store's elements, nor from a document or vector store's
 documents (<code>dcmntSpace</code>, <code>vecSpace</code>: a collection no schema or <code>?typeq</code> declares answers <code>#{*}::T</code> at its <code>?typeq</code>), and
 no write updates one. A write is type checked by the type checker alone (its construction, typeq's guard, the typer's
 checks): a write at a label's address by the label's declaration, and one at <code>g:V/&lt;id&gt;</code> or <code>g:E/&lt;id&gt;</code> by no declaration;
 an update there (<code>@g:V/1&gt;&gt;=[age=&gt;'old']</code>) is still refused by its construction under the element's type. A label's kind,
-vertex or edge, is type information the schema answers (<code>InstSet.Helper.isMember</code>: the label's type is one of the types
-the schema's <code>V</code> or <code>E</code> is the union of, <code>Type.getUnionPredicate</code>), never the graph, so a compile whose rewrite guard
+vertex or edge, is type information the schema states (<code>InstSet.Helper.isMember</code>: the label's prop type is one of the
+terms of the schema's <code>V/prop</code>, or its type one of the types <code>E</code> is the union of, <code>Type.getUnionPredicate</code>, which reads a
+union predicate's members and a sum's terms alike), never the graph, so a compile whose rewrite guard
 asks it of a schema's label reads no data and is kept for its text (<code>Cache</code>). A label the schema names no kind of is
 read as both kinds; whether its data lies among the elements or in the flat namespace is a query of the data
 (<code>grphSpace.carries</code>, which touches the cache), and a pushdown plan reads it as one traversal of both kinds (<code>g.union</code>).
 The address <code>Typer.type</code> is handed is the one a read names, its prefix aligned and <code>~</code> located (the selector names it
-so). The selector reads the data where several types may hold (a union, as below <code>g:V</code>): the sum of their names,
-<code>/tp3/modern/{person,software}</code>, admits a value one of its terms holds (<code>Type.Helper.testSum</code>), but a store may hold a
-label its schema's <code>V</code> does not name, so a read typed by the sum would refuse values its address holds. It reads the
+so). The selector reads the data where several types may hold (a union or a sum, as below <code>g:V</code>, typeq reading either as
+its members, <code>Type.isUnion</code>): typed by the sum <code>/tp3/modern/{person,software}/prop</code>, a read admits a value one of its
+terms holds (<code>Type.Helper.testSum</code>), but a store may hold a label its schema's <code>V/prop</code> does not name, so a read typed by
+the sum would refuse values its address holds. It reads the
 data too where the declaration holds only below any other address, for a read through a q-proc, of a branch, of a sum
 or a named path, and for a read a route places elsewhere. A stream of several types ({1,'a'},
 typed /m/{int,str}) meets a call that takes it an obj at a time at the lcd of its terms, and the lcd's binding stands

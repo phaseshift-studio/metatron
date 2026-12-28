@@ -132,4 +132,109 @@
       1./m/mach/inst/cluster?rec<=int(*prefixes,*shared_machine_name)
     }
   ]
-]@clstr:
+]@clstr:;
+
+[== Types ==]
+
+docs::[desc=>'A table of peer prefixes with an optional cluster name and machine address.']@<clstr:cluster?docq>;
+
+docs::[desc=>'A program grouped by source. Each source maps destinations to the instructions to run there.']@<clstr:spread_program?docq>;
+
+[== Topologies ==]
+
+docs::[
+  desc=>'Build one row of an adjacency record.',
+  dom=>'The source URI.',
+  rng=>'The source mapped to its destinations, or an empty record if the rule yields none.',
+  args=>[destinations=>'An instruction applied to the source to obtain its outgoing neighbors.']
+]@<clstr:inst/row?rec<=uri&block&docq>;
+
+docs::[
+  desc=>'Connect each peer to every other peer.',
+  dom=>'A list of peer URIs.',
+  rng=>'An adjacency record with both directions of every connection and no self-loops.',
+  example=>['[//a,//b,//c].clstr:topo/clique()']
+]@<clstr:topo/clique?/m/struct/adj_rec<=lst&docq>;
+
+docs::[
+  desc=>'Keep the peer graph disconnected. With harvest, peers still receive the prefix table.',
+  dom=>'The peers to keep isolated from one another.',
+  rng=>'An empty adjacency record.'
+]@<clstr:topo/empty?/m/struct/adj_rec<=lst&docq>;
+
+docs::[
+  desc=>'Connect each peer to the next in list order.',
+  dom=>'The peer URIs in traversal order.',
+  rng=>'A directed path. The last peer has no outgoing edge.',
+  example=>['[//c,//a,//b].clstr:topo/line()']
+]@<clstr:topo/line?/m/struct/adj_rec<=lst&docq>;
+
+docs::[
+  desc=>'Close the directed path by connecting the last peer to the first.',
+  dom=>'The peer URIs in ring order.',
+  rng=>'An adjacency record mapping each peer to its successor.',
+  example=>['[//c,//a,//b].clstr:topo/ring()']
+]@<clstr:topo/ring?/m/struct/adj_rec<=lst&docq>;
+
+docs::[
+  desc=>'Build a binary tree in breadth-first order.',
+  dom=>'The root followed by the remaining peers, level by level.',
+  rng=>'Each parent mapped to its children. The children of index i occupy indices 2i+1 and 2i+2 when present.',
+  example=>['[//a,//b,//c,//d].clstr:topo/tree()']
+]@<clstr:topo/tree?/m/struct/adj_rec<=lst&docq>;
+
+[== Peer creation and distributed execution ==]
+
+docs::[
+  desc=>'Start missing children in parallel, reuse live children, and connect the coordinator to their listeners.',
+  dom=>'A nonempty list of network prefixes local to the parent. Repeated names identify the same child.',
+  rng=>'A record mapping each child prefix to its WebSocket listener URI.',
+  args=>[topology=>'Optional instruction that maps the peer list to directed edges. A lone boot value can also occupy this slot.',
+         boot=>'Optional boot source or instruction set for the children. With a topology, harvest also publishes prefixes and connects the selected peers.'],
+  example=>['[//a,//b].clstr:harvest(*clstr:topo/ring)']
+]@<clstr:inst/harvest?rec<=lst[uri{+}]&docq>;
+
+docs::[
+  desc=>'Flatten a nested node table into parent-to-child edges.',
+  dom=>'A record mapping root names to their node records.',
+  rng=>'Each parent mapped to the names of its immediate children. Leaves contribute no edges.',
+  args=>[children=>'An instruction selecting the child table from a node. Use id() when the node itself is the child table.'],
+  example=>['[a=>[b=>[=>],c=>[=>]]].clstr:adjacency(id())']
+]@<clstr:inst/adjacency?rec<=rec&block&docq>;
+
+docs::[
+  desc=>'Build a program from graph edges, execute a prepared program at its sources, or follow a URI route.',
+  dom=>'An adjacency record, a prepared spread program, a route URI, or a record containing routes and action.',
+  rng=>'With graph and code, a spread program. Running it groups answers by source. A route yields the answers along its branches.',
+  args=>[code=>'Optional instruction for each destination or route step. Omit it to execute the supplied program or resume a route job.'],
+  example=>['[//local=>{2,3}].clstr:spread(plus(1)).clstr:spread()']
+]@<clstr:inst/spread?#{*}<=#&block&docq>;
+
+docs::[
+  desc=>'Publish the remote bindings of the parent to a child. Bindings that denote //local stay with their owner.',
+  dom=>'The child prefix as seen by the parent.',
+  rng=>'The updated prefix table on the child, with its own name bound to //local.'
+]@<clstr:inst/prefix?rec<=uri&args&docq>;
+
+docs::[
+  desc=>'Merge a supplied prefix table into the bindings on a child.',
+  dom=>'The child prefix as seen by the parent.',
+  rng=>'The merged prefix table with the child itself bound to //local.',
+  args=>[row=>'The peer names and listener URIs to offer to the child.']
+]@<clstr:inst/prefix?rec<=uri&args=[/m/rec]&docq>;
+
+docs::[
+  desc=>'Resolve a peer prefix and open a WebSocket client if its listener is not already connected.',
+  dom=>'A target name in the current network prefix table.',
+  rng=>'The remote listener URI, or no result for a local or unknown target.'
+]@<clstr:inst/dial?uri{?}<=uri&docq>;
+
+docs::[
+  desc=>'Set up a shared machine stack across a group of peers.',
+  rng=>'The cluster record returned by the machine cluster instruction.',
+  args=>[prefixes=>'The network prefixes of the participating peers.',
+         shared_machine_name=>'The machine name to use across all participants.']
+]@<clstr:inst/cluster?rec<={0}&docq>;
+
+[== A direct file read supplies the instruction set as a peer boot value. ==]
+*clstr:

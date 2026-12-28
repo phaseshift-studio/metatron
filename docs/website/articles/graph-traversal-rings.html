@@ -1066,10 +1066,10 @@ mtron&gt; *g:V/4.bothE(knows)
 mtron&gt; {(josh=&gt;josh) * *knowsR, *knowsR * (josh=&gt;josh)}&gt;-
 ==&gt;marko=&gt;josh
 mtron&gt; *g:V/1.out(knows).out(created).path()
-==&gt;software::[name=&gt;'ripple',
-              lang=&gt;'java']@g:V/5
-==&gt;software::[name=&gt;'lop',
-              lang=&gt;'java']@g:V/3
+==&gt;software/prop::[name=&gt;'ripple',
+                   lang=&gt;'java']@g:V/5
+==&gt;software/prop::[name=&gt;'lop',
+                   lang=&gt;'java']@g:V/3
 mtron&gt; [s=&gt;marko] * *knows * *created
 ==&gt;[s=&gt;[marko=&gt;[josh=&gt;{ripple,lop}]]]
 </code></pre>
@@ -1148,22 +1148,13 @@ diagonal. The parts sum to the unity and multiply as projections:</p>
 </table>
 <p>The sections below run each one on two places.</p>
 <h3 id="sec-two-places">Two places</h3>
-<p><code>harvest</code> (an instruction from Dr. Stynx's boot file
-<a href="../skills/drstynx/assets/drstynx.boot.mtron"><code>drstynx.boot.mtron</code></a>) spawns a sibling JVM on this machine for each
-integer it is given. It boots each one from the file it is handed, and dials it as a <code>ws_client</code> peer.</p>
-<pre><code class="language-mtron">mtron&gt; harvest?rec&lt;=int{*}(uri{?}::T){
-         spawn?uri&lt;=int(&lt;//localhost:${_ + 1111}/${_}&gt;,&lt;//${_}&gt;,*0).
-           -&lt;[host=&gt;_].as(ws_client::T).barrier()&gt;&gt;host.&gt;-[,].as(rec::T)}@harvest
-==&gt;[=&gt;]
-mtron&gt; {0,1}.harvest(&lt;boot/space/grph/peer.boot.mtron&gt;)
-==&gt;[0=&gt;ws://localhost:1111/mtron,
-    1=&gt;ws://localhost:1112/mtron]
-</code></pre>
-<p>Home has dialed both places. Publish the sibling names, then dial the two directed edges of their clique.</p>
-<pre><code class="language-mtron">mtron&gt; &lt;//{0,1}&gt;.clstr:spread(clstr:prefix())
-==&gt;fail::[unable to locate inst-f uri::T =&gt; clstr:spread(clstr:prefix())@&lt;1&gt;]
-mtron&gt; [//0,//1].clstr:topo/clique().clstr:spread(clstr:dial()).clstr:spread()
-==&gt;fail::[unable to locate inst-f lst::T =&gt; clstr:topo/clique()@&lt;1&gt;]
+<p>The <code>clstr:harvest</code> instruction starts a JVM on this machine for each name in the list. Both places boot
+<code>boot/space/grph/peer.boot.mtron</code>. Home dials both places and shares their names and addresses with them.
+With <code>clstr:topo/clique</code>, <code>//0</code> also dials <code>//1</code> and <code>//1</code> dials <code>//0</code>.</p>
+<pre><code class="language-mtron">mtron&gt; import(*&lt;lib:phaseshift/clstr/clstr.instset.mtron&gt;,clstr)
+mtron&gt; [//0,//1].clstr:harvest(*clstr:topo/clique, *&lt;fs:boot/space/grph/peer.boot.mtron?mimeq=text/plain&gt;)
+==&gt;[//0=&gt;ws://localhost:38075/mtron,
+    //1=&gt;ws://localhost:44951/mtron]
 </code></pre>
 <h3 id="sec-a-graph-partitioned-by-its-rows">A graph partitioned by its rows</h3>
 <p>Each place holds the rows of the vertices it owns. Which place owns a vertex is the graph's placement, stored in the
@@ -1202,14 +1193,14 @@ four terms, and in the modern graph only one is not zero, \((\Delta_{1}\mathbf{A
 through josh). In the other order the product is zero, as software points to no one. A product of two blocks runs where
 its left factor lives and reads the right one by its address, so the first product runs at place 1:</p>
 <pre><code class="language-mtron">mtron&gt; *//1/data/g * *//0/data/g
-==&gt;fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1111 (at /m/inst/pure_from)]@::proc/fail/5
+==&gt;[marko=&gt;[josh=&gt;{lop,ripple}]]
 mtron&gt; *//0/data/g * *//1/data/g
-==&gt;fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/8
+==&gt;[=&gt;]
 mtron&gt; *//1/data/g.mult(*//0/data/g).explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-    op      dom      rng      args                                                                 f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T  #{*}::T  [cut(&lt;ws://localhost:1112?hop=0&gt;,                                    &lt;j&gt;  standard  {?}    {*}    {*}   
-                                   *&lt;/data/g?hop=0&gt;.mult(pure_from(ws://localhost:1111/data/g)))]                                     
+    op      dom      rng      args                                                                  f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T  #{*}::T  [cut(&lt;ws://localhost:44951?hop=0&gt;,                                    &lt;j&gt;  standard  {?}    {*}    {*}   
+                                   *&lt;/data/g?hop=0&gt;.mult(pure_from(ws://localhost:38075/data/g)))]                                     
    
    {*}────►//1─{*}─{*}─{*}───►//local─{*}
    
@@ -1219,7 +1210,7 @@ mtron&gt; *//1/data/g.mult(*//0/data/g).explain()&gt;&gt;format
 <p>A block times the whole graph is that place's rows of the square. Place 0's rows end at software, so its rows of the
 square are the empty rec (the zero of the rec's sum):</p>
 <pre><code class="language-mtron">mtron&gt; *//0/data/g * */data/g
-==&gt;fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/11
+==&gt;[=&gt;]
 </code></pre>
 <p>The three placements below split the whole product, each keeping the blocks where they are.</p>
 <h3 id="sec-rows-stay-where-they-are-deltapmathbfamathbfa">Rows stay where they are: \((\Delta_{p}\mathbf{A})\,\mathbf{A}\)</h3>
@@ -1242,15 +1233,15 @@ square the product answers when the graph is kept whole, so no sum is written:</
 <pre><code class="language-mtron">mtron&gt; g -&gt; |!*/data/g
 ==&gt;!*/data/g
 mtron&gt; *g * *g
-==&gt;fail::[asRec onto a fail: inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]
+==&gt;[marko=&gt;[josh=&gt;{lop,ripple}]]
 mtron&gt; *g * *g.explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-    op      dom        rng        args                                                                                                                              f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T    rec{*}::T  [cut(&lt;ws://localhost:1111?hop=0&gt;,                                                                                                 &lt;j&gt;  standard  {?}    {*}    {*}   
-                                       *&lt;/data/g?hop=0&gt;.mult?rec&lt;=rec(pure_from?&lt;=rec{?}(&lt;{ws://localhost:1111/data/g?hop=0,ws://localhost:1112/data/g?hop=0}&gt;))),                                     
-                                   cut(&lt;ws://localhost:1112?hop=0&gt;,                                                                                                                                    
-                                       *&lt;/data/g?hop=0&gt;.mult?rec&lt;=rec(pure_from?&lt;=rec{?}(&lt;{ws://localhost:1111/data/g?hop=0,ws://localhost:1112/data/g?hop=0}&gt;)))]                                     
-    sum     rec{*}::T  rec::T                                                                                                                                       &lt;j&gt;  reducer   {*}    {1}    {1}   
+    op      dom        rng        args                                                                                                                                f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T    rec{*}::T  [cut(&lt;ws://localhost:38075?hop=0&gt;,                                                                                                  &lt;j&gt;  standard  {?}    {*}    {*}   
+                                       *&lt;/data/g?hop=0&gt;.mult?rec&lt;=rec(pure_from?&lt;=rec{?}(&lt;{ws://localhost:38075/data/g?hop=0,ws://localhost:44951/data/g?hop=0}&gt;))),                                     
+                                   cut(&lt;ws://localhost:44951?hop=0&gt;,                                                                                                                                     
+                                       *&lt;/data/g?hop=0&gt;.mult?rec&lt;=rec(pure_from?&lt;=rec{?}(&lt;{ws://localhost:38075/data/g?hop=0,ws://localhost:44951/data/g?hop=0}&gt;)))]                                     
+    sum     rec{*}::T  rec::T                                                                                                                                         &lt;j&gt;  reducer   {*}    {1}    {1}   
    
         ┌─►//0─{*}─{*}─{*}─┐
    {*}──┤                  ├─►//local─{*}─{1}
@@ -1289,15 +1280,22 @@ multiplies its rows of \(\mathbf{C}^{(t)}\) by \(\mathbf{C}\) and writes them be
 key's name, alike in every data set, so the route keeps each row of \(\mathbf{C}^{(t+1)}\) at the place that computed
 it. Home starts each step, and no walk comes home:</p>
 <pre><code class="language-mtron">mtron&gt; */data/c * */data/c.to(/data/c2);
-==&gt;fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/20
-==&gt;fail::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1111 (at /m/inst/pure_from)]@::proc/fail/23
 mtron&gt; *//0/data/c2
+==&gt;[josh=&gt;[ripple=&gt;marko],
+    ripple=&gt;[marko=&gt;{lop,josh,vadas}]]
 mtron&gt; *//1/data/c2
+==&gt;[marko=&gt;[josh=&gt;{lop,ripple}]]
 mtron&gt; */data/c2 * */data/c.to(/data/c3);
 mtron&gt; */data/c3 * */data/c.to(/data/c4);
 mtron&gt; *//0/data/c4
+==&gt;[josh=&gt;[ripple=&gt;[marko=&gt;[josh=&gt;{lop,ripple}]]],
+    ripple=&gt;[marko=&gt;[josh=&gt;[ripple=&gt;marko]]]]
 mtron&gt; *//1/data/c4
+==&gt;[marko=&gt;[josh=&gt;[ripple=&gt;[marko=&gt;{lop,josh,vadas}]]]]
 mtron&gt; */data/c4
+==&gt;[josh=&gt;[ripple=&gt;[marko=&gt;[josh=&gt;{lop,ripple}]]],
+    ripple=&gt;[marko=&gt;[josh=&gt;[ripple=&gt;marko]]],
+    marko=&gt;[josh=&gt;[ripple=&gt;[marko=&gt;{lop,josh,vadas}]]]]
 mtron&gt; *looped * *looped * *looped * *looped
 ==&gt;[marko=&gt;[josh=&gt;[ripple=&gt;[marko=&gt;{lop,josh,vadas}]]],
     josh=&gt;[ripple=&gt;[marko=&gt;[josh=&gt;{lop,ripple}]]],
@@ -1334,9 +1332,9 @@ and a read of a copy at every place names no place, so each lane reads <code>/da
 <pre><code class="language-mtron">mtron&gt; */data/g * */data/a.explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
     op      dom        rng        args                                                                f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T    rec{*}::T  [cut(&lt;ws://localhost:1111?hop=0&gt;,                                   &lt;j&gt;  standard  {?}    {*}    {*}   
+    branch  A{?}::T    rec{*}::T  [cut(&lt;ws://localhost:38075?hop=0&gt;,                                  &lt;j&gt;  standard  {?}    {*}    {*}   
                                        *&lt;/data/g?hop=0&gt;.mult?rec&lt;=rec(pure_from?&lt;=rec{?}(/data/a))),                                     
-                                   cut(&lt;ws://localhost:1112?hop=0&gt;,                                                                      
+                                   cut(&lt;ws://localhost:44951?hop=0&gt;,                                                                     
                                        *&lt;/data/g?hop=0&gt;.mult?rec&lt;=rec(pure_from?&lt;=rec{?}(/data/a)))]                                     
     sum     rec{*}::T  rec::T                                                                         &lt;j&gt;  reducer   {*}    {1}    {1}   
    
@@ -1347,9 +1345,10 @@ and a read of a copy at every place names no place, so each lane reads <code>/da
     g·a = Σₚ (Δₚg)·a
    &quot;&quot;&quot;
 mtron&gt; */data/g * */data/a.to(/data/g2);
-==&gt;fail{2}::[inst apply failure: pure_from reads an address that names its machine, a scheme and a host: /data/a (at /m/inst/pure_from)]@::proc/fail/26
 mtron&gt; *//1/data/g2
+==&gt;[marko=&gt;[josh=&gt;{lop,ripple}]]
 mtron&gt; */data/g2
+==&gt;[marko=&gt;[josh=&gt;{lop,ripple}]]
 mtron&gt; *modern * *modern
 ==&gt;[marko=&gt;[josh=&gt;{lop,ripple}]]
 </code></pre>
@@ -1361,7 +1360,9 @@ transpose is the converse of the copy of \(\mathbf{A}\) each place holds. It is 
 step runs, so the step stays local:</p>
 <pre><code class="language-mtron">mtron&gt; */data/g2.mult(*/data/a.conv()).to(/data/g3);
 mtron&gt; *//1/data/g3
+==&gt;[marko=&gt;[josh=&gt;[lop=&gt;{marko,josh,peter},ripple=&gt;josh]]]
 mtron&gt; */data/g3
+==&gt;[marko=&gt;[josh=&gt;[lop=&gt;{marko,josh,peter},ripple=&gt;josh]]]
 mtron&gt; *modern.mult(*modern).mult(*modern.conv())
 ==&gt;[marko=&gt;[josh=&gt;[lop=&gt;{marko,josh,peter},ripple=&gt;josh]]]
 </code></pre>
@@ -1498,16 +1499,15 @@ mtron&gt; */data/c.conv() * */i/w1.explain()&gt;&gt;format
 mtron&gt; */data/c.conv() * */i/w1.to(&lt;/i/w2/&gt;);
 mtron&gt; *//0/i/w2
 ==&gt;[ripple=&gt;[josh=&gt;marko],
-    lop=&gt;[josh=&gt;marko],
-    marko=&gt;[ripple=&gt;josh]]
-mtron&gt; *//1/i/w2
-==&gt;[vadas=&gt;[marko=&gt;ripple],
+    vadas=&gt;[marko=&gt;ripple],
     josh=&gt;[marko=&gt;ripple],
-    lop=&gt;[marko=&gt;ripple]]
+    lop=&gt;[josh=&gt;marko,marko=&gt;ripple]]
+mtron&gt; *//1/i/w2
+==&gt;[marko=&gt;[ripple=&gt;josh]]
 mtron&gt; */i/w2.conv()
 ==&gt;[marko=&gt;[josh=&gt;{ripple,lop}],
-    josh=&gt;[ripple=&gt;marko],
-    ripple=&gt;[marko=&gt;{vadas,josh,lop}]]
+    ripple=&gt;[marko=&gt;{vadas,josh,lop}],
+    josh=&gt;[ripple=&gt;marko]]
 mtron&gt; *looped * *looped
 ==&gt;[marko=&gt;[josh=&gt;{lop,ripple}],
     josh=&gt;[ripple=&gt;marko],
@@ -1571,15 +1571,16 @@ mtron&gt; *//1/data/k
 ==&gt;marko=&gt;josh
 ==&gt;marko=&gt;vadas
 mtron&gt; */data/k.mult(*/data/k).mult(*/data/k.conv())
-==&gt;fail{3}::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1112 (at /m/inst/pure_from)]@::proc/fail/32
-==&gt;fail{3}::[inst apply failure: /m/inst/pure_from is not reachable from ::: no peer is dialed at ws://localhost:1111 (at /m/inst/pure_from)]@::proc/fail/35
+==&gt;{2}(marko=&gt;josh)
+==&gt;marko=&gt;peter
+==&gt;marko=&gt;marko
 mtron&gt; */data/k.mult(*/data/k).mult(*/data/k.conv()).explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-    op      dom      rng        args                                                                                                                                                                                                                                                    f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T  rel{*}::T  [cut(&lt;ws://localhost:1111?hop=0&gt;,                                                                                                                                                                                                                       &lt;j&gt;  standard  {?}    {*}    {*}   
-                                     *&lt;/data/k?hop=0&gt;.mult?rel{*}&lt;=rel(pure_from?&lt;=rel{?}(&lt;{ws://localhost:1111/data/k?hop=0,ws://localhost:1112/data/k?hop=0}&gt;)).mult?rel{*}&lt;=rel(pure_from?&lt;=rel{?}(&lt;{ws://localhost:1111/data/k?hop=0,ws://localhost:1112/data/k?hop=0}&gt;).conv())),                                     
-                                 cut(&lt;ws://localhost:1112?hop=0&gt;,                                                                                                                                                                                                                                                          
-                                     *&lt;/data/k?hop=0&gt;.mult?rel{*}&lt;=rel(pure_from?&lt;=rel{?}(&lt;{ws://localhost:1111/data/k?hop=0,ws://localhost:1112/data/k?hop=0}&gt;)).mult?rel{*}&lt;=rel(pure_from?&lt;=rel{?}(&lt;{ws://localhost:1111/data/k?hop=0,ws://localhost:1112/data/k?hop=0}&gt;).conv()))]                                     
+    op      dom      rng        args                                                                                                                                                                                                                                                        f    desc      c_dom  c_rng  c_out 
+    branch  A{?}::T  rel{*}::T  [cut(&lt;ws://localhost:38075?hop=0&gt;,                                                                                                                                                                                                                          &lt;j&gt;  standard  {?}    {*}    {*}   
+                                     *&lt;/data/k?hop=0&gt;.mult?rel{*}&lt;=rel(pure_from?&lt;=rel{?}(&lt;{ws://localhost:38075/data/k?hop=0,ws://localhost:44951/data/k?hop=0}&gt;)).mult?rel{*}&lt;=rel(pure_from?&lt;=rel{?}(&lt;{ws://localhost:38075/data/k?hop=0,ws://localhost:44951/data/k?hop=0}&gt;).conv())),                                     
+                                 cut(&lt;ws://localhost:44951?hop=0&gt;,                                                                                                                                                                                                                                                             
+                                     *&lt;/data/k?hop=0&gt;.mult?rel{*}&lt;=rel(pure_from?&lt;=rel{?}(&lt;{ws://localhost:38075/data/k?hop=0,ws://localhost:44951/data/k?hop=0}&gt;)).mult?rel{*}&lt;=rel(pure_from?&lt;=rel{?}(&lt;{ws://localhost:38075/data/k?hop=0,ws://localhost:44951/data/k?hop=0}&gt;).conv()))]                                     
    
         ┌─►//0─{*}─{*}─{*}─{*}─┐
    {*}──┤                      ├─►//local─{*}

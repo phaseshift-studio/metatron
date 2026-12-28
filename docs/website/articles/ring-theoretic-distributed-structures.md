@@ -169,26 +169,26 @@ machine (the coordinator).
 ```mtron
 mtron> import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr)
 mtron> [//0,//1].clstr:harvest()
-==>[//0=>ws://localhost:1111/mtron,
-    //1=>ws://localhost:1112/mtron]
+==>[//0=>ws://localhost:38075/mtron,
+    //1=>ws://localhost:44951/mtron]
 ```
 The coordinator is aware of the other two nodes as identified by its respective network prefix table.
 The peers acknowledge no peers.
 
 ```mtron
 mtron> *::net/prefix
-==>[//0=>ws://localhost:1111/mtron,
-    //1=>ws://localhost:1112/mtron]
+==>[//0=>ws://localhost:38075/mtron,
+    //1=>ws://localhost:44951/mtron]
 mtron> *//0::net/prefix
-==>[//1=>ws://localhost:1112/mtron,
+==>[//1=>ws://localhost:44951/mtron,
     //0=>//local,
-    //2=>ws://localhost:40399/mtron,
-    //3=>ws://localhost:45623/mtron]
+    //2=>ws://localhost:33251/mtron,
+    //3=>ws://localhost:36885/mtron]
 mtron> *//1::net/prefix
-==>[//0=>ws://localhost:1111/mtron,
+==>[//0=>ws://localhost:38075/mtron,
     //1=>//local,
-    //4=>ws://localhost:33767/mtron,
-    //5=>ws://localhost:33113/mtron]
+    //4=>ws://localhost:39785/mtron,
+    //5=>ws://localhost:34755/mtron]
 ```
 Both peer tables are empty, written as `[=>]`. To each peer, the coordinator is simply a client that connects to read
 and write data.
@@ -306,16 +306,16 @@ and the coordinator combines the two replies.
 
 ```mtron
 mtron> {0,10}random(10000)-<[_,hash(<//{0,1}/data/weather>)]
-==>[6617,//1/data/weather]
-==>[8370,//0/data/weather]
-==>[2387,//0/data/weather]
-==>[6975,//1/data/weather]
-==>[4859,//1/data/weather]
-==>[8786,//1/data/weather]
-==>[8493,//0/data/weather]
-==>[5257,//0/data/weather]
-==>[6275,//1/data/weather]
-==>[8875,//0/data/weather]
+==>[5810,//0/data/weather]
+==>[5123,//1/data/weather]
+==>[7435,//1/data/weather]
+==>[8501,//0/data/weather]
+==>[6561,//1/data/weather]
+==>[6817,//0/data/weather]
+==>[5037,//0/data/weather]
+==>[7202,//1/data/weather]
+==>[2903,//0/data/weather]
+==>[7069,//1/data/weather]
 ```
 </aside>
 
@@ -501,15 +501,15 @@ mtron> *</data/weather/+/>.(station=>rel::T){
          rng()>>readings.map(-<[_=>*station.dom()])
        }.sum?rec<=rec{*}().to(by_reading)
 ==>[16=>{mesa_ridge,santa_fe},
-    17=>mesa_ridge,
     18=>{mesa_ridge,santa_fe},
+    15=>santa_fe,
+    30=>nvidia_blackwell,
+    32=>nvidia_blackwell,
+    17=>mesa_ridge,
+    21=>taos,
     22=>taos,
     23=>taos,
-    30=>nvidia_blackwell,
-    31=>nvidia_blackwell,
-    32=>nvidia_blackwell,
-    21=>taos,
-    15=>santa_fe]
+    31=>nvidia_blackwell]
 mtron> [santa_fe=>'Santa Fe'].to(by_station)
 ==>[santa_fe=>'Santa Fe']
 mtron> *by_reading.mult(*by_station).to(named_readings)

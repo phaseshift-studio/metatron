@@ -915,8 +915,8 @@ mtron&gt; [a=&gt;b,b=&gt;c]{+}
 <pre><code class="language-mtron">mtron&gt; */m/mach/component/processor?docq
 ==&gt;docs::[obj=&gt;processor::T,
           args=&gt;[
-           {?}analyzer=&gt;&quot;the processor's statistics (analyzer::T), the machine's eva...&quot;,
            {?}tracer=&gt;&quot;the processor's diagnostics (tracer::T), as the compiler's ...&quot;,
+           {?}analyzer=&gt;&quot;the processor's statistics (analyzer::T), the machine's eva...&quot;,
            {?}comp=&gt;'the computers this processor minted, one per evaluation, by...',
            {?}fail=&gt;&quot;the machine's fail stack: an uncaught fail raised outside a...&quot;],
           desc=&gt;&quot;the processor contract of machine::T — a machine's executio...&quot;]
@@ -1040,10 +1040,10 @@ analysis, pulled on demand (the mtron form of a recording rule):</p>
 ==&gt;docs::[obj=&gt;/m/mach/thread::T,
           args=&gt;[
            {?}source=&gt;'what spawned the thread, pointed to by its vid: the thread ...',
-           {?}rhs=&gt;'the right-hand side: the last result the thread produced, p...',
-           code=&gt;&quot;the thread's executing code&quot;,
+           {?}loop=&gt;'delay to repeat code evaluation (default is evaluate once)',
            {?}time=&gt;'the datetime::T when the thread was started',
-           {?}loop=&gt;'delay to repeat code evaluation (default is evaluate once)'],
+           code=&gt;&quot;the thread's executing code&quot;,
+           {?}rhs=&gt;'the right-hand side: the last result the thread produced, p...'],
           desc=&gt;'the thread base type']
 </code></pre>
 <table>
@@ -1229,17 +1229,17 @@ nearer level serves is refused to a later level, and dropping a non-owner's key 
 <p>There is no connect instruction: constructing a protocol client is the dial, and the client indexes itself into the
 network as <code>memspace::[pattern=&gt;xyz/#]</code> indexes into memory.</p>
 <pre><code class="language-mtron">mtron&gt; ws_client::[pattern=&gt;&lt;ws://localhost:8555/mtron&gt;]
-==&gt;[pattern=&gt;ws://localhost:8555/mtron,
-    host=&gt;ws://localhost:8555/mtron,
-    send=&gt;λ(){&lt;j&gt;},
-    send_recv=&gt;λ(){&lt;j&gt;},
-    inst=&gt;[
-     /m/inst/eval=&gt;eval?A{*}&lt;=code(uri::T){&lt;j&gt;},
-     /m/inst/from=&gt;*uri::T,
-     /m/inst/to=&gt;to?A{*}&lt;=A{?}(uri::T){&lt;j&gt;}],
-    status=&gt;!λstatus?bool&lt;=(){&lt;j&gt;},
-    close=&gt;λ(){&lt;j&gt;},
-    on_message=&gt;print('received ${_}')]
+==&gt;ws_client::[pattern=&gt;ws://localhost:8555/mtron,
+               host=&gt;ws://localhost:8555/mtron,
+               send=&gt;λ(){&lt;j&gt;},
+               send_recv=&gt;λ(){&lt;j&gt;},
+               inst=&gt;[
+                /m/inst/eval=&gt;eval?A{*}&lt;=code(uri::T){&lt;j&gt;},
+                /m/inst/from=&gt;*uri::T,
+                /m/inst/to=&gt;to?A{*}&lt;=A{?}(uri::T){&lt;j&gt;}],
+               status=&gt;!λstatus?bool&lt;=(){&lt;j&gt;},
+               close=&gt;λ(){&lt;j&gt;},
+               on_message=&gt;print('received ${_}')]
 </code></pre>
 <p>A client's <code>inst</code> is a mini-instset of overrides with the native signatures: <code>from(&lt;uri&gt;)</code> reads, <code>obj.to(&lt;uri&gt;)</code> writes
 its lhs, and <code>eval(code)</code> ships a program for the far side to run. A <code>ws_client</code> declares all three, and so does an
@@ -1262,9 +1262,9 @@ while its dispatch answers a ping, a server while its socket is bound. <code>*~:
 ==&gt;docs::[obj=&gt;network_supervisor::T,
           args=&gt;[
            last=&gt;'check: time the latest check began; failure: peer and time ...',
-           retry=&gt;'maximum consecutive failed redials per peer (default 5, zer...',
+           {?}retrying=&gt;'active redials by peer key: failures completed, status wait...',
            status=&gt;&quot;the supervisor thread's state: run, pause, or stop&quot;,
-           {?}retrying=&gt;'active redials by peer key: failures completed, status wait...'],
+           retry=&gt;'maximum consecutive failed redials per peer (default 5, zer...'],
           desc=&gt;&quot;the per-level reconciler that keeps a network's index true:...&quot;,
           example=&gt;['network_supervisor::[=&gt;] [-- start supervising the current ...']]
 </code></pre>

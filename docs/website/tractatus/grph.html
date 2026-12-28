@@ -638,24 +638,26 @@ mtron&gt; *g:+     ​3​
 ==&gt;rec::T@V
 ==&gt;rec::T@E
 mtron&gt; *g:V/+     ​4​
-==&gt;person::[name=&gt;'marko',age=&gt;29]
-==&gt;person::[name=&gt;'vadas',age=&gt;27]
-==&gt;software::[name=&gt;'lop',lang=&gt;'java']
-==&gt;person::[name=&gt;'josh',age=&gt;32]
-==&gt;software::[name=&gt;'ripple',lang=&gt;'java']
-==&gt;person::[name=&gt;'peter',age=&gt;35]
+==&gt;person/prop::[name=&gt;'marko',age=&gt;29]
+==&gt;person/prop::[name=&gt;'vadas',age=&gt;27]
+==&gt;software/prop::[name=&gt;'lop',
+                   lang=&gt;'java']
+==&gt;person/prop::[name=&gt;'josh',age=&gt;32]
+==&gt;software/prop::[name=&gt;'ripple',
+                   lang=&gt;'java']
+==&gt;person/prop::[name=&gt;'peter',age=&gt;35]
 mtron&gt; *g:person/+     ​5​
-==&gt;person::[name=&gt;'marko',age=&gt;29]
-==&gt;person::[name=&gt;'vadas',age=&gt;27]
-==&gt;person::[name=&gt;'josh',age=&gt;32]
-==&gt;person::[name=&gt;'peter',age=&gt;35]</code></pre>
+==&gt;person/prop::[name=&gt;'marko',age=&gt;29]
+==&gt;person/prop::[name=&gt;'vadas',age=&gt;27]
+==&gt;person/prop::[name=&gt;'josh',age=&gt;32]
+==&gt;person/prop::[name=&gt;'peter',age=&gt;35]</code></pre>
 </div>
 </div>
 <div class="colist arabic">
 <table>
 <tr>
 <td><i class="conum" data-value="1"></i><b>1</b></td>
-<td>the modern graph&#8217;s schema, an instruction set of the types of its labels (<code>person</code> and <code>software</code> vertices, <code>knows</code> and <code>created</code> edges, which its <code>V</code> and <code>E</code> state as the unions of each kind&#8217;s types) at <code>/tp3/modern</code>, read from disk.</td>
+<td>the modern graph&#8217;s schema, an instruction set of the types of its labels (<code>person</code> and <code>software</code> vertices, uri types refining <code>V</code> whose properties are typed by their <code>prop</code> types, <code>person/prop</code> and <code>software/prop</code>, and <code>knows</code> and <code>created</code> edges; <code>V/prop</code> is the sum of the vertices' prop types and <code>E</code> the union of the edges' types) at <code>/tp3/modern</code>, read from disk.</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="2"></i><b>2</b></td>
@@ -667,7 +669,7 @@ mtron&gt; *g:person/+     ​5​
 </tr>
 <tr>
 <td><i class="conum" data-value="4"></i><b>4</b></td>
-<td>the refinement poset is <code>rec::T &gt; person::T</code>.</td>
+<td>a vertex reads as its properties, and the refinement poset is <code>rec::T &gt; person/prop::T</code>.</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="5"></i><b>5</b></td>
@@ -686,18 +688,18 @@ A graph never writes the schema it names: to change a schema, copy it to a locat
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *g:schema/person     ​1​
-==&gt;rec::T[?[name=&gt;str::T,age=&gt;int::T]]@/tp3/modern/person
+==&gt;V::T@/tp3/modern/person
 mtron&gt; *g:V?typeq     ​2​
-==&gt;{2}rec{*}::T[?[name=&gt;str::T,age=&gt;int::T]]@/tp3/modern/person
-==&gt;{2}rec{*}::T[?[name=&gt;str::T,lang=&gt;str::T]]@/tp3/modern/software
+==&gt;{2}rec{*}::T[?[name=&gt;str::T,age=&gt;int::T]]@/tp3/modern/person/prop
+==&gt;{2}rec{*}::T[?[name=&gt;str::T,lang=&gt;str::T]]@/tp3/modern/software/prop
 mtron&gt; *g:V/1.type()     ​3​
-==&gt;rec::T[?[name=&gt;str::T,age=&gt;int::T]]@/tp3/modern/person
+==&gt;rec::T[?[name=&gt;str::T,age=&gt;int::T]]@/tp3/modern/person/prop
 mtron&gt; @g:V/1&gt;&gt;=[age=&gt;'old']     ​4​
-==&gt;fail::[inst apply failure: obj does not match /tp3/modern/person::T
+==&gt;fail::[inst apply failure: obj does not match /tp3/modern/person/prop::T
      [[age=&gt;'old',name=&gt;'marko']
          X=&gt;
-     rec::T[?[name=&gt;str::T,age=&gt;int::T]]@/tp3/modern/person
-     ──────────────────────────────────────────────────────
+     rec::T[?[name=&gt;str::T,age=&gt;int::T]]@/tp3/modern/person/prop
+     ───────────────────────────────────────────────────────────
      [[name=&gt;[==&gt;name]]=&gt;['marko'=&gt;[==&gt;str::T]],
       [age=&gt;[/=&gt;age]]=&gt;['old'=&gt;[X=&gt;int::T]]]]
      predicate apply failed on execution (at /m/inst/update)]
@@ -709,19 +711,19 @@ mtron&gt; *g:V/1/age     ​5​
 <table>
 <tr>
 <td><i class="conum" data-value="1"></i><b>1</b></td>
-<td>the <code>person</code> type, read through the graph&#8217;s schema route.</td>
+<td>the <code>person</code> label&#8217;s type, a uri type refining <code>V</code>, read through the graph&#8217;s schema route.</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="2"></i><b>2</b></td>
-<td><code>V</code> is typed at its <code>?typeq</code> by the union of its labels' types, its vertices the level below <code>V</code>, any number of them.</td>
+<td><code>V</code> is typed at its <code>?typeq</code> by the sum of its labels' prop types, its vertices the level below <code>V</code>, any number of them.</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="3"></i><b>3</b></td>
-<td>a vertex is typed by its label&#8217;s type, named by its location in the schema.</td>
+<td>a vertex reads as its properties, typed by its label&#8217;s prop type (<code>person/prop</code>), named by its location in the schema.</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="4"></i><b>4</b></td>
-<td>a write the label&#8217;s type does not hold is refused.</td>
+<td>a write the label&#8217;s prop type does not hold is refused.</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="5"></i><b>5</b></td>
@@ -780,7 +782,7 @@ The same traversals expressed using both forms:</p>
 <div class="title">id-resolution traversals (path syntax)</div>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *g:V/1     ​1​
-==&gt;person::[name=&gt;'marko',age=&gt;29]
+==&gt;person/prop::[name=&gt;'marko',age=&gt;29]
 mtron&gt; *g:V/1/OUT     ​2​
 ==&gt;created::[weight=&gt;0.4]
 ==&gt;knows::[weight=&gt;0.5]
@@ -788,7 +790,8 @@ mtron&gt; *g:V/1/OUT     ​2​
 mtron&gt; *g:V/1/OUT/created     ​3​
 ==&gt;created::[weight=&gt;0.4]
 mtron&gt; *g:V/1/OUT/created/IN     ​4​
-==&gt;software::[name=&gt;'lop',lang=&gt;'java']
+==&gt;software/prop::[name=&gt;'lop',
+                   lang=&gt;'java']
 mtron&gt; *g:V/1/OUT/knows/IN/name     ​5​
 ==&gt;'vadas'
 ==&gt;'josh'
@@ -802,7 +805,7 @@ mtron&gt; *g:E/7/IN/name     ​7​
 <div class="title">instruction-call traversals (inst syntax)</div>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *g:V/1     ​1​
-==&gt;person::[name=&gt;'marko',age=&gt;29]
+==&gt;person/prop::[name=&gt;'marko',age=&gt;29]
 mtron&gt; *g:V/1.outE()     ​2​
 ==&gt;created::[weight=&gt;0.4]@g:E/9
 ==&gt;knows::[weight=&gt;0.5]@g:E/7
@@ -810,8 +813,8 @@ mtron&gt; *g:V/1.outE()     ​2​
 mtron&gt; *g:V/1.outE(created)     ​3​
 ==&gt;created::[weight=&gt;0.4]@g:E/9
 mtron&gt; *g:V/1.out(created)     ​4​
-==&gt;software::[name=&gt;'lop',
-              lang=&gt;'java']@g:V/3
+==&gt;software/prop::[name=&gt;'lop',
+                   lang=&gt;'java']@g:V/3
 mtron&gt; *g:V/1.out(knows)&gt;&gt;name     ​5​
 ==&gt;'vadas'
 ==&gt;'josh'
@@ -1036,10 +1039,10 @@ The following examples demonstrate selection and filtering using multi-segment u
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; @g:V/1&gt;&gt;=+[address/home/city =&gt; 'santa fe',
                   address/work/city =&gt; 'nomansland']     ​1​
-==&gt;person::[name=&gt;'marko',
-            age=&gt;29,
-            address/home/city=&gt;'santa fe',
-            address/work/city=&gt;'nomansland']
+==&gt;person/prop::[name=&gt;'marko',
+                 age=&gt;29,
+                 address/home/city=&gt;'santa fe',
+                 address/work/city=&gt;'nomansland']
 mtron&gt; *g:V/1/address/home/city     ​2​
 ==&gt;'santa fe'
 mtron&gt; *g:V/+.?[address/+/city =&gt; 'santa fe']     ​3​
@@ -1099,19 +1102,19 @@ mtron&gt; @g:V/1&gt;&gt;=+[address=&gt;[
                     home =&gt; [city =&gt;'santa fe',
                              state=&gt;NM],
                     work =&gt; !*&lt;../home&gt;]]     ​2​
-==&gt;person::[name=&gt;'marko',
-            age=&gt;29,
-            address=&gt;[
-             home=&gt;[city=&gt;'santa fe',state=&gt;NM],
-             work=&gt;!*&lt;../home&gt;]]
+==&gt;person/prop::[name=&gt;'marko',
+                 age=&gt;29,
+                 address=&gt;[
+                  home=&gt;[city=&gt;'santa fe',state=&gt;NM],
+                  work=&gt;!*&lt;../home&gt;]]
 mtron&gt; *g:V/1/address/home/city     ​3​
 ==&gt;'santa fe'
 mtron&gt; *g:V/+.?[address=&gt;[_ =&gt; [state=&gt;NM]]]     ​4​
-==&gt;person::[name=&gt;'marko',
-            age=&gt;29,
-            address=&gt;[
-             home=&gt;[city=&gt;'santa fe',state=&gt;NM],
-             work=&gt;!*&lt;../home&gt;]]
+==&gt;person/prop::[name=&gt;'marko',
+                 age=&gt;29,
+                 address=&gt;[
+                  home=&gt;[city=&gt;'santa fe',state=&gt;NM],
+                  work=&gt;!*&lt;../home&gt;]]
 mtron&gt; *g:V/+.?[address=&gt;[_ =&gt; [state=&gt;NM]]].&gt;&gt;address/+/city     ​5​
 ==&gt;'santa fe'</code></pre>
 </div>
@@ -1215,11 +1218,11 @@ To unify these two contrasting perspectives, metatron capitalizes on each&#8217;
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *g:V/1     ​1​
-==&gt;person::[name=&gt;'marko',
-            age=&gt;29,
-            address=&gt;[
-             home=&gt;[city=&gt;'santa fe',state=&gt;NM],
-             work=&gt;!*&lt;../home&gt;]]
+==&gt;person/prop::[name=&gt;'marko',
+                 age=&gt;29,
+                 address=&gt;[
+                  home=&gt;[city=&gt;'santa fe',state=&gt;NM],
+                  work=&gt;!*&lt;../home&gt;]]
 mtron&gt; *acme:customers/357     ​2​
 ==&gt;[name=&gt;'fhatpig',
     contact_last=&gt;'stynx',

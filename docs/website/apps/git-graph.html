@@ -758,20 +758,23 @@ reads <code>&lt;slug&gt;.app.mtron</code>.</p>
 [== 0. this machine: the system, math, web, table and console instruction sets, the module library, ==]
 [==    and this app&#39;s directory, where its instruction set lives                                    ==]
 import(/m/sys);
-import(/m/math,math);
 import(/m/web);
-import(/m/db/tble);
 import(/m/sys/ui,ui);
-fsspace::[pattern=&gt;lib:#,route=&gt;[lib:=&gt;&lt;lib/&gt;]]@~::mem/space/lib;
-fsspace::[pattern=&gt;app:#,route=&gt;[app:=&gt;&lt;docs/apps/git-graph/&gt;]]@~::mem/space/app;
+fsspace::[pattern=&gt;lib:#,route=&gt;[lib:=&gt;&lt;lib/&gt;]]@::mem/space/lib;
 import(*&lt;lib:phaseshift/clstr/clstr.instset.mtron&gt;,clstr);
-import(*&lt;app:git-graph.instset.mtron&gt;,git);
-
 [== 1. the cluster: two JVMs on this machine, harvested with a boot each runs as it starts: the math, table and  ==]
 [==    git instruction sets, and a patient future timeout for the load. A node reads and writes only the rows   ==]
 [==    it owns, so the nodes need no link to each other, nor a name for one: home names them and routes to them ==]
-[//1,//2].harvest(&quot;import(/m/math,math); import(/m/db/tble); fsspace::[pattern=&gt;app:#,route=&gt;[app:=&gt;&lt;docs/apps/git-graph/&gt;]]@~::mem/space/app; import(*&lt;app:git-graph.instset.mtron&gt;,git); @~::proc/tracer/timeout &gt;&gt;= [future=&gt;second::900.0];&quot;);
-@~::proc/tracer/timeout &gt;&gt;= [future=&gt;second::900.0];
+[//1,//2].harvest(*clstr:topo/clique);
+move(&lt;//{local,1,2}&gt;).{
+  import(/m/math,math);
+  import(/m/db/tble);
+  @::proc/tracer/timeout &gt;&gt;= [future=&gt;second::900.0];
+  ..fsspace::[pattern=&gt;app:#,route=&gt;[app:=&gt;&lt;docs/apps/git-graph/&gt;]]@::mem/space/app;
+  import(*&lt;app:git-graph.instset.mtron&gt;,git);
+  ..&quot;loaded ${*::net/host}&quot;
+};
+move(&lt;//{local,1,2}&gt;).*::proc/tracer/timeout/future.?=900.0.else(throw(&quot;future timeout not set to expected value: ${_}&quot;))
 
 [== 2. the store: a tblespace at each node, one sqlite file a node; host and driver name the backend, and        ==]
 [==    postgresql or mysql is the same two keys. Home routes each row of the graph by its key: a commit at       ==]
@@ -779,11 +782,14 @@ import(*&lt;app:git-graph.instset.mtron&gt;,git);
 [==    its change live together, at the node hash() picks for the sha. A node&#39;s tblespace is built where it      ==]
 [==    runs, by .as(tblespace::T) after the move, as a tblespace::[...] written here is built as it is read.     ==]
 [==    Home&#39;s memspace keeps nothing: every row it is handed lives at a node                                     ==]
+bash(&#39;rm -rf /tmp/git-graph&#39;);
 bash(&#39;mkdir -p /tmp/git-graph&#39;);
-0.move(//1).map([pattern=&gt;/git/#,host=&gt;&lt;sqlite:/tmp/git-graph/node-1.db?journal_mode=WAL&amp;synchronous=OFF&gt;,driver=&gt;&lt;org.sqlite.JDBC&gt;,route=&gt;[/git/=&gt;&lt;&gt;]]).as(tblespace::T).to(~::mem/space/git);
-0.move(//2).map([pattern=&gt;/git/#,host=&gt;&lt;sqlite:/tmp/git-graph/node-2.db?journal_mode=WAL&amp;synchronous=OFF&gt;,driver=&gt;&lt;org.sqlite.JDBC&gt;,route=&gt;[/git/=&gt;&lt;&gt;]]).as(tblespace::T).to(~::mem/space/git);
-memspace::[pattern=&gt;/git/#,route=&gt;[/git/commit=&gt;hash(&lt;//{1,2}/git/commit&gt;),/git/change=&gt;hash(&lt;//{1,2}/git/change&gt;),
-                                   /git/author=&gt;hash(&lt;//{1,2}/git/author&gt;),/git/ref=&gt;hash(&lt;//{1,2}/git/ref&gt;)]]@~::mem/space/git;
+{1,2}.move(&lt;//${_}&gt;).-&lt;tblespace::[
+     pattern=&gt;/git/#,
+     host   =&gt;&lt;sqlite:/tmp/git-graph/node-${_}.db?journal_mode=WAL&amp;synchronous=OFF&gt;,
+     driver =&gt;&lt;org.sqlite.JDBC&gt;,
+     route  =&gt;[/git=&gt;hash(&lt;//{1,2}/git&gt;)]]@::mem/space/git;
+memspace::[pattern=&gt;/git/#,route=&gt;[/git=&gt;hash(&lt;//{1,2}/git&gt;)]]@::mem/space/git;
 
 [== 3. the repository: the checkout this runs in, or a bare clone of metatron when it holds none ==]
 &lt;.&gt;.git:repo(&lt;https://github.com/phaseshift-studio/metatron.git&gt;,&lt;/tmp/git-graph/metatron.git&gt;).to(git_graph/repo);

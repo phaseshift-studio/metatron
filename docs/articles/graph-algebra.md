@@ -287,7 +287,7 @@ variables drawn from the samples: $4^3 = 64$ assignments for associativity, four
 the closure rule that `monoid_theory` inherits from `magma_theory`, that $a + b$ is again an `int`. Every one holds:
 
 ```mtron_pre
-*int?decq>>theory/add_monoid.verify(carriers=>[int::T],samples=>[[1,2,3,4]])
+*int?decq>>theory/add_monoid.verify(carrier=>[int::T],sample=>[[1,2,3,4]])
 ```
 
 A check over samples is evidence, not proof. It shows that the laws hold on $\{1, 2, 3, 4\}$, not on all of
@@ -358,7 +358,8 @@ six edges are both:
 The record needs nothing more than `to(y)`. The relation needs `?<=rel{*}`, and the reason is the stream ring. The
 braces are a sum, and in the stream ring a sum is not one value. It is six: each arrow is an object of its own in the
 stream, and an instruction whose domain is one object is applied to each summand separately. So `to(x)` is right
-distributive over the sum, as a map is [Ring Theoretic Distributed Computing](./ring-theoretic-distributed-computing.md):
+distributive over the sum, as a map
+is [Ring Theoretic Distributed Computing](./ring-theoretic-distributed-computing.md):
 
 $$
 (r + s)\,\mathrm{to}_x = r\,\mathrm{to}_x + s\,\mathrm{to}_x
