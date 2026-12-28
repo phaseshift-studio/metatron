@@ -591,7 +591,7 @@ public final class mTypes {
         // The morphisms act on the ADDRESS, which is why the operation is bound to the uri ring's `*`
         // (path composition): push is vid·e and pop is vid·e⁻¹, and the strict-descendant requirement is
         // what makes e invertible — an escaping extension is not in this groupoid at all.
-        declare(carrier(MACH_MACHINE_TID), rec(mutableMap(
+        declare(MACH_MACHINE_TID, rec(mutableMap(
                 uri(FREE_GROUPOID_FORM), rec(mutableMap(
                                                      uri("objects"), uri(MACH_MACHINE_TID),
                                                      uri("morphisms"), uri(URI_TID),
@@ -730,16 +730,5 @@ public final class mTypes {
      */
     private static void declare(final fURI vid, final Rec law) {
         TypeBuilder.declare(vid, Algebra.of(law));
-    }
-
-    /**
-     * THE CARRIER A DECLARATION IS KEYED BY — {@link TypeBuilder#declare(Type, Algebra)} reads only the {@code vid},
-     * so a carrier whose type this class does not itself declare (the machine, built in
-     * {@code machInstSet.setup()}) is named by its address. A BARE type is all the declaration needs, and building it
-     * here (rather than holding a field) keeps the cross-instset address the only cross-instset fact on this class's
-     * initialisation path.
-     */
-    private static Type carrier(final fURI tid) {
-        return TypeBuilder.build().tid(tid).vid(tid).create();
     }
 }

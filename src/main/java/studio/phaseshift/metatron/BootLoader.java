@@ -399,7 +399,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
             if (evalExpr != null || filePath != null || quiet || mcp) ARGS.jvm().putIfAbsent(uri("log"), uri("error"));
             if (mcp) ARGS.jvm().put(uri(MCP), uri(STDIO));
             if (null != webSocket) ARGS.jvm().put(uri(WS), uri(webSocket));
-            if (null != fileArgs) ARGS.jvm().putAll(fileArgs.jvm());
+            if (null != fileArgs) mergeHeader(ARGS, fileArgs);
         }
 
         // the boot a compile links against, as it was asked for (prepareBootSource resolves it)
@@ -620,6 +620,17 @@ public class BootLoader implements Rec, Feature.SelfClone {
         return f(tmp.toString());
     }
 
+    private static void mergeHeader(final Rec args, final Rec header) {
+        // An explicit setting on the invocation takes precedence over the selected profile.
+        final Obj refuse = args.at("typer/refuse_redefinition");
+        args.jvm().putAll(header.jvm());
+        if (!refuse.isNoObj()) {
+            // A path key and a nested field would otherwise yield both values on a read.
+            args.jvm().remove(uri("typer/refuse_redefinition"));
+            args.at(uri("typer/refuse_redefinition"), refuse, MUTABLE);
+        }
+    }
+
     private static String readBootSource(final Rec args, final boolean legacy, final boolean quiet) throws IOException {
         final fURI address = args.at(BOOT).uriValue();
         final Path bootPath = Path.of(address.toString());
@@ -630,7 +641,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
                     "invalid boot header in %s (offset %d): %s", bootPath, parsed.getPosition(), parsed.getMessage());
         final mParser.SourceHeader header = parsed.get();
         if (header.present()) {
-            args.jvm().putAll(header.metadata().jvm());
+            mergeHeader(args, header.metadata());
         } else if (legacy) {
             mergeLegacyBootArgs(args, bootPath, source, quiet);
         }
@@ -658,7 +669,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
         final String header = String.join("\n", lines.subList(start + 1, end));
         if (!quiet) LOG.info("header boot args:\n%s", header);
         final Obj parsed = ObjmtronSerializer.parse(header);
-        if (parsed.isRec()) args.jvm().putAll(parsed.asRec().jvm());
+        if (parsed.isRec()) mergeHeader(args, parsed.asRec());
         else LOG.warn("boot args block did not parse as a rec — ignoring: %s", parsed);
     }
 
@@ -747,6 +758,8 @@ public class BootLoader implements Rec, Feature.SelfClone {
             for (final java.util.Map.Entry<Obj, Obj> stage : checkOverrides.entrySet())
                 typerCheck = typerCheck.at(stage.getKey(), stage.getValue());
             final Typer typer = BasicTyper.of(typerCheck);
+            final Obj refuse = args.at("typer/refuse_redefinition");
+            if (!refuse.isNoObj()) typer.at(uri(Typer.REFUSE_REDEFINITION), refuse, MUTABLE);
             // the unfold bounds the same way: a profile names only the bounds it changes (`typer/unfold => [uri =>
             // 1000]`),
             // written over the defaults the typer seeds

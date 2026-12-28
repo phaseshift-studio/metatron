@@ -35,6 +35,7 @@ import static studio.phaseshift.metatron.Tokens.AUDIT;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ALL_TYPE;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ANALYZER_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_TYPER_TID;
+import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
@@ -75,6 +76,7 @@ public class BasicTyper extends Component.Base implements Typer {
 
     public BasicTyper(final Map<Obj, Obj> jvm, final fURI tid, final fURI vid) {
         super(jvm, tid, vid);
+        this.jvm().putIfAbsent(uri(Typer.REFUSE_REDEFINITION), BOOL_TRUE);
         // a given check is kept (a point it leaves out reads the boot default); only a typer without one is seeded
         this.jvm()
                 .putIfAbsent(

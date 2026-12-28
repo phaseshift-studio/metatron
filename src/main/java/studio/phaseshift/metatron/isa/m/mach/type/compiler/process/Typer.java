@@ -107,6 +107,7 @@ public interface Typer extends Component, Compiler.Stage<Code> {
      * require a value to match its type on a space write.
      */
     fURI OBJ_WRITE = f("obj_write");
+    fURI REFUSE_REDEFINITION = f("refuse_redefinition");
 
     /**
      * every type-check point, in the order the boot profile and the console present them.
@@ -518,6 +519,12 @@ public interface Typer extends Component, Compiler.Stage<Code> {
             if (null == machine) return noobj();
             final Obj stage = typer(machine);
             return stage.isRec() ? raw(stage.asRec(), field.name()) : noobj();
+        }
+
+        /** Only an explicit false permits replacing a type without clearing its name first. */
+        public static boolean refuseRedefinition() {
+            final Obj refuse = state(REFUSE_REDEFINITION);
+            return !refuse.isBool() || refuse.boolValue();
         }
 
         /**

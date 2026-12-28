@@ -875,7 +875,8 @@ public class machInstSet extends AbstractInstSet {
                                 // every slot is optional: a BasicTyper is checked against this type while its rec is
                                 // still empty (MObj's constructor), and an absent point reads the boot default
                                 .isaPredicate(
-                                        rec(uri(Typer.CHECK).maybe().asUri(), rec(
+                                        rec(uri(Typer.REFUSE_REDEFINITION).maybe().asUri(), BOOL_TYPE,
+                                                uri(Typer.CHECK).maybe().asUri(), rec(
                                                         uri(Typer.INST_DOM.name()).maybe().asUri(), BOOL_TYPE,
                                                         uri(Typer.INST_RNG.name()).maybe(), BOOL_TYPE,
                                                         uri(Typer.TYPE_PRED.name()).maybe(), BOOL_TYPE,
@@ -886,6 +887,7 @@ public class machInstSet extends AbstractInstSet {
                                                         uri(Typer.UNFOLD_LST.name()).maybe(), INT_TYPE,
                                                         uri(Typer.UNFOLD_REC.name()).maybe(), INT_TYPE),
                                                 uri(ANALYZER).maybe(), T(MACH_ANALYZER_TID)), mutableMap(
+                                                uri(Typer.REFUSE_REDEFINITION).maybe(), "by default, warn and keep an existing type until its name is cleared with name -> noobj. false allows replacement without a warning",
                                                 uri(Typer.CHECK).maybe(), "the type-check points: inst_dom (lhs matches the instruction domain), inst_rng (rhs matches its range), type_pred (a value matches its type predicate), obj_write (a value matches its type on a space write), code_resolve (only fully resolved code executes)",
                                                 uri(Typer.UNFOLD).maybe(), "the most copies a span unfolds into, 100 each by default, and a span past its bound fails: uri (a uri's path: <a>{n}, pow(n), a span a uri takes from its lhs), lst (the copies laid along a lst axis: [5{n}], an argument list, a lst's power: [1,2]{n}, pow(n), {n}[a].prod(), and the copies of a lst's own letters it holds that the words a sum or as(uri::T) expands it into come to, a range's powers together), rec (the powers a rec's span joins, and the copies of its traversals a power, or a range's sum, holds: [a=>b]{n}, a range's powers, {+}'s closure)",
                                                 uri(ANALYZER).maybe(), "the typer's statistics: how often a ?typeq declaration answered the type at an address (type/known), and how often none did (type/unknown)"))

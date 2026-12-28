@@ -48,10 +48,12 @@ Type natType = T(f("/m/int"), f("nat"),
     null);                                        // no constructor
 ```
 
-The `T()` factory caches by VID in the Router — subsequent calls with the same VID return the cached type. **Clear the cache** if you need to redefine a type:
+`MType.T()` consults `Typer.Helper.refuseRedefinition()` when a definition differs from the registered type.
+The default is to warn and retain the original. Setting `typer/refuse_redefinition` to `false` permits silent
+replacement. With the default policy, clear the name before declaring the new type.
 
 ```java
-Router.writeToSpace(myVID, noobj());   // clear existing
+Machine.write(myVID, noobj());   // clear existing
 T(..., myVID, ...);                    // create fresh
 ```
 
@@ -387,7 +389,8 @@ one `bool::T` per check point, grouped under `check` so the typer can grow other
 can later become a finer realization than true/false):
 
 ```
-typer::[check=>[code_resolve=>false, inst_rng=>true, inst_dom=>true, type_pred=>true, obj_write=>true],
+typer::[refuse_redefinition=>true,
+        check=>[code_resolve=>false, inst_rng=>true, inst_dom=>true, type_pred=>true, obj_write=>true],
         unfold=>[uri=>100, lst=>100, rec=>100], verify=>…, audit=>…, analyzer=>…]
 ```
 

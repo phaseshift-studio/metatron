@@ -345,6 +345,7 @@ public class MachineSpaceTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
             "*::parent?docq % the process id of the JVM that spawned this peer",
+            "*::compiler/process/typer/refuse_redefinition?docq % by default, warn and keep an existing type",
             "*::compiler/process/typer/check?docq % the type-check points"
     })
     public void testMachineFieldDocumentation(final String expression, final String description) {

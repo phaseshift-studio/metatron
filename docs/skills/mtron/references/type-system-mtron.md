@@ -90,10 +90,11 @@ The type refers to itself: `friend=>human{*}::T` admits zero or more values of t
 console, `*human` prints the definition with every instruction resolved to its address (`has` becomes `/m/inst/has`),
 which is the quickest check that a predicate means what you meant.
 
-**Redefinition is monotonic.** A second definition at a name that already holds a type is refused with a warning,
+**Redefinition.** By default a different definition at a name that already holds a type is refused with a warning,
 `unable to redefine human without first performing human -> noobj`, and the first definition stays, because the
 values built under it must remain its members. To replace a type, clear its name and define it again, as the
-filtering examples below do.
+filtering examples below do. Repeating the same declaration is silent. To permit replacement without a warning in
+the current machine, use `~::compiler/process/typer/refuse_redefinition -> false`. Set it to `true` to restore the rule.
 
 ## how a value meets a type
 

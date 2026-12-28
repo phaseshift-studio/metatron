@@ -308,6 +308,18 @@ semi-resolved, not failed.
 
 ### type
 
+`~::compiler/process/typer/refuse_redefinition` defaults to `true`. When a new declaration changes an existing type,
+the typer warns and keeps the original. Clear the name with `human -> noobj` before defining it again.
+A boot header can set `typer => [refuse_redefinition => false]` to allow silent replacement. A pushed frame inherits
+the setting and can change it independently.
+
+```mtron_pre
+push(~::type_policy::)
+~::compiler/process/typer/refuse_redefinition -> false
+*~::compiler/process/typer/refuse_redefinition
+pop()
+```
+
 `typer::T` holds the frame's check points at `~::compiler/process/typer/check`, one `bool::T` each: `code_resolve`,
 `inst_rng`,
 `inst_dom`, `type_pred`, `obj_write`. The boot default enables every point except `code_resolve`; a boot profile

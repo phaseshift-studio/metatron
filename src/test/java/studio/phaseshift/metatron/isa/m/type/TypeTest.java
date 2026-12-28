@@ -140,6 +140,8 @@ public class TypeTest extends AbstractMetatronTest {
         final Machine receiver = Machine.current().push();
         try {
             Machine.Helper.evalAt(receiver, () -> {
+                // The sender registered the local instruction names. The wire declares qualified names.
+                Machine.write(f("/inline/positive"), noobj());
                 receiver.memory().registerRedirect(f("successor"), f("/other/inst/successor"));
                 checkCodeParseApply(LOG, wire + ".import(_,inline)", "noobj");
                 checkCodeParseApply(LOG, "inline:positive::2.inline:successor()", "inline:positive::6");
@@ -453,7 +455,7 @@ public class TypeTest extends AbstractMetatronTest {
             input = "|{{{typeA}}}.isa({{{typeB}}}).count().gt(0)",
             output = "{{{matches}}}")
     @ParameterizedTest
-    @TestData(value = {"nat -> int::T[is(gt(0))]", "bignat -> int::T[is(gt(100))]",})
+    @TestData(value = {"pnat -> int::T[is(gt(0))]", "bignat -> int::T[is(gt(100))]",})
     @CsvSource(value = {
             // obj               | type                                       | matches?
             "A::T                |   A::T                                       | true",
@@ -488,33 +490,33 @@ public class TypeTest extends AbstractMetatronTest {
             "int::T              | int{0}::T                                  | false",
             "int::T              | int{2,3}::T                                | false",
             "int::T              | int{1}::T                                  | true",
-            "nat::T              | nat::T                                     | true",
-            "nat::T              | int::T                                     | true",
-            "int::T              | nat::T                                     | false",
-            "nat::T              | str::T                                     | false",
-            "nat::T              | bignat::T                                  | false",
-            //"bignat::T           | nat::T                                     | true",
+            "pnat::T              | pnat::T                                     | true",
+            "pnat::T              | int::T                                     | true",
+            "int::T              | pnat::T                                     | false",
+            "pnat::T              | str::T                                     | false",
+            "pnat::T              | bignat::T                                  | false",
+            //"bignat::T           | pnat::T                                     | true",
             "bignat::T           | int::T                                     | true",
             "int::T              | bignat::T                                  | false",
             "int::T              | 0                                          | false",
             "0                   | int::T                                     | true",
-            "0                   | nat::T                                     | false",
-            "int::T              | nat::T + int::T                            | true",
-            //"0                   | nat::T[mult(int::T)]                                        | false",
+            "0                   | pnat::T                                     | false",
+            "int::T              | pnat::T + int::T                            | true",
+            //"0                   | pnat::T[mult(int::T)]                                        | false",
             "0                   | int::T[is(or(isa(int::T).count().gt(0),isa(real::T).count().gt(0)))] | true",
             "0                   | int::T[is(or(isa(str::T).count().gt(0),isa(real::T).count().gt(0)))] | false",
             "0                   | int::T[is(or(isa(str::T).count().gt(0),or(isa(uri::T).count().gt(0),isa(real::T).count().gt(0))))] | false",
             "0                   | int::T[is(or(isa(str::T).count().gt(0),or(isa(int::T).count().gt(0),isa(real::T).count().gt(0))))] | true",
             "0                   | int::T[is(or(isa(int::T).count().gt(0),isa(real::T).count().gt(0)))] | true",
             "0                   | int::T[is(and(isa(int::T).count().gt(0),isa(real::T).count().gt(0)))] | false",
-            "0                   | int::T[is(and(isa(str::T).count().gt(0),isa(nat::T).count().gt(0)))] | false",
-            "nat::T              | 0                                                            | false",
-            "nat::T              | 1                                                            | false",
-            //  "nat::T              | T::T[nat::T]                               | true",
-            //     "nat::T              | T::T[int::T]                               | true",
-            //   "int::T              | T::T[nat::T]                               | false",
-            //   "nat::T              | T::T[str::T]                               | false",
-            //   "T::T[nat::T]        | nat::T                                     | false"
+            "0                   | int::T[is(and(isa(str::T).count().gt(0),isa(pnat::T).count().gt(0)))] | false",
+            "pnat::T              | 0                                                            | false",
+            "pnat::T              | 1                                                            | false",
+            //  "pnat::T              | T::T[pnat::T]                               | true",
+            //     "pnat::T              | T::T[int::T]                               | true",
+            //   "int::T              | T::T[pnat::T]                               | false",
+            //   "pnat::T              | T::T[str::T]                               | false",
+            //   "T::T[pnat::T]        | pnat::T                                     | false"
     },
             delimiter = '|')
 
@@ -691,68 +693,68 @@ public class TypeTest extends AbstractMetatronTest {
             "person  % .                                        % [name=>'base',age=>'the number one']             % false",
             "person  % .                                        % [name=>'base',age=>1,another=>[a=>b]]            % true",
             ////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-            "nat     % int::T[is(gt(0))]                        % nat::23                                          % true",
-            "nat     % .                                        % int::2.as(nat::T[is(gt(1))])                     % true",
-            "nat     % .                                        % int::0.as(nat::T[is(eq(0))])                     % false",
-            "nat     % .                                        % int::0.as(int::T[is(eq(0))])                     % true",
-            "nat     % .                                        % int::1.as(nat::T[is(gt(-1))])                    % true",
-            "nat     % .                                        % int::2.as(nat::T[is(eq(2))])                     % true",
-            "nat     % .                                        % -2.as(nat::T[is(eq(-2))])                        % false",
-            "nat     % .                                        % 2.as(nat::T[is(eq(4))])                          % false",
-            "nat     % .                                        % 2.as(nat::T[is(geq(4))])                         % false",
-            "nat     % .                                        % 2.as(nat::T[is(eq(2))])                          % true",
-            "nat     % .                                        % int::0.as(nat::T)                                % false",
-            "nat     % .                                        % nat::-23                                         % false",
-            "nat     % .                                        % nat::'a big number'                              % false",
-            "nat     % .                                        % nat::2 + 6                                       % true",
-            "nat     % .                                        % nat::2 + -6                                      % false",
-            "nat     % .                                        % 23.as(nat::T)                                    % true",
-            "nat     % .                                        % -23.as(nat::T)                                   % false",
-            "nat     % .                                        % 2.as(plus(6).as(nat::T))                         % true",
-            "nat     % .                                        % 2.as(plus(-6).as(nat::T))                        % false",
+            "pnat     % int::T[is(gt(0))]                        % pnat::23                                          % true",
+            "pnat     % .                                        % int::2.as(pnat::T[is(gt(1))])                     % true",
+            "pnat     % .                                        % int::0.as(pnat::T[is(eq(0))])                     % false",
+            "pnat     % .                                        % int::0.as(int::T[is(eq(0))])                     % true",
+            "pnat     % .                                        % int::1.as(pnat::T[is(gt(-1))])                    % true",
+            "pnat     % .                                        % int::2.as(pnat::T[is(eq(2))])                     % true",
+            "pnat     % .                                        % -2.as(pnat::T[is(eq(-2))])                        % false",
+            "pnat     % .                                        % 2.as(pnat::T[is(eq(4))])                          % false",
+            "pnat     % .                                        % 2.as(pnat::T[is(geq(4))])                         % false",
+            "pnat     % .                                        % 2.as(pnat::T[is(eq(2))])                          % true",
+            "pnat     % .                                        % int::0.as(pnat::T)                                % false",
+            "pnat     % .                                        % pnat::-23                                         % false",
+            "pnat     % .                                        % pnat::'a big number'                              % false",
+            "pnat     % .                                        % pnat::2 + 6                                       % true",
+            "pnat     % .                                        % pnat::2 + -6                                      % false",
+            "pnat     % .                                        % 23.as(pnat::T)                                    % true",
+            "pnat     % .                                        % -23.as(pnat::T)                                   % false",
+            "pnat     % .                                        % 2.as(plus(6).as(pnat::T))                         % true",
+            "pnat     % .                                        % 2.as(plus(-6).as(pnat::T))                        % false",
             ////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-            "nat     % int::T[?>0]                              % nat::23                                          % true",
-            "nat     % .                                        % int::2.as(nat::T[is(gt(1))])                     % true",
-            "nat     % .                                        % int::0.as(nat::T[is(eq(0))])                     % false",
-            "nat     % .                                        % int::0.as(int::T[is(eq(0))])                     % true",
-            "nat     % .                                        % int::1.as(nat::T[is(gt(-1))])                    % true",
-            "nat     % .                                        % int::2.as(nat::T[is(eq(2))])                     % true",
-            "nat     % .                                        % -2.as(nat::T[is(eq(-2))])                        % false",
-            "nat     % .                                        % 2.as(nat::T[is(eq(4))])                          % false",
-            "nat     % .                                        % 2.as(nat::T[is(geq(4))])                         % false",
-            "nat     % .                                        % 2.as(nat::T[is(eq(2))])                          % true",
-            "nat     % .                                        % int::0.as(nat::T)                                % false",
-            "nat     % .                                        % nat::-23                                         % false",
-            "nat     % .                                        % nat::'a big number'                              % false",
-            "nat     % .                                        % nat::2 + 6                                       % true",
-            "nat     % .                                        % nat::2 + -6                                      % false",
-            "nat     % .                                        % 23.as(nat::T)                                    % true",
-            "nat     % .                                        % -23.as(nat::T)                                   % false",
-            "nat     % .                                        % 2.as(plus(6).as(nat::T))                         % true",
-            "nat     % .                                        % 2.as(plus(-6).as(nat::T))                        % false",
+            "pnat     % int::T[?>0]                              % pnat::23                                          % true",
+            "pnat     % .                                        % int::2.as(pnat::T[is(gt(1))])                     % true",
+            "pnat     % .                                        % int::0.as(pnat::T[is(eq(0))])                     % false",
+            "pnat     % .                                        % int::0.as(int::T[is(eq(0))])                     % true",
+            "pnat     % .                                        % int::1.as(pnat::T[is(gt(-1))])                    % true",
+            "pnat     % .                                        % int::2.as(pnat::T[is(eq(2))])                     % true",
+            "pnat     % .                                        % -2.as(pnat::T[is(eq(-2))])                        % false",
+            "pnat     % .                                        % 2.as(pnat::T[is(eq(4))])                          % false",
+            "pnat     % .                                        % 2.as(pnat::T[is(geq(4))])                         % false",
+            "pnat     % .                                        % 2.as(pnat::T[is(eq(2))])                          % true",
+            "pnat     % .                                        % int::0.as(pnat::T)                                % false",
+            "pnat     % .                                        % pnat::-23                                         % false",
+            "pnat     % .                                        % pnat::'a big number'                              % false",
+            "pnat     % .                                        % pnat::2 + 6                                       % true",
+            "pnat     % .                                        % pnat::2 + -6                                      % false",
+            "pnat     % .                                        % 23.as(pnat::T)                                    % true",
+            "pnat     % .                                        % -23.as(pnat::T)                                   % false",
+            "pnat     % .                                        % 2.as(plus(6).as(pnat::T))                         % true",
+            "pnat     % .                                        % 2.as(plus(-6).as(pnat::T))                        % false",
             ////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-            "nat     % int::T[?>0][-<|[is(lt(0)) => _ * -1,_ => _]>>]   % nat::23                                          % true",
-            "nat     % .                                        % nat::-23                                         % true",
-            "nat     % .                                        % nat::'a big number'                              % false",
-            "nat     % .                                        % nat::2 + 6                                       % true",
-            "nat     % .                                        % nat::2 + -6                                      % false",
-            "nat     % .                                        % 23.as(nat::T)                                    % true",
-            "nat     % .                                        % -23.as(nat::T)                                   % true",
-            "nat     % .                                        % 2.as(plus(6).as(nat::T))                         % true",
-            "nat     % .                                        % 2.as(plus(-6).as(nat::T))                        % true",
+            "pnat     % int::T[?>0][-<|[is(lt(0)) => _ * -1,_ => _]>>]   % pnat::23                                          % true",
+            "pnat     % .                                        % pnat::-23                                         % true",
+            "pnat     % .                                        % pnat::'a big number'                              % false",
+            "pnat     % .                                        % pnat::2 + 6                                       % true",
+            "pnat     % .                                        % pnat::2 + -6                                      % false",
+            "pnat     % .                                        % 23.as(pnat::T)                                    % true",
+            "pnat     % .                                        % -23.as(pnat::T)                                   % true",
+            "pnat     % .                                        % 2.as(plus(6).as(pnat::T))                         % true",
+            "pnat     % .                                        % 2.as(plus(-6).as(pnat::T))                        % true",
             ////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-            "nat     % int::T[?>0]@nat                          % nat::150                                         % true",
-            ".       % .                                        % nat::-150                                        % false",
-            ".       % .                                        % nat::0                                           % false",
-            "agenat  % nat::T[?<125]@agenat                     % agenat::150                                      % false",
+            "pnat     % int::T[?>0]@pnat                          % pnat::150                                         % true",
+            ".       % .                                        % pnat::-150                                        % false",
+            ".       % .                                        % pnat::0                                           % false",
+            "agenat  % pnat::T[?<125]@agenat                     % agenat::150                                      % false",
             "agenat  % .                                        % int::2.as(agenat::T)                             % true",
             "agenat  % .                                        % int::2.as(agenat::T).as(int::T).as(agenat::T)    % true",
             "agenat  % .                                        % int::2.as(agenat::T).as(int::T).as(agenat::T).as(int::T)  % true",
             "agenat  % .                                        % int::2.as(agenat::T).as(int::T).as(agenat::T).mult(-10)  % false",
-            "agenat  % .                                        % int::2.as(nat::T).as(agenat::T)                  % true",
+            "agenat  % .                                        % int::2.as(pnat::T).as(agenat::T)                  % true",
             ".       % .                                        % agenat::-1                                       % false",
             ".       % .                                        % agenat::200                                      % false",
-            ".       % .                                        % nat::200.as(agenat::T)                           % false",
+            ".       % .                                        % pnat::200.as(agenat::T)                           % false",
             ".       % .                                        % agenat::29                                       % true",
     }, delimiter = '%')
     public void testTyping(final String tid, final String typeDef, final String instance, final boolean shouldSucceed) {
@@ -988,6 +990,7 @@ public class TypeTest extends AbstractMetatronTest {
             output = "{{{matches}}}")
     @ParameterizedTest
     @TestData(value = {
+            "person -> noobj",
             "entity -> rec::T@entity",
             "thing -> entity::T@thing",
             "thing::T[?[name=>?str::T,age=>?int::T]]@person"
@@ -1026,6 +1029,9 @@ public class TypeTest extends AbstractMetatronTest {
     @Training.SkipTraining(reason = "rows mix bare values with unevaluated .as(...) code; the test asserts on the parsed call, so evaluating the instance would test a different obj")
     @ParameterizedTest
     @TestData(value = {
+            "mortal -> noobj",
+            "person -> noobj",
+            "being -> noobj",
             "being    -> rec::T[?[age=>int::T]]@being",
             "person   -> being::T[?[{?}name=>str::T]]@person",
             "mortal   -> person::T[?[age=>?<120]]@mortal",
@@ -1292,7 +1298,7 @@ public class TypeTest extends AbstractMetatronTest {
      */
     @Training.SkipTraining(reason = "the rows assert the text of a fail message, which no mtron expression evaluates to")
     @ParameterizedTest
-    @TestData(value = {"lst::T[is(lt(5))]@small"})
+    @TestData(value = {"small -> noobj", "lst::T[is(lt(5))]@small"})
     @CsvSource(value = {
             // construction   % the report holds
             "small::[1,2]     % obj does not match small::T",
@@ -1331,7 +1337,7 @@ public class TypeTest extends AbstractMetatronTest {
      * filter P, P(a+b) = a+b exactly when P(a) = a and P(b) = b.
      */
     @ParameterizedTest
-    @TestData(value = {"being -> rec::T[?[age=>int::T]]@being"})
+    @TestData(value = {"being -> noobj", "being -> rec::T[?[age=>int::T]]@being"})
     @CsvSource(value = {
             "{being::[age=>29],[blah=>'stuff']}      % being{+}::T       % false",
             "{[blah=>'stuff'],[blah=>'x']}           % being{+}::T       % false",
@@ -1358,6 +1364,8 @@ public class TypeTest extends AbstractMetatronTest {
     @Training.SkipTraining(reason = "asserts the generated least common denominator's base path and refinement, computed in Java")
     @ParameterizedTest(name = "[{index}] {3}")
     @TestData(value = {
+            "small -> noobj",
+            "mortal -> noobj",
             "pos       -> int::T[is(gt(0))]@pos",
             "small     -> int::T[is(lt(120))]@small",
             "mid       -> int::T[is(gt(50))]@mid",
@@ -1552,6 +1560,8 @@ public class TypeTest extends AbstractMetatronTest {
     @Training.SkipTraining(reason = "asserts only that a typed literal constructs without a fail; there is no output value")
     @ParameterizedTest
     @TestData(value = {
+            "person -> noobj",
+            "being -> noobj",
             "being -> rec::T[?[age=>int::T]]@being",
             "person -> being::T[?[name=>str::T]]@person"
     })
@@ -2351,6 +2361,9 @@ public class TypeTest extends AbstractMetatronTest {
     @Training.SkipTraining(reason = "one table mixes boolean match rows with <ERROR> parse rows over type URIs, so no single output holds the claim")
     @ParameterizedTest
     @TestData(value = {
+            "person -> noobj",
+            "ninja -> noobj",
+            "baker -> noobj",
             "ninja -> rec::T@ninja",
             "skill -> rec::T@skill",
             "baker -> rec::T@baker",
@@ -2419,6 +2432,9 @@ public class TypeTest extends AbstractMetatronTest {
             output = "{{{matches}}}")
     @ParameterizedTest
     @TestData(value = {
+            "person -> noobj",
+            "ninja -> noobj",
+            "baker -> noobj",
             "ninja -> rec::T[?[name=>str::T]]@ninja",
             "baker -> rec::T[?[name=>int::T]]@baker",
             "person -> rec[role]::T[?[name=>str::T, role=>ninja::T]]@person",
@@ -2464,6 +2480,8 @@ public class TypeTest extends AbstractMetatronTest {
             output = "{{{matches}}}")
     @ParameterizedTest
     @TestData(value = {
+            "ninja -> noobj",
+            "baker -> noobj",
             "ninja -> rec::T[?[name=>str::T]]@ninja",
             "baker -> rec::T[?[name=>int::T]]@baker",
             "spectre -> rec::T@spectre",
@@ -2522,6 +2540,9 @@ public class TypeTest extends AbstractMetatronTest {
             output = "{{{matches}}}")
     @ParameterizedTest
     @TestData(value = {
+            "person -> noobj",
+            "ninja -> noobj",
+            "baker -> noobj",
             "person -> rec[role]::T[?[name=>str::T, role=>rec::T]]@person",
             "ninja -> rec::T[?[name=>str::T]]@ninja",
             "baker -> rec::T[?[name=>int::T]]@baker",

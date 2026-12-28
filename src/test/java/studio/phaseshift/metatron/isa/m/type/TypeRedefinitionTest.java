@@ -1,10 +1,13 @@
 package studio.phaseshift.metatron.isa.m.type;
 
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import org.slf4j.LoggerFactory;
 import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.AbstractMetatronTest;
-import studio.phaseshift.metatron.isa.m.type.impl.MType;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -16,23 +19,17 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 
 /**
  * THE KILL-FIRST RULE for types: a defining request ({@code X::T[...]@name}) that differs from what the name already
- * holds is a REDEFINITION, and the rule is to clear the name first ({@code name -> noobj()}). Detection and reporting
- * always happen; REFUSING is {@link MType#REFUSE_REDEFINITION}, off by default because the fixtures re-declare names.
+ * holds is refused by default. A machine can opt into silent replacement through its typer.
  */
 public class TypeRedefinitionTest extends AbstractMetatronTest {
 
     private static final studio.phaseshift.metatron.furi.fURI VID = f("redefinition_probe");
     private static final String KILL = "redefinition_probe -> noobj";
-    private boolean savedRefuse;
-
-    @BeforeEach
-    void remember() {
-        this.savedRefuse = MType.REFUSE_REDEFINITION;
-    }
+    private static final String POLICY = "~::compiler/process/typer/refuse_redefinition";
 
     @AfterEach
     void restore() {
-        MType.REFUSE_REDEFINITION = this.savedRefuse;
+        Machine.evaluate(POLICY + " -> true");
         ObjmtronSerializer.parse(KILL).apply();
     }
 
@@ -42,18 +39,63 @@ public class TypeRedefinitionTest extends AbstractMetatronTest {
 
     @Test
     void redefinitionReplacesTheNameWhileRefusalIsOff() {
-        MType.REFUSE_REDEFINITION = false;
+        checkCodeParseApply(LOG, "*" + POLICY, "true");
+        Machine.evaluate(POLICY + " -> false");
         this.define("a", INT_TID);
         // THE DECLARATION IS SNAPSHOT AS TEXT: the registered Type is a shared object, and a redefinition is received by
         // re-typing it in place, so object identity cannot tell before from after -- the rendered definition can.
         final String before = String.valueOf(T(VID));
         this.define("b", STR_TID);
-        assertNotEquals(before, String.valueOf(T(VID)), "with refusal off the new definition is received (warned, not refused)");
+        assertNotEquals(before, String.valueOf(T(VID)), "with refusal off the new definition replaces the old one");
+    }
+
+    @Test
+    void aChangeOfBaseTypeRequiresPermission() {
+        ObjmtronSerializer.parse("int::T@" + VID).apply();
+        ObjmtronSerializer.parse("str::T@" + VID).apply();
+        assertEquals(INT_TID, T(VID).tid());
+        Machine.evaluate(POLICY + " -> false");
+        ObjmtronSerializer.parse("str::T@" + VID).apply();
+        assertEquals(STR_TID, T(VID).tid());
+    }
+
+    @Test
+    void onlyARefusedChangeWarns() {
+        final ListAppender<ILoggingEvent> messages = new ListAppender<>();
+        final Logger root = (Logger) LoggerFactory.getLogger(Logger.ROOT_LOGGER_NAME);
+        messages.start();
+        root.addAppender(messages);
+        try {
+            define("a", INT_TID);
+            define("a", INT_TID);
+            Machine.evaluate(POLICY + " -> false");
+            define("b", STR_TID);
+            assertEquals(0, messages.list.stream().filter(event -> event.getFormattedMessage().contains("unable to redefine " + VID)).count());
+            Machine.evaluate(POLICY + " -> true");
+            define("a", INT_TID);
+            assertEquals(1, messages.list.stream().filter(event -> event.getFormattedMessage().contains("unable to redefine " + VID)).count());
+        } finally {
+            root.detachAppender(messages);
+            messages.stop();
+        }
+    }
+
+    @Test
+    void aPushedMachineHasItsOwnPolicy() {
+        Machine.evaluate(POLICY + " -> false");
+        final Machine child = Machine.current().push(f("~::type_policy::"));
+        try {
+            checkCodeParseApply(LOG, "*" + POLICY, "false");
+            Machine.evaluate(POLICY + " -> true");
+            checkCodeParseApply(LOG, "*" + POLICY, "true");
+        } finally {
+            child.pop();
+        }
+        checkCodeParseApply(LOG, "*" + POLICY, "false");
     }
 
     @Test
     void refusalKeepsTheRegisteredTypeUntilTheNameIsKilled() {
-        MType.REFUSE_REDEFINITION = true;
         this.define("a", INT_TID);
         final String first = String.valueOf(T(VID));
         this.define("b", STR_TID);
@@ -66,7 +108,6 @@ public class TypeRedefinitionTest extends AbstractMetatronTest {
 
     @Test
     void theSameDeclarationIsIdempotentAndNeverWarns() {
-        MType.REFUSE_REDEFINITION = true;
         this.define("a", INT_TID);
         final String first = String.valueOf(T(VID));
         this.define("a", INT_TID);   // the SAME declaration, re-parsed (distinct lambda bodies)
@@ -79,7 +120,6 @@ public class TypeRedefinitionTest extends AbstractMetatronTest {
      */
     @Test
     void aBranchedVidIsRefusedAtANameAsTheNameAloneIs() {
-        MType.REFUSE_REDEFINITION = true;
         this.define("a", INT_TID);
         final String first = String.valueOf(T(VID));
         try {

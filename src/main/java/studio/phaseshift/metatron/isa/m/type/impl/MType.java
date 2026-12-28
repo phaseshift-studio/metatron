@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.type.impl;
 import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.Tuple;
@@ -117,17 +118,6 @@ public class MType extends MObj implements Type {
      */
     private static final ThreadLocal<Set<String>> RESOLVING = ThreadLocal.withInitial(LinkedHashSet::new);
 
-    /**
-     * REFUSE a defining request ({@code X::T[...]@name}) that differs from the registered type, or only report
-     * it? The rule is "clear the name first": {@code name -> noobj()}, then redefine.
-     * <p>
-     * OFF BY DEFAULT, because the test fixtures (and, for now, parts of the instsets) re-declare names with a
-     * different predicate and rely on the replacement arrival — e.g. {@code mortal} as
-     * {@code human::T[?<120]@mortal} over an earlier {@code mortal}. With the flag on, the registered type is
-     * kept and the attempt is warned; the kill then lets the next definition through. The warning fires either way,
-     * so the offenders are findable before the switch is turned on.
-     */
-    public static volatile boolean REFUSE_REDEFINITION = Boolean.getBoolean("mtron.type.refuse-redefinition");
     private static final Set<fURI> POLY_BASE_TYPES = Set.of(LST_TID, REC_TID, REL_TID);
 
     private static Type checkPolyPoly(final Type type) {
@@ -230,29 +220,17 @@ public class MType extends MObj implements Type {
                         final fURI instTID = Objects.equals(registered.vid(), registered.tid()) ? instVID : registered.tid();
                         return checkPolyPoly(new MType(registered.jvm(), instTID, instVID, false).as());
                     } else {
-                        // A DEFINITION MAY NOT REPLACE A REGISTERED TYPE. A request that names BOTH a base type
-                        // and a vid (X::T[...]@name) is a DEFINITION, and when it differs from the registered one
-                        // the registered type is KEPT and the attempt is reported: the escape hatch is to clear
-                        // the name first (`name -> noobj()`), which makes the next definition the first one.
-                        // A name-only request (T(name), or X::T with no @name) is a REFERENCE, not a definition, so
-                        // it keeps deriving freely below.
                         boolean sameDeclaration = false;
                         if (null != tid && null != vid) {
-                            // A DEFINING REQUEST THAT DIFFERS FROM THE REGISTERED TYPE IS A REDEFINITION, and the
-                            // rule is to clear the name first: `name -> noobj()`, then redefine. DETECT it here and
-                            // REPORT it; whether to also REFUSE it is a policy the suite does not yet keep (many
-                            // fixtures deliberately re-declare a name with a different predicate, e.g. mortal as
-                            // human::T[?<120]@mortal over an earlier mortal), so the replacement still happens.
                             // THE SAME DECLARATION IS NOT A REDEFINITION: two parses of one declaration build
                             // different Call objects (the bodies are distinct lambdas), so object equality cannot
                             // tell them apart from a genuine change -- the RENDERED form can.
-                            sameDeclaration = String.valueOf(obj.asType().predicate()).equals(String.valueOf(predicate))
+                            sameDeclaration = sameTID && String.valueOf(obj.asType().predicate()).equals(String.valueOf(predicate))
                                     && String.valueOf(obj.asType().constructor()).equals(String.valueOf(constructor))
                                     && obj.asType().insts().toString().equals(insts.toString());
-                            if (!sameDeclaration) {
+                            if (!sameDeclaration && Typer.Helper.refuseRedefinition()) {
                                 LOG.warn("unable to redefine %s without first performing %s -> noobj", obj.asType().vid(), obj.asType().vid());
-                                if (REFUSE_REDEFINITION)
-                                    return checkPolyPoly(obj.asType());
+                                return checkPolyPoly(obj.asType());
                             }
                         }
                         // A request that names BOTH a base type and a vid (X::T[...]@name) is a DEFINITION: it wins

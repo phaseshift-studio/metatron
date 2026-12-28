@@ -304,6 +304,21 @@ public class BootLoaderCLITest extends AbstractMetatronTest {
         assertEquals(1L, stdout().lines().filter("42"::equals).count(), stdout());
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "[typer=>[refuse_redefinition=>false]] % [=>] % false",
+            "[typer=>[refuse_redefinition=>true]] % [typer/refuse_redefinition=>false] % false",
+            "[typer/refuse_redefinition=>false] % [typer=>[refuse_redefinition=>true]] % true"
+    })
+    void redefinitionPolicyAtBoot(final String header, final String overrides, final String expected,
+                                  @TempDir final Path directory) throws Exception {
+        final Path profile = Files.writeString(directory.resolve("policy.boot.mtron"), "[== | " + header + " | ==]\n1");
+        final TestExit exit = assertThrows(TestExit.class, () -> BootLoader.main(new String[]{
+                "-b", profile.toString(), overrides, "-e", "*::compiler/process/typer/refuse_redefinition"}));
+        assertEquals(0, exit.code, stderr());
+        assertEquals(1L, stdout().lines().filter(expected::equals).count(), stdout());
+    }
+
     // ---- Compile (-c) and an -f file's header ----------------------------
 
     /**
