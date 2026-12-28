@@ -1005,8 +1005,8 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
     @CsvSource(value = {
             "$$/a.>>                        % {$$/a/b}",
             "$$/a.>>.>>                     % {$$/a/b/c}",
-            // the third step follows one the compiler leaves to run time, so it is bound to the generic rshift on a guess,
-            // which hands each uri to uri's own contract
+            // each step meets the uris the step before it returns, uri{*}, a range uri's own rshift declares, so all three
+            // bind uri's own contract while they compile
             "$$/a.>>.>>.>>                  % {$$/a/b/c/d,$$/a/b/c/e}",
             "$$/a.>>.>>.>>.*_               % {42,54}",
             "$$/a/.>>                       % {$$/a/b/}",

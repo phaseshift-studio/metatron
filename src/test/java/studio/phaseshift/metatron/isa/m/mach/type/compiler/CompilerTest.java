@@ -552,6 +552,13 @@ public class CompilerTest extends AbstractMetatronTest {
         }
         final List<Inst> read = Machine.compile("*compiler_test_unwritten.rshift().rshift()").asCode().insts();
         assertFalse(read.get(1).hasf(), () -> "a step after an unread stream waits for its objs: " + read);
+        // a read typed by the data it holds now (uris) is no declared range, nor is the range of a step that hands on the
+        // type it met (dedup's A{*}), so the step after either waits for its objs
+        Machine.evaluate("/compiler_test_uris -> {<a/b>,<c/d>}");
+        final List<Inst> uris = Machine.compile("*/compiler_test_uris.rshift()").asCode().insts();
+        assertFalse(uris.get(1).hasf(), () -> "a step after a read of uris waits for its objs: " + uris);
+        final List<Inst> handed = Machine.compile("*/compiler_test_uris.dedup().rshift()").asCode().insts();
+        assertFalse(handed.get(2).hasf(), () -> "a step after a step that hands the read's type on waits too: " + handed);
     }
 
     /**

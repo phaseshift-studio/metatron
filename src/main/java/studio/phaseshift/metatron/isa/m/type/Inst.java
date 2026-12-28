@@ -1191,7 +1191,8 @@ public interface Inst extends Call {
             return MONO_BASES.contains(lhs.asType().baseTypeID().basePath());
         }
 
-        private static final Set<fURI> MONO_BASES = Set.of(BOOL_TID.basePath(), INT_TID.basePath(), REAL_TID.basePath(),
+        /** the base types of the monos: a bool, an int, a real, a str, a uri and bytes */
+        public static final Set<fURI> MONO_BASES = Set.of(BOOL_TID.basePath(), INT_TID.basePath(), REAL_TID.basePath(),
                 STR_TID.basePath(), URI_TID.basePath(), BYTES_TID.basePath());
 
         /**

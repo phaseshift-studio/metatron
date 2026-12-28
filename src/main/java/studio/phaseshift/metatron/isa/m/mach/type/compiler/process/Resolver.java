@@ -19,13 +19,7 @@
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.process;
 
 import static studio.phaseshift.metatron.Tokens.BINDER;
-import static studio.phaseshift.metatron.Tokens.BOOL_TID;
-import static studio.phaseshift.metatron.Tokens.BYTES_TID;
-import static studio.phaseshift.metatron.Tokens.INT_TID;
 import static studio.phaseshift.metatron.Tokens.LST_TID;
-import static studio.phaseshift.metatron.Tokens.REAL_TID;
-import static studio.phaseshift.metatron.Tokens.STR_TID;
-import static studio.phaseshift.metatron.Tokens.URI_TID;
 import static studio.phaseshift.metatron.Tokens.SELECTOR;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -273,23 +267,20 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
          * call that takes the stream an obj at a time meets (Marko, 2026-12-13: a mixed bag's element type is the lcd of
          * its terms). Each term is read for its type alone, never for its written count, which the token's own carries
          */
-        /** a step that changes the current machine ({@link Law#nomadic}): what follows it compiles where it lands */
-        private static boolean nomadic(final Inst inst) {
-            final fURI base = inst.tid().basePath();
-            return Law.Helper.claimants(Law.nomadic).stream().anyMatch(term -> term.tid().basePath().equals(base));
-        }
-
-        /** a read: its range is typed by what its address declares, or by the data it holds now */
-        private static boolean reads(final Inst inst) {
-            final fURI base = inst.tid().basePath();
-            return FROM_INST_TID.equals(base) || AT_INST_TID.equals(base) || PURE_FROM_INST_TID.equals(base);
-        }
-
         private static Obj lcd(final Obj token) {
             if (!token.isType()) return null;
             final fURI sum = Obj.Helper.specificTypeId(token);
             if (!sum.hasBranches()) return null;
             return Type.Helper.findLCD(sum.branches().map(term -> T(term.cLess())).toList()).c(token.c());
+        }
+
+        /**
+         * whether a bound step hands on the type it met: the contract dispatch selects for that type declares its range
+         * a type variable ({@code dedup}'s A{*}), or no contract is found (DECLARED)
+         */
+        private static boolean handsOn(final Inst bound, final Obj met) {
+            final Inst contract = met.isType() ? Typer.Helper.deduceTypeInst(met.asType(), bound.tid().basePath()) : null;
+            return null == contract || contract.rng().isGeneric();
         }
 
         /**
@@ -328,8 +319,7 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
 
         private static boolean usesGlobalDispatch(final Obj input, final Inst step) {
             final fURI type = Obj.Helper.specificType(input).baseTypeID().one();
-            if (INT_TID.equals(type) || REAL_TID.equals(type) || BOOL_TID.equals(type)
-                    || STR_TID.equals(type) || BYTES_TID.equals(type) || URI_TID.equals(type)) return true;
+            if (Inst.Helper.MONO_BASES.contains(type.basePath())) return true;
             final fURI address = step.tid().basePath();
             return LST_TID.equals(type) && !address.hasPattern() && !address.isBranch()
                     && !address.path().isEmpty() && !CommonUtil.isInt(address.path().getFirst());
@@ -388,7 +378,9 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
             // instruction"): the step after it binds the contract that element selects, once, where the uris a >> returned
             // each ran the selector again. A range a read states, typed by the data it holds now, is not one, nor is an
             // initial step's, its seed, nor a move's or a cut's: what follows a step that changes the machine compiles
-            // where it lands, where a name it reads may be another (DECLARED)
+            // where it lands, where a name it reads may be another. A contract whose range is a type variable hands on the
+            // type it met, so its range is declared only where that type was (*x.dedup() hands on what the read typed)
+            // (DECLARED)
             boolean declared = false;
             int i = 0;
             for (final Inst inst : code.insts()) {
@@ -545,8 +537,11 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
                                 : resolvedInst.isFilter()
                                 ? Helper.passed(before, resolvedInst)
                                 : resolvedInst.rng();
-                        declared = null == lifted && resolvedInst.hasf() && !resolvedInst.isInitial() && !Helper.reads(resolvedInst)
-                                && !Helper.nomadic(resolvedInst);
+                        final fURI operation = resolvedInst.tid().basePath();
+                        declared = null == lifted && resolvedInst.hasf() && !resolvedInst.isInitial()
+                                && !FROM_INST_TID.equals(operation) && !AT_INST_TID.equals(operation)
+                                && !PURE_FROM_INST_TID.equals(operation) && !Law.Helper.declares(resolvedInst.tid(), Law.nomadic)
+                                && (declaredIn || !Helper.handsOn(resolvedInst, before));
                         if (resolvedInst.isInitial()
                                 && !resolvedInst.hasRng()
                                 && resolvedInst.tid().basePath().equals(START_INST_TID)) {
