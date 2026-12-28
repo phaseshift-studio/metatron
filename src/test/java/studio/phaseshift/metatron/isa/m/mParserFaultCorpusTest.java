@@ -120,6 +120,8 @@ public class mParserFaultCorpusTest extends AbstractMetatronTest {
             "int::                                % type marker with no value",
             "int{}::T                             % an empty type coefficient",
             "x.<<()                               % an empty sugar argument",
+            "x -> 3{1,2}                          % a ranged brace after an int",
+            "x -> 3{1,2}; *x                      % a ranged brace after an int, before ';'",
             // ── quotes ───────────────────────────────────────────────
             "\"unterminated                       % unclosed double quote",
             "'unterminated                        % unclosed single quote",

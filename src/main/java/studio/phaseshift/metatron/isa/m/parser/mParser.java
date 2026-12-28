@@ -415,9 +415,10 @@ public class mParser {
             // bare-uri char, so without this the uri *a took the coefficient as its point. A coefficient glued to the
             // sugar (no dot) is the span; a dot separates two instructions, so {0,3}.>> writes the branch the sugar
             // follows. The stream ops -<, >- and -<| read their lhs AS that brace ({1,2}-<[...]), so they keep it. A
-            // ';' TAKES NO SPAN (Marko, 2026-12-28): it ends the statement before it, so the brace before it is that
-            // statement's value, and x -> {1,2}; *x writes the stream {1,2}, where reading {1,2} as the coefficient of
-            // the end() lost the write.
+            // ';' TAKES NO SPAN: it ends the statement before it, so the brace before it is that statement's value
+            // (x -> {1,2}; *x writes the stream {1,2}), and a brace no value reads (3{1,2}) faults as it does with no
+            // ';' after it. As the end()'s span, {1,2} lost the write (Marko, 2026-12-28: "it thinks {1,2} is a
+            // coefficient range").
             final fURI head = sugar.getInstChain().getFirst();
             final boolean leadingSpan = sugar.getPosition() == Sugar.Position.PREFIX && !SPLIT_INST_TID.equals(head) &&
                     !MERGE_INST_TID.equals(head) && !CHOOSE_INST_TID.equals(head) && !END_INST_TID.equals(head);

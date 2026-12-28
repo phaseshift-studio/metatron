@@ -1261,8 +1261,8 @@ Dereference also accepts `*?flag(a)`.
 
 A brace glued to a prefix sugar is that sugar's leading brace, as `{2}` is in `{2}plus(1)`: `{1,2}?>5` is
 `{1,2}is(gt(5))` with no lhs, while `{1,2}.?>5` filters the literal `{1,2}`. The stream sugars `-<`, `>-` and `-<|`
-are the exception: they read a glued brace as their lhs. `;` takes no brace either: it ends its statement, so
-`x -> {1,2}; *x` writes the stream `{1,2}` and reads it back.
+are the exception: they read a glued brace as their lhs. `;` takes no glued brace at all: the brace before it is its
+statement's value, so `x -> {1,2}; *x` writes the stream `{1,2}` and reads it back.
 
 A program with zero instructions is the identity, written `id()`, and its coefficient is its point. A program with
 point zero is `noobj`.

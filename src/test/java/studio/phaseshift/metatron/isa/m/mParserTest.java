@@ -442,6 +442,9 @@ public class mParserTest extends AbstractMetatronTest {
             // stands for, which once read it as the coefficient {1,2} and lost the write
             "sb_a -> {1,2}; *sb_a          % {1,2}                         % [1:sb_a -> {1,2}, 1:*sb_a]",
             "sb_b -> {1,2}; sb_b/b -> 3; *sb_b/b % 3                       % [1:sb_b -> {1,2}, 1:sb_b/b -> 3, 1:*sb_b/b]",
+            // ... a one-number brace was a coefficient body too, and a brace that is none never was taken
+            "sb_c -> {2}; *sb_c            % 2                             % [1:sb_c -> {2}, 1:*sb_c]",
+            "sb_d -> {1,2,3}; *sb_d        % {1,2,3}                       % [1:sb_d -> {1,2,3}, 1:*sb_d]",
             // an empty statement is none
             "1;;2                          % 2                             % [1:1, 1:2]",
     }, delimiter = '%', quoteCharacter = '~')
