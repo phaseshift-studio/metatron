@@ -50,7 +50,6 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
 import studio.phaseshift.metatron.isa.m.type.impl.MObjFactory;
-import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.util.IteratorUtil;
 import studio.phaseshift.metatron.util.MTronException;
 
@@ -91,18 +90,6 @@ public class grphInstSet extends AbstractInstSet {
 
     public static final fURI GRPH_ISA_TID = DB_ISA_TID.extend("grph");
     public static final fURI GRPH_INST_TID = GRPH_ISA_TID.extend("inst");
-    public static final fURI PGRPH_TID = GRPH_ISA_TID.extend("pgrph");
-    /**
-     * A PROPERTY GRAPH IS ITS VERTICES AND ITS EDGES (Marko, 2026-12-24: "make *g yield [V=>rec::T, E=>rec::T] .. a
-     * /m/db/grph/pgrph::T type with structure [V => rec::T, E=>rec::T]. that will set the stage nicely for expanding the
-     * algebra of tp graphs"): what a graph's root reads as, each key a stream of recs that the graph generates when the
-     * key is accessed (an auto instruction: {@link grphSpace#vertices}, {@link grphSpace#edges}). It declares no algebra.
-     */
-    public static final Type PGRPH_TYPE = TypeBuilder.build()
-            .tid(REC_TID)
-            .vid(PGRPH_TID, "a property graph: its vertices V and its edges E, as a graph's root reads")
-            .isaPredicate(rec(uri("V"), T(REC_TID.maybeSome()), uri("E"), T(REL_TID.maybeSome())))
-            .create();
     public static final fURI GRPH_REWRITE_TID = GRPH_INST_TID.extend("rewrite");
     public static final fURI GREMLIN_PUSHDOWN_TID = GRPH_REWRITE_TID.extend("gremlin_pushdown");
     public static final fURI EDGE_ARROWS_TID = GRPH_REWRITE_TID.extend("edge_arrows");
@@ -244,7 +231,7 @@ public class grphInstSet extends AbstractInstSet {
      * A value with no live element — data that crossed the wire, or a plain rec carrying only a vid —
      * falls back to the routed address, as a label naming another space does.
      */
-    private static Obj vertexTraversal(final Obj lhs, final Inst inst, final Direction direction) {
+    static Obj vertexTraversal(final Obj lhs, final Inst inst, final Direction direction) {
         final List<VertexRec> vertices = vertexRecs(lhs);
         if (vertices.isEmpty() || isExternalLabel(inst))
             return routeTraversal(lhs, inst, direction, true);
@@ -267,7 +254,7 @@ public class grphInstSet extends AbstractInstSet {
     /**
      * Adjacent edges (outE/inE/bothE) on the LIVE element.
      */
-    private static Obj edgeTraversal(final Obj lhs, final Inst inst, final Direction direction) {
+    static Obj edgeTraversal(final Obj lhs, final Inst inst, final Direction direction) {
         final List<VertexRec> vertices = vertexRecs(lhs);
         if (vertices.isEmpty() || isExternalLabel(inst))
             return routeTraversal(lhs, inst, direction, false);
@@ -300,7 +287,7 @@ public class grphInstSet extends AbstractInstSet {
      * vertex at its range's id and its tail the one at its domain's ({@link grphSpace#vertexAt}). A value that is no
      * relation reads its routed address, or its own IN or OUT.
      */
-    private static Obj edgeVertex(final Obj lhs, final Direction direction) {
+    static Obj edgeVertex(final Obj lhs, final Direction direction) {
         if (lhs.isRel())
             return grphSpace.vertexAt(Direction.IN == direction ? lhs.asRel().jvm().get1() : lhs.asRel().jvm().get0());
         final fURI base = resolveVid(lhs);
@@ -971,6 +958,9 @@ public class grphInstSet extends AbstractInstSet {
 
     @Override
     public void setup() {
+        // a property graph's algebra, staged every set up as the /m algebras are (mInstSet.setup): its roles are this
+        // boot's instructions
+        grphTypes.declareAlgebras();
         PendingWrites.write(GREMLIN_STEPS_VID, GREMLIN_STEPS);
         // A PLAN READS ELEMENTS (2026-11-25), so it declines a source the space reads flat: kv_store, and a collection no
         // element carries. After two flat writes, */g/kv_scratch/+.count() walks 2 and its label count answered 0
@@ -991,7 +981,7 @@ public class grphInstSet extends AbstractInstSet {
         this.jvm().putAll(mutableMap(
                 uri(CONSTQ), lst(ObjTP3Serializer.single()),
                 uri(TYPE), lst(docWrap(GRPH_SPACE_TYPE, "a space for graph traversal"),
-                        PGRPH_TYPE),
+                        grphTypes.PGRPH_TYPE),
                 uri(INST), lst(docWrap(instC(GREMLIN_INST_TID.dom(REC_TID).rng(ALL.maybeSome()), lst(STR_TYPE),
                                         (lhs, inst) -> gremlin(lhs, inst.arg(0).strValue())),
                                 "a graph space or element", "the gremlin result", Map.of(),

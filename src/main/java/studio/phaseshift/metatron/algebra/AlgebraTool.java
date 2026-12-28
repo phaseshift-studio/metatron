@@ -371,6 +371,7 @@ public final class AlgebraTool {
         final Machine frame = Machine.current().push();
         try {
             final Map<String, List<Obj>> pools = new LinkedHashMap<>();
+            final Map<String, Type> poolCarriers = new HashMap<>();
             final Set<String> carrierSlots = new LinkedHashSet<>();
             final Map<fURI, fURI> signedSlots = new HashMap<>();
             for (int i = 0; i < carriers.size(); i++) {
@@ -391,6 +392,7 @@ public final class AlgebraTool {
                         slot("$" + key, type);
                     } else {
                         pools.put(key, pool);
+                        poolCarriers.put(key, type);
                         if (type.c().min() == null || type.c().min() < 0)
                             signedSlots.put(f("$" + key), type.vid().c(type.c()));
                     }
@@ -430,7 +432,18 @@ public final class AlgebraTool {
                 final Obj predicate = theoryInstance.at(f(ISA_EDGE));
                 graphSorts(pools, predicate, samples, "va", "ea");
                 graphSorts(pools, predicate, pools.get("b"), "vb", "eb");
+                Stream.of("va", "ea", "vb", "eb").forEach(sort -> poolCarriers.put(sort, carrier));
             }
+            // A POOL OF SEVERAL TYPES IS READ AS ITS CARRIER: a motif's code is resolved once for its every assignment,
+            // so a read typed by the type the slot held first refused a sample of another (pgrph::T's vertices, a
+            // person's record and then a software's: "from rhs does not match inst range"). Only its reads are typed:
+            // its roles stay the slots they are
+            final Map<fURI, fURI> mixed = new HashMap<>();
+            pools.forEach((key, pool) -> {
+                final Type poolCarrier = poolCarriers.getOrDefault(key, carrier);
+                if (!signedSlots.containsKey(f("$" + key)) && pool.stream().map(Obj::tid).distinct().count() > 1)
+                    mixed.put(f("$" + key), null == poolCarrier.vid() ? poolCarrier.tid() : poolCarrier.vid());
+            });
             // A MOTIF IS COMPILED ONCE PER VERIFY (2026-12-16): it runs for every assignment of its pools, and its compile
             // was most of each run. The compiler types *$a by the type of the value the slot holds, so where every pool
             // holds scalars of one type the code compiled for one assignment is the code of each, and its arguments are
@@ -455,7 +468,8 @@ public final class AlgebraTool {
                             } else if (!carrierSlots.contains(name) && !theoryInstance.jvm().containsKey(uri(name)))
                                 throw MTronException.of("missing verify role $%s for %s", name, law.getKey());
                         }
-                        final Obj bound = signedSlots.isEmpty() ? motif : qualifyReads(motif, signedSlots, theoryInstance);
+                        final Obj signed = signedSlots.isEmpty() ? motif : qualifyReads(motif, signedSlots, theoryInstance);
+                        final Obj bound = mixed.isEmpty() ? signed : qualifyReads(signed, mixed, null);
                         if (!verifyAssignments(bound, variables, pools, 0, check, streams, compiled)) return bool(false);
                     }
                 }
@@ -467,7 +481,10 @@ public final class AlgebraTool {
         }
     }
 
-    /** Carry the signed sample range through its slot reads and the operations bound by the theory. */
+    /**
+     * Carry the signed sample range through its slot reads and the operations bound by the theory; with no instance, a
+     * range through the slot reads alone.
+     */
     private static Obj qualifyReads(final Obj term, final Map<fURI, fURI> ranges, final Rec instance) {
         if (term.isNoObj()) return term;
         if (term.isObjInst()) {
@@ -478,7 +495,7 @@ public final class AlgebraTool {
                 if (range != null) return step.tid(step.tid().rng(range));
             }
             final Poly<?, ?> args = qualifyReads(step.args(), ranges, instance).asPoly();
-            if (name.toString().startsWith("$") && name.equals(step.tid().removeQ(f(ARGS)))) {
+            if (null != instance && name.toString().startsWith("$") && name.equals(step.tid().removeQ(f(ARGS)))) {
                 final Obj role = instance.at(uri(name.toString().substring(1)));
                 if (role.isObjInst()) return role.asInst().args(args);
             }
@@ -585,10 +602,37 @@ public final class AlgebraTool {
         return bool(left.equals(right) || Rel.Helper.equalGraphs(left, right));
     }
 
-    /** Samples for one graph instance. The sample binding identifies which objects play each role. */
-    public record GraphSamples(Obj va, Obj vb, Obj ea, Obj eb, Type labelCarrier, List<Obj> labels) {
+    /**
+     * Samples for one graph instance. The sample binding identifies which objects play each role. A graph whose type is
+     * the graph itself, a structure of several sorts, also names its elements' carrier and every element it holds
+     * ({@link #of}); a graph whose type's values are its elements needs neither.
+     */
+    public record GraphSamples(Obj va, Obj vb, Obj ea, Obj eb, Type labelCarrier, List<Obj> labels, Type carrier,
+                               List<Obj> elements) {
         public GraphSamples(final Obj va, final Obj vb, final Obj ea, final Obj eb) {
             this(va, vb, ea, eb, null, List.of());
+        }
+
+        public GraphSamples(final Obj va, final Obj vb, final Obj ea, final Obj eb, final Type labelCarrier, final List<Obj> labels) {
+            this(va, vb, ea, eb, labelCarrier, labels, null, List.of());
+        }
+
+        /**
+         * THE SORTS A STRUCTURE HOLDS (Marko, 2026-12-27: "pgrph::T will be the first multi-sorted algebra ... where to
+         * get the two carriers from pgrph. namely V and E's data"): a graph value holds its vertices at one key and its
+         * edges at another, so its elements are no values of its type. Every element it holds is a sample (Marko: "just
+         * give it the tinkerpop modern graph and all vertices and all edges as samples"), the first two of each sort the
+         * named pairs, and their carrier is the sum of the types the two keys' data have (pgrph::T's V and E: a vertex's
+         * record and an edge's relation, rec + rel).
+         */
+        public static GraphSamples of(final Obj graph, final Obj vertices, final Obj edges, final Type labelCarrier,
+                                      final List<Obj> labels) {
+            final List<Obj> vs = graph.asRec().at(vertices).stream().toList();
+            final List<Obj> es = graph.asRec().at(edges).stream().toList();
+            final fURI carrier = Stream.concat(vs.stream(), es.stream()).map(element -> element.baseTypeID().basePath())
+                    .distinct().reduce(fURI::plus).orElseThrow();
+            return new GraphSamples(vs.get(0), vs.get(1), es.get(0), es.get(1), labelCarrier, labels, T(carrier),
+                    Stream.concat(vs.stream(), es.stream()).toList());
         }
     }
 
@@ -1949,10 +1993,15 @@ public final class AlgebraTool {
                 return claims.stream().map(law -> Result.unchecked(law, role, "the graph declares no " + role + " instruction")).toList();
         }
         final Pair<Obj, Obj> pair = supplied == null ? probe(type) : null;
+        // A STRUCTURE'S ELEMENTS ARE NO VALUES OF IT (GraphSamples.of): their carrier is the one the samples name, and
+        // every element is a sample
+        final Type carrier = null == supplied || null == supplied.carrier() ? type : supplied.carrier();
         final List<Obj> samples = supplied != null
+                ? supplied.elements().isEmpty()
                 ? Stream.of(supplied.va(), supplied.vb(), supplied.ea(), supplied.eb()).filter(Objects::nonNull).toList()
+                : supplied.elements()
                 : pair == null ? List.of() : List.of(pair.get0(), pair.get1());
-        if (samples.isEmpty() || samples.stream().anyMatch(x -> !isValue(type, x) || !x.c().isOne()))
+        if (samples.isEmpty() || samples.stream().anyMatch(x -> !isValue(carrier, x) || !x.c().isOne()))
             return claims.stream().map(law -> Result.uncheckable(law, "graph", "no graph carrier sample")).toList();
         final List<Result> results = new ArrayList<>();
         final Rec stated = TheoryHelper.rules(instance.tid());
@@ -1991,8 +2040,8 @@ public final class AlgebraTool {
                         results.add(Result.uncheckable(law, "graph", "the labeled graph requires a label carrier and samples"));
                         continue;
                     }
-                    holds = verify(instance, List.of(type, supplied.labelCarrier()), List.of(pool, supplied.labels()), rules, null, false);
-                } else holds = verify(instance, type, pool, rules, null, false);
+                    holds = verify(instance, List.of(carrier, supplied.labelCarrier()), List.of(pool, supplied.labels()), rules, null, false);
+                } else holds = verify(instance, carrier, pool, rules, null, false);
                 results.add(new Result(law, "graph", holds ? Verdict.holds : Verdict.failed, motifs.toString(), "true",
                                        bool(holds), bool(true), null));
             } catch (final RuntimeException e) {

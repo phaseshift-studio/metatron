@@ -44,6 +44,7 @@
  import studio.phaseshift.metatron.isa.SchemaSpace;
  import studio.phaseshift.metatron.isa.Space;
  import studio.phaseshift.metatron.isa.m.db.grph.grphInstSet;
+ import studio.phaseshift.metatron.isa.m.db.grph.grphTypes;
  import studio.phaseshift.metatron.isa.m.db.grph.io.ObjTP3Serializer;
  import studio.phaseshift.metatron.isa.m.type.*;
  import studio.phaseshift.metatron.isa.m.web.type.ObjSerializer;
@@ -930,7 +931,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                  final Map<Obj, Obj> graph = new LinkedHashMap<>();
                  graph.put(uri("V"), auto_(instLambda(ALL.maybe(), REC_TID.maybeSome(), (_, _) -> this.vertices())).tryToInst());
                  graph.put(uri("E"), auto_(instLambda(ALL.maybe(), REL_TID.maybeSome(), (_, _) -> this.edges())).tryToInst());
-                 return rec(graph, grphInstSet.PGRPH_TID, null);
+                 return rec(graph, grphTypes.PGRPH_TID, null);
              } else if (!vid.hasQ() && !vid.isBranch() && !vid.hasPattern()) {
                  // A COLLECTION IS THE STREAM OF ITS ELEMENTS: V and E read every vertex and every edge, as V/+ and E/+ do
                  // (Marko, 2026-12-06: "have it return all vertices or edges"), and a label reads its own, the subset of V or E
