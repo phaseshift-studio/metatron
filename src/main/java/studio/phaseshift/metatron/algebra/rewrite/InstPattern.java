@@ -38,7 +38,7 @@ import java.util.List;
  * Law lookups go through {@link Law.Helper#declares}, which is keyed by address and so is
  * PRE-RESOLUTION SAFE — a pattern never fires for an inst whose operand does not declare the law
  * (the same bridge every declared rewrite uses). {@code form} is an optional refinement for
- * post-resolution matching, where the n-tid coefficient shape is known.
+ * post-resolution matching, where the n-tid coefficient structure is known.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */

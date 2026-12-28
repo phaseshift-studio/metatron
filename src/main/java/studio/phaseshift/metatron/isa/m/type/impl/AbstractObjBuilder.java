@@ -223,7 +223,7 @@ public abstract class AbstractObjBuilder<B extends AbstractObjBuilder<B, O>, O e
      * matched, and the side written reads those names back, so a hole bound to an omitted argument is noobj again
      * ({@code kmerge(noobj)}, which reads its absent selector as {@code kmerge()} does).
      *
-     * <p>THE READERS. Four facts are read off the equation, and the rhs's shape decides which of them follow:
+     * <p>THE READERS. Four facts are read off the equation, and the rhs's structure decides which of them follow:
      * <ul>
      *   <li>CONTRACTION ({@code derivation_contraction}) runs it backward, rewriting every contiguous run of a chain
      *       that matches the rhs to the lhs: {@code mult(map(3).inv()) ↦ div(3)}, {@code map(1).sum() ↦ count()}. It

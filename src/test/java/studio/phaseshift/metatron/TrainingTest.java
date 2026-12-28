@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * How {@link Training.Extractor} renders a template. A hole that names a parameter takes that column's value; a hole
- * shaped like a parameter name that names none of them fails the extraction, since the template was written for
+ * structured like a parameter name that names none of them fails the extraction, since the template was written for
  * another signature, and so does one missing a brace; any other {@code {{{...}}}} is mtron's own str template and
  * is kept as written. The fixtures
  * below are methods the extractor reads, never tests JUnit runs (they carry no {@code @ParameterizedTest}).

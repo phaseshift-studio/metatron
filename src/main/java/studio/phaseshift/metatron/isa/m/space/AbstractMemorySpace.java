@@ -68,7 +68,7 @@ public abstract class AbstractMemorySpace extends AbstractSpace<TopicTrie> {
                         .filter(kv -> kv.getKey().test(nodePattern))
                         .map(kv -> IdObj.of(kv.getKey(), kv.getValue()));
                 // a level listed with + also answers its interior nodes, as noobj: the trie keeps a node for each level
-                // of a flat key (a/b/c stored lays out a and a/b), so the uri walk lists a level from + alone
+                // of a flat key (a/b/c stored lays out a and a/b), so the uri traversal lists a level from + alone
                 // the level the + lists: the root of /+ keeps its leading / (a full retract empties the path)
                 final fURI level = 1 == nodePattern.segmentLength() ? Space.Helper.root(nodePattern) : nodePattern.retract(1);
                 if (!"+".equals(nodePattern.name()) || level.hasPattern())

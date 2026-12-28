@@ -150,7 +150,7 @@ public class BranchInst extends MInst {
                 final fURI key = route.first().uriValue();
                 final List<Inst> program = program(route.second());
                 final Obj tail = program.isEmpty() ? code(new ArrayList<>()) : code(program).tryToInst();
-                // A DESIGNATOR KEY NAMES ITS PLACES WHEN THE BRANCH RUNS (stage 3): peer is every dialed peer and # every
+                // A DESIGNATOR KEY NAMES ITS PLACES WHEN THE BRANCH RUNS (stage 3): peer is every connected peer and # every
                 // reachable place, as ?place resolves them (PlaceResolver), one lane at each; any other key is the one
                 // place its path names (none at home), aligned as a move's target
                 final List<fURI> places = PEER.equals(key.qLess().toString()) || HASH_FURI.equals(key.qLess())

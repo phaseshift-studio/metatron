@@ -58,7 +58,7 @@ public class ChatStack implements FrameService {
      *      must attach a frame feature so its `chat()` pushes a frame.
      *   3. Derive, don't count.  `ChatStack.push` reads the parent frame's `depth` back from
      *      space and stamps `depth = parent.depth + 1` — this constructor-injected `depth` field
-     *      disappears — while still writing the `parent` link so the whole tree walks.
+     *      disappears — while still writing the `parent` link so the whole tree traversals.
      *   4. Read depth from the frame.  `Agent.chatDepth()` returns the current frame's `depth`
      *      (via `frameService`) instead of the `currentDepth` field; `currentDepth` is deleted.
      *

@@ -63,7 +63,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * derivations name instructions no chain contains, so no other test can see them fire.
  * <p>
  * Whether a declared law is about its instruction's contract is the soundness {@code validate} leaves to a check over
- * every registered declaration, since some built-in claims await a shape of their own ({@link #ALLOWLIST}). The class
+ * every registered declaration, since some built-in claims await a structure of their own ({@link #ALLOWLIST}). The class
  * runs in one thread, so that check never reads the claim a row has written to {@code mod}.
  */
 @Execution(ExecutionMode.SAME_THREAD)
@@ -80,13 +80,13 @@ public class DeclarationValidationTest extends AbstractMetatronTest {
             // mean is a REDUCTION, not an endo or a binary operation: it maps a stream of ints to a real, so no
             // signature in the six names its map, and its commutativity/magmadic claims are about the reduction
             // (order-independence of the fold) rather than about an operation of the carrier. Removing this entry
-            // needs a shape for a carrier-changing fold, not a looser match.
+            // needs a structure for a carrier-changing fold, not a looser match.
             "/m/inst/mean?rng=/m/real{?}&dom=/m/int{*}&args — mean reduces a stream of ints to a real, so neither the "
-                    + "arity-agnostic endo shape (rng != dom) nor the binary shape (zero arguments) is its contract; "
+                    + "arity-agnostic endo structure (rng != dom) nor the binary structure (zero arguments) is its contract; "
                     + "the commutative/magmadic claims are about the reduction, and no signature names that yet",
             // mean over reals is at least an endo, so only its magmadic claim (written binary) has no subject
             "/m/inst/mean?rng=/m/real{?}&dom=/m/real{*}&args — mean is a zero-argument reduction, so the binary magmadic "
-                    + "shape does not name it (its commutative claim matches the arity-agnostic endo shape)");
+                    + "structure does not name it (its commutative claim matches the arity-agnostic endo structure)");
 
     /**
      * The catch-all import mounts every set, so every declaration the law check reads is answerable. {@code /m/math} is
@@ -269,7 +269,7 @@ public class DeclarationValidationTest extends AbstractMetatronTest {
      * component (no {@code args} is the arity-agnostic written form and matches any arity).
      * <p>
      * THE FAILURE IS THE POINT: a claim that does not match is a CATEGORY ERROR, not a counterexample, so the message
-     * prints every offending pair as {@code law @ inst_address — the law is about <shape>}. That is what makes a law
+     * prints every offending pair as {@code law @ inst_address — the law is about <structure>}. That is what makes a law
      * quietly written on the wrong kind of operation a checked fact instead of a claim nothing ever consults. Known
      * exceptions live in {@link #ALLOWLIST} with the issue that justifies them, never in a looser match.
      */
@@ -298,7 +298,7 @@ public class DeclarationValidationTest extends AbstractMetatronTest {
         assertTrue(0 < checked,
                 "no instruction declares a law: ?decq answered nothing, so the check would be vacuous");
         assertTrue(mismatched.isEmpty(), () -> """
-                instructions whose declared law is about a different shape than their contract:
+                instructions whose declared law is about a different structure than their contract:
                   %s""".formatted(String.join("\n  ", mismatched)));
     }
 

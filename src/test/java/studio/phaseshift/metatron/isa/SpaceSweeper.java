@@ -31,8 +31,8 @@ import java.util.stream.Stream;
 
 /**
  * THE SPACE SWEEPER (Marko, 2026-12-02): a parameter sweep of writes and reads over a space, laid out as a table, so
- * what a space does with each shape of value is seen at a glance by pointing the sweeper at an address the space
- * covers. A row is a shape of value (a rec, a rel, bags of rels, a bag of a rel and a rec, a rel holding a rec, a
+ * what a space does with each structure of value is seen at a glance by pointing the sweeper at an address the space
+ * covers. A row is a structure of value (a rec, a rel, bags of rels, a bag of a rel and a rec, a rel holding a rec, a
  * keyless bag, a lst, a mono), and a column an act on a fresh address x below the base: the value written, and read
  * back whole, by a key and as the listing of x and below; a key rewritten and a new key y written below x, each read
  * back whole and listed; the value replaced, then read by the key; the value deleted, then listed; a new key y written
@@ -47,43 +47,43 @@ import java.util.stream.Stream;
 public final class SpaceSweeper {
 
     /**
-     * a shape of value: its name, its mtron written form, and the key a read and a write below it address
+     * a structure of value: its name, its mtron written form, and the key a read and a write below it address
      */
-    public record Shape(String name, String value, String key) {
+    public record Structure(String name, String value, String key) {
     }
 
-    public static final List<Shape> SHAPES = List.of(
-            new Shape("rec", "[a=>1,b=>2]", "a"),
-            new Shape("rel", "(a=>1)", "a"),
-            new Shape("bag of rels", "{a=>1,b=>2}", "a"),
-            new Shape("bag, a key twice", "{a=>1,a=>2,b=>3}", "a"),
-            new Shape("bag, int tails", "{0=>a,1=>b}", "0"),
-            new Shape("bag of a rel and a rec", "{a=>1,[b=>2]}", "b"),
-            new Shape("rel holding a rec", "(a=>[z=>1])", "a/z"),
-            new Shape("keyless bag", "{1,3,3}", "0"),
-            new Shape("lst", "[1,2,3]", "0"),
-            new Shape("mono", "5", "a"));
+    public static final List<Structure> SHAPES = List.of(
+            new Structure("rec", "[a=>1,b=>2]", "a"),
+            new Structure("rel", "(a=>1)", "a"),
+            new Structure("bag of rels", "{a=>1,b=>2}", "a"),
+            new Structure("bag, a key twice", "{a=>1,a=>2,b=>3}", "a"),
+            new Structure("bag, int tails", "{0=>a,1=>b}", "0"),
+            new Structure("bag of a rel and a rec", "{a=>1,[b=>2]}", "b"),
+            new Structure("rel holding a rec", "(a=>[z=>1])", "a/z"),
+            new Structure("keyless bag", "{1,3,3}", "0"),
+            new Structure("lst", "[1,2,3]", "0"),
+            new Structure("mono", "5", "a"));
 
     /**
      * a column: its header, and the acts on a fresh address, in order
      */
-    private record Column(String header, List<BiFunction<fURI, Shape, String>> acts) {
+    private record Column(String header, List<BiFunction<fURI, Structure, String>> acts) {
     }
 
-    private static final BiFunction<fURI, Shape, String> WRITE = (x, shape) -> "<" + x + "> -> " + shape.value();
+    private static final BiFunction<fURI, Structure, String> WRITE = (x, structure) -> "<" + x + "> -> " + structure.value();
 
     private static final List<Column> COLUMNS = List.of(
             new Column("x -> v", List.of(WRITE)),
-            new Column("*x", List.of(WRITE, (x, shape) -> "*<" + x + ">")),
-            new Column("*x/k", List.of(WRITE, (x, shape) -> "*<" + x.extend(shape.key()) + ">")),
-            new Column("*x/#/", List.of(WRITE, (x, shape) -> "*<" + x.extend("#").asBranch() + ">")),
-            new Column("x/k -> 9, *x", List.of(WRITE, (x, shape) -> "<" + x.extend(shape.key()) + "> -> 9", (x, shape) -> "*<" + x + ">")),
-            new Column("x/k -> 9, *x/#/", List.of(WRITE, (x, shape) -> "<" + x.extend(shape.key()) + "> -> 9", (x, shape) -> "*<" + x.extend("#").asBranch() + ">")),
-            new Column("x/y -> 7, *x", List.of(WRITE, (x, shape) -> "<" + x.extend("y") + "> -> 7", (x, shape) -> "*<" + x + ">")),
-            new Column("x/y -> 7, *x/#/", List.of(WRITE, (x, shape) -> "<" + x.extend("y") + "> -> 7", (x, shape) -> "*<" + x.extend("#").asBranch() + ">")),
-            new Column("x -> [z=>0], *x/k", List.of(WRITE, (x, shape) -> "<" + x + "> -> [z=>0]", (x, shape) -> "*<" + x.extend(shape.key()) + ">")),
-            new Column("x -> noobj, *x/#/", List.of(WRITE, (x, shape) -> "<" + x + "> -> noobj", (x, shape) -> "*<" + x.extend("#").asBranch() + ">")),
-            new Column("x/y -> 7, x -> noobj, *x", List.of(WRITE, (x, shape) -> "<" + x.extend("y") + "> -> 7", (x, shape) -> "<" + x + "> -> noobj", (x, shape) -> "*<" + x + ">")));
+            new Column("*x", List.of(WRITE, (x, structure) -> "*<" + x + ">")),
+            new Column("*x/k", List.of(WRITE, (x, structure) -> "*<" + x.extend(structure.key()) + ">")),
+            new Column("*x/#/", List.of(WRITE, (x, structure) -> "*<" + x.extend("#").asBranch() + ">")),
+            new Column("x/k -> 9, *x", List.of(WRITE, (x, structure) -> "<" + x.extend(structure.key()) + "> -> 9", (x, structure) -> "*<" + x + ">")),
+            new Column("x/k -> 9, *x/#/", List.of(WRITE, (x, structure) -> "<" + x.extend(structure.key()) + "> -> 9", (x, structure) -> "*<" + x.extend("#").asBranch() + ">")),
+            new Column("x/y -> 7, *x", List.of(WRITE, (x, structure) -> "<" + x.extend("y") + "> -> 7", (x, structure) -> "*<" + x + ">")),
+            new Column("x/y -> 7, *x/#/", List.of(WRITE, (x, structure) -> "<" + x.extend("y") + "> -> 7", (x, structure) -> "*<" + x.extend("#").asBranch() + ">")),
+            new Column("x -> [z=>0], *x/k", List.of(WRITE, (x, structure) -> "<" + x + "> -> [z=>0]", (x, structure) -> "*<" + x.extend(structure.key()) + ">")),
+            new Column("x -> noobj, *x/#/", List.of(WRITE, (x, structure) -> "<" + x + "> -> noobj", (x, structure) -> "*<" + x.extend("#").asBranch() + ">")),
+            new Column("x/y -> 7, x -> noobj, *x", List.of(WRITE, (x, structure) -> "<" + x.extend("y") + "> -> 7", (x, structure) -> "<" + x + "> -> noobj", (x, structure) -> "*<" + x + ">")));
 
     /**
      * THE TABLE IS THE SPEC (Marko, 2026-12-02), memspace's answers. What lies below an address is a part of the value
@@ -121,12 +121,12 @@ public final class SpaceSweeper {
     }
 
     /**
-     * a cell of the sweep: its shape, its column's header, the fresh address its acts were made at, and its outcome
+     * a cell of the sweep: its structure, its column's header, the fresh address its acts were made at, and its outcome
      */
-    public record Cell(Shape shape, String column, fURI x, Outcome outcome) {
+    public record Cell(Structure structure, String column, fURI x, Outcome outcome) {
         @Override
         public String toString() {
-            return this.shape.name() + " / " + this.column + ": " + this.outcome;
+            return this.structure.name() + " / " + this.column + ": " + this.outcome;
         }
     }
 
@@ -138,25 +138,25 @@ public final class SpaceSweeper {
     }
 
     /**
-     * the sweep of each shape below {@code base}, an address the space under test covers, a row's cells in column order,
+     * the sweep of each structure below {@code base}, an address the space under test covers, a row's cells in column order,
      * sleeping {@code sleepBetweenReads} milliseconds after each act: a broker publishes a write asynchronously, so a
      * read made at once can miss it
      */
-    public static List<Cell> sweep(final fURI base, final List<Shape> shapes, final int sleepBetweenReads) {
+    public static List<Cell> sweep(final fURI base, final List<Structure> structures, final int sleepBetweenReads) {
         final List<Cell> cells = new ArrayList<>();
-        for (final Shape shape : shapes)
+        for (final Structure structure : structures)
             for (final Column column : COLUMNS) {
                 // a fresh address is a number, which a graph takes as a vertex id, past the ids the test graph holds
                 final fURI x = base.extend(String.valueOf(1000 + cells.size()));
                 final List<Outcome> acts = column.acts().stream()
                         .map(act -> {
-                            final Outcome outcome = Outcome.of(() -> Machine.evaluate(act.apply(x, shape)));
+                            final Outcome outcome = Outcome.of(() -> Machine.evaluate(act.apply(x, structure)));
                             if (sleepBetweenReads > 0)
                                 CommonUtil.sleepThread(sleepBetweenReads);
                             return outcome;
                         })
                         .toList();
-                cells.add(new Cell(shape, column.header(), x, acts.stream()
+                cells.add(new Cell(structure, column.header(), x, acts.stream()
                         .filter(outcome -> null != outcome.failure())
                         .findFirst()
                         .orElse(acts.getLast())));
@@ -170,7 +170,7 @@ public final class SpaceSweeper {
     public static List<Cell> offSpec(final List<Cell> cells) {
         final List<String> columns = columns();
         return cells.stream()
-                .filter(cell -> !Outcome.of(() -> Machine.evaluate(SPEC.get(cell.shape().name()).get(columns.indexOf(cell.column()))))
+                .filter(cell -> !Outcome.of(() -> Machine.evaluate(SPEC.get(cell.structure().name()).get(columns.indexOf(cell.column()))))
                         .same(cell.outcome()))
                 .toList();
     }
@@ -186,16 +186,16 @@ public final class SpaceSweeper {
     }
 
     /**
-     * the cells as a markdown table, a row per shape
+     * the cells as a markdown table, a row per structure
      */
     public static String table(final List<Cell> cells) {
-        final StringBuilder table = new StringBuilder("| shape | v |");
+        final StringBuilder table = new StringBuilder("| structure | v |");
         COLUMNS.forEach(column -> table.append(' ').append(column.header()).append(" |"));
         table.append("\n|---|---|").append("---|".repeat(COLUMNS.size()));
-        cells.stream().map(Cell::shape).distinct().forEach(shape -> {
-            table.append("\n| ").append(shape.name()).append(" | `").append(shape.value()).append("` |");
+        cells.stream().map(Cell::structure).distinct().forEach(structure -> {
+            table.append("\n| ").append(structure.name()).append(" | `").append(structure.value()).append("` |");
             // a cell on one line, a table's separator escaped
-            cells.stream().filter(cell -> cell.shape() == shape).forEach(cell -> table.append(" `")
+            cells.stream().filter(cell -> cell.structure() == structure).forEach(cell -> table.append(" `")
                     .append(String.valueOf(cell.outcome()).replaceAll("\\s+", " ").replace("|", "\\|")).append("` |"));
         });
         return table.append('\n').toString();

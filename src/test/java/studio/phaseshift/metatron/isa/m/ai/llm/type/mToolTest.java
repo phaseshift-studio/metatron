@@ -43,7 +43,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * tid flattening, the mtron↔LC4j tool conversions in both directions
  * ({@link mTool#mtronInstToolSpecification}, {@link mTool#mtronInstToDocs},
  * {@link mTool#toolToMtronDoc}s, the generated
- * executor (evaluation + {@link mTool#resultStash}), and the tool::T shape.
+ * executor (evaluation + {@link mTool#resultStash}), and the tool::T structure.
  */
 public class mToolTest extends AbstractMetatronTest {
 
@@ -202,7 +202,7 @@ public class mToolTest extends AbstractMetatronTest {
     }
 
     @Test
-    public void testToolTypeShape() {
+    public void testToolTypeStructure() {
         // objCheckAndSave validates a rec against tool::T at construction
         final Map<Obj, Obj> valid = new LinkedHashMap<>();
         valid.put(uri(INST), instLambda((lhs, i) -> noobj()));

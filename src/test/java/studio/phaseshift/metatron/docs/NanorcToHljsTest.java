@@ -68,7 +68,7 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
             "'&?(|#|\\+|[a-z]|-|_|\\{.)+(&|=|<=)(?!>)' % '&?(|#|\\+|[a-z]|-|_|\\{.)+(&|=|<=)(?!>)'",
             "'(^|[^/])(true|false)([^/]|$)' % '(^|[^/])(true|false)([^/]|$)'"
     })
-    public void thePosixDialectFixesLikeJline(final String posix, final String expected) {
+    public void thePosixConnectectFixesLikeJline(final String posix, final String expected) {
         assertEquals(expected, NanorcToHljs.fixRegexes(posix));
     }
 

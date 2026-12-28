@@ -83,7 +83,7 @@ public abstract class AbstractMetatronTest {
     /**
      * EVERY TEST METHOD STARTS AND ENDS WHERE IT BEGAN. {@code move} re-homes the thread by design, so a method that
      * leaves the machine elsewhere used to leak that arrival into the NEXT method's fixtures (measured: a row that
-     * moved to {@code /a} made the following row's {@code @BeforeEach} dial from {@code /a}). This is the invocation
+     * moved to {@code /a} made the following row's {@code @BeforeEach} connect from {@code /a}). This is the invocation
      * boundary, deliberately coarser than the helpers': a {@code script} or a method that chains two expressions is
      * stateful WITHIN itself (push in one line, observe in the next), so only the method boundary may restore it.
      * Helpers restore per EVALUATION just where they run independent programs ({@code checkCodeRewrite}); everything
@@ -110,7 +110,7 @@ public abstract class AbstractMetatronTest {
      * The ports {@link #generatePort()} draws from: above the live server's 8555/8777, and below the kernel's
      * ephemeral range (32768+ on Linux, 49152+ on macOS and Windows). The kernel hands ephemeral ports to every
      * outgoing connection, and a loopback client holding a port blocks a listener's bind on it even with
-     * SO_REUSEADDR on, so a port probed free inside that range can be taken by a dial before the server binds it.
+     * SO_REUSEADDR on, so a port probed free inside that range can be taken by a connect before the server binds it.
      * Below it, only another explicit bind can take a probed port.
      */
     private static final int PORT_FLOOR = 10000;
@@ -119,7 +119,7 @@ public abstract class AbstractMetatronTest {
 
     /**
      * A port nothing on this host holds. Surefire runs several forks at once, each starting servers, so a random
-     * port alone collides now and then, and the server that loses the bind surfaces later as a refused dial. A
+     * port alone collides now and then, and the server that loses the bind APIs later as a refused connect. A
      * candidate is handed out only once a probe socket has bound it.
      */
     public static int generatePort() {
@@ -214,7 +214,7 @@ public abstract class AbstractMetatronTest {
         try {
             // A console is process-wide (Console.LOCAL_INSTANCE and its terminal are static) and surefire reuses its
             // forks, so a console one class leaves open is found by every class the fork runs after it: widgets float
-            // onto its surface and tools take their mode from it (that is how NetworkPanelToolTest once hung a fork).
+            // onto its API and tools take their mode from it (that is how NetworkPanelToolTest once hung a fork).
             if (null != Console.LOCAL_INSTANCE)
                 closeConsole(Console.LOCAL_INSTANCE);
         } finally {
@@ -245,7 +245,7 @@ public abstract class AbstractMetatronTest {
 
     /**
      * Close a console a test built. {@link Console#close()} gives back the console statics and stops the floating
-     * surface's render thread; the shutdown here is an idempotent re-stop for a close that threw before reaching
+     * API's render thread; the shutdown here is an idempotent re-stop for a close that threw before reaching
      * its own, so a reused fork never carries a render loop polling every couple of milliseconds.
      */
     protected static void closeConsole(final Console console) {
@@ -294,7 +294,7 @@ public abstract class AbstractMetatronTest {
 
     /**
      * Apply one of mtron's thread instructions ({@code stop}, {@code pause}, {@code resume}) to a thread by its address,
-     * {@code *<thread>.inst()}, walking its answer: the thread itself. The instruction resolves against the thread's rec
+     * {@code *<thread>.inst()}, traversing its answer: the thread itself. The instruction resolves against the thread's rec
      * ({@code thread::T}), so an answer that is a fail is an instruction that never reached the thread, and the assertion
      * says why. Needs {@code /m/mach} imported.
      */
@@ -785,8 +785,8 @@ public abstract class AbstractMetatronTest {
             final Obj result = null == expectedResult || refused ? null : idem(expectedResult);
             // ONE STARTING MACHINE, THREE INDEPENDENT EVALUATIONS. A program that crosses a move boundary RE-HOMES the
             // thread -- that is what `move` is -- so the stage evaluated second would otherwise stand in the machine the
-            // first one moved to. A frame pushed by a test's own @TestData dialed nothing, and a cut from it is rightly
-            // refused ("no peer is dialed at ..."): the check would report the frame's reach, not the program's rewrite.
+            // first one moved to. A frame pushed by a test's own @TestData connected nothing, and a cut from it is rightly
+            // refused ("no peer is connected at ..."): the check would report the frame's reach, not the program's rewrite.
             // The perspective is restored in `finally`, so a red row cannot leave the thread somewhere else either.
             final Machine before = Machine.current();
             try {
@@ -915,7 +915,7 @@ public abstract class AbstractMetatronTest {
             final List<Obj> results;
             try {
                 final Obj cd = code.contains(";") ? ObjmtronSerializer.parse(code).apply() : ObjmtronSerializer.parse(code);
-                // walk the result here, exactly once: a lazy stream is consumed by its walk and may throw only then
+                // traversal the result here, exactly once: a lazy stream is consumed by its traversal and may throw only then
                 results = (cd.isFail() ? cd : cd.apply(noobj())).stream().toList();
             } catch (final Exception e) {
                 // a throw is the failure the row expects

@@ -57,11 +57,11 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
  *         declaration made standing anywhere is every frame's fact. (A "cluster view" whose {@code peer} field
  *         pointed at it does not exist: the cluster was folded into the network, and the design doc's
  *         {@code cluster().status()} predates that — the roster address itself is what is live.)</li>
- *     <li><b>reach is frame-local</b> — a child's dials are its own (not inherited, not shadowed), a pop drops
+ *     <li><b>reach is frame-local</b> — a child's connects are its own (not inherited, not shadowed), a pop drops
  *         exactly the popped machine's, and a sibling never sees another machine's.</li>
  *     <li><b>a silent peer is reported, not omitted</b> — {@code status} yields one entry per DIALED peer, and
  *         reports one whose client is not live {@code down}; silence and absence are different facts, and an
- *         undialed roster address is the third: {@code known}.</li>
+ *         unconnected roster address is the third: {@code known}.</li>
  * </ol>
  */
 public class NetworkIsolationScriptTest extends NetworkScriptTest {
@@ -138,13 +138,13 @@ public class NetworkIsolationScriptTest extends NetworkScriptTest {
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
-        "[DIAL_SILENT ws://silent-host:21005]          [-- dialed, and its client is never live --]",
+        "[DIAL_SILENT ws://silent-host:21005]          [-- connected, and its client is never live --]",
         "[PROBE_PEERCOUNT]",
-        "*/m/networkProbe/peercount % 1              [-- dialed, so it is a peer --]",
+        "*/m/networkProbe/peercount % 1              [-- connected, so it is a peer --]",
         "[PROBE_STATUS]",
         "*/m/networkProbe/status % \"down\"           [-- DOWN, not absent --]",
         "[DISCONNECT ws://silent-host:21005]",
-        "[DECLARE ws://known-host:21006]              [-- an address: knowledge, nothing dialed --]",
+        "[DECLARE ws://known-host:21006]              [-- an address: knowledge, nothing connected --]",
         "[PROBE_MACHINES]",
         "*/m/networkProbe/machines % 1               [-- declared, so it is known --]",
         "[PROBE_STATUS]",
@@ -153,17 +153,17 @@ public class NetworkIsolationScriptTest extends NetworkScriptTest {
     void testStatusReportsASilentPeer() {}
 
     /**
-     * A COMPONENT PREDICATE CONSTRAINS WHAT IS PRESENT AND NOTHING MORE, so every partial shape passes.
+     * A COMPONENT PREDICATE CONSTRAINS WHAT IS PRESENT AND NOTHING MORE, so every partial structure passes.
      * This is worth rows of its own because the failure it guards is not a wrong answer but a machine that
      * cannot be constructed at all: a declared field without {@code .maybe()} rejected the empty rec a
      * deferred component slot holds, and MachPushTest lost 8 of its 9 rows — every one of them reporting
-     * {@code obj does not match /m/mach/component/network::T}. A row here names the shape that broke, in
-     * one place, instead of surfacing eight tests away.
+     * {@code obj does not match /m/mach/component/network::T}. A row here names the structure that broke, in
+     * one place, instead of reporting eight tests away.
      */
     @ParameterizedTest
     @CsvSource(
             value = {
-                // shape                                                                        % accepted % why
+                // structure                                                                        % accepted % why
                 "[=>]                                                                            % true  % the empty rec a deferred slot holds",
                 "[topology=>1]                                                                   % false % topology is an instruction",
                 "[pattern => <::branch_child::net/#>]                                          % true  % the branch alone",
@@ -172,15 +172,15 @@ public class NetworkIsolationScriptTest extends NetworkScriptTest {
                 "[roster => [machine => [lab => [mtron => [ws => {<ws://a:8555/mtron>,<ws://b:8555/mtron>}]]]]] % true % several addresses under one transport",
                 "[roster => [machine => [lab => <ws://192.168.1.42:8555>]]]                      % false % the flat row of old names no protocol or transport",
                 "[roster => [machine => [lab => [mtron => [ws => 5]]]]]                          % false % an address is a uri",
-                "[peer => [<ws/192/168/1/42/8555> => [origin => <ws://192.168.1.42:8555>]]] % true  % a connection alone, keyed by the dial's path encoding",
+                "[peer => [<ws/192/168/1/42/8555> => [origin => <ws://192.168.1.42:8555>]]] % true  % a connection alone, keyed by the connect's path encoding",
                 "[roster => 5]                                                                   % false % a roster names a rec of addresses, not a value",
             },
             delimiter = '%')
     void testTheNetworkPredicateConstrainsOnlyWhatIsPresent(
-            final String shape, final boolean accepted, final String why) {
+            final String structure, final boolean accepted, final String why) {
         final Obj network = Machine.read(machInstSet.MACH_NETWORK_TID);
         assertTrue(network.isType(), "the network type must be reachable from its instruction set, got " + network);
-        final Obj candidate = ObjmtronSerializer.parse(shape);
+        final Obj candidate = ObjmtronSerializer.parse(structure);
         LOG.debug("testing %s against network::T [expected:%s]", candidate, accepted);
         assertEquals(accepted, candidate.test(network), why);
     }
@@ -196,14 +196,14 @@ public class NetworkIsolationScriptTest extends NetworkScriptTest {
                 // peer
                 //                                   % accepted % why
                 "[origin => <ws://192.168.1.42:8555>]                                                                                                  % true  % known: the authority is the connection key",
-                "[origin => <ws://192.168.1.42:8555>, host => <ws://192.168.1.42:8555/mtron>, handler => </m/web/ws/mtron_ws>, name => 'builder-2']    % true  % reachable: host and surface filled in",
+                "[origin => <ws://192.168.1.42:8555>, host => <ws://192.168.1.42:8555/mtron>, handler => </m/web/ws/mtron_ws>, name => 'builder-2']    % true  % reachable: host and API filled in",
                 "[name => 'builder-2']                                                                                                                    % false % a peer with no authority is not a peer",
             },
             delimiter = '%')
-    void testThePeerPredicateIsAnAuthorityAndNothingMore(final String shape, final boolean accepted, final String why) {
+    void testThePeerPredicateIsAnAuthorityAndNothingMore(final String structure, final boolean accepted, final String why) {
         final Obj peer = Machine.read(machInstSet.PEER_TID);
         assertTrue(peer.isType(), "the peer type must be reachable from its instruction set, got " + peer);
-        final Obj candidate = ObjmtronSerializer.parse(shape);
+        final Obj candidate = ObjmtronSerializer.parse(structure);
         LOG.debug("testing %s against peer::T [expected:%s]", candidate, accepted);
         assertEquals(accepted, candidate.test(peer), why);
     }
@@ -212,7 +212,7 @@ public class NetworkIsolationScriptTest extends NetworkScriptTest {
      * REACH AND KNOWLEDGE ACROSS THE FRAME STACK — the network's two laws, asserted where they live.
      * REACH IS NEVER SHARED: push mints the child its own {@code NetworkUnion} level (the same parade as
      * MemoryUnion and the child instset), peers are neither inherited from the parent (not even shadowed)
-     * nor shared with children, a pop drops exactly the popped machine's dials, and a sibling never sees
+     * nor shared with children, a pop drops exactly the popped machine's connects, and a sibling never sees
      * them. KNOWLEDGE IS SHARED: the roster is ONE listing at the root address — like Memory's base
      * frame, but machine-global — so a declaration made standing anywhere is every frame's fact.
      */
@@ -225,16 +225,16 @@ public class NetworkIsolationScriptTest extends NetworkScriptTest {
         "[STATE] *~.push(~::machine_b::)",
         "*~::net.?/m/mach/component/network::T.count() % 1      [-- the child has a network LEVEL of its own --]",
         "[PROBE_PEERCOUNT]",
-        "*/m/networkProbe/peercount % 0                  [-- REACH IS NOT INHERITED: the parent's dials are not the child's --]",
+        "*/m/networkProbe/peercount % 0                  [-- REACH IS NOT INHERITED: the parent's connects are not the child's --]",
         "[CONNECT loop://machine_b]",
         "[PROBE_PEERCOUNT]",
-        "*/m/networkProbe/peercount % 1                  [-- the child's dial is received at the child's level --]",
+        "*/m/networkProbe/peercount % 1                  [-- the child's connect is received at the child's level --]",
         "[DECLARE ws://declared-inside-b:1111]",
         "[PROBE_MACHINES]",
         "*/m/networkProbe/machines % 1                     [-- knowledge declared while standing in machine_b --]",
         "[STATE] *~.pop(_)",
         "[PROBE_PEERCOUNT]",
-        "*/m/networkProbe/peercount % 1                  [-- pop dropped exactly machine_b's dials; the root's stand --]",
+        "*/m/networkProbe/peercount % 1                  [-- pop dropped exactly machine_b's connects; the root's stand --]",
         "[STATE] *~.push(~::machine_a::)",
         "[PROBE_PEERCOUNT]",
         "*/m/networkProbe/peercount % 0                  [-- a sibling never sees another machine's reach --]",
@@ -250,7 +250,7 @@ public class NetworkIsolationScriptTest extends NetworkScriptTest {
 
     /**
      * A CHILD'S ROSTER IS THE ROOT'S, AT THE CHILD'S OWN ADDRESS. Knowledge is one listing, so a machine that is not
-     * the root answers {@code ~::net/roster/x/y/z} as {@code *<::net/roster/x/y/z>} — read, written and walked by
+     * the root answers {@code ~::net/roster/x/y/z} as {@code *<::net/roster/x/y/z>} — read, written and traversed by
      * the uri tree there — and a declaration made from the child is received in the root's roster and outlives the frame.
      */
     @StatefulParametrizedTest
@@ -260,7 +260,7 @@ public class NetworkIsolationScriptTest extends NetworkScriptTest {
         "[STATE] *~.push(~::machine_b::)",
         "*~::net/roster                          % *::net/roster              % true   [-- the child reads the one roster at its own address --]",
         "*<::machine_b::net/roster/machine>       % *::net/roster/machine      % true   [-- and everything below it --]",
-        "<::machine_b::net/roster>.>>             % <::machine_b::net/roster/machine>    [-- the uri tree walks it from the child's branch --]",
+        "<::machine_b::net/roster>.>>             % <::machine_b::net/roster/machine>    [-- the uri tree traversals it from the child's branch --]",
         "[STATE] <::machine_b::net/roster/machine/lab/mtron/ws> -> <ws://lab:8555>",
         "*<::net/roster/machine/lab/mtron/ws>    % <ws://lab:8555>                        [-- knowledge declared from the child is received in the root's roster --]",
         "[PROBE_MACHINES]",
@@ -280,7 +280,7 @@ public class NetworkIsolationScriptTest extends NetworkScriptTest {
 
     /**
      * A DESCENDANT'S ROSTER READ FROM AN ANCESTOR IS THE ROOT'S TOO. A child answers its roster through its own
-     * {@code NetworkUnion.read} (redirect), but an ancestor resolving {@code ::a::b::net/roster} walks the child's
+     * {@code NetworkUnion.read} (redirect), but an ancestor resolving {@code ::a::b::net/roster} traversals the child's
      * rec with {@code Rec.at} — which must redirect the same way, or the ancestor reads {@code noobj} instead of the
      * one shared roster.
      */

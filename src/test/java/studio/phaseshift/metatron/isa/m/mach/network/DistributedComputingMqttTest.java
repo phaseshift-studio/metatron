@@ -52,7 +52,7 @@ public class DistributedComputingMqttTest extends AbstractDistributedComputingTe
             }
 
             @Override
-            public AutoCloseable dial(final int oneBased) {
+            public AutoCloseable connect(final int oneBased) {
                 final mqttClient client = new mqttClient(this.clientRec(oneBased).recValue(), MQTT_CLIENT_TID, null);
                 Network.Helper.index(client);
                 return client;

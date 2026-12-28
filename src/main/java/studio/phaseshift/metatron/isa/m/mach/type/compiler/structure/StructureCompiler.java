@@ -190,7 +190,7 @@ public interface StructureCompiler extends Compiler.Branch, Compiler.Stage<Rec> 
     Rec decide(Rec reference, Lst reads, Rec layouts);
 
     /**
-     * Group the owner-local read URIs by their place, including home and undialed owners.
+     * Group the owner-local read URIs by their place, including home and unconnected owners.
      */
     Rec owners(Obj address);
 
@@ -245,11 +245,11 @@ public interface StructureCompiler extends Compiler.Branch, Compiler.Stage<Rec> 
 
         /** Resolve a placed term to home or to a reachable authority serving the lane's instructions. */
         public static UnaryOperator<fURI> executableOwner(final Env env, final Set<fURI> required) {
-            final List<fURI> dialed = PlaceResolver.resolve(PlaceSet.peer(), env, required).stream()
+            final List<fURI> connected = PlaceResolver.resolve(PlaceSet.peer(), env, required).stream()
                     .map(ResolvedPlace::authority).toList();
             return owner -> BranchInst.home(owner) || Network.Helper.reachesSelf(owner, env.authorities())
                     ? fURI.Singleton.f("~")
-                    : dialed.stream().filter(origin -> Network.Helper.sameService(origin, owner)).findFirst().orElse(null);
+                    : connected.stream().filter(origin -> Network.Helper.sameService(origin, owner)).findFirst().orElse(null);
         }
 
         private static Lst ownerParts(final StructureCompiler structure, final Obj address,

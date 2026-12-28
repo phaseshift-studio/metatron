@@ -65,7 +65,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * memory index — and it is why the durable record, when one is wanted, is a space the caller writes, not this.
  * <p>
  * <b>Peer, not socket.</b> A lane is keyed by the peer a frame was addressed to (see {@link #laneKey(String)}),
- * because a dialed peer may be a fresh socket per message and would otherwise shatter into hundreds of lanes.
+ * because a connected peer may be a fresh socket per message and would otherwise shatter into hundreds of lanes.
  * <p>
  * <b>Detail is a window within the window.</b> Only the newest {@link #DETAIL_DEPTH} exchanges keep their request
  * and reply as objs; older ones keep only their rendered text. Objs keep a peer's frame graph alive, so a trace that
@@ -85,7 +85,7 @@ public final class WireTrace {
     public static final int MAX_PER_PEER = 100;
     /**
      * how many DISTINCT PEERS the window remembers. Rows are bounded per lane, but lanes themselves are not: a
-     * long session dialing short-lived peers (or a listener accepting sockets from ephemeral ports) would mint a
+     * long session connecting short-lived peers (or a listener accepting sockets from ephemeral ports) would mint a
      * lane per peer and keep it forever. The coldest lane is dropped when a new one would exceed this.
      */
     public static final int MAX_LANES = 32;
@@ -104,7 +104,7 @@ public final class WireTrace {
     public static final int MAX_RENDER_CHARS = 200;
     /**
      * an exchange whose rendered request or reply is wider than this keeps no detail objs: the text already says
-     * the shape, and the obj would retain something enormous
+     * the structure, and the obj would retain something enormous
      */
     public static final int MAX_DETAIL_CHARS = 1024;
 
@@ -254,7 +254,7 @@ public final class WireTrace {
 
     /**
      * THE PEER A FRAME BELONGS TO. {@link WebSocketObj#peerName()} appends {@code #<identityHash>} when a socket
-     * has no dialed host (a client rec carries no vid, so the name falls back to the remote address); that suffix
+     * has no connected host (a client rec carries no vid, so the name falls back to the remote address); that suffix
      * exists to tell two sockets apart in a log, and keeping it here would give every accepted socket of one peer
      * its own lane. So the hash is stripped and the address itself becomes the key.
      *
@@ -315,7 +315,7 @@ public final class WireTrace {
      * Record a frame that arrived with no round trip waiting for it — the window's {@code recv} row.
      * <p>
      * A CLIENT's unsolicited frame is one tap ({@link #exchange} answers the matched reply). A frame arriving on a
-     * socket this VM SERVES is the other: the far side dialed us, so nothing here is waiting for it, and it is a
+     * socket this VM SERVES is the other: the far side connected us, so nothing here is waiting for it, and it is a
      * {@code recv} in the serving session's lane ({@code wsServer} records it at the same place it counts the frame).
      *
      * @param peer  the socket's peer name

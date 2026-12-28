@@ -240,8 +240,8 @@ public class mcpMessageServerTest extends AbstractMcpHandlerTest {
 
     @Test
     public void addMessageToolResultCarriesNameAndCallId() {
-        final String root = ledgerRoot("tool-result-shape");
-        final String session = root + "/session/dsh-shape";
+        final String root = ledgerRoot("tool-result-structure");
+        final String session = root + "/session/dsh-structure";
         // a tool result belongs to the ai message that asked for it — the bus
         // holds it until that ai message arrives (and writes both together)
         addMessage(rec(
@@ -287,7 +287,7 @@ public class mcpMessageServerTest extends AbstractMcpHandlerTest {
 
     private static final String AI_TEXT = "let me count the spare bulbs";
 
-    /** An ai message calling one tool per call id — the shape a harness mirrors. */
+    /** An ai message calling one tool per call id — the structure a harness mirrors. */
     private static Rec aiWithCalls(final String root, final String session, final List<String> callIds) {
         final List<Obj> requests = callIds.stream()
                 .map(callId -> (Obj) rec(

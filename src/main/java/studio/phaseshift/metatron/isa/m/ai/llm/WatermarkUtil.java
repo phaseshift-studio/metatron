@@ -49,7 +49,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 /**
  * The in-band marker protocol an LLM uses to talk to the runtime.
  *
- * <p>A watermark is a span of the model's own output shaped
+ * <p>A watermark is a span of the model's own output structured
  * {@code <<TAG:KEY>>body<</TAG:KEY>>}.  It is three things at once, and this
  * class is the single place that owns all three:
  * <ol>
@@ -271,7 +271,7 @@ public final class WatermarkUtil {
 
         /**
          * Every successfully decoded watermark as a {@code key => obj} map — the
-         * shape features read.  An undecodable body is deliberately absent (its
+         * structure features read.  An undecodable body is deliberately absent (its
          * failure is still on {@link #hits()}), so a malformed watermark stays a
          * no-op for consumers rather than handing them a {@code fail} where they
          * expect an argument rec.  A repeated key keeps its last value; the full
@@ -286,7 +286,7 @@ public final class WatermarkUtil {
         }
 
         /**
-         * The watermarks as an ordered {@code lst(watermark::T)} — the shape a
+         * The watermarks as an ordered {@code lst(watermark::T)} — the structure a
          * chat_result publishes.  The model's own order is kept, duplicates
          * included, and an undecodable body keeps its place with {@code error}
          * set rather than vanishing: a failed signal is still evidence.
@@ -423,7 +423,7 @@ public final class WatermarkUtil {
     }
 
     /**
-     * The pattern this class scans with — exposed so tests can assert its shape.
+     * The pattern this class scans with — exposed so tests can assert its structure.
      */
     public static Pattern pattern() {
         return WATERMARK_PATTERN;

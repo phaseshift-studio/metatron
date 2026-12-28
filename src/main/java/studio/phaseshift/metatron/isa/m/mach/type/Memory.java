@@ -58,13 +58,13 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *       in a frame belongs to that frame, and is reachable by its peers for exactly as long as the frame
  *       lives.</li>
  * </ul>
- * <b>Two projections, one chain.</b> {@link #spaces()} and {@link #stack()} walk the <em>same</em> parent chain
+ * <b>Two projections, one chain.</b> {@link #spaces()} and {@link #stack()} traversal the <em>same</em> parent chain
  * and call themselves on each parent — one gathers the absolute index, the other the relative bindings. They
  * differ only in the combine rule, and the rule follows from what they hold: a pattern is a question whose answer
  * may be spread across the whole chain, so it merges; a name is a single thing, so the innermost owner wins.
  * <p>
  * <b>What is per-level and what is composed.</b> {@link #findSpace} answers for <em>this level only</em> and
- * returns null on a miss, which is what makes it the right primitive for a walk that must not stop early.
+ * returns null on a miss, which is what makes it the right primitive for a traversal that must not stop early.
  * {@link #getSpaceFor} is the contract callers depend on. {@link #spaces()} materializes, so it is for reflection
  * and never for resolution — {@code getSpaceFor} is the hottest call in the machine and must not build a map.
  * <p>
@@ -210,7 +210,7 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
     /**
      * The argument frames of the bodies being evaluated, one stack per thread (the old {@code Router.THREAD_STACK}):
      * each instruction whose body is written in mtron pushes its computed args and, above them, its lhs and args
-     * (Processor.invoke), and a read walks the frames innermost first. A java body reads its args from the
+     * (Processor.invoke), and a read traversals the frames innermost first. A java body reads its args from the
      * instruction and pushes nothing. A sigil-addressed namespace, never a name scope, which is why it is not a
      * {@code Space}: it has no addresses, no index, and no qprocs.
      */
@@ -286,7 +286,7 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
         // findSpace, not getSpaceFor: the machine's own keys are the fallback, not a space, and resolving them is
         // this method's job — getSpaceFor must never return the machine cast to a Space (Machine is a Rec).
         final Space space = this.findSpace(vid);
-        // A COVERING SPACE'S ANSWER IS FINAL: falling through on its noobj walked a branch pattern into the machine rec
+        // A COVERING SPACE'S ANSWER IS FINAL: falling through on its noobj traversed a branch pattern into the machine rec
         // with Rec.at, which does not honor a pattern there, and answered every computer for an empty fail stack
         if (null != space)
             return this.through(space, vid);
@@ -297,7 +297,7 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
                 return key;
         }
         // No space and no machine key: answer noobj, do NOT throw. Throwing here would pre-empt the caller's big()
-        // fallback (small→big routing: count → /m/inst/count) and the walk-up to an enclosing machine — the exact
+        // fallback (small→big routing: count → /m/inst/count) and the traversal-up to an enclosing machine — the exact
         // two things a relative vid needs to resolve through a child's union memory.
         return noobj();
     }
@@ -340,7 +340,7 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
 
     /**
      * The space-resolving half of {@link #write}, split out for the same reason {@link #readAbsolute} is: a
-     * Machine's write is <em>always</em> space-resolving, whatever the vid's shape. Routing the machine through
+     * Machine's write is <em>always</em> space-resolving, whatever the vid's structure. Routing the machine through
      * {@link #write} let the relative branch claim relative vids and send them to the argument stack, so a bulk
      * wildcard write was received at the stack instead of the space it named.
      */
@@ -360,7 +360,7 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
     }
 
     /**
-     * The absolute projection: the index of spaces in scope, walking the chain and calling {@code spaces()} on
+     * The absolute projection: the index of spaces in scope, traversing the chain and calling {@code spaces()} on
      * each parent. This is what mtron reaches as {@code >>space}.
      * <p>
      * A <b>merge</b> rather than a shadow, because the index is not a binding: two levels' spaces are both live,
@@ -371,7 +371,7 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
 
     /**
      * The enclosing level's memory, or {@code null} at the root. A level lists only its OWN index, so this is the
-     * accessor that lets generic code walk the frame chain — {@code MemoryUnion} implements it, the root's
+     * accessor that lets generic code traversal the frame chain — {@code MemoryUnion} implements it, the root's
      * {@code BasicMemory} inherits the {@code null}. Mirrors {@code ComponentUnion.previous()} for the component
      * kind (memory, network, …) whose generic form is not on the interface.
      */
@@ -388,7 +388,7 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
     Rec stackBaseFrame();
 
     /**
-     * The relative projection: the bindings in scope, walking the <em>same</em> chain and calling {@code stack()}
+     * The relative projection: the bindings in scope, traversing the <em>same</em> chain and calling {@code stack()}
      * on each parent instead of {@code spaces()}.
      * <p>
      * A <b>shadow</b> rather than a merge, because these are names: the innermost frame that bound one owns it.
@@ -456,8 +456,8 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
     /**
      * The most specific space at <b>this level</b> covering {@code vid}, or {@code null} when none does.
      * <p>
-     * Null-on-miss rather than a fallback is the whole point: a walk asks each level in turn, and a level that
-     * answered with the stack, or threw, or returned the noobj space, would end the walk at the wrong depth.
+     * Null-on-miss rather than a fallback is the whole point: a traversal asks each level in turn, and a level that
+     * answered with the stack, or threw, or returned the noobj space, would end the traversal at the wrong depth.
      */
     <SPACE extends Space> SPACE findSpace(final fURI vid);
 
@@ -494,7 +494,7 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
     /**
      * THE MACHINE REC'S KEY for an address no space covers: a part of the root is its label and then its path,
      * {@code ::proc/fail} the key {@code proc/fail} (the whole path, not just {@code name()}, so {@code ::mem/previous}
-     * walks into the memory rather than collapsing to {@code previous} and missing), and any other address its path.
+     * traversals into the memory rather than collapsing to {@code previous} and missing), and any other address its path.
      */
     static String rootRelative(final fURI vid) {
         final List<String> labels = vid.machine();
@@ -506,9 +506,9 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
     }
 
     /**
-     * EVERY SPACE THE INDEX HOLDS, walking the mount tree: a mounted space lives at its MOUNT ADDRESS
+     * EVERY SPACE THE INDEX HOLDS, traversing the mount tree: a mounted space lives at its MOUNT ADDRESS
      * ({@code ~::mem/space/web/http} is {@code space => web => http => space}), so an intermediate node is a
-     * grouping rec, not a space. One walk for every consumer — find/get/has/remove and the tools — so no caller casts
+     * grouping rec, not a space. One traversal for every consumer — find/get/has/remove and the tools — so no caller casts
      * an index VALUE and dies on a grouping.
      */
     static java.util.List<Space> spaces(final Rec index) {

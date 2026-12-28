@@ -34,10 +34,10 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
  * ({@code ws/lab/8555/mtron => peer::T}) — beside {@code host}, {@code status} and the root's {@code roster}. So every
  * read is the space's own addressing and none is a bespoke access point: {@code *<::net/+>} hands the maps out with the other
  * entries, {@code *<::net/peer>} is a read like any other, a member and its fields are read at their keys' paths, and
- * the uri tree ({@code ::net.>>.>>.>>}) walks down through a map's keys to its members and their fields, exactly
- * as it walks a path-keyed rec in any space ({@code /a -> [b/c=>1]} walks {@code /a/b}, then {@code /a/b/c}).
+ * the uri tree ({@code ::net.>>.>>.>>}) traversals down through a map's keys to its members and their fields, exactly
+ * as it traversals a path-keyed rec in any space ({@code /a -> [b/c=>1]} traversals {@code /a/b}, then {@code /a/b/c}).
  * <p>
- * The members are dialed silently ({@code [DIAL_SILENT]}: a client that declares what a peer is talked to with and is
+ * The members are connected silently ({@code [DIAL_SILENT]}: a client that declares what a peer is talked to with and is
  * never live, so no socket opens) and the hosts are dot-free, so no address in a script reads as an instruction. A
  * pushed frame's level is used where the whole level is compared, because it holds nothing a script did not put there
  * but its {@code host}, {@code status}, and {@code topology}.
@@ -75,13 +75,13 @@ public class NetworkSpaceScriptTest extends NetworkScriptTest {
 
     /**
      * A LEVEL'S URI TREE IS ITS ENTRIES. A fresh frame's level holds its own {@code host}, {@code status}, and {@code topology}. The
-     * first dial adds the {@code peer} entry, and the last hang-up takes it away again, because a map with no member
+     * first connect adds the {@code peer} entry, and the last hang-up takes it away again, because a map with no member
      * is an absent field, not an empty one.
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
             "[STATE] *~.push(~::network_lab::)",
-            "::network_lab::net.>>                               % {<::network_lab::net/host>,<::network_lab::net/status>,<::network_lab::net/topology>}                               [-- nothing dialed --]",
+            "::network_lab::net.>>                               % {<::network_lab::net/host>,<::network_lab::net/status>,<::network_lab::net/topology>}                               [-- nothing connected --]",
             "*::network_lab::net/peer.count()                    % 0",
             "[DIAL_SILENT ws://lab:8555/mtron]",
             "::network_lab::net.>>                               % {<::network_lab::net/host>,<::network_lab::net/peer>,<::network_lab::net/status>,<::network_lab::net/topology>}  [-- the map is an entry of the level --]",
@@ -112,7 +112,7 @@ public class NetworkSpaceScriptTest extends NetworkScriptTest {
     }
 
     /**
-     * A PATTERN REACHES THE MEMBERS AT THEIR KEYS' DEPTH, and a hang-up is a deletion at a member's key — one surface
+     * A PATTERN REACHES THE MEMBERS AT THEIR KEYS' DEPTH, and a hang-up is a deletion at a member's key — one API
      * leaves and its sibling under the same service stays.
      */
     @StatefulParametrizedTest
@@ -123,7 +123,7 @@ public class NetworkSpaceScriptTest extends NetworkScriptTest {
             "*::network_lab::net/peer/ws/lab/8555/+.>>host       % {<ws://lab:8555/mtron>,<ws://lab:8555/mcp>}",
             "::network_lab::net/peer/ws/lab/8555.>>              % {<::network_lab::net/peer/ws/lab/8555/mtron>,<::network_lab::net/peer/ws/lab/8555/mcp>}",
             "[STATE] <::network_lab::net/peer/ws/lab/8555/mcp> -> noobj",
-            "::network_lab::net/peer/ws/lab/8555.>>              % <::network_lab::net/peer/ws/lab/8555/mtron>               [-- one surface hung up, its sibling stays --]",
+            "::network_lab::net/peer/ws/lab/8555.>>              % <::network_lab::net/peer/ws/lab/8555/mtron>               [-- one API hung up, its sibling stays --]",
             "*::network_lab::net/peer.>>.count()                 % 1",
             "[STATE] <::network_lab::net/peer/#> -> noobj",
             "*::network_lab::net/peer.count()                    % 0",
@@ -165,7 +165,7 @@ public class NetworkSpaceScriptTest extends NetworkScriptTest {
     /**
      * THE LISTENER MAP IS AN ENTRY TOO. A socket this machine serves through is its {@code listener} member, keyed by
      * the socket's path encoding (a loopback host keys as {@code localhost}), so it is handed out by
-     * {@code *<::net/+>}, read at {@code *<::net/listener>}, and walked to by the uri tree.
+     * {@code *<::net/+>}, read at {@code *<::net/listener>}, and traversed to by the uri tree.
      */
     @ParameterizedTest
     @CsvSource(value = {

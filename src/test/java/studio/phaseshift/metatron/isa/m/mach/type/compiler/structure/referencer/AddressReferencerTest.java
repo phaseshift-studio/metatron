@@ -49,10 +49,10 @@ public class AddressReferencerTest extends AbstractMetatronTest {
     void testRemappedArmKeepsItsLogicalSource(final String target) {
         final var placer = instLambda(lst(T(URI_TID)), (_, inst) -> lst(rel(uri("//east"), uri(target))));
         final var assigner = new RouteAssigner(rec("placer", placer), null);
-        final var walk = uri("/logical/taos/temp:T");
-        final Rec arrangement = new AddressReferencer(null).apply(assigner.apply(rec("parts", lst(walk))));
+        final var traversal = uri("/logical/taos/temp:T");
+        final Rec arrangement = new AddressReferencer(null).apply(assigner.apply(rec("parts", lst(traversal))));
         final Rec arm = arrangement.atDirect("references").lstValue().getFirst().asRec();
-        checkEquality(LOG, arm.atDirect("source"), walk, true);
+        checkEquality(LOG, arm.atDirect("source"), traversal, true);
         checkEquality(LOG, arm.atDirect("place"), uri("//east"), true);
         checkEquality(LOG, arm.atDirect("from"), auto_from_(uri("/archive/taos/temp")).tryToInst(), true);
     }

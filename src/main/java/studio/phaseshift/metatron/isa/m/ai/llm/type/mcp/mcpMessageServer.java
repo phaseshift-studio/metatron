@@ -214,7 +214,7 @@ public class mcpMessageServer {
         } else if (messageKind.equals(uri("compaction"))) {
             // the compaction sentinel — its text is the resume summary; the
             // optional in/out/compression statistics ride the generic
-            // attributes merge below (the same shape compactSession writes)
+            // attributes merge below (the same structure compactSession writes)
             builder = MessageBuilder.build(COMPACTION_MESSAGE_TID).text(text);
         } else if (messageKind.equals(uri(AI))) {
             builder = MessageBuilder.build(AI_MESSAGE_TID).text(text);

@@ -122,7 +122,7 @@ public class machInstSetTest extends AbstractInstSetTest {
             "reads=>[</weather/+/{name:A,temp:B}>],workload=>[scan=>4],resources=>[capacity_bytes=>3600],objective=>[min=>wire_bytes]";
     private static final String CANDIDATE =
             "[structure=>[parts=>[]],code=>start(1).plus(1),analysis=>analysis::[wire=>[sent=>counter::2]],"
-                    + "validation=>[walks=>[taos],mismatches=>[taos=>[expected=>[taos=>23],actual=>[taos=>15]]]],"
+                    + "validation=>[traversals=>[taos],mismatches=>[taos=>[expected=>[taos=>23],actual=>[taos=>15]]]],"
                     + "cost=>[setup=>[wire_bytes=>80],per_operation=>[scan=>[requests=>1,wire_bytes=>8]]]]";
     private static final String CANDIDATES = "candidates=>[local=>" + CANDIDATE + "]";
 
@@ -175,7 +175,7 @@ public class machInstSetTest extends AbstractInstSetTest {
             "~::compiler/structure/referencer/from(<//0/elsewhere>) % </elsewhere>",
             "~::compiler/structure/referencer/to(</placement/right?mimeq=text/plain>) % </placement/right?mimeq=text/plain&hop=0>",
             "(*::compiler/structure).owners(</g/{b,c}>) % [<~>=></g/{b,c}>]",
-            "(*::compiler/structure).owners(<ws://undialed.invalid:9777/g/{b,c}>) % [<ws://undialed.invalid:9777>=></g/{b,c}>]",
+            "(*::compiler/structure).owners(<ws://unconnected.invalid:9777/g/{b,c}>) % [<ws://unconnected.invalid:9777>=></g/{b,c}>]",
             "(*::compiler/structure).owners(</placement/left>) % [//0=></placement/left?hop=0>,//1=></placement/left?hop=0>]",
             // a pure route is run for its parts as the read runs it (Marko, 2026-12-17), and co-placed only by a bare
             // hash's places; a route that writes is run by the read alone, so it is planned whole and writes nothing here
@@ -325,7 +325,7 @@ public class machInstSetTest extends AbstractInstSetTest {
     /**
      * A MOVE TO AN UNREACHABLE AUTHORITY IS AN ERROR, NOT A NO-OP. {@code move(<~::authority::>)} is a scatter: the
      * compiler cuts it into {@code cut(<~::authority::>, |tail|)}, which ships the tail through {@code eval(<origin>)}.
-     * With no peer dialed there, the eval bound to nothing, the NATIVE eval ran the shipped program locally, and the
+     * With no peer connected there, the eval bound to nothing, the NATIVE eval ran the shipped program locally, and the
      * authority disappeared — {@code 1.move(//abc)} answered {@code 1}, exactly as if it had moved. Both the cut and
      * the binding now refuse: a machine is a place you reach, and "not reachable" is a failure with a name, not a
      * silent local answer.

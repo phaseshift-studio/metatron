@@ -241,23 +241,23 @@ public class TyperTest extends AbstractMetatronTest {
                     "[5{101}]                         % <ERROR>",
                     "<a/b>.pow(-1)                    % b/a",
                     // a rec's span joins its powers within the bound, and an open one stops at the first that holds no
-                    // walk, so
+                    // traversal, so
                     // a cycle's closure fails at the bound
                     "[a=>b]{100}                      % [=>]",
                     "[a=>b]{101}                      % <ERROR>",
                     "[a=>b]{-101}                     % <ERROR>",
                     "[a=>b,b=>a]{+}                   % <ERROR>",
                     "[a=>b,b=>c]{+}                   % [a=>{b,[b=>c]},b=>c]",
-                    // and each power past the first by the copies of the rec's walks it holds, so a cycle with a branch
+                    // and each power past the first by the copies of the rec's traversals it holds, so a cycle with a branch
                     // fails as
-                    // they double: of its 4 walks, its seventh power holds 64 copies, its eighth 128
+                    // they double: of its 4 traversals, its seventh power holds 64 copies, its eighth 128
                     "[a=>{a,b},b=>{a,b}]{7}.count()   % 1",
                     "[a=>{a,b},b=>{a,b}]{8}           % <ERROR>",
                     "[a=>{a,b},b=>{a,b}]{+}           % <ERROR>",
                     // and so does the sum a range builds: the first seven powers together hold 127 copies
                     "[a=>{a,b},b=>{a,b}]{1,7}         % <ERROR>",
                     // and the whole span, its two sides of zero together: a 3-cycle's {-60,60} holds 121 copies of its 3
-                    // walks,
+                    // traversals,
                     // though each side alone holds 61 or 60
                     "[a=>b,b=>c,c=>a]{-30,30}.count() % 1",
                     "[a=>b,b=>c,c=>a]{-60,60}         % <ERROR>"
@@ -292,7 +292,7 @@ public class TyperTest extends AbstractMetatronTest {
             checkCodeParseApply(LOG, "[a=>b,b=>c,c=>d]{3}", "<ERROR>");
             checkCodeParseApply(LOG, "[a=>b,b=>c,c=>d]{+}", "<ERROR>");
             checkCodeParseApply(LOG, "[a=>b,b=>c,c=>d]{-3}", "<ERROR>");
-            // and each power past the first by the copies of the rec's walks it holds: a chain's square, smaller than
+            // and each power past the first by the copies of the rec's traversals it holds: a chain's square, smaller than
             // the
             // chain, passes, as does a two-way cycle's at two copies, and a three-way cycle's square, at three, does
             // not

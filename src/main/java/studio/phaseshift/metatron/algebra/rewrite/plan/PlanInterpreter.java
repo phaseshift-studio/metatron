@@ -36,7 +36,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
  * the rule engine's move from plans to rewrite-rule lambdas: the pool's {@code law_shard} and the interpreter are two
  * access points onto the same emitter.
  *
- * <p>The distribution (Thm 19, {@code (a+b)·c = (a·c+b·c)·c}): guard on the dialed peers, walk the chain cut by
+ * <p>The distribution (Thm 19, {@code (a+b)·c = (a·c+b·c)·c}): guard on the connected peers, traversal the chain cut by
  * cut — {@code [seed, {+}[{*}home, {*}floatable, blocked cut], {*}tail]} — and at each cut emit the
  * {@code <home>.partition?dom=T{*}(hash(<places>) => {<place> => <run>.<fold>, …}).<combiner>} layout the processor
  * runs (a literal seed's {@code branch?<={0}(cut(<place>, start(<part>).<run>.<fold>), …)}, dealt when planned). Each
@@ -56,7 +56,7 @@ public final class PlanInterpreter {
      * behind the barrier and runs the tail at home; each peer takes one factor of the seed bulk with the floatable run
      * replicated and a local partial reduce.
      * <p>
-     * The placement is a TREE: a peer re-plans the part it is handed over its own dialed peers while budget remains, and
+     * The placement is a TREE: a peer re-plans the part it is handed over its own connected peers while budget remains, and
      * recombines its children's partials through the same combiner. The budget is the plan's {@code hop} unless the
      * chain states one ({@code ?hop=n}); the default of one level is the star — the master's peers fold their parts
      * where they stand.
@@ -68,7 +68,7 @@ public final class PlanInterpreter {
             // is what keeps the plan's gather from becoming a lane.
             .place(PlaceSet.local()).hop(0, cInt.ANY()).split(Partition.stream())
             .where(Placement.local(Span.at(), Span.after()))
-            // THE FAN-OUT that factors the seed: the peer candidates (the dialed set; a machine the roster only knows
+            // THE FAN-OUT that factors the seed: the peer candidates (the connected set; a machine the roster only knows
             // is a candidate only when a place set names it), one level deep, strided
             .place(PlaceSet.peer()).hop(1, cInt.ANY()).split(Partition.stream())
             .where(Placement.tree(1, Span.seed().partition(), Span.before().floatable().withoutSeed(), Span.at()))
@@ -98,7 +98,7 @@ public final class PlanInterpreter {
      * The cut-less operator (§12.1): a distribution rule applied to code. Requires a plan with no cut; a cut plan is
      * {@link #lower}'s, so it is declined — the code passes through unchanged, the same identity a no-match plan is.
      * The relocation itself is emitted by {@link #relocate}; whether the code is placeable (has an origin) is the
-     * lift's concern, not the operator's, so a machine that answers nowhere can still ship to a peer it dials.
+     * lift's concern, not the operator's, so a machine that answers nowhere can still ship to a peer it connects.
      */
     public static Code bind(final Plan plan, final Code code) {
         if (null != plan.cut())
@@ -108,15 +108,15 @@ public final class PlanInterpreter {
 
     /**
      * The cut-less distribution rule (§12.1): the site is the decision's span, not a cut. A {@code move} decision
-     * (a {@code chain}/{@code star} shape with a {@code target}) ships the whole code to that place — a hop is a
+     * (a {@code chain}/{@code star} structure with a {@code target}) ships the whole code to that place — a hop is a
      * re-compilation in a new environment (§6.3), so the receiver re-plans the program on compile. The target's
-     * scheme must resolve a dialer in the ISA ({@link Signatures#resolves}); other cut-less shapes, and a target
-     * nothing can dial, are the identity: the code stands where it stood.
+     * scheme must resolve a connector in the ISA ({@link Signatures#resolves}); other cut-less structures, and a target
+     * nothing can connect, are the identity: the code stands where it stood.
      */
     private static Code relocate(final Plan plan, final Code code, final Env env) {
         final Placement decision = plan.where().stream().findFirst().orElse(null);
-        // an admissible move: the decision must name a target whose scheme resolves a dialer in the ISA — no dial to
-        // decide otherwise. Declined as the identity, like every other cut-less shape without a target.
+        // an admissible move: the decision must name a target whose scheme resolves a connector in the ISA — no connect to
+        // decide otherwise. Declined as the identity, like every other cut-less structure without a target.
         if (null == decision || null == decision.target() || !Signatures.resolves(decision.target().scheme()))
             return code;
         // a move hop: append the to(<target>) terminal instruction, which ships the WHOLE code as a program — the

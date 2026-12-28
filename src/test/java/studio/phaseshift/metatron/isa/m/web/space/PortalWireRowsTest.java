@@ -48,7 +48,7 @@ public class PortalWireRowsTest extends AbstractMetatronTest {
 
     @ParameterizedTest
     @CsvFileSource(resources = "/portal/wire.csv", delimiter = '%')
-    void testAWireShapeIsWrittenOneWay(final String writtenForm, final String what) {
+    void testAWireStructureIsWrittenOneWay(final String writtenForm, final String what) {
         final Obj obj = ObjmtronSerializer.parse(writtenForm.trim());
         final String written = ObjmtronSerializer.single().write(obj);
         assertEquals(writtenForm.trim(), written, what);

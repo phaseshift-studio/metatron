@@ -76,21 +76,21 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * <p>
  * It carries two maps, deliberately not one: {@code roster} is what the system <b>knows</b> — connectionless
  * endpoints, read at {@link #ROOT_ROSTER} so every machine reads the one listing — and {@code peer} is what
- * <b>this</b> machine has dialed. Knowledge is inherited, reach is not. A third field, {@code listener}, is the
+ * <b>this</b> machine has connected. Knowledge is inherited, reach is not. A third field, {@code listener}, is the
  * machine's <b>presence</b>: the sockets it serves through. A port binds once per physical machine, so presence is
  * inherited down to every child — but each machine keeps its own routes on a socket, and they leave with it.
  * <p>
  * Like Memory and the ISA it is <em>meant</em> to accumulate, so that a frame wraps it with a
- * {@link ComponentUnion} rather than replacing it and a frame that dials a peer adds to its own level while
+ * {@link ComponentUnion} rather than replacing it and a frame that connects a peer adds to its own level while
  * inheriting the rest. <b>The names already do</b>: a row is written to THIS level's table and resolution shadows the
  * frame stack (see {@link Component.Prefix.Helper#effectivePrefix(Component.Prefix, fURI)}), so a name declared at the root is inherited and a frame that needs a
- * different meaning shadows it. <b>Peers do not accumulate yet</b>: a dial made while standing in a child is written
+ * different meaning shadows it. <b>Peers do not accumulate yet</b>: a connect made while standing in a child is written
  * at the address, and the address is one address at every depth, so the child's peer table is the parent's. The union
  * is the change that gives a child a level of its own there.
  * <p>
  * Membership is also a <em>capability</em>, unlike an address or a vocabulary. Memory's union is sound because an
  * address means the same thing at every depth, so inheriting is pure extension; read-through on a roster instead
- * answers "may this child dial the parent's peer" with a silent yes. Expressing a frame deliberately NARROWER than
+ * answers "may this child connect the parent's peer" with a silent yes. Expressing a frame deliberately NARROWER than
  * its parent is therefore the union's open question, and it needs a shadow-and-deny arm rather than a copy of
  * {@link studio.phaseshift.metatron.isa.m.mach.type.memory.MemoryUnion}.
  * <p>
@@ -99,13 +99,13 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * machine, is a question about reachability.
  * <p>
  * <b>Denotation accumulates with shadowing; reach does not.</b> A name is inherited down the frame stack — the frame
- * that declares it owns it, a child may override it, and {@code pop} gives the shadowed meaning back — while a dial
+ * that declares it owns it, a child may override it, and {@code pop} gives the shadowed meaning back — while a connect
  * answers "may THIS level reach the parent's peer" and is therefore never inherited. An unreachable origin still fails
  * loudly rather than resolving elsewhere.
  * <p>
  * <b>The index is kept true.</b> A member whose client is a {@link Link} is supervised for as long as it is
- * indexed: a connection that fails is redialed in place (on a capped backoff, and at once when a request needs it),
- * and leaves the map when the owner hangs up or the supervisor exhausts its redial attempts.
+ * indexed: a connection that fails is reconnected in place (on a capped backoff, and at once when a request needs it),
+ * and leaves the map when the owner hangs up or the supervisor exhausts its reconnect attempts.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
@@ -141,12 +141,12 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
 
     /**
      * The discovery sources this machine declares: {@code <mechanism> => <handler vid>}. A source is how knowledge
-     * arrives without anyone dialing anything — and nothing here starts them; {@link Machine.Helper#bootstrap(Machine)} does,
+     * arrives without anyone connecting anything — and nothing here starts them; {@link Machine.Helper#bootstrap(Machine)} does,
      * for the root, once.
      */
     /**
-     * This level's members: {@code <key> => peer::T}, where the KEY is the dial's own address as a valid local path,
-     * one per surface ({@link fURI#pathEncoding()}: {@code ws://localhost:8555/mtron} is {@code ws/localhost/8555/mtron}). So a
+     * This level's members: {@code <key> => peer::T}, where the KEY is the connect's own address as a valid local path,
+     * one per API ({@link fURI#pathEncoding()}: {@code ws://localhost:8555/mtron} is {@code ws/localhost/8555/mtron}). So a
      * member is addressable at {@code ~::net/peer/<key>} — read field by field, deleted to hang it up — and the
      * service it reaches is the {@code origin} it carries, never its key.
      */
@@ -207,25 +207,25 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
     }
 
     /**
-     * THE MACHINES the roster knows, as a scheme-keyed dial reaches them: {@code <host> => uri{+}}, every {@code mtron}
+     * THE MACHINES the roster knows, as a scheme-keyed connect reaches them: {@code <host> => uri{+}}, every {@code mtron}
      * address whose TRANSPORT IS ITS OWN SCHEME ({@code ws} at {@code ws://…}, {@code http} at {@code http://…}), the
      * addresses whose client the scheme names. mtron carried by {@code mcp} rides {@code ws://} and {@code http://}
      * too, and a scheme's client cannot speak it, so it is read at its own address
      * ({@code ::net/roster/machine/<host>/mtron/mcp}) and not here. KNOWLEDGE, NEVER REACH: a row is not a way to
-     * talk to the machine — reaching it is dialing it and the client that dial constructs brings the instructions it
+     * talk to the machine — reaching it is connecting it and the client that connect constructs brings the instructions it
      * is talked to with ({@code inst}).
      * <p>
      * EACH LIST'S NET: a filer adds its row and takes it back as the ring does ({@code Rec.plus}, {@code Rec.minus}),
      * so a list holds every signed term written to it; an address is listed once while its count is positive. A row
-     * in another shape (the flat {@code <host> => uri{+}} of old) names no protocol, and is skipped, never thrown on.
+     * in another structure (the flat {@code <host> => uri{+}} of old) names no protocol, and is skipped, never thrown on.
      * <p>
      * The roster is a CONTAINER, not the listing: it carries {@code discover} beside {@code machine}, so a
-     * consumer that wants machines has to say so. Reading {@code roster()} as the listing walks
+     * consumer that wants machines has to say so. Reading {@code roster()} as the listing traversals
      * {@code {discover, machine}} and probes a discovery handler as though it were a peer.
      * <p>
      * A NAME IS NO SECOND ENDPOINT: discovery lists an endpoint at each address it resolved and again at the name its
      * machine announces ({@code ::net/host}), one service under two written forms, so the view keeps the address, which
-     * any box can dial, and counts the endpoint once. The name is what {@link #peerOf} reads the listing for.
+     * any box can connect, and counts the endpoint once. The name is what {@link #peerOf} reads the listing for.
      */
     default Rec machines() {
         final Map<Obj, Obj> view = new LinkedHashMap<>();
@@ -255,7 +255,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
 
     /**
      * THE LEVEL ABOVE this network: the enclosing machine's network (or null at the root). Reach is not inherited, but
-     * a NAME is — that walk is {@link Component.Prefix.Helper}.
+     * a NAME is — that traversal is {@link Component.Prefix.Helper}.
      */
     @Override
     default Component.Prefix previousLevel() {
@@ -343,14 +343,14 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         // the wire's own gate is the HOST (Network.read), and `loop:` has none besides.
         if (!full.hasScheme() || !full.hasHost()) return vid;
         // THE WHOLE TAIL RIDES, and so do the qualifiers: an aligned written form means what the written-out twin
-        // means, coefficient, poly and query included. THE ORIGIN ALONE IS SPLICED: the row keeps the route its dial
+        // means, coefficient, poly and query included. THE ORIGIN ALONE IS SPLICED: the row keeps the route its connect
         // was declared with (/mtron), and kept in front of every tail it read //ginger/a at /mtron/a. The MACHINE PART
         // rides with the tail: //ginger::a:: names the machine ::a:: there, as ws://ginger.local:8555::a:: does, and a
         // relative uri stays one, //ginger:::x the variable x there. The span is the origin's, none
         return vid.origin(full.origin()).s(cInt.ONE());
     }
 
-    /** Follow bare authority names in this frame's effective table, preserving the final endpoint for dialing. */
+    /** Follow bare authority names in this frame's effective table, preserving the final endpoint for connecting. */
     private Obj prefixTarget(final String name) {
         Obj target = Component.Prefix.Helper.effectivePrefix(this, f(name));
         if (!target.isUri() || !Helper.alias(target.uriValue())) return target;
@@ -371,10 +371,10 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
      * BIND A NAME to an address — the declaration side of {@link #alignPrefix(fURI)}, and the reason a peer can be
      * written {@code //ginger} instead of {@code ws://ginger.local:8555/mtron}.
      * <p>
-     * <b>THE DIAL IS NOT THE DECLARATION.</b> A connection is REACH — per frame, retractable, one member per surface —
+     * <b>THE DIAL IS NOT THE DECLARATION.</b> A connection is REACH — per frame, retractable, one member per API —
      * while a name is DENOTATION: a row that accumulates by shadowing, so a {@code pop} gives a shadowed meaning back.
-     * This binds the name and nothing else; dial with a client, as always. The address is kept WHOLE, its route
-     * included, because a dial by name reaches the endpoint the row states, while a read aligns the name to the row's
+     * This binds the name and nothing else; connect with a client, as always. The address is kept WHOLE, its route
+     * included, because a connect by name reaches the endpoint the row states, while a read aligns the name to the row's
      * origin alone:
      * <pre>
      *   network().registerPrefix(&lt;ginger&gt;, &lt;ws://ginger.local:8555/mtron&gt;);   [-- the name --]
@@ -400,11 +400,11 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         // the earlier row. Measured before the lock: sixteen concurrent registrations left ONE row behind.
         synchronized (this) {
             // THE FIELD IS REWRITTEN WHOLE, never addressed entry by entry -- the roster's own rule, and for the same
-            // reason: a nested write leaves the component rec in a shape its type has to re-admit on every write. It
+            // reason: a nested write leaves the component rec in a structure its type has to re-admit on every write. It
             // goes in through the ACCESS POINT, in the written form the access point validates, so the strip happens in exactly one place
             // (and a legacy row the table still holds is repaired by the same pass).
             final Map<Obj, Obj> rows = new LinkedHashMap<>(this.prefixes().jvm());
-            // THE ROW KEEPS WHAT WAS DECLARED, its route included (ws://ginger.local:8555/mtron): a dial by name needs
+            // THE ROW KEEPS WHAT WAS DECLARED, its route included (ws://ginger.local:8555/mtron): a connect by name needs
             // the route, and an address aligns to the row's origin alone (alignPrefix) (Marko, 2026-11-27)
             rows.put(uri(label), uri(origin));
             // WRITTEN THROUGH THIS NETWORK's OWN ACCESS POINT, at the field's RELATIVE address, not the machine gatekeeper:
@@ -457,7 +457,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         // protocol CLIENT, whose claim mints a {@code peer::T}. One Addressable verb, two indexes.
         if (handle instanceof Listener server) return Helper.mountListener(this, server);
         final Obj client = handle;
-        // THE CLAIM IS THE CLIENT'S OWN: pattern (retracted) first, host second — the same precedence mcpClient dials
+        // THE CLAIM IS THE CLIENT'S OWN: pattern (retracted) first, host second — the same precedence mcpClient connects
         // by — so indexing needs nothing but the client and there is no second, address-carrying form of this method.
         final fURI claim = Helper.claimOf(client);
         if (null == claim) return noobj();
@@ -466,7 +466,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         WIRE_LOG.debug("index %s key=%s inst=%s", claim, key, inst ? "set" : "none");
         final Obj peer = Helper.mintPeer(this, key, client, Helper.serviceOf(claim), claim, true);
         // A LINK IS SUPERVISED FROM THE MOMENT IT IS INDEXED: what the index granted, the index keeps true -- a
-        // failed connection is redialed, an owner's hang-up is retracted. Idempotent per level.
+        // failed connection is reconnected, an owner's hang-up is retracted. Idempotent per level.
         if (client instanceof Link) NetworkSupervisor.watch(this);
         if (client.isRec() && client.asRec().has(PREFIX) && client.asRec().has(HOST))
             Machine.current().network().registerPrefix(client.asRec().at(PREFIX).uriValue(), client.asRec().at(HOST).uriValue());
@@ -474,7 +474,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
     }
 
     /**
-     * The first member this level holds for a SERVICE — matched by the origin it carries, so any of its surfaces, and
+     * The first member this level holds for a SERVICE — matched by the origin it carries, so any of its APIs, and
      * after every origin by a name the roster lists its machine under — or noobj. {@link #peer} is the exact lookup,
      * by key.
      * <p>
@@ -490,8 +490,8 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                 .filter(peer -> Helper.sameService(Helper.originOf(peer), name))
                 .findFirst()
                 // A MACHINE ANSWERS TO EVERY NAME ITS ROSTER ROW LISTS IT UNDER (namesOf): a vid comes home named by
-                // the peer's ::net/host, while the peer was dialed at an address or its mDNS name, and the row that
-                // lists the two is what says they are one machine, so the member dialed at either, at the scheme and
+                // the peer's ::net/host, while the peer was connected at an address or its mDNS name, and the row that
+                // lists the two is what says they are one machine, so the member connected at either, at the scheme and
                 // port the name states, is the service. Asked only when no origin matched
                 .or(() -> {
                     if (members.isEmpty()) return Optional.empty();
@@ -534,22 +534,22 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
 
     /**
      * ACCEPT — the CO-MOUNT: the listener's half of {@link Helper#connect(Network, fURI)}. An INBOUND connection mints a
-     * peer exactly as an outbound dial does (server : peer :: constructor : instance), keyed by the
+     * peer exactly as an outbound connect does (server : peer :: constructor : instance), keyed by the
      * remote's socket origin, with the server session as its client: the session's {@code inst} is what the
      * peer is talked to with, over the session's reply channel. The inbound peer is ACCOUNTED FOR BY ITS SURFACE and
-     * nothing else — no {@code name}, no {@code host} field, because an ephemeral client port is not a place to dial
+     * nothing else — no {@code name}, no {@code host} field, because an ephemeral client port is not a place to connect
      * back to: reach lives exactly as long as the socket, and the listener retracts it with {@link #drop(fURI)} when
      * the socket closes.
      */
     default Obj accept(final fURI remote, final Obj session) {
-        // SELF-LOOP: a loopback dialer is THIS machine. The outbound half of the dial -- the ws_client
-        // constructor's index -- already records the peer (keyed by OUR origin, with a dial-back host and the
-        // dialer's own client). Minting a second peer keyed by the dialer's ephemeral source port would leave one
+        // SELF-LOOP: a loopback connector is THIS machine. The outbound half of the connect -- the ws_client
+        // constructor's index -- already records the peer (keyed by OUR origin, with a connect-back host and the
+        // connector's own client). Minting a second peer keyed by the connector's ephemeral source port would leave one
         // socket as two peers: the twin is anonymous, undialable, and a fan-out target that no one answers. Decline
-        // the co-mount; the dialer records the peer.
+        // the co-mount; the connector records the peer.
         if (remote.isLoopbackHost()) return noobj();
         // THE SAME MINT AS A DIAL, with two differences the inbound side owns: the peer keeps NO host (an ephemeral
-        // client port is not a place to dial back to), and an already-held key wins rather than being displaced --
+        // client port is not a place to connect back to), and an already-held key wins rather than being displaced --
         // the listener's accept thread does not take over a member the level already holds.
         return Helper.mintPeer(this, remote.pathEncoding(), session, Helper.serviceOf(remote), null, false);
     }
@@ -557,8 +557,8 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
     /**
      * {@link studio.phaseshift.metatron.isa.Addressable#drop} — retract members by what the ADDRESS names. A peer KEY
      * ({@code ws/localhost/8555/mtron}) names that member; a wire uri with a route
-     * ({@code ws://localhost:8555/mtron}) names that surface; a bare origin ({@code ws://localhost:8555}) names every
-     * surface of the service; a socket's KEY ({@code ws/localhost/8555}) names that listener and stops serving on it.
+     * ({@code ws://localhost:8555/mtron}) names that API; a bare origin ({@code ws://localhost:8555}) names every
+     * API of the service; a socket's KEY ({@code ws/localhost/8555}) names that listener and stops serving on it.
      * Answers what was dropped — the members, peers and listeners alike — or noobj when the address held nothing
      * here. Nothing left removes the {@code peer}/{@code listener} field entirely: an EMPTY rec is not the same value
      * as an absent one (the component predicate's map idiom rejects the empty rec's noobj entry — measured).
@@ -569,9 +569,9 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
     @Override
     default Obj drop(final fURI address) {
         final java.util.function.Predicate<Rel> named = Helper.naming(address);
-        // PRESENCE IS ADDRESSED BY KEY. A wire address WITH a route names REACH (one peer surface); a socket is named
+        // PRESENCE IS ADDRESSED BY KEY. A wire address WITH a route names REACH (one peer API); a socket is named
         // by its key ({@code ws/localhost/8555}), which is exactly what {@code unlisten} and a listener's own close
-        // pass. A bare origin is REACH too: it hangs up the service's dials and leaves the socket serving.
+        // pass. A bare origin is REACH too: it hangs up the service's connects and leaves the socket serving.
         final java.util.function.Predicate<Rel> namedListener = kv -> !address.hasHost() && named.test(kv);
         // EACH MEMBER LEAVES THROUGH THE LEVEL'S OWN ACCESS POINT, at its key's path, so a member's deletion is one act however
         // it is asked for: the entry leaves first and what it held is released after (Helper.release) -- clear, then
@@ -617,7 +617,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
      * what was configured, and a report that hid the failures would be worse than no report.
      * <p>
      * Reads its own {@code peer} field first and falls back to the roster path, so the method works both when it
-     * is invoked on the stored singleton and when it is applied as a bare inst. A dialed peer answers through its
+     * is invoked on the stored singleton and when it is applied as a bare inst. A connected peer answers through its
      * client's own {@code status}; a roster row is an address, known and never tried (see {@link Helper#probe}).
      */
     default Obj status(final Obj lhs) {
@@ -645,9 +645,9 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
     }
 
     /**
-     * Authority dispatch — resolve a read against a <em>dialed peer</em> rather than the local memory. An
-     * address without an origin, or whose origin no dialed peer serves, answers {@code noobj} so the
-     * caller falls through to {@code memory()}. A dialed peer answers through the instructions its client
+     * Authority dispatch — resolve a read against a <em>connected peer</em> rather than the local memory. An
+     * address without an origin, or whose origin no connected peer serves, answers {@code noobj} so the
+     * caller falls through to {@code memory()}. A connected peer answers through the instructions its client
      * declares: its {@code from}, else its {@code eval} of the destination-relative read ({@code localize()}).
      * <p>
      * A READ NEVER DIALS. Connection is construction and disconnection is destruction — {@code http_client::[…]},
@@ -659,7 +659,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
     @Override
     default Obj read(final fURI vid) {
         // THE GATE IS THE HOST, NOT THE PORT. hasAuthority() demands host AND port, but an address is
-        // elsewhere-shaped the moment it names a host -- ws://host/path on the default port and
+        // elsewhere-structured the moment it names a host -- ws://host/path on the default port and
         // loop://self are both another machine's to answer, and the port-blind form sent them silently
         // to local memory instead of the peer (measured: the loop peer's reads fell through). An
         // undeclared host still answers noobj below, so index-mounted web spaces keep catching their
@@ -676,7 +676,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         if (from.isObjInst())
             return Helper.dispatch(from.asInst(), instB(FROM_INST_TID, lst(address.toUri())), noobj());
         final Obj eval = this.overrideOf(origin, EVAL_INST_TID);
-        if (!eval.isObjInst()) return noobj(); // no dialed peer serves this origin: not a peer this frame may reach
+        if (!eval.isObjInst()) return noobj(); // no connected peer serves this origin: not a peer this frame may reach
         final Obj message = from_(address.localize().toUri()).tryToInst();
         final Obj answer = Helper.evaluate(eval.asInst(), origin, message);
         WIRE_LOG.debug("read %s message=%s answer=%s", vid, message, answer);
@@ -684,8 +684,8 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
     }
 
     /**
-     * Authority dispatch — write {@code obj} through a dialed peer's client: its {@code to}, else its {@code eval} of
-     * the destination-relative write. Same local fall-through as {@link #read(fURI)}, and a write never dials either.
+     * Authority dispatch — write {@code obj} through a connected peer's client: its {@code to}, else its {@code eval} of
+     * the destination-relative write. Same local fall-through as {@link #read(fURI)}, and a write never connects either.
      */
     @Override
     default Obj write(final fURI vid, final Obj obj) {
@@ -735,9 +735,9 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
      * <ul>
      *     <li>{@link #connected()} — is the connection up right now? Local and cheap: no round trip.</li>
      *     <li>{@link #hungUp()} — did the client's OWNER close it? That is the one explicit shutdown, and it is
-     *     final: a hung-up member is dropped from the peer map and never redialed. Everything else that ends a
+     *     final: a hung-up member is dropped from the peer map and never reconnected. Everything else that ends a
      *     connection — the far side restarting, shutting down, crashing, refusing — is a failure.</li>
-     *     <li>{@link #redial()} — re-establish the connection IN PLACE, bounded, answering whether it came back.</li>
+     *     <li>{@link #reconnectLink()} — re-establish the connection IN PLACE, bounded, answering whether it came back.</li>
      * </ul>
      * IN PLACE, NOT REBUILT. The client is the connection's identity: a handle stored at an address must stay the
      * live connection, so that deleting it there hangs up what is actually connected. A failure is repaired inside
@@ -745,7 +745,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
      * deletion closing nothing.
      * <p>
      * A member whose client is not a link — a loop client, a connectionless client (http), a listener's co-mount — is
-     * not supervised: it has no connection of its own to lose, or (the co-mount) its dialer owns it. Its liveness is
+     * not supervised: it has no connection of its own to lose, or (the co-mount) its connector owns it. Its liveness is
      * its client's own {@code status} ({@link Helper#status}).
      */
     interface Link {
@@ -756,7 +756,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         boolean connected();
 
         /**
-         * @return true once the client's owner closed it — the explicit shutdown, never redialed
+         * @return true once the client's owner closed it — the explicit shutdown, never reconnected
          */
         boolean hungUp();
 
@@ -765,11 +765,11 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          *
          * @return true when the connection is up afterwards
          */
-        boolean redial();
+        boolean reconnectLink();
     }
 
     /**
-     * A PEER'S BODY, BOUND INTO A CALL — the f() of a from/to resolved against a dialed peer
+     * A PEER'S BODY, BOUND INTO A CALL — the f() of a from/to resolved against a connected peer
      * ({@link Helper#atPeer}). It runs the peer's override inside the network's q-proc layer, because that layer is
      * the one place a vid is handed to a source ({@link Machine#read}, {@link Machine#write}): a local
      * {@code ws://peer/x/#?subq} subscription must still see a write that compiled straight to the peer's {@code to}.
@@ -849,7 +849,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
 
         /**
          * A NAME IS ONE PLAIN LABEL: no dot (a dotted host is a hostname a binding must not shadow), no colon, no
-         * pattern and no path — the shapes resolution could never ask a table for — and never {@code local}, the current
+         * pattern and no path — the structures resolution could never ask a table for — and never {@code local}, the current
          * authority, which {@link Network#alignPrefix} resolves before any table.
          */
         private static boolean plainLabel(final String label) {
@@ -941,10 +941,10 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                 // A ROW IS A NAME AND THE ORIGIN IT DENOTES: a value that is not an address would poison the component
                 // rec, which is re-typechecked on every later write, so it is refused with the key rather than stored.
                 if (label.isEmpty() || !row.getValue().isUri()) return Optional.empty();
-                // ... AS DECLARED, as registerPrefix files it (Marko, 2026-11-27): the route a dial carries
-                // (ws://ginger.local:8555/mtron) stays in the row for a dial by name, and alignPrefix splices the
+                // ... AS DECLARED, as registerPrefix files it (Marko, 2026-11-27): the route a connect carries
+                // (ws://ginger.local:8555/mtron) stays in the row for a connect by name, and alignPrefix splices the
                 // origin
-                // alone in front of a tail, so //ginger/a never reads /mtron/a. Stored as the origin, a dial by name
+                // alone in front of a tail, so //ginger/a never reads /mtron/a. Stored as the origin, a connect by name
                 // lost
                 // its /mtron and reached no endpoint
                 rows.put(uri(label.get()), row.getValue());
@@ -967,9 +967,9 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         /**
          * The authorities this machine <b>answers on</b>: the socket of every {@link Listener} in its network and its
          * ancestors'. What discovery announces — deliberately NOT {@link #peerAuthorities()}: that is who we have
-         * dialed, this is who we are.
+         * connected, this is who we are.
          * <p>
-         * A LISTENER'S SOCKET, NEVER A BACKEND'S HOST. A space's {@code host} is what it dials OUT to — a tblespace's
+         * A LISTENER'S SOCKET, NEVER A BACKEND'S HOST. A space's {@code host} is what it connects OUT to — a tblespace's
          * is its database, and carries the database login ({@code boot/space/tble/mariadb.mtron} puts
          * {@code ?user=…&password=…} on it) — so no space's host is part of who this machine is.
          */
@@ -1030,7 +1030,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         }
 
         /**
-         * The owning frame's effective names joined to its live dials by listener origin. The answer
+         * The owning frame's effective names joined to its live connects by listener origin. The answer
          * contains only prefix and endpoint URIs, so it can travel without the clients that own the connections.
          */
         public static Rec livePrefixes(final Network network) {
@@ -1093,7 +1093,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         }
 
         /**
-         * Did this member's OWNER hang it up? The one explicit shutdown: such a member is dropped, never redialed.
+         * Did this member's OWNER hang it up? The one explicit shutdown: such a member is dropped, never reconnected.
          */
         public static boolean hungUp(final Obj peer) {
             return peer.isRec() && peer.asRec().atDirect(uri(CLIENT)) instanceof Link link && link.hungUp();
@@ -1111,12 +1111,12 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
 
         /**
          * What a retraction's address names (see {@link Network#drop}): a key that member, a wire uri with a
-         * route that surface, a bare origin every surface of the service.
+         * route that API, a bare origin every API of the service.
          */
         static java.util.function.Predicate<Rel> naming(final fURI address) {
             if (!address.hasHost()) return kv -> kv.first().uriValue().equals(address);
-            final boolean surface = address.path().stream().anyMatch(segment -> !segment.isEmpty());
-            if (surface) {
+            final boolean api = address.path().stream().anyMatch(segment -> !segment.isEmpty());
+            if (api) {
                 final fURI key = address.pathEncoding();
                 return kv -> kv.first().uriValue().equals(key);
             }
@@ -1229,8 +1229,8 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
 
         /**
          * THE ONE PEER MINT — put {@code client} into {@code level}'s peer map at {@code key}, with the entry's
-         * {@code origin} (the service) and, when the call site HAS a dialable address for it, its {@code host}. The
-         * {@code host} is null on the inbound side: an ephemeral client port is not a place to dial back to.
+         * {@code origin} (the service) and, when the call site HAS a connectable address for it, its {@code host}. The
+         * {@code host} is null on the inbound side: an ephemeral client port is not a place to connect back to.
          * <p>
          * The caller owns the POLICIES — the loopback decline (accept), the same-client idempotence and supervision
          * (index) — this owns the SHAPE and the map discipline: read-extend-write under the level's lock, and the
@@ -1275,8 +1275,8 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         }
 
         /**
-         * A client's CLAIM, read from the client itself: {@code pattern} (retracted to the dialable
-         * address) first, {@code host} second — the same precedence mcpClient dials by.
+         * A client's CLAIM, read from the client itself: {@code pattern} (retracted to the connectable
+         * address) first, {@code host} second — the same precedence mcpClient connects by.
          */
         public static fURI claimOf(final Obj client) {
             if (!client.isRec()) return null;
@@ -1290,7 +1290,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * Two uris denote the same service: the same origin, or two written forms of THIS BOX at one port. A loopback
          * written form is one ({@code localhost}, {@code 0.0.0.0}, …), and so is this machine's own name,
          * {@code ::net/host}, the name {@link #networkNormalize} gives a vid (Marko, 2026-12-10): a name this machine
-         * hands out is a name it answers to, so on booger {@code ws://booger:1111} is the peer dialed at
+         * hands out is a name it answers to, so on booger {@code ws://booger:1111} is the peer connected at
          * {@code ws://localhost:1111}. THE PORT IS THE PROCESS: every JVM on a box shares the box's name, so the name
          * writes a service only at a port it states, and a name with none ({@code //booger}) is no service here.
          */
@@ -1332,7 +1332,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         public static Map<Obj, List<fURI>> listed(final Network network) {
             final Map<Obj, List<fURI>> listed = new LinkedHashMap<>();
             // READ INTO Obj, TESTED BEFORE IT IS A Rec: orElse(rec0()) answers a Rec, and the cast it carries throws on
-            // a uri -- which is what a row in another shape holds
+            // a uri -- which is what a row in another structure holds
             final Obj table = network.roster().at(uri(MACHINE));
             if (!table.isRec()) return listed;
             table.asRec().elements().filter(row -> row.second().isRec()).forEach(row -> {
@@ -1356,7 +1356,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             return listed;
         }
 
-        /** A routed entry names its surface. A bare origin names all surfaces at the service. */
+        /** A routed entry names its API. A bare origin names all APIs at the service. */
         public static boolean matchesEndpoint(final Obj candidate, final fURI endpoint) {
             if (!candidate.isUri()) return false;
             final fURI address = candidate.uriValue();
@@ -1418,16 +1418,16 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         }
 
         /**
-         * THE PLACE IN A PEER: an address's path past the surface its peer was dialed at, the peer found as every
-         * membership question finds it ({@link Network#peerOf}). A peer dialed at {@code ws://h:p/mtron} answers there
+         * THE PLACE IN A PEER: an address's path past the API its peer was connected at, the peer found as every
+         * membership question finds it ({@link Network#peerOf}). A peer connected at {@code ws://h:p/mtron} answers there
          * (the route is its endpoint, never one of its machines), so {@code ws://h:p/mtron/a} is its data {@code /a}, as
-         * {@code ws://h:p/a} is, {@code ws://h:p::a::/mtron} its machine {@code ::a::}, and the dial's own address names
+         * {@code ws://h:p/a} is, {@code ws://h:p::a::/mtron} its machine {@code ::a::}, and the connect's own address names
          * nothing in it: an empty path, the peer itself.
          */
         public static fURI placeIn(final Network network, final fURI address) {
             final Obj peer = network.peerOf(address.origin());
-            final Obj dialed = peer.isRec() ? peer.asRec().<Obj>atDirect(uri(HOST)) : noobj();
-            final List<String> route = dialed.isUri() ? dialed.uriValue().segments() : List.of();
+            final Obj connected = peer.isRec() ? peer.asRec().<Obj>atDirect(uri(HOST)) : noobj();
+            final List<String> route = connected.isUri() ? connected.uriValue().segments() : List.of();
             final List<String> path = address.segments();
             return !route.isEmpty() && route.size() <= path.size() && route.equals(path.subList(0, route.size()))
                     ? address.pretract(route.size())
@@ -1579,9 +1579,9 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
 
         /**
          * A MACHINE IS NEVER ITS OWN PEER: an address that reaches one of this machine's own listen {@code authorities}
-         * ({@link #authorities()}) — its bind dialed back as written, or by a loopback alias of it or this host's
+         * ({@link #authorities()}) — its bind connected back as written, or by a loopback alias of it or this host's
          * {@code ::net/host} ({@link #sameService}) — is the machine itself. A lane shipped there is a round trip home,
-         * and a tree would plan that lane into itself again. Not caught: an interface address of this machine dialed
+         * and a tree would plan that lane into itself again. Not caught: an interface address of this machine connected
          * behind a wildcard bind ({@code ws://203.0.113.7:8555} against {@code ws://0.0.0.0:8555}), which writes no
          * loopback and no name.
          */
@@ -1591,14 +1591,14 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
 
         /**
          * WHETHER AN ADDRESS IS THIS MACHINE (Marko, 2026-11-28): it names a machine, as {@link #atPeer} reads one (no
-         * scheme, or a scheme a machine is dialed over; a space's scheme, docker: or maria:, names its space even when it
+         * scheme, or a scheme a machine is connected over; a space's scheme, docker: or maria:, names its space even when it
          * carries a host), and one of this machine's listeners serves it. The access point reads and writes such an address here
          * ({@link Machine#read}, {@link Machine#write}), as the peer would the localized address it is sent.
          */
         public static boolean reachesSelf(final fURI address) {
             if (!address.hasHost()) return false;
             final String scheme = address.scheme();
-            return (null == scheme || null != Signatures.dialerOf(scheme))
+            return (null == scheme || null != Signatures.connectorOf(scheme))
                     && reachesSelf(address.origin(), authorities());
         }
 
@@ -1731,7 +1731,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * DISPATCH — {@code user}, the instruction as a program issues it ({@code from(<uri>)}, {@code to(<uri>)},
          * {@code eval?block(code)}), applied to {@code lhs} with the override's body. The call is the NATIVE one: the
          * user instruction bound to its native definition by the machine's {@link Binder}, exactly as resolution binds
-         * it (the definition shaped by the call's own dom and rng, {@link Selector.Helper#hint}, its generics bound to the
+         * it (the definition structured by the call's own dom and rng, {@link Selector.Helper#hint}, its generics bound to the
          * lhs, its args resolved, the call's own q-procs carried) — and then f() is swapped for the override's body. A
          * bag's write, {@code to?A{*}<=A{*}}, binds the bag whole by its own dom, where {@code to}'s native {@code A{?}}
          * takes one obj at a time (2026-12-02). No argument is repacked and no seat moves, because the override has the
@@ -1806,7 +1806,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
 
         /**
          * COMPILE-TIME BINDING (Marko, 2026-10-24) — {@code resolved}, a call the resolver has just bound to its native
-         * definition, with the PEER'S body when its address names a dialed peer that overrides it: the address
+         * definition, with the PEER'S body when its address names a connected peer that overrides it: the address
          * instructions, {@code from(<uri>)} and {@code to(<uri>)}, whose literal uri argument carries an origin. The
          * signature, the binding and the typing are the native resolution's, untouched; f() is the one thing swapped,
          * so the compiled code shows which peer's body runs, and nothing is decided later inside {@link Network#read}
@@ -1837,18 +1837,18 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                 final Obj override = reach(machine, origin, base);
                 if (!override.isObjInst()) {
                     // AN ADDRESSED MACHINE WITH NO PEER HERE IS NOT A LOCAL OPERATION. The hosted form (`//abc` — no
-                    // scheme, a host) and a wire scheme (`ws://host/...`) name a machine; with no dialed peer the
+                    // scheme, a host) and a wire scheme (`ws://host/...`) name a machine; with no connected peer the
                     // native
                     // instruction would run LOCALLY and silently drop the authority — `move(//abc)` answered the lhs
                     // and
                     // `from(//abc/x)` read nothing, both indistinguishable from success. A SPACE address is a different
-                    // thing and keeps falling through: its scheme has no dialer (maria:, docker:, …), so the
+                    // thing and keeps falling through: its scheme has no connector (maria:, docker:, …), so the
                     // instruction is an ordinary local read into that space. THIS MACHINE IS NO PEER EITHER (Marko,
                     // 2026-11-28): an origin that reaches its own listener stays native, and the access point reads or writes
                     // the
                     // address here (Machine.read, Machine.write)
                     final String scheme = term.scheme();
-                    if ((null == scheme || null != Signatures.dialerOf(scheme)) && !reachesSelf(origin, authorities()))
+                    if ((null == scheme || null != Signatures.connectorOf(scheme)) && !reachesSelf(origin, authorities()))
                         throw unreachable(machine, resolved.tid().basePath(), origin);
                 } else if (singleLocation) {
                     WIRE_LOG.debug("bound %s to the override %s declares", resolved, origin);
@@ -1867,55 +1867,55 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * "a read through a loop peer equals the local read" an executable contract, which is the property every
          * real client must then preserve one origin over.
          * <p>
-         * Any other scheme needs a HANDLER — a vocabulary vid resolved through instruction memory at dial
-         * time. A protocol CLIENT TYPE is a dialer whose constructor takes {@code [host=>...]} (the
-         * constructor IS the dial — ws_client, mcp_client); a handler that resolves to an inst is applied
-         * to the dial uri instead. No handler, or one that declines: {@code noobj}, and the origin
+         * Any other scheme needs a HANDLER — a vocabulary vid resolved through instruction memory at connect
+         * time. A protocol CLIENT TYPE is a connector whose constructor takes {@code [host=>...]} (the
+         * constructor IS the connect — ws_client, mcp_client); a handler that resolves to an inst is applied
+         * to the connect uri instead. No handler, or one that declines: {@code noobj}, and the origin
          * stays known rather than reachable.
          */
         /**
          * CONNECT — the network's MOUNT op, the third copy of memory's {@code addSpace} and the ISA's
          * {@code refer}: take a connectionless description and make it a live member of this machine's reach.
-         * ENSURE PEERED, never rebuild: an origin this machine has already dialed answers its existing
-         * {@code peer::T} — connect is an optimization, never a protection, because a re-dial could not change
+         * ENSURE PEERED, never rebuild: an origin this machine has already connected answers its existing
+         * {@code peer::T} — connect is an optimization, never a protection, because a re-connect could not change
          * the far side. A fresh connection is a drop first, exactly as a fresh instruction set is an
          * unmount first.
          * <p>
-         * The dial uri may carry the protocol ROUTE ({@code ws://host:port/mtron}); the peer keys on the
+         * The connect uri may carry the protocol ROUTE ({@code ws://host:port/mtron}); the peer keys on the
          * SERVICE origin alone, so data reads address {@code ws://host:port/<path>} while the peer's
-         * {@code host} field remembers where it was dialed, route included — peer::T's own words.
+         * {@code host} field remembers where it was connected, route included — peer::T's own words.
          * <p>
-         * The handler names the DIALER, resolved through instruction memory at dial time (which is what lets
-         * this component stay below {@code /m/web} while web's protocol clients do the dialing); {@code loop:}
-         * needs none. No dialer answers {@code noobj}: the origin stays known, not reachable from here.
+         * The handler names the DIALER, resolved through instruction memory at connect time (which is what lets
+         * this component stay below {@code /m/web} while web's protocol clients do the connecting); {@code loop:}
+         * needs none. No connector answers {@code noobj}: the origin stays known, not reachable from here.
          * <p>
          * SUGAR OVER CONSTRUCTION, and therefore a helper rather than an interface method: the idiomatic act is
-         * {@code ws_client::[pattern=><ws://host/mtron?clientq=me>]} — the client's constructor dials and registers
+         * {@code ws_client::[pattern=><ws://host/mtron?clientq=me>]} — the client's constructor connects and registers
          * itself, exactly as a space's constructor indexes itself into Memory. This form remains for a caller
-         * holding a uri and a dialer vid rather than a type literal.
+         * holding a uri and a connector vid rather than a type literal.
          */
-        public static Obj connect(final Network network, final fURI dialURI) {
-            return connect(network, dialURI, null);
+        public static Obj connect(final Network network, final fURI connectURI) {
+            return connect(network, connectURI, null);
         }
 
         /**
-         * {@link #connect(Network, fURI)} with the dialer named explicitly.
+         * {@link #connect(Network, fURI)} with the connector named explicitly.
          */
-        public static Obj connect(final Network network, final fURI dialURI, final fURI handler) {
-            // A DIAL IS A WRITTEN FORM TOO: an alias names the origin to dial, and the key the peer is indexed under is
-            // that origin's path encoding — so both the ensure-peered lookup and the dial ask the ONE access point. The table
+        public static Obj connect(final Network network, final fURI connectURI, final fURI handler) {
+            // A DIAL IS A WRITTEN FORM TOO: an alias names the origin to connect, and the key the peer is indexed under is
+            // that origin's path encoding — so both the ensure-peered lookup and the connect ask the ONE access point. The table
             // is the NETWORK'S LEVEL, not whatever thread happens to be current: a name means what the level that
             // holds the connection says it means.
-            final fURI uri = dialAddress(network, dialURI);
-            // ENSURE-PEERED, as an optimization: a surface this level already holds is not dialed twice. A member
-            // its owner hung up is not one to answer -- it is retracted, and the dial below replaces it.
+            final fURI uri = connectAddress(network, connectURI);
+            // ENSURE-PEERED, as an optimization: a API this level already holds is not connected twice. A member
+            // its owner hung up is not one to answer -- it is retracted, and the connect below replaces it.
             final Obj existing = network.peer(uri.pathEncoding());
             if (!existing.isNoObj() && !Helper.hungUp(existing)) return existing;
-            final Obj dialed = dialResolved(uri, handler);
+            final Obj connected = connectResolved(uri, handler);
             WIRE_LOG.debug(
-                    "connect %s handler=%s net=%s dialed=%s", uri, handler, System.identityHashCode(network), dialed);
-            if (dialed.isNoObj() || dialed.isFail()) return noobj();
-            return network.index(dialed);
+                    "connect %s handler=%s net=%s connected=%s", uri, handler, System.identityHashCode(network), connected);
+            if (connected.isNoObj() || connected.isFail()) return noobj();
+            return network.index(connected);
         }
 
         public static boolean listeningAt(final fURI hostPort, final int timeoutMS) {
@@ -1928,29 +1928,29 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             }
         }
 
-        public static Obj dial(final fURI dialURI, final fURI handler) {
+        public static Obj connect(final fURI connectURI, final fURI handler) {
             final Machine machine = Machine.current();
-            return dialResolved(null == machine ? dialURI : dialAddress(machine.network(), dialURI), handler);
+            return connectResolved(null == machine ? connectURI : connectAddress(machine.network(), connectURI), handler);
         }
 
-        private static fURI dialAddress(final Network network, final fURI dialURI) {
-            if (dialURI.isHosted() && dialURI.pathString().isEmpty()) {
-                final Obj declared = network.prefixTarget(dialURI.host());
+        private static fURI connectAddress(final Network network, final fURI connectURI) {
+            if (connectURI.isHosted() && connectURI.pathString().isEmpty()) {
+                final Obj declared = network.prefixTarget(connectURI.host());
                 if (declared.isUri()) return declared.uriValue();
             }
-            return Component.Prefix.Helper.align(network.machine(), dialURI);
+            return Component.Prefix.Helper.align(network.machine(), connectURI);
         }
 
-        private static Obj dialResolved(final fURI uri, final fURI handler) {
+        private static Obj connectResolved(final fURI uri, final fURI handler) {
             final String scheme = uri.scheme();
-            final String dialerTid = null == scheme ? null : Signatures.dialerOf(scheme);
-            final fURI dialer = null != handler ? handler : null == dialerTid ? null : f(dialerTid);
-            if (null == dialer) return noobj();
-            final Obj resolved = Machine.read(dialer);
+            final String connectorTid = null == scheme ? null : Signatures.connectorOf(scheme);
+            final fURI connector = null != handler ? handler : null == connectorTid ? null : f(connectorTid);
+            if (null == connector) return noobj();
+            final Obj resolved = Machine.read(connector);
             WIRE_LOG.debug(
-                    "dial %s dialer=%s resolved=%s isType=%s hasCtor=%s",
+                    "connect %s connector=%s resolved=%s isType=%s hasCtor=%s",
                     uri,
-                    dialer,
+                    connector,
                     resolved,
                     resolved.isType(),
                     resolved.isType() && resolved.asType().hasConstructor());
@@ -1964,14 +1964,14 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         }
 
         /**
-         * THE ONE REACHABILITY ACCESS POINT, asked by every boundary that SHIPS: is a peer dialed at {@code origin} from
+         * THE ONE REACHABILITY ACCESS POINT, asked by every boundary that SHIPS: is a peer connected at {@code origin} from
          * {@code machine}, able to serve {@code instTID}? Answered with that peer's body ({@link Network#overrideOf}),
          * so a caller that needs the body does not ask twice and a caller that only needs the verdict asks
          * {@link #reachable}.
          * <p>
          * THE POLICY IS THE CALLER'S, the question is not: a move's cut MUST ship, so any unreachable origin is a
          * failure; {@code from}/{@code to} may name a SPACE ({@code maria:}, {@code docker:}) that is legitimately
-         * local, so they fall through on a scheme with no dialer. Both refusals come from
+         * local, so they fall through on a scheme with no connector. Both refusals come from
          * {@link #unreachable(Machine, fURI, fURI)} so they cannot drift apart — they had, and the two messages
          * were the same anyway.
          */
@@ -1989,25 +1989,25 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         }
 
         /**
-         * THE ONE REFUSAL. It names the target, the level that is asking, and — when an ANCESTOR holds the dial —
+         * THE ONE REFUSAL. It names the target, the level that is asking, and — when an ANCESTOR holds the connect —
          * where the peer actually lives, because {@code "... is not reachable from /a"} is otherwise
-         * indistinguishable from "nobody dialed it anywhere", and that ambiguity cost a full day on the loop client:
-         * the root had dialed the peer, the frame had not, and reach belongs to the machine that dialed it.
+         * indistinguishable from "nobody connected it anywhere", and that ambiguity cost a full day on the loop client:
+         * the root had connected the peer, the frame had not, and reach belongs to the machine that connected it.
          */
         public static MTronException unreachable(final Machine asking, final fURI target, final fURI origin) {
-            final Machine elsewhere = dialedAbove(asking, origin);
+            final Machine elsewhere = connectedAbove(asking, origin);
             final String where = null == elsewhere
                     ? ""
-                    : " (dialed at " + elsewhere.vidOrTid() + ", but reach belongs to the machine that dialed it)";
+                    : " (connected at " + elsewhere.vidOrTid() + ", but reach belongs to the machine that connected it)";
             return MTronException.of(
-                    "%s is not reachable from %s: no peer is dialed at %s%s",
+                    "%s is not reachable from %s: no peer is connected at %s%s",
                     target, null == asking ? "?" : asking.vidOrTid(), origin, where);
         }
 
         /**
-         * The nearest ANCIENT holding a dial at {@code origin}, or null — the hint, never a promise of reach.
+         * The nearest ANCIENT holding a connect at {@code origin}, or null — the hint, never a promise of reach.
          */
-        private static Machine dialedAbove(final Machine asking, final fURI origin) {
+        private static Machine connectedAbove(final Machine asking, final fURI origin) {
             for (Machine above = null == asking ? null : asking.parent(); null != above; above = above.parent())
                 if (reachable(above, origin)) return above;
             return null;
@@ -2029,9 +2029,9 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             // own status (derived on read) says whether it is live. A ROSTER ROW IS AN ADDRESS — knowledge, not reach —
             // and so is a peer::T with no client (a reference that crossed a wire): "known", never tried. "down" stays
             // reserved for a client that was asked and is not live.
-            final boolean dialed =
+            final boolean connected =
                     reach.isRec() && reach.testNominally(studio.phaseshift.metatron.isa.m.mach.machInstSet.PEER_TYPE);
-            final Obj client = dialed ? reach.asRec().<Obj>atDirect(uri(CLIENT)) : noobj();
+            final Obj client = connected ? reach.asRec().<Obj>atDirect(uri(CLIENT)) : noobj();
             final String kind = client.isNoObj() ? "known" : Helper.status(client) ? "up" : "down";
             final long time = System.currentTimeMillis() - start;
             return rec(uri(ORIGIN), origin, uri(STATUS), rec(uri(KIND), str(kind), uri(TIME), jnt(time)));

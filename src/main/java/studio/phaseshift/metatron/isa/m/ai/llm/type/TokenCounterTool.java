@@ -158,7 +158,7 @@ public class TokenCounterTool extends StackBarWidget {
         final long in = this.value(data, K_IN);
 
         // the canvas must fit the widget's whole box: style.width is the box
-        // (the float surface re-applies it on every update, and a line longer
+        // (the float API re-applies it on every update, and a line longer
         // than its box is stripped of color to fit) — so the canvas is the box
         // less the chrome: the brackets, and the trailing " size" label
         final int styled = this.getStyle().width();
@@ -193,7 +193,7 @@ public class TokenCounterTool extends StackBarWidget {
         // overhead gap (a full window reading 100% over a bar that stops half
         // way, which is what a window grown past its estimate looked like);
         // sizing it on in alone leaves nothing to paint at all when the
-        // provider reports no usage, which is the live widget's own shape.
+        // provider reports no usage, which is the live widget's own structure.
         final int budget = canvas - pctLen0;
         final long fillWanted = Math.max(in, estSum);
         final int fill = !windowed

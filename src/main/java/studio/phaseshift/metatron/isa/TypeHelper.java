@@ -230,7 +230,7 @@ public final class TypeHelper {
 
     /**
      * WHAT A VALUE PUTS BELOW ITS ADDRESS, at every depth: each slot of the poly it holds, at the address its key names,
-     * read as a read below the address reads it (Space.Helper's children walk: x -> [a=>[b=>1]] has x/a hold [b=>1] and
+     * read as a read below the address reads it (Space.Helper's children traversal: x -> [a=>[b=>1]] has x/a hold [b=>1] and
      * x/a/b hold 1), a stream's polys in their normal form (Poly.Helper.normal: a bag's recs fused), and what each of a
      * bag's other polys holds at one address read together there ({['s'],[1]} has x/0 hold {'s',1}). A type is no data,
      * and a value that is no poly puts nothing below its address.
@@ -320,11 +320,11 @@ public final class TypeHelper {
      */
     private static Obj recSlot(final Type rec, final String step) {
         final fURI key = f(step);
-        final Rec shape = rec.isPredicateObj().asRec();
+        final Rec structure = rec.isPredicateObj().asRec();
         return Stream.concat(
-                        shape.elements().filter(entry -> entry.first().isUri() && !entry.first().isType()
+                        structure.elements().filter(entry -> entry.first().isUri() && !entry.first().isType()
                                 && key.equals(entry.first().uriValue().cLess())),
-                        shape.elements().filter(entry -> entry.first().isType()
+                        structure.elements().filter(entry -> entry.first().isType()
                                 && uri(key).test(Type.Helper.unit(entry.first()))))
                 .findFirst()
                 .map(entry -> point(entry.secondDirect(), entry.secondDirect().tid().p().mult(entry.first().c())))

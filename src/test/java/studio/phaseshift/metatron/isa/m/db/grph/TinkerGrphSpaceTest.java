@@ -446,7 +446,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
      * DataPath's first segment, and (once past that) answer the store's own keys {@code V}, {@code E}.
      */
     @Test
-    public void testASchemeRootWalksItsCollections() {
+    public void testASchemeRootTraversalsItsCollections() {
         final Rec schemeConfig = rec(
                 uri(PATTERN), uri("t:#"),
                 uri(QPROC), lst(QCollection.incrQ()),
@@ -457,7 +457,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     space.sjvm().addV("person").property("name", "ada").next().id();
             AbstractMetatronTest.checkCodeEvaluate(LOG, "<t:> >>", "<t:> >>", "{t:V,t:E}");
             AbstractMetatronTest.checkCodeEvaluate(LOG, "<t:V> >>", "<t:V> >>", "t:V/" + id);
-            // a graph that names no schema states no V or E, and its root's walk still reaches its elements
+            // a graph that names no schema states no V or E, and its root's traversal still reaches its elements
             AbstractMetatronTest.checkCodeParseApply(LOG, "*t:+.count().gt(0)", "true");
         } finally {
             Machine.current().memory().removeSpace(f("/sys/space/grph/scheme_root"));
@@ -509,8 +509,8 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
     }
 
     /**
-     * TRAVERSAL BY RELATION COMPOSITION — a vertex walks its labelled adjacency as its address does
-     * ({@code >>OUT/knows/IN}), so a label is an arrow whose range is that walk ({@code (id() => >>OUT/knows/IN)} is
+     * TRAVERSAL BY RELATION COMPOSITION — a vertex traversals its labelled adjacency as its address does
+     * ({@code >>OUT/knows/IN}), so a label is an arrow whose range is that traversal ({@code (id() => >>OUT/knows/IN)} is
      * out(knows)), a start vertex is its own arrow ({@code v.split((id()=>id()))} is v=>v, g.V(v)), and a traversal is
      * the product: the join propagates through each step while the start stays on the left. A filter is a partial
      * identity, its domain the test and id() its range.
@@ -538,7 +538,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
      * A PLAN READS EVERY ELEMENT OF ITS COLLECTION, so it stands in only for a source that does ({@code V/+},
      * {@code person/+}), as on tble ({@code AbstractTbleSpaceTest}, which explains it): a source naming one element
      * was pushed down as its whole collection, and the space itself, which names no collection, threw. The rows are
-     * {@code code % what the walk answers}, and the plan is applied on its own as well (see
+     * {@code code % what the traversal answers}, and the plan is applied on its own as well (see
      * {@code CommonRewritesTestContract.runRewriteTest}).
      */
     @ParameterizedTest
@@ -557,7 +557,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "*/g.count()                             % 1",
             },
             delimiter = '%')
-    public void testAnEntrySourceAnswersAsTheWalk(final String code, final String expected) {
+    public void testAnEntrySourceAnswersAsTheTraversal(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
         final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         final Obj want = Machine.parse(expected);
@@ -571,7 +571,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
     /**
      * AN INTEGRAL SUM PAST A LONG IS REFUSED, NEVER CUT (2026-11-26): TinkerPop adds BigInteger properties to a
      * BigInteger, and CommonRewrites.sumOf answered its longValue(), its low 64 bits, a wrong int. A sum a long holds is
-     * the int it is, at either end of the range. The walk reads no BigInteger property (MObjFactory has no case for one),
+     * the int it is, at either end of the range. The traversal reads no BigInteger property (MObjFactory has no case for one),
      * so the rows assert the plan applied on its own. Each row is {@code the two values % the sum, or <ERROR> for a
      * refusal}.
      */
@@ -632,7 +632,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "*/g/V/2.inE().count()                                 % 1",
                     "*/g/V/4.both()>>name                                  % {'marko','ripple','lop'}",
                     "*/g/V/4.bothE().count()                               % 3",
-                    // labelled adjacency takes the mask out of the walk, not out of the address
+                    // labelled adjacency takes the mask out of the traversal, not out of the address
                     "*/g/V/4.in(knows)>>name                               % \"marko\"",
                     "*/g/V/3.in(created)>>name                             % {'marko','josh','peter'}",
                     "*/g/V/3.inE(created).count()                          % 3",
@@ -643,12 +643,12 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "*/g/V/1.out(knows).>>name.count()                     % 2",
                     "*/g/V/4.out(created).>>name                           % {'ripple','lop'}",
                     "*/g/V/1.outE(knows).inV().>>name.count()              % 2",
-                    // the seed folds into the call: one traversal for the read and the whole walk
+                    // the seed folds into the call: one traversal for the read and the whole traversal
                     "*/g/V/1.out(knows).out(created)>>name                 % {'ripple','lop'}",
                     "*/g/V/1.out(knows).out(created)>>name.count()         % 2",
                     "*/g/V/1.out(knows)>>name.count()                      % 2",
                     // a SPAN is a run of steps, not a count ({0,2}out() is _ + out() + out().out()): Gremlin's repeat()
-                    // walks it
+                    // traversals it
                     "*/g/V/1.{0,2}out()>>name                              % {'marko','vadas','josh','lop','ripple','lop'}",
                     "*/g/V/1.{1,2}out()>>name                              % {'vadas','josh','lop','ripple','lop'}",
                     "*/g/V/1.{0,1}out()>>name                              % {'marko','vadas','josh','lop'}",
@@ -669,7 +669,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "*/g/V/1.{2,}out()>>name                               % {'ripple','lop'}",
                     "*/g/V/6.{*}out()>>name                                % {'peter','lop'}",
                     "*/g/V/+.{*}out().count()                              % 14",
-                    // pushed down, the loop answers as the walk does: {0,2}in() is {-2,0}out(), a cycle counts each path, a
+                    // pushed down, the loop answers as the traversal does: {0,2}in() is {-2,0}out(), a cycle counts each path, a
                     // min past the graph's depth emits nothing, and two spans are two loops
                     "*/g/V/5.{0,2}in()>>name                               % {'ripple','josh','marko'}",
                     "*/g/V/1.{0,2}both(knows)>>name                        % {{3}'marko','vadas','josh'}",
@@ -685,10 +685,10 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     // each kept run takes the point once, the zero run too (Marko, 2026-11-17): {0,1}out{2}() is 2·(1 +
                     // out)
                     "*/g/V/1.{0,1}out{2}()>>name                           % {{2}'marko',{2}'vadas',{2}'josh',{2}'lop'}",
-                    // the walk's copies feed the mapped call after it, and each copy walks: {2}josh is two joshes
+                    // the traversal's copies feed the mapped call after it, and each copy traversals: {2}josh is two joshes
                     "*/g/V/1.{0,1}out{2}().out()>>name                     % {{2}'vadas',{2}'josh',{4}'lop',{2}'ripple'}",
                     "*/g/V/1.{0,1}out{2}().{0,1}out()>>name                % {{2}'marko',{4}'vadas',{4}'josh',{6}'lop',{2}'ripple'}",
-                    // a NEGATIVE span walks backward (Marko, 2026-11-13): out()'s declared converse is in(), both() is its
+                    // a NEGATIVE span traversals backward (Marko, 2026-11-13): out()'s declared converse is in(), both() is its
                     // own
                     "*/g/V/4.{-1}out()>>name                               % \"marko\"",
                     "*/g/V/5.{-2,0}out()>>name                             % {'ripple','josh','marko'}",
@@ -753,12 +753,12 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
     }
 
     /**
-     * AN EDGE THAT CROSSED THE WIRE KEEPS ITS LABEL (the 2026-11-22 arrival review): a lane that walks edges hands
+     * AN EDGE THAT CROSSED THE WIRE KEEPS ITS LABEL (the 2026-11-22 arrival review): a lane that traversals edges hands
      * them on as values, and an endpoint step reads an edge's label off its type's name. An edge is a value, its relation
      * (Marko, 2026-12-27: "knows type's the edge"): e7 (marko knows vadas) is written as a frame and read back as a client
      * reads a reply (SELF_VID bound, so nothing is stored), and what comes back is the relation written, its type still
      * naming its label, so the endpoint steps' filter passes it for knows, and for knows among others, never for created
-     * alone. Its ends are its vertices' ids, so an endpoint step walks it after the wire as before it.
+     * alone. Its ends are its vertices' ids, so an endpoint step traversals it after the wire as before it.
      */
     @Test
     public void testAnEdgeThatCrossedTheWireKeepsItsLabel() {
@@ -777,7 +777,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
         assertEquals(f("/g/V/1"), start_(crossed)
                 .addInsts(ObjmtronSerializer.parse("{-1}outE(knows)").asCode().insts())
                 .apply(noobj())
-                .vid(), "outV(knows) walks a crossed knows edge to marko: " + frame);
+                .vid(), "outV(knows) traversals a crossed knows edge to marko: " + frame);
     }
 
     private static Inst step(final String mtron) {
@@ -808,7 +808,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
 
     /**
      * AN EXACT SPAN IS PUSHED DOWN AS ITS RUN (Marko, 2026-11-15): the code keeps {@code {2}out()}, a run the
-     * processor walks, and the pushdown lays it out as that many Gremlin steps, so it is the one traversal
+     * processor traversals, and the pushdown lays it out as that many Gremlin steps, so it is the one traversal
      * {@code out().out()} is.
      */
     @ParameterizedTest
@@ -830,7 +830,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
     /**
      * A RANGED OR OPEN SPAN IS PUSHED DOWN AS GREMLIN'S {@code repeat()}: {@code {m,n}out()} loops out() n times and
      * emits the runs from m on, the zero-step run before the first loop, and an open span loops until no traverser is
-     * left, where the walk halts. Two spans in a run are two loops, and a span after one the processor walks (a
+     * left, where the traversal halts. Two spans in a run are two loops, and a span after one the processor traversals (a
      * negative span) is a mapped call.
      */
     @ParameterizedTest
@@ -861,13 +861,13 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
 
     /**
      * A PUSHED-DOWN OPEN SPAN IS INTERRUPTIBLE (2026-11-16): {@code {*}both()} from marko never runs out of vertices (the
-     * modern graph walked both ways is a cycle), and as Gremlin's {@code repeat()} it loops inside the traversal, where
-     * the processor's walk never asks its thread. TinkerPop asks once a traverser and throws, which the gremlin call
+     * modern graph traversed both ways is a cycle), and as Gremlin's {@code repeat()} it loops inside the traversal, where
+     * the processor's traversal never asks its thread. TinkerPop asks once a traverser and throws, which the gremlin call
      * answered as a fail, but two things lost the interrupt: a bulked traverser is handed out once per bulk without
      * asking ({@code {30,}both()}'s first carries every path of thirty steps, some 3.6e10), and TinkerPop CLEARS the flag
      * as it throws, so a mapped call, one traversal per element ({@code {-1}both()} hands it three), looped on in the
      * next element. The traversal asks once an element, and an interrupted one answers a fail with the flag still set,
-     * as the walk leaves it. The interrupt comes once the traversal runs; one that comes before the code runs is
+     * as the traversal leaves it. The interrupt comes once the traversal runs; one that comes before the code runs is
      * {@link #testAnInterruptBeforeAGraphCodeIsKept}'s.
      */
     @ParameterizedTest
@@ -883,36 +883,36 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
         final Machine machine = Machine.current();
         final AtomicReference<Obj> answer = new AtomicReference<>();
         final AtomicBoolean flagged = new AtomicBoolean();
-        final Thread walker = new Thread(() -> {
+        final Thread traverser = new Thread(() -> {
             answer.set(Machine.Helper.evalAt(machine, () -> Machine.parse(code).apply(noobj())));
             flagged.set(Thread.currentThread().isInterrupted());
         });
         // a daemon, so a loop that never stops fails this test rather than holding the test JVM open
-        walker.setDaemon(true);
-        walker.start();
+        traverser.setDaemon(true);
+        traverser.start();
         final Predicate<StackTraceElement> traversing = frame ->
                 grphInstSet.class.getName().equals(frame.getClassName()) && "runGremlin".equals(frame.getMethodName());
         final long compiled = System.currentTimeMillis() + 5000;
-        while (walker.isAlive()
+        while (traverser.isAlive()
                 && System.currentTimeMillis() < compiled
-                && Arrays.stream(walker.getStackTrace()).noneMatch(traversing)) Thread.sleep(10);
+                && Arrays.stream(traverser.getStackTrace()).noneMatch(traversing)) Thread.sleep(10);
         Thread.sleep(250);
         assertTrue(
-                Arrays.stream(walker.getStackTrace()).anyMatch(traversing),
+                Arrays.stream(traverser.getStackTrace()).anyMatch(traversing),
                 "the open span is still looping in its traversal");
-        walker.interrupt();
-        walker.join(5000);
+        traverser.interrupt();
+        traverser.join(5000);
         assertFalse(
-                walker.isAlive(),
+                traverser.isAlive(),
                 () -> "the loop ends within five seconds of its thread's interrupt, not at "
-                        + Arrays.toString(walker.getStackTrace()));
+                        + Arrays.toString(traverser.getStackTrace()));
         assertTrue(
                 null != answer.get()
                         && answer.get().stream()
                         .anyMatch(
                                 o -> o.isFail() && o.asFail().message().contains("interrupted")),
                 () -> "an interrupted loop answers the interrupt's fail, it does not throw: " + answer.get());
-        assertTrue(flagged.get(), "the flag stays set for the callers above, as the walk leaves it");
+        assertTrue(flagged.get(), "the flag stays set for the callers above, as the traversal leaves it");
     }
 
     /**
@@ -935,18 +935,18 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
         final Machine machine = Machine.current();
         final AtomicReference<Obj> answer = new AtomicReference<>();
         final AtomicBoolean flagged = new AtomicBoolean();
-        final Thread walker = new Thread(() -> {
+        final Thread traverser = new Thread(() -> {
             Thread.currentThread().interrupt();
             answer.set(Machine.Helper.evalAt(machine, () -> Machine.parse(code).apply(noobj())));
             flagged.set(Thread.currentThread().isInterrupted());
         });
-        walker.setDaemon(true);
-        walker.start();
-        walker.join(5000);
+        traverser.setDaemon(true);
+        traverser.start();
+        traverser.join(5000);
         assertFalse(
-                walker.isAlive(),
+                traverser.isAlive(),
                 () -> "an interrupted code ends within five seconds, not at "
-                        + Arrays.toString(walker.getStackTrace()));
+                        + Arrays.toString(traverser.getStackTrace()));
         assertTrue(
                 null != answer.get() && answer.get().stream().anyMatch(Obj::isFail),
                 () -> "an interrupted code answers a fail: " + answer.get());
@@ -1066,7 +1066,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
     /**
      * A run of table-backed instructions compiles to ONE {@code gremlin(...)} call, and a concrete element seed
      * folds into it: {@code g:V/1.out(knows).out(created)} is a single INITIAL call
-     * ({@code gremlin(g:V/1, "g.V(1).out('knows').out('created')")}), so the read and the walk are one round trip.
+     * ({@code gremlin(g:V/1, "g.V(1).out('knows').out('created')")}), so the read and the traversal are one round trip.
      */
     @Test
     public void testAdjacencyChainFuses() {
@@ -1075,10 +1075,10 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                 .asCode()
                 .rewrite();
         LOG.warn("chain after: %s", fused);
-        assertEquals(1, fused.insts().size(), "the seed and the walk are ONE initial gremlin call");
+        assertEquals(1, fused.insts().size(), "the seed and the traversal are ONE initial gremlin call");
         assertEquals("g.V(1).out('knows').outE('created').inV()", script(fused));
         assertEquals("noobj", gremlinCall(fused).tid().dom().name(), "an initial call consumes no lhs");
-        assertEquals("rec", gremlinCall(fused).tid().rng().name(), "the walk hands on element recs");
+        assertEquals("rec", gremlinCall(fused).tid().rng().name(), "the traversal hands on element recs");
         assertEquals(
                 0,
                 fused.insts().stream()
@@ -1092,7 +1092,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                 .rewrite();
         assertEquals("g.V(1).out('knows').values('name').count()", script(names));
         assertEquals("int", gremlinCall(names).tid().rng().name(), "a count hands on one int");
-        // a WILDCARD seed folds too: g:V/+ is g.V(), so the read and the walk are ONE traversal
+        // a WILDCARD seed folds too: g:V/+ is g.V(), so the read and the traversal are ONE traversal
         final Code wildcard = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(
                         "*/g/V/+.out(knows).outE(created)")
                 .asCode()
@@ -1100,7 +1100,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
         assertEquals(1, wildcard.insts().size(), "g:V/+ folds to g.V()");
         assertEquals("g.V().out('knows').outE('created')", script(wildcard));
         assertEquals("noobj", gremlinCall(wildcard).tid().dom().name(), "an initial call consumes no lhs");
-        // ...and with the seed folded a barrier goes down with it (one traversal, count over the whole walk)
+        // ...and with the seed folded a barrier goes down with it (one traversal, count over the whole traversal)
         final Code wildcardCount = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(
                         "*/g/V/+.out(knows).out(created)>>name.count()")
                 .asCode()
@@ -1120,7 +1120,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                         "out(knows).out(created)>>name.count()")
                 .asCode()
                 .rewrite();
-        assertEquals(2, mappedCount.insts().size(), "the walk is one call, the count stays in mtron");
+        assertEquals(2, mappedCount.insts().size(), "the traversal is one call, the count stays in mtron");
         assertEquals(
                 1,
                 mappedCount.insts().stream()
@@ -1143,9 +1143,9 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
     }
 
     /**
-     * A SPAN GREMLIN CANNOT SAY BREAKS THE RUN (Marko, 2026-11-13): folded into the call as one step, it walked once and
-     * every answer came back counted by the span. A negative span walks the step's converse, a span on a step that
-     * hands on another level leaves the step's domain on its second run ({@code {0,2}outE()} would walk an edge's
+     * A SPAN GREMLIN CANNOT SAY BREAKS THE RUN (Marko, 2026-11-13): folded into the call as one step, it traversed once and
+     * every answer came back counted by the span. A negative span traversals the step's converse, a span on a step that
+     * hands on another level leaves the step's domain on its second run ({@code {0,2}outE()} would traversal an edge's
      * edges), and a span on a step with a point counts the point once per step of each run. Such a span stays on its
      * step for the processor to run, the steps before it are one call, and the steps after it another: each row is the
      * span left on its step and the scripts of the calls around it.
@@ -1180,12 +1180,12 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
 
     /**
      * THE DOM CHECK COUNTS NOTHING (Marko, 2026-11-13). The live server boots with the typer's dom check off, and there
-     * >>name dropped the walk's {2}lop to one 'lop' (marko, lop, vadas, josh, ripple); the processor now carries the
-     * count with the check on or off. {*}out() is now Gremlin's repeat(), so the processor's walk is {-2,0}in(): in()'s
+     * >>name dropped the traversal's {2}lop to one 'lop' (marko, lop, vadas, josh, ripple); the processor now carries the
+     * count with the check on or off. {*}out() is now Gremlin's repeat(), so the processor's traversal is {-2,0}in(): in()'s
      * converse, the same runs.
      */
     @Test
-    public void testTheDomCheckOffKeepsTheWalksCount() {
+    public void testTheDomCheckOffKeepsTheTraversalsCount() {
         try {
             Machine.current().compiler().process().typer().at("check/inst_dom", BOOL_FALSE, Poly.MUTABLE);
             AbstractMetatronTest.checkCodeParseApply(
@@ -1239,7 +1239,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
      * THE PUSHDOWN IS SWITCHED OFF AND BACK ON THROUGH THE INSTSET ACCESS POINT (Marko, 2026-11-13: "inactive on the rewrite
      * doesn't work"). gremlin_pushdown declares no arguments, and its shadow, minted with one rec, was signed with
      * another tid ({@code args=[rec]}): the access point filed it beside the rewrite, the pool listed both, and the chain still
-     * compiled to one gremlin call. Off, the walk is mtron's and answers the same names; on, it is one call again.
+     * compiled to one gremlin call. Off, the traversal is mtron's and answers the same names; on, it is one call again.
      */
     @Test
     public void testThePushdownIsSwitchedOffThroughTheInstsetAccessPoint() {
@@ -1267,15 +1267,15 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     listed.stream().count(),
                     () -> "the pool lists the pushdown once, never beside its shadow: " + listed);
             assertEquals(pushdown, Inst.Helper.shadowed(listed.asInst()), "and lists it as off");
-            final Code walk = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(chain)
+            final Code traversal = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(chain)
                     .asCode()
                     .rewrite();
             assertTrue(
-                    walk.insts().stream().noneMatch(inst -> inst.tid().name().equals("gremlin")),
-                    () -> "off, no run is pushed down: " + walk);
+                    traversal.insts().stream().noneMatch(inst -> inst.tid().name().equals("gremlin")),
+                    () -> "off, no run is pushed down: " + traversal);
             assertTrue(
-                    walk.insts().stream().anyMatch(inst -> inst.tid().name().equals("out")),
-                    () -> "and the walk stays mtron's: " + walk);
+                    traversal.insts().stream().anyMatch(inst -> inst.tid().name().equals("out")),
+                    () -> "and the traversal stays mtron's: " + traversal);
             AbstractMetatronTest.checkCodeParseApply(LOG, chain, "{'vadas','josh','lop'}");
             assertTrue(parent.instset().rewrites().contains(pushdown), "the enclosing machine keeps its pushdown");
 
@@ -1301,7 +1301,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
 
     /**
      * A LABEL FILTERS THE SAME PUSHED DOWN OR WALKED (the 2026-11-22 arrival review; Marko: "just vadas.inE()"): each
-     * row runs with the pushdown on, one gremlin call, and switched off through the instset access point, mtron's own walk,
+     * row runs with the pushdown on, one gremlin call, and switched off through the instset access point, mtron's own traversal,
      * and answers the same. A label is a uri, every label a call names binds the one uri{*} slot (varargs), and an
      * edge passes when its label is among them. Each row: the chain % its answer.
      */
@@ -1320,7 +1320,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "*/g/V/4.bothE().bothV(knows)>>name          % {'marko','josh'}",
             },
             delimiter = '%')
-    public void testALabelFiltersTheSamePushedDownOrWalked(final String chain, final String expected) {
+    public void testALabelFiltersTheSamePushedDownOrTraversed(final String chain, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, chain.trim(), expected.trim());
         final Machine child = Machine.current().push(f("~::labels_walked::"));
         try {
@@ -1339,7 +1339,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     // ── wildcard counts (no ID needed) ──
                     "*/g/V/+.count()                                                                % 6",
                     "*/g/E/+.count()                                                                % 6",
-                    // ── wildcard traversals ── (+ walks the vertices; # answers only leaves, the property values: Marko,
+                    // ── wildcard traversals ── (+ traversals the vertices; # answers only leaves, the property values: Marko,
                     // 2026-11-19)
                     "*/g/V/+>>name                                                                  % {\"marko\",\"josh\",\"peter\",\"lop\",\"vadas\",\"ripple\"}",
                     "*/g/V/+/OUT.count()                                                              % 6",

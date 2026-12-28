@@ -70,9 +70,9 @@ public class WsClientProtocolTest extends AbstractMetatronTest {
     }
 
     /**
-     * Boot a local mtron server and dial it with the given {@code ws_client} expression, answering the client.
+     * Boot a local mtron server and connect it with the given {@code ws_client} expression, answering the client.
      */
-    private Obj dial(final String clientExpr) {
+    private Obj connect(final String clientExpr) {
         InstSet.importInstSet(WEB_ISA_TID);
         this.port = generatePort();
         this.space = wsServer.of(rec(mutableMap(
@@ -84,9 +84,9 @@ public class WsClientProtocolTest extends AbstractMetatronTest {
 
     @Test
     void testProtocolMtronWsInstallsApplyAndRespondHandler() {
-        final Obj client = this.dial("ws_client::[host=><ws://localhost:{{port}}/mtron>,protocol=>mtron_ws]@self");
+        final Obj client = this.connect("ws_client::[host=><ws://localhost:{{port}}/mtron>,protocol=>mtron_ws]@self");
         final java.util.Map<Obj, Obj> jvm = client.asRec().jvm();
-        // the full mtron surface, not just the on_message lambda
+        // the full mtron API, not just the on_message lambda
         assertNotEquals(PRINT_INST_TID, jvm.get(uri(ON_MESSAGE)).tid().basePath(),
                 "protocol=>mtron_ws must replace the print default on_message, got tid " + jvm.get(uri(ON_MESSAGE)).tid());
         assertTrue(jvm.containsKey(uri(ON_ERROR)), "protocol=>mtron_ws must install the on_error callback");
@@ -95,7 +95,7 @@ public class WsClientProtocolTest extends AbstractMetatronTest {
 
     @Test
     void testNoProtocolKeepsPrintDefault() {
-        final Obj client = this.dial("ws_client::[host=><ws://localhost:{{port}}/mtron>]@self");
+        final Obj client = this.connect("ws_client::[host=><ws://localhost:{{port}}/mtron>]@self");
         final Obj onMessage = client.asRec().jvm().get(uri(ON_MESSAGE));
         assertEquals(PRINT_INST_TID, onMessage.tid().basePath(),
                 "a protocol-less ws_client must keep the print default on_message");

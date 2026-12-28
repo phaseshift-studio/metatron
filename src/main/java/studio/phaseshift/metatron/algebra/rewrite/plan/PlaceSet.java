@@ -41,9 +41,9 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *
  * <ul>
  *   <li>{@link Form#LOCAL} — {@code local}: this frame's own place. The home place of a fan-out is one of these.</li>
- *   <li>{@link Form#PEER} — {@code peer}: the <em>dialed</em> set, host-bearing only.</li>
+ *   <li>{@link Form#PEER} — {@code peer}: the <em>connected</em> set, host-bearing only.</li>
  *   <li>{@link Form#ANY} — {@code #}: every remaining reachable place.</li>
- *   <li>{@link Form#ADDRESS} — {@code //host[:port]}: the addressing redirect (roster ∪ dials).</li>
+ *   <li>{@link Form#ADDRESS} — {@code //host[:port]}: the addressing redirect (roster ∪ connects).</li>
  *   <li>{@link Form#AUTHORITY} — {@code scheme://host:port}: one authority, as written.</li>
  * </ul>
  *
@@ -76,7 +76,7 @@ public final class PlaceSet {
          */
         LOCAL,
         /**
-         * {@code peer} — the dialed set
+         * {@code peer} — the connected set
          */
         PEER,
         /**
@@ -121,7 +121,7 @@ public final class PlaceSet {
     }
 
     /**
-     * The empty place set — nothing ships (the {@code none} shape's decision).
+     * The empty place set — nothing ships (the {@code none} structure's decision).
      */
     private static final PlaceSet NONE = new PlaceSet(List.of());
 
@@ -132,7 +132,7 @@ public final class PlaceSet {
     }
 
     /**
-     * Nowhere — the empty set, the {@code none} shape's decision.
+     * Nowhere — the empty set, the {@code none} structure's decision.
      */
     public static PlaceSet none() {
         return NONE;
@@ -146,7 +146,7 @@ public final class PlaceSet {
     }
 
     /**
-     * {@code [peer]} — the dialed set, one uniform share each.
+     * {@code [peer]} — the connected set, one uniform share each.
      */
     public static PlaceSet peer() {
         return of(uri(PEER));

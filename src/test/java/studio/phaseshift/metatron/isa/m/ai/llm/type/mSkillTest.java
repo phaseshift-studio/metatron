@@ -22,7 +22,6 @@ import static studio.phaseshift.metatron.isa.m.ai.llm.llmInstSet.LLM_SKILL_FEATU
 import static studio.phaseshift.metatron.isa.m.ai.llm.llmInstSet.LLM_TOOL_FEATURE_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.docWrap;
-import static studio.phaseshift.metatron.isa.m.ai.llm.type.Agent.feat;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
@@ -207,7 +206,7 @@ public class mSkillTest extends studio.phaseshift.metatron.AbstractMetatronTest 
      * {@code mcp_server} built from it then answered {@code tools/list} with an empty list while
      * {@code resources/list} worked (those come from the document skills themselves).
      * <p>
-     * drstynx is exactly this shape: a {@code skill_feature} over three documentation skills, with its tools
+     * drstynx is exactly this structure: a {@code skill_feature} over three documentation skills, with its tools
      * declared on {@code tool_feature}. Green {@code mcp_*Test} suites did not catch it because none of them
      * pairs a populated skill registry with feature-declared tools.
      */

@@ -162,7 +162,7 @@ public class dcmntInstSet extends AbstractInstSet {
                                 (space, dp) -> {
                                     final String collectionName = dp.collection();
                                     final MongoCollection<Document> collection = space.getDatabase().getCollection(collectionName);
-                                    // a document whose _id is null is no entry the walk lists
+                                    // a document whose _id is null is no entry the traversal lists
                                     return collection.countDocuments(Filters.ne(ID_FIELD_STRING, null));
                                 },
                                 dcmntInstSet::readsDocuments
@@ -191,7 +191,7 @@ public class dcmntInstSet extends AbstractInstSet {
                                 (space, dp) -> {
                                     // THE MEAN OF THE FIELD THE PATH NAMES (2026-11-25): {$avg: 1} averaged the literal 1, so
                                     // *mongo:rewrite_test/+/value.mean() answered 1.0 for 5.5. A field no document holds, and a
-                                    // collection with no document, give $avg null: the mean of nothing, noobj, as the walk answers.
+                                    // collection with no document, give $avg null: the mean of nothing, noobj, as the traversal answers.
                                     // MongoDB averages decimals to a Decimal128, which getDouble refused; mongo-java-server
                                     // averages them to a double, so no row of the tests can assert it
                                     final Number average = fieldAggregate(space, dp, "$avg");
@@ -274,7 +274,7 @@ public class dcmntInstSet extends AbstractInstSet {
 
                                     // Build MongoDB projection: {field1: 1, field2: 1}. It keeps the _id, as MongoDB
                                     // returns it unless told not to, so a document whose _id is null is skipped as the
-                                    // walk skips it, and the read strips the _id from the rest
+                                    // traversal skips it, and the read strips the _id from the rest
                                     final Document projection = new Document();
                                     for (final String col : columns) {
                                         projection.append(col, 1);
@@ -298,19 +298,19 @@ public class dcmntInstSet extends AbstractInstSet {
 
     /**
      * A SUM OR A MEAN OF A FIELD THAT HOLDS WHAT IS NO NUMBER FAILS LOUDLY (2026-11-26, Marko): {@code $sum} and
-     * {@code $avg} skip it, where the walk concatenates strs, merges sub-documents, folds lsts or fails, so the plan
-     * answered a number the walk does not. The same {@code $group} counts those values: a value at or past {@code ""} in
+     * {@code $avg} skip it, where the traversal concatenates strs, merges sub-documents, folds lsts or fails, so the plan
+     * answered a number the traversal does not. The same {@code $group} counts those values: a value at or past {@code ""} in
      * BSON's order and before a timestamp (a str, a sub-document, an array, a binary, an ObjectId, a bool, a date), since
      * every number, null and a missing field sort before {@code ""}. A timestamp, a regex, a DBPointer, JavaScript and
-     * MaxKey sort from the timestamp on, and the walk reads them as noobj and drops them as {@code $sum} skips them, so
+     * MaxKey sort from the timestamp on, and the traversal reads them as noobj and drops them as {@code $sum} skips them, so
      * they are not counted. A symbol sorts with the strs and a binary without mtron's magic byte with the binaries, so
-     * those two are refused though the walk drops them. mongo-java-server orders values so too, and has no {@code $type}
-     * or {@code $isNumber}. A count above 0 fails the plan. A date is refused as well, which the walk reads as its
+     * those two are refused though the traversal drops them. mongo-java-server orders values so too, and has no {@code $type}
+     * or {@code $isNumber}. A count above 0 fails the plan. A date is refused as well, which the traversal reads as its
      * milliseconds and adds. Null when no document is grouped.
      */
     private static Number fieldAggregate(final dcmntSpace space, final DataPath dp, final String accumulator) {
         final String field = "$" + dp.fieldPathStr();
-        // a document whose _id is null is no entry the walk lists, so it is not aggregated either
+        // a document whose _id is null is no entry the traversal lists, so it is not aggregated either
         final Document result = space.getDatabase().getCollection(dp.collection()).aggregate(List.of(
                 new Document("$match", new Document(ID_FIELD_STRING, new Document("$ne", null))),
                 new Document("$group", new Document(ID_FIELD_STRING, null)
@@ -321,24 +321,24 @@ public class dcmntInstSet extends AbstractInstSet {
             return null;
         final long others = result.get("others", Number.class).longValue();
         if (others > 0)
-            throw MTronException.of("%s holds %d values that are no number, which %s skips where the walk does not", dp.fieldPathStr(), others, accumulator);
+            throw MTronException.of("%s holds %d values that are no number, which %s skips where the traversal does not", dp.fieldPathStr(), others, accumulator);
         return result.get("value", Number.class);
     }
 
     /**
      * Guard for the native {@code sum} and {@code mean} aggregations: MongoDB aggregates one concrete field of the
      * documents the source reads ({@link DBRewriteBuilder#fieldPath}), a path below it as its dotted path. A source
-     * with no field reads whole documents, which MongoDB does not add as the walk does (the walk's sum of documents is
+     * with no field reads whole documents, which MongoDB does not add as the traversal does (the traversal's sum of documents is
      * their join, and their mean fails): {@code $sum: 1} counted them, and {@code $avg: 1} answered 1.0 for any
-     * collection with a document. A wildcard field, a wildcard shift or a wildcard below the field (a walk over a
+     * collection with a document. A wildcard field, a wildcard shift or a wildcard below the field (a traversal over a
      * sub-document's values) is not representable either: {@code $sum: "$+"} and {@code $sum: "$points.+"} silently
-     * aggregated to 0. Nor is an index below the field ({@code tags/0}, {@code tags/-1}, the walk's own index test,
-     * CommonUtil.isInt): an aggregation path reads it as a field named 0, where the walk takes a lst's element.
+     * aggregated to 0. Nor is an index below the field ({@code tags/0}, {@code tags/-1}, the traversal's own index test,
+     * CommonUtil.isInt): an aggregation path reads it as a field named 0, where the traversal takes a lst's element.
      * Nor is a field no read of a document answers (dcmntSpace.HIDDEN_FIELDS) when a shift reads it off the documents:
      * {@code +>><_id>.sum()} failed loudly on the ids and {@code +>><__mtron_v>.sum()} added the stored values, where
-     * the walk, whose documents hold neither, answers 0. A path names the stored field itself: the walk lists the
+     * the traversal, whose documents hold neither, answers 0. A path names the stored field itself: the traversal lists the
      * entries and reads each one's field through dcmntSpace's projected read, so {@code +/_id} is a field of strs (its
-     * sum fails loudly, as any str field's does) and {@code +/__mtron_v} sums as the walk sums. Declining lets the walk
+     * sum fails loudly, as any str field's does) and {@code +/__mtron_v} sums as the traversal sums. Declining lets the traversal
      * answer those paths.
      */
     private static boolean summablePath(final dcmntSpace space, final List<Inst> matches) {
@@ -352,8 +352,8 @@ public class dcmntInstSet extends AbstractInstSet {
 
     /**
      * A FILTER READS ONLY WHAT THE WALK SEES (2026-11-26): the where plans pick documents by their stored fields, so a
-     * predicate on a field no read answers (dcmntSpace.HIDDEN_FIELDS) picked documents the walk cannot:
-     * {@code +.isa([<_id>=>'1'])} answered item1's document and its count 1, where the walk, whose documents hold no
+     * predicate on a field no read answers (dcmntSpace.HIDDEN_FIELDS) picked documents the traversal cannot:
+     * {@code +.isa([<_id>=>'1'])} answered item1's document and its count 1, where the traversal, whose documents hold no
      * {@code _id}, answers noobj and 0. mql_where_count and mql_where_limit rewrite mql_where, so they decline with it.
      */
     private static boolean filtersSeenFields(final dcmntSpace space, final List<Inst> matches) {

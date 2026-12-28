@@ -67,7 +67,7 @@ import studio.phaseshift.metatron.util.Tuple.Pair;
  * the threading algorithm, and the per-instruction work is delegated to a {@link Selector} (which
  * fetches and orders the candidates) and a {@link Binder} (which makes the chosen candidate
  * concrete or rejects it). The two are collaborators of the one stage, not stages themselves:
- * binding gates selection, so it runs inside the selector's candidate walk. Any selector therefore
+ * binding gates selection, so it runs inside the selector's candidate traversal. Any selector therefore
  * composes with any binder — {@code resolver::[selector=>specificity_selector::T,
  * binder=>generic_binder::T]}.
  *
@@ -94,15 +94,15 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
     }
 
     default Code apply(final Obj lhs, final Code code) {
-        // compile-once: already fully-resolved code skips the resolve walk — but "resolved" is not
+        // compile-once: already fully-resolved code skips the resolve traversal — but "resolved" is not
         // the whole precondition. The resolver is also what NUMBERS a chain: resolveCode stamps each
-        // inst with its position vid (selfVID), and the processor walks a chain by that number
+        // inst with its position vid (selfVID), and the processor traversals a chain by that number
         // (Code.nextInst). A whole-chain rewriter (explain_analysis/profile_analysis) mints its
         // replacement with instC, whose lambda makes it read as resolved (Inst.isResolved == hasf)
         // while its vid is still null — so a bare `1.plus(2).explain()`, whose rewrite output is that
         // one inst, short-circuited here and reached the processor un-numbered:
         //   NullPointerException: Inst.vid() is null   (Code.nextInst -> StatefulMonad.next)
-        // Requiring the numbering keeps the gate from accepting a chain the processor cannot walk.
+        // Requiring the numbering keeps the gate from accepting a chain the processor cannot traversal.
         if (code.isResolved(true) && Helper.isNumbered(code)) return code;
         final fURI typeId = Obj.Helper.specificTypeId(lhs);
         if (!typeId.isGeneric()) {
@@ -162,12 +162,12 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
         /**
          * Whether every inst of {@code code} carries the position vid the resolver stamps on it.
          * A null vid means the chain has not been through {@link #resolveCode} — a rewrite's freshly
-         * minted insts are exactly that — and the processor walks a chain by that number
+         * minted insts are exactly that — and the processor traversals a chain by that number
          * ({@code Code.nextInst}), so such a chain must not be treated as compile-once.
          */
         public static boolean isNumbered(final Code code) {
             // NO TWO SHARE A NUMBER (2026-11-26): Code.nextInst finds an instruction by its vid, so a repeated vid
-            // walks
+            // traversals
             // back to its first holder and the chain never ends. A rewrite that splices a compiled branch member into
             // the
             // chain brings the member's own numbers (start@<0>.plus@<0>.mult@<1>). No set: this runs on every resolve
@@ -188,7 +188,7 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
          * identity, in order, as the rewriter's typing memo keys its own, under the same tid and vid, which a resolution
          * keeps: a chain a rule changed is resolved again, and a code of the same instructions is answered the same
          * resolution, so the compile's resolve stage is answered the probe's. A branch member a rule rewrote in place is
-         * not seen yet: the compile still holds the walk it was (open: AbstractTbleSpaceTest.testABranchMembersPlanRuns).
+         * not seen yet: the compile still holds the traversal it was (open: AbstractTbleSpaceTest.testABranchMembersPlanRuns).
          */
         public static final class ResolveKey {
             final List<Inst> insts;
@@ -248,7 +248,7 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
         /**
          * whether a form takes a stream an obj at a time, never whole: the run a coefficient floats through
          * ({@link Inst.Form#isFloatable}) and the typer, which retypes the one obj it is given. The form is the one
-         * declared (as is a typer however its dom is bound), else the contract's shape, so a reducer or a gather takes
+         * declared (as is a typer however its dom is bound), else the contract's structure, so a reducer or a gather takes
          * the stream whole
          */
         private static boolean perObj(final Inst.Form form) {
@@ -454,7 +454,7 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
                         // a time, once: a batching branch feeds them a bag, a spanned one feeds its later runs its own
                         // output, and a stream of two types ({2,'ab'} carries </m/{int,str}>::T) has no one type. A
                         // member
-                        // is held compiled only when the carrier resolves it whole and it reads no walked path (its
+                        // is held compiled only when the carrier resolves it whole and it reads no traversed path (its
                         // path
                         // starts at Code.apply's start(lhs), a step the compiled member never takes); any other member
                         // is

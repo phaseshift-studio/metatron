@@ -131,7 +131,7 @@ public final class mqttServer extends Listener {
     private final CoreThread acceptor;
     /**
      * the machine that owns this socket — captured at construction, where {@code Machine.current()} is the root;
-     * the component's {@code machine()} walk can resolve to the zero machine, which would write nowhere
+     * the component's {@code machine()} traversal can resolve to the zero machine, which would write nowhere
      */
     private final Machine machine;
     /**
@@ -226,7 +226,7 @@ public final class mqttServer extends Listener {
     }
 
     /**
-     * An auto-resolving leaf — the statusOf shape, named: a call on read, never a stored stale value
+     * An auto-resolving leaf — the statusOf structure, named: a call on read, never a stored stale value
      */
     private static Obj sysCall(final String name, final Supplier<Integer> value) {
         return auto_(instLambda(name, ALL.maybe(), INT_TID, (_, _) -> jnt(value.get())))
@@ -266,8 +266,8 @@ public final class mqttServer extends Listener {
     }
 
     /**
-     * SERVE with a route table — the httpServer shape: the table is this level's row on the listener, where
-     * {@link Listener#route(fURI)} walks it live; the broker's own {@code $SYS} remap is added to it first.
+     * SERVE with a route table — the httpServer structure: the table is this level's row on the listener, where
+     * {@link Listener#route(fURI)} traversals it live; the broker's own {@code $SYS} remap is added to it first.
      */
     public static Listener serve(final fURI origin, final Rec routes) {
         return serve(origin, routes, rec());
@@ -599,11 +599,11 @@ public final class mqttServer extends Listener {
         final Obj broker = this.sys().atDirect(uri("broker"));
         if (broker.isNoObj() || !broker.isRec()) return List.of();
         final List<SysLeaf> leaves = new ArrayList<>();
-        this.walk(broker.asRec(), rel, SYS_NAMESPACE, leaves);
+        this.traversal(broker.asRec(), rel, SYS_NAMESPACE, leaves);
         return leaves;
     }
 
-    private void walk(final Rec node, final List<String> rel, final fURI topic, final List<SysLeaf> leaves) {
+    private void traversal(final Rec node, final List<String> rel, final fURI topic, final List<SysLeaf> leaves) {
         if (rel.isEmpty() || "#".equals(rel.getFirst())) {
             collectAll(node, topic, leaves);
             return;
@@ -614,7 +614,7 @@ public final class mqttServer extends Listener {
         if (next.isNoObj()) return;
         final List<String> rest = rel.subList(1, rel.size());
         final fURI headTopic = topic.extend(head);
-        if (next.isRec()) this.walk(next.asRec(), rest, headTopic, leaves);
+        if (next.isRec()) this.traversal(next.asRec(), rest, headTopic, leaves);
         else if (rest.isEmpty()) leaves.add(new SysLeaf(headTopic, node, uri(head)));
     }
 

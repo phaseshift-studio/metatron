@@ -9,7 +9,7 @@ import studio.phaseshift.metatron.isa.m.type.Str;
 public interface ThinkService {
 
     /**
-     * Append a fragment to the agent's thinking stream (surfaced to the model as thought).
+     * Append a fragment to the agent's thinking stream (reported to the model as thought).
      *
      * @param agent the agent whose thought channel to write
      * @param text  the thought fragment to append

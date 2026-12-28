@@ -65,7 +65,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * containers, q-procs): {@code host}, {@code status}, the root's {@code roster}, the {@code prefix} table, and the two
  * member maps, {@code peer} and {@code listener}, each ONE entry keyed by its members' path encodings
  * ({@code ws/localhost/8555/mtron => peer::T}). A path-keyed rec is addressed through its keys as in any space, so a
- * member and its fields are read at their keys' paths and the uri tree walks a map a segment at a time.
+ * member and its fields are read at their keys' paths and the uri tree traversals a map a segment at a time.
  * {@link #mount} stamps the branch, {@code <location>net/#}, and the machine's own space
  * ({@link studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace}) hands every address below it here:
  * <pre>
@@ -214,7 +214,7 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
     /**
      * THE PEERS THIS LEVEL HOLDS, a gauge sampled whenever the analysis is read, registered with each analyzer the level
      * is given (one written at {@code ~::net/analyzer} after it was switched off too): a peer comes and goes by a
-     * dial, a drop, a redial, an inbound co-mount or the supervisor, and a sampled gauge can miss none of them -- so a
+     * connect, a drop, a reconnect, an inbound co-mount or the supervisor, and a sampled gauge can miss none of them -- so a
      * bare connect, before any frame crosses, already shows in the analysis
      */
     @Override
@@ -312,7 +312,7 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
         if (f(QPROC).equals(at)) return this.at(uri(QPROC));
         // EVERYTHING ELSE IS THE STORE'S, read as any space's data is: a member map is one entry keyed by its members'
         // path encodings, so the map, a member and a member's field are each read at their own address
-        // (Space.Helper#unrollPoly walks a path key like any other)
+        // (Space.Helper#unrollPoly traversals a path key like any other)
         final Obj read = this.sjvm.read(at);
         // a branch read's arrows are keyed below its head (Space.Helper.head), the same path below the store's head as
         // below the caller's, so they are the caller's as they are. Each answer the store stamped with its own key
@@ -332,7 +332,7 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
      * socket DECLARES (a socket's own meters are not a peer's to answer), then a declared PEER (an explicit reach into
      * the origin, which is what {@code ws://host:port/path} has always meant), then a socket THIS machine binds at that
      * origin (what no peer serves is the local server's). That last rung is why {@code *<origin>/#?analq} is the
-     * server's own readings rather than a noobj. The address never dials — a read never dials, and the local socket is
+     * server's own readings rather than a noobj. The address never connects — a read never connects, and the local socket is
      * the authority standing at it. An address with no host is nobody's wire and declines untouched.
      */
     private Obj reach(final fURI vid, final Supplier<Obj> authority, final Function<Listener, Obj> local) {
@@ -511,7 +511,7 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
     }
 
     /**
-     * Release what this level dialed and serves. The reach and presence go first ({@link Network#close()}: supervision
+     * Release what this level connected and serves. The reach and presence go first ({@link Network#close()}: supervision
      * released, every member retracted — which is what hangs up a client and withdraws a route), then what the store
      * still holds.
      */

@@ -37,9 +37,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 
 /**
- * The §3 obligations table — both directions. {@code obligations(shape)} is the forward traversal (the laws a shape
- * demands of a cut shipped to it); {@code admissible(laws)} is the reverse (the shapes a law set permits), and they
- * are adjoint: {@code shape ⊨ laws ⟺ laws ⊒ obligations(shape)}. {@link PlanBuilder#create()} validates a cut plan by
+ * The §3 obligations table — both directions. {@code obligations(structure)} is the forward traversal (the laws a structure
+ * demands of a cut shipped to it); {@code admissible(laws)} is the reverse (the structures a law set permits), and they
+ * are adjoint: {@code structure ⊨ laws ⟺ laws ⊒ obligations(structure)}. {@link PlanBuilder#create()} validates a cut plan by
  * the same table, replacing the hard-coded "distributed ⇒ monoidic + commutative" coupling.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -57,8 +57,8 @@ public class ObligationsTest extends AbstractInstSetTest {
     }
 
     /**
-     * The forward traversal — the §3 table, one row per shape. Each row: the shape % its obligation laws (sorted,
-     * empty for the obligation-free shapes).
+     * The forward traversal — the §3 table, one row per structure. Each row: the structure % its obligation laws (sorted,
+     * empty for the obligation-free structures).
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -72,33 +72,33 @@ public class ObligationsTest extends AbstractInstSetTest {
             "chain   % monoidic",
             "star    % commutative,monoidic",
     }, delimiter = '%')
-    public void testShapeObligations(final String shape, final String expectedLaws) {
-        final Set<Law> obligations = Placement.Shape.valueOf(shape.toUpperCase()).obligations();
+    public void testStructureObligations(final String structure, final String expectedLaws) {
+        final Set<Law> obligations = Placement.Structure.valueOf(structure.toUpperCase()).obligations();
         final String rendered = obligations.stream().map(Law::name).sorted().collect(Collectors.joining(","));
-        assertEquals(null == expectedLaws ? "" : expectedLaws, rendered, "obligations(" + shape + ")");
+        assertEquals(null == expectedLaws ? "" : expectedLaws, rendered, "obligations(" + structure + ")");
     }
 
     /**
-     * The reverse traversal — {@code admissible(laws) = { shape : obligations(shape) ⊆ laws }}. No laws admit only
-     * the obligation-free shapes; monoidic adds the monoidic-only shapes; monoidic + commutative admits all.
+     * The reverse traversal — {@code admissible(laws) = { structure : obligations(structure) ⊆ laws }}. No laws admit only
+     * the obligation-free structures; monoidic adds the monoidic-only structures; monoidic + commutative admits all.
      */
     @Test
     public void testAdmissibleReverseTraversal() {
-        assertEquals(Set.of(Placement.Shape.LOCAL, Placement.Shape.SPACE, Placement.Shape.NONE),
-                Set.copyOf(Placement.Shape.admissible(Set.of())), "no laws admit only the free shapes");
-        assertEquals(Set.of(Placement.Shape.LOCAL, Placement.Shape.SPACE, Placement.Shape.SHUFFLE, Placement.Shape.CHAIN, Placement.Shape.NONE),
-                Set.copyOf(Placement.Shape.admissible(Set.of(Law.monoidic))), "monoidic admits the monoidic-only shapes");
-        assertEquals(Set.of(Placement.Shape.values()),
-                Set.copyOf(Placement.Shape.admissible(Set.of(Law.monoidic, Law.commutative))),
-                "monoidic + commutative admits every shape");
+        assertEquals(Set.of(Placement.Structure.LOCAL, Placement.Structure.SPACE, Placement.Structure.NONE),
+                Set.copyOf(Placement.Structure.admissible(Set.of())), "no laws admit only the free structures");
+        assertEquals(Set.of(Placement.Structure.LOCAL, Placement.Structure.SPACE, Placement.Structure.SHUFFLE, Placement.Structure.CHAIN, Placement.Structure.NONE),
+                Set.copyOf(Placement.Structure.admissible(Set.of(Law.monoidic))), "monoidic admits the monoidic-only structures");
+        assertEquals(Set.of(Placement.Structure.values()),
+                Set.copyOf(Placement.Structure.admissible(Set.of(Law.monoidic, Law.commutative))),
+                "monoidic + commutative admits every structure");
     }
 
     /**
-     * {@link PlanBuilder#create()} validates by the table: a tree shape's AT span demands monoidic + commutative; a
+     * {@link PlanBuilder#create()} validates by the table: a tree structure's AT span demands monoidic + commutative; a
      * shuffle demands monoidic only; local demands nothing; and a POST-only placement demands nothing even on a tree.
      */
     @Test
-    public void testPlanValidationUsesShapeRecs() {
+    public void testPlanValidationUsesStructureRecs() {
         assertThrows(MTronException.class, () ->
                 PlanBuilder.plan("shard").cut(Cut.reducer()).where(Placement.tree(1, Span.at())).create());
         assertThrows(MTronException.class, () ->
@@ -114,14 +114,14 @@ public class ObligationsTest extends AbstractInstSetTest {
     }
 
     /**
-     * An addressed placement round-trips through the renamed {@code shape}/{@code target} keys and remains a valid
+     * An addressed placement round-trips through the renamed {@code structure}/{@code target} keys and remains a valid
      * {@code plan::T}.
      */
     @Test
     public void testAddressedPlacementIsPlanT() {
         final Plan plan = PlanBuilder.plan("move").cut(Cut.reducer(Law.monoidic, Law.commutative))
                 .where(Placement.peer(f("ws://ginger.local:8555"), Span.at())).create();
-        assertEquals(Placement.Shape.PEER, plan.where().get(0).shape());
+        assertEquals(Placement.Structure.PEER, plan.where().get(0).structure());
         assertEquals(f("ws://ginger.local:8555"), plan.where().get(0).target());
         assertTrue(plan.test(machInstSet.MACH_PLAN_TYPE), "an addressed placement is a plan::T: " + plan);
     }

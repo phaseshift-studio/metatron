@@ -46,7 +46,7 @@ import static studio.phaseshift.metatron.isa.m.sys.ui.uiInstSet.UI_STYLE_TID;
  * live (toggle-able, style-able, addressable from the rec), never a toString snapshot.
  *
  * <p>State discipline: the grid holds <b>no</b> state fields — {@code grid} is the rec's
- * single home for the cells, and {@code rows} / {@code cols} are derived from its shape.
+ * single home for the cells, and {@code rows} / {@code cols} are derived from its structure.
  * The style lives in the rec like every other widget's (the base for the children's
  * inherited look), so nothing here needs re-hydrating.
  *
@@ -123,14 +123,14 @@ public class GridWidget extends SpaceRec<GridWidget> implements Widget<GridWidge
     }
 
     /**
-     * Rows, derived from the rec's {@code grid} shape.
+     * Rows, derived from the rec's {@code grid} structure.
      */
     public int rows() {
         return this.gridOf(this.read()).size();
     }
 
     /**
-     * Columns, derived from the rec's {@code grid} shape.
+     * Columns, derived from the rec's {@code grid} structure.
      */
     public int cols() {
         final List<List<Obj>> grid = this.gridOf(this.read());

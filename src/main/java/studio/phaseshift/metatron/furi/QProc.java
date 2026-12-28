@@ -272,7 +272,7 @@ public interface QProc extends Rec {
 
         /**
          * Does {@code source} DECLARE every q-proc {@code vid} asks for? The question {@link #checkQProcs} refuses on,
-         * asked WITHOUT refusing — a dispatcher that has to choose between sources (a local socket and a dialed peer
+         * asked WITHOUT refusing — a dispatcher that has to choose between sources (a local socket and a connected peer
          * standing at one origin) needs the answer rather than an exception.
          */
         public static boolean declaresQProcs(final Addressable source, final fURI vid) {
@@ -292,7 +292,7 @@ public interface QProc extends Rec {
         /**
          * THE DECLARED q-procs, and nothing else: a source's q list is configuration, so a stray value in it (a type,
          * a rec) must not take down every access through the source with a cast — it simply is not a processor.
-         * Every hook walks the list through here, so the filter has one home.
+         * Every hook traversals the list through here, so the filter has one home.
          */
         private static Stream<QProc> qProcs(final Lst qs) {
             return qs.lstValue().stream().filter(QProc.class::isInstance).map(Obj::<QProc>as);

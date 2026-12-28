@@ -80,7 +80,7 @@ public class mqttSpace extends AbstractSpace<Mqtt3Client> {
      */
     private static final long TIMEOUT_S = 10;
     /**
-     * a lost broker is redialed after REDIAL_MIN_MS, the wait doubling per failed attempt up to REDIAL_MAX_MS
+     * a lost broker is reconnected after REDIAL_MIN_MS, the wait doubling per failed attempt up to REDIAL_MAX_MS
      */
     private static final long REDIAL_MIN_MS = 1_000;
     private static final long REDIAL_MAX_MS = 10_000;
@@ -95,17 +95,17 @@ public class mqttSpace extends AbstractSpace<Mqtt3Client> {
     protected final fURI broker;
     protected final memSpace cache;
     /**
-     * set by the first CONNACK: a dial that never connects fails the constructor, a connection lost after it is redialed
+     * set by the first CONNACK: a connect that never connects fails the constructor, a connection lost after it is reconnected
      */
     private final AtomicBoolean established = new AtomicBoolean(false);
     /**
-     * set by close(): the client is hung up and never redialed
+     * set by close(): the client is hung up and never reconnected
      */
     private final AtomicBoolean closed = new AtomicBoolean(false);
     /**
-     * the wait before the next redial, which close() cuts short
+     * the wait before the next reconnect, which close() cuts short
      */
-    private final AtomicReference<CompletableFuture<Void>> redial = new AtomicReference<>(CompletableFuture.completedFuture(null));
+    private final AtomicReference<CompletableFuture<Void>> reconnect = new AtomicReference<>(CompletableFuture.completedFuture(null));
 
     /**
      * THE SPACE'S OWN PUBLISHES THE BROKER HAS NOT FORWARDED BACK YET, per topic, in publish order. MQTT 3 has no noLocal
@@ -116,7 +116,7 @@ public class mqttSpace extends AbstractSpace<Mqtt3Client> {
     private final Map<String, Deque<byte[]>> pending = new ConcurrentHashMap<>();
 
     /**
-     * The space's one client. It is never replaced: its listeners redial a lost broker, and the client restores the
+     * The space's one client. It is never replaced: its listeners reconnect a lost broker, and the client restores the
      * space's subscription on the new session itself (see {@link #onDisconnected}).
      */
     private Mqtt3Client createClient(final Map<Obj, Obj> config) {
@@ -132,7 +132,7 @@ public class mqttSpace extends AbstractSpace<Mqtt3Client> {
 
     private void onConnected(final MqttClientConnectedContext context) {
         if (this.closed.get())
-            this.sjvm.toAsync().disconnect(); // a dial that was received after close()
+            this.sjvm.toAsync().disconnect(); // a connect that was received after close()
         else if (this.established.getAndSet(true))
             LOG.info("{{g}}reconnected{{X}} to mqtt broker %s", this.broker);
     }
@@ -154,11 +154,11 @@ public class mqttSpace extends AbstractSpace<Mqtt3Client> {
         final MqttClientReconnector reconnector = context.getReconnector();
         final long delay = Math.min(REDIAL_MAX_MS, REDIAL_MIN_MS << Math.min(reconnector.getAttempts(), 10));
         if (0 == reconnector.getAttempts())
-            LOG.warn("mqtt broker %s lost (%s): redialing", this.broker, context.getCause().getMessage());
+            LOG.warn("mqtt broker %s lost (%s): reconnecting", this.broker, context.getCause().getMessage());
         else
-            LOG.debug("mqtt broker %s unreachable (%s): redialing in %sms", this.broker, context.getCause().getMessage(), delay);
+            LOG.debug("mqtt broker %s unreachable (%s): reconnecting in %sms", this.broker, context.getCause().getMessage(), delay);
         final CompletableFuture<Void> wait = new CompletableFuture<Void>().completeOnTimeout(null, delay, TimeUnit.MILLISECONDS);
-        this.redial.set(wait);
+        this.reconnect.set(wait);
         if (this.closed.get()) // close() ran after the check above and may have missed this wait
             wait.complete(null);
         reconnector.resubscribeIfSessionExpired(true)
@@ -169,12 +169,12 @@ public class mqttSpace extends AbstractSpace<Mqtt3Client> {
     }
 
     /**
-     * Stop the client for good: cut a pending redial short and disconnect a live connection. The disconnect is not
+     * Stop the client for good: cut a pending reconnect short and disconnect a live connection. The disconnect is not
      * waited on, so a hang-up never stalls the thread closing the space.
      */
     private void hangUp() {
         this.closed.set(true);
-        this.redial.get().complete(null);
+        this.reconnect.get().complete(null);
         if (null != this.sjvm && this.sjvm.getState().isConnected())
             this.sjvm.toAsync().disconnect();
     }
@@ -201,7 +201,7 @@ public class mqttSpace extends AbstractSpace<Mqtt3Client> {
             this.at(uri(SERIALIZER), ObjJSONSerializer.simple(), MUTABLE);
         LOG.info("%s serializer loaded: %s", this.tid(), this.at(SERIALIZER));
         this.broker = this.at(uri(HOST)).orThrow(new IllegalArgumentException("config must have a host key")).uriValue();
-        // assigned before the dial: a dial that is received after a failed constructor is hung up through it (onConnected)
+        // assigned before the connect: a connect that is received after a failed constructor is hung up through it (onConnected)
         this.sjvm = this.createClient(config);
         try {
             final Mqtt3ConnAck connAck = this.sjvm.toAsync()
@@ -223,7 +223,7 @@ public class mqttSpace extends AbstractSpace<Mqtt3Client> {
                     .topicFilter(this.redirect(this.pattern, true).toString())
                     .callback(p -> {
                         if (this.closed.get())
-                            return; // a dial that was received after close(), its hang-up in flight
+                            return; // a connect that was received after close(), its hang-up in flight
                         final Deque<byte[]> mine = this.pending.get(p.getTopic().toString());
                         if (null != mine && null != mine.peekFirst() && Arrays.equals(mine.peekFirst(), p.getPayloadAsBytes())) {
                             mine.pollFirst();
@@ -267,7 +267,7 @@ public class mqttSpace extends AbstractSpace<Mqtt3Client> {
     }
 
     public static mqttSpace of(final Rec config, final fURI vid) {
-        // the constructor dials the broker after the space has mounted: a broker that is down must not leave it there
+        // the constructor connects the broker after the space has mounted: a broker that is down must not leave it there
         return Space.Helper.construct(() -> new mqttSpace(config.jvm(), MQTT_SPACE_TID, vid));
     }
 
@@ -283,7 +283,7 @@ public class mqttSpace extends AbstractSpace<Mqtt3Client> {
 
     @Override
     public Function<fURI, Iterator<IdObj>> directReader() {
-        // The reference-graph walk (>>) and wildcard reads go through directReader, not
+        // The reference-graph traversal (>>) and wildcard reads go through directReader, not
         // read(); without this override they hit the empty Space default and yield nothing.
         return this.cache.directReader();
     }
@@ -333,8 +333,8 @@ public class mqttSpace extends AbstractSpace<Mqtt3Client> {
             final byte[] payload = obj.isNoObj() ? new byte[0] : this.at(SERIALIZER).<ObjSerializer<?>>as().outputBytes(Space.Helper.strip(obj)).array();
             if (pattern.hasQ(Tokens.SUB))
                 return;
-            // the client redials a lost broker by itself (onDisconnected), and a publish made meanwhile would queue
-            // behind that redial with the writer waiting out the outage — so the write fails now instead
+            // the client reconnects a lost broker by itself (onDisconnected), and a publish made meanwhile would queue
+            // behind that reconnect with the writer waiting out the outage — so the write fails now instead
             if (!this.sjvm.getState().isConnected())
                 throw MTronException.of("mqtt broker %s unreachable: client %s", this.broker, this.sjvm.getState().name().toLowerCase());
             final String topic = this.redirect(pattern, true).toString();

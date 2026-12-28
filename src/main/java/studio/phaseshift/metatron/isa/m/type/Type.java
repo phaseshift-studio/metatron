@@ -138,7 +138,7 @@ public interface Type extends Obj {
             return true;
         if (other.isRootType())
             return this.c().within(other.c());
-        // address-only nominal walk: no Type construction (parentType() -> T())
+        // address-only nominal traversal: no Type construction (parentType() -> T())
         // final boolean refines = Obj.Helper.isRefinementOfTid(this.vid(), this.tid(), other.vid())
         //       || Obj.Helper.isRefinementOfTid(this.vid(), this.tid(), other.tid());
         //   return refines && this.c().within(other.c());
@@ -146,7 +146,7 @@ public interface Type extends Obj {
         /*if (Obj.Helper.isRefinementOfTid(this.vid(), this.tid(), other.vid())
                 || Obj.Helper.isRefinementOfTid(this.vid(), this.tid(), other.tid()))
             return this.c().within(other.c());*/
-        // fallback: Obj walk (parentType()) for types not in an InstSet, which also
+        // fallback: Obj traversal (parentType()) for types not in an InstSet, which also
         // reaches the root and so covers a #{n} rhs without a separate root guard.
         final fURI otherVid = other.vid();
         final fURI otherTid = other.tid();
@@ -296,8 +296,8 @@ public interface Type extends Obj {
             // /m/llm/session_or_agent{?}@/m/llm/session_or_agent, where only the tid carries the
             // pattern piece -- resolves back to itself. Unbounded, this loop re-added the same
             // predicate until the heap died (an ArrayList.add OutOfMemoryError, not a stack one),
-            // so a level already visited ends the walk. 256 mirrors the bound on the sibling
-            // walks (pathIncludes, isRefinementOf's fallback).
+            // so a level already visited ends the traversal. 256 mirrors the bound on the sibling
+            // traversals (pathIncludes, isRefinementOf's fallback).
             if (!seen.add(System.identityHashCode(type) + "@" + type.tid() + ":" + type.vid()))
                 break;
             if (type.hasPredicate())
@@ -387,9 +387,9 @@ public interface Type extends Obj {
     }
 
     /**
-     * The types of the fibers this type lifts ({@link #fibers()}), each the type its declaration's shape gives the
+     * The types of the fibers this type lifts ({@link #fibers()}), each the type its declaration's structure gives the
      * value at the fiber's path ({@link Helper#fiberType}): {@code person}'s {@code role=>ninja::T} types {@code role} a
-     * ninja, and a slot the shape leaves untyped is any obj, which the run time realizes on the value. A fiber holds
+     * ninja, and a slot the structure leaves untyped is any obj, which the run time realizes on the value. A fiber holds
      * as many as its point says ({@code {2}role} two), at the type's own multiplicity ({@code person{*}} holds
      * {@code ninja{*}}).
      */
@@ -405,7 +405,7 @@ public interface Type extends Obj {
      * The types at a tensor's indices ({@code lst[int,str]}); empty for any other bracket. A BRACKET READS ITS TYPES AS
      * VALUES (Marko, 2026-11-18: "in brackets, we have uris ... so they are values. that means {point}value{span}"):
      * {@code {4}int} is an int with point coefficient {4} and {@code int{4}} an int with span {4}, so each entry is answered the way
-     * the run walk ({@link Helper#runs}) reads one, {@code {span}type{point}}: {@code lst[int{4}]} has the entry
+     * the run traversal ({@link Helper#runs}) reads one, {@code {span}type{point}}: {@code lst[int{4}]} has the entry
      * {@code {4}int::T}, four int indices, and {@code lst[{4}int]} the entry {@code int{4}::T}, one index holding four
      * ints. A path's vertices read the same way ({@link #relPaths()}).
      */
@@ -505,7 +505,7 @@ public interface Type extends Obj {
             return false;
         if (!rhs.asType().parentType().isRootType() && !this.test(rhs.asType().parentType()))
             return false;
-        // identity, not a claim: erasure is explicit here. Two lst brackets are the run walk's to compare
+        // identity, not a claim: erasure is explicit here. Two lst brackets are the run traversal's to compare
         // (testNominally reads them through Type.Helper.testTypePoly), not the fURI bracket rule's
         final boolean brackets = this.isTensored() && rhs.asType().isTensored();
         if (rhs.asType().isBaseType() && !Helper.testByIdentity(brackets ? this.baseTypeID().polyLess() : this.baseTypeID(),
@@ -581,7 +581,7 @@ public interface Type extends Obj {
         }
 
         /**
-         * ONE INDEX HOLDS WHAT IS EXPECTED OF IT: the one judgment every index walk asks, a lst against a lst of
+         * ONE INDEX HOLDS WHAT IS EXPECTED OF IT: the one judgment every index traversal asks, a lst against a lst of
          * patterns ({@link Lst.Helper#testIndices}) and a value laid against a run of a bracket or a signature
          * ({@link #runs}, {@link #unfold}) alike (Marko, 2026-11-18: one funnel, not implementations that may
          * conflict). A point is a point coefficient at the index, so the value's point coefficient is within the expected one's ({@link #pointCoefficient}),
@@ -629,7 +629,7 @@ public interface Type extends Obj {
                 t = t.parentType();
             }
             final cInt lcdC = types.stream().map(Type::c).reduce(cInt::span).orElse(cInt.ONE());
-            // Walk the chain outward; the first ancestor ON EVERY TYPE'S OWN ANCESTRY is the LCD (Marko, 2026-11-16).
+            // Traversal the chain outward; the first ancestor ON EVERY TYPE'S OWN ANCESTRY is the LCD (Marko, 2026-11-16).
             // isRefinementOf would not do: it lets a parent refine its child and a sibling refine a sibling, so [pupa, int]
             // answered pupa and [nat, pupa] answered nat, where both are int.
             final List<List<fURI>> ancestries = types.stream().map(Helper::vidAncestryChain).toList();
@@ -1002,7 +1002,7 @@ public interface Type extends Obj {
                     member.isRec() && poly.isFibered() ? testFibration(member.asRec(), poly)
                             : member.isLst() && poly.isTensored() ? testTensor(member.asLst(), poly)
                             : member.isRel() && poly.isPathed() ? testPaths(member.asRel(), poly)
-                            // a bracket against a bracket is the same run walk, closed on the lhs: each of its entries is a
+                            // a bracket against a bracket is the same run traversal, closed on the lhs: each of its entries is a
                             // run the rhs's entries must take, a signature against a signature, since a type's bracket is
                             // its argument list and a claim with no acceptor fails
                             : !member.isType() || !poly.isTensored() || runs(member.asType().lstIndices(), poly.lstIndices()).contains(member.asType().lstIndices().size())));
@@ -1017,7 +1017,7 @@ public interface Type extends Obj {
         public static boolean testFibration(final Rec rec, final Type fiberedRec) {
             // the bundle's own fields carry its fibers: a sibling fiber's key does not. A slot's point is the point coefficient it
             // holds ({2,5}crew two to five, as int{2,5}::T accepts point coefficients two through five), and a slot with a span or a
-            // branch is a walk, which halts where the rec holds no further step (a list's last node has no next)
+            // branch is a traversal, which halts where the rec holds no further step (a list's last node has no next)
             final Rec judged = FiberedRec.Helper.own(rec).asRec();
             return fiberedRec.fibers().stream().allMatch(field -> !field.p().isOne() || field.basePath().hasBranches()
                     || (field.s().isOne() ? judged.has(field.basePath()) || optional(fiberedRec, field)
@@ -1034,9 +1034,9 @@ public interface Type extends Obj {
         }
 
         /**
-         * THE TYPE AT A FIBER'S PATH: what the shapes of {@code fibered}'s declaration give the value there, walked a
+         * THE TYPE AT A FIBER'S PATH: what the structures of {@code fibered}'s declaration give the value there, traversed a
          * segment at a time ({@code person}'s {@code role=>ninja::T} types {@code role} a ninja, and {@code role/weapon}
-         * that ninja's weapon). Any obj ({@code #}) where no shape types a segment or a segment is a pattern or a
+         * that ninja's weapon). Any obj ({@code #}) where no structure types a segment or a segment is a pattern or a
          * branch: the run time realizes it on the value.
          */
         public static Type fiberType(final Type fibered, final fURI fiber) {
@@ -1052,7 +1052,7 @@ public interface Type extends Obj {
         }
 
         /**
-         * The type a fibered rec's declaration gives one of its fields: the rec shape in the type's own predicates,
+         * The type a fibered rec's declaration gives one of its fields: the rec structure in the type's own predicates,
          * leaf-first ({@code rec[role]::T[?[…,role=>?uri::T]]@person} answers the field {@code role} its declared
          * type). Null when no predicate types the field — a bare {@code rec[k1,k2]} types nothing.
          */
@@ -1060,9 +1060,9 @@ public interface Type extends Obj {
             Type level = fiberedRec;
             for (int hops = 0; !level.isRootType() && hops < 256; hops++) {
                 if (level.hasPredicate()) {
-                    final Obj shape = typePredicateObj(level);
-                    if (shape.isRec()) {
-                        final Obj declared = shape.asRec().at(field);
+                    final Obj structure = typePredicateObj(level);
+                    if (structure.isRec()) {
+                        final Obj declared = structure.asRec().at(field);
                         if (!declared.isNoObj())
                             return declared;
                     }
@@ -1083,7 +1083,7 @@ public interface Type extends Obj {
          * extent, and indices never pool into a point coefficient. Each entry takes k indices, k in its span, every one holding the
          * entry at its point coefficient, and a trailing entry that admits zero may be absent. Past the last entry the lst is open,
          * unless that entry's span is unbounded: a {@code {*}} tail claims the rest, so {@code lst[int{*}]} holds ints
-         * only, and a tail of indices that hold nothing, {@code lst[int{2},{0}#{*}]}, is exactly two ints. The walk is
+         * only, and a tail of indices that hold nothing, {@code lst[int{2},{0}#{*}]}, is exactly two ints. The traversal is
          * {@link #runs}, the one funnel a run of slots is tested through.
          */
         public static boolean testTensor(final Lst lst, final Type tensoredLst) {
@@ -1093,8 +1093,8 @@ public interface Type extends Obj {
         /**
          * {@link #testTensor(Lst, Type)}, BINDING: with a {@code bindings} map, each variable the bracket names binds the
          * one type of the indices its run claims ({@code lst[A{*},B{?}]} over {@code [1,1,'hello']} binds A to int and B
-         * to str), and the bindings of the walk the test accepts are written into the map. A null map binds nothing, the
-         * plain test: a variable holds anything. One walk either way ({@link #runs}), so a lst binds a bracket exactly
+         * to str), and the bindings of the traversal the test accepts are written into the map. A null map binds nothing, the
+         * plain test: a variable holds anything. One traversal either way ({@link #runs}), so a lst binds a bracket exactly
          * when it is one.
          */
         public static boolean testTensor(final Lst lst, final Type tensoredLst, final Map<fURI, fURI> bindings) {
@@ -1104,8 +1104,8 @@ public interface Type extends Obj {
 
         /**
          * The tensor test over laid indices — a lst value's, or a lst type's own bracket ({@link Type#lstIndices}), so a
-         * signature tests a signature — against a bracket's entries: the walk must reach the last index, unless the last
-         * entry's span is bounded, past which a lst is open. With a {@code bindings} map, the first walk the test accepts
+         * signature tests a signature — against a bracket's entries: the traversal must reach the last index, unless the last
+         * entry's span is bounded, past which a lst is open. With a {@code bindings} map, the first traversal the test accepts
          * (earlier entries claiming as much as they can) writes its bindings into it.
          */
         public static boolean testTensor(final List<? extends Obj> values, final List<Type> entries, final Map<fURI, fURI> bindings) {
@@ -1134,7 +1134,7 @@ public interface Type extends Obj {
         }
 
         /**
-         * ONE STATE OF THE RUN WALK: the index the entries so far end at, and, when the walk binds, the variables its
+         * ONE STATE OF THE RUN WALK: the index the entries so far end at, and, when the traversal binds, the variables its
          * path bound (null when it does not).
          */
         private record Reach(int index, Map<fURI, fURI> bindings) {
@@ -1211,7 +1211,7 @@ public interface Type extends Obj {
         }
 
         /**
-         * The plain run of one entry over index starts, as {@link #unfold} walks it: the ends alone.
+         * The plain run of one entry over index starts, as {@link #unfold} traversals it: the ends alone.
          */
         private static Set<Integer> run(final List<? extends Obj> values, final Obj entry, final Set<Integer> starts) {
             final Set<Integer> ends = new TreeSet<>();
@@ -1220,7 +1220,7 @@ public interface Type extends Obj {
         }
 
         /**
-         * A state past a run of {@code values[start, stop)}: the run's bindings when the walk binds and the entry is a
+         * A state past a run of {@code values[start, stop)}: the run's bindings when the traversal binds and the entry is a
          * variable, one type for the variable across the run and the path before it (an index of an open type binds
          * nothing); no state when the run would bind the variable twice.
          */
@@ -1264,7 +1264,7 @@ public interface Type extends Obj {
         }
 
         /**
-         * The walk behind {@link #testPaths}: a rel's {@code first} is at the next vertex and its {@code second} is the
+         * The traversal behind {@link #testPaths}: a rel's {@code first} is at the next vertex and its {@code second} is the
          * rest of the path, while an ordinary obj closes the path at a vertex after which every entry admits zero. A
          * vertex entry is a run of vertices, each holding the value at its point coefficient ({@link Type#relPaths()}), so
          * {@code rel[int,person{2}]} is {@code int=>person=>person} and {@code rel[int,{2}person]} two people at one

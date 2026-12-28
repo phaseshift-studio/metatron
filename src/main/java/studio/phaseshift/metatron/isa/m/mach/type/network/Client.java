@@ -22,7 +22,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 
 /**
- * CLIENT — the one Java surface every protocol client answers, the harness's own line to a peer: the three
+ * CLIENT — the one Java API every protocol client answers, the harness's own line to a peer: the three
  * instructions a metatron node must serve for universal computing, exposed as methods. {@code ws_client},
  * {@code mcp_client} and {@code http_client} each implement it.
  * <p>
@@ -40,7 +40,7 @@ public interface Client {
      * refuses: {@link studio.phaseshift.metatron.util.MTronException}.
      */
     Obj eval(Obj code);
-    
+
     /**
      * Write {@code obj} at {@code address} through the client, and answer the write's answer (the obj written).
      */

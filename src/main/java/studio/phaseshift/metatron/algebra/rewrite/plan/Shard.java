@@ -64,7 +64,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * Shard — the distribution rule's emitter, the one body behind {@code law_shard}. It lowers a plan onto a chain over one
- * immutable {@link Env} snapshot: guard on the dialed peers, match the chain shape, locate the multiplicity to factor,
+ * immutable {@link Env} snapshot: guard on the connected peers, match the chain structure, locate the multiplicity to factor,
  * emit the layout — a {@code branch} whose lanes hold the seed or its parts, or the {@code partition} a computed bag is
  * dealt by, {@code hash()} its partition function — and leave everything else where it stood.
  *
@@ -109,22 +109,22 @@ public final class Shard {
     /**
      * A LONE MACHINE DOES NOT FAN OUT — unless the decision states its own place set, whose HOME lane is the lanes case
      * ({@code ?place=[{4}local]}: a peerless machine shards), or names a machine it knows ({@code //host}). PEERS ARE
-     * EXPLICIT (Marko, 2026-11-23): the roster is knowledge, not reach, so a machine nothing dialed is never a
-     * candidate on its own; a program that wants peers dials them. One rule, read by {@link #apply} off its snapshot
+     * EXPLICIT (Marko, 2026-11-23): the roster is knowledge, not reach, so a machine nothing connected is never a
+     * candidate on its own; a program that wants peers connects them. One rule, read by {@link #apply} off its snapshot
      * and by the pool off the peer map before any snapshot is taken (mInstSet's law_shard).
      * <p>
      * A PEER NO LANE CAN BE DEALT TO LEAVES THE MACHINE LONE: one that carries no host (an accepted session, with no
-     * address to dial back) or whose client serves none of what a shipped route needs (the web's gateways,
+     * address to connect back) or whose client serves none of what a shipped route needs (the web's gateways,
      * {@code http_client}, serve {@code to} but no {@code eval}) is no place {@link PlaceResolver} resolves, so planning
      * over it declines at every cut. Only the declared half of {@link PlaceResolver#serves} is read here, a map read:
-     * whether a dial is online is asked when the plan resolves its places. Four of the stock boots (boot.mtron, dev.mtron,
-     * docker.boot.mtron, agent-ide.boot.mtron) dial both gateways, so a machine with them and nothing else planned every
+     * whether a connect is online is asked when the plan resolves its places. Four of the stock boots (boot.mtron, dev.mtron,
+     * docker.boot.mtron, agent-ide.boot.mtron) connect both gateways, so a machine with them and nothing else planned every
      * chain on every pass, and declined (2026-11-25: a third of a rewrite's samples).
      */
     public static boolean lone(final Rec peers, final Code code) {
         return code.insts().stream().noneMatch(inst -> inst.tid().hasQ(PLACE))
                 && peers.values().noneMatch(peer -> peer.isRec() && peer.asRec().at(uri(HOST)).isUri()
-                && Placement.Shape.TREE.inst().stream().allMatch(inst -> Network.Helper.overrideIn(peer.asRec().at(uri(CLIENT)), inst).isObjInst()));
+                && Placement.Structure.TREE.inst().stream().allMatch(inst -> Network.Helper.overrideIn(peer.asRec().at(uri(CLIENT)), inst).isObjInst()));
     }
 
     /**
@@ -217,7 +217,7 @@ public final class Shard {
 
     /**
      * The one body (§12.1): {@code apply(plan, env) = locate → resolve → emit}, over one immutable {@link Env}
-     * snapshot of the peers, and the structure compiler supplies each read's placed terms from the machine's bindings, prefixes, and routes. The chain is walked cut by cut, and each cut's run is emitted
+     * snapshot of the peers, and the structure compiler supplies each read's placed terms from the machine's bindings, prefixes, and routes. The chain is traversed cut by cut, and each cut's run is emitted
      * ({@link #emit}) or left as written.
      */
     public static Code apply(final Plan plan, final Code code, final Env env) {
@@ -294,7 +294,7 @@ public final class Shard {
         if (null == contracts.getFirst())
             return code;
         // the placement that ships — the plan's distributing route — states what its targets must serve
-        final Placement route = plan.where().stream().filter(placement -> placement.shape().distributes()).findFirst().orElse(null);
+        final Placement route = plan.where().stream().filter(placement -> placement.structure().distributes()).findFirst().orElse(null);
         if (null == route)
             return code;
         final Lst owners = contracts.getFirst().isInitial() ? lst() : ownerReads(insts.getFirst(), route, env);
@@ -330,7 +330,7 @@ public final class Shard {
         final InstPattern recombines = InstPattern.law(Law.blocked).combinedBy(chain.laws());
         final boolean capped = END_INST_TID.equals(insts.getLast().tid().basePath());
         Axes axes = new Axes(plan.where().stream()
-                                     .filter(placement -> Placement.Shape.TREE == placement.shape())
+                                     .filter(placement -> Placement.Structure.TREE == placement.structure())
                                      .map(Placement::hopAxis)
                                      .findFirst().orElse(Hop.point()), route.split(), route.place());
         final List<Inst> master = new ArrayList<>(insts.size());
@@ -665,7 +665,7 @@ public final class Shard {
     }
 
     /**
-     * ONE OBJ FLOWS INTO THE RUN. Walking back from the run, each instruction that stays home before it hands on at
+     * ONE OBJ FLOWS INTO THE RUN. Traversing back from the run, each instruction that stays home before it hands on at
      * most one obj for the one it takes — its contract maps one to one or to none ({@code print(_)}, a filter), and its
      * own coefficient states no copies and no unrolls — until a fold, which answers one, or the seed, a literal of one
      * member. So any number of home instructions may stand between a fold and the run after it. Anything else (a scatter,
@@ -784,7 +784,7 @@ public final class Shard {
     }
 
     /**
-     * THE CHAIN a walk plans over, read once: its instructions, each one typed at the carrier flowing into it, the
+     * THE CHAIN a traversal plans over, read once: its instructions, each one typed at the carrier flowing into it, the
      * contract each resolved to, the carriers, the cut's laws, the plan's distributing route, the snapshot, the owner
      * reads of an addressed seed, empty for any other head, and which instructions are paged folds ({@link #paged}).
      */
@@ -949,7 +949,7 @@ public final class Shard {
     /**
      * THE STRICT Q READ: the object a q key states, or a refusal naming the key and the text. The whole value is taken
      * — {@code [local,peer]} is one value holding two designators — and a {@code fail}, a {@code str} and an empty value
-     * are refused here, so a reader only checks the shape it needs.
+     * are refused here, so a reader only checks the structure it needs.
      */
     @SuppressWarnings("unchecked")
     private static Obj strictQValue(final fURI tid, final String key) {
@@ -1011,7 +1011,7 @@ public final class Shard {
 
     /**
      * Retype a bare chain instruction with its declared (dom/rng-qualified) tid, so {@code Form.of} and
-     * {@code Law.Helper.declares} read its coefficient shape and laws before resolution.
+     * {@code Law.Helper.declares} read its coefficient structure and laws before resolution.
      */
     private static Inst retype(final Inst inst, final Type carrier) {
         return Law.Helper.keyed(inst, carrier);

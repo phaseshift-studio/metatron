@@ -119,7 +119,7 @@ public class SpecificitySelector extends Component.Base implements Selector {
                 final Inst read = Inst.Helper.unaddressed((reads.isEmpty() ? noobj() : reads.getFirst()).asInst()).args(lst(address));
                 // A FAST PATH THAT FAILS DID NOT WORK, AND THAT IS ALL (Marko, 2026-12-04): a placed read is typed by
                 // reading it at its places, which a planner needs (whether its parts join, what reduces them), but a
-                // place not dialed yet refuses (a frame compiling before its own statements dial it), and the refusal
+                // place not connected yet refuses (a frame compiling before its own statements connect it), and the refusal
                 // is not the compile's: the read is then typed #{*}, as an unread one is
                 if (!fromOrAt.get().hasPattern() && !fromOrAt.get().hasHost()) {
                     Obj fromOrAtObj = noobj();
@@ -190,7 +190,7 @@ public class SpecificitySelector extends Component.Base implements Selector {
         final List<Inst> admissible = fetched.stream()
                 .filter(Obj::isObjInst)
                 .map(Obj::asInst)
-                // a declared span is a run of args: each candidate is read at the call's shape, or is no candidate
+                // a declared span is a run of args: each candidate is read at the call's structure, or is no candidate
                 .map(i -> Inst.Helper.unfold(i, userInst))
                 .filter(Objects::nonNull)
                 .filter(i -> (userInst.tid().basePath().equals(AS_INST_TID) && 1 == i.args().count() && userInst.args().count() == 1) ||
@@ -239,7 +239,7 @@ public class SpecificitySelector extends Component.Base implements Selector {
     }
 
     /**
-     * Shape a candidate with the call's dom/rng hints, keeping the API's declared domain type and
+     * Structure a candidate with the call's dom/rng hints, keeping the API's declared domain type and
      * taking the user's coefficient — the form the scored, multi-candidate path has always used.
      */
     private Inst hintCompose(final Inst candidate, final Inst userInst) {
@@ -255,7 +255,7 @@ public class SpecificitySelector extends Component.Base implements Selector {
     }
 
     /**
-     * Shape the declared domain with the call's dom hint. The API's declared type stays -- a hint stands in
+     * Structure the declared domain with the call's dom hint. The API's declared type stays -- a hint stands in
      * for a compatible declared domain, and only its coefficient is taken -- EXCEPT that a hint naming the
      * same type family with explicit type arguments instantiates the declaration ({@code ?dom=lst[int]} on a
      * declared {@code lst} is {@code lst[int]}, not bare {@code lst}). Dropping those arguments made every
@@ -272,7 +272,7 @@ public class SpecificitySelector extends Component.Base implements Selector {
     }
 
     /**
-     * Shape a candidate with the call's dom/rng hints by replacing its domain outright — the form
+     * Structure a candidate with the call's dom/rng hints by replacing its domain outright — the form
      * the single-candidate shortcut has always used. The two differ for a call that names an
      * explicit dom; unifying them is a semantic decision in its own right (see the resolver design
      * note), so the split is preserved and named here rather than hidden in a fast path.
@@ -429,7 +429,7 @@ public class SpecificitySelector extends Component.Base implements Selector {
      * WHETHER THE INPUT IS KNOWN TO BE IN A CANDIDATE'S REFINED DOMAIN -- the evidence a refined signature's specificity
      * rests on ({@link #scoreSpecificity}). The call may state it ({@code sum?<=cmplx{*}()}), or the lhs may be named it
      * (a {@code cmplx{2}::T}, a {@code cmplx::[1.0,2.0]}). A type is evidence by hierarchy, as the nominal gate asks it:
-     * a {@code student} type is in {@code person} (the refinement chain is walked), and {@code int{3}::T} is in no
+     * a {@code student} type is in {@code person} (the refinement chain is traversed), and {@code int{3}::T} is in no
      * {@code nat} (a type that states no predicate is in no predicated domain). A value is in it when the domain admits it
      * ({@code 5} is a nat), and a bag when every member is: a bag's own type says nothing (the window {@code {2,3}} reads
      * as noobj), so its members are the evidence, and the first that is not ends the test. Noobj, and the noobj type (no

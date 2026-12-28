@@ -65,7 +65,7 @@ class EndChainTest extends AbstractMetatronTest {
         Machine.current().network().drop(f(GINGER));
     }
 
-    private static void dial() {
+    private static void connect() {
         Network.Helper.connect(Machine.current().network(), f(LOCAL));
         Network.Helper.connect(Machine.current().network(), f(GINGER));
     }
@@ -75,7 +75,7 @@ class EndChainTest extends AbstractMetatronTest {
     }
 
     /**
-     * A statement after ';' is planned as the thread it is: with peers dialed, the planner once took a later
+     * A statement after ';' is planned as the thread it is: with peers connected, the planner once took a later
      * statement's start for a mapper feeding a partition of the first statement's chain, and the frame answered
      * nothing. Each row: the frame % what it answers.
      */
@@ -94,7 +94,7 @@ class EndChainTest extends AbstractMetatronTest {
             "1+199.to(aB); end()                % noobj",
     }, delimiter = '%')
     void testAStatementIsPlannedAlone(final String frame, final String answer) {
-        dial();
+        connect();
         checkEquality(LOG, Machine.evaluate(answer), frame(frame), true);
     }
 
@@ -115,7 +115,7 @@ class EndChainTest extends AbstractMetatronTest {
 
     /**
      * A write is received, whichever statement makes it: a to() after a ';' was lost once the planner fed its statement
-     * from the one before. The write is read in the next frame. Each row: dial the peers? % the frame % the read %
+     * from the one before. The write is read in the next frame. Each row: connect the peers? % the frame % the read %
      * what it reads.
      */
     @ParameterizedTest
@@ -130,14 +130,14 @@ class EndChainTest extends AbstractMetatronTest {
     }, delimiter = '%')
     void testAWriteIsReceivedInWhicheverStatement(final boolean peers, final String frame, final String read, final String value) {
         if (peers)
-            dial();
+            connect();
         frame(frame);
         checkEquality(LOG, Machine.evaluate(value), Machine.evaluate(read), true);
     }
 
     /**
      * STATEMENTS RUN IN ORDER (Marko, 2026-12-04: "keep start(), but only seed the first start()"): a statement reads
-     * what the one before it wrote, and a reducer counts its own statement's objs, not a later one's. Each row: dial the
+     * what the one before it wrote, and a reducer counts its own statement's objs, not a later one's. Each row: connect the
      * peers? % the frame % what it answers.
      */
     @ParameterizedTest
@@ -168,7 +168,7 @@ class EndChainTest extends AbstractMetatronTest {
     }, delimiter = '%')
     void testStatementsRunInOrder(final boolean peers, final String frame, final String answer) {
         if (peers)
-            dial();
+            connect();
         checkEquality(LOG, Machine.evaluate(answer), frame(frame), true);
     }
 
@@ -190,11 +190,11 @@ class EndChainTest extends AbstractMetatronTest {
 
     /**
      * THE HAND-OFF IS end()'S ALONE (Marko, 2026-12-04: crucial, and it fails silently): a barrier that answers noobj
-     * walks into the next instruction only when the barrier is end(), so the statement after a ';' starts once the one
+     * traversals into the next instruction only when the barrier is end(), so the statement after a ';' starts once the one
      * before it drains. Any other gather that answers noobj stops there, as before. Both chains are built here, never
      * parsed, so no start() stands between the gather and the map: start({1,2}).<gather>().map(7). The stand-in
      * gather is typed int{?}, so the map after it keeps a dom that admits nothing (a gather typed int narrows it to
-     * int, and no walk can reach it). Each row: the gather % what the chain answers.
+     * int, and no traversal can reach it). Each row: the gather % what the chain answers.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -230,7 +230,7 @@ class EndChainTest extends AbstractMetatronTest {
             "{1,2,3,4}.plus(1); {5,6}.plus(1); 3  % 3",
     }, delimiter = '%')
     void testASemicolonCapsItsStatement(final String frame, final String answer) {
-        dial();
+        connect();
         final List<Inst> master = Machine.current().compiler().process().rewriter()
                 .apply(Parser.Helper.toCode(Machine.parse(frame))).asCode().insts();
         final List<Integer> layouts = IntStream.range(0, master.size())

@@ -174,14 +174,14 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     }
 
     /**
-     * THE KEY A DIAL IS HELD UNDER: the address as a LEGAL local path, one per surface — {@link #toPath()}, with a
+     * THE KEY A DIAL IS HELD UNDER: the address as a LEGAL local path, one per API — {@link #toPath()}, with a
      * loopback host written {@code localhost} FIRST so {@code 127.0.0.1} and {@code [::1]} encode to the connection
      * {@code localhost} already holds. {@code ws://peer.local:8555/mtron?clientq=me} encodes to
      * {@code ws/peer/local/8555/mtron}.
      * <p>
      * LEGAL MEANS NO DOTS AND NO COLONS IN A SEGMENT: {@link #toPath()} splits the host into its labels in order
      * ({@code 10.0.0.7} is {@code 10/0/0/7}) — never kept whole, and never merged, since a dropped boundary lets two
-     * machines share a key and the redial of one would hang up the other. A q is dropped: the identity a dial spends
+     * machines share a key and the reconnect of one would hang up the other. A q is dropped: the identity a connect spends
      * and the serializers that ride the session name no connection (a {@code ?clientq} once leaked into the key this
      * way — measured).
      */
@@ -507,7 +507,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         // A ROUTE LOCALIZES TO ITS REST (Marko, 2026-11-28: one access point for one hop and many): the machine this authority
         // names is handed the route past it, //1/data/g for //0//1/data/g, and reads it through its own access point, so each
         // machine takes one hop. Past the data a // is data (ruling 6), so //0/a//1/b hands its host the data /a//1/b,
-        // and a first machine part is kept with it, the machine the rest is dialed from: //0::a:://1/x hands its host
+        // and a first machine part is kept with it, the machine the rest is connected from: //0::a:://1/x hands its host
         // ::a:://1/x
         final List<fURI> factors = this.splitByAuthority();
         if (factors.size() > 1) {
@@ -1230,7 +1230,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     }
 
     /**
-     * The written form of a uri value, with its walk point on a data segment.
+     * The written form of a uri value, with its traversal point on a data segment.
      */
     default String valueString() {
         if (this.p().isOne()) return toString();
@@ -1494,7 +1494,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * {@code //a//b::} is {@code //a//b} and {@code //a//b:0080} is {@code //a//b:80}, as {@code //b::} is
          * {@code //b}. A hop whose text reads no single host and port ({@code 12:05:30}, {@code a:b:1::}) or whose host
          * holds a brace ({@code {a}::}) is kept as written. The path itself where every hop is written so, read in one
-         * walk.
+         * traversal.
          */
         static List<String> normalHops(final List<String> path) {
             List<String> normal = path;
@@ -1588,7 +1588,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * a type as a value. The per-key VALUE types of a rec belong in the rec's own structure (or in the
          * instruction's {@code args}), and a {@code [ } inside a poly is a second list, not a poly element. Both are
          * category errors, rejected here so every construction path — string parse, {@link #poly(List)}, a form's
-         * derived uri — gets the same diagnostic instead of silently round-tripping a shape that means nothing.
+         * derived uri — gets the same diagnostic instead of silently round-tripping a structure that means nothing.
          * <p>
          * The check is on the element's OWN text — its path and poly, the part before a {@code ?}. An element that is
          * itself a full type uri may carry a QUERY ({@code /m/inst/order?rng=/m/lst[/m/int{*}]&dom=/m/int{*}}): those
@@ -1827,7 +1827,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * THE BRACKET RULE ({@link fURI#matches}; Marko, 2026-12-24, for {@link fURI#generalizes} too). A uri's bracket
          * is its TYPE ARGUMENT list: `person[role]::T` declares a type parameterized by `role`, and `person[ninja]`
          * instantiates it, where `ninja` refines `role`. So the matched uri's entries are CLAIMS that the pattern's entry
-         * at the same position must ACCEPT, walked claim by claim. The three cases:
+         * at the same position must ACCEPT, traversed claim by claim. The three cases:
          * <pre>
          *   1. a bare uri claims nothing, so it passes a bracketed pattern     person.test(person[ninja])    -> true
          *   2. a bracketed uri matched against a bare pattern has no acceptor  person[ninja].test(person)    -> false
@@ -1844,7 +1844,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 return true;
             if (acceptors.isEmpty()) // case 2: a specialization matched where the erased parameter is expected
                 return false;
-            for (int i = 0, n = Math.max(claims.size(), acceptors.size()); i < n; i++) { // walk the CLAIMS
+            for (int i = 0, n = Math.max(claims.size(), acceptors.size()); i < n; i++) { // traversal the CLAIMS
                 // the acceptor at a claim's position; past the last one, the last one if its span is unbounded: a {*}
                 // tail claims the rest, as it does a lst's indices
                 final fURI rp = f(acceptors.get(Math.min(i, acceptors.size() - 1)));
@@ -2349,7 +2349,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             if (relative && 1 < machine.size() && !machine.getLast().isEmpty() && !"..".equals(machine.getLast()))
                 throw MTronException.of("the part %s keeps no variable: a variable hangs from a machine (%s::)",
                                         machineText(machine), machineText(machine));
-            // with no host, a hop that follows the bare root dials from this host's root (:://1/x), which //1/x, a
+            // with no host, a hop that follows the bare root connects from this host's root (:://1/x), which //1/x, a
             // first host, does not say: the root stays written
             final boolean hop =
                     null == host && null != path && 1 < path.size() && path.get(0).isEmpty() && path.get(1).isEmpty();
@@ -2815,7 +2815,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * carries the points and every later one is primitive, the gcd of its points 1 and its first point positive, so
          * {@code //a::c::/x{2}}, {@code //a::d::/x{4}}, {@code //b::c::/x{3}} and {@code //b::d::/x{6}} are
          * {@code //{{2}a,{3}b}::{c,{2}d}::/x}. The anchor and the closing are structural, a host with delimiters needs its
-         * whole uri, a dot in a machine branch is a walk, a host's name carries no point that holds a {@code ?} (it
+         * whole uri, a dot in a machine branch is a traversal, a host's name carries no point that holds a {@code ?} (it
          * would open the query, so the text would not read back), and a grid with a hole or points of no rank one has
          * no slots.
          *
@@ -3170,7 +3170,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         /**
          * THE LOOPBACK WRITTEN FORMS: one socket, many names. A socket reports IPv6 loopback uncompressed (and
          * {@code fURI.hostOf} brackets it), so both written forms are here. The wildcard binds are too, IPv4's and IPv6's:
-         * a dial back to one reaches this machine as a loopback does.
+         * a connect back to one reaches this machine as a loopback does.
          */
         private static final Set<String> LOOPBACK_HOSTS =
                 Set.of("0.0.0.0", "127.0.0.1", "localhost", "::1", "[::1]", "0:0:0:0:0:0:0:1", "[0:0:0:0:0:0:0:1]",
@@ -3376,7 +3376,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         }
 
         /**
-         * Read a serialized value, including unbracketed values written with a trailing walk point.
+         * Read a serialized value, including unbracketed values written with a trailing traversal point.
          */
         public static fURI storedValueOf(final String source) {
             return source.startsWith("<") && source.endsWith(">") ? valueOf(source) : f(source);
@@ -3672,7 +3672,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                         (close + 1 < end && '/' != furiParse.charAt(close + 1) && ':' != furiParse.charAt(close + 1)))
                     continue;
                 final String body = furiParse.substring(open + 3, close);
-                // a .. anywhere in the brace, behind a term's point or in a nested brace, is a term that walks
+                // a .. anywhere in the brace, behind a term's point or in a nested brace, is a term that traversals
                 if (!DOTS_LABEL_PATTERN.matcher(body).find()) {
                     if (!location.contains("::.")) continue;
                     final boolean popped;
@@ -3709,7 +3709,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * {@code ::a::c::}); on one the text already passed it is the crossroads, after which each part is a move from here
          * along its own dimension, the other two riding along:
          * <ul>
-         *   <li>{@code //e} appends e, as the last host names it, dialed from that host's root, so the machine moves on
+         *   <li>{@code //e} appends e, as the last host names it, connected from that host's root, so the machine moves on
          *       to e ({@code //a::b::/c/d//.//e} is {@code //a//e::b::/c/d});</li>
          *   <li>{@code //..} drops the last host, the machine riding back
          *       ({@code //e::a::b::/d/e/f//.//..//f} is {@code //f::a::b::/d/e/f});</li>

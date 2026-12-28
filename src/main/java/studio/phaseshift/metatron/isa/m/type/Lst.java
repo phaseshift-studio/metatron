@@ -557,7 +557,7 @@ public interface Lst extends Poly<Lst, List<Obj>> {
          * {@code [x,{[a,b],[a,b]}]} is {@code 2 x a b}. A hole, noobj, is the zero letter, so no word runs through it.
          * A brace multiplies the words, and a span's copies share one sub-word, so a lst can stand for more words than it
          * holds: the words are measured before any is built ({@link #measure}) and bounded by the typer's unfold for lsts,
-         * as a rec's power is by the copies of its own walks it holds (Typer.UNFOLD_REC), in copies of the lst's own
+         * as a rec's power is by the copies of its own traversals it holds (Typer.UNFOLD_REC), in copies of the lst's own
          * letters it holds, laid out as the sum lays them ({@link #held}): a brace of many members is as many words,
          * linear in the lst, while k braces of two are 2^k words of k letters, held in 2k, and five nested spans of 100
          * over a sub-word, [{-1}[{-1}[{-1}[{-1}[x,y]{100}]{100}]{100}]{100}]{100}, one word of 2·10^10 letters, held in 596.
@@ -749,7 +749,7 @@ public interface Lst extends Poly<Lst, List<Obj>> {
          * only the lst itself is read for one, and every power of a lst that holds a word holds one, so an open side never
          * ends and is refused at the bound. A range is bounded before any of its powers is built, by the typer's unfold
          * for lsts: its farthest power, then the copies all of them hold, both sides of zero together. Its sum is bounded
-         * before any of its words is built, as a rec's range is by the walks its powers hold together
+         * before any of its words is built, as a rec's range is by the traversals its powers hold together
          * (Rec.Helper.power): each power's words come to copies of the letters that power holds ({@link #words}), and the
          * powers' copies together are bounded, so {@code [{a,b}]{1,7}}, 254 words, 127 copies of [{a,b}]'s two, is
          * refused, while each of its powers alone sums.
@@ -791,25 +791,25 @@ public interface Lst extends Poly<Lst, List<Obj>> {
          * {@code {[1,plus(2),plus(3)],[1,mult(2),plus(5)]}>|} is. A branch answers a stream, and an instruction runs over
          * what reached it as its code runs over a stream, a map on each obj and a reducer on them all:
          * {@code [1,{plus(1),plus(2)},sum()]>|} is {@code 5}, as {@code {2,3}.sum()} is. Nothing is still one input, so a
-         * constant answers it. A record of walks ({@code Rec.Helper.holdsWalks}) that meets a record of walks is their
+         * constant answers it. A record of traversals ({@code Rec.Helper.holdsWalks}) that meets a record of traversals is their
          * join, a record's product, so a lst of them folds to their product (Claim 28): {@code [[a=>b],[b=>e]]>|} is
          * {@code [a=>[b=>e]]}, and {@code [[a=>b],[c=>d]]>|} the zero, the empty rec. The join runs no code a record holds
          * as a value ({@code [[x=>a],[a=>plus(1)]]>|} is {@code [x=>[a=>plus(1)]]}), while a key that acts, code or a type,
-         * runs as a WHERE on the ends it meets, as in the product. A live rec holds no walks, so it applies as itself,
+         * runs as a WHERE on the ends it meets, as in the product. A live rec holds no traversals, so it applies as itself,
          * running whatever its apply runs: a space, a network among them, passes a value on and runs the code it meets
          * ({@code Space.Helper.resolveApply}), and a parser parses a str. The zero drops from a stream that holds anything else, and a stream of zeros is the zero,
          * as in a sum: {@code [[x=>a],{[a=>b],[a=>c]},[b=>e]]>|} is {@code [x=>[a=>[b=>e]]]}, and
          * {@code [[x=>a],{[b=>c],[d=>e]}]>|} is {@code [=>]}.
          */
         public static Obj fold(final Lst word, final Obj lhs) {
-            final Predicate<Obj> zero = obj -> Rec.Helper.holdsWalks(obj) && obj.asRec().isEmpty();
+            final Predicate<Obj> zero = obj -> Rec.Helper.holdsTraversals(obj) && obj.asRec().isEmpty();
             return word.values().reduce(lhs, (at, slot) -> {
                 final Obj answered = objs(slot.stream().flatMap(member -> isSubWord(slot, member)
                         ? fold(member.p(cInt.ONE()).asLst(), at).stream().map(folded -> folded.c(c -> c.mult(member.tid().p())))
                         : member.isCall() && !at.isNoObj()
                         ? Code.wrapStart(at, MCode.code(member.p(cInt.ONE()).asCall().insts())).apply(noobj())
                         .stream().map(out -> out.c(c -> c.mult(member.tid().p())))
-                        : (at.isNoObj() ? Stream.of(at) : at.stream()).map(obj -> Rec.Helper.holdsWalks(member) && Rec.Helper.holdsWalks(obj)
+                        : (at.isNoObj() ? Stream.of(at) : at.stream()).map(obj -> Rec.Helper.holdsTraversals(member) && Rec.Helper.holdsTraversals(obj)
                         ? obj.asRec().mult(member.asRec()) : member.apply(obj))));
                 return answered.stream().noneMatch(zero) ? answered
                         : answered.stream().allMatch(zero) ? rec() : objs(answered.stream().filter(zero.negate()));
@@ -835,12 +835,12 @@ public interface Lst extends Poly<Lst, List<Obj>> {
         }
 
         /**
-         * A LST TESTS A LST INDEX BY INDEX (Marko, 2026-11-17), walked as a bracket is (Marko, 2026-11-18). An index is
+         * A LST TESTS A LST INDEX BY INDEX (Marko, 2026-11-17), traversed as a bracket is (Marko, 2026-11-18). An index is
          * an address that is not the obj, so a point is a point coefficient AT an index and a span a run OF indices: {@code [{2}3]} is
          * two 3s at index 0, a lst of one index, and {@code [3{2}]} a 3 at each of indices 0 and 1, a lst of two. A
          * type's and an instruction's exact span lay the same way ({@link #laid}): {@code [{2}int::T]} is
          * {@code [int::T,int::T]}. A ranged span cannot lay, so it is a run, and the patterns are the entries of the run
-         * walk ({@link Type.Helper#runs}): {@code [str::T,{?}int::T]} reads as {@code lst[str,int{?}]} does. Each index
+         * traversal ({@link Type.Helper#runs}): {@code [str::T,{?}int::T]} reads as {@code lst[str,int{?}]} does. Each index
          * holds what its pattern expects ({@link Type.Helper#holds}): its point coefficient is within the pattern's and every copy
          * it holds is one of the pattern's: {@code [{2}3]} is an {@code [int{2}::T]}, {@code [3{2}]} is not, and
          * {@code [{2}3,5]} is no {@code [int::T,int::T,int::T]}. Past the last pattern the lhs is open, even inside a
@@ -883,7 +883,7 @@ public interface Lst extends Poly<Lst, List<Obj>> {
                 final String step = key.uriValue().segments().getFirst();
                 final boolean isBranch = key.uriValue().isBranch();
                 // a trailing '/' asks for rels at the LAST step only: an earlier step hands its elements on, and the
-                // walk below carries the branch to the step it belongs to (+/+/ is each inner lst's entries)
+                // traversal below carries the branch to the step it belongs to (+/+/ is each inner lst's entries)
                 final boolean rels = isBranch && key.uriValue().segmentLength() == 1;
                 Stream<Obj> result;
                 // LOG.info("step: %s", step);
@@ -924,7 +924,7 @@ public interface Lst extends Poly<Lst, List<Obj>> {
         public static Obj rshiftLst(final Lst lhs, final Obj arg) {
             if (!arg.isNoObj())
                 return objs(arg.stream().map(k -> Space.Helper.anchor(lhs.at(k), lhs, k)));
-            // an unanchored lst's slots need no index, so the walk of a literal builds none
+            // an unanchored lst's slots need no index, so the traversal of a literal builds none
             if (null == lhs.vid())
                 return objs(lhs.valueElements());
             final AtomicInteger slot = new AtomicInteger(0);
@@ -1103,7 +1103,7 @@ public interface Lst extends Poly<Lst, List<Obj>> {
 
         /**
          * BIND a list poly's generics against the slots of {@code value} — {@code lst[A,B]::[1,'x']} is
-         * {@code lst[int,str]::[1,'x']}. The poly IS the value's shape, position by position (see
+         * {@code lst[int,str]::[1,'x']}. The poly IS the value's structure, position by position (see
          * {@code fURI.Helper.validatePoly}), so slot {@code i} of the poly is determined by slot {@code i} of the
          * value: a generic binds to that value's {@code tid()}, a variable occurring in several positions must bind to
          * the SAME type (unified here), and a concrete slot must already accept its value (today's behavior).
@@ -1121,7 +1121,7 @@ public interface Lst extends Poly<Lst, List<Obj>> {
         public static fURI boundTID(final Lst value, final fURI tid) {
             if (null == tid || !tid.hasPoly() || !hasGenericSlot(tid.poly()))
                 return tid;
-            // the one walk a bracket is tested through: a lst[A,B]::[1] leaves an index no value fills (arity), and a
+            // the one traversal a bracket is tested through: a lst[A,B]::[1] leaves an index no value fills (arity), and a
             // concrete index its value does not hold fails the unfold, so both answer null, as a contradiction does
             final Map<fURI, fURI> bindings = bindings(value, tid);
             return null == bindings ? null : bound(tid, bindings);

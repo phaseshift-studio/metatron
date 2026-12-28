@@ -71,7 +71,7 @@ import studio.phaseshift.metatron.isa.m.ai.llm.type.feature.service.MessageServi
  *   .../llm_message/_?incrq     ← messages (unchanged)
  * </pre>
  *
- * <h3>Iteration Rec shape</h3>
+ * <h3>Iteration Rec structure</h3>
  * <pre>
  *   tid:      /m/ai/llm/iteration
  *   session:  parent session VID
@@ -156,7 +156,7 @@ public class IterationFeature extends AbstractFeature {
 
     /**
      * Expose {@code prev} and {@code next} navigation tools so the agent can
-     * walk the iteration linked list.  Each tool takes an iteration VID and
+     * traversal the iteration linked list.  Each tool takes an iteration VID and
      * returns the linked iteration Rec (or noobj at the ends of the chain).
      */
     /**

@@ -88,7 +88,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
         // normal form holds it once (Rec.at's [a=>{[b=>[x=>1]],[b=>[y=>2]]}]>>(a/+) lists it once). The stream case
         // waits on the ruling above as well
         @SkipRegexTest.Skip(method = "testReadsAreInvariantUnderFactorization", params = {"^B3/(nested|stream)$"}),
-        // OPEN: a + read takes its values from the walk, which fires no reference, so the terms a reference reads are
+        // OPEN: a + read takes its values from the traversal, which fires no reference, so the terms a reference reads are
         // not listed (Rec.at's own + past the first segment lists them, but misses the keys beside the reference)
         @SkipRegexTest.Skip(method = "testReadsAreInvariantUnderFactorization", params = {"^R3/"})
 })
@@ -876,7 +876,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
                 "noobj                                                                %  *$$/people/+.>>company.group([>>name => _])==[_=>count()]       % [\"Acme Corp\"=>3,\"Globex Inc LA\"=>1]",
                 // A REC BELOW A STORED VID (Marko, 2026-12-02: "that is like fundamental to metatron"): a clone (*) is
                 // updated off the graph and the stored rec holds, while an anchor (@) is updated where it is bound, the
-                // path past the stored rec's vid walking into that rec, whose read shows the change at every level. A
+                // path past the stored rec's vid traversing into that rec, whose read shows the change at every level. A
                 // direct update changes the keys the rec has and adds the keys it names, but not by a call on a missing key
                 "*$$/x/a >>= [e=>35]                                                  %  *$$/x/a                                                         % [b=>[c=>1,d=>2],e=>3]",
                 "@$$/x/a >>= [e=>35]                                                  %  *$$/x/a                                                         % [b=>[c=>1,d=>2],e=>35]",
@@ -886,7 +886,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
                 "*$$/x/a/b >>= [c=>10]                                                %  *$$/x/a/b                                                       % [c=>1,d=>2]",
                 "@$$/x/a/b >>= [c=>10]                                                %  *$$/x                                                           % [a=>[b=>[c=>10,d=>2],e=>35,bb=>36]]",
                 "@$$/x/a/b/c >>= 7                                                    %  *$$/x                                                           % [a=>[b=>[c=>7,d=>2],e=>35,bb=>36]]",
-                // ... and an update by a call computes against the rec where it is bound, the walk join here (Marko's rows)
+                // ... and an update by a call computes against the rec where it is bound, the traversal join here (Marko's rows)
                 "*$$/x/a/b >>= * [7=>3,2=>5]                                          %  *$$/x/a/b                                                       % [c=>7,d=>2]",
                 "@$$/x/a/b >>= * [7=>3,2=>5]                                          %  *$$/x/a/b                                                       % [c=>[7=>3],d=>[2=>5]]",
                 "@$$/x/a/b >>= [1=>3,2=>5]                                            %  *$$/x/a/b                                                       % [c=>[7=>3],d=>[2=>5],1=>3,2=>5]",
@@ -971,7 +971,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
             // ── multi-field wildcard ──
             "*$$/ppl/1>>{name,age}               % {30,\"Alice\"}",
             "*$$/ppl/1/+                         % {30,\"Alice\",[name=>'Acme Corp', hq=>[city=>'NYC',zip=>10001]],[street=>'123 Main',city=>'NYC',zip=>10001]}",
-            // ── nested sub-document walk ──
+            // ── nested sub-document traversal ──
             "*$$/ppl/1/address/city              % \"NYC\"",
             "*$$/ppl/1/address/+                 % {'123 Main','NYC',10001}",
             // ── cross-reference dereference ──
@@ -979,7 +979,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
             "*$$/ppl/1/worksFor/hq/city          % \"NYC\"",
             "*$$/ppl/1/worksFor/hq               % [city=>\"NYC\",zip=>10001]",
             "*$$/ppl/1/worksFor/hq.>>{city,zip}  % {\"NYC\",10001}",
-            // ── deeper walk through cross-ref ──
+            // ── deeper traversal through cross-ref ──
             "*$$/ppl/3/worksFor/name             % \"Globex Inc\"",
             "*$$/ppl/3/address/city              % \"NYC\"",
     }, delimiter = '%')
@@ -990,7 +990,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
     }
 
     /**
-     * Tests that {@code >>} walks the URI reference graph synthesizing the implicit
+     * Tests that {@code >>} traversals the URI reference graph synthesizing the implicit
      * "directory spine": a flat space storing only {@code /a/b/c/d -> 42} still lets
      * {@code /a.>>} yield {@code /a/b}, {@code /a.>>.>>} yield {@code /a/b/c}, and so on.
      * Deeper leaves that diverge fan out at the level where they branch.
@@ -1103,7 +1103,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
      *     <li>an interior address reads as its whole subtree, and {@code +} lists every address a direct read
      *     answers;</li>
      *     <li>{@code #} answers only non-poly leaves, each at its full flattened uri;</li>
-     *     <li>the uri tree ({@code .>>}) walks the same addresses, and never invents one;</li>
+     *     <li>the uri tree ({@code .>>}) traversals the same addresses, and never invents one;</li>
      *     <li>a literal key that prefixes an address answers it before a wildcard key that merely matches it.</li>
      * </ul>
      * An answer is compared as its data reads ({@link #readThrough}): a space may answer a lazy reference where a layout
@@ -1140,7 +1140,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
     /**
      * an answer as its data reads. A reference is the same data as the obj it reads, only rendered differently (Marko,
      * 2026-11-21), so a space that answers by reference -- fsSpace lays a directory out with each file a lazy
-     * {@code !*<file>} -- is measured by what each reference reads. The walk itself fires nothing: a rec's values and a
+     * {@code !*<file>} -- is measured by what each reference reads. The traversal itself fires nothing: a rec's values and a
      * rel's range are taken direct ({@code secondDirect}, as {@code atDirect} takes them, where {@code second()} would
      * fire any auto), so only a {@code !*} reference is read, once and deliberately. An answer holding none is the
      * answer itself; a rebuilt rec or rel keeps its tid, and none carries a vid, so rebuilding writes nothing (a clone
@@ -1239,7 +1239,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
             "*$$/w/web/+/       % {ws=>1,http=>2}"};
 
     /**
-     * a literal key beside a wildcard key that also matches the address (the web gateway's http/# beside a dialed
+     * a literal key beside a wildcard key that also matches the address (the web gateway's http/# beside a connected
      * http member): the literal key that prefixes the address answers it
      */
     private static final List<Map.Entry<String, String[]>> WILDCARD = List.of(
@@ -1251,7 +1251,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
             "*$$/p/http/quarry/8777         % [origin=>'quarry']"};
 
     /**
-     * navigating the reference (uri.adoc, "Navigating the Reference Structure"): a uri walks to a child that exists,
+     * navigating the reference (uri.adoc, "Navigating the Reference Structure"): a uri traversals to a child that exists,
      * retracts to its parent, descends zero, and never invents an address
      */
     private static final List<Map.Entry<String, String[]>> NAVIGATION = List.of(
@@ -1459,7 +1459,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
     }
 
     /**
-     * Walk the stack to find the @Test/@ParameterizedTest method that invoked make().
+     * Traversal the stack to find the @Test/@ParameterizedTest method that invoked make().
      */
     private Method resolveTestMethod() {
         for (final StackTraceElement frame : Thread.currentThread().getStackTrace()) {
@@ -2057,7 +2057,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
             ".                                                       % *$$/_ops_/lst/+                    % {10,20,30}",
             // ── BRANCH read returns keyed pairs ──
             "$$/_ops_/nested -> [x=>100,y=>200]                     % *<$$/_ops_/nested/+>              % {100,200}",
-            // ── NESTED wildcard walks into sub-polys ──
+            // ── NESTED wildcard traversals into sub-polys ──
             "$$/_ops_/nested2 -> [a=>[x=>1,y=>2],b=>[x=>3,y=>4]]    % *<$$/_ops_/nested2/a/+>           % {1,2}",
             ".                                                       % *<$$/_ops_/nested2/+/x>           % {1,3}",
             // ── MID-PATH wildcard: +/field ──

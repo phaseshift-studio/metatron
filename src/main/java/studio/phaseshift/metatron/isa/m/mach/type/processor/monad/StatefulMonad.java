@@ -87,7 +87,7 @@ public interface StatefulMonad extends Monad<Lst> {
     }
 
     /**
-     * accrete the walked path — append the applied inst and its result obj to the path accumulator
+     * accrete the traversed path — append the applied inst and its result obj to the path accumulator
      */
     default Rec accruePath(final Obj obj) {
         return this.state().at(uri(PATH), this.path().add(this.inst()).add(obj)).as();
@@ -157,7 +157,7 @@ public interface StatefulMonad extends Monad<Lst> {
     }
 
     /**
-     * the walked path — the accreted chain {@code [morph, obj, morph, obj, …]}
+     * the traversed path — the accreted chain {@code [morph, obj, morph, obj, …]}
      */
     default Lst path() {
         return this.state().at(uri(PATH)).orElse(lst0()).asLst();
@@ -179,7 +179,7 @@ public interface StatefulMonad extends Monad<Lst> {
             final fURI field = name.tail(path.size() - 1);
             return switch (field.name()) {
                 case "loop" -> this.loop();   // the loop counter (top of stack)
-                case "path" -> this.path();   // the walked path
+                case "path" -> this.path();   // the traversed path
                 default -> this.state().at(uri(field)).orElse(noobj());
             };
         }
@@ -263,7 +263,7 @@ public interface StatefulMonad extends Monad<Lst> {
         final long t0 = null == profile ? 0L : System.nanoTime();
         // A SPAN IS A RUN, NOT A POINT: inst() writes the monad's multiplicity into the inst's coefficient with c(count),
         // which folds a span into the point. A spanned inst runs as written, on the obj at the monad's multiplicity, so
-        // the multiplicity counts once and never once a step (Inst.apply walks the run)
+        // the multiplicity counts once and never once a step (Inst.apply traversals the run)
         final Inst written = this.jvm().asLst().jvm().get(1).as();
         final Obj result = written.tid().s().isOne()
                 ? this.inst().apply(input)

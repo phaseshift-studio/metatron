@@ -42,7 +42,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * lines in one of three types: a {@code str::T} — one value — split on newlines,
  * which is what an mtron writer produces; a multiplicity of strs {@code str{*}::T} —
  * many values, one line each; and a {@code lst[str]::T} — one value that is a list —
- * which is the shape Java-side construction produces.
+ * which is the structure Java-side construction produces.
  *
  * <p>The middle and last are not written forms of each other ({@code str{2}::T} is two
  * strs, {@code lst[str]::T} is one list).  The declared body type is {@code str{*}},
@@ -65,12 +65,12 @@ public class PanelWidgetTest extends AbstractMetatronTest {
             "str{*}  % a, b % str{*}::T - a multiplicity of values, one line each",
             //    "lst[str] % a, b % lst[str]::T - one value that is a list, renderer tolerant",
     }, delimiter = '%')
-    void testBodyShapesAllRender(final String shape, final String lines, final String description) {
+    void testBodyStructuresAllRender(final String structure, final String lines, final String description) {
         final String first = lines.split(",")[0].trim();
         final String second = lines.split(",")[1].trim();
-        final Obj body = "str{*}".equals(shape.trim())
+        final Obj body = "str{*}".equals(structure.trim())
                 ? objs(str(first), str(second))
-                : "lst[str]".equals(shape.trim())
+                : "lst[str]".equals(structure.trim())
                 ? lst(str(first), str(second))
                 : str(first + "\n" + second);
         final String rendered = panel(body).format();
@@ -107,7 +107,7 @@ public class PanelWidgetTest extends AbstractMetatronTest {
     }
 
     /**
-     * With wrapping off, a long body line keeps its row and its overflow is marked with … — the shape a list wants
+     * With wrapping off, a long body line keeps its row and its overflow is marked with … — the structure a list wants
      * (one entry, one row), where wrapping would push the next entry down and break the one-to-one reading.
      */
     @Test

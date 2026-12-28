@@ -85,7 +85,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
     /**
      * a client at {@code host} that serves exactly the instructions in {@code inst}, indexed as a peer of this machine
      */
-    private static void dial(final String host, final Rec inst) {
+    private static void connect(final String host, final Rec inst) {
         Network.Helper.index(rec(
                 uri(HOST), uri(host),
                 uri(INST), inst,
@@ -96,7 +96,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
     @Test
     public void testAReadOrWriteLaneNeedsNoEval() {
         // reads and writes, as http_client::T does, and runs no program: no eval
-        dial("loop://shelf", rec(
+        connect("loop://shelf", rec(
                 uri(FROM_INST_TID), Network.Helper.override(FROM_INST_TID, (lhs, inst) -> Space.Helper.detach(Machine.read(inst.arg(0).uriValue().localize()))),
                 uri(TO_INST_TID), Network.Helper.override(TO_INST_TID, (lhs, inst) -> Machine.write(inst.arg(0).uriValue().localize(), lhs))));
         try {
@@ -149,7 +149,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
     @Test
     public void testASpannedReadRunsAtItsPlaceAsAtHome() {
         final BiFunction<Obj, Inst, Obj> run = (lhs, inst) -> Network.Helper.boundary(Machine.root(), () -> lhs.apply(noobj()));
-        dial("loop://left", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, run)));
+        connect("loop://left", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, run)));
         try {
             Machine.write(f("/branch/shelf"), ObjmtronSerializer.parse("{3}7").apply());
             for (final String read : List.of("{2}from(</branch/shelf>)", "{1,2}from(</branch/shelf>)")) {
@@ -167,7 +167,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
     @Test
     public void testALaneKeepsItsAddress() {
         // the lane's address is homed at the place whole: its path and its query reach the client as written
-        dial("loop://echo", rec(uri(FROM_INST_TID), Network.Helper.override(FROM_INST_TID, (lhs, inst) -> uri(inst.arg(0).uriValue().localize()))));
+        connect("loop://echo", rec(uri(FROM_INST_TID), Network.Helper.override(FROM_INST_TID, (lhs, inst) -> uri(inst.arg(0).uriValue().localize()))));
         try {
             AbstractMetatronTest.checkCodeParseApply(LOG, "0.branch(<loop://echo> => from(</branch/x?depth=3>))", "</branch/x?depth=3>");
         } finally {
@@ -185,8 +185,8 @@ public class BranchLaneTest extends AbstractMetatronTest {
                     ? Network.Helper.boundary(Machine.root(), () -> lhs.apply(noobj()))
                     : str("the lanes ran one after another");
         };
-        dial("loop://left", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, meet)));
-        dial("loop://right", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, meet)));
+        connect("loop://left", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, meet)));
+        connect("loop://right", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, meet)));
         try {
             AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<loop://left> => plus(1), <loop://right> => plus(2)).sum()", "5");
         } finally {
@@ -208,8 +208,8 @@ public class BranchLaneTest extends AbstractMetatronTest {
                     ? Network.Helper.boundary(Machine.root(), () -> lhs.apply(noobj()))
                     : str("the lanes ran one after another");
         };
-        dial("loop://left", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, meet)));
-        dial("loop://right", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, meet)));
+        connect("loop://left", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, meet)));
+        connect("loop://right", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, meet)));
         try {
             AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(move(<loop://left>).plus(1),move(<loop://right>).plus(2),plus(3)).sum()", "9");
         } finally {
@@ -222,7 +222,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
      * EACH LANE OF A BRANCH TAKES THE WHOLE LHS, AND EACH LANE OF A PARTITION ITS SHARE, and each place counts what
      * reached it (two loop places, whose eval runs what they are shipped). A BRANCH IS THE + OF ITS MEMBERS (Marko,
      * 2026-11-28), keyed or not, a designator key a lane at each place it names when the branch runs ({@code <peer>}
-     * is each dialed peer). A DEAL IS A PARTITION BY HASH, the placement function: each obj goes down the lane of the
+     * is each connected peer). A DEAL IS A PARTITION BY HASH, the placement function: each obj goes down the lane of the
      * place it hashes to, a hosted key's lane runs at its place, a label ({@code <local>}) runs here, and a weight is a
      * place's share ({@code {2}<loop://right>} draws 8 and 10 from left: 7, 8, 10 and 12 hash to left over the two
      * places weighing one, 9 and 11 to right). A POINT IS COPIES, NEVER A SHARE ("cut{2}() will duplicate data"), and a
@@ -246,8 +246,8 @@ public class BranchLaneTest extends AbstractMetatronTest {
     }, delimiter = '%')
     public void testEachLaneTakesItsShare(final String mtron, final String answer) {
         final BiFunction<Obj, Inst, Obj> run = (lhs, inst) -> Network.Helper.boundary(Machine.root(), () -> lhs.apply(noobj()));
-        dial("loop://left", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, run)));
-        dial("loop://right", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, run)));
+        connect("loop://left", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, run)));
+        connect("loop://right", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, run)));
         try {
             AbstractMetatronTest.checkCodeParseApply(LOG, mtron.trim(), answer.trim());
         } finally {
@@ -263,8 +263,8 @@ public class BranchLaneTest extends AbstractMetatronTest {
     @Test
     public void testAnAuthorityNamesItsOneService() {
         final BiFunction<Obj, Inst, Obj> run = (lhs, inst) -> Network.Helper.boundary(Machine.root(), () -> lhs.apply(noobj()));
-        dial("loop://left", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, run)));
-        dial("loop://left:9000", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, run)));
+        connect("loop://left", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, run)));
+        connect("loop://left:9000", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, run)));
         try {
             AbstractMetatronTest.checkCodeParseApply(LOG, "{7,8,9,10,11,12}.partition(hash([<loop://left>,<loop://left:9000>]) => "
                     + "{<loop://left> => count(), <loop://left:9000> => count()})", "{2,4}");
@@ -304,7 +304,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
     }
 
     /**
-     * A DESIGNATOR NAMES ITS PLACES WHEN THE BRANCH RUNS: on a machine that answers on a socket and has dialed no peer,
+     * A DESIGNATOR NAMES ITS PLACES WHEN THE BRANCH RUNS: on a machine that answers on a socket and has connected no peer,
      * {@code <#>} names this machine alone, one home lane, and the branch compiles as it is written all the same, never
      * inlined as the one lane it names when it compiles.
      */
@@ -329,8 +329,8 @@ public class BranchLaneTest extends AbstractMetatronTest {
     }
 
     /**
-     * A DESIGNATOR NAMING NO PLACE IS NO LANE: with no peer dialed, {@code <peer>} names nothing, so the branch runs
-     * nothing and answers nothing, where a dialed peer is a lane (the {@code <peer>} rows above).
+     * A DESIGNATOR NAMING NO PLACE IS NO LANE: with no peer connected, {@code <peer>} names nothing, so the branch runs
+     * nothing and answers nothing, where a connected peer is a lane (the {@code <peer>} rows above).
      */
     @Test
     public void testADesignatorNamingNothingIsNoLane() {
@@ -343,7 +343,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
         // handed the program to ship as code, never as the value it computes here
         final AtomicReference<Obj> lane = new AtomicReference<>(noobj());
         final AtomicReference<Obj> shipped = new AtomicReference<>(noobj());
-        dial("loop://probe", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, (lhs, inst) -> {
+        connect("loop://probe", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, (lhs, inst) -> {
             lane.set(BootLoader.CURRENT_THREAD.get());
             shipped.set(lhs);
             return Network.Helper.boundary(Machine.root(), () -> lhs.apply(noobj()));
@@ -353,7 +353,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
             AbstractMetatronTest.checkEquality(LOG, uri(MACH_VIRTUAL_THREAD_TID), uri(lane.get().tid().basePath()), true);
             AbstractMetatronTest.checkEquality(LOG, bool(true), bool(shipped.get().isCode()), true);
             // A KEYED LANE IS A MOVE, ALREADY CUT: the place is shipped what a move to it ships, the lhs and the cut to
-            // where in it the program runs (its root, as the key names no machine past the place's surface)
+            // where in it the program runs (its root, as the key names no machine past the place's API)
             AbstractMetatronTest.checkEquality(LOG, Machine.parse("start(1).cut(<::>,plus(1))"), shipped.get(), true);
             // ... and the program is the cut's tail whole: a lane's own explain() runs where the lane runs, where in a
             // chain the stretch after a move ends before it, the return home
@@ -371,7 +371,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
     @Test
     public void testATimeoutTimesItsLanes() {
         // the place answers after a little over a second: a timeout of one second gives up, a timeout of two answers
-        dial("loop://slow", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, (lhs, inst) -> {
+        connect("loop://slow", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, (lhs, inst) -> {
             CommonUtil.sleepThread(1200);
             return Network.Helper.boundary(Machine.root(), () -> lhs.apply(noobj()));
         })));
@@ -410,7 +410,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
      */
     @Test
     public void testALongWaitIsATimeouts() {
-        dial("loop://slower", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, (lhs, inst) -> {
+        connect("loop://slower", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, (lhs, inst) -> {
             CommonUtil.sleepThread(6000);
             return Network.Helper.boundary(Machine.root(), () -> lhs.apply(noobj()));
         })));
@@ -585,11 +585,11 @@ public class BranchLaneTest extends AbstractMetatronTest {
     }
 
     /**
-     * A HOST KEY'S MACHINE IS WHERE ITS LANE RUNS, past the surface its peer was dialed at: a keyed lane is a move, so
+     * A HOST KEY'S MACHINE IS WHERE ITS LANE RUNS, past the API its peer was connected at: a keyed lane is a move, so
      * {@code <loop://left::branch_far::>} ships {@code move(<::branch_far::>)} ahead of the program and the place runs it
-     * in that machine, whose {@code ~} the lane writes, as {@code move(<loop://left::branch_far::>)} does. A peer dialed
+     * in that machine, whose {@code ~} the lane writes, as {@code move(<loop://left::branch_far::>)} does. A peer connected
      * at {@code loop://surf/mtron} answers there, its route an endpoint, never one of its machines, so a key or a move
-     * naming the dial is received where the place's eval runs it, and {@code <loop://surf::branch_far::/mtron>} is its
+     * naming the connect is received where the place's eval runs it, and {@code <loop://surf::branch_far::/mtron>} is its
      * {@code ::branch_far::}. A place's path is data, never a machine (phase 3 (b)). The places here are this server
      * (the loop client's eval runs what it is shipped at the root), so the lanes are received in the pushed {@code ::branch_far::}
      * or at the root.
@@ -597,13 +597,13 @@ public class BranchLaneTest extends AbstractMetatronTest {
     @Test
     public void testAHostKeysMachineIsWhereItsLaneRuns() {
         final BiFunction<Obj, Inst, Obj> run = (lhs, inst) -> Network.Helper.boundary(Machine.root(), () -> lhs.apply(noobj()));
-        dial("loop://left", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, run)));
-        dial("loop://surf/mtron", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, run)));
+        connect("loop://left", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, run)));
+        connect("loop://surf/mtron", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, run)));
         final Machine root = Machine.current();
         final Machine far = root.push(f("~::branch_far::"));
         Machine.current(root);
         // a peer whose eval stands in a machine of its own, as a ws peer stands in the machine that owns its route
-        dial("loop://deep", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID,
+        connect("loop://deep", rec(uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID,
                 (lhs, inst) -> Network.Helper.boundary(far, () -> lhs.apply(noobj())))));
         try {
             AbstractMetatronTest.checkCodeParseApply(LOG, "9.branch(<loop://left::branch_far::> => to(<~/branch/far>))", "9");
@@ -627,7 +627,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
                 AbstractMetatronTest.checkCodeParseApply(LOG, "*<~/branch/deep>", "noobj");
                 return noobj();
             });
-            // the dial's own address is the peer, not a machine in it named for its route
+            // the connect's own address is the peer, not a machine in it named for its route
             AbstractMetatronTest.checkCodeParseApply(LOG, "1.move(<loop://surf/mtron>).plus(1)", "2");
             AbstractMetatronTest.checkCodeParseApply(LOG, "1.branch(<loop://surf/mtron> => plus(1))", "2");
             AbstractMetatronTest.checkCodeParseApply(LOG, "5.branch(<loop://surf::branch_far::/mtron> => to(<~/branch/far>))", "5");

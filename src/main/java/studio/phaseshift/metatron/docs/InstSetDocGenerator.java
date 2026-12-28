@@ -407,7 +407,7 @@ public class InstSetDocGenerator {
      * into that set's doc space) while the declaration stays in the declaring set's list. Reading the
      * address alone therefore loses the author.
      * <p>
-     * Read through {@code jvm()}, never {@code at()}: a union level's {@code at()} walks the enclosing
+     * Read through {@code jvm()}, never {@code at()}: a union level's {@code at()} traversals the enclosing
      * machine, which would answer the parent's declarations as this level's.
      */
     public static List<Inst> declaredInsts(final InstSet is) {
@@ -1007,7 +1007,7 @@ public class InstSetDocGenerator {
         final String body = algebraTabs(id,
                                         algebraTheories(algebra, built),
                                         algebraEncoding(SER.write(lifted instanceof Rec r ? r : algebra)));
-        return algebraDialogHtml(id,
+        return algebraConnectogHtml(id,
                                  DocsUtil.esc(t.vid() != null ? t.vid().name() : "") + "::T algebra", body);
     }
 
@@ -1143,7 +1143,7 @@ public class InstSetDocGenerator {
      * {@link #algebraModal(Type, String, Set)} so the SHAPE can be stated by a test without a booted VM: the
      * stacking-context escape is a markup fact, not an algebra fact.
      */
-    static String algebraDialogHtml(final String id, final String title, final String body) {
+    static String algebraConnectogHtml(final String id, final String title, final String body) {
         return """
                 <div class="card-body py-2">
                     <button type="button" class="law-chip theory-chip algebra-open" \
@@ -1266,7 +1266,7 @@ public class InstSetDocGenerator {
     // ── Refinement chain helpers ────────────────────────────────────────
 
     /**
-     * Walk up the refinement chain via {@link Type#parentType()}, collecting
+     * Traversal up the refinement chain via {@link Type#parentType()}, collecting
      * each ancestor that carries its own predicate (structural requirements).
      * Stops at base types and the root type.
      */
@@ -1512,7 +1512,7 @@ public class InstSetDocGenerator {
 
     /**
      * A mtron fragment that the page's highlighter paints: {@code pre > code.language-mtron} is what
-     * {@code hljs.highlightAll()} selects, so this is the ONLY shape that gets grammar colors on an inline
+     * {@code hljs.highlightAll()} selects, so this is the ONLY structure that gets grammar colors on an inline
      * fragment (a bare {@code code} is never highlighted).
      * <p>
      * The {@code mtron-inline} class is HEAVILY LEVERAGED, not decoration. The site chrome loads

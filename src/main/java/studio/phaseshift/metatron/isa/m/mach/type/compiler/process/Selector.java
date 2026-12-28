@@ -46,7 +46,7 @@ import studio.phaseshift.metatron.util.MTronException;
  * concrete, or {@code null} when nothing matches.
  * <p>
  * A selector is a machine component ({@code selector::T}) and the strategy half of
- * {@code resolver::T}: the resolver owns the walk (threading the type through a whole
+ * {@code resolver::T}: the resolver owns the traversal (threading the type through a whole
  * {@code code::T}) and hands each instruction to its selector. The binder arrives as an argument
  * rather than as a field so that one selector composes with any binder, and neither holds global
  * state:
@@ -125,9 +125,9 @@ public interface Selector extends Component {
         }
 
         /**
-         * A CALL'S HINTS ON A CANDIDATE, the one shaping rule ({@link Binder} binds what it is handed shaped): the call's
+         * A CALL'S HINTS ON A CANDIDATE, the one structuring rule ({@link Binder} binds what it is handed structured): the call's
          * dom replaces the candidate's and its rng the candidate's, and a hint never stands in for a declared domain that
-         * refuses it ({@code "abc".band?int{?}<=str} on an int band), which leaves no candidate, null. The selectors shape
+         * refuses it ({@code "abc".band?int{?}<=str} on an int band), which leaves no candidate, null. The selectors structure
          * every candidate by it, and {@link studio.phaseshift.metatron.isa.m.mach.type.Network.Helper#dispatch} the native
          * definition a peer's override stands in for, so a bag's {@code to?A{*}<=A{*}} binds the bag whole.
          */

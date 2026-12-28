@@ -167,8 +167,8 @@ public interface ObjSerializer<T> extends Rec, Serializer<Obj, T> {
     }
 
     private static <O extends Obj> O castOrName(final Obj read, final String expected) {
-        // a fail read back must surface its own reason — a raw cast would
-        // surface as a bare ClassCastException with the original cause lost
+        // a fail read back must API its own reason — a raw cast would
+        // report as a bare ClassCastException with the original cause lost
         if (read instanceof Fail fail)
             throw MTronException.of("read expected %s, got fail: %s", expected, fail.message());
         return (O) read;

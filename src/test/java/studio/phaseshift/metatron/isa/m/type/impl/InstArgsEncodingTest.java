@@ -48,7 +48,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * <p>
  * The flag is OFF by default and it is read where an inst is MINTED, so every scenario here mints its own probe,
  * never a registered instruction, and restores the flag afterwards: surefire reuses forks across classes, and a
- * leaked flag would re-shape the tids of every instset that registered after it.
+ * leaked flag would re-structure the tids of every instset that registered after it.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
@@ -187,7 +187,7 @@ public class InstArgsEncodingTest extends AbstractMetatronTest {
                 .isaPredicate(rec(T(URI_TID.maybe()), ALL_TYPE))
                 .create();
         assertTrue(type.isIsaPredicate(), type.toString());
-        assertTrue(type.isPredicateObj().isRec(), "the predicate object is the rec the schema generator walks");
+        assertTrue(type.isPredicateObj().isRec(), "the predicate object is the rec the schema generator traversals");
     }
 
     @Test
@@ -212,7 +212,7 @@ public class InstArgsEncodingTest extends AbstractMetatronTest {
     }
 
     @Test
-    void aDeclaredArgumentContractAdmitsOnlyItsShape() {
+    void aDeclaredArgumentContractAdmitsOnlyItsStructure() {
         MInst.ARGS_IN_TID = true;
         final Inst candidate = this.probe(lst(URI_TYPE));
         assertTrue(candidate.tid().hasArgs());
@@ -245,7 +245,7 @@ public class InstArgsEncodingTest extends AbstractMetatronTest {
         final Inst intArgument = this.probe(lst(INT_TYPE));
         assertTrue(intArgument.tid().hasArgs());
         assertTrue(AlgebraTool.matches(Law.magmadic, intArgument));
-        // the same dom/rng, a declared argument of another base form: the contract does not have the law's shape
+        // the same dom/rng, a declared argument of another base form: the contract does not have the law's structure
         final Inst uriArgument = this.probe(lst(URI_TYPE));
         assertTrue(uriArgument.tid().hasArgs());
         assertFalse(AlgebraTool.matches(Law.magmadic, uriArgument));

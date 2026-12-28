@@ -119,7 +119,7 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
         final Rec tools = rec();
         // THE MINI-INSTRUCTION SET — one override per tool, keyed by the tool's instruction tid. This is the
         // capability: this client overrides each tool's instruction with the tool-call body, so Network.overrideOf
-        // can dispatch a tool call to exactly this peer. The `tools` rec (below) is the legacy surface; `inst` is
+        // can dispatch a tool call to exactly this peer. The `tools` rec (below) is the legacy API; `inst` is
         // the capability the peer index reads.
         final Rec overrides = rec();
         this.client.listTools().forEach(t -> {

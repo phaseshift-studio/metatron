@@ -90,7 +90,7 @@ public interface Space extends Addressable, Rec, Closeable {
     Map<Uri, Obj> routes();
 
     // read(fURI)/write(fURI, Obj) and their String overloads are the Addressable contract: a Space is the
-    // storage-shaped Addressable (pattern, q-procs, routes) among the machine's uniform read/write sources.
+    // storage-structured Addressable (pattern, q-procs, routes) among the machine's uniform read/write sources.
     @Override
     Obj read(final fURI vid);
 
@@ -103,7 +103,7 @@ public interface Space extends Addressable, Rec, Closeable {
     default void close() {
         try {
             // A space's own farewell must never abandon the teardown around it: on_close is arbitrary
-            // mtron -- a reaper that dials a daemon, say -- so its failure is reported and swallowed.
+            // mtron -- a reaper that connects a daemon, say -- so its failure is reported and swallowed.
             // Closing sjvm is ours, so a failure there is still a real error.
             try {
                 final Obj farewell = this.at(Tokens.ON_CLOSE).apply();
@@ -336,10 +336,10 @@ public interface Space extends Addressable, Rec, Closeable {
          * {@code ..}. Any other step answers as it is: the matches of a pattern or a type, a relation, the value at a key
          * that is no path. So does a step into a poly anchored at a q-proc's address ({@code /x?analq}, which
          * {@link fURI#qprocLess} drops), whose key below would be another address's q-proc, while an address query
-         * ({@code /x?a=3}) stays on the step's address, as a write drops it. A walk anchors only plain data
+         * ({@code /x?a=3}) stays on the step's address, as a write drops it. A traversal anchors only plain data
          * ({@link #PLAIN}), as a read stamps only plain data: a live obj, a store's own element among them (a graph's
          * vertex or edge, which names its own place), answers its steps as values, so a traversal's {@code >>name} never
-         * writes into the store it walks.
+         * writes into the store it traversals.
          */
         public static Obj anchor(final Obj step, final Obj poly, final Obj key) {
             if (null == poly.vid() || !poly.vid().equals(poly.vid().qprocLess()) || !plain(poly))
@@ -387,7 +387,7 @@ public interface Space extends Addressable, Rec, Closeable {
          * reads only what it takes: take(n) reads about n, as a stream reads a member ahead to tell its end. The ask is
          * that from()'s alone ({@link #whole}). A read nested in it (its argument's, a template's, a q-proc's, a program
          * the read starts) is read whole, as is a from() the swarm does not run (a Java caller's apply, the one-step *x,
-         * a single computer's), as its caller may count it or walk it more than once. Java's Machine.read answers a
+         * a single computer's), as its caller may count it or traversal it more than once. Java's Machine.read answers a
          * stream as its source hands it over.
          */
         public static Obj streamed(final Supplier<Obj> run) {
@@ -614,7 +614,7 @@ public interface Space extends Addressable, Rec, Closeable {
 
         /**
          * WHAT EACH PLACE IS WRITTEN (Marko, 2026-12-02: a route decides where a value is kept, never what it is): a write
-         * replaces the value at its address, so each place is written its share of the value, whole and in the shape
+         * replaces the value at its address, so each place is written its share of the value, whole and in the structure
          * written, replacing the part it held. A keyed address, or a set kept at one place, is written whole, and a copy
          * at every place is each place's whole, each its own clone. A set written at its address over several places is
          * split by its members' keys, a rec's entries by key and a bag's arrows, or a rel, by tail, each member at the
@@ -743,7 +743,7 @@ public interface Space extends Addressable, Rec, Closeable {
          */
         private static boolean copies(final Obj route) {
             return route.isUri() && (route.uriValue().hasBranches() ? route.uriValue().branches() : Stream.of(route.uriValue()))
-                    .allMatch(term -> term.hasHost() && (null == term.scheme() || null != Signatures.dialerOf(term.scheme())));
+                    .allMatch(term -> term.hasHost() && (null == term.scheme() || null != Signatures.connectorOf(term.scheme())));
         }
 
         /**
@@ -794,7 +794,7 @@ public interface Space extends Addressable, Rec, Closeable {
 
         /** The physical targets of a routed read or write at this logical address. */
         public static List<fURI> places(final fURI address, final boolean write) {
-            // Each leg of a projection is routed when read. Hashing the label as data fixes the whole walk to one peer.
+            // Each leg of a projection is routed when read. Hashing the label as data fixes the whole traversal to one peer.
             if (null != address.firstTag())
                 return List.of();
             // A PLACE IS THE ADDRESS'S, NOT ITS POINT'S: the address is placed at one copy and each part keeps the point,
@@ -880,7 +880,7 @@ public interface Space extends Addressable, Rec, Closeable {
          * <ul>
          *     <li>an address answers what is stored at it, else what the nearest stored poly above it holds there, else —
          *     an interior address — its whole subtree, nested from the entries stored below it;</li>
-         *     <li>a {@code +} step walks the logical tree one level: a held poly's keys, and the addresses the entries
+         *     <li>a {@code +} step traversals the logical tree one level: a held poly's keys, and the addresses the entries
          *     stored below lie under;</li>
          *     <li>{@code #} answers the leaves, each at its full flattened uri (a poly is structure, not data), and a
          *     value that is no poly beside what lies below its address;</li>
@@ -921,7 +921,7 @@ public interface Space extends Addressable, Rec, Closeable {
         }
 
         private static List<IdObj> readEntries(final fURI pattern, final Function<fURI, Iterator<IdObj>> directReader) {
-            // a dot segment is no level of the tree (test:. is test:): the walk compares segments literally
+            // a dot segment is no level of the tree (test:. is test:): the traversal compares segments literally
             final fURI asked = pattern.asNode().resolve();
             // a trailing / on an address reads its children, as its + does
             final fURI node = pattern.isBranch() && !asked.hasPattern() ? (0 == asked.segmentLength() ? root(pattern) : asked).extend("+") : asked;
@@ -966,9 +966,9 @@ public interface Space extends Addressable, Rec, Closeable {
         // wildcards with equal values and two stream members stored at the same address.
         private record Fork(Set<List<String>> continuations) {}
         private record ProjectionStep(Obj key, boolean label) {}
-        private record WalkState(Obj subject, List<ProjectionStep> steps, Map<Object, Obj> bindings,
+        private record TraversalState(Obj subject, List<ProjectionStep> steps, Map<Object, Obj> bindings,
                                  fURI listedPrefix, cInt point) {}
-        private record Walk(Obj subject, Map<Object, Obj> bindings, Obj result) {}
+        private record Traversal(Obj subject, Map<Object, Obj> bindings, Obj result) {}
 
         /**
          * A READ'S COPIES ARE ITS ADDRESS'S POINT (Marko, 2026-12-11: in {@code {2}<{3}a/b/c{4}>{5}}, {2} and {4} are
@@ -987,14 +987,14 @@ public interface Space extends Addressable, Rec, Closeable {
             if (address.hasTemplates()) return uri;
             final List<fURI> terms = address.hasBranches() ? address.branches().toList() : List.of(address);
             // a named read's arms are joined, not summed, so a count folded into each arm would multiply on the join:
-            // its copies stay on the uri, counted once on what the walks answer
+            // its copies stay on the uri, counted once on what the traversals answer
             if (terms.stream().anyMatch(term -> null != term.firstTag()
                     || !term.p().isExact() || null == term.p().min() || term.p().isVariable()))
                 return uri;
             return uri(fURI.Helper.sum(terms.stream().map(term -> term.p(term.p().mult(copies)))));
         }
 
-        /** Read named arms as walks. Labels in series nest; sibling labels share their subject's rec. */
+        /** Read named arms as traversals. Labels in series nest; sibling labels share their subject's rec. */
         public static Obj readPaths(final fURI uri, final Function<fURI, Obj> reader) {
             final List<fURI> terms = uri.hasBranches() ? uri.branches().toList() : List.of(uri);
             if (terms.stream().noneMatch(t -> t.firstTag() != null))
@@ -1021,7 +1021,7 @@ public interface Space extends Addressable, Rec, Closeable {
             // Arms with the same binding site are alternatives. For distinct sites every arm must
             // have a compatible example; an unlabelled endpoint name is never an equality constraint.
             final Set<List<String>> required = arms.stream().map(ReadArm::site).collect(Collectors.toSet());
-            final Map<Obj, Map<List<String>, List<Walk>>> groups = new LinkedHashMap<>();
+            final Map<Obj, Map<List<String>, List<Traversal>>> groups = new LinkedHashMap<>();
             // One read of a shared head, including remote listings and auto references, per query.
             final Map<fURI, Obj> reads = new HashMap<>();
             final Function<fURI, Obj> source = arms.size() == 1 ? reader : address -> reads.computeIfAbsent(address, reader);
@@ -1041,39 +1041,39 @@ public interface Space extends Addressable, Rec, Closeable {
                 }
             }
             for (final ReadArm arm : arms) {
-                final List<Walk> hits = new ArrayList<>();
+                final List<Traversal> hits = new ArrayList<>();
                 final Map<Integer, Set<List<String>>> forks = new HashMap<>();
                 final List<String> path = arm.path.asNode().path();
                 for (int n = 1; n <= path.size(); n++) {
                     final Set<List<String>> suffixes = shared.get(arm.path.path(path.subList(0, n)).p(cInt.ONE()));
                     if (suffixes != null) forks.put(n - 1, suffixes);
                 }
-                final WalkState initial = new WalkState(null, List.of(), Map.of(), null, arm.path.p());
-                walkArm(arm, 0, arm.path, source, subject, forks, initial, hits);
-                for (final Walk hit : hits) {
+                final TraversalState initial = new TraversalState(null, List.of(), Map.of(), null, arm.path.p());
+                traversalArm(arm, 0, arm.path, source, subject, forks, initial, hits);
+                for (final Traversal hit : hits) {
                     if (hit.result.isFail()) return hit.result;
                     groups.computeIfAbsent(hit.subject, ignored -> new LinkedHashMap<>())
                             .computeIfAbsent(arm.site, ignored -> new ArrayList<>()).add(hit);
                 }
             }
             final List<Obj> answers = new ArrayList<>();
-            for (final Map<List<String>, List<Walk>> group : groups.values()) {
+            for (final Map<List<String>, List<Traversal>> group : groups.values()) {
                 if (group.size() != required.size()) continue;
-                final List<List<Walk>> sites = List.copyOf(group.values());
-                for (final List<Walk> site : sites)
-                    for (final Walk hit : site)
+                final List<List<Traversal>> sites = List.copyOf(group.values());
+                for (final List<Traversal> site : sites)
+                    for (final Traversal hit : site)
                         if (compatible(sites, 0, site, hit.bindings))
                             answers.add(hit.result);
             }
             return Rel.Helper.sum(objs(answers));
         }
 
-        private static boolean compatible(final List<List<Walk>> sites, final int index,
-                                          final List<Walk> selected, final Map<Object, Obj> bindings) {
+        private static boolean compatible(final List<List<Traversal>> sites, final int index,
+                                          final List<Traversal> selected, final Map<Object, Obj> bindings) {
             if (index == sites.size()) return true;
-            final List<Walk> site = sites.get(index);
+            final List<Traversal> site = sites.get(index);
             if (site == selected) return compatible(sites, index + 1, selected, bindings);
-            for (final Walk hit : site) {
+            for (final Traversal hit : site) {
                 if (hit.bindings.entrySet().stream().anyMatch(e -> bindings.containsKey(e.getKey()) && !bindings.get(e.getKey()).equals(e.getValue())))
                     continue;
                 final Map<Object, Obj> joined = new HashMap<>(bindings);
@@ -1083,15 +1083,15 @@ public interface Space extends Addressable, Rec, Closeable {
             return false;
         }
 
-        private static void walkArm(final ReadArm arm, final int start, final fURI remaining,
+        private static void traversalArm(final ReadArm arm, final int start, final fURI remaining,
                                     final Function<fURI, Obj> reader, final int root, final Map<Integer, Set<List<String>>> forks,
-                                    final WalkState state, final List<Walk> hits) {
+                                    final TraversalState state, final List<Traversal> hits) {
             final List<String> path = arm.path.asNode().path();
             final int last = path.size() - 1;
             if (start == 0 && path.stream().skip(fURI.Helper.hopsEnd(path)).allMatch(String::isEmpty)) {
                 reader.apply(remaining.p(cInt.ONE())).stream().filter(o -> !o.isNoObj()).forEach(value -> {
                     final Obj result = value.isFail() || value.isRel() ? value : rel(uri(remaining.p(cInt.ONE())), detach(value));
-                    hits.add(new Walk(null, state.bindings, Inst.Helper.pointed(result, state.point)));
+                    hits.add(new Traversal(null, state.bindings, Inst.Helper.pointed(result, state.point)));
                 });
                 return;
             }
@@ -1110,7 +1110,7 @@ public interface Space extends Addressable, Rec, Closeable {
             final fURI listing = (fixed ? at.retract(1).extend("+") : at).asBranch();
             final Obj found = reader.apply(wildcard || branch ? listing : at);
             if (found.isFail()) {
-                hits.add(new Walk(state.subject, state.bindings, found));
+                hits.add(new Traversal(state.subject, state.bindings, found));
                 return;
             }
             // A literal head may span separately mounted children. No stored parent is required to reach them.
@@ -1123,7 +1123,7 @@ public interface Space extends Addressable, Rec, Closeable {
                 final Set<fURI> prefixes = new LinkedHashSet<>();
                 for (final Obj leaf : found.stream().toList()) {
                     if (leaf.isFail()) {
-                        hits.add(new Walk(state.subject, state.bindings, leaf));
+                        hits.add(new Traversal(state.subject, state.bindings, leaf));
                         return;
                     }
                     if (!leaf.isNoObj()) {
@@ -1144,7 +1144,7 @@ public interface Space extends Addressable, Rec, Closeable {
             }
             for (final Obj entry : entries) {
                 if (entry.isFail()) {
-                    hits.add(new Walk(state.subject, state.bindings, entry));
+                    hits.add(new Traversal(state.subject, state.bindings, entry));
                     continue;
                 }
                 final Rel arrow = wildcard || branch ? entry.asRel() : null;
@@ -1158,14 +1158,14 @@ public interface Space extends Addressable, Rec, Closeable {
                 else span.add(path.get(end));
                 final fURI listed = state.listedPrefix != null ? state.listedPrefix.extend(fURI.Singleton.empty().path(span))
                         : wildcard ? keyPath(key) : null;
-                // Only a shared storage slot requires a member-local walk. A unique wildcard match resumes
+                // Only a shared storage slot requires a member-local traversal. A unique wildcard match resumes
                 // through the reader so a more specific route below this subject still takes effect.
                 final boolean sharedSlot = wildcard && sharedSlots.contains(key);
                 final Obj read = branch ? arrow : sharedSlot || interiorHash ? arrow.second() : wildcard ? reader.apply(concrete) : entry;
                 final List<Obj> members = unstored ? List.of(noobj()) : read.stream().toList();
                 for (final Obj value : members) {
                     if (value.isFail()) {
-                        hits.add(new Walk(head, state.bindings, value));
+                        hits.add(new Traversal(head, state.bindings, value));
                         continue;
                     }
                     final Obj unit = detach(value.p(cInt.ONE()));
@@ -1214,7 +1214,7 @@ public interface Space extends Addressable, Rec, Closeable {
                         }
                         else if (!steps.isEmpty() && steps.getFirst().label)
                             result = result.asRec().elements().findFirst().orElseThrow();
-                        hits.add(new Walk(head, bound, Inst.Helper.pointed(result, weight)));
+                        hits.add(new Traversal(head, bound, Inst.Helper.pointed(result, weight)));
                         continue;
                     }
                     final fURI origin = value.vid() == null ? concrete : value.vid();
@@ -1224,7 +1224,7 @@ public interface Space extends Addressable, Rec, Closeable {
                     final boolean held = !unstored && (sharedSlot || !wildcard && entries.size() > 1 || members.size() > 1 || !value.tid().p().isOne())
                             && origin.qLess().equals(concrete.qLess());
                     final Function<fURI, Obj> below = held ? asked -> readHeld(asked, fURI.Helper.literalTagPath(origin.qLess(), false), unit) : reader;
-                    walkArm(arm, end + 1, tail, below, root, forks, new WalkState(head, steps, bound, listed, weight), hits);
+                    traversalArm(arm, end + 1, tail, below, root, forks, new TraversalState(head, steps, bound, listed, weight), hits);
                 }
             }
         }
@@ -1413,10 +1413,10 @@ public interface Space extends Addressable, Rec, Closeable {
         /**
          * what is stored at an address, else what the nearest stored entry above it holds there — an entry that is no poly
          * holds nothing below it, and a stream of polys stored at one address (a value written as {@code {…}}) holds what
-         * each of them holds. A WALK ({@code walk}) follows the layout alone (see {@link #within}), so the uri tree it
-         * walks is the one the data lays out, and finite.
+         * each of them holds. A WALK ({@code traversal}) follows the layout alone (see {@link #within}), so the uri tree it
+         * traversals is the one the data lays out, and finite.
          */
-        private static Obj held(final fURI address, final Function<fURI, Iterator<IdObj>> directReader, final boolean walk) {
+        private static Obj held(final fURI address, final Function<fURI, Iterator<IdObj>> directReader, final boolean traversal) {
             final Obj stored = storedAt(address, directReader);
             if (!stored.isNoObj())
                 return stored;
@@ -1430,7 +1430,7 @@ public interface Space extends Addressable, Rec, Closeable {
                     // poly at a time: the polys of a stream stored at one address are the store's answers there, kept
                     // apart (a graph answers a step with each element it reaches)
                     final Obj inside = objs(above.stream()
-                            .flatMap(answer -> Poly.Helper.readsBelow(answer, null, poly -> within(poly, rest, walk)).stream())
+                            .flatMap(answer -> Poly.Helper.readsBelow(answer, null, poly -> within(poly, rest, traversal)).stream())
                             .filter(obj -> !obj.isNoObj())
                             .toList());
                     // an entry above that holds nothing there does not end the search: a store that answers inside its
@@ -1509,13 +1509,13 @@ public interface Space extends Addressable, Rec, Closeable {
          * into one, a bulked rec's multiplicity spread); and the keys under the rest, its subtree. On a READ of an address
          * with no wildcard, an auto_from at the key that is the rest, or at a key the rest runs through, fires with the
          * current lexical read scope. A key meets the rest literally, so a literal path answers before a wildcard key that
-         * would match it (the web gateway's {@code http/#} beside a dialed {@code http/quarry/8777}). Only when the keys'
-         * sum is noobj, and only on a READ of an address with no wildcard, does the poly answer by its own walk, Rec.at
+         * would match it (the web gateway's {@code http/#} beside a connected {@code http/quarry/8777}). Only when the keys'
+         * sum is noobj, and only on a READ of an address with no wildcard, does the poly answer by its own traversal, Rec.at
          * (a position, a wildcard key matching a concrete address). A WALK
          * stops at what the layout holds: no auto_from fires and no wildcard key matches deeper, or a key like
          * {@code http/#} would answer every address below it, without end.
          */
-        private static Obj within(final Poly<?, ?> poly, final fURI rest, final boolean walk) {
+        private static Obj within(final Poly<?, ?> poly, final fURI rest, final boolean traversal) {
             if (poly.isRec() || poly.isRel()) {
                 // A READ IS LINEAR, as Rec.at's is: the key that is the rest, each key the rest runs through (the rest
                 // read below it), and the keys under the rest, its subtree, all add ({@link Poly.Helper#added}). A REL IS
@@ -1528,16 +1528,16 @@ public interface Space extends Addressable, Rec, Closeable {
                     if (keyPath.segments().equals(rest.segments()))
                         // the key's own value, an auto_from firing on a read, as Rec.at's named key: Rec.at itself would
                         // add the keys under it a second time
-                        reads.add(walk || rest.hasPattern() ? value : Poly.Helper.autoToggle(poly, value, true));
+                        reads.add(traversal || rest.hasPattern() ? value : Poly.Helper.autoToggle(poly, value, true));
                     else if (runsThrough(keyPath, rest)) {
                         // the reads below the key in its value's normal form, as Rec.at's (Poly.Helper.readsBelow). A
                         // read fires an auto_from there first and carries the lexical holder into the recursive read.
-                        // A raw walk or literal wildcard key fires nothing. The rest names one address, so its reads add.
-                        final boolean raw = walk || rest.hasPattern();
+                        // A raw traversal or literal wildcard key fires nothing. The rest names one address, so its reads add.
+                        final boolean raw = traversal || rest.hasPattern();
                         final Obj holds = raw || value.stream().noneMatch(Obj::isObjCall)
                                 ? value : Poly.Helper.autoToggle(poly, value, true);
                         reads.addAll(Poly.Helper.readsBelow(holds, raw ? null : poly,
-                                member -> within(member, rest.pretract(keyPath.segmentLength()), walk)));
+                                member -> within(member, rest.pretract(keyPath.segmentLength()), traversal)));
                     } else if (runsThrough(rest, keyPath))
                         under.add(IdObj.of(keyPath.pretract(rest.segmentLength()), value));
                 };
@@ -1548,18 +1548,18 @@ public interface Space extends Addressable, Rec, Closeable {
                 if (!under.isEmpty())
                     reads.add(sum(under));
                 final Obj sum = Poly.Helper.added(reads);
-                if (walk || !sum.isNoObj())
+                if (traversal || !sum.isNoObj())
                     return sum;
             }
             if (rest.hasPattern())
                 return noobj();
-            return walk ? poly.atDirect(uri(rest)) : poly.at(uri(rest));
+            return traversal ? poly.atDirect(uri(rest)) : poly.at(uri(rest));
         }
 
         /**
          * an interior address's whole subtree: every entry stored below it, nested by its path there. An entry the store
          * answers by reference stays one (fsSpace's files: Marko, 2026-11-21), so the tree is laid out without reading a
-         * leaf, and a leaf is read when its key is ({@code Rec.at} fires the reference; {@code atDirect} walks past it).
+         * leaf, and a leaf is read when its key is ({@code Rec.at} fires the reference; {@code atDirect} traversals past it).
          */
         private static Obj subtree(final fURI address, final Function<fURI, Iterator<IdObj>> directReader) {
             final List<IdObj> entries = new ArrayList<>();
@@ -1628,7 +1628,7 @@ public interface Space extends Addressable, Rec, Closeable {
             final Map<fURI, List<Obj>> children = new LinkedHashMap<>();
             final int depth = address.segmentLength();
             directReader.apply(address.extend(fURI.Singleton.WILD_ONE)).forEachRemaining(id -> {
-                // A STORE MAY ANSWER A CHILD AS A BARE KEY (a scheme space's `V` / `E` collections): the walk names
+                // A STORE MAY ANSWER A CHILD AS A BARE KEY (a scheme space's `V` / `E` collections): the traversal names
                 // the level's address, so a key is that address extended by it (`g:` + `V` = `g:V`). An answer that
                 // carries a scheme, an authority or an absolute path is an address already and is kept whole.
                 final fURI at = null == id.furi().scheme() && !id.furi().hasAuthority() && !id.furi().isAbsolute()
@@ -1703,7 +1703,7 @@ public interface Space extends Addressable, Rec, Closeable {
         }
 
         private static void leavesOf(final fURI at, final Obj obj, final Map<fURI, List<Obj>> leaves) {
-            // a value is walked in the merge's normal form, a bag's recs fused and a bulked rec's copies spread, as a
+            // a value is traversed in the merge's normal form, a bag's recs fused and a bulked rec's copies spread, as a
             // read below it reads it, and each slot carries the coefficient its rel holds (a bulked lst's)
             final Obj value = Poly.Helper.normal(obj);
             if (value.isPoly())
@@ -1828,7 +1828,7 @@ public interface Space extends Addressable, Rec, Closeable {
                                 // A deep write into a list is a POSITIONAL set, not an append: the address names a cell
                                 // inside the list (…/grid/0/1), and appending put the value BESIDE the list at the parent
                                 // vid instead of in it. Mirror the rec branch above — the relative path is the list's own
-                                // key walk, which Lst.at(uri) sets by index, recursively. Only a numeric tail addresses a
+                                // key traversal, which Lst.at(uri) sets by index, recursively. Only a numeric tail addresses a
                                 // cell. A wildcard (`…/+/2`, `…/4/+`) never arrives here — Space.write expands a pattern
                                 // into one concrete key write per match (the pattern.hasPattern() branch), which is the
                                 // deliberate way to fill a column or a row.
@@ -1929,7 +1929,7 @@ public interface Space extends Addressable, Rec, Closeable {
 
 
         /**
-         * Walk up the path by successive retractions, yielding every poly found
+         * Traversal up the path by successive retractions, yielding every poly found
          * along the way.  Each result is an {@link IdPoly} whose fURI is the poly's
          * concrete address — making it trivial for callers to compute the remaining
          * path segments with {@code originalFuri.removePrefix(poly.furi())}.

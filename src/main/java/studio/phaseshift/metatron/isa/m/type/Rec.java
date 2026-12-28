@@ -112,15 +112,15 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
     }
 
     /**
-     * THE CYCLES OF A REC (Marko, 2026-12-04): its walks' cycles summed ({@link Helper#pointCoefficients}), each walk from its key
-     * read as the word of its objects ({@link Helper#letters}), by the walks' multiplicities and the rec's own
-     * coefficient: {@code [a=>[b=>a]]} has one, {@code [a=>b,b=>a]} none, as neither walk comes back, and
+     * THE CYCLES OF A REC (Marko, 2026-12-04): its traversals' cycles summed ({@link Helper#pointCoefficients}), each traversal from its key
+     * read as the word of its objects ({@link Helper#letters}), by the traversals' multiplicities and the rec's own
+     * coefficient: {@code [a=>[b=>a]]} has one, {@code [a=>b,b=>a]} none, as neither traversal comes back, and
      * {@code [a=>{b,a}]} one.
      */
     @Override
     default long cycles() {
         final Map<List<Obj>, cInt> words = new LinkedHashMap<>();
-        Helper.pointCoefficients(this).forEach((walk, pointCoefficient) -> words.merge(Helper.letters(walk), pointCoefficient, cInt::plus));
+        Helper.pointCoefficients(this).forEach((traversal, pointCoefficient) -> words.merge(Helper.letters(traversal), pointCoefficient, cInt::plus));
         return Poly.Helper.cycles(words);
     }
 
@@ -154,7 +154,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
         if (Obj.Helper.isAuto(rhs))
             return true;
         if (rhs.isRec()) {
-            // a shape is judged on a bundle's own fields: a fiber's keys answer reads, never a shape check
+            // a structure is judged on a bundle's own fields: a fiber's keys answer reads, never a structure check
             final Rec judged = FiberedRec.Helper.own(this).asRec();
             // a run is no single match: Helper.runs counts the entries that fill its slots
             return rhs.asRec().elements().allMatch(r -> Helper.isRun(r.jvm().get0()) || Helper.match(judged, r.jvm().get0(), r.jvm().get1()).holds())
@@ -217,36 +217,36 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
     }
 
     /**
-     * THE WALK JOIN (Marko, 2026-11-24): a rec is a sum of walks, and the product joins each walk of this rec to each
-     * walk of the argument where the first ends at an object the second's key meets, KEEPING the middle, and keeping
+     * THE WALK JOIN (Marko, 2026-11-24): a rec is a sum of traversals, and the product joins each traversal of this rec to each
+     * traversal of the argument where the first ends at an object the second's key meets, KEEPING the middle, and keeping
      * it in the rec's own carrier (Marko, 2026-12-19: "enforce the same carrier set over operations. Thus, nested
      * rec::T throughout"): {@code [a=>b]·[b=>c]} is {@code [a=>[b=>c]]}, each step a rec of one key
-     * ({@link MRecSingle}), never a rel. A walk is the chain of objects its arrow steps through: a rec range steps
-     * through each of its keys ({@code [a=>[b=>1]]} holds the walk a·b·1, the trie reading the merge keeps), a rel range
-     * steps on as the rec of its one arrow does, and any other range ends the walk, CODE INCLUDED: a range is a value
+     * ({@link MRecSingle}), never a rel. A traversal is the chain of objects its arrow steps through: a rec range steps
+     * through each of its keys ({@code [a=>[b=>1]]} holds the traversal a·b·1, the trie reading the merge keeps), a rel range
+     * steps on as the rec of its one arrow does, and any other range ends the traversal, CODE INCLUDED: a range is a value
      * and is never run, so {@code [a=>5]·[_=>plus(1)]} is {@code [a=>[5=>plus(1)]]}. A span is the object's, never the
-     * walk's: {@code <b>{5}} is the one uri {@code b/b/b/b/b}. A walk reads the argument at its end BY ADDRESS, as
+     * traversal's: {@code <b>{5}} is the one uri {@code b/b/b/b/b}. A traversal reads the argument at its end BY ADDRESS, as
      * at()/atDirect() read ({@link Helper#steps}; Marko, 2026-11-24), so flat, path-keyed and nested arguments join
      * alike: {@code [x=>a]·[a/b=>1]} is {@code [x=>[a=>[b=>1]]]}. An absolute path is no address in the argument but
      * the name of one place, met only where the two bimatch (Marko, 2026-12-15). Only an acting key (code, a type)
      * meets an end it answers ({@code ?>1} meets 5 and not 0), and the identity {@code _} meets every end. The join
-     * splices at a walk's innermost rec, so joined walks concatenate and the product is associative: the path algebra
+     * splices at a traversal's innermost rec, so joined traversals concatenate and the product is associative: the path algebra
      * of the keys' graph. An identity term
      * {@code _=>_} adds no step, so the other term passes as it is, scaled, and {@code [_=>_]} is the unity
-     * ({@link #one()}); the empty rec, with no walk to join, is the zero. The ring is that of the recs the merge
+     * ({@link #one()}); the empty rec, with no traversal to join, is the zero. The ring is that of the recs the merge
      * normalizes (no empty sub-rec, a key's recs one rec): on a literal that holds an empty sub-rec,
      * {@code [a=>[=>]]·[_=>_]} is its normal form {@code [=>]}.
      * <p>
-     * MULTIPLICITIES ARE POINTS, and they multiply onto the joined walk, never onto a key, and the merge carries a walk's
+     * MULTIPLICITIES ARE POINTS, and they multiply onto the joined traversal, never onto a key, and the merge carries a traversal's
      * onto its last object, as it carries a bulked rec's onto its values. A rec's own coefficient is read as the merge
      * reads it: this rec's is the stream's and stays on the product, and the argument's is its copies' and multiplies
-     * onto the walks it joins, so {@code [a=>1]·{2}[1=>c]} is {@code [a=>[1=>{2}c]]}. The product is bilinear and
+     * onto the traversals it joins, so {@code [a=>1]·{2}[1=>c]} is {@code [a=>[1=>{2}c]]}. The product is bilinear and
      * distributes over the sum of recs, which carries each rec's multiplicity onto its values ({@code {2}y + z} is
      * {@code 2y + z}, never {@code {2}(y + z)}, Marko 2026-12-18; {@link Helper#sum}), so a bulked summand counts its
-     * own walks alone: {@code [a=>b]·({2}[b=>c] + [b=>d])} is {@code [a=>[b=>{{2}c,d}]]}.
+     * own traversals alone: {@code [a=>b]·({2}[b=>c] + [b=>d])} is {@code [a=>[b=>{{2}c,d}]]}.
      */
     default Rec mult(final Rec rhs) {
-        // the argument at point one: its own coefficient is its copies, multiplied onto every walk it joins
+        // the argument at point one: its own coefficient is its copies, multiplied onto every traversal it joins
         final Rec right = rhs.p(cInt.ONE()).asRec();
         final cInt copies = rhs.tid().p();
         final List<Rel> nexts = right.elements().toList();
@@ -260,17 +260,17 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
             final Stream<Rec> passed = acting.stream().flatMap(next -> next.secondDirect().stream()
                     .filter(range -> rel(next.firstDirect(), range).isOne())
                     .map(range -> rec(arrow.firstDirect(), value.p(value.tid().p().mult(copies).mult(range.tid().p())))));
-            final Stream<Rec> joined = Helper.walks(value).flatMap(walk -> {
-                final Obj unit = walk.p(cInt.ONE());
+            final Stream<Rec> joined = Helper.traversals(value).flatMap(traversal -> {
+                final Obj unit = traversal.p(cInt.ONE());
                 return Helper.steps(nexts, Helper.end(unit)).map(step -> rec(arrow.firstDirect(),
-                                                                             Helper.spliced(unit, step.p(cInt.ONE())).p(copies.mult(walk.tid().p()).mult(step.tid().p()))));
+                                                                             Helper.spliced(unit, step.p(cInt.ONE())).p(copies.mult(traversal.tid().p()).mult(step.tid().p()))));
             });
             return Stream.concat(passed, joined);
         })).reduce(this.zero(), Rec::plus).p(this.tid().p()).asRec();
     }
 
     /**
-     * THE UNITY OF THE WALK JOIN: the identity arrow {@code _=>_}, the walk of length zero at every object, as a rec,
+     * THE UNITY OF THE WALK JOIN: the identity arrow {@code _=>_}, the traversal of length zero at every object, as a rec,
      * {@code [_=>_]}, written as {@code _} parses (an {@code id()} of no args), so it is the rec ring's declared one.
      * {@link Rel#one()} writes its {@code id()} over {@code A}, and the join reads either as the identity, since
      * {@link Rel#isOne()} compares paths.
@@ -380,7 +380,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          * The keys are independent checks, as a refinement's levels are (Marko, 2026-12-13): a run holds when as many
          * entries as its span's least fill it, and one entry may fill several keys ({@code name=>'io'} is a
          * {@code name=>str::T} and a {@code uri::T=>str::T}). Only a tail closes the pattern: every entry no other key
-         * specifies must fill a slot of a tail, or it walks the slots forever and the rec fails. Most specific first: a
+         * specifies must fill a slot of a tail, or it traversals the slots forever and the rec fails. Most specific first: a
          * named key specifies the entries at, below or above its address, one above opened into its parts
          * ({@link #opened}); a typed key, {@code [uri::T=>str::T]} a span of one, specifies as many of the others as its
          * span's most ({@link #owners}); a tail takes every other. A pattern without a tail ends, and a rec is open past
@@ -606,31 +606,31 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
         }
 
         /**
-         * THE LATTICE OF WALKS (Marko, 2026-12-03): a rec is a bag of walks ({@link #walks}), so its meet keeps each walk
-         * both recs hold at the lesser of its two point coefficients, and its join keeps every walk either holds at the greater.
+         * THE LATTICE OF WALKS (Marko, 2026-12-03): a rec is a bag of traversals ({@link #traversals}), so its meet keeps each traversal
+         * both recs hold at the lesser of its two point coefficients, and its join keeps every traversal either holds at the greater.
          * {@code [a=>{{2}b,c}].meet([a=>{b,d}])} is {@code [a=>b]} and the join is {@code [a=>{{2}b,c,d}]}. The recs'
-         * own coefficients are read as the walk join reads them: the lhs's is the stream's and stays on the bound, and
+         * own coefficients are read as the traversal join reads them: the lhs's is the stream's and stays on the bound, and
          * the argument's is its copies, so {@code [a=>b].join({2}[a=>b])} is {@code [a=>{2}b]}. A point coefficient is a range, met
          * (or joined) bound by bound. An operand that bounds the other IS the bound, its layout kept (a ≤ b: a∧b = a,
          * a∨b = b), so the laws hold on nested recs; an argument is kept only at point one, and any other bound is built
-         * from its walks, each a rec of one key per step: {@code [a=>[b=>c],d=>e].meet([a=>[b=>c]])} and
+         * from its traversals, each a rec of one key per step: {@code [a=>[b=>c],d=>e].meet([a=>[b=>c]])} and
          * {@code [a=>[b=>c],d=>e].meet([a=>[b=>c],f=>g])} are both {@code [a=>[b=>c]]}. A path key is one step, so
-         * {@code [a/b=>c]} and {@code [a=>[b=>c]]} hold different walks. The empty rec is the bottom,
+         * {@code [a/b=>c]} and {@code [a=>[b=>c]]} hold different traversals. The empty rec is the bottom,
          * the join's identity and the meet's zero; there is no top.
          */
         public static Rec bound(final Rec lhs, final Rec rhs, final boolean meet) {
             final Map<Obj, cInt> left = pointCoefficients(lhs.p(cInt.ONE()).asRec());
             final Map<Obj, cInt> right = pointCoefficients(rhs);
             final Map<Obj, cInt> bound = new LinkedHashMap<>();
-            left.forEach((walk, pointCoefficient) -> {
-                final cInt other = right.get(walk);
+            left.forEach((traversal, pointCoefficient) -> {
+                final cInt other = right.get(traversal);
                 if (null != other)
-                    bound.put(walk, meet ? cInt.of(null == pointCoefficient.min() || null == other.min() ? null : Math.min(pointCoefficient.min(), other.min()),
+                    bound.put(traversal, meet ? cInt.of(null == pointCoefficient.min() || null == other.min() ? null : Math.min(pointCoefficient.min(), other.min()),
                                                    null == pointCoefficient.max() ? other.max() : null == other.max() ? pointCoefficient.max() : Math.min(pointCoefficient.max(), other.max()))
                             : cInt.of(null == pointCoefficient.min() ? other.min() : null == other.min() ? pointCoefficient.min() : Math.max(pointCoefficient.min(), other.min()),
                                       null == pointCoefficient.max() || null == other.max() ? null : Math.max(pointCoefficient.max(), other.max())));
                 else if (!meet)
-                    bound.put(walk, pointCoefficient);
+                    bound.put(traversal, pointCoefficient);
             });
             if (!meet)
                 right.forEach(bound::putIfAbsent);
@@ -639,48 +639,48 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
             final Rec unit = bound.equals(right) && cInt.ONE().equals(rhs.tid().p())
                     ? rhs
                     : bound.entrySet().stream()
-                    .map(walk -> rec(((MRecSingle) walk.getKey()).key(), ((MRecSingle) walk.getKey()).value().p(walk.getValue())))
+                    .map(traversal -> rec(((MRecSingle) traversal.getKey()).key(), ((MRecSingle) traversal.getKey()).value().p(traversal.getValue())))
                     .reduce(rec0(), Rec::plus);
             return unit.p(lhs.tid().p()).asRec();
         }
 
         /**
-         * A rec's walks at point one, each with its point coefficient: the walks it holds more than once summed, times the rec's own
-         * copies. The walks start at the rec's own keys whatever the rec (a live rec too), as the walk join's lhs does.
+         * A rec's traversals at point one, each with its point coefficient: the traversals it holds more than once summed, times the rec's own
+         * copies. The traversals start at the rec's own keys whatever the rec (a live rec too), as the traversal join's lhs does.
          */
         private static Map<Obj, cInt> pointCoefficients(final Rec rec) {
             final Map<Obj, cInt> pointCoefficients = new LinkedHashMap<>();
             final cInt copies = rec.tid().p();
-            rec.p(cInt.ONE()).asRec().elements().flatMap(Helper::walks)
-                    .forEach(walk -> pointCoefficients.merge(walk.p(cInt.ONE()), walk.tid().p().mult(copies), cInt::plus));
+            rec.p(cInt.ONE()).asRec().elements().flatMap(Helper::traversals)
+                    .forEach(traversal -> pointCoefficients.merge(traversal.p(cInt.ONE()), traversal.tid().p().mult(copies), cInt::plus));
             return pointCoefficients;
         }
 
         /**
          * THE WALKS A RANGE HOLDS ({@link Rec#mult(Rec)}), each the chain of objects it steps through as nested recs of one
          * key ({@link MRecSingle}; Marko, 2026-12-19: "nested rec::T throughout"), with its multiplicity on the outermost
-         * and every object inside at point one. A rec of walks ({@link #holdsWalks}) steps through each of its keys to the
-         * walks of that key's value, and a rel steps from its key to the walks of its range. Any other object, code and a
-         * live rec included, ends the walk. The empty rec holds no walk.
+         * and every object inside at point one. A rec of traversals ({@link #holdsWalks}) steps through each of its keys to the
+         * traversals of that key's value, and a rel steps from its key to the traversals of its range. Any other object, code and a
+         * live rec included, ends the traversal. The empty rec holds no traversal.
          */
-        static Stream<Obj> walks(final Obj range) {
+        static Stream<Obj> traversals(final Obj range) {
             return range.stream().flatMap(member -> {
                 final Obj unit = member.p(cInt.ONE());
-                if (!unit.isRel() && !holdsWalks(unit))
+                if (!unit.isRel() && !holdsTraversals(unit))
                     return Stream.of(member);
                 return (unit.isRel() ? Stream.of(unit.asRel()) : unit.asRec().elements())
-                        .flatMap(step -> walks(step.secondDirect()).map(rest ->
+                        .flatMap(step -> traversals(step.secondDirect()).map(rest ->
                                                                                 single(step.firstDirect(), rest.p(cInt.ONE())).p(member.tid().p().mult(rest.tid().p()))));
             });
         }
 
         /**
-         * WHETHER AN OBJ IS A REC OF WALKS, the walks through its keys ({@link #walks}, and the merge's
-         * {@code Poly.Helper.withWalks}): a plain rec, a step of a walk ({@link MRecSingle}), or a fibered bundle. A live
-         * one (a space, a machine, a socket, any component built on a rec) is an atom to both walks, read where it lives;
+         * WHETHER AN OBJ IS A REC OF WALKS, the traversals through its keys ({@link #traversals}, and the merge's
+         * {@code Poly.Helper.withWalks}): a plain rec, a step of a traversal ({@link MRecSingle}), or a fibered bundle. A live
+         * one (a space, a machine, a socket, any component built on a rec) is an atom to both traversals, read where it lives;
          * two live recs that collide at one key still merge as recs, as they always have.
          */
-        static boolean holdsWalks(final Obj obj) {
+        static boolean holdsTraversals(final Obj obj) {
             return obj.isRec() && (MRec.class == obj.getClass() || obj instanceof MRecSingle || obj instanceof MFiberedRec);
         }
 
@@ -759,7 +759,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
             return nexts.stream().flatMap(next -> {
                 final Obj key = next.firstDirect();
                 // A SUM OF KEYS IS A SUM OF ARROWS (Marko, 2026-12-18): (b+c)=>d is b=>d + c=>d, as the rec's expand reads
-                // it, so a walk ending at b meets {b,c}=>d through its term b, each term's point carried onto the range,
+                // it, so a traversal ending at b meets {b,c}=>d through its term b, each term's point carried onto the range,
                 // since a multiplicity never sits on a key. A lone counted key is a sum of one term: [a=>b]·[{2}b=>c] is
                 // [a=>{2}(b=>c)], as (a=>b)·({2}b=>c) is {2}(a=>c), where the join dropped the 2
                 if (key.isObjs() || Processor.Helper.counts(key.tid().p()))
@@ -767,27 +767,27 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                                                                           Inst.Helper.pointed(next.secondDirect(), term.tid().p()))), end));
                 if (key.isObjCall() || key.isType())
                     return isIdentity(key) || !key.apply(end).isNothing()
-                            ? next.secondDirect().stream().filter(range -> !rel(key, range).isOne()).flatMap(Helper::walks)
+                            ? next.secondDirect().stream().filter(range -> !rel(key, range).isOne()).flatMap(Helper::traversals)
                             : Stream.empty();
                 if (end.isObjCall())
                     return Stream.empty();
                 if (end.isUri() && (isAbsolutePath(end) || isAbsolutePath(key)))
-                    return key.isUri() && key.uriValue().bimatches(end.uriValue().resolve()) ? walks(next.secondDirect()) : Stream.empty();
+                    return key.isUri() && key.uriValue().bimatches(end.uriValue().resolve()) ? traversals(next.secondDirect()) : Stream.empty();
                 if (end.isUri())
-                    return walks(rec(key, next.secondDirect()).atDirect(end));
-                return end.test(key) ? walks(next.secondDirect()) : Stream.empty();
+                    return traversals(rec(key, next.secondDirect()).atDirect(end));
+                return end.test(key) ? traversals(next.secondDirect()) : Stream.empty();
             });
         }
 
         /**
-         * A REC'S SPAN IS ITS POWER under the walk join (Marko, 2026-11-24: record spans, Claim 18 of
+         * A REC'S SPAN IS ITS POWER under the traversal join (Marko, 2026-11-24: record spans, Claim 18 of
          * ring-theoretic-distributed-structures.md), as a uri's span is its power: {@code r{n}} is the join of n copies of
          * r, {@code r{0}} the unity [_=>_], and a negative span a power of the converse ({@link #conv}), so
          * {@code [a=>b]{-1}} is {@code [b=>a]}. A span range is the sum of its powers: {@code {1,2}} is r + r·r. An open
-         * side sums its powers until one holds no walk, so {@code [a=>b,b=>c]{+}}, the transitive closure, is
+         * side sums its powers until one holds no traversal, so {@code [a=>b,b=>c]{+}}, the transitive closure, is
          * {@code [a=>{b,[b=>c]},b=>c]}. A finite span past the typer's unfold bound for recs fails, and so does an open
-         * one with a power past the bound that holds a walk, as a cycle's closure does, and every power past the first
-         * is bounded by the copies of the rec's own walks it holds as well, since a cycle with a branch doubles them at
+         * one with a power past the bound that holds a traversal, as a cycle's closure does, and every power past the first
+         * is bounded by the copies of the rec's own traversals it holds as well, since a cycle with a branch doubles them at
          * every power, and so is the whole span a range realizes, its two sides of zero together. The parser realizes a
          * literal's span here, so a rec literal never holds one. A power is the
          * product's, so code the rec holds as a value joins as the code it is, as in r·r: a range is a value, never run,
@@ -812,23 +812,23 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                     : powers(conv(rec), null == high || high >= 0L ? 1L : -high, null == low ? null : -low);
             // each side bounds its own sum, and a range across zero sums both: the span is bounded as one
             final Rec spanned = ahead.plus(behind);
-            Typer.Helper.unfolds(Typer.UNFOLD_REC, Math.ceilDiv(walks(spanned).count(), Math.max(1L, walks(rec).count())));
+            Typer.Helper.unfolds(Typer.UNFOLD_REC, Math.ceilDiv(traversals(spanned).count(), Math.max(1L, traversals(rec).count())));
             return spanned;
         }
 
         /**
          * the sum of base^k for k from {@code from} to {@code to} ({@link #power}), {@code to} null running until a power
-         * holds no walk (every later one holds none). A finite span is bounded once, by its largest power, and an open
-         * one by each power that holds a walk, so the empty power that ends a closure is never refused. Every power past
-         * the first is bounded by its walks too, counted in copies of the base's: a power holds at most the bound's
+         * holds no traversal (every later one holds none). A finite span is bounded once, by its largest power, and an open
+         * one by each power that holds a traversal, so the empty power that ends a closure is never refused. Every power past
+         * the first is bounded by its traversals too, counted in copies of the base's: a power holds at most the bound's
          * multiple of them, so the square of a chain, never larger than the chain, passes, while a cycle with a branch,
-         * which doubles its walks at every power, is refused within a few powers. So is the sum this side of a range
+         * which doubles its traversals at every power, is refused within a few powers. So is the sum this side of a range
          * builds, however many powers it sums; {@link #power} bounds the two sides of zero together
          */
         private static Rec powers(final Rec base, final long from, final Long to) {
             if (null != to)
                 Typer.Helper.unfolds(Typer.UNFOLD_REC, to);
-            final long size = Math.max(1L, walks(base).count());
+            final long size = Math.max(1L, traversals(base).count());
             long held = 0L;
             Rec sum = rec();
             Rec term = base.one();
@@ -840,12 +840,12 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                     if (null == to)
                         Typer.Helper.unfolds(Typer.UNFOLD_REC, k);
                 }
-                final long walks = walks(term).count();
+                final long traversals = traversals(term).count();
                 if (k > 1L)
-                    Typer.Helper.unfolds(Typer.UNFOLD_REC, Math.ceilDiv(walks, size));
+                    Typer.Helper.unfolds(Typer.UNFOLD_REC, Math.ceilDiv(traversals, size));
                 if (k >= from) {
                     sum = sum.plus(term);
-                    held += walks;
+                    held += traversals;
                     Typer.Helper.unfolds(Typer.UNFOLD_REC, Math.ceilDiv(held, size));
                 }
             }
@@ -853,12 +853,12 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
         }
 
         /**
-         * THE CONVERSE OF A REC, its span -1 (Claim 18): each walk reversed, its multiplicity kept, so
+         * THE CONVERSE OF A REC, its span -1 (Claim 18): each traversal reversed, its multiplicity kept, so
          * {@code [a=>[b=>c]]{-1}} is {@code [c=>[b=>a]]}, and the converse reverses a join: (r·s)^-1 is s^-1·r^-1. The
-         * unity is its own converse. It reverses a walk letter by letter ({@link #letter}), so a walk through code, a
+         * unity is its own converse. It reverses a traversal letter by letter ({@link #letter}), so a traversal through code, a
          * type, a pattern, or a relative path of more than one segment has no converse a rec can list, while an absolute
-         * path is one letter: {@code [plus=>/m/inst/plus]{-1}} is {@code [/m/inst/plus=>plus]}. A walk is a rec of one
-         * key per step, as the rec's walks are, so the converse is an involution on the recs the merge normalizes:
+         * path is one letter: {@code [plus=>/m/inst/plus]{-1}} is {@code [/m/inst/plus=>plus]}. A traversal is a rec of one
+         * key per step, as the rec's traversals are, so the converse is an involution on the recs the merge normalizes:
          * {@code [a=>[b=>c]]} comes back as itself. This rec's own coefficient is the stream's, as in the product.
          */
         public static Rec conv(final Rec rec) {
@@ -873,21 +873,21 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
             return rec.p(cInt.ONE()).asRec().elements().flatMap(arrow -> arrow.secondDirect().stream().flatMap(value -> {
                 if (rel(arrow.firstDirect(), value).isOne())
                     return Stream.of(rec(arrow.firstDirect(), value));
-                return walks(value).map(walk -> {
-                    final MRecSingle back = reversed(walk.p(cInt.ONE()), letter.apply(arrow.firstDirect()), letter);
-                    return rec(letter.apply(back.key()), back.value().p(walk.tid().p()));
+                return traversals(value).map(traversal -> {
+                    final MRecSingle back = reversed(traversal.p(cInt.ONE()), letter.apply(arrow.firstDirect()), letter);
+                    return rec(letter.apply(back.key()), back.value().p(traversal.tid().p()));
                 });
             })).reduce(rec(), Rec::plus).p(rec.tid().p()).asRec();
         }
 
         /**
-         * a walk reversed onto what came before it ({@link #conv}): its end becomes the key, and the rest runs back
+         * a traversal reversed onto what came before it ({@link #conv}): its end becomes the key, and the rest runs back
          * to {@code back}, each object it moves taken by {@code letter}
          */
-        private static MRecSingle reversed(final Obj walk, final Obj back, final UnaryOperator<Obj> letter) {
-            return walk instanceof MRecSingle step
+        private static MRecSingle reversed(final Obj traversal, final Obj back, final UnaryOperator<Obj> letter) {
+            return traversal instanceof MRecSingle step
                     ? reversed(step.value(), new MRecSingle(letter.apply(step.key()), back), letter)
-                    : new MRecSingle(walk, back);
+                    : new MRecSingle(traversal, back);
         }
 
         /**
@@ -904,7 +904,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          * an object the converse can move ({@link #conv}): a letter, a mono a join meets only at itself. Code and a type
          * meet every object they answer, a poly every end its entries test as (a lst key holding b/+ meets the end
          * [b/c], while [b/+] meets no key [b/c]), a pattern every path it matches, and a relative path of more than one
-         * segment the paths through it and under it, which its own segments, reversed, never meet, so a walk through any
+         * segment the paths through it and under it, which its own segments, reversed, never meet, so a traversal through any
          * of them has no converse a rec can list: the law (r·s)^-1 = s^-1·r^-1 and flat, path-keyed and nested layouts
          * would disagree. An absolute path is one letter however many segments it has (Marko, 2026-12-15), since the
          * join meets it only where the two bimatch ({@link #isAbsolutePath}), and so is one relative segment whatever
@@ -912,15 +912,15 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          */
         private static Obj letter(final Obj obj) {
             if (obj.isObjCall() || obj.isType() || obj.isPoly())
-                throw MTronException.of("a walk through code, a type or a poly has no converse a rec can list: %s", obj);
+                throw MTronException.of("a traversal through code, a type or a poly has no converse a rec can list: %s", obj);
             if (obj.isUri() && !isAbsolutePath(obj) && (1 != obj.uriValue().segmentLength() || !obj.uriValue().isRelative()
                     || obj.uriValue().isBranch() || obj.uriValue().hasPattern() || obj.uriValue().hasAuthority()))
-                throw MTronException.of("a walk through a path or a pattern has no converse a rec can list: %s", obj);
+                throw MTronException.of("a traversal through a path or a pattern has no converse a rec can list: %s", obj);
             return obj;
         }
 
         /**
-         * AN ABSOLUTE PATH NAMES ONE PLACE (Marko, 2026-12-15), so the walk join meets it as a letter ({@link #steps}):
+         * AN ABSOLUTE PATH NAMES ONE PLACE (Marko, 2026-12-15), so the traversal join meets it as a letter ({@link #steps}):
          * an end that is one meets only a term's key it bimatches, and a term's key that is one only an end it
          * bimatches, never an address that runs through it or under it. Between two of them bimatching is equality, so
          * the converse lists one as a letter ({@link #letter}). A key below a term's key is read only by an end that runs
@@ -946,24 +946,24 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
         }
 
         /**
-         * a walk's last object ({@link Rec#mult(Rec)})
+         * a traversal's last object ({@link Rec#mult(Rec)})
          */
-        static Obj end(final Obj walk) {
-            return walk instanceof MRecSingle step ? end(step.value()) : walk;
+        static Obj end(final Obj traversal) {
+            return traversal instanceof MRecSingle step ? end(step.value()) : traversal;
         }
 
         /**
-         * a walk at point one with a step after its last object ({@link Rec#mult(Rec)})
+         * a traversal at point one with a step after its last object ({@link Rec#mult(Rec)})
          */
-        static Obj spliced(final Obj walk, final Obj step) {
-            return walk instanceof MRecSingle node ? single(node.key(), spliced(node.value(), step)) : single(walk, step);
+        static Obj spliced(final Obj traversal, final Obj step) {
+            return traversal instanceof MRecSingle node ? single(node.key(), spliced(node.value(), step)) : single(traversal, step);
         }
 
         /**
-         * a walk's objects in order, its word ({@link Rec#cycles})
+         * a traversal's objects in order, its word ({@link Rec#cycles})
          */
-        static List<Obj> letters(final Obj walk) {
-            return walk instanceof MRecSingle step ? Stream.concat(Stream.of(step.key()), letters(step.value()).stream()).toList() : List.of(walk);
+        static List<Obj> letters(final Obj traversal) {
+            return traversal instanceof MRecSingle step ? Stream.concat(Stream.of(step.key()), letters(step.value()).stream()).toList() : List.of(traversal);
         }
 
         public static Obj typeToRec(final Obj maybeType, final Supplier<Obj> notType) {
@@ -1088,7 +1088,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                 final boolean isBranch = keyF.isBranch();
                 if (step.equals("+") || step.equals("#") || step.equals("/#")) {
                     // a trailing '/' asks for rels at the LAST step only: an earlier step hands its values on, and the
-                    // walk below carries the branch to the step it belongs to (z/+/ is z's entries, not z as a rel). #
+                    // traversal below carries the branch to the step it belongs to (z/+/ is z's entries, not z as a rel). #
                     // matches every key, one with a location among them, where + is one segment of data and /# every key
                     // of data, so neither matches a key with a location (Marko, 2026-12-22: //+ matches one hop and //#
                     // every key with a location, readLocated)
@@ -1243,13 +1243,13 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
 
         /**
          * An explicit value selects through the converse. With no selector or with #, enumerate the keys, each as many as
-         * the values it heads ({@link #keys}), as the lookup of every value answers them. A uri selects, among the walks the lookup's
+         * the values it heads ({@link #keys}), as the lookup of every value answers them. A uri selects, among the traversals the lookup's
          * converse lists ({@link #letterConverse}), those whose end it bimatches, its dot segments folded, never an
          * address (Marko, 2026-12-15): {@code *<::mem/redirect>.<</m/inst} is {@code inst}, the name of that home alone,
-         * and {@code .<</m/inst/+} the names of the homes one segment below it. A relative path walks back reversed, so
+         * and {@code .<</m/inst/+} the names of the homes one segment below it. A relative path traversals back reversed, so
          * {@code [a=>b/c].<<b/c} is {@code a} and {@code [a/b=>c].<<c} is {@code b/a}, while the span -1 lists no such
-         * walk, since the join meets a relative path by its prefix. A bare + or # reads every value, and a trailing /
-         * the relation of the read, by address as >> reads the converse. A walk the converse cannot list, through code,
+         * traversal, since the join meets a relative path by its prefix. A bare + or # reads every value, and a trailing /
+         * the relation of the read, by address as >> reads the converse. A traversal the converse cannot list, through code,
          * a type, a poly or a pattern, fails the lookup whatever the selector.
          */
         public static Obj lshiftRec(final Rec lhs, final Obj arg) {

@@ -55,14 +55,14 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
  * </ol>
  * A fold over nothing answers its own type's seed besides (Marko, 2026-11-22): a sum 0, 0.0, [=>] or the lst ring's
  * zero [noobj] (Marko, 2026-11-25), a prod 1, 1.0 or the empty word [,], a count 0, a mean of numbers nothing, and a
- * sup or an inf nothing. A case is a value kind x a stream shape (one obj or several) x the step before the fold x the
+ * sup or an inf nothing. A case is a value kind x a stream structure (one obj or several) x the step before the fold x the
  * fold. Every evaluation runs on a thread of its own and is stopped past its time, so a hang is a finding rather than a
  * stalled run, and a failing case names every form that answered otherwise, each an mtron line.
  */
 public class CompilerSweepTest extends AbstractMetatronTest {
 
     /**
-     * A value kind: its type, three members (the first alone is the one-obj shape), the argument a plus takes, and a
+     * A value kind: its type, three members (the first alone is the one-obj structure), the argument a plus takes, and a
      * predicate that keeps some members, null where the kind orders nothing.
      */
     public record Kind(String type, List<String> members, String arg, String keeps) {
@@ -94,7 +94,7 @@ public class CompilerSweepTest extends AbstractMetatronTest {
             Map.entry("prod/int", "1"), Map.entry("prod/real", "1.0"), Map.entry("prod/lst", "[,]"));
 
     /**
-     * One case: a kind, a stream shape, the step before the fold ({@code ""} for none), and the fold.
+     * One case: a kind, a stream structure, the step before the fold ({@code ""} for none), and the fold.
      */
     public record Case(Kind kind, boolean one, String step, String fold) {
 

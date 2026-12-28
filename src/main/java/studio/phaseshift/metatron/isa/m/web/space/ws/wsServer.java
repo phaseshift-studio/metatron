@@ -89,7 +89,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * A SESSION HAS AN ADDRESS (Marko, 2026-12-15). A connection is held by its socket, here, and its session's record is
  * data in the network of the machine whose route it took, {@code <level>/session/<id>} ({@code ::net/session/<id>} at
  * the root): where the connection's frames stand, {@code [location=><machine>]}. The connection's rec references it
- * ({@code session=>!*<address>}) rather than holding it, so a walk from the connection (an inbound peer's {@code
+ * ({@code session=>!*<address>}) rather than holding it, so a traversal from the connection (an inbound peer's {@code
  * client}) reaches the session, and the record ends with the connection. Not under the listener: a socket serves
  * many sessions at once, and the listener rec is read and passed around whole.
  */
@@ -149,9 +149,9 @@ public final class wsServer extends Listener {
                             uri(INST).maybe().asUri(), REC_TYPE,
                             uri(STATUS).maybe().asUri(), BOOL_TYPE),
                     mutableMap(
-                            uri(HOST).maybe(), "the ws(s) endpoint the client dials (ws://host:port/mtron); host or pattern is required",
+                            uri(HOST).maybe(), "the ws(s) endpoint the client connects (ws://host:port/mtron); host or pattern is required",
                             uri(PATTERN).maybe(), "the client's claim, the remote address space it reaches (ws://host:port/mtron/#): with no host, the host is the pattern retracted",
-                            uri(PROTOCOL).maybe(), "the protocol facade the client wears: mtron_ws installs the mtron handler's surface (on_message, on_error, state) where the rec leaves it absent, so the client answers the far side's requests",
+                            uri(PROTOCOL).maybe(), "the protocol facade the client wears: mtron_ws installs the mtron handler's API (on_message, on_error, state) where the rec leaves it absent, so the client answers the far side's requests",
                             uri(HEADER_AWARE).maybe(), "true when the client acts on the source header leading an answer it reads: what the far side printed ([== | [std:out=>'…'] | ==]) is printed on the stdout of whoever asked, so a print in a lane travels home. false when absent: the header is dropped with the answer's comments",
                             uri(IN).maybe(), "the mime the client reads its frames as (application/x-mtron when absent)",
                             uri(OUT).maybe(), "the mime the client writes its frames as (application/x-mtron when absent)",
@@ -164,10 +164,10 @@ public final class wsServer extends Listener {
                             uri(CLOSE).maybe(), "an inst that hangs the client up; installed when absent",
                             uri(INST).maybe(), "the mini-instset {instruction tid => override} the network reaches the client with; installed when absent (eval, from and to ship to the far side)",
                             uri(STATUS).maybe(), "true while the socket is open; installed when absent and derived on read"))
-            .desc("a websocket client: a peer the network reaches through the instructions it declares, eval shipping code to the far side and from and to shipping the localized read and write. its constructor dials and indexes it, and a dial that does not open is redialed in place until the far side answers")
+            .desc("a websocket client: a peer the network reaches through the instructions it declares, eval shipping code to the far side and from and to shipping the localized read and write. its constructor connects and indexes it, and a connect that does not open is reconnected in place until the far side answers")
             .example(
-                    "ws_client::[pattern=><ws://localhost:8555/mtron>]                 [-- dial an mtron server: the host is the pattern retracted --]",
-                    "ws_client::[host=><ws://localhost:8555/mtron>,protocol=>mtron_ws] [-- dial it, and answer the requests it sends back          --]")
+                    "ws_client::[pattern=><ws://localhost:8555/mtron>]                 [-- connect an mtron server: the host is the pattern retracted --]",
+                    "ws_client::[host=><ws://localhost:8555/mtron>,protocol=>mtron_ws] [-- connect it, and answer the requests it sends back          --]")
             .constructor(instC(INST_CTOR_TID.dom(ALL.maybe()).rng(WS_WEBSOCKET_TID),
                                lst(T(REC_TID)), (_, inst) -> {
                         try {
@@ -183,15 +183,15 @@ public final class wsServer extends Listener {
                                 config.put(uri(HOST), uri(pattern.uriValue().retractPattern()));
                             config.put(uri(HOST), uri(Machine.Helper.align(Machine.current(), config.get(uri(HOST)).uriValue())));
                             final WebSocketRec wsRec = new WebSocketRec(config, inst.arg(0).vid());
-                            // A PROTOCOL HAT: protocol=>mtron_ws installs the mtron facade's full surface (apply-and-
+                            // A PROTOCOL HAT: protocol=>mtron_ws installs the mtron facade's full API (apply-and-
                             // respond on_message, on_error, state) as guarded defaults, so the client can answer a
                             // server-initiated request. Explicit fields still win — the guards fill only what is absent.
                             if (wearsMtronHat(wsRec))
                                 mtron_wsHandler.install(wsRec);
                             final WebSocketRecClient client = new WebSocketRecClient(wsRec);
-                            // INDEXING IS UNCONDITIONAL. A dial whose far side is not up yet still declares a peer:
+                            // INDEXING IS UNCONDITIONAL. A connect whose far side is not up yet still declares a peer:
                             // the client is demoted to a bare rec inside its constructor and must be indexed so the
-                            // supervisor redials it in place until the far side answers. Indexing is a background
+                            // supervisor reconnects it in place until the far side answers. Indexing is a background
                             // behavior that never fails the construction, and Network.index re-checks the inst.
                             Network.Helper.index(client);
                             return client;
@@ -203,7 +203,7 @@ public final class wsServer extends Listener {
     /**
      * Is a {@code protocol} reference the mtron facade ({@code mtron_ws})? The reference resolves through
      * instruction memory — the same lookup the route table uses — so {@code protocol => mtron_ws} and its full
-     * tid name the same facade. mtron is the only protocol surface today; more facades extend this dispatch.
+     * tid name the same facade. mtron is the only protocol API today; more facades extend this dispatch.
      */
     private static boolean isMtronFacade(final Obj protocol) {
         final Obj resolved = protocol.isUri() ? Machine.read(protocol.uriValue()) : protocol;
@@ -238,7 +238,7 @@ public final class wsServer extends Listener {
     }
 
     /**
-     * The lane a ws route value resolves to — the handler ladder every connection walks:
+     * The lane a ws route value resolves to — the handler ladder every connection traversals:
      * <ol>
      *   <li>{@code MCP} — an {@code mcp_server} type (materialized into an instance) or an {@code mcpServer}
      *   instance, wrapped in {@code mcp_wsHandler};</li>
@@ -398,12 +398,12 @@ public final class wsServer extends Listener {
     }
 
     /**
-     * THE CO-MOUNT — the inbound half of a dial, held by the machine whose route the connection took: its peer, keyed
-     * by the remote socket and the route it dialed, with the session as
+     * THE CO-MOUNT — the inbound half of a connect, held by the machine whose route the connection took: its peer, keyed
+     * by the remote socket and the route it connected, with the session as
      * its client. Answers the address the peer is retracted by, or null when the co-mount was declined.
      */
-    static fURI admit(final Route route, final fURI dialed, final Obj session) {
-        return route.level().accept(dialed, session).isNoObj() ? null : dialed;
+    static fURI admit(final Route route, final fURI connected, final Obj session) {
+        return route.level().accept(connected, session).isNoObj() ? null : connected;
     }
 
     @Override
@@ -472,7 +472,7 @@ public final class wsServer extends Listener {
     private fURI admit(final Route route, final WebSocket conn, final WebSocketRec session) {
         try {
             final InetSocketAddress remote = conn.getRemoteSocketAddress();
-            // the full connection uri: the route it dialed and its ?q, at the remote socket
+            // the full connection uri: the route it connected and its ?q, at the remote socket
             return null == remote ? null : admit(route, request(conn).scheme("ws").host(fURI.hostOf(remote)).port(remote.getPort()), session);
         } catch (final Exception e) {
             // never breaks the connection: a declined co-mount is a connection without a peer
@@ -492,7 +492,7 @@ public final class wsServer extends Listener {
         if (null == session)
             return;
         // A HANG-UP ENDS THE EVALUATION OF ITS FRAMES (2026-11-16): nothing else ends an endless evaluation (an open
-        // span's walk asks its thread once a run), and their answers have no one to reach now. Every thread still
+        // span's traversal asks its thread once a run), and their answers have no one to reach now. Every thread still
         // evaluating one, the socket's worker or a program's own thread, is interrupted under the lock evaluate() ends
         // under, so the interrupt reaches that frame and never the next one a worker takes. A connection closed by its
         // own evaluation interrupts nothing.
@@ -554,7 +554,7 @@ public final class wsServer extends Listener {
             return;
         // A PROGRAM IS EVALUATED OFF THE SOCKET'S WORKER (2026-11-21), on a thread of its own. On the worker, a frame
         // waiting on another machine held its connection and every frame queued behind it: three levels of a tree over
-        // peers that dial each other send an interior lane and then a leaf down one connection, the leaf behind the lane
+        // peers that connect each other send an interior lane and then a leaf down one connection, the leaf behind the lane
         // that, through the other connection, waits for it. A program answers under the tag its request carries
         // (WebSocketObj#sendRecv), so a connection's programs may answer in any order, and a console sends its next line
         // once the last is answered. The thread is one of the system executor's pooled platform threads, not a virtual
@@ -593,7 +593,7 @@ public final class wsServer extends Listener {
                     try {
                         Analyzer.Helper.incr(Machine.current().network().analyzer(), Network.WIRE_RECV, 1L);
                         // THE WINDOW COUNTS THE INBOUND FRAME TOO, at the meter's own tap: a frame that arrives on
-                        // a served socket has no round trip waiting for it HERE (the far side dialed us), so it is a
+                        // a served socket has no round trip waiting for it HERE (the far side connected us), so it is a
                         // recv in the wire's ledger. Without it a machine whose traffic is all inbound — the portal
                         // itself — shows the wire's meters moving and a trace with no lanes.
                         WireTrace.recv(session.rec().peerName(), str(message));

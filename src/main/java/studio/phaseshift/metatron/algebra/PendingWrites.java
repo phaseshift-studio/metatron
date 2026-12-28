@@ -177,8 +177,8 @@ public final class PendingWrites {
 
     /**
      * EVERY PENDING WRITE, in arrival order, as an UNMODIFIABLE snapshot — the log a drain replays and the residue a
-     * boot-complete check inspects. It is a snapshot, not a live view: a write that is received while a caller walks it is
-     * not in that walk (it belongs to the next drain), and nothing can be written through the list.
+     * boot-complete check inspects. It is a snapshot, not a live view: a write that is received while a caller traversals it is
+     * not in that traversal (it belongs to the next drain), and nothing can be written through the list.
      *
      * @return the pending writes, in the order their addresses first arrived
      */

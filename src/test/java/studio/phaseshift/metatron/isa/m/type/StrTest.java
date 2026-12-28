@@ -168,7 +168,7 @@ public class StrTest extends AbstractObjTest {
             "'xxxy'.split('(x?)*y')                                                            % <ERROR>",
             "'ab3cd'.select('(.*)*')                                                           % <ERROR>",
             "'abc de fgh'>>=['(b+)+' => 'xx']                                                  % <ERROR>",
-            // ... while the same instructions still take a regex that is not that shape
+            // ... while the same instructions still take a regex that is not that structure
             "'aaaa'.has('a+$')                                                                 % \"aaaa\"",
             "'a,b;c'.split('[,;]')                                                             % ['a','b','c']",
             "'ab3cd'.select('(?:[a-z])+')                                                      % ['ab','cd']",

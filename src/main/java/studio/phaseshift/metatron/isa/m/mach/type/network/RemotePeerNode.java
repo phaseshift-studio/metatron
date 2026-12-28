@@ -124,7 +124,7 @@ public final class RemotePeerNode implements PeerNode {
     private static final Set<fURI> DECLARED = ConcurrentHashMap.newKeySet();
 
     /**
-     * where this node answers — its dial uri, route included
+     * where this node answers — its connect uri, route included
      */
     private final fURI authority;
     /**
@@ -138,9 +138,9 @@ public final class RemotePeerNode implements PeerNode {
     }
 
     /**
-     * Fork (when the authority is local) and declare a peer, then hand back the address it was declared at — the dial
-     * uri of its mtron endpoint. This is the process half only: the roster row is knowledge, and nothing here dials
-     * the peer or builds anything that stands in it — reaching it is dialing that address.
+     * Fork (when the authority is local) and declare a peer, then hand back the address it was declared at — the connect
+     * uri of its mtron endpoint. This is the process half only: the roster row is knowledge, and nothing here connects
+     * the peer or builds anything that stands in it — reaching it is connecting that address.
      * <p>
      * IDEMPOTENT BY ADDRESS: asking for an authority that is already declared FINDS the peer rather than forking a twin.
      */
@@ -348,12 +348,12 @@ public final class RemotePeerNode implements PeerNode {
     }
 
     /**
-     * Spawn a node and dial it: the handle this JVM holds for the remote, callable without a cluster.
+     * Spawn a node and connect it: the handle this JVM holds for the remote, callable without a cluster.
      */
     public static RemotePeerNode spawn(
-            final fURI requested, final fURI boot, final Rec bootArgs, final Function<fURI, Client> dial) {
+            final fURI requested, final fURI boot, final Rec bootArgs, final Function<fURI, Client> connect) {
         final fURI authority = spawn(requested, boot, bootArgs);
-        return new RemotePeerNode(authority, dial.apply(authority));
+        return new RemotePeerNode(authority, connect.apply(authority));
     }
 
     /**

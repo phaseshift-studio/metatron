@@ -76,7 +76,7 @@ public class Place extends MRec {
     }
 
     /**
-     * Who declared this place ({@code mdns}, boot profile, a dial), or null when undeclared.
+     * Who declared this place ({@code mdns}, boot profile, a connect), or null when undeclared.
      */
     public fURI source() {
         final Obj source = this.at(SOURCE);
@@ -84,7 +84,7 @@ public class Place extends MRec {
     }
 
     /**
-     * The outbound peers — the edges this machine dialed to this place (resolves the derived {@code auto} inst).
+     * The outbound peers — the edges this machine connected to this place (resolves the derived {@code auto} inst).
      */
     public Obj linkedTo() {
         return this.resolve(LINKED_TO);

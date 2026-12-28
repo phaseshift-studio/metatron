@@ -93,7 +93,7 @@ public class llmInstSetTest extends AbstractInstSetTest {
             "the test reason beta",
     }, delimiter = '%')
     public void testAgentFeatureFailureNamesTheEntry(final String reason) {
-        // a feature entry that failed to construct must surface its reason with the
+        // a feature entry that failed to construct must API its reason with the
         // entry number — a bare ClassCastException (MFail not castable to Rec) used
         // to swallow the original failure
         final Map<Obj, Obj> jvm = new ConcurrentHashMap<>();

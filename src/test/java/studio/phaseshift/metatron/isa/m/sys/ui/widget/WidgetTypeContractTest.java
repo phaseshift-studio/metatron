@@ -48,7 +48,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * The widget {@code Type}s are the contract every writer — mtron, a tool, a test —
  * is held to, and the check only runs when type predicates are enabled (tests boot
  * with them off).  So these cases flip them on and assert both directions: every key
- * and value shape the widgets and tools actually write is <em>accepted</em>, and a
+ * and value structure the widgets and tools actually write is <em>accepted</em>, and a
  * value of the wrong type is <em>rejected</em>.
  *
  * <p>The rejections are not pedantry.  A body is one or many strs ({@code str{*}}, a
@@ -82,9 +82,9 @@ public class WidgetTypeContractTest extends AbstractInstSetTest {
             "expand-one  % expand as one uri",
             "expand-many % expand as a multiplicity of uris (uri{*})",
     }, delimiter = '%')
-    void testTreeTypeAcceptsEveryShapeTheTreeIsWritten(final String shape, final String description) {
+    void testTreeTypeAcceptsEveryStructureTheTreeIsWritten(final String structure, final String description) {
         final Map<Obj, Obj> jvm = mutableMap(uri(ROOT), uri("/sys"), uri(MAX), jnt(2));
-        switch (shape.trim()) {
+        switch (structure.trim()) {
             case "code" -> jvm.put(uri(CODE), instLambda((lhs, inst) -> lhs).tryToInst());
             case "flatten" -> jvm.put(uri(FLATTEN), bool(true));
             case "xref" -> jvm.put(uri(XREF), rec(uri(MAX), jnt(2)));
@@ -103,8 +103,8 @@ public class WidgetTypeContractTest extends AbstractInstSetTest {
             "str  % one value, split on newlines",
             "strs % a multiplicity of str values (the declared str{*})",
     }, delimiter = '%')
-    void testPanelTypeAcceptsBodyShapes(final String shape, final String description) {
-        final Map<Obj, Obj> jvm = "strs".equals(shape.trim())
+    void testPanelTypeAcceptsBodyStructures(final String structure, final String description) {
+        final Map<Obj, Obj> jvm = "strs".equals(structure.trim())
                 ? mutableMap(uri(BODY), (Obj) objs(str("alpha"), str("beta")))
                 : mutableMap(uri(BODY), (Obj) str("alpha\nbeta"));
         assertDoesNotThrow(() -> new PanelWidget(jvm, UI_PANEL_TID, null).format(),
@@ -116,15 +116,15 @@ public class WidgetTypeContractTest extends AbstractInstSetTest {
             "headers        % header as one lst of names",
             "rows           % row as a lst of rows (what addRow writes)",
             "metadata       % metadata, the data rows behind the display",
-            "headers+rows   % both, the shape every tool builds",
+            "headers+rows   % both, the structure every tool builds",
     }, delimiter = '%')
-    void testTableTypeAcceptsEveryShapeTheTableIsWritten(final String shape, final String description) {
+    void testTableTypeAcceptsEveryStructureTheTableIsWritten(final String structure, final String description) {
         final Map<Obj, Obj> jvm = mutableMap();
-        if (shape.contains("headers"))
+        if (structure.contains("headers"))
             jvm.put(uri(HEADER), lst(str("path"), str("actual")));
-        if (shape.contains("rows"))
+        if (structure.contains("rows"))
             jvm.put(uri(ROW), lst(lst(str("a"), str("1")), lst(str("b"), str("2"))));
-        if ("metadata".equals(shape.trim()))
+        if ("metadata".equals(structure.trim()))
             jvm.put(uri(METADATA), lst(lst(jnt(1), str("behind"))));
         assertDoesNotThrow(() -> new TableWidget(jvm, UI_TABLE_TID, null).format(),
                            description + ": a table written this way must satisfy /m/sys/ui/widget/table_widget");
@@ -132,7 +132,7 @@ public class WidgetTypeContractTest extends AbstractInstSetTest {
 
     /**
      * A grid's {@code grid} key is declared a {@code lst} — a lst of rows, each a lst of cell
-     * widgets.  The shape every writer (mtron, a tool, a test) actually writes must be accepted,
+     * widgets.  The structure every writer (mtron, a tool, a test) actually writes must be accepted,
      * and a non-list grid refused.
      */
     @Test
@@ -154,7 +154,7 @@ public class WidgetTypeContractTest extends AbstractInstSetTest {
 
     /**
      * A matrix's {@code grid} key is declared a {@code lst} — a lst of rows, each row a lst of glyph
-     * strs.  So the shape a writer actually writes must be accepted, and a non-list grid refused.
+     * strs.  So the structure a writer actually writes must be accepted, and a non-list grid refused.
      */
     @Test
     void testMatrixTypeAcceptsRowsOfGlyphs() {
@@ -191,7 +191,7 @@ public class WidgetTypeContractTest extends AbstractInstSetTest {
 
     /**
      * The machine tree popup writes a tree over the frame child links: root, max, the label call, and the click
-     * call the status bar wires to {@code move}. That is the shape the tree type declares, and the type is checked
+     * call the status bar wires to {@code move}. That is the structure the tree type declares, and the type is checked
      * here rather than only in the console, where type predicates are off.
      */
     @Test

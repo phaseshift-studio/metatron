@@ -84,8 +84,8 @@ public class RecTest extends AbstractObjTest {
         assertEquals(jnt(1), one.at(path));
     }
 
-    // one of the sample's ends is its own key (1=>a meets a=>1), so its products with itself hold walks and the
-    // multiplicative rows compare walks, not [=>] with [=>] (algebra() registers rec with this sample too)
+    // one of the sample's ends is its own key (1=>a meets a=>1), so its products with itself hold traversals and the
+    // multiplicative rows compare traversals, not [=>] with [=>] (algebra() registers rec with this sample too)
     private Obj sample() {
         return rec(uri("a"), jnt(1), uri("b"), jnt(2), uri("c"), jnt(3), jnt(1), uri("a"));
     }
@@ -336,12 +336,12 @@ public class RecTest extends AbstractObjTest {
             "[a=>[x=>1],a/b=>[c=>2]]>>a                                                  % [x=>1,b=>[c=>2]]",
             "[a=>[x=>1],a/b=>2]>>a                                                       % [x=>1,b=>2]",
             "[a=>[x=>1],a/b=>[c=>2]]>>(a/b/c/)                                           % a/b/c=>2",
-            // a trailing '/' names the relation of the whole read, and a bulked read spreads into its own walks only
+            // a trailing '/' names the relation of the whole read, and a bulked read spreads into its own traversals only
             "[a=>[x=>1],a/b=>2]>>(a/)                                                    % a=>[x=>1,b=>2]",
             "[a=>[b=>[x=>1]],a/b=>[c=>2]]>>(a/b/)                                        % a/b=>[x=>1,c=>2]",
             "[a=>{2}[b=>1],a/c=>3]>>a                                                    % [b=>{2}1,c=>3]",
             // below a key, the rest reads the key's value in the merge's normal form (Marko, 2026-11-25, "keep the sum";
-            // Poly.Helper.readsBelow): a bag's recs fused into one, a bulked rec's copies spread into its walks. Before
+            // Poly.Helper.readsBelow): a bag's recs fused into one, a bulked rec's copies spread into its traversals. Before
             // this rule these rows answered otherwise:
             "[a=>{[b=>[x=>1]],[b=>[y=>2]]}]>>(a/b)                                       % [x=>1,y=>2]",
             "[a=>{[b=>[x=>1]],[b=>[y=>2]]},a/b=>[z=>3]]>>(a/b)                           % [x=>1,y=>2,z=>3]",
@@ -380,9 +380,9 @@ public class RecTest extends AbstractObjTest {
             "[x=>[b=>[c=>1]],a=>!*<../x>,a/b/c=>2]>>(a/b)                                % [c=>{1,2}]",
             "[x=>[b=>[c=>1]],a=>!*<../x>,a/b/c=>2]>>(a/b/c)                              % {1,2}",
             // OPEN, the costs of reading the normal form, each as the merge holds it: a reference inside a bulked poly
-            // reads its target after the spread, where the literal's step walk is {2}2; a reference in one poly of a bag
-            // reads the bag's fused rec, the other polys' keys included, where the step walk reads its own poly; and a
-            // step walk maps over a bag one obj at a time, where the path read adds the terms
+            // reads its target after the spread, where the literal's step traversal is {2}2; a reference in one poly of a bag
+            // reads the bag's fused rec, the other polys' keys included, where the step traversal reads its own poly; and a
+            // step traversal maps over a bag one obj at a time, where the path read adds the terms
             "[a=>{2}[b=>2,c=>!*<../b>]]>>(a/c)                                           % {4}2",
             "[a=>{2}[b=>2,c=>!*<../b>]].plus([z=>1])>>(a/c)                              % {4}2",
             "[a=>{2}[b=>2,c=>!*<../b>]]>>a>>c                                            % {2}2",
@@ -484,7 +484,7 @@ public class RecTest extends AbstractObjTest {
 
     @ParameterizedTest
     @CsvSource(value = {
-            // Step walk vs path walk vs hybrid — all equivalent
+            // Step traversal vs path traversal vs hybrid — all equivalent
             "[a=>[b=>[c=>[d=>e]]]]>>a>>b>>c>>d                                        % e",
             "[a=>[b=>[c=>[d=>e]]]]>>a/b/c/d                                           % e",
             "[a=>[b=>[c=>[d=>e]]]]>>a/b>>c>>d                                         % e",
@@ -497,9 +497,9 @@ public class RecTest extends AbstractObjTest {
             // Missing mid-path
             "[a=>[b=>[c=>d]]]>>a/b/x                                                    % noobj",
             "[a=>[b=>[c=>d]]]>>a/x/c                                                    % noobj",
-            // Leaf is not a poly — can't walk further
+            // Leaf is not a poly — can't traversal further
             "[a=>[b=>42]]>>a/b/c                                                        % noobj",
-            // Mixed poly types — walk through lst in the middle
+            // Mixed poly types — traversal through lst in the middle
             "[a=>[b=>[1,2,[3,4,[5,6,7]]]]]>>a/b/2/2/0                                  % 5",
             "[a=>[b=>[1,2,[3,4,[5,6,7]]]]]>>a/b>>2>>2>>0                               % 5",
             // Inter-nesting: path segments traverse into nested poly values
@@ -508,11 +508,11 @@ public class RecTest extends AbstractObjTest {
             // Sibling branches — same depth, different leaves
             "[left=>[a=>[b=>1]],right=>[a=>[b=>2]]]>>left/a/b                           % 1",
             "[left=>[a=>[b=>1]],right=>[a=>[b=>2]]]>>right/a/b                          % 2",
-            // Path walks through a value that is itself a rec from a key lookup
+            // Path traversals through a value that is itself a rec from a key lookup
             "[outer=>[inner=>[a=>[b=>42]]]]>>outer/inner/a/b                            % 42",
             "[outer=>[inner=>[a=>[b=>42]]]]>>outer>>inner>>a>>b                         % 42",
     }, delimiter = '%')
-    public void testPathWalking(final String code, final String expected) {
+    public void testPathTraversing(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
@@ -592,12 +592,12 @@ public class RecTest extends AbstractObjTest {
     }
 
     /**
-     * THE WALK JOIN (Marko, 2026-11-24): rec::T's product joins each walk of the lhs to each walk of the argument where
-     * the first ends at an object the second's key meets, KEEPING the middle in the rec's own carrier, so a walk is
+     * THE WALK JOIN (Marko, 2026-11-24): rec::T's product joins each traversal of the lhs to each traversal of the argument where
+     * the first ends at an object the second's key meets, KEEPING the middle in the rec's own carrier, so a traversal is
      * nested recs of one key each (Marko, 2026-12-19: "nested rec::T throughout"), never a rel. A range is a value and
-     * is never run, code included; only a key acts. A rec range is a walk through each of its keys. The
+     * is never run, code included; only a key acts. A rec range is a traversal through each of its keys. The
      * identity arrow {@code [_=>_]} is the unity, term by term, and the empty rec is the zero. The ring laws themselves
-     * are verified by the {@code AlgebraTester} this test registers rec with (algebra()). Each row: the product % its walks.
+     * are verified by the {@code AlgebraTester} this test registers rec with (algebra()). Each row: the product % its traversals.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -609,15 +609,15 @@ public class RecTest extends AbstractObjTest {
             "[//0=>//1] * [//2=>//3]                                    % [=>]",
             "[a=>b,c=>d] * [b=>e,d=>f]                                  % [a=>[b=>e],c=>[d=>f]]",
             "[b=>c] * [a=>b]                                            % [=>]",
-            // a walk extends at its end, its innermost range, so both bracketings build the same walk
+            // a traversal extends at its end, its innermost range, so both bracketings build the same traversal
             "[a=>b].mult([b=>c]).mult([c=>d])                           % [a=>[b=>[c=>d]]]",
             "[a=>b].mult([b=>c].mult([c=>d]))                           % [a=>[b=>[c=>d]]]",
             "[a=>(b=>c)] * [c=>d]                                       % [a=>[b=>[c=>d]]]",
-            // a key reached by two walks keeps both, where the contracted product would count them, and a range of
-            // several objects joins each; walks through one vertex are one rec below it, the trie the merge keeps
+            // a key reached by two traversals keeps both, where the contracted product would count them, and a range of
+            // several objects joins each; traversals through one vertex are one rec below it, the trie the merge keeps
             "[a=>b,a=>d] * [b=>c,d=>c]                                  % [a=>[b=>c,d=>c]]",
-            // ... and a sum of keys is a sum of arrows, (b+c)=>d = b=>d + c=>d, so a walk meets it through its term, and a
-            // sum in the middle on both sides keeps both walks: the bundle a=>{b,c}=>d (Marko, 2026-12-18)
+            // ... and a sum of keys is a sum of arrows, (b+c)=>d = b=>d + c=>d, so a traversal meets it through its term, and a
+            // sum in the middle on both sides keeps both traversals: the bundle a=>{b,c}=>d (Marko, 2026-12-18)
             "[a=>b] * [{b,c}=>d]                                        % [a=>[b=>d]]",
             "[a=>{b,c}] * [{b,c}=>d]                                    % [a=>[b=>d,c=>d]]",
             "[a=>b] * [x=>c,{b,c}=>d]                                   % [a=>[b=>d]]",
@@ -626,7 +626,7 @@ public class RecTest extends AbstractObjTest {
             "[a=>b] * [b=>{c,d}]                                        % [a=>[b=>{c,d}]]",
             "[marko=>{vadas,josh}] * [vadas=>lop,josh=>{ripple,lop}]    % [marko=>[vadas=>lop,josh=>{ripple,lop}]]",
             // a code key acts by existence: it meets an end it answers, once however many objects it answers, and the
-            // walk keeps the end, not the key
+            // traversal keeps the end, not the key
             "[a=>5] * [?>1=>x]                                          % [a=>[5=>x]]",
             "[a=>0] * [?>1=>x]                                          % [=>]",
             "[a=>5] * [plus(1)=>x]                                      % [a=>[5=>x]]",
@@ -634,7 +634,7 @@ public class RecTest extends AbstractObjTest {
             "[a=>5] * [-<[plus(1),plus(2)]=>x]                          % [a=>[5=>x]]",
             // a uri key meets the ends its pattern matches
             "[a=>b/c] * [b/+=>x]                                        % [a=>[b/c=>x]]",
-            // a walk reads the argument at its end by address, so flat, path-keyed and nested arguments join alike
+            // a traversal reads the argument at its end by address, so flat, path-keyed and nested arguments join alike
             "[x=>a] * [a/b=>1]                                          % [x=>[a=>[b=>1]]]",
             "[x=>a] * [a=>[b=>1]]                                       % [x=>[a=>[b=>1]]]",
             "[x=>a/b] * [a=>[b=>1]]                                     % [x=>[a/b=>1]]",
@@ -679,13 +679,13 @@ public class RecTest extends AbstractObjTest {
             "[a=>5].mult([_=>plus(1)].mult([6=>x]))                     % [=>]",
             "[a=>5].mult([_=>plus(1)]).mult([_=>x])                     % [a=>[5=>[plus(1)=>x]]]",
             "[a=>5].mult([_=>plus(1)].mult([_=>x]))                     % [a=>[5=>[plus(1)=>x]]]",
-            // a rec range is a walk through each of its keys, on either side of the join
+            // a rec range is a traversal through each of its keys, on either side of the join
             "[a=>[b=>1]] * [1=>x]                                       % [a=>[b=>[1=>x]]]",
             "[a=>[b=>1],a=>[c=>2]] * [1=>x]                             % [a=>[b=>[1=>x]]]",
             "[a=>[b=>5]] * [?>1=>x]                                     % [a=>[b=>[5=>x]]]",
             "[a=>b] * [b=>[c=>1,d=>2]]                                  % [a=>[b=>[c=>1,d=>2]]]",
             "[a=>b].mult([b=>[c=>1]]).plus([a=>b].mult([b=>[d=>2]]))    % [a=>[b=>[c=>1,d=>2]]]",
-            // points multiply onto the walk's outermost range: the argument's coefficient is its copies', and the
+            // points multiply onto the traversal's outermost range: the argument's coefficient is its copies', and the
             // lhs's is the stream's, so it stays on the product
             "[a=>{2}b] * [b=>{3}c]                                      % [a=>[b=>{6}c]]",
             "[a=>[b=>{2}1]] * [1=>{3}x]                                 % [a=>[b=>[1=>{6}x]]]",
@@ -705,16 +705,16 @@ public class RecTest extends AbstractObjTest {
             "[a=>{4}(b=>(c=>d))].eq({2}[a=>{2}(b=>(c=>d))])             % true",
             "[a=>{2}b,c=>{2}d].eq({2}[a=>b,c=>d])                       % true",
             "[a=>{2}b,c=>d].eq({2}[a=>b,c=>d])                          % false",
-            // a normal form is a shape to compare, no value to check, so a type that asks eq of its own instances checks
+            // a normal form is a structure to compare, no value to check, so a type that asks eq of its own instances checks
             // each once: checked, eq's normal form asked eq again until the stack ran out (mtrx:mtrx, 2026-12-18)
             "sq -> rec::T[branch(is(eq([=>])),?[uri::T=>int::T])]@sq;sq::[a=>1]>>a       % 1",
             // a bulked rec's coefficient is its monomials' (Marko, 2026-12-18), so the product of a sum is the sum of
             // the summands' products
             "[a=>b].mult({2}[b=>c].plus([b=>d]))                        % [a=>[b=>{{2}c,d}]]",
             "[a=>{2}(b=>c)] + [a=>(b=>d)]                               % [a=>(b=>{{2}c,d})]",
-            // a span is the object's, never the walk's (Marko, 2026-11-24, the free algebra). A uri's is its power, one
+            // a span is the object's, never the traversal's (Marko, 2026-11-24, the free algebra). A uri's is its power, one
             // object: b⁵ is not b, so only an equal key or a matching pattern meets it. An int's stays on it, so 5{3} is
-            // not 5. A point is the walk's multiplicity
+            // not 5. A point is the traversal's multiplicity
             "[a=><b>{5}] * [b=>3]                                       % [=>]",
             "[a=><b>{5}] * [b/b/b/b/b=>3]                               % [a=>[b/b/b/b/b=>3]]",
             "[a=><b>{5}] * [b/#=>3]                                     % [a=>[b/b/b/b/b=>3]]",
@@ -753,13 +753,13 @@ public class RecTest extends AbstractObjTest {
             "{[a=>b],[c=>d]}.mult({[b=>x],[d=>y]})                      % {[a=>[b=>x]],[c=>[d=>y]]}",
             "{[marko=>{lop,josh,vadas}],[josh=>{lop,ripple},peter=>lop]}.mult({[marko=>{lop,josh,vadas}],[josh=>{lop,ripple},peter=>lop]}).sum?rec<=rec{*}()  % [marko=>[josh=>{lop,ripple}]]",
     })
-    public void testTheWalkJoin(final String code, final String expected) {
+    public void testTheTraversalJoin(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
     /**
      * ONE CARRIER OVER THE REC'S OPERATIONS (Marko, 2026-12-19: "enforce the same carrier set over operations. Thus,
-     * nested rec::T throughout"): a walk the product or the converse builds is recs of one key per step, so it reads by
+     * nested rec::T throughout"): a traversal the product or the converse builds is recs of one key per step, so it reads by
      * address, merges and compares as the nested rec literal it equals. Each row: the code % its answer.
      */
     @ParameterizedTest
@@ -769,7 +769,7 @@ public class RecTest extends AbstractObjTest {
             "[a=>[b=>c]].mult([c=>a])>>a                                % [b=>[c=>a]]",
             "[a=>[b=>c]].mult([c=>a])>>(a/b)                            % [c=>a]",
             "[a=>[b=>c]].mult([c=>a])>>(a/b/c)                          % a",
-            // a product's walks fuse with a literal's in the merge, the trie both are
+            // a product's traversals fuse with a literal's in the merge, the trie both are
             "[a=>[b=>c]].mult([c=>d]).plus([a=>[b=>[c=>e]]])            % [a=>[b=>[c=>{d,e}]]]",
             "[a=>[b=>c]].mult([c=>d]).plus([a=>[b=>[c=>d]]])            % [a=>[b=>[c=>{2}d]]]",
             // the merge factors on the left only: a sum of keys is written by hand or by a layout (>-[#=>_]), never by +
@@ -778,7 +778,7 @@ public class RecTest extends AbstractObjTest {
             "[a=>[b=>c]]{-1}.conv().eq([a=>[b=>c]])                     % true",
             "[a=>[b=>c],d=>e].meet([a=>[b=>c],f=>g]).eq([a=>[b=>c]])    % true",
     })
-    public void testTheWalksStayRecs(final String code, final String expected) {
+    public void testTheTraversalsStayRecs(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
@@ -819,10 +819,10 @@ public class RecTest extends AbstractObjTest {
             "[a=>{2}b]>>a                          % {2}b",
             "[a=>{2}(b=>c)]>>a                     % {2}(b=>c)",
             "[a=>'x'=>1]>>a                        % ['x'=>1]",
-            // the walk join's answer written as it prints, and its rec reads as the literal does
+            // the traversal join's answer written as it prints, and its rec reads as the literal does
             "[a=>[b=>c]] * [c=>a]                  % [a=>b=>c=>a]",
     })
-    public void testAChainInARecIsAWalkOfRecs(final String code, final String expected) {
+    public void testAChainInARecIsATraversalOfRecs(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
@@ -870,10 +870,10 @@ public class RecTest extends AbstractObjTest {
     }
 
     /**
-     * A REC'S SPAN IS ITS POWER under the walk join (Marko, 2026-11-24: record spans, Claim 18 of
+     * A REC'S SPAN IS ITS POWER under the traversal join (Marko, 2026-11-24: record spans, Claim 18 of
      * ring-theoretic-distributed-structures.md): r{n} joins n copies of r, r{0} is the unity, a negative span is a power
-     * of the converse, which reverses each walk, and a range is the sum of its powers, an open side running until a
-     * power holds no walk. Each row: the literal % its power.
+     * of the converse, which reverses each traversal, and a range is the sum of its powers, an open side running until a
+     * power holds no traversal. Each row: the literal % its power.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -884,7 +884,7 @@ public class RecTest extends AbstractObjTest {
             "[a=>b,b=>c]{3}                                             % [=>]",
             "[a=>b,b=>a]{2}                                             % [a=>[b=>a],b=>[a=>b]]",
             "[a=>b,b=>a]{4}                                             % [a=>[b=>[a=>[b=>a]]],b=>[a=>[b=>[a=>b]]]]",
-            // the converse reverses each walk and keeps its multiplicity; the unity is its own
+            // the converse reverses each traversal and keeps its multiplicity; the unity is its own
             "[a=>b]{-1}                                                 % [b=>a]",
             "[a=>b,b=>c]{-1}                                            % [b=>a,c=>b]",
             "[a=>(b=>c)]{-1}                                            % [c=>[b=>a]]",
@@ -892,7 +892,7 @@ public class RecTest extends AbstractObjTest {
             "[a=>{2}b]{-1}                                              % [b=>{2}a]",
             "[a=>b,b=>c]{-2}                                            % [c=>[b=>a]]",
             "[_=>_]{-1}                                                 % [_=>_]",
-            // a range is the sum of its powers, and an open side runs until a power holds no walk
+            // a range is the sum of its powers, and an open side runs until a power holds no traversal
             "[a=>b,b=>c]{1,2}                                           % [a=>{b,[b=>c]},b=>c]",
             "[a=>b,b=>c]{+}                                             % [a=>{b,[b=>c]},b=>c]",
             "[a=>b,b=>c]{*}                                             % [_=>_,a=>{b,[b=>c]},b=>c]",
@@ -904,12 +904,12 @@ public class RecTest extends AbstractObjTest {
             "[a=>b]{2,1}                                                % <ERROR>",
             // a point before the brackets counts copies of the whole power
             "{2}[a=>b]{-1}                                              % {2}[b=>a]",
-            // a key that acts, or a walk that ends at code, has no converse a rec can list
+            // a key that acts, or a traversal that ends at code, has no converse a rec can list
             "[?>1=>x]{-1}                                               % <ERROR>",
             "[a=>plus(1)]{-1}                                           % <ERROR>",
             "[int::T=>x]{-1}                                            % <ERROR>",
             "[_=>c]{-1}                                                 % <ERROR>",
-            // nor does a walk through a pattern or a path, which a join meets beyond itself
+            // nor does a traversal through a pattern or a path, which a join meets beyond itself
             "[b/+=>a]{-1}                                               % <ERROR>",
             "[<+>=>a]{-1}                                               % <ERROR>",
             "[a=><#>]{-1}                                               % <ERROR>",
@@ -969,16 +969,16 @@ public class RecTest extends AbstractObjTest {
      */
     @ParameterizedTest
     @CsvSource(value = {"<>", "<//h/m/x>", "</m/x?a=1>", "</m/./x>", "</m/+>", "</m/x/>", "<http://h/m/x>", "<test:a/b>", "<a/b>"})
-    public void testTheConverseRefusesAWalkThroughNoLetter(final String writtenForm) {
+    public void testTheConverseRefusesATraversalThroughNoLetter(final String writtenForm) {
         final Obj path = ObjmtronSerializer.parse(writtenForm);
         final MTronException refusal = assertThrows(MTronException.class, () -> Rec.Helper.conv(rec(uri("a"), path)));
-        assertTrue(refusal.getMessage().startsWith("a walk through a path or a pattern has no converse a rec can list"),
+        assertTrue(refusal.getMessage().startsWith("a traversal through a path or a pattern has no converse a rec can list"),
                 refusal::getMessage);
     }
 
     /**
-     * THE CYCLES OF A REC (Marko, 2026-12-04): each walk's tail is its key, counted where the walk comes back to it, and
-     * the walks' counts summed by their multiplicities. Two walks that close a cycle together have none of their own,
+     * THE CYCLES OF A REC (Marko, 2026-12-04): each traversal's tail is its key, counted where the traversal comes back to it, and
+     * the traversals' counts summed by their multiplicities. Two traversals that close a cycle together have none of their own,
      * while their join does: {@code [a=>b,b=>a]} has none and its square {@code [a=>[b=>a],b=>[a=>b]]} two.
      */
     @ParameterizedTest
@@ -1009,7 +1009,7 @@ public class RecTest extends AbstractObjTest {
 
     /**
      * A graph read back from space counts its cycles as the literal does: the letters a read returns compare equal to
-     * the walk's key, so a step filtered on its converse's cycles keeps its walks.
+     * the traversal's key, so a step filtered on its converse's cycles keeps its traversals.
      */
     @Test
     public void testTheCyclesOfAGraphReadFromSpace() {
@@ -1049,12 +1049,12 @@ public class RecTest extends AbstractObjTest {
     public void testRecordSpansKeepTheirLaws() {
         final Rec r = rec(uri("a"), uri("b"), uri("b"), uri("c"));
         final Rec s = rec(uri("c"), uri("d"), uri("b"), uri("e"));
-        // a cycle with a branch, so every power holds walks and the laws compare products that hold them
+        // a cycle with a branch, so every power holds traversals and the laws compare products that hold them
         final Rec t = rec(uri("a"), objs(uri("b"), uri("c")), uri("b"), uri("c"), uri("c"), uri("a"));
         final cInt converse = cInt.of(-1L);
         AbstractMetatronTest.checkEquality(LOG, r, Rec.Helper.power(Rec.Helper.power(r, converse), converse), true);
         AbstractMetatronTest.checkEquality(LOG, t, Rec.Helper.power(Rec.Helper.power(t, converse), converse), true);
-        // a nested rec's converse is its walks reversed, each a rec of one key per step, so the converse is an
+        // a nested rec's converse is its traversals reversed, each a rec of one key per step, so the converse is an
         // involution on nested recs too (Marko, 2026-12-19: "nested rec::T throughout")
         AbstractMetatronTest.checkEquality(LOG, ObjmtronSerializer.parse("[a=>[b=>c]]"),
                 Rec.Helper.power(Rec.Helper.power(ObjmtronSerializer.parse("[a=>[b=>c]]").asRec(), converse), converse), true);
@@ -1067,7 +1067,7 @@ public class RecTest extends AbstractObjTest {
         AbstractMetatronTest.checkEquality(LOG, Rec.Helper.power(t, cInt.of(-2L)), Rec.Helper.power(Rec.Helper.power(t, cInt.of(2L)), converse), true);
         AbstractMetatronTest.checkEquality(LOG, Rec.Helper.power(r, cInt.of(1L, 2L)), r.plus(r.mult(r)), true);
         AbstractMetatronTest.checkEquality(LOG, Rec.Helper.power(t, cInt.of(0L, 2L)), t.one().plus(t).plus(t.mult(t)), true);
-        assertFalse(Rec.Helper.power(t, cInt.of(3L)).isEmpty(), "a cycle's third power should hold walks");
+        assertFalse(Rec.Helper.power(t, cInt.of(3L)).isEmpty(), "a cycle's third power should hold traversals");
         // an absolute path is one letter, so the laws hold where one path is a prefix of another (Marko, 2026-12-15)
         final Rec u = rec(uri("y"), uri("/m/inst"), uri("z"), uri("/m/inst/plus"));
         final Rec v = rec(uri("/m/inst"), uri("y"), uri("/m/inst/plus"), objs(uri("z"), uri("/m/inst")));
@@ -1095,8 +1095,8 @@ public class RecTest extends AbstractObjTest {
 
     /**
      * THE RING IS JUDGED ON WALKS: rec's partner {@code [1=>a,2=>c]} meets the sample's ends, so each multiplicative law
-     * the battery holds compared products that hold walks, never {@code [=>]} with {@code [=>]}. A partner that met
-     * nothing, or an algebra that no longer bound the walk join (mul_monoid's op, read by its equations), fails here.
+     * the battery holds compared products that hold traversals, never {@code [=>]} with {@code [=>]}. A partner that met
+     * nothing, or an algebra that no longer bound the traversal join (mul_monoid's op, read by its equations), fails here.
      * Each row: the law % both sides it compared.
      */
     @ParameterizedTest
@@ -1106,16 +1106,16 @@ public class RecTest extends AbstractObjTest {
             "right_distributive   % [a=>[1=>a],1=>[a=>{2}1],2=>[c=>3]]",
             "unit                 % [a=>1,b=>2,c=>3,1=>a]",
     })
-    public void testTheRingIsJudgedOnWalks(final String law, final String walks) {
+    public void testTheRingIsJudgedOnTraversals(final String law, final String traversals) {
         AlgebraTool.registerSample(REC_TYPE.tid(), this.sample(), rec(jnt(1), uri("a"), jnt(2), uri("c")));
         final Machine machine = Machine.current().push(f("~::rec_ring_walks_" + law + "::"));
         try {
             final List<Obj> held = AlgebraTool.analyzeType(REC_TYPE, List.of(Law.valueOf(law))).holds().<Obj>elements()
                     .filter(result -> result.asRec().at(uri(LHS)).strValue().contains(".mult("))
                     .toList();
-            assertEquals(1, held.size(), () -> law + " is held once on the walk join: " + held);
+            assertEquals(1, held.size(), () -> law + " is held once on the traversal join: " + held);
             held.getFirst().asRec().<Lst>at(uri(GOT)).<Obj>elements()
-                    .forEach(side -> AbstractMetatronTest.checkEquality(LOG, ObjmtronSerializer.parse(walks), side, true));
+                    .forEach(side -> AbstractMetatronTest.checkEquality(LOG, ObjmtronSerializer.parse(traversals), side, true));
         } finally {
             machine.pop();
         }
@@ -1128,7 +1128,7 @@ public class RecTest extends AbstractObjTest {
      * alone judges the law and fails it on the sample and its partner.
      */
     @Test
-    public void testTheWalkJoinIsJudgedNotCommuting() {
+    public void testTheTraversalJoinIsJudgedNotCommuting() {
         AlgebraTool.registerSample(REC_TYPE.tid(), this.sample(), rec(jnt(1), uri("a"), jnt(2), uri("c")));
         final Machine machine = Machine.current().push(f("~::rec_ring_commute::"));
         try {
@@ -1146,7 +1146,7 @@ public class RecTest extends AbstractObjTest {
 
     /**
      * THE MERGE KEEPS ITS BRACKETING WITH EMPTY SUB-RECS (Marko, 2026-11-25: maintaining associativity is key). An
-     * empty sub-rec holds no walk, so the merge stores none, whether copies cancelled it or it arrived empty, and
+     * empty sub-rec holds no traversal, so the merge stores none, whether copies cancelled it or it arrived empty, and
      * both bracketings of a sum through one answer alike. Merged in Java, so the unit law's rewrite of x + [=>] to x
      * does not hide the merge.
      */
@@ -1167,7 +1167,7 @@ public class RecTest extends AbstractObjTest {
                 atom.plus(one.plus(other)), true);
         // the ring's carrier is the merge's normal form: a literal outside it answers its normal form under the unity
         AbstractMetatronTest.checkEquality(LOG, rec(), empty.mult(empty.one()), true);
-        // a bulked sub-rec is its copies' walks, so the normal form is one and the merge keeps its bracketing
+        // a bulked sub-rec is its copies' traversals, so the normal form is one and the merge keeps its bracketing
         final Rec bulked = rec(uri("a"), rec(uri("b"), jnt(1)).c(cInt.of(2L)).asRec());
         final Rec cancels = rec(uri("a"), rec(uri("c"), jnt(1)));
         AbstractMetatronTest.checkEquality(LOG, bulked.plus(cancels).plus(cancels.neg()), bulked.plus(cancels.plus(cancels.neg())), true);
@@ -1592,10 +1592,10 @@ public class RecTest extends AbstractObjTest {
             "*x/a/b/c/d/2                                                                   % {3,[e,f,g]}",
             "*x/a/b/c/d                                                                     % {[1,2,3],[4,5,[e,f,g]]}",
             // a key's recs are one rec (Marko, 2026-11-25, "keep the sum"), so the two recs read at c add into one,
-            // while the step walk maps over the fan-out one obj at a time
+            // while the step traversal maps over the fan-out one obj at a time
             "*x/a/b/c                                                                       % [d=>{[1,2,3],[4,5,[e,f,g]]}]",
             "*x>>a>>b>>c                                                                    % {[d=>[1,2,3]],[d=>[4,5,[e,f,g]]]}",
-            // Step-walk equivalent
+            // Step-traversal equivalent
             "*x==a==b==c==d==0                                                              % {1,4}",
             "*x==a/b/c/d==0                                                                 % {1,4}",
             "*x==a/b/c/d/0                                                                  % {1,4}",
@@ -1727,7 +1727,7 @@ public class RecTest extends AbstractObjTest {
      * person[role]::[role=>[name=>7]]                        0   the fiber value's name is an int, not a str
      * person[role]::[role=>[age=>29]]                        0   the fiber value has no name at all
      * </pre>
-     * A predicate-free type ({@code spectre -> rec::T@spectre}) asks nothing of the shape, so any rec at the fiber
+     * A predicate-free type ({@code spectre -> rec::T@spectre}) asks nothing of the structure, so any rec at the fiber
      * answers it.
      */
     @Training.SkipTraining(reason = "type acceptance is asserted against the person/ninja/baker/spectre declarations seeded by @TestData, which the row input does not construct")
@@ -1740,7 +1740,7 @@ public class RecTest extends AbstractObjTest {
     })
     @CsvSource(value = {
             // value                                                         % type        % matches
-            // ---- the object at the fiber passes the predicate; the wrapper carries none of its shape ----
+            // ---- the object at the fiber passes the predicate; the wrapper carries none of its structure ----
             "person[role]::[role=>ninja::[name=>'dark_assassin']]            % ninja::T    % true",
             // ---- ...and the wrapper is a person ----
             "person[role]::[role=>ninja::[name=>'dark_assassin']]            % person::T   % true",
@@ -1754,7 +1754,7 @@ public class RecTest extends AbstractObjTest {
             "person[role]::[role=>[name=>'dark_assassin']]                   % baker::T    % false",
             // ---- a type no fiber holds is not accepted ----
             "person[role]::[role=>ninja::[name=>'dark_assassin']]            % guru::T     % false",
-            // ---- a predicate-free type asks nothing of the shape ----
+            // ---- a predicate-free type asks nothing of the structure ----
             "person[role]::[role=>[name=>7]]                               % spectre::T  % true",
     }, delimiter = '%', quoteCharacter = '~')
     public void testPredicatedTypeIsAskedOfTheFiberValue(final String value, final String type, final boolean matches) {
@@ -1880,7 +1880,7 @@ public class RecTest extends AbstractObjTest {
             // nested recs — deep structural merge (recursion into sub-recs)
             "[a=>[b=>1]] + [a=>[c=>2]]                         % [a=>[b=>1,c=>2]]",
             "[a=>[b=>1,c=>2]] + [a=>[b=>3]]                    % [a=>[b=>{1,3},c=>2]]",
-            // an empty sub-rec holds no walk, so the merge stores none, at any depth and from a bag, whether copies
+            // an empty sub-rec holds no traversal, so the merge stores none, at any depth and from a bag, whether copies
             // cancelled it or it arrived empty (Marko: maintaining associativity is key); a literal keeps it until
             // its first merge
             "[a=>[b=>1]] - [a=>[b=>1]]                         % [=>]",
@@ -1907,7 +1907,7 @@ public class RecTest extends AbstractObjTest {
             "[a=>(b=>(c=>x))] + [a=>(b=>(c=>y))]                   % [a=>(b=>(c=>{x,y}))]",
             "[a=>(b=>c)] + ([a=>(b=>d)] + [a=>(b=>e)])             % [a=>(b=>{c,d,e})]",
             "[a=>(b=>c)].plus([a=>(b=>d)]).plus([a=>(b=>e)])       % [a=>(b=>{c,d,e})]",
-            // a lone walk keeps its point on its outermost range; coupled, the point moves onto its tip
+            // a lone traversal keeps its point on its outermost range; coupled, the point moves onto its tip
             "[a=>(b=>c)] + [a=>(b=>c)]                             % [a=>{2}(b=>c)]",
             "[a=>{2}(b=>c)] + [d=>1]                               % [a=>{2}(b=>c),d=>1]",
             "[a=>{2}(b=>c)] - [a=>(b=>c)] - [a=>(b=>c)]            % [=>]",
@@ -2253,7 +2253,7 @@ public class RecTest extends AbstractObjTest {
     /**
      * at()/atDirect() crossing the rec -> lst boundary and back: a rec whose value is a
      * lst whose element is a rec (the metatron tree layout, e.g. members lists inside
-     * class recs).  Uri paths with multiple segments may surface results wrapped in an
+     * class recs).  Uri paths with multiple segments may API results wrapped in an
      * objs (a poly may address several matches), so assert over the stream.
      */
     @Test
@@ -2521,7 +2521,7 @@ public class RecTest extends AbstractObjTest {
      * {@code >>title} reads the position component's title, 'sniper' — the wrapper is not a position by identity,
      * it is only accepted where one is expected.
      * <p>
-     * The same shape declared {@code dom=duo_ninja} does NOT fire on the position component: it reaches the {@code
+     * The same structure declared {@code dom=duo_ninja} does NOT fire on the position component: it reaches the {@code
      * role} component, whose own {@code >>title} is absent — hence the fail, not 'sniper'. {@code duo_shadow}
      * is the positive control for that half: a {@code dom=duo_ninja} body reading {@code >>name} answers with the
      * role component's name, 'dark_assassin'.
@@ -3018,12 +3018,12 @@ public class RecTest extends AbstractObjTest {
 
     /**
      * rec's declared algebra, over two of its recs: one of the sample's ends is its own key (1=>a meets a=>1), so its
-     * products with itself hold walks, and the partner meets it, so the walk join is tested on walks, not on [=>] = [=>]
+     * products with itself hold traversals, and the partner meets it, so the traversal join is tested on traversals, not on [=>] = [=>]
      */
     @Override
     protected AlgebraTester algebra() {
         // a sum in a value, a sum in a key, and the arrows that meet one term of either and each other, so the ring's laws
-        // walk the join through sums and to its final form a=>b=>d (Marko, 2026-12-18: [a=>{b,c}]·[{b,c}=>d] answered [=>]).
+        // traversal the join through sums and to its final form a=>b=>d (Marko, 2026-12-18: [a=>{b,c}]·[{b,c}=>d] answered [=>]).
         // Each waits on the per-copy point rule, *a.id{3}().plus(*a) = *a.plus{3}(*a), which a sum whose coefficient is
         // its monomials' no longer keeps ({3}a + a is 4a), until polynomial coefficients settle (Marko, 2026-12-18)
         return new AlgebraTester()
@@ -3050,7 +3050,7 @@ public class RecTest extends AbstractObjTest {
             "[{b,c}=>d].split().merge().eq([{b,c}=>d])                                 % true",
             "[{b,c}=>d].neq([b=>d,c=>d])                                               % false",
             "[{b,c}=>d].eq([b=>d])                                                     % false",
-            // ... at every level: the walk join's free form and its factored postfix are one polynomial, b·d + c·d = (b+c)·d
+            // ... at every level: the traversal join's free form and its factored postfix are one polynomial, b·d + c·d = (b+c)·d
             "[a=>{(b=>d),(c=>d)}].eq([a=>({b,c}=>d)])                                  % true",
             "[a=>{b,c}].mult([{b,c}=>d]).eq([a=>[{b,c}=>d]])                           % true",
             "[a=>[b=>d,c=>d]].eq([a=>[{b,c}=>d]])                                       % true",
@@ -3065,7 +3065,7 @@ public class RecTest extends AbstractObjTest {
             "[a=>({b,c}=>d)].eq([a=>({b,c}=>e)])                                       % false",
             "[a=>b].eq([a=>c])                                                         % false",
             "{[t1=>[from=>a,to=>b]],[t2=>[from=>c,to=>d]]}.sum().eq({[t1=>[from=>a,to=>d]],[t2=>[from=>c,to=>b]]}.sum()) % false",
-            // a point counts once wherever it sits: on the rec, on an arrow, on a step of a walk, on a key
+            // a point counts once wherever it sits: on the rec, on an arrow, on a step of a traversal, on a key
             "[a=>{2}(b=>c)].eq([a=>(b=>{2}c)])                                         % true",
             "[a=>b].mult([{2}b=>c]).eq([a=>[b=>{2}c]])                                 % true",
             "[a=>{2}(b=>c)].eq([a=>(b=>{4}c)])                                         % false",
@@ -3082,10 +3082,10 @@ public class RecTest extends AbstractObjTest {
     }
 
     /**
-     * THE LATTICE OF WALKS (Marko, 2026-12-03): a rec is a bag of walks, so meet keeps the walks both recs hold at the
-     * lesser point coefficient and join the walks either holds at the greater, whatever layout writes a walk; the empty rec is the
-     * bottom. The last rows are one step of the simple-walk recurrence: the 3-walks whose prefix and suffix are both
-     * simple are the meet of the left and right products, so a walk that repeats a vertex inside (a=>b=>c=>b,
+     * THE LATTICE OF WALKS (Marko, 2026-12-03): a rec is a bag of traversals, so meet keeps the traversals both recs hold at the
+     * lesser point coefficient and join the traversals either holds at the greater, whatever layout writes a traversal; the empty rec is the
+     * bottom. The last rows are one step of the simple-traversal recurrence: the 3-traversals whose prefix and suffix are both
+     * simple are the meet of the left and right products, so a traversal that repeats a vertex inside (a=>b=>c=>b,
      * c=>b=>c=>a) is gone and only the closed ones, head = tail, are left to drop.
      */
     @ParameterizedTest
@@ -3120,7 +3120,7 @@ public class RecTest extends AbstractObjTest {
             "[a=>(b=>c),b=>(c=>a),c=>(a=>b)].mult([a=>b,b=>c,c=>a,c=>b]).meet([a=>b,b=>c,c=>a,c=>b].mult([a=>(b=>c),b=>(c=>a),c=>(a=>b)])) % [a=>[b=>[c=>a]],b=>[c=>[a=>b]],c=>[a=>[b=>c]]]",
             "[a=>(b=>c),b=>(c=>a),c=>(a=>b)].mult([a=>b,b=>c,c=>a,c=>b])                                                                 % [a=>[b=>[c=>{a,b}]],b=>[c=>[a=>b]],c=>[a=>[b=>c]]]",
     }, delimiter = '%', quoteCharacter = '~')
-    public void testTheLatticeOfWalks(final String code, final String expected) {
+    public void testTheLatticeOfTraversals(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
     }
 

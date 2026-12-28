@@ -71,7 +71,7 @@ public class ToolFeatureTest extends AbstractFeatureTest {
 
     /**
      * The system bash instruction with {@code allow}/{@code reject}/{@code env}
-     * modulators attached as q-params — the same shape {@code tool_feature} config
+     * modulators attached as q-params — the same structure {@code tool_feature} config
      * uses: {@code !*bash?reject=['\brm\b']&env=[USER=>'x']}.
      * <p>
      * Reading {@code /m/sys/inst/bash?reject=[...]} copies the q-params onto the
@@ -158,7 +158,7 @@ public class ToolFeatureTest extends AbstractFeatureTest {
             "echo all clear                                               % echo .* ~ ls .*     % \\bsecret\\b         % false   % all clear",
             "echo secret_free                                             % echo .* ~ ls .*     % \\bsecret\\b         % false   % secret_free",
             "echo the secret is out                                       % echo .* ~ ls .*     % \\bsecret\\b         % true    % reject patterns match",
-            // a policy pattern of the catastrophic shape is itself refused, so the command never runs
+            // a policy pattern of the catastrophic structure is itself refused, so the command never runs
             "echo guarded allow                                           % (e+)+               % null                % true    % nested quantifiers",
             "echo guarded reject                                          % .*                  % (h+)+               % true    % nested quantifiers",
             "x=metatron; echo $x                                          % .*                  % null                % false   % metatron",
@@ -184,12 +184,12 @@ public class ToolFeatureTest extends AbstractFeatureTest {
     }
 
     @Test
-    public void testBashNonZeroExitSurfacesAsFail() {
+    public void testBashNonZeroExitReportsAsFail() {
         final ToolFeature tf = feature();
         final Agent agent = agentWith(tf);
         tf.addTool(mTool.tool(bashTool(".*", null, null)));
         final Obj result = bash(agent, tf, "false");
-        assertTrue(result.isFail(), "a non-zero exit must surface as a fail, got: %s".formatted(result));
+        assertTrue(result.isFail(), "a non-zero exit must report as a fail, got: %s".formatted(result));
         assertTrue(result.toCleanString().contains("terminated with unexpected exit"), "expected the exit status in the failure text, got: %s".formatted(result.toCleanString()));
     }
 

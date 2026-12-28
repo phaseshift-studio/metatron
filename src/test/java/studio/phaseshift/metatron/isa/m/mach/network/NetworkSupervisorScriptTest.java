@@ -72,9 +72,9 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
 
 /**
  * PEER SUPERVISION AND ADDRESSING, OVER LIVE SOCKETS — connection on creation, destruction on deletion, and everything
- * between kept true. A member sits at its dial's own path ({@code ~::net/peer/ws/localhost/<port>/mtron}), one per
- * surface: it is read and deleted there, and dialing the same surface again replaces it. {@code NetworkWireScriptTest} asserts what a dialed connection CARRIES; this suite asserts what happens to
- * it when it breaks: a far side that goes away is a failure (the peer stays listed, offline, and is redialed in
+ * between kept true. A member sits at its connect's own path ({@code ~::net/peer/ws/localhost/<port>/mtron}), one per
+ * API: it is read and deleted there, and connecting the same API again replaces it. {@code NetworkWireScriptTest} asserts what a connected connection CARRIES; this suite asserts what happens to
+ * it when it breaks: a far side that goes away is a failure (the peer stays listed, offline, and is reconnected in
  * place), until recovery or exhaustion. The owner's hang-up retracts it immediately.
  * <p>
  * The far side is this JVM's own machine behind a real websocket, so a server can be stopped and started again ON
@@ -82,11 +82,11 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
  *
  * <pre>
  *   [RESERVE a]             allocate a port with nothing listening yet; binds {{a}} = ws://localhost:port, {{a_port}}
- *   [WS_SERVER a]           RESERVE a, then serve /mtron and /eval (two surfaces of one service) on it
+ *   [WS_SERVER a]           RESERVE a, then serve /mtron and /eval (two APIs of one service) on it
  *   [WS_SERVER_STOP a]      close a's server: the far side goes away
  *   [WS_SERVER_START a]     serve /mtron on a's port again: the far side comes back
  *   [AWAIT_PEERS n]         wait until this machine holds exactly n peers
- *   [AWAIT_ONLINE uri]      wait until the peer for uri's service is online (a redial has the backoff cap to connect)
+ *   [AWAIT_ONLINE uri]      wait until the peer for uri's service is online (a reconnect has the backoff cap to connect)
  *   [AWAIT_OFFLINE uri]     wait until the peer for uri's service is listed and offline
  *   [HANG_UP uri]           the owner's close of that peer's client
  *   [HOLD uri name]         keep that peer's client (and this level) under a name, to watch it from elsewhere
@@ -103,7 +103,7 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
 
     private static final fURI PROBE = f("/m/networkProbe");
     /**
-     * longer than the backoff cap, so an awaited redial is always given its next attempt
+     * longer than the backoff cap, so an awaited reconnect is always given its next attempt
      */
     private static final long AWAIT_LINK_MS = NetworkSupervisor.BACKOFF_MAX_MS + 5_000L;
 
@@ -201,7 +201,7 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
         this.servers.put(name, wsServer.of(rec(
                 uri(NAME), uri("supervision-" + name),
                 uri(ORIGIN), uri("ws://localhost:" + port),
-                // two surfaces of one service, so a script can dial both and see two members
+                // two APIs of one service, so a script can connect both and see two members
                 uri(ROUTE), rec(uri("/mtron"), uri(WS_MTRON_HANDLER_TID.toString()),
                         uri("/eval"), uri(WS_MTRON_HANDLER_TID.toString()))
         )));
@@ -228,7 +228,7 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
     }
 
     /**
-     * A bounded wait for a condition a redial or a close is still settling into — the script waits rather than
+     * A bounded wait for a condition a reconnect or a close is still settling into — the script waits rather than
      * racing, and fails in the condition's own words rather than with a timeout stack.
      */
     private void await(final String what, final long ms, final BooleanSupplier condition) throws InterruptedException {
@@ -243,7 +243,7 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
 
     /**
      * A FAR SIDE THAT GOES AWAY IS A FAILURE, NOT A HANG-UP: the peer stays listed, offline, while the supervisor
-     * redials it — and when the far side comes back on the same port the same one peer is online again, carrying
+     * reconnects it — and when the far side comes back on the same port the same one peer is online again, carrying
      * reads, with no second socket and nothing re-declared.
      */
     @StatefulParametrizedTest
@@ -260,13 +260,13 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
             "*/m/networkProbe/peers % 1                    [-- a failure, not a hang-up: the peer stays listed --]",
             "[AWAIT_RETRYING {{a}}/mtron]",
             "[WS_SERVER_START a]",
-            "[AWAIT_ONLINE {{a}}]                          [-- the supervisor redialed it, in place --]",
+            "[AWAIT_ONLINE {{a}}]                          [-- the supervisor reconnected it, in place --]",
             "[AWAIT_RETRY_CLEARED {{a}}/mtron]",
             "[PROBE_PEERS]",
             "*/m/networkProbe/peers % 1                    [-- the same one peer, never a second --]",
             "*<{{a}}/t/peer/x> % 42                        [-- and the wire answers again --]"
     })
-    public void testAFarSideRestartIsRedialed() {
+    public void testAFarSideRestartIsReconnected() {
     }
 
     @Test
@@ -377,15 +377,15 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
     }
 
     @Test
-    public void testEachFailedRedialCountsOnce() throws Exception {
+    public void testEachFailedReconnectCountsOnce() throws Exception {
         final fURI host = f("loop://unreachable");
         final DownLink link = new DownLink(host);
         NetworkSupervisor.release(this.network());
         ScopedValue.where(Tracer.Helper.DEADLINE, System.currentTimeMillis() + 100L)
                 .run(() -> this.network().index(link));
         try {
-            assertTrue(link.redialed.await(5, TimeUnit.SECONDS), "the first attempt started");
-            assertEquals(false, link.inheritedDeadline.get(), "background redials outlive the request that indexed the peer");
+            assertTrue(link.reconnected.await(5, TimeUnit.SECONDS), "the first attempt started");
+            assertEquals(false, link.inheritedDeadline.get(), "background reconnects outlive the request that indexed the peer");
             CommonUtil.sleepThread(2 * NetworkSupervisor.TICK_MS);
             assertEquals(1, link.attempts.get(), "ticks do not duplicate an outstanding attempt");
             final fURI row = f("~::net/supervisor/retrying").extend(host.pathEncoding());
@@ -393,7 +393,7 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
             assertEquals(0L, Machine.read(row.extend(FAILURES)).intValue());
             assertEquals(noobj(), Machine.read(row.extend(NEXT_RETRY)));
             link.answer.countDown();
-            this.await("a failed attempt waiting for its next redial", 5_000L, () -> {
+            this.await("a failed attempt waiting for its next reconnect", 5_000L, () -> {
                 final Obj snapshot = Machine.read(row);
                 return snapshot.isRec()
                         && uri(WAITING).equals(snapshot.asRec().at(uri(STATUS)))
@@ -437,8 +437,8 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
     }
 
     /**
-     * A REQUEST DOES NOT WAIT FOR THE BACKOFF. While the far side is down a request fails fast (its on-demand redial
-     * is refused); the first request after the far side is back redials on demand and goes out on the connection
+     * A REQUEST DOES NOT WAIT FOR THE BACKOFF. While the far side is down a request fails fast (its on-demand reconnect
+     * is refused); the first request after the far side is back reconnects on demand and goes out on the connection
      * that answers.
      */
     @StatefulParametrizedTest
@@ -452,9 +452,9 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
             "[AWAIT_OFFLINE {{a}}]",
             "*<{{a}}/t/peer/y>.catch('down') % 'down'      [-- the far side is down: the request fails, and fast --]",
             "[WS_SERVER_START a]",
-            "*<{{a}}/t/peer/y> % 7                         [-- the first request after the restart redials on demand --]"
+            "*<{{a}}/t/peer/y> % 7                         [-- the first request after the restart reconnects on demand --]"
     })
-    public void testTheFirstRequestAfterARestartRedials() {
+    public void testTheFirstRequestAfterARestartReconnects() {
     }
 
     /**
@@ -474,7 +474,7 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
             "[STATE] </t/peer/z> -> 'late'",
             "*<{{a}}/t/peer/z> % 'late'"
     })
-    public void testADialBeforeTheFarSideIsUpComesOnline() {
+    public void testAConnectBeforeTheFarSideIsUpComesOnline() {
     }
 
     /**
@@ -514,20 +514,20 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
             "[STATE] </t/peer/w> -> 3",
             "*<{{a}}/t/peer/w> % 3"
     })
-    public void testAHangUpIsFinalAndAFreshDialIsFresh() {
+    public void testAHangUpIsFinalAndAFreshConnectIsFresh() {
     }
 
     /**
-     * A FRAME'S REACH ENDS WITH THE FRAME. A client dialed standing in a pushed machine belongs to that machine's
-     * level; the pop hangs it up as a retraction (so nothing redials it) and stops the level's supervision.
+     * A FRAME'S REACH ENDS WITH THE FRAME. A client connected standing in a pushed machine belongs to that machine's
+     * level; the pop hangs it up as a retraction (so nothing reconnects it) and stops the level's supervision.
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
             "[NETWORK_CLEAR]",
             "[WS_SERVER a]",
-            "[STATE] *~.push(~::dialer::)",
+            "[STATE] *~.push(~::connector::)",
             "[STATE] ws_client::[pattern=><{{a}}/mtron>]",
-            "[AWAIT_PEERS 1]                               [-- the dial is the child frame's own reach --]",
+            "[AWAIT_PEERS 1]                               [-- the connect is the child frame's own reach --]",
             "[HOLD {{a}} framed]",
             "[PROBE_HELD framed]",
             "*/m/networkProbe/supervised % true            [-- the child's level is supervised --]",
@@ -536,14 +536,14 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
             "*/m/networkProbe/peers % 0                    [-- the root never held it --]",
             "[PROBE_HELD framed]",
             "*/m/networkProbe/connected % false            [-- the pop hung the child's connection up --]",
-            "*/m/networkProbe/hungup % true                [-- as a retraction, so nothing will redial it --]",
+            "*/m/networkProbe/hungup % true                [-- as a retraction, so nothing will reconnect it --]",
             "*/m/networkProbe/supervised % false           [-- and the level's supervision ended with it --]"
     })
-    public void testAPopHangsUpTheFramesDials() {
+    public void testAPopHangsUpTheFramesConnects() {
     }
 
     /**
-     * THE STATUS METHOD REPORTS THE LINK. A dialed peer is probed through the transport its peer::T carries (it was
+     * THE STATUS METHOD REPORTS THE LINK. A connected peer is probed through the transport its peer::T carries (it was
      * reported `known`, the rec mistaken for a transport), and a link that is down reports down without a trip.
      */
     @StatefulParametrizedTest
@@ -553,7 +553,7 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
             "[STATE] ws_client::[pattern=><{{a}}/mtron>]",
             "[AWAIT_PEERS 1]",
             "[PROBE_STATUS]",
-            "*/m/networkProbe/status % 'up'                [-- the dialed peer answered the probe --]",
+            "*/m/networkProbe/status % 'up'                [-- the connected peer answered the probe --]",
             "[WS_SERVER_STOP a]",
             "[AWAIT_OFFLINE {{a}}]",
             "[PROBE_STATUS]",
@@ -563,7 +563,7 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
     }
 
     /**
-     * A PEER SITS AT ITS DIAL'S OWN PATH. The key is the dial uri as a path, one per surface — scheme, host, port,
+     * A PEER SITS AT ITS DIAL'S OWN PATH. The key is the connect uri as a path, one per API — scheme, host, port,
      * route, no {@code ?q} — so the member is addressable at {@code ::net/peer/...}, field by field.
      */
     @StatefulParametrizedTest
@@ -572,10 +572,10 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
             "[WS_SERVER a]",
             "[STATE] ws_client::[pattern=><{{a}}/mtron>]",
             "[AWAIT_PEERS 1]",
-            "*<::net/peer/ws/localhost/{{a_port}}/mtron/origin> % <{{a}}>   [-- the dial's own path names the member --]",
-            "*<::net/peer/ws/localhost/{{a_port}}/mtron/host> % <{{a}}/mtron> [-- the dial, identity included, is its host --]"
+            "*<::net/peer/ws/localhost/{{a_port}}/mtron/origin> % <{{a}}>   [-- the connect's own path names the member --]",
+            "*<::net/peer/ws/localhost/{{a_port}}/mtron/host> % <{{a}}/mtron> [-- the connect, identity included, is its host --]"
     })
-    public void testAPeerIsAddressableAtItsDialsPath() {
+    public void testAPeerIsAddressableAtItsConnectsPath() {
     }
 
     /**
@@ -594,14 +594,14 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
             "*/m/networkProbe/peers % 0                    [-- the member left the map --]",
             "[PROBE_HELD deleted]",
             "*/m/networkProbe/connected % false            [-- its connection is closed --]",
-            "*/m/networkProbe/hungup % true                [-- as the owner's hang-up: nothing will redial it --]"
+            "*/m/networkProbe/hungup % true                [-- as the owner's hang-up: nothing will reconnect it --]"
     })
     public void testDeletingThePeersAddressHangsItUp() {
     }
 
     /**
-     * NO TWO EQUIVALENT CONNECTIONS. Dialing the same surface again closes the connection the level held and the
-     * new one takes its place — the identity a dial announces is not part of the surface.
+     * NO TWO EQUIVALENT CONNECTIONS. Connecting the same API again closes the connection the level held and the
+     * new one takes its place — the identity a connect announces is not part of the API.
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
@@ -612,13 +612,13 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
             "[HOLD {{a}} first]",
             "[STATE] ws_client::[pattern=><{{a}}/mtron>]",
             "[PROBE_PEERS]",
-            "*/m/networkProbe/peers % 1                    [-- one member for the surface, never two --]",
+            "*/m/networkProbe/peers % 1                    [-- one member for the API, never two --]",
             "[PROBE_HELD first]",
             "*/m/networkProbe/connected % false            [-- the connection it replaced was closed --]",
             "[STATE] </t/peer/r> -> 5",
             "*<{{a}}/t/peer/r> % 5                         [-- and the new one carries the wire --]"
     })
-    public void testARedialOfTheSameSurfaceReplacesIt() {
+    public void testARedialOfTheSameApiReplacesIt() {
     }
 
     /**
@@ -631,14 +631,14 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
             "[WS_SERVER a]",
             "[STATE] ws_client::[pattern=><{{a}}/mtron>]",
             "[STATE] ws_client::[pattern=><{{a}}/eval>]",
-            "[AWAIT_PEERS 2]                               [-- the two surfaces of one service coexist --]",
+            "[AWAIT_PEERS 2]                               [-- the two APIs of one service coexist --]",
             "[STATE] <::net/peer/ws/localhost/{{a_port}}/eval> -> noobj",
             "[AWAIT_PEERS 1]                               [-- deleting one leaves the other --]",
             "*<::net/peer/ws/localhost/{{a_port}}/mtron/origin> % <{{a}}>",
-            "[STATE] </t/peer/s> -> 'surface'",
-            "*<{{a}}/t/peer/s> % 'surface'                 [-- and the wire still reaches the service --]"
+            "[STATE] </t/peer/s> -> 'API'",
+            "*<{{a}}/t/peer/s> % 'API'                 [-- and the wire still reaches the service --]"
     })
-    public void testTwoSurfacesOfOneServiceAreTwoPeers() {
+    public void testTwoApisOfOneServiceAreTwoPeers() {
     }
 
     /**
@@ -648,7 +648,7 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
     @StatefulCSVSource({
             "[NETWORK_CLEAR]",
             "[WS_SERVER a]",
-            "[STATE] *~.push(~::dialer::)",
+            "[STATE] *~.push(~::connector::)",
             "[STATE] ws_client::[pattern=><{{a}}/mtron>]",
             "[AWAIT_PEERS 1]",
             "*<~::net/peer/ws/localhost/{{a_port}}/mtron/origin> % <{{a}}>   [-- the frame's own member --]",
@@ -688,30 +688,30 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
             "[WS_SERVER a]",
             "[STATE] ws_client::[pattern=><{{a}}/mtron>]",
             "[AWAIT_PEERS 1]",
-            "*<~::net/supervisor/status> % <run>   [-- the dial's supervision filed it --]"
+            "*<~::net/supervisor/status> % <run>   [-- the connect's supervision filed it --]"
     })
-    public void testADialFilesTheSupervisor() {
+    public void testAConnectFilesTheSupervisor() {
     }
 
     /**
-     * A REDIAL RUNS ON A METATRON THREAD. A link that is down is redialed on a virtual thread of the system executor (the
+     * A REDIAL RUNS ON A METATRON THREAD. A link that is down is reconnected on a virtual thread of the system executor (the
      * attempt mostly waits on the far side), spawned by the supervisor's own thread and standing in the supervised
      * level's machine; the attempt is listed as running while it waits for its answer, and as ended once it has one.
      */
     @Test
-    public void testARedialRunsOnAThreadTheExecutorLists() throws Exception {
+    public void testAReconnectRunsOnAThreadTheExecutorLists() throws Exception {
         final fURI host = f("loop://kiln");
         final DownLink link = new DownLink(host);
         this.network().index(link);
         try {
-            assertTrue(link.redialed.await(5, TimeUnit.SECONDS), "the supervisor redials a link that is down");
-            final AbstractThread attempt = assertInstanceOf(VirtualThread.class, link.redialedOn.get(),
+            assertTrue(link.reconnected.await(5, TimeUnit.SECONDS), "the supervisor reconnects a link that is down");
+            final AbstractThread attempt = assertInstanceOf(VirtualThread.class, link.reconnectedOn.get(),
                     "the attempt is a virtual thread");
             // the supervisor's thread is named by the address it is filed at, its level's own, not by the minted ~
             final fURI supervisor = this.network().machine().vid().extend(f("sys/thread/supervisor_thread")).resolve();
             assertEquals(Optional.of(supervisor), attempt.sourceVid(), "spawned by the supervisor's own thread");
             assertInstanceOf(VirtualThread.class, Machine.read(supervisor), "whose vid reads it back: " + supervisor);
-            assertEquals(this.network().machine().vid(), link.redialedIn.get().vid(), "standing in the level's machine");
+            assertEquals(this.network().machine().vid(), link.reconnectedIn.get().vid(), "standing in the level's machine");
             assertTrue(listedThreads(RUN).contains(attempt.vid()),
                     () -> "listed as running while it waits on the far side: " + listedThreads(RUN));
             link.answer.countDown();
@@ -725,12 +725,12 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
     /**
      * A REDIAL THAT CANNOT BE MADE IS A FAILED ATTEMPT, NOT ONE IN FLIGHT FOREVER. Making the attempt's thread writes it
      * at its vid; with that write refused, no attempt is made and its claim is given back, so once threads can be made
-     * again the next attempt its backoff allows redials the link.
+     * again the next attempt its backoff allows reconnects the link.
      */
     @Test
-    public void testARedialThatCannotBeMadeIsMadeLater() throws Exception {
+    public void testAReconnectThatCannotBeMadeIsMadeLater() throws Exception {
         // the level's supervisor is started first: it makes a thread of its own, which the guard would refuse, so the
-        // test would otherwise rest on an earlier test having dialed the level
+        // test would otherwise rest on an earlier test having connected the level
         NetworkSupervisor.watch(this.network());
         final AtomicBoolean refusing = new AtomicBoolean(true);
         refuseThreads(this.network().machine(), refusing);
@@ -740,9 +740,9 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
             this.network().index(link);
             // the first attempt is due at once, and each refused one is due again a backoff later
             CommonUtil.sleepThread(3 * NetworkSupervisor.TICK_MS);
-            assertEquals(1L, link.redialed.getCount(), "no attempt is made while its thread cannot be");
+            assertEquals(1L, link.reconnected.getCount(), "no attempt is made while its thread cannot be");
             refusing.set(false);
-            assertTrue(link.redialed.await(15, TimeUnit.SECONDS), "its claim was given back: the link is redialed once it can be");
+            assertTrue(link.reconnected.await(15, TimeUnit.SECONDS), "its claim was given back: the link is reconnected once it can be");
         } finally {
             refusing.set(false);
             link.answer.countDown();
@@ -751,16 +751,16 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
     }
 
     /**
-     * A client whose link stays down: its redial records the thread it runs on and the machine that thread stands in,
+     * A client whose link stays down: its reconnect records the thread it runs on and the machine that thread stands in,
      * then waits for the test to let it answer (that it is still down).
      */
     private static final class DownLink extends MRec implements Network.Link {
 
         private final AtomicBoolean inheritedDeadline = new AtomicBoolean();
         private final AtomicInteger attempts = new AtomicInteger();
-        private final AtomicReference<AbstractThread> redialedOn = new AtomicReference<>();
-        private final AtomicReference<Machine> redialedIn = new AtomicReference<>();
-        private final CountDownLatch redialed = new CountDownLatch(1);
+        private final AtomicReference<AbstractThread> reconnectedOn = new AtomicReference<>();
+        private final AtomicReference<Machine> reconnectedIn = new AtomicReference<>();
+        private final CountDownLatch reconnected = new CountDownLatch(1);
         private final CountDownLatch answer = new CountDownLatch(1);
 
         private DownLink(final fURI host) {
@@ -779,12 +779,12 @@ public class NetworkSupervisorScriptTest extends AbstractMetatronTest {
         }
 
         @Override
-        public boolean redial() {
+        public boolean reconnectLink() {
             this.inheritedDeadline.set(Tracer.Helper.DEADLINE.isBound());
             this.attempts.incrementAndGet();
-            this.redialedOn.compareAndSet(null, BootLoader.CURRENT_THREAD.get());
-            this.redialedIn.compareAndSet(null, Machine.current());
-            this.redialed.countDown();
+            this.reconnectedOn.compareAndSet(null, BootLoader.CURRENT_THREAD.get());
+            this.reconnectedIn.compareAndSet(null, Machine.current());
+            this.reconnected.countDown();
             try {
                 this.answer.await(10, TimeUnit.SECONDS);
             } catch (final InterruptedException e) {

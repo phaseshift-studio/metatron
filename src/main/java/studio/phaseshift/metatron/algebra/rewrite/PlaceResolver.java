@@ -51,7 +51,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *       wildcard can resurrect a place an exclusion removed.</li>
  *   <li><b>Expand</b> — {@link #named}: the one place a designator names. {@code local} → this machine's own place
  *       ({@link #self}: {@code Places.self()}'s reading, taken from the snapshot's authorities); {@code peer} → the
- *       dialed set ({@link #dialed}); {@code #} → every remaining reachable place ({@link #reachable}); an address →
+ *       connected set ({@link #connected}); {@code #} → every remaining reachable place ({@link #reachable}); an address →
  *       the transports that host answers at ({@link #address}); a written authority → itself ({@link #authority}). A
  *       demand applies <em>per resolved place</em>, so {@code peer{2}} is each peer asking two shares.</li>
  *   <li><b>Specificity, not summation</b> — {@link #resolve}'s three passes and {@link #specificity}: an explicit
@@ -62,7 +62,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *       <em>sum</em> their demands on it, which is the brace-free written form of the same weight:
  *       {@code [//ginger,//ginger,//booger]} is ginger{2}, booger{1}. Specificity decides <em>across</em> forms;
  *       a duplicate of one form is a weight, not a second place.</li>
- *   <li><b>Reach, never knowledge</b> — {@link #reachable}: the wildcard's universe is the dialed set ∪ the local
+ *   <li><b>Reach, never knowledge</b> — {@link #reachable}: the wildcard's universe is the connected set ∪ the local
  *       place, never {@link Env#machines() the roster}. The roster is what this machine <em>knows</em>; shipping there
  *       is the accepted-twin failure. Knowledge is reachable only when the author names it, which is exactly what an
  *       explicit {@code //host} address is.</li>
@@ -72,12 +72,12 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *       host's transports — {@code Places.place}'s own reading). The one exception is an alias whose prefix row states
  *       a port ({@code //0 => ws://localhost:1111}): it names that transport, since peers spawned on one host differ
  *       only by port.</li>
- *   <li><b>Liveness</b> — {@link #dialed}: a place is a candidate only when {@link PlaceResolver#serves} says so — the client
+ *   <li><b>Liveness</b> — {@link #connected}: a place is a candidate only when {@link PlaceResolver#serves} says so — the client
  *       is <em>online</em> ∧ declares the instructions the route requires (a shipped shard travels to its place's
  *       {@code eval}, so {@code eval}). An offline peer is dropped (a shard shipped down it answers
  *       {@code not connected} and poisons the reduction) and so is a client that cannot {@code eval}. A {@code //host}
  *       row the machine only <em>knows</em> is admitted by {@link Signatures#resolves} instead — the declared half of
- *       the liveness test — because there is no dialed client to ask.</li>
+ *       the liveness test — because there is no connected client to ask.</li>
  *   <li><b>Clamp</b> — the final loop of {@link #resolve}: zero demands are dropped, and when nothing would ship the
  *       answer is empty and the caller declines (as the emitter always did, by returning the code unchanged). The data
  *       clamp — {@code min(Σ demands, seed.size())} — is the emitter's, which is the only place that holds the
@@ -90,18 +90,18 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * of the network. So the same place set resolves over the same <em>membership and reach</em> twice off one
  * {@code Env} — but a member's liveness is read <em>when it is asked</em> ({@code PlaceResolver.serves} reads the client's own
  * status), so a peer that goes offline between the snapshot and the resolution is dropped, exactly as it always was.
- * That is what makes a sweep over synthetic peers — no dial, no forked peer — the same question the emitter asks.
+ * That is what makes a sweep over synthetic peers — no connect, no forked peer — the same question the emitter asks.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
 public final class PlaceResolver {
 
     /**
-     * What a shipped route requires of its target: the distributing shape's own {@code inst} — {@code eval}, because
-     * the route carries a program the far side must apply ({@link Placement.Shape#inst()}). A caller with a richer
+     * What a shipped route requires of its target: the distributing structure's own {@code inst} — {@code eval}, because
+     * the route carries a program the far side must apply ({@link Placement.Structure#inst()}). A caller with a richer
      * requirement (a plan that adds one) passes it to the three-argument {@link #resolve}.
      */
-    private static final Set<fURI> SHIPPED_INST = Placement.Shape.TREE.inst();
+    private static final Set<fURI> SHIPPED_INST = Placement.Structure.TREE.inst();
 
     private PlaceResolver() {
         // static only
@@ -143,7 +143,7 @@ public final class PlaceResolver {
     }
 
     /**
-     * Resolve {@code places} against {@code env} for a shipped route — the demand being what a distributing shape
+     * Resolve {@code places} against {@code env} for a shipped route — the demand being what a distributing structure
      * requires of its target ({@code eval}).
      */
     public static List<ResolvedPlace> resolve(final PlaceSet places, final Env env) {
@@ -154,7 +154,7 @@ public final class PlaceResolver {
      * The seven steps over one snapshot: the ordered places, each with the demand the designator gave it, empty when
      * nothing would ship (the caller's decline). The order is the order the designators were <em>written</em> — so
      * {@code [local,peer]} answers the local place first, the design's S order — with each designator's own places in
-     * their source order (the peer map's, the roster's-and-dials' canonical sort, or the local place alone). A
+     * their source order (the peer map's, the roster's-and-connects' canonical sort, or the local place alone). A
      * duplicate designator of one form joins the place it duplicates, its demand added to that place's (see step 3),
      * so the answer keeps one entry per resolved place — and the emitter, which owns the lane order, is what repeats
      * it into one lane per share.
@@ -202,7 +202,7 @@ public final class PlaceResolver {
                         resolved.get(i).add(new ResolvedPlace(authority, designator.demand()));
                         received.put(authority, new int[]{i, resolved.get(i).size() - 1});
                     } else if (at[0] == i) {
-                        // a REPEATED PLACE INSIDE ONE DESIGNATOR is two places, not one: two dials of one service are
+                        // a REPEATED PLACE INSIDE ONE DESIGNATOR is two places, not one: two connects of one service are
                         // two lanes, exactly as they always were
                         resolved.get(i).add(new ResolvedPlace(authority, designator.demand()));
                     } else {
@@ -228,12 +228,12 @@ public final class PlaceResolver {
 
     /**
      * The places one designator names, in its own order — step 1's input and step 3's answer. A designator with no
-     * candidate (the dialed set with nothing dialed, an unknown host, a silent machine's local place) names nothing.
+     * candidate (the connected set with nothing connected, an unknown host, a silent machine's local place) names nothing.
      */
     private static List<fURI> named(final PlaceSet.Designator designator, final Env env, final Placement requires) {
         return switch (designator.form()) {
             case LOCAL -> self(env);
-            case PEER -> dialed(env, requires);
+            case PEER -> connected(env, requires);
             case ANY -> reachable(env, requires);
             case ADDRESS -> address(designator.uri(), env, requires);
             case AUTHORITY -> authority(designator.uri());
@@ -265,40 +265,40 @@ public final class PlaceResolver {
     }
 
     /**
-     * {@code #} — every remaining <em>reachable</em> place: the dialed set ∪ the local place, in that order. The roster
+     * {@code #} — every remaining <em>reachable</em> place: the connected set ∪ the local place, in that order. The roster
      * is deliberately absent (step 4): reach is what this machine holds, not what it has heard about, and a shard
-     * shipped to a known-but-unreachable machine is the accepted-twin failure the dialed set exists to prevent.
+     * shipped to a known-but-unreachable machine is the accepted-twin failure the connected set exists to prevent.
      *
-     * <p><b>This is NOT {@link Places#reachable()}.</b> That reading is the dialed <em>hosts</em>, each lifted to a
+     * <p><b>This is NOT {@link Places#reachable()}.</b> That reading is the connected <em>hosts</em>, each lifted to a
      * {@code place::T} — the place-class word a placement guard reads — while this one answers "which authorities can a
-     * share travel to", the dialed set ∪ the local place, one entry per authority. Neither reads the roster: peers are
-     * explicit (Marko, 2026-11-23), and a machine nothing dialed is knowledge, not reach.
+     * share travel to", the connected set ∪ the local place, one entry per authority. Neither reads the roster: peers are
+     * explicit (Marko, 2026-11-23), and a machine nothing connected is knowledge, not reach.
      *
-     * <p>The order is the resolver's written order — the dials as the peer map holds them, then the local place — and
+     * <p>The order is the resolver's written order — the connects as the peer map holds them, then the local place — and
      * it is not the <em>lane</em> order: the emitter canonicalises lanes (the home place's shares first) because it must
      * do so for {@code [peer,local]} as well, where the design's S order does not hold either.
      */
     private static List<fURI> reachable(final Env env, final Placement requires) {
-        final List<fURI> reachable = new ArrayList<>(dialed(env, requires));
+        final List<fURI> reachable = new ArrayList<>(connected(env, requires));
         reachable.addAll(self(env));
         return reachable;
     }
 
     /**
-     * {@code peer} — THE DIALED SET, one place per dialed peer that can take a share, in the peer map's own order (the
+     * {@code peer} — THE DIALED SET, one place per connected peer that can take a share, in the peer map's own order (the
      * order the emitted routes have always had; the emitter canonicalises the lanes it emits, home shares first, which
-     * is its rule and not this one's): a peer is a target when it carries a {@code host} (where to dial back from
+     * is its rule and not this one's): a peer is a target when it carries a {@code host} (where to connect back from
      * here — an inbound accept carries none, being a client we cannot ship to) and {@link PlaceResolver#serves} it (online ∧
      * declaring the route's {@code inst}). The authority is the peer's {@code origin}: the wire address it answers at,
      * never its key, which is a local path.
      * <p>
-     * No dedupe: two dials of one service are two lanes, which is what the pre-resolver filter chain answered and what
+     * No dedupe: two connects of one service are two lanes, which is what the pre-resolver filter chain answered and what
      * the emitter's stride expects.
      * <p>
-     * A MACHINE IS NEVER ITS OWN PEER ({@link Network.Helper#reachesSelf}): a dial that reaches one of this machine's
-     * own listen authorities (its wildcard bind dialed back, or a loopback alias of it) is the machine itself.
+     * A MACHINE IS NEVER ITS OWN PEER ({@link Network.Helper#reachesSelf}): a connect that reaches one of this machine's
+     * own listen authorities (its wildcard bind connected back, or a loopback alias of it) is the machine itself.
      */
-    private static List<fURI> dialed(final Env env, final Placement requires) {
+    private static List<fURI> connected(final Env env, final Placement requires) {
         return env.peers().values()
                 .filter(peer -> peer.isRec() && peer.asRec().at(uri(HOST)).isUri())
                 .filter(peer -> serves(peer, requires))
@@ -310,13 +310,13 @@ public final class PlaceResolver {
 
     /**
      * {@code //host[:port]} — the addressing redirect, read as {@code Places.place} reads it: the union of the two
-     * tables for that host, a roster address whose service a dial reaches dropped for the dial, deduped by transport
+     * tables for that host, a roster address whose service a connect reaches dropped for the connect, deduped by transport
      * and sorted (the canonical order {@code Places} gives an authority set). The <em>host</em> is the selector: a path in the designator names no frame and the port names no socket
      * ({@code //ginger:9999} resolves through ginger's transports), so a place is an authority, never a frame path.
      * An alias is the exception ({@link Network.Helper#names}): when the prefix table maps it to an authority that
      * states a port ({@code //0 => ws://localhost:1111}), the place is that one transport.
      * <p>
-     * The two tables are gated by the half of liveness each one can answer: a dialed peer by {@link PlaceResolver#serves}
+     * The two tables are gated by the half of liveness each one can answer: a connected peer by {@link PlaceResolver#serves}
      * (there is a client to ask), a roster row by {@link Signatures#resolves} (there is none — the declared half of the
      * test is all a machine this one only knows can be asked for).
      */
@@ -327,36 +327,36 @@ public final class PlaceResolver {
         final String host = aligned.host();
         if (!aligned.hasHost())
             return List.of();
-        // the peer map (realized): the authorities this machine actually dialed to that host, if it serves the route.
-        // A DIALED PEER, NOT EVERY PEER — the same `host` marker dialed() keeps: an accepted inbound session serves
-        // everything a shard needs (PlaceResolver.serves says yes), but it has no host to dial back to, so its origin is an
+        // the peer map (realized): the authorities this machine actually connected to that host, if it serves the route.
+        // A DIALED PEER, NOT EVERY PEER — the same `host` marker connected() keeps: an accepted inbound session serves
+        // everything a shard needs (PlaceResolver.serves says yes), but it has no host to connect back to, so its origin is an
         // ephemeral port nothing answers at.
-        // Every such dial claims its service; only the dials that serve the route are places (dialed()).
-        final List<fURI> dials = env.peers().values()
+        // Every such connect claims its service; only the connects that serve the route are places (connected()).
+        final List<fURI> connects = env.peers().values()
                 .filter(peer -> peer.isRec() && peer.asRec().at(uri(HOST)).isUri())
                 .map(Network.Helper::originOf)
                 .filter(Objects::nonNull)
                 .filter(origin -> host.equals(origin.host()))
                 .toList();
-        final List<fURI> transports = new ArrayList<>(dialed(env, requires).stream()
+        final List<fURI> transports = new ArrayList<>(connected(env, requires).stream()
                 .filter(origin -> host.equals(origin.host()))
                 .toList());
-        // the roster (known): the addresses discovery announced for the host, each admitted only if it can be dialed.
+        // the roster (known): the addresses discovery announced for the host, each admitted only if it can be connected.
         // A SERVICE A DIAL REACHES IS THE DIAL, live or down: a spawn files its peer's mtron route
-        // (ws://localhost:1111/mtron) beside the origin the peer is dialed at, and the two are one place, never two
-        // lanes; a down dial is no place, and the address filed for it must not bring it back
+        // (ws://localhost:1111/mtron) beside the origin the peer is connected at, and the two are one place, never two
+        // lanes; a down connect is no place, and the address filed for it must not bring it back
         env.machines().elements()
                 .filter(kv -> kv.first().isUri() && host.equals(kv.first().uriValue().toString()))
                 .map(Rel::second)
                 .forEach(reach -> reach.stream()
                         .filter(Obj::isUri)
                         .map(Obj::uriValue)
-                        // a transport with no scheme names no dialer at all, so it is no place to ship to
+                        // a transport with no scheme names no connector at all, so it is no place to ship to
                         .filter(transport -> null != transport.scheme())
                         .filter(transport -> Signatures.resolves(transport.scheme()))
-                        .filter(transport -> dials.stream().noneMatch(dial -> Network.Helper.sameService(dial, transport)))
+                        .filter(transport -> connects.stream().noneMatch(connect -> Network.Helper.sameService(connect, transport)))
                         // NOR BY NAME: a machine bound to one interface files its own row, so naming its host would
-                        // read its own service back as a transport that no dial claims
+                        // read its own service back as a transport that no connect claims
                         .filter(transport -> !Network.Helper.reachesSelf(transport, env.authorities()))
                         .forEach(transports::add));
         return transports.stream()
@@ -370,7 +370,7 @@ public final class PlaceResolver {
 
     /**
      * {@code scheme://host:port} — one authority, as written, so it is the author's own transport that is shipped to
-     * and not a redirect through the two tables. Only the liveness declaration is read: a scheme whose dialer does not
+     * and not a redirect through the two tables. Only the liveness declaration is read: a scheme whose connector does not
      * resolve in this machine's ISA ({@link Signatures#resolves}) is no place at all, the same refusal
      * {@code relocate} makes of a move's target. The path and the query are normalised away — an authority names a
      * process boundary, never a place in a tree (step 5).
@@ -398,9 +398,9 @@ public final class PlaceResolver {
     }
 
     /**
-     * The realized half of the liveness test (§4) — {@code Places.admissible} is the declared half: a dialed {@code peer}
+     * The realized half of the liveness test (§4) — {@code Places.admissible} is the declared half: a connected {@code peer}
      * can take {@code placement} when its client SERVES every instruction the placement requires
-     * ({@link Placement#inst()}: a distributing shape ships through {@code to(<target>)} a program the target applies,
+     * ({@link Placement#inst()}: a distributing structure ships through {@code to(<target>)} a program the target applies,
      * so it must serve {@code to} and {@code eval}) and is ONLINE — the client's own {@code status}
      * ({@link Network.Helper#online}). Serving is the client's mini-instset declaring an override the type system
      * accepts ({@link Network.Helper#overrideIn}). Read off this peer's own client — not the first peer of its service.

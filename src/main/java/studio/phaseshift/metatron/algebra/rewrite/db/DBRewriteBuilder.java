@@ -209,10 +209,10 @@ public class DBRewriteBuilder<S extends Space> {
     /**
      * A PLAN THAT ANSWERS ENTRIES STANDS IN ONLY FOR A SOURCE THAT ANSWERS THEM (2026-11-26): every entry of one
      * collection ({@link #readsEveryEntry}) and nothing below it. A source with a field answers the field:
-     * {@code *mongo:rewrite_test/+/name.take(10)} walks the ten names, and mql_limit answered ten documents, as the take,
+     * {@code *mongo:rewrite_test/+/name.take(10)} traversals the ten names, and mql_limit answered ten documents, as the take,
      * skip, where, select, order and dedup plans of every space answered entries for {@code collection/+/field}. A
-     * trailing {@code /} leaves no field, so a plan reads {@code collection/+/} as {@code collection/+}; the one shape
-     * measured agrees (the walk's filtered count of {@code rewrite_test/+/} is the rows' 5, as sql_where_count's).
+     * trailing {@code /} leaves no field, so a plan reads {@code collection/+/} as {@code collection/+}; the one structure
+     * measured agrees (the traversal's filtered count of {@code rewrite_test/+/} is the rows' 5, as sql_where_count's).
      */
     static boolean answersEveryEntry(final DataPath source) {
         return readsEveryEntry(source) && null == source.field() && !source.hasExtension();
@@ -245,12 +245,12 @@ public class DBRewriteBuilder<S extends Space> {
 
     /**
      * THE FIELD A SUM OR A MEAN AGGREGATES (2026-11-26): the data path its plan reads (the source, the shift after it
-     * folded in, taken apart as the space takes it), or null when that names no single field. With none, the walk's sum
+     * folded in, taken apart as the space takes it), or null when that names no single field. With none, the traversal's sum
      * of entries is their join and their mean fails, where {@code $sum: 1} counted the documents and SUM and AVG over
      * no column answered 0 and 0.0. A wildcard field ({@code +/+}) and a wildcard below the field ({@code +/points/+},
-     * whose walk sums the sub-document's values, where {@code $sum: "$points.+"} answered 0) name no single field
+     * whose traversal sums the sub-document's values, where {@code $sum: "$points.+"} answered 0) name no single field
      * either, nor do a shift whose key is no uri, which the fold leaves out ({@code +/value>>'x'} summed value, where
-     * the walk sums nothing to 0), and a branched path ({@code +/{value,id}}, two fields; a branched shift,
+     * the traversal sums nothing to 0), and a branched path ({@code +/{value,id}}, two fields; a branched shift,
      * {@code >>{value,id}}, is no uri and is declined as one). A space declines what else it cannot
      * aggregate, such as a path below a field that holds none.
      */

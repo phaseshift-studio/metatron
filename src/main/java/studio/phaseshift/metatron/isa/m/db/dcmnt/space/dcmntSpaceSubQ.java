@@ -258,7 +258,7 @@ public class dcmntSpaceSubQ extends BaseQ implements Closeable {
 
         // the vid a read gives the document, its name the _id as dcmntSpace.idToString writes it: the BSON value's own
         // toString() published another client's _id 7 at feed:arenas/BsonInt32{value=7}, which a read lists at
-        // feed:arenas/7. A document whose _id is null is no entry the walk lists, so its change is not published
+        // feed:arenas/7. A document whose _id is null is no entry the traversal lists, so its change is not published
         final Document key = new DocumentCodec().decode(new BsonDocumentReader(docKey), DecoderContext.builder().build());
         if (null == key.get(dcmntSpace.ID_FIELD)) {
             LOG.debug("change event without _id in document key, skipping");

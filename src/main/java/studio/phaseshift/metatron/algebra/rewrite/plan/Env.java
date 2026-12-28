@@ -34,7 +34,7 @@ import java.util.Set;
  * input so a rewrite does not hold the network open or read a status that changes mid-derivation.
  *
  * <p>For now a small Java value (the ISA union and processor capabilities are still read live by the resolver, not
- * here): the dialed {@link #peers() peer map}, the {@link #machines() roster}, and this machine's own listening
+ * here): the connected {@link #peers() peer map}, the {@link #machines() roster}, and this machine's own listening
  * {@link #authorities()} (the origin place's transports). A rec projection follows (§11.7). The {@link #fingerprint()}
  * is a stable hash of those three, so "re-plan iff the fingerprint differs" is a comparison away.
  *
@@ -66,8 +66,8 @@ public final class Env {
     /**
      * AN ENV FROM ITS THREE TABLES — the value factory {@link #snapshot()} is one call of, and the boundary a test or a
      * re-plan is handed instead of a machine (§2 of {@code distributed-qparams-implementation.md}: the emitter is a
-     * function of {@code (plan, code, env)}, so a resolution sweep is a resolution over a synthetic dial set — no
-     * dial, no forked peer).
+     * function of {@code (plan, code, env)}, so a resolution sweep is a resolution over a synthetic connect set — no
+     * connect, no forked peer).
      *
      * <p>It freezes exactly what the snapshot freezes and nothing more: the peer map's members, the roster's members,
      * and the authority set are <em>shallow-copied</em> into fresh {@link MRec}s and a fresh {@link LinkedHashSet}, so
@@ -84,7 +84,7 @@ public final class Env {
     }
 
     /**
-     * The dialed peer map, frozen at snapshot time — the reach this machine holds.
+     * The connected peer map, frozen at snapshot time — the reach this machine holds.
      */
     public Rec peers() {
         return this.peers;

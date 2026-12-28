@@ -1256,7 +1256,7 @@ public class TypeTest extends AbstractMetatronTest {
 
     /**
      * THE REPORT BLAMES THE VALUE THE VERDICT FAILED, IN A BRACKET TOO. The diff of a lst against its bracket reads the
-     * bracket as the run walk does ({@link Poly.Helper#diffTypeLstPolyRecursion}): each entry takes a run of values
+     * bracket as the run traversal does ({@link Poly.Helper#diffTypeLstPolyRecursion}): each entry takes a run of values
      * that each fill one of its slots, a run short of its least is marked on the value that broke it, and past the last
      * entry a value is marked only where the bracket closes. Held against the whole spanned entry, a cap blamed every
      * hen, one int at a position holding two blamed the str after it too, and two ints at one position passed for a
@@ -1463,7 +1463,7 @@ public class TypeTest extends AbstractMetatronTest {
         assertEquals(expected, typeA.testNominally(typeB), description);
     }
 
-    @Training.SkipTraining(reason = "asserts the shape of a Java-built combined predicate and its stack, not an expression/value pair")
+    @Training.SkipTraining(reason = "asserts the structure of a Java-built combined predicate and its stack, not an expression/value pair")
     @ParameterizedTest(name = "[{index}] {1}")
     @TestData(value = {
             "pos       -> int::T[is(gt(0))]@pos",
@@ -1772,7 +1772,7 @@ public class TypeTest extends AbstractMetatronTest {
      * each value below violates exactly ONE level while satisfying every other.
      * <p>
      * The assertion is the intended semantics: testing against a type applies that type's WHOLE
-     * inherited stack, so every value fails. That is what makes it a proof the stack is walked rather
+     * inherited stack, so every value fails. That is what makes it a proof the stack is traversed rather
      * than only the leaf being examined — if only the leaf were applied, V1/V2/V3 would pass against
      * stockholmare (all three carry a str city), and if only the root were applied, V4 would pass.
      *
@@ -1838,7 +1838,7 @@ public class TypeTest extends AbstractMetatronTest {
     }
 
     /**
-     * NESTED predicate stacks. Two independent chains have to be walked for one value:
+     * NESTED predicate stacks. Two independent chains have to be traversed for one value:
      * <pre>
      *   personhood (outer rec):  creature[age:int] -> human[name:str] -> swedish[name has 'son']
      *                            -> stockholmare[city:str] -> {youth|fortyish|elder}[age: &lt;band&gt;::T]
@@ -1846,7 +1846,7 @@ public class TypeTest extends AbstractMetatronTest {
      *                                          -> midbase[?>25] -> middle[?<50]
      *                                          -> old[?>50]
      * </pre>
-     * The outer types constrain the age KEY to an inner type whose own stack must then be walked, so
+     * The outer types constrain the age KEY to an inner type whose own stack must then be traversed, so
      * resolving "an old swedish person" means creature, human, swedish, stockholmare AND elder outside,
      * and nat and old inside. The inner chain is also tested on bare scalars, where the two levels are
      * separable — notably -3, which satisfies young's own ?&lt;25 but violates nat's ?&gt;0, so the inner
@@ -2333,7 +2333,7 @@ public class TypeTest extends AbstractMetatronTest {
     }
 
     /**
-     * A FIBERED REC IS ACCEPTED WHERE ITS BASE OR ONE OF ITS FIBERS IS. {@code person}'s shape types its slot
+     * A FIBERED REC IS ACCEPTED WHERE ITS BASE OR ONE OF ITS FIBERS IS. {@code person}'s structure types its slot
      * {@code role} a ninja, so {@code person[role]} is acceptable wherever {@code ninja::T} or {@code person::T} is
      * expected, and a type no fiber has is not accepted. Written without a bracket a person fibers every slot, and
      * with {@code [,]} none. A bracket names slots, never types (Marko, 2026-12-15), so an instance of a declaration
@@ -2353,13 +2353,13 @@ public class TypeTest extends AbstractMetatronTest {
             "duo -> rec[role,craft]::T[?[role=>ninja::T,craft=>skill::T]]@duo",
             "drifter -> rec::T[?[name=>?str::T,age=>?int::T]]@drifter",
             // a rec-DERIVED but non-rec declaration: its tid is a nominal type (trinket), not rec, so its bracket
-            // is an instantiation PARAMETER -- the object[int] shape, written without the category vocabulary
+            // is an instantiation PARAMETER -- the object[int] structure, written without the category vocabulary
             "trinket -> rec::T@trinket",
             "gizmo -> trinket::T@gizmo",
     })
     @CsvSource(value = {
             // instance                | expected       | matches
-            // ---- the type the shape gives a fiber is accepted ----
+            // ---- the type the structure gives a fiber is accepted ----
             "person[role]             | ninja          | true",
             // ---- ...and so is the vid's base ----
             "person[role]             | person         | true",
@@ -2385,7 +2385,7 @@ public class TypeTest extends AbstractMetatronTest {
             "lst[int]                 | int            | false",
             "/m/lst[/m/int]           | int            | false",
             "object[int]              | int            | false",
-            // ...and the same shape written structurally: gizmo's declaration tid is trinket, not rec
+            // ...and the same structure written structurally: gizmo's declaration tid is trinket, not rec
             "gizmo[int]               | int            | false",
     }, delimiter = '|')
     public void testFiberedRecIsAcceptedWhereAFiberIs(final String instance, final String expected, final String matches) {
@@ -2403,7 +2403,7 @@ public class TypeTest extends AbstractMetatronTest {
 
     /**
      * A PREDICATED FIBER TYPE IS ASKED OF THE TYPE THE SHAPE GIVES THE FIBER. With no value at hand,
-     * {@code person[role]} answers for its {@code role} fiber with the {@code ninja} its shape declares, so it is
+     * {@code person[role]} answers for its {@code role} fiber with the {@code ninja} its structure declares, so it is
      * acceptable where {@code ninja::T[?[name=>str::T]]} is expected because {@code ninja::T} is. The wrapper's own
      * fields have no say: {@code patron[role]} is a {@code baker} although patron declares {@code name=>str::T} and
      * baker asks {@code name=>int::T}.
@@ -2421,7 +2421,7 @@ public class TypeTest extends AbstractMetatronTest {
     })
     @CsvSource(value = {
             // instance            | expected   | matches
-            // ---- the type the shape gives the role fiber is asked ----
+            // ---- the type the structure gives the role fiber is asked ----
             "person[role]          | ninja      | true",
             // ---- ...and the vid's base is accepted too ----
             "person[role]          | person     | true",
@@ -2430,7 +2430,7 @@ public class TypeTest extends AbstractMetatronTest {
             // ---- a type no fiber has is not accepted ----
             "person[role]          | baker      | false",
     }, delimiter = '|')
-    public void testPredicatedFiberTypeIsAskedOfTheShape(final String instance, final String expected, final boolean matches) {
+    public void testPredicatedFiberTypeIsAskedOfTheStructure(final String instance, final String expected, final boolean matches) {
         final Type instanceType = T(f(instance.trim()));
         final Type expectedType = T(f(expected.trim()));
         assertEquals(matches, instanceType.test(expectedType),
@@ -2441,8 +2441,8 @@ public class TypeTest extends AbstractMetatronTest {
 
     /**
      * THE WRAPPER'S DECLARATION NEVER VETOES A FIBER. A fibered type is acceptable where its own test passes or
-     * where its fiber's type does, the type its shape gives the slot, and nothing compares the wrapper's own fields
-     * with the expected type's shape:
+     * where its fiber's type does, the type its structure gives the slot, and nothing compares the wrapper's own fields
+     * with the expected type's structure:
      * <pre>
      * ringmaster -> rec[role]::T[?[role=>ninja::T]]@ringmaster              the wrapper declares only the fiber
      * seer       -> rec[role]::T[?[name=>str::T, role=>ninja::T]]@seer      a name of its own, as a ninja's
@@ -2450,7 +2450,7 @@ public class TypeTest extends AbstractMetatronTest {
      * ringmaster[role], seer[role]  are  ninjas                             ninja::T is a ninja
      * oracle[role]                  is a baker                              whatever oracle declares of its own
      * </pre>
-     * A slot the shape types loosely ({@code wanderer}'s {@code role=>rec::T}) vouches for no type here: its value
+     * A slot the structure types loosely ({@code wanderer}'s {@code role=>rec::T}) vouches for no type here: its value
      * says what it is when the run time meets it.
      */
     @Training(
@@ -2690,7 +2690,7 @@ public class TypeTest extends AbstractMetatronTest {
                 ranged, ranged.isType(), ranged.tid(), ranged.tid().c(), ranged.c());
         assertTrue(ranged.isType(), "int{2,4}::T should be a type: " + ranged);
         assertEquals(cInt.of(2, 4), ranged.tid().c(), "the point rides on the tid");
-        assertEquals(cInt.of(2, 4), ranged.c(), "c() surfaces the tid's point");
+        assertEquals(cInt.of(2, 4), ranged.c(), "c() APIs the tid's point");
         assertAll(List.of("int{5,2}::T", "<{5,2}>::T", "</m/int{5,2}>::T", "</m/{{2}int,str}{5,2}>::T", "</a/{5,2}>::T",
                           "1.isa(<{5,2}>::T)", "</m/${x}{5,2}>::T", "<::{a,b}{5,2}>::T", "<//{a,b}{5,2}>::T",
                           "<int{5,2}?{2}<=int>::T", "<int{5,2}?${_}>::T", "int{5,2}::3", "</m/int{5,2}>::3",
@@ -2840,7 +2840,7 @@ public class TypeTest extends AbstractMetatronTest {
      * The predicate's OPERAND type. A count predicate evaluates correctly against a value — the projection
      * works standalone and the type discriminates — but the operand is never propagated from the type being
      * defined into the predicate, so anything that has to RESOLVE the predicate rather than apply it breaks,
-     * and breaks differently depending on whether the type knows its shape:
+     * and breaks differently depending on whether the type knows its structure:
      *
      * <pre>
      *   [1,2,3,4]&gt;&gt;.count()?=4               => 4      the projection, standalone
@@ -2848,13 +2848,13 @@ public class TypeTest extends AbstractMetatronTest {
      *   lst::T[&gt;-.count()?=4]@lst4           registers, and [1,2,3,4].isa(lst4::T) is accepted
      *   lst4::[1,2,3,4]                      FAILS: unable to convert MCode to Lst — the predicate is
      *                                        still code, and the construction path casts it to a Lst
-     *   lst[int,int,int,int]::T[&gt;-.count()?=4]@lst4b   the type now carries its shape ...
+     *   lst[int,int,int,int]::T[&gt;-.count()?=4]@lst4b   the type now carries its structure ...
      *   lst4b::[1,2,3,4]                     ... and construction fails EARLIER, at parse time, with a
      *                                        left-recursion error rather than reaching the cast
      * </pre>
      * <p>
      * So giving the type a polynomial moves the failure rather than fixing it: the operand is still not
-     * known to the predicate, and the shape only changes which stage notices.
+     * known to the predicate, and the structure only changes which stage notices.
      */
     @Test
     @TestData(value = {

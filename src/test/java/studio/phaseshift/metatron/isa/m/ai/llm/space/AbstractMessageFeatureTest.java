@@ -114,7 +114,7 @@ public class AbstractMessageFeatureTest extends AbstractMetatronTest {
     }
 
     /**
-     * The shape an earlier, wrong repair left behind: the results were appended at
+     * The structure an earlier, wrong repair left behind: the results were appended at
      * the end of the ledger, so they exist but are nowhere near the message that
      * asked for them.  The provider rejects that, so it must be a finding.
      */

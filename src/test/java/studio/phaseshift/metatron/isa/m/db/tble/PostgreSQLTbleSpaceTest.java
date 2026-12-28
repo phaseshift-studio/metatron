@@ -34,7 +34,7 @@ import studio.phaseshift.metatron.TestReport;
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 // One inherited row set skips here: a column the table lacks (+/nothing, +/age). PostgreSQL's read of it fails
 // (column "nothing" does not exist, SQLState 42703), where the tble read takes MySQL's 1054 as no row and SQLite
-// reads nothing, so the walk has no answer for the plans' decline to match.
+// reads nothing, so the traversal has no answer for the plans' decline to match.
 @SkipRegexTest(value = {
         @SkipRegexTest.Skip(method = "testASumOrAMeanIsItsColumn", params = {"/nothing\\.", "/age\\."})
 })

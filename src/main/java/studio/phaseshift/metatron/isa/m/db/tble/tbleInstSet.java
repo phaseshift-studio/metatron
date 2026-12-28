@@ -109,9 +109,9 @@ public class tbleInstSet extends AbstractInstSet {
 
         // A SUM OR A MEAN AGGREGATES ONE NUMERIC COLUMN OF THE TABLE (2026-11-26), the field its source names
         // (DBRewriteBuilder.fieldPath). A column holds no path below it, so +>>value/x and +/value>>x are left to the
-        // walk, which sums nothing to 0, where SUM(value) answered 55. A column that holds no number, or that the table
-        // lacks, is left too: AVG(name) answered 0.0 on sqlite, MySQL and MariaDB, where the walk's mean of strs fails,
-        // and over a column the table lacks SUM failed on sqlite and AVG on sqlite, MySQL and MariaDB, where the walk
+        // traversal, which sums nothing to 0, where SUM(value) answered 55. A column that holds no number, or that the table
+        // lacks, is left too: AVG(name) answered 0.0 on sqlite, MySQL and MariaDB, where the traversal's mean of strs fails,
+        // and over a column the table lacks SUM failed on sqlite and AVG on sqlite, MySQL and MariaDB, where the traversal
         // sums nothing to 0 and means it to noobj
         final BiPredicate<tbleSpace, List<Inst>> columnGuard = (space, matches) -> {
             if (!tableGuard.test(space, matches)) return false;
@@ -247,7 +247,7 @@ public class tbleInstSet extends AbstractInstSet {
                                     LOG.debug("sql_mean %s", query);
                                     try (final Statement stmt = space.sjvm().createStatement();
                                          final ResultSet rs = stmt.executeQuery(query)) {
-                                        // AVG over no row is NULL, the mean of nothing: noobj, as the walk answers (getDouble read 0.0)
+                                        // AVG over no row is NULL, the mean of nothing: noobj, as the traversal answers (getDouble read 0.0)
                                         return rs.next() && rs.getObject(1) instanceof Number mean ? mean.doubleValue() : null;
                                     } catch (SQLException e) {
                                         throw MTronException.of(e);
@@ -264,7 +264,7 @@ public class tbleInstSet extends AbstractInstSet {
                                     try (final Statement stmt = space.sjvm().createStatement();
                                          final ResultSet rs = stmt.executeQuery(sql)) {
                                         // Read rows, stamping each with the table's declared type and a routable VID,
-                                        // keyed as the walk keys a row (ExistingTableSchema.rowId): readRow() omits the
+                                        // keyed as the traversal keys a row (ExistingTableSchema.rowId): readRow() omits the
                                         // key columns from the row body by design (the key lives in the URI), and
                                         // reading them from the row produced "db:users/noobj". An inferred type is no
                                         // row's tid: named by the table's address, a row carrying it into another table

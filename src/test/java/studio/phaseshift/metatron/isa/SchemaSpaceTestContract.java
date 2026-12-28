@@ -339,8 +339,8 @@ public interface SchemaSpaceTestContract {
     /**
      * A COLLECTION READS WHERE ITS SPACE'S ROUTES PUT IT, WHATEVER THE PATTERN (2026-12-12): a space mounted at a branch
      * pattern routed from the root ({@code /{fen,dell}/#}), or at a single root ({@code /fen/#}), reads fen's record at
-     * {@code /fen/1} and walks below {@code /fen/+}. A document store named its documents below the pattern's head, so a
-     * walk below {@code /fen/+} read nothing, and a graph took the single root's {@code fen/1} for the db fen. The rows
+     * {@code /fen/1} and traversals below {@code /fen/+}. A document store named its documents below the pattern's head, so a
+     * traversal below {@code /fen/+} read nothing, and a graph took the single root's {@code fen/1} for the db fen. The rows
      * are {@code the mount's pattern % its heads}.
      */
     @ParameterizedTest

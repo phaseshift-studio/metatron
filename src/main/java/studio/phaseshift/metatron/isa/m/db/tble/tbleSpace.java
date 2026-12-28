@@ -264,7 +264,7 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
     }
 
     /**
-     * Sets up table-mapping support without running the expensive catalog walk.
+     * Sets up table-mapping support without running the expensive catalog traversal.
      *
      * <p>The existing-table discovery ({@link #ensureTables()}) is deferred
      * until a collection that could map to a SQL table is first accessed, or a
@@ -277,7 +277,7 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
 
     /**
      * Lazily discovers the existing tables (populating {@link #existingTableSchema}) on the first table-mapped access:
-     * the catalog walk SQL reads, writes and rewrite guards need to see the real tables. Idempotent. A table's type is
+     * the catalog traversal SQL reads, writes and rewrite guards need to see the real tables. Idempotent. A table's type is
      * the {@link SchemaSpace.Helper}'s, inferred when it is first read.
      */
     public void ensureTables() {
@@ -443,7 +443,7 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
                     final fURI aligned = Space.Helper.routeFromSpace(pattern, this.routes());
 
                     // Lazy table discovery — the table paths below need the real tables.
-                    // Collections that can't map to SQL tables (kv/msg) skip the catalog walk entirely.
+                    // Collections that can't map to SQL tables (kv/msg) skip the catalog traversal entirely.
                     final DataPath dp = DataPath.of(f(this.databaseName).extend(aligned));
                     if (dp.hasCollection() && isTableCandidate(dp.collection().toLowerCase())) {
                         this.ensureTables();
@@ -573,7 +573,7 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
                                 ? Space.Helper.routeToSpace(kv.furi(), this.routes())
                                 : pattern;
                         final fURI rawUri = Space.Helper.routeToSpace(kv.furi(), this.routes());
-                        // Only surface the raw value when it sits at the pattern's depth; on a
+                        // Only API the raw value when it sits at the pattern's depth; on a
                         // wildcard read the unrollPoly below emits the matching children instead
                         // (mirrors dcmntSpace's docVID.test(nodePattern) gate).  Compare in the
                         // space-internal form: routeToSpace can reconstruct an external via a

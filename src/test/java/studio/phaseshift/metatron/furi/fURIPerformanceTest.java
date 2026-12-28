@@ -101,7 +101,7 @@ public class fURIPerformanceTest extends AbstractMetatronTest {
     }
 
     /**
-     * The corpus materialized once; a Stream is single-use and the benchmarks walk it repeatedly.
+     * The corpus materialized once; a Stream is single-use and the benchmarks traversal it repeatedly.
      */
     private static List<String> CORPUS = null;
 
@@ -519,7 +519,7 @@ public class fURIPerformanceTest extends AbstractMetatronTest {
     }
 
     /**
-     * The production shape: a hot working set that fits, and a stream of distinct addresses that does not.
+     * The production structure: a hot working set that fits, and a stream of distinct addresses that does not.
      * <p>
      * Three properties, and they are the reason eviction is generational rather than a {@code clear()}: the cache stays
      * inside its budget however many one-shot addresses pass through, generations actually turn over, and the working

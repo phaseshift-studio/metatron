@@ -39,7 +39,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
  * the script reading is either a harness artifact or the mtron evaluator expands {@code ~} differently from
  * {@code Memory.read}. It matters because a vocabulary projection over {@code ~/inst}, {@code ~/type},
  * {@code ~/rewrite} and {@code ~/sugar} would NOT inherit for free — inheritance must be BUILT, by re-binding
- * {@code ~} at each level of the walk or by walking frames in the projection. This test must change when that
+ * {@code ~} at each level of the traversal or by traversing frames in the projection. This test must change when that
  * is merged, which is exactly its job.
  */
 public class TildeResolutionDiagnosticTest extends AbstractMetatronTest {
@@ -65,7 +65,7 @@ public class TildeResolutionDiagnosticTest extends AbstractMetatronTest {
         // THE FINDING, stated as an invariant. `~` resolves against Machine.current().vid() and the result is then
         // an ORDINARY ABSOLUTE ADDRESS: there is no fall-through to an enclosing frame, so a parent's ~-addressed
         // value is INVISIBLE from a child. Inheritance therefore has to be BUILT — re-bind ~ at each level of the
-        // walk, or walk frames in the projection — and does not come for free with the address walk. This test
+        // traversal, or traversal frames in the projection — and does not come for free with the address traversal. This test
         // must change when that is merged, which is exactly its job.
         assertEquals(noobj(), Machine.read(f("~/sys/person")),
                 "in the child, ~/sys/person resolves to this level's own /diag/sys/person and MISSES — no fall-through");

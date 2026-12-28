@@ -260,7 +260,7 @@ public class SplitLegalityTest extends AbstractMetatronTest {
 
     /**
      * A PARTITION THAT CANNOT BE READ IS REFUSED, LOUDLY — a decision the author stated and the emitter dropped would
-     * compute elsewhere than the listing says. These are the shapes the object grammar leaves behind: a name that is
+     * compute elsewhere than the listing says. These are the structures the object grammar leaves behind: a name that is
      * no kind ({@code abc}), a quoted str where a value was required ({@code "ab"}), a product of factors (a
      * {@code lst}, C7b's) and a value the parser cannot read ({@code \x}). Each row: the stated value % the text the
      * refusal must name.

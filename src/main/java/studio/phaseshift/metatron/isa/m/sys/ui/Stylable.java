@@ -146,7 +146,7 @@ public interface Stylable<T extends Stylable<T>> {
 
         /**
          * Read a style out of whatever a rec read hands back: a Style is
-         * returned as-is, a style-shaped rec (or an {@code Objs} whose member
+         * returned as-is, a style-structured rec (or an {@code Objs} whose member
          * is one — a rec read can answer a key multi-valued) is wrapped in
          * place, and anything else yields an empty style.  Typing is decided
          * here, once, so no widget has to guess what {@code at(style)} returned.

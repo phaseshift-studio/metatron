@@ -48,7 +48,7 @@ import static studio.phaseshift.metatron.isa.m.web.space.ws.wsServer.WS_CLIENT_T
 
 /**
  * The ws protocol client — and a {@link Network.Link}: the network supervises it for as long as it is indexed, so a
- * connection that fails is redialed IN PLACE (this object, its config, its handlers and its round-trip router all
+ * connection that fails is reconnected IN PLACE (this object, its config, its handlers and its round-trip router all
  * survive the outage), and only the owner's {@link #close()} — the client closed or deleted where it is held, the
  * peer dropped, the frame popped — ends it for good and takes its peer out of the map.
  *
@@ -57,7 +57,7 @@ import static studio.phaseshift.metatron.isa.m.web.space.ws.wsServer.WS_CLIENT_T
 public class WebSocketRecClient extends WebSocketClient implements Rec, Closeable, Network.Link, Client {
 
     /**
-     * how long a dial — the construction's, and every redial's — may take to open. The TCP connect is bounded by
+     * how long a connect — the construction's, and every reconnect's — may take to open. The TCP connect is bounded by
      * it too, so an unreachable host costs this and no more.
      */
     public static final int CONNECT_TIMEOUT_MS = 5_000;
@@ -71,28 +71,28 @@ public class WebSocketRecClient extends WebSocketClient implements Rec, Closeabl
     private final boolean answersRequests;
     protected final GraphittyLogger LOG = Graphitty.log(this);
     /**
-     * the OWNER closed this client: the one explicit shutdown, after which it is never redialed
+     * the OWNER closed this client: the one explicit shutdown, after which it is never reconnected
      */
     private volatile boolean hungUp = false;
     /**
-     * set from a redial until the connection opens again: an attempt that is refused is the supervisor's to
+     * set from a reconnect until the connection opens again: an attempt that is refused is the supervisor's to
      * reschedule, not a close or an error for the client's handlers — once per attempt, for as long as the far
      * side is down
      */
-    private volatile boolean redialing = false;
+    private volatile boolean reconnecting = false;
     /**
-     * the thread inside {@link #redial()}: the reconnect's own teardown closes the dead connection through
-     * {@link #close()}, and that close is the redial's, not the owner's
+     * the thread inside {@link #reconnectLink()}: the reconnect's own teardown closes the dead connection through
+     * {@link #close()}, and that close is the reconnect's, not the owner's
      */
-    private volatile Thread redialer = null;
-    private volatile Thread dialer = null;
-    private final Object redialLock = new Object();
+    private volatile Thread reconnector = null;
+    private volatile Thread connector = null;
+    private final Object reconnectLock = new Object();
 
     public WebSocketRecClient(final WebSocketRec wsclient) {
         super(java.net.URI.create(wsclient.at(HOST).uriValue().toString()), new Draft_6455(), null, Machine.current().processor().tracer().configuredFutureTimeoutMillis());
         // The socket library reuses its TCP timeout on reconnect. Each handshake below has its own request deadline.
         this.wsclient = wsclient;
-        // decided before the dial: the first frame can arrive as soon as the connection opens
+        // decided before the connect: the first frame can arrive as soon as the connection opens
         this.answersRequests = wsServer.wearsMtronHat(wsclient);
         this.wsclient.socket = this;
         this.wsclient.selfTID(WS_CLIENT_TID);
@@ -101,7 +101,7 @@ public class WebSocketRecClient extends WebSocketClient implements Rec, Closeabl
             this.wsclient.at(ON_MESSAGE, /*mtron_wsHandler.mtron_on_message(wsclient), MUTABLE);*/ print_(str("received ${_}")).tryToInst(), MUTABLE);
         }
         try {
-            this.dialer = Thread.currentThread();
+            this.connector = Thread.currentThread();
             if (this.connectBlocking(Machine.current().processor().tracer().futureTimeoutMillis(), TimeUnit.MILLISECONDS)) {
                 LOG.debug("{{y}}%s {{g}}<=> {{y}}%s{{X}} opened", this.wsclient.getThisVID(), this.wsclient.getOtherVID());
                 return;
@@ -109,10 +109,10 @@ public class WebSocketRecClient extends WebSocketClient implements Rec, Closeabl
         } catch (final Exception e) {
             LOG.error(MTronException.of(e));
         } finally {
-            this.dialer = null;
+            this.connector = null;
         }
-        // a dial that did not take is not a ws_client yet -- and not a lost cause either: once indexed it is a
-        // supervised link, redialed until the far side answers, and the first redial that opens restores the type
+        // a connect that did not take is not a ws_client yet -- and not a lost cause either: once indexed it is a
+        // supervised link, reconnected until the far side answers, and the first reconnect that opens restores the type
         this.selfTID(REC_TID);
         this.wsclient.selfTID(REC_TID);
     }
@@ -121,11 +121,11 @@ public class WebSocketRecClient extends WebSocketClient implements Rec, Closeabl
     public void close() {
         // NOTE: this override is the real close path for a client -- CommonUtil.close(client) is received here, not
         // on WebSocketObj.close(), since this class implements Rec/Closeable rather than WebSocketObj.
-        // THE DIAL'S OWN TEARDOWN IS NOT A HANG-UP: connectBlocking() resets a dial that did not take through this
-        // method (reset -> closeBlocking -> close), and reconnect() closes the dead connection the same way before it
-        // dials again. Counted as the owner's, a first dial that failed was retracted by the supervisor's next tick
-        // instead of redialed. A close from anywhere else is the owner's.
-        if (Thread.currentThread() == this.redialer || Thread.currentThread() == this.dialer) {
+        // THE DIAL'S OWN TEARDOWN IS NOT A HANG-UP: connectBlocking() resets a connect that did not take through this
+        // method (reset -> closeBlocking -> close), and reconnectLink() closes the dead connection the same way before it
+        // connects again. Counted as the owner's, a first connect that failed was retracted by the supervisor's next tick
+        // instead of reconnected. A close from anywhere else is the owner's.
+        if (Thread.currentThread() == this.reconnector || Thread.currentThread() == this.connector) {
             this.closeConnectionOnly();
             return;
         }
@@ -162,19 +162,19 @@ public class WebSocketRecClient extends WebSocketClient implements Rec, Closeabl
     /**
      * Reconnect IN PLACE: the same client, the same uri, the same handlers. Bounded by {@link #CONNECT_TIMEOUT_MS}
      * and serialized, so the supervisor and a request that needs the link now can both ask — the second finds the
-     * first's connection rather than dialing a socket of its own.
+     * first's connection rather than connecting a socket of its own.
      */
     @Override
-    public boolean redial() {
-        synchronized (this.redialLock) {
+    public boolean reconnectLink() {
+        synchronized (this.reconnectLock) {
             if (this.hungUp)
                 return false;
             if (this.isOpen())
                 return true;
-            this.redialing = true;
-            this.redialer = Thread.currentThread();
+            this.reconnecting = true;
+            this.reconnector = Thread.currentThread();
             try {
-                // reconnect(), not reconnectBlocking(): the blocking form waits on the handshake without a bound, and
+                // reconnectLink(), not reconnectBlocking(): the blocking form waits on the handshake without a bound, and
                 // a host that accepts the socket but never upgrades it would hold this attempt forever
                 this.reconnect();
                 final long deadline = System.currentTimeMillis() + Machine.current().processor().tracer().futureTimeoutMillis();
@@ -183,19 +183,19 @@ public class WebSocketRecClient extends WebSocketClient implements Rec, Closeabl
             } catch (final InterruptedException e) {
                 Thread.currentThread().interrupt();
             } catch (final Exception e) {
-                LOG.debug("redial of %s failed: %s", this.wsclient.peerName(), e);
+                LOG.debug("reconnect of %s failed: %s", this.wsclient.peerName(), e);
             } finally {
-                this.redialer = null;
+                this.reconnector = null;
             }
             if (!this.isOpen())
                 return false;
-            // the owner hung up while the dial was in flight: the connection is not theirs to get back
+            // the owner hung up while the connect was in flight: the connection is not theirs to get back
             if (this.hungUp) {
                 this.closeConnectionOnly();
                 return false;
             }
             // A REDIAL IS A NEW CONNECTION UNDER THE SAME CLIENT: the attachment is per connection, and a client whose
-            // first dial never took was demoted to a bare rec -- it is a ws_client now
+            // first connect never took was demoted to a bare rec -- it is a ws_client now
             this.setAttachment(this.wsclient.vid());
             this.wsclient.selfTID(WS_CLIENT_TID);
             LOG.debug("{{y}}%s {{g}}<=> {{y}}%s{{X}} reopened", this.wsclient.getThisVID(), this.wsclient.getOtherVID());
@@ -224,8 +224,8 @@ public class WebSocketRecClient extends WebSocketClient implements Rec, Closeabl
 
     @Override
     public void onOpen(final ServerHandshake handshake) {
-        // a redial that opens is an open like the first: the client's on_open runs again for the new connection
-        this.redialing = false;
+        // a reconnect that opens is an open like the first: the client's on_open runs again for the new connection
+        this.reconnecting = false;
         this.wsclient.onOpen(this, handshake);
     }
 
@@ -304,8 +304,8 @@ public class WebSocketRecClient extends WebSocketClient implements Rec, Closeabl
     @Override
     public void onClose(int code, String reason, boolean remote) {
         // A REDIAL THAT NEVER OPENED CLOSED NOTHING: the owner already saw the close that took the link down
-        if (this.redialing && CloseFrame.NEVER_CONNECTED == code) {
-            LOG.debug("redial of %s did not open: %s", this.wsclient.peerName(), reason);
+        if (this.reconnecting && CloseFrame.NEVER_CONNECTED == code) {
+            LOG.debug("reconnect of %s did not open: %s", this.wsclient.peerName(), reason);
             return;
         }
         this.wsclient.onClose(this, code, reason, remote);
@@ -313,9 +313,9 @@ public class WebSocketRecClient extends WebSocketClient implements Rec, Closeabl
 
     @Override
     public void onError(Exception ex) {
-        // a refused redial is expected while the far side is down -- the supervisor reschedules it
-        if (this.redialing) {
-            LOG.debug("redial of %s errored: %s", this.wsclient.peerName(), ex.getMessage());
+        // a refused reconnect is expected while the far side is down -- the supervisor reschedules it
+        if (this.reconnecting) {
+            LOG.debug("reconnect of %s errored: %s", this.wsclient.peerName(), ex.getMessage());
             return;
         }
         this.wsclient.onError(this, ex);

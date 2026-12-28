@@ -182,7 +182,7 @@ public class CodeUpdateTest extends AbstractMetatronTest {
     private static final int ROUNDS = 25;
 
     /**
-     * TEN THREADS FOLD AT ONCE in one machine, each its own numbers through a rule of the same shape. The captured
+     * TEN THREADS FOLD AT ONCE in one machine, each its own numbers through a rule of the same structure. The captured
      * values are the change's argument uris, a frame on each thread's own arg stack, so no thread may read another's.
      * But a NAME ON A TYPED HOLE IS A TYPE OF THE MACHINE ({@code int::T@a} defines {@code a::T} in its root frame, and a
      * later plain {@code int::T@a} refers to whatever {@code a} already is), so threads that share a machine take

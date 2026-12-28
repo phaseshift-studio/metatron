@@ -68,11 +68,11 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.MQTT_TID;
 
 /**
  * THE MQTT CLIENT — the client side of the mqtt protocol, harvested from {@code mqttSpace} (which goes away
- * once this is in place): the connection lifecycle, the redial-with-backoff, the publish and the subscribe. It
- * sits beside the other protocol clients ({@code ws}, {@code http}, {@code mcp}) — the Java surface a peer is
+ * once this is in place): the connection lifecycle, the reconnect-with-backoff, the publish and the subscribe. It
+ * sits beside the other protocol clients ({@code ws}, {@code http}, {@code mcp}) — the Java API a peer is
  * reached through.
  * <p>
- * The client is never replaced: its listeners redial a lost broker, and the client restores its subscriptions on
+ * The client is never replaced: its listeners reconnect a lost broker, and the client restores its subscriptions on
  * the new session itself ({@link #onDisconnected}), so even a broker that restarted with no memory of this client
  * is rejoined with its topic filters intact — and the retained replay that follows resyncs whatever changed
  * meanwhile. A persistent broker session would do neither: it is lost by a broker that does not persist, and when
@@ -112,7 +112,7 @@ public class mqttClient extends MRec implements Client, AutoCloseable {
                 Network.Helper.index(client);
                 return client;
             })
-            .desc("an mqtt client: a peer the network reaches through its broker. eval publishes the expression to $eval and from the address to $from, each answered on the topic its request went out on, and to publishes the obj, retained, at the topic its address names. its constructor connects and indexes it, and a broker lost after that is redialed with backoff, the client's subscriptions restored")
+            .desc("an mqtt client: a peer the network reaches through its broker. eval publishes the expression to $eval and from the address to $from, each answered on the topic its request went out on, and to publishes the obj, retained, at the topic its address names. its constructor connects and indexes it, and a broker lost after that is reconnected with backoff, the client's subscriptions restored")
             .example(
                     "mqtt_client::[host=><mqtt://localhost:1883>]                            [-- a peer through the broker, json payloads   --]",
                     "mqtt_client::[host=><mqtt://localhost:1883>,out=><application/x-mtron>] [-- the same broker, payloads written as mtron --]")
@@ -126,25 +126,25 @@ public class mqttClient extends MRec implements Client, AutoCloseable {
      */
     private static final long TIMEOUT_S = 10;
     /**
-     * a lost broker is redialed after REDIAL_MIN_MS, the wait doubling per failed attempt up to REDIAL_MAX_MS
+     * a lost broker is reconnected after REDIAL_MIN_MS, the wait doubling per failed attempt up to REDIAL_MAX_MS
      */
     private static final long REDIAL_MIN_MS = 1_000;
     private static final long REDIAL_MAX_MS = 10_000;
     /**
-     * set by the first CONNACK: a dial that never connects fails the constructor, a connection lost after it is
-     * redialed
+     * set by the first CONNACK: a connect that never connects fails the constructor, a connection lost after it is
+     * reconnected
      */
     private final AtomicBoolean established = new AtomicBoolean(false);
     /**
-     * set by {@link #close()}: the client is hung up and never redialed
+     * set by {@link #close()}: the client is hung up and never reconnected
      */
     private final AtomicBoolean closed = new AtomicBoolean(false);
     /**
-     * the wait before the next redial, which {@link #close()} cuts short
+     * the wait before the next reconnect, which {@link #close()} cuts short
      */
-    private final AtomicReference<CompletableFuture<Void>> redial = new AtomicReference<>(CompletableFuture.completedFuture(null));
+    private final AtomicReference<CompletableFuture<Void>> reconnect = new AtomicReference<>(CompletableFuture.completedFuture(null));
     /**
-     * The client. It is never replaced: its listeners redial a lost broker, and the client restores its
+     * The client. It is never replaced: its listeners reconnect a lost broker, and the client restores its
      * subscriptions on the new session itself (see {@link #onDisconnected}).
      */
     private final Mqtt3Client client;
@@ -207,7 +207,7 @@ public class mqttClient extends MRec implements Client, AutoCloseable {
 
     private void onConnected(final MqttClientConnectedContext context) {
         if (this.closed.get())
-            this.client.toAsync().disconnect(); // a dial that was received after close()
+            this.client.toAsync().disconnect(); // a connect that was received after close()
         else if (this.established.getAndSet(true))
             LOG.info("reconnected to mqtt broker %s", this.at(HOST));
     }
@@ -225,11 +225,11 @@ public class mqttClient extends MRec implements Client, AutoCloseable {
         final MqttClientReconnector reconnector = context.getReconnector();
         final long delay = Math.min(REDIAL_MAX_MS, REDIAL_MIN_MS << Math.min(reconnector.getAttempts(), 10));
         if (0 == reconnector.getAttempts())
-            LOG.warn("mqtt broker %s lost (%s): redialing", this.at(HOST), context.getCause().getMessage());
+            LOG.warn("mqtt broker %s lost (%s): reconnecting", this.at(HOST), context.getCause().getMessage());
         else
-            LOG.debug("mqtt broker %s unreachable (%s): redialing in %sms", this.at(HOST), context.getCause().getMessage(), delay);
+            LOG.debug("mqtt broker %s unreachable (%s): reconnecting in %sms", this.at(HOST), context.getCause().getMessage(), delay);
         final CompletableFuture<Void> wait = new CompletableFuture<Void>().completeOnTimeout(null, delay, TimeUnit.MILLISECONDS);
-        this.redial.set(wait);
+        this.reconnect.set(wait);
         if (this.closed.get()) // close() ran after the check above and may have missed this wait
             wait.complete(null);
         reconnector.resubscribeIfSessionExpired(true)
@@ -242,7 +242,7 @@ public class mqttClient extends MRec implements Client, AutoCloseable {
     /**
      * PUBLISH — what crosses the wire carries no vid ({@code Space.Helper.strip}): a subscriber parsing a vid of
      * ours would build the value as a construction, which writes itself to that vid on the subscriber's machine.
-     * A publish made while the broker is being redialed fails now instead of queueing behind the outage.
+     * A publish made while the broker is being reconnected fails now instead of queueing behind the outage.
      */
     public void publish(final fURI topic, final Obj obj) {
         this.send(topic, obj.isNoObj() ? new byte[0] : this.serializer.outputBytes(Space.Helper.strip(obj)).array(), true);
@@ -342,12 +342,12 @@ public class mqttClient extends MRec implements Client, AutoCloseable {
     }
 
     /**
-     * Stop the client for good: cut a pending redial short and disconnect a live connection. The disconnect is not
+     * Stop the client for good: cut a pending reconnect short and disconnect a live connection. The disconnect is not
      * waited on, so a hang-up never stalls the thread closing the client.
      */
     private void hangUp() {
         this.closed.set(true);
-        this.redial.get().complete(null);
+        this.reconnect.get().complete(null);
         if (this.client.getState().isConnected())
             this.client.toAsync().disconnect();
     }

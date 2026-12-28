@@ -105,12 +105,12 @@ public class Project extends MRec {
     }
 
     public void refreshSrc(final fURI branch) {
-        try (final Stream<Path> walk = Files.find(
+        try (final Stream<Path> traversal = Files.find(
                 Path.of(branch.scheme(null).toString()),
                 100,
                 (a, b) -> (b.isDirectory() && !a.toFile().isHidden()))) {
             final String scheme = branch.scheme();
-            this.at(SRC, walk
+            this.at(SRC, traversal
                     .filter(d -> d.toFile().isDirectory())
                     .flatMap(d -> Arrays.stream(Objects.requireNonNull(d.toFile().listFiles(f -> f.getName().endsWith(".java")))))
                     .filter(f -> f.toPath().startsWith("src"))

@@ -239,7 +239,7 @@ public class MTronExceptionTest extends AbstractMetatronTest {
 
     @ParameterizedTest
     @CsvSource(value = {
-            "class a.b.MFail cannot be cast to class a.b.Bool | unable to convert mfail to bool | a raw cast failure surfaces as the conversion, never as java text",
+            "class a.b.MFail cannot be cast to class a.b.Bool | unable to convert mfail to bool | a raw cast failure reports as the conversion, never as java text",
     }, delimiter = '|')
     public void testFunnelTranslatesRawJava(final String rawMessage, final String expected, final String desc) {
         final MTronException funneled = MTronException.funnel(new ClassCastException(rawMessage), "/m/inst/is@1");

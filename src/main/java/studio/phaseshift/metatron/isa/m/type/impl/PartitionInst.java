@@ -54,11 +54,11 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * PARTITION — routes each member of its lhs down the FIRST route that admits it, where {@link BranchInst} routes every
- * member to every lane (the code ring's {@code +}). Routing is the walk join of the rec algebra
+ * member to every lane (the code ring's {@code +}). Routing is the traversal join of the rec algebra
  * ({@link studio.phaseshift.metatron.isa.m.type.Rec#mult}): the
  * routes are one table, {@code [k_1 => v_1, …, k_n => v_n]}, a member's key {@code k} is lifted into the relation
- * {@code [# => k]}, and the walks {@code [# => k] * table} are the routes that admit it, in written order (Marko,
- * 2026-11-27). A partition keeps the first walk, as {@code ==[_ => take(1)]} keeps the first path of a composition.
+ * {@code [# => k]}, and the traversals {@code [# => k] * table} are the routes that admit it, in written order (Marko,
+ * 2026-11-27). A partition keeps the first traversal, as {@code ==[_ => take(1)]} keeps the first path of a composition.
  * The join is computed here, by hand, until {@code >>} matches hosted keys ({@code //0}, {@code //1}) (Marko,
  * 2026-11-27: "do the selection manually").
  * <ul>
@@ -73,14 +73,14 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *     2026-11-27). The processor hands a blocking instruction its keys raw, so each is applied here, per member, never
  *     to the gathered lhs. A selector's key of noobj forms no relation ({@code [k => noobj]} is
  *     {@code [=>]}), so its member is dropped; {@code none} is a key like any other.</li>
- *     <li>A ROUTE'S KEY ADMITS A KEY as the walk join admits an end: a value by address ({@code 0}, {@code <0>},
+ *     <li>A ROUTE'S KEY ADMITS A KEY as the traversal join admits an end: a value by address ({@code 0}, {@code <0>},
  *     {@code //a}), a type its instances ({@code int::T}), a predicate what it holds for ({@code ?>2}), and {@code _}
  *     every key, so {@code _} written last is the {@code else}. A key no route admits fails the call.</li>
  *     <li>A WALK RUNS ITS CODE AT THE LAST PLACE IT PASSES: {@code 0 => //ginger => plus(1)} runs {@code plus(1)} at
  *     {@code //ginger}, a hosted route key ({@code //1 => code}) is the place of its own lane, and a selector that
  *     answers a place ({@code <//${mod(2)}>}) runs the code its route names there, unless the route brings it home
  *     ({@code _ => <~> => code}). The place's {@code ?hop} rides with it, and a {@code ?timeout} on a place is refused:
- *     a timeout is {@code timeout(code, time)}'s (Marko, 2026-12-19). A walk that passes no place runs here.</li>
+ *     a timeout is {@code timeout(code, time)}'s (Marko, 2026-12-19). A traversal that passes no place runs here.</li>
  *     <li>A PARTITION IS A BARRIER INSTRUCTION (Marko, 2026-11-27): its dom, {@code {*}} by default, gathers the whole
  *     lhs once, so each lane receives its share once, where a branch's default is one member at a time. A smaller
  *     maximum makes it a lazy barrier: {@code {n}} buckets a page of n, and {@code {?}} routes one member at a time. A
@@ -102,7 +102,7 @@ public class PartitionInst extends MInst {
 
     /**
      * THE LANES a reader of the layout reads (BranchInst#isLayout, Topology), one per route in written order, each at
-     * the last place its walk passes: a place in the route ({@code k => //a => code}, a hosted {@code k}), else the
+     * the last place its traversal passes: a place in the route ({@code k => //a => code}, a hosted {@code k}), else the
      * selector's when it names one (a hosted key template), else here. A lane receives its route's share, never the
      * whole lhs a branch's lane is handed.
      */
@@ -110,32 +110,32 @@ public class PartitionInst extends MInst {
         return relations(partition).stream().flatMap(relation -> {
             final fURI selected = selects(relation.first()) && relation.first().isUri() && relation.first().uriValue().hasHost() ? relation.first().uriValue() : null;
             final List<Rel> table = table(relation.second());
-            final Stream<List<Obj>> chains = table.isEmpty() ? Stream.of(walk(relation.second()))
-                    : table.stream().map(row -> hosted(row.first()) ? steps(row.first(), row.second()) : walk(row.second()));
+            final Stream<List<Obj>> chains = table.isEmpty() ? Stream.of(traversal(relation.second()))
+                    : table.stream().map(row -> hosted(row.first()) ? steps(row.first(), row.second()) : traversal(row.second()));
             return chains.map(chain -> lane(Optional.ofNullable(place(chain)).orElse(selected), chain.getLast()));
         }).toList();
     }
 
     /**
-     * THE BODY: take each member's first walk (BranchInst routes down every one), bucket the member into the lane that
-     * walk names, and run each lane on its bucket, every lane submitted before any is awaited ({@link BranchInst#await}).
+     * THE BODY: take each member's first traversal (BranchInst routes down every one), bucket the member into the lane that
+     * traversal names, and run each lane on its bucket, every lane submitted before any is awaited ({@link BranchInst#await}).
      */
     public Obj route(final Obj lhs) {
         final List<Rel> relations = relations(this);
-        // THE LANES, one per route and place a member's walk reaches, in the order members first reach them: a lane is its
+        // THE LANES, one per route and place a member's traversal reaches, in the order members first reach them: a lane is its
         // route, so routes that run the same code fold their shares apart
         final Map<List<Obj>, List<Obj>> shares = new LinkedHashMap<>();
         for (final Obj member : lhs.stream().toList()) {
-            // each selector's key for the member, as its walk computed it: a selector runs once per member
+            // each selector's key for the member, as its traversal computed it: a selector runs once per member
             final Obj[] keys = new Obj[relations.size()];
-            final Optional<Walk> first = walks(relations, member, keys).findFirst();
+            final Optional<Traversal> first = traversals(relations, member, keys).findFirst();
             // A KEY OF NOOBJ FORMS NO RELATION ([k => noobj] is [=>]): a member a selector keys nothing is dropped, and a
             // member no route admits otherwise fails the call
             if (first.isEmpty() && Stream.of(keys).anyMatch(key -> null != key && key.isNoObj()))
                 continue;
-            final Walk walk = first.orElseThrow(() -> MTronException.of("no route of the partition admits %s: %s", member, this.args()));
-            final fURI place = place(walk.steps());
-            shares.computeIfAbsent(List.of(jnt(walk.relation()), jnt(walk.route()), null == place ? noobj() : uri(place), walk.steps().getLast()),
+            final Traversal traversal = first.orElseThrow(() -> MTronException.of("no route of the partition admits %s: %s", member, this.args()));
+            final fURI place = place(traversal.steps());
+            shares.computeIfAbsent(List.of(jnt(traversal.relation()), jnt(traversal.route()), null == place ? noobj() : uri(place), traversal.steps().getLast()),
                     lane -> new ArrayList<>()).add(member);
         }
         return BranchInst.await(shares.entrySet().stream().map(share -> BranchInst.lane(lane(
@@ -146,7 +146,7 @@ public class PartitionInst extends MInst {
      * ONE WALK a member takes: the relation and the route it took (-1 for a relation with no table) and the objects it
      * steps through, its last the code its lane runs.
      */
-    private record Walk(int relation, int route, List<Obj> steps) {
+    private record Traversal(int relation, int route, List<Obj> steps) {
     }
 
     /**
@@ -157,10 +157,10 @@ public class PartitionInst extends MInst {
         return partition.args().<Obj>elements().map(arg -> {
             if (!arg.isRel())
                 throw MTronException.of("a partition's args are relations, k => v, never a bare %s: %s", arg, partition.args());
-            // ?timeout IS RETIRED (Marko, 2026-12-19): a timeout is timeout(code, time)'s, so a key or a place on a walk
+            // ?timeout IS RETIRED (Marko, 2026-12-19): a timeout is timeout(code, time)'s, so a key or a place on a traversal
             // that states one is refused by name, where silence would leave its lane waiting the machine's future timeout
             if (Stream.concat(Stream.of(arg), table(arg.asRel().second()).stream())
-                    .flatMap(relation -> walk(relation).stream())
+                    .flatMap(relation -> traversal(relation).stream())
                     .anyMatch(step -> step.isUri() && step.uriValue().hasQ(TIMEOUT)))
                 throw MTronException.of("?%s is retired: time the code with timeout(code, time): %s", TIMEOUT, arg);
             return arg.asRel();
@@ -183,7 +183,7 @@ public class PartitionInst extends MInst {
      * answers, and a guarding relation's whole table (or its one lane) once its key admits the member. Each selector's
      * key is kept in {@code keys}, at its relation's index, as it is computed.
      */
-    private static Stream<Walk> walks(final List<Rel> relations, final Obj member, final Obj[] keys) {
+    private static Stream<Traversal> traversals(final List<Rel> relations, final Obj member, final Obj[] keys) {
         return IntStream.range(0, relations.size()).boxed().flatMap(r -> {
             final Rel relation = relations.get(r);
             final List<Rel> table = table(relation.second());
@@ -193,21 +193,21 @@ public class PartitionInst extends MInst {
                 final Obj key = keys[r] = relation.first().apply(member);
                 return key.isNoObj() ? Stream.empty() : IntStream.range(0, table.size())
                         .filter(t -> admits(table.get(t).first(), key))
-                        // A HOSTED ROUTE KEY IS THE LANE'S PLACE, so the walk starts from it and not from the selector's
+                        // A HOSTED ROUTE KEY IS THE LANE'S PLACE, so the traversal starts from it and not from the selector's
                         // bare answer: the key carries the place's qualifiers, its `?hop` budget above all, which decides
                         // whether the receiving place re-plans the lane or runs it as the leaf the plan made it
-                        .mapToObj(t -> new Walk(r, t, steps(hosted(table.get(t).first()) ? table.get(t).first() : key, table.get(t).second())));
+                        .mapToObj(t -> new Traversal(r, t, steps(hosted(table.get(t).first()) ? table.get(t).first() : key, table.get(t).second())));
             }
             if (!admits(relation.first(), member))
                 return Stream.empty();
-            return table.isEmpty() ? Stream.of(new Walk(r, -1, steps(member, relation.second())))
-                    : IntStream.range(0, table.size()).mapToObj(t -> new Walk(r, t, steps(member, table.get(t))));
+            return table.isEmpty() ? Stream.of(new Traversal(r, -1, steps(member, relation.second())))
+                    : IntStream.range(0, table.size()).mapToObj(t -> new Traversal(r, t, steps(member, table.get(t))));
         });
     }
 
     /**
      * WHETHER A ROUTE KEY NAMES A PLACE — a hosted uri ({@code //a}, {@code ws://host:port}), which is its lane's place
-     * and carries that place's qualifiers ({@code ?hop}) the walk must keep.
+     * and carries that place's qualifiers ({@code ?hop}) the traversal must keep.
      */
     private static boolean hosted(final Obj key) {
         return key.isUri() && key.uriValue().hasHost();
@@ -245,33 +245,33 @@ public class PartitionInst extends MInst {
     private static List<Obj> steps(final Obj first, final Obj rest) {
         final List<Obj> steps = new ArrayList<>();
         steps.add(first);
-        steps.addAll(walk(rest));
+        steps.addAll(traversal(rest));
         return steps;
     }
 
     /**
      * A WALK as the objects it steps through, a nested rel unrolled: {@code k => //a => code} is {@code [k, //a, code]},
-     * its last the code its lane runs. A rec table's walk is a walk of recs (nested rec::T throughout):
+     * its last the code its lane runs. A rec table's traversal is a traversal of recs (nested rec::T throughout):
      * {@code [?0 => //a => code]} holds {@code ?0 => [//a => code]}, so a plain rec of one key steps as the rel does.
      */
-    private static List<Obj> walk(final Obj arrow) {
-        final List<Obj> walk = new ArrayList<>();
+    private static List<Obj> traversal(final Obj arrow) {
+        final List<Obj> traversal = new ArrayList<>();
         Obj step = arrow;
         while (step.isRel() || (REC_TID.equals(step.tid()) && 1 == step.asRec().jvm().size())) {
             final Rel at = step.isRel() ? step.asRel() : step.asRec().elements().findFirst().orElseThrow();
-            walk.add(at.first());
+            traversal.add(at.first());
             step = at.second();
         }
-        walk.add(step);
-        return walk;
+        traversal.add(step);
+        return traversal;
     }
 
     /**
      * THE LAST PLACE A WALK PASSES before its code, or null for here: a hosted uri on it, or home ({@code <~>}), which
      * brings the lane back here past a place a selector answered ({@code _ => <~> => code}).
      */
-    private static fURI place(final List<Obj> walk) {
-        return walk.subList(0, walk.size() - 1).stream()
+    private static fURI place(final List<Obj> traversal) {
+        return traversal.subList(0, traversal.size() - 1).stream()
                 .filter(step -> step.isUri() && (step.uriValue().hasHost() || BranchInst.home(step.uriValue())))
                 .reduce((first, second) -> second).map(Obj::uriValue).filter(at -> !BranchInst.home(at)).orElse(null);
     }

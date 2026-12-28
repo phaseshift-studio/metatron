@@ -47,7 +47,7 @@ import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 /*
  * GenericBinder — the concrete {@code generic_binder::T}: the binding algorithm the machine has
  * always run, lifted out of the resolver's per-candidate pipeline. Given one candidate (already
- * shaped with the call's dom/rng hints by the selector) it binds the candidate's generics to the
+ * structured with the call's dom/rng hints by the selector) it binds the candidate's generics to the
  * lhs, gates it on the lhs domain, resolves its arguments, seeds an initial inst's range, carries
  * the coefficient, and copies the user's api query maps — returning null at any step that rejects
  * the candidate.

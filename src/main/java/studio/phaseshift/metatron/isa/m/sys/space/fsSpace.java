@@ -484,8 +484,8 @@ public class fsSpace extends AbstractSpace<FileSystem> {
     /**
      * ONLY WHAT IS STORED (Marko, 2026-11-19), the filesystem's own way: a file stores its obj, and a directory stores
      * nothing -- its value is its subtree, which Space.Helper derives (a container written at a directory is laid out
-     * in it). A pattern walks the files and directories it reaches, each directory an interior node (noobj) and each
-     * file a reference to it ({@link #walk}), so a {@code +} listing and a directory's subtree name the tree without
+     * in it). A pattern traversals the files and directories it reaches, each directory an interior node (noobj) and each
+     * file a reference to it ({@link #traversal}), so a {@code +} listing and a directory's subtree name the tree without
      * opening a file. An address inside a stored file (a field of a rec, a slot of a lst) is no file: Space.Helper
      * reads it from the file above it.
      */
@@ -493,8 +493,8 @@ public class fsSpace extends AbstractSpace<FileSystem> {
     public Function<fURI, Iterator<IdObj>> directReader() {
         return (key) -> {
             if (key.equals(ALL))
-                throw MTronException.of("infinite recursive walks on file system currently prohibited");
-            if (key.hasPattern()) return this.walk(key, false).iterator();
+                throw MTronException.of("infinite recursive traversals on file system currently prohibited");
+            if (key.hasPattern()) return this.traversal(key, false).iterator();
             try {
                 // a file is named by its key, which keeps what a write may keep of a name (Space.Helper.key)
                 final File file = Path.of(Space.Helper.routeFromSpace(Space.Helper.key(key), this.routes())
@@ -536,28 +536,28 @@ public class fsSpace extends AbstractSpace<FileSystem> {
     }
 
     /**
-     * the files and directories a pattern reaches, to the depth its wildcards walk (a {@code +} per level, {@code #}
-     * all the way) -- each one the pattern matches (a walk reaches everything down to its depth): a directory as an
+     * the files and directories a pattern reaches, to the depth its wildcards traversal (a {@code +} per level, {@code #}
+     * all the way) -- each one the pattern matches (a traversal reaches everything down to its depth): a directory as an
      * interior node (noobj), and a file BY REFERENCE, {@code !*<file>}. A LAZY TREE (Marko, 2026-11-21): the tree is
-     * known from the names alone, so a walk opens no file, and a file is read -- a program in it evaluated -- only when
+     * known from the names alone, so a traversal opens no file, and a file is read -- a program in it evaluated -- only when
      * its own key is (a directory read once evaluated every program below it, and reading the web root re-ran the
      * boot helpers in it). A reference is the same data as the obj it reads; only its rendering differs. A pattern
      * WRITE reads the files it reaches, and is received in the slots of each stored poly ({@code unroll}), so a write fills a
      * stored row or column in place.
      */
-    private List<IdObj> walk(final fURI key, final boolean unroll) {
+    private List<IdObj> traversal(final fURI key, final boolean unroll) {
         final fURI keyQless = key.qLess();
         final fURI nodePattern = keyQless.asNode();
         // the directory the traversal starts in: a bracket names the files it matches (fURI.test), never the directory
         final fURI head = Space.Helper.head(nodePattern).polyLess();
-        final Path walkRoot = Path.of(Space.Helper.routeFromSpace(head, this.routes()).toString());
-        if (!Files.exists(walkRoot)) return List.of();
+        final Path traversalRoot = Path.of(Space.Helper.routeFromSpace(head, this.routes()).toString());
+        if (!Files.exists(traversalRoot)) return List.of();
         // Every segment past the literal head takes one level, including a literal after a wildcard.
-        final int walkDepth = keyQless.hasPattern("#") ? Integer.MAX_VALUE : nodePattern.segmentLength() - head.segmentLength();
-        try (final Stream<Path> walk = Files.walk(walkRoot, walkDepth)) {
-            return walk.filter(p -> {
+        final int traversalDepth = keyQless.hasPattern("#") ? Integer.MAX_VALUE : nodePattern.segmentLength() - head.segmentLength();
+        try (final Stream<Path> traversal = Files.walk(traversalRoot, traversalDepth)) {
+            return traversal.filter(p -> {
                         try {
-                            return !p.equals(walkRoot)
+                            return !p.equals(traversalRoot)
                                     && this.redirect(f(p.toString()), false).test(f("#"));
                         } catch (final Exception e) {
                             LOG.error(e);
@@ -566,7 +566,7 @@ public class fsSpace extends AbstractSpace<FileSystem> {
                     })
                     .map(p -> {
                         final fURI routed = Space.Helper.routeToSpace(f(p.toString()), this.routes());
-                        // A scheme root accepts both test:x and test:/x. Return the written form the walk started with.
+                        // A scheme root accepts both test:x and test:/x. Return the written form the traversal started with.
                         final fURI at = nodePattern.isAbsolute() ? routed.asAbsolute() : routed;
                         final fURI reference = fURI.Helper.literalTagPath(at, true);
                         return IdObj.of(
@@ -686,7 +686,7 @@ public class fsSpace extends AbstractSpace<FileSystem> {
     }
 
     /**
-     * When the exact file for a VID doesn't exist, walk up to find the nearest
+     * When the exact file for a VID doesn't exist, traversal up to find the nearest
      * parent file, parse it, navigate to the target field with {@code at()},
      * set the value, and write the parent rec back.  This makes field writes
      * (e.g. {@code test:people/1/age >>= 45}) mutate the parent rec file rather
@@ -737,7 +737,7 @@ public class fsSpace extends AbstractSpace<FileSystem> {
                 // a pattern write is received at what is stored -- the files and, filling them in place, their slots -- and a
                 // delete on every file and directory it matches, each removed whole (deleting the slots of a lst one by
                 // one would shrink it under its own indices); a directory holds no value to write otherwise
-                this.walk(pattern, !obj.isNoObj()).stream()
+                this.traversal(pattern, !obj.isNoObj()).stream()
                         .filter(id -> obj.isNoObj() || !id.obj().isNoObj())
                         .forEach(id -> this.write(id.furi(), obj));
             } else {

@@ -52,8 +52,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
- * THE CROSS-HOST TWIN. When one machine dials another, the dialed machine's listener co-mounts the inbound socket as
- * a {@code peer::T} ({@code Network.accept}) — keyed by the dialer's ephemeral source port, with no {@code host}, and
+ * THE CROSS-HOST TWIN. When one machine connects another, the connected machine's listener co-mounts the inbound socket as
+ * a {@code peer::T} ({@code Network.accept}) — keyed by the connector's ephemeral source port, with no {@code host}, and
  * with the server session as its client (its inst, over the session's reply channel). The far end of that socket is
  * a CLIENT, and a plain
  * {@code ws_client} only prints what a server sends it, so a shard shipped down the twin never comes back: the round
@@ -61,9 +61,9 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * the cross-host sibling of {@link SelfLoopPeerTest} — a loopback twin is declined at accept, a cross-host one cannot
  * be, so {@code law_shard} must route around it.
  * <p>
- * No test can open a cross-host socket (a loopback dialer is declined at accept, which is the very case this is not),
+ * No test can open a cross-host socket (a loopback connector is declined at accept, which is the very case this is not),
  * so both peers are minted through the network's own entry points with stand-in reaches: the twin through
- * {@code accept}, keyed by a TEST-NET address (RFC 5737, never routable), and the dialed peer through {@code index},
+ * {@code accept}, keyed by a TEST-NET address (RFC 5737, never routable), and the connected peer through {@code index},
  * as a {@code ws_client} constructor indexes itself. The reaches answer the way the print-only client does — never.
  */
 @Isolated
@@ -71,11 +71,11 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 public class AcceptedPeerShardTest extends AbstractMetatronTest {
 
     /**
-     * the dialer as the dialed machine's listener sees it: a source port, not a place to dial back to
+     * the connector as the connected machine's listener sees it: a source port, not a place to connect back to
      */
     private static final fURI TWIN = f("ws://192.0.2.17:57440/mtron");
     /**
-     * a machine this machine dialed itself: its host is where the dial went, route included
+     * a machine this machine connected itself: its host is where the connect went, route included
      */
     private static final fURI DIALED = f("ws://198.51.100.4:8555/mtron");
 
@@ -87,7 +87,7 @@ public class AcceptedPeerShardTest extends AbstractMetatronTest {
         Machine.current().compiler(CatTheoryCompiler.single());
         Typer.CHECKS.forEach(flag -> Typer.Helper.set(flag, Typer.defaultsOn(flag)));
         // the twin exactly as the listener mints it: the inbound session's mini-instset is its reach — and it serves
-        // all a shard needs (eval, to), so only its being ACCEPTED (no host to dial back) keeps it from being a target
+        // all a shard needs (eval, to), so only its being ACCEPTED (no host to connect back) keeps it from being a target
         Machine.current().network().accept(TWIN, rec(uri(INST), silent(TWIN)));
     }
 
@@ -98,7 +98,7 @@ public class AcceptedPeerShardTest extends AbstractMetatronTest {
     }
 
     /**
-     * a reach that never answers — what a print-only client is to the server it dialed: a mini-instset whose eval and
+     * a reach that never answers — what a print-only client is to the server it connected: a mini-instset whose eval and
      * to, each on its native signature, answer a fail
      */
     private static Rec silent(final fURI peer) {
@@ -108,7 +108,7 @@ public class AcceptedPeerShardTest extends AbstractMetatronTest {
     }
 
     /**
-     * The dialed machine before it dials anyone back: the twin is the only peer it holds, so there is nothing to
+     * The connected machine before it connects anyone back: the twin is the only peer it holds, so there is nothing to
      * fan out over, the rewrite is the identity, and the chain computes at home.
      */
     @Training.SkipTraining(reason = "the result is plain arithmetic; the scenario is the peer table, which a row cannot express")
@@ -127,8 +127,8 @@ public class AcceptedPeerShardTest extends AbstractMetatronTest {
     }
 
     /**
-     * The dialed machine dials its dialer back: the twin stays where accept put it and a dialed peer joins it. Every
-     * shard goes where the dial went — none down the socket the dialer opened.
+     * The connected machine connects its connector back: the twin stays where accept put it and a connected peer joins it. Every
+     * shard goes where the connect went — none down the socket the connector opened.
      */
     @Test
     void testTheTwinIsNotAShardTarget() {
@@ -143,6 +143,6 @@ public class AcceptedPeerShardTest extends AbstractMetatronTest {
         final Code compiled = Machine.current().compiler().process().rewriter()
                 .apply(ObjmtronSerializer.parse("{1,32,4,5,999,6}.plus(1).sum()")).asCode();
         assertEquals(List.of(Network.Helper.serviceOf(DIALED)), DistributedSweep.layout(compiled).routes(),
-                     "law_shard must fan out over the dialed peer alone, never the accepted twin " + TWIN);
+                     "law_shard must fan out over the connected peer alone, never the accepted twin " + TWIN);
     }
 }

@@ -210,8 +210,8 @@ public class grphInstSet extends AbstractInstSet {
     }
 
     /**
-     * A label naming another space ({@code te:hot}) is routed by the space's own depth walk
-     * ({@code grphSpace.traverseVertex}), not by Gremlin: such a hop keeps the address walk and declines fusion.
+     * A label naming another space ({@code te:hot}) is routed by the space's own depth traversal
+     * ({@code grphSpace.traverseVertex}), not by Gremlin: such a hop keeps the address traversal and declines fusion.
      */
     private static boolean isExternalLabel(final Inst inst) {
         return inst.args().orElse(lst()).values().flatMap(Obj::stream)
@@ -226,7 +226,7 @@ public class grphInstSet extends AbstractInstSet {
     }
 
     /**
-     * Adjacent vertices (out/in/both) on the LIVE element: one vertex→edge→vertex walk in the graph, with
+     * Adjacent vertices (out/in/both) on the LIVE element: one vertex→edge→vertex traversal in the graph, with
      * every endpoint keeping the {@code !route} auto-resolution {@link grphSpace#vertex(Edge, Direction)} performs.
      * A value with no live element — data that crossed the wire, or a plain rec carrying only a vid —
      * falls back to the routed address, as a label naming another space does.
@@ -404,7 +404,7 @@ public class grphInstSet extends AbstractInstSet {
             OUTE_INST_TID, INE_INST_TID, BOTHE_INST_TID, INV_INST_TID, OUTV_INST_TID, BOTHV_INST_TID);
 
     /**
-     * What a value is as a traversal walks it.
+     * What a value is as a traversal traversals it.
      */
     private enum Level {
         VERTEX, EDGE, VALUE
@@ -445,7 +445,7 @@ public class grphInstSet extends AbstractInstSet {
 
     /**
      * Gremlin steps that aggregate the WHOLE traversal ({@code count}). With a folded seed the run's lhs is ONE
-     * element, so such a step can be pushed down with the walk; with a mapped lhs (a wildcard read hands the run
+     * element, so such a step can be pushed down with the traversal; with a mapped lhs (a wildcard read hands the run
      * MANY elements) it must stay in mtron, or the count would be taken per element instead of over the union.
      */
     private static final Set<String> BARRIER_STEPS = Set.of("count");
@@ -456,10 +456,10 @@ public class grphInstSet extends AbstractInstSet {
      * neither: the fold rendered it once and multiplied its answers by the span. So a span Gremlin cannot say BREAKS
      * THE RUN (Marko, 2026-11-13): what comes before it is pushed down, and the processor runs the span. An exact span
      * is laid out as its run before the run is found ({@link #fuseGremlinRuns}), and a ranged or open one is Gremlin's
-     * {@code repeat()} ({@link #gremlinSuffix}) when Gremlin walks each of its runs as the processor does: the step
+     * {@code repeat()} ({@link #gremlinSuffix}) when Gremlin traversals each of its runs as the processor does: the step
      * hands on the one level it takes (out/in/both, so no run leaves the step's domain, the zero-step run included,
-     * where outE's second run would walk an edge and count takes every level), and it has no point (the k-step run
-     * counts the point k times, and the call carries one coefficient). A negative span walks the step's converse, and
+     * where outE's second run would traversal an edge and count takes every level), and it has no point (the k-step run
+     * counts the point k times, and the call carries one coefficient). A negative span traversals the step's converse, and
      * stays for the processor.
      */
     private static boolean isPushable(final Inst inst, final StepLevel step) {
@@ -479,7 +479,7 @@ public class grphInstSet extends AbstractInstSet {
     /**
      * Fuse each maximal run of table instructions into ONE {@code gremlin(...)} call, so
      * {@code g:V/1.out(knows).out(created)} runs as the single traversal
-     * {@code gremlin("g.V(1).out('knows').out('created')")} instead of a space read plus a walk.
+     * {@code gremlin("g.V(1).out('knows').out('created')")} instead of a space read plus a traversal.
      * <p>
      * A concrete ELEMENT seed ({@code from(g:V/1)}) is folded in with the run: the call then STARTS the chain
      * ({@link Tokens#NOOBJ_TID} dom, an initial instruction), and the address rides as its first argument so the
@@ -491,7 +491,7 @@ public class grphInstSet extends AbstractInstSet {
         // A STEP IS THE INSTRUCTION IT NAMES, BY ITS TID, NEVER ITS NAME (Marko, 2026-12-23): an instruction of another
         // path that is merely called out (my/out()) is no row of the table, and stays out of Gremlin.
         // AN EXACT SPAN ON A GREMLIN STEP IS THAT MANY GREMLIN STEPS ({2}out() is out().out()): the code keeps the span,
-        // a run Inst.Helper.runs walks, and one Gremlin step says no run, so the run is laid out where it is pushed down.
+        // a run Inst.Helper.runs traversals, and one Gremlin step says no run, so the run is laid out where it is pushed down.
         // A ranged or open span stays on its step, written as Gremlin's repeat() (gremlinSuffix), and a negative span
         // stays for the processor (isPushable)
         final List<Inst> written = code.insts();
@@ -638,7 +638,7 @@ public class grphInstSet extends AbstractInstSet {
 
     /**
      * The split {@link #arrowSplit} writes, as a user may write it: once, its one argument the rel of the two ends. Its
-     * shape is matched, not tested as a type ({@link Inst#test}), which reads neither an instruction's point nor its
+     * structure is matched, not tested as a type ({@link Inst#test}), which reads neither an instruction's point nor its
      * span, and the slice computes the split exactly.
      */
     private static boolean isArrowSplit(final Inst inst) {
@@ -744,7 +744,7 @@ public class grphInstSet extends AbstractInstSet {
     /**
      * The element address a run's seed read names, when it is received in a graph space; else null. A CONCRETE address
      * ({@code V/1}) folds one element, and an element-kind WILDCARD ({@code V/+}) folds them all: {@code g:V/+}
-     * compiles to {@code g.V()}, so the read and the walk are one traversal.
+     * compiles to {@code g.V()}, so the read and the traversal are one traversal.
      */
     private static fURI seedAddress(final Inst inst) {
         if (!FROM_INST_TID.equals(inst.tid().basePath())) return null;      // @<uri> names the address, it does not read it
@@ -753,24 +753,24 @@ public class grphInstSet extends AbstractInstSet {
         final fURI address = arg.uriValue();
         final DataPath path = elementPath(address);
         final Level level = elementLevel(path);
-        // an entry the graph takes as no id (V/marko where its vertex ids are longs) names no element to seed a walk from
+        // an entry the graph takes as no id (V/marko where its vertex ids are longs) names no element to seed a traversal from
         return null == level || (!path.entryIsWildcard() && !Machine.current().memory().<grphSpace>getSpaceFor(address)
                 .isId(path.entry(), Level.EDGE == level ? Edge.class : Vertex.class)) ? null : address;
     }
 
     /**
      * The single {@code gremlin(...)} call a run becomes. A folded seed makes it INITIAL — dom {@code noobj}, the
-     * address as the first argument, and the complete script — so the read and the whole walk are one round trip.
+     * address as the first argument, and the complete script — so the read and the whole traversal are one round trip.
      * Without a seed it maps the element lhs it is applied to. The rng follows the run's last step, and the run's
      * points ride on the call, so {@code outE{2}(k).inV()} keeps its coefficient. A step's {@code c()} is its span
-     * times its point, and the script already walks the span ({@code repeat()}): the call counts the points alone.
+     * times its point, and the script already traversals the span ({@code repeat()}): the call counts the points alone.
      */
     private static Inst fusedGremlin(final List<Inst> run, final fURI seed, final String suffix, final fURI range) {
         final cInt coefficient = run.stream().map(inst -> inst.tid().p()).reduce(cInt.ONE(), cInt::mult);
         final cInt coefficiented = coefficient.isOne() ? null : coefficient;
         // a mapped call takes ONE element, as its first step does: the swarm feeds it each obj, and the processor
-        // carries a bulked element's count onto its walk ({2}josh walks as two joshes). A rec{*} dom made it a barrier
-        // whose body walked {2}josh once
+        // carries a bulked element's count onto its traversal ({2}josh traversals as two joshes). A rec{*} dom made it a barrier
+        // whose body traversed {2}josh once
         if (null == seed)
             return instC(GREMLIN_INST_TID.dom(REC_TID).rng(range).c(coefficiented),
                     lst(str(suffix)),
@@ -787,9 +787,9 @@ public class grphInstSet extends AbstractInstSet {
      * A PLACED SEED WALKS ITS PLACE'S SHARE (Marko, 2026-12-01): a wildcard seed read where its route placed it
      * ({@code ?hop}) starts from the elements its place holds ({@link studio.phaseshift.metatron.isa.Space.Helper#share},
      * read through the space), not every element its store holds, as a peer that loads the whole graph holds more than
-     * its share: {@code g.V().outE()} at //1 is {@code g.V(1,4).outE()}, and an empty share walks nothing
-     * ({@code g.V().limit(0)}), never {@code g.V()}'s every vertex. The share is collected before the walk, a routing
-     * barrier, and the walk answers what each element's own walk would: the share commutes with a step that stays at its
+     * its share: {@code g.V().outE()} at //1 is {@code g.V(1,4).outE()}, and an empty share traversals nothing
+     * ({@code g.V().limit(0)}), never {@code g.V()}'s every vertex. The share is collected before the traversal, a routing
+     * barrier, and the traversal answers what each element's own traversal would: the share commutes with a step that stays at its
      * element's place (Δ_p(V)·outE = Δ_p(V·outE), an edge living with its out-vertex).
      */
     private static String shared(final fURI seed, final String script) {
@@ -806,11 +806,11 @@ public class grphInstSet extends AbstractInstSet {
     /**
      * The run as a Gremlin traversal suffix — the artifact {@code explain()} shows and {@code gremlin()} accepts.
      * <p>
-     * A RANGED OR OPEN SPAN IS GREMLIN'S {@code repeat()}, the walk {@link Inst.Helper#runs} takes: each loop is one
+     * A RANGED OR OPEN SPAN IS GREMLIN'S {@code repeat()}, the traversal {@link Inst.Helper#runs} takes: each loop is one
      * step past the last, and the runs from the span's min on are emitted, the zero-step run by an {@code emit()}
      * before the loop, the runs from one on by an {@code emit()} after it, and those from m on by
      * {@code emit(loops().is(gte(m)))}. A max ends the loop after that many steps ({@code times(n)} hands on the last
-     * run), and an open span loops until no traverser is left, where the walk halts: {@code {0,2}out()} is
+     * run), and an open span loops until no traverser is left, where the traversal halts: {@code {0,2}out()} is
      * {@code emit().repeat(out()).times(2)}, and {@code {2,}out()} is {@code repeat(out()).emit(loops().is(gte(2)))}.
      */
     private static String gremlinSuffix(final Inst inst, final String template) {
@@ -824,7 +824,7 @@ public class grphInstSet extends AbstractInstSet {
 
     /**
      * An instruction's arguments as a Gremlin argument list: {@code knows,created} ⇒ {@code 'knows','created'}. A
-     * pattern ({@code +}, {@code #}) takes every label or key, as the walk reads it, so the list is then empty:
+     * pattern ({@code +}, {@code #}) takes every label or key, as the traversal reads it, so the list is then empty:
      * {@code outE(+)} is Gremlin's {@code outE()}, never {@code outE('+')}, which no edge is labeled.
      */
     private static String quotedArguments(final Inst inst) {
@@ -853,11 +853,11 @@ public class grphInstSet extends AbstractInstSet {
 
     /**
      * Run a Gremlin expression. A script beginning with {@code g} is COMPLETE and executes on the graph space it
-     * is applied to; anything else is a TRAVERSAL SUFFIX walked from the lhs element — from the live element, or
+     * is applied to; anything else is a TRAVERSAL SUFFIX traversed from the lhs element — from the live element, or
      * from the routed address when the value crossed the wire as data.
      * <p>
      * The lhs may be ONE element or MANY: a wildcard read hands the suffix an {@link studio.phaseshift.metatron.isa.m.type.Objs},
-     * and {@link Obj#stream()} walks both shapes the same way, one traversal per element. Elements come back as
+     * and {@link Obj#stream()} traversals both structures the same way, one traversal per element. Elements come back as
      * this space's recs (and a {@code !route} vertex resolves to what it points at).
      */
     private static Obj gremlin(final Obj lhs, final String expression0) {
@@ -867,18 +867,18 @@ public class grphInstSet extends AbstractInstSet {
                 return fail(MTronException.of("a complete gremlin script is applied to a graph space, not %s", lhs));
             return runGremlin(space, expression);
         }
-        final List<Obj> walks = new ArrayList<>();
-        lhs.stream().forEach(element -> walks.add(suffixWalk(element, expression)));
-        for (final Obj walk : walks)
-            if (walk.isFail())
-                return walk;     // a member that is not a graph element is the failure, not an objs of it
-        return objs(walks.stream());
+        final List<Obj> traversals = new ArrayList<>();
+        lhs.stream().forEach(element -> traversals.add(suffixTraversal(element, expression)));
+        for (final Obj traversal : traversals)
+            if (traversal.isFail())
+                return traversal;     // a member that is not a graph element is the failure, not an objs of it
+        return objs(traversals.stream());
     }
 
     /**
      * ONE element's suffix traversal: its live element, else the address a data rec or an edge's relation carries.
      */
-    private static Obj suffixWalk(final Obj element, final String expression) {
+    private static Obj suffixTraversal(final Obj element, final String expression) {
         final String traversal = expression.startsWith(".") ? expression : "." + expression;
         if (element instanceof ElementRec<?> live)
             return runGremlin(live.space(), elementSeed(live.element() instanceof Edge, String.valueOf(live.element().id())) + traversal);
@@ -963,7 +963,7 @@ public class grphInstSet extends AbstractInstSet {
         grphTypes.declareAlgebras();
         PendingWrites.write(GREMLIN_STEPS_VID, GREMLIN_STEPS);
         // A PLAN READS ELEMENTS (2026-11-25), so it declines a source the space reads flat: kv_store, and a collection no
-        // element carries. After two flat writes, */g/kv_scratch/+.count() walks 2 and its label count answered 0
+        // element carries. After two flat writes, */g/kv_scratch/+.count() traversals 2 and its label count answered 0
         final BiPredicate<grphSpace, List<Inst>> elementGuard = (space, matches) -> !matches.getFirst().arg(0).isUri()
                 || !space.readsFlat(space.redirect(matches.getFirst().arg(0).uriValue(), true));
         // A SUM AGGREGATES ONE PROPERTY (2026-11-26), the one its source names (DBRewriteBuilder.fieldPath, property). A
@@ -985,7 +985,7 @@ public class grphInstSet extends AbstractInstSet {
                 uri(INST), lst(docWrap(instC(GREMLIN_INST_TID.dom(REC_TID).rng(ALL.maybeSome()), lst(STR_TYPE),
                                         (lhs, inst) -> gremlin(lhs, inst.arg(0).strValue())),
                                 "a graph space or element", "the gremlin result", Map.of(),
-                                "executes a gremlin expression: a full script (\"g.V().count()\") on a graph space, or a traversal suffix (\"out('knows').values('name')\") walked from the lhs element — the form a fused run compiles to"),
+                                "executes a gremlin expression: a full script (\"g.V().count()\") on a graph space, or a traversal suffix (\"out('knows').values('name')\") traversed from the lhs element — the form a fused run compiles to"),
                         docWrap(instC(LABEL_INST_TID.dom(REC_TID).rng(URI_TID), lst(), (lhs, inst) -> lhs.asRec().at(LABEL).orElse(uri(lhs.tid()))),
                                 "an element", "the element label", Map.of(), "returns the lhs element label (the tid)"),
                         docWrap(instC(VALUES_INST_TID.dom(REC_TID).rng(ALL.maybeSome()), lst(T(URI_TID.maybeSome())), (lhs, inst) ->

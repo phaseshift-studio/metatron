@@ -49,7 +49,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * The agent IDE instset.  Storage is a plain {@code fsSpace} with
  * {@code addQ(lineq) addQ(subq) addQ(lockq)}; the intelligence lives here:
  * Java for the heavy lifting ({@link CommandRunner}), thin mtron insts for the
- * agent-facing surface.
+ * agent-facing API.
  *
  * <p>Two types — the standard structure humans and agents work with:</p>
  * <ul>
@@ -154,7 +154,7 @@ public class ideInstSet extends AbstractInstSet {
                                 Map.of(IDE_PROJECT_TYPE, "the project type"),
                                 "generate an project obj used to orient monads through project source"),
                         // the as-view, not a refinement - the project keeps its mutable-workspace
-                        // lifecycle, and the LLM-facing contract keeps its stable-skill shape;
+                        // lifecycle, and the LLM-facing contract keeps its stable-skill structure;
                         // the bridge is a projection at the point of use.
                         docWrap(instC(AS_INST_TID.dom(IDE_PROJECT_TID).rng(LLM_SKILL_TID), lst(ALL_TYPE), (lhs, inst) -> {
                                     final Rec project = lhs.asRec();
@@ -199,7 +199,7 @@ public class ideInstSet extends AbstractInstSet {
                                 "a project",
                                 "the skill view of the project",
                                 Map.of(ALL_TYPE, "the skill::T target of the view"),
-                                "as engineering becomes agent-dependent, the workspace manifest is no longer \"how to build\" but \"how to work here\" — and \"how to work here\" is the skill shape; what stays distinct is the lifecycle, which is precisely why the bridge is an as-view and not a refinement.",
+                                "as engineering becomes agent-dependent, the workspace manifest is no longer \"how to build\" but \"how to work here\" — and \"how to work here\" is the skill structure; what stays distinct is the lifecycle, which is precisely why the bridge is an as-view and not a refinement.",
                                 "*scratch.as(skill::T)   [-- the project, viewed as a skill --]"),
                         instC(AS_INST_TID.dom(JAVA_TID).rng(IDE_JAVA_TID), lst(IDE_JAVA_TYPE), (lhs, inst) -> ObjJavaIDESerializer.parse(lhs.strValue())),
                         // the write direction — serialize the coarse rec back to java source.
@@ -208,7 +208,7 @@ public class ideInstSet extends AbstractInstSet {
                         instC(AS_INST_TID.dom(IDE_JAVA_TID).rng(JAVA_TID), lst(JAVA_TYPE), (lhs, inst) -> str(ObjJavaIDESerializer.single().write(lhs.asRec()))),
                         //instC(AS_INST_TID.dom(REC_TID).rng(IDE_JAVA_TID), lst(IDE_JAVA_TYPE), (lhs, inst) -> lhs.tid(IDE_JAVA_TID)),
                         docWrap(instC(IDE_INST_TID.extend("find").dom(URI_TID).rng(URI_TID.maybeSome()), rec(uri(CLASS), URI_TYPE, uri(MEMBER), T(STR_TID.maybe()), uri(TEXT), T(STR_TID.maybe())),
-                                        // *scratch/root.repeat(code=>>>,until=>false,emit=>has(<#>)) 
+                                        // *scratch/root.repeat(code=>>>,until=>false,emit=>has(<#>))
                                         (lhs, inst) -> {
                                             return start_(lhs).rshift_(uri(CODE)).rshift_().
                                                     filter_(from_(id_()).rshift_(uri("location")).has_(inst.arg(CLASS, 0))).
@@ -229,7 +229,7 @@ public class ideInstSet extends AbstractInstSet {
                                 "finds project resources that contain provided uri fragment",
                                 "*m_proj.find('Rec.java')"),
                         docWrap(instC(IDE_INST_TID.extend("search").dom(URI_TID).rng(URI_TID.maybeSome()), lst(STR_TYPE),
-                                        // *scratch/root.repeat(code=>>>,until=>false,emit=>has(<#>)) 
+                                        // *scratch/root.repeat(code=>>>,until=>false,emit=>has(<#>))
                                         //(lhs, inst) -> from_(lhs.asRec().at(ROOT)).repeat_(rshift_(), BOOL_FALSE, from_(id_()).isa_(IDE_JAVA_TYPE).has_(inst.arg(0))).tryToInst().apply()),
                                         (lhs, inst) -> start_(lhs).repeat_(rec("code", rshift_().tryToInst(), "emit", BOOL_TRUE)).filter_(from_(id_()).rshift_(uri("name")).has_(inst.arg(0)))
                                 ),

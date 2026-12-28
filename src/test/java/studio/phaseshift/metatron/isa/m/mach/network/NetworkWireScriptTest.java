@@ -118,16 +118,16 @@ public class NetworkWireScriptTest extends AbstractMetatronTest {
                 },
                 "PROBE_Q_LEAK", args -> this.probe("qleak", jnt(this.network().peers().keys()
                         .map(Obj::uriValue).anyMatch(key -> !key.qMap().isEmpty()) ? 1 : 0)),
-                // THE SHAPE AUDIT: walk every entry of the peer map and verify the peer::T contract —
-                // uri key, q-clean key, rec value tid\u0027d peer::T, authority present, the key the dial\u0027s
+                // THE SHAPE AUDIT: traversal every entry of the peer map and verify the peer::T contract —
+                // uri key, q-clean key, rec value tid\u0027d peer::T, authority present, the key the connect\u0027s
                 // own path, a client that declares an inst. Writes \u0027ok\u0027 or the FIRST violation\u0027s own words, so the
                 // script\u0027s failure message names the broken field rather than a count.
-                "PROBE_SHAPE", args -> this.probe("shape", str(this.auditPeerShape())),
+                "PROBE_SHAPE", args -> this.probe("shape", str(this.auditPeerStructure())),
                 // retraction is a DIRECTIVE, deliberately not an inst: the language's retraction is the
                 // match-write ==[<x> => close()] (write-to-noobj, the universal close), and until that
                 // is merged the scripts must not speak an inst the language will not have.
                 // construction IS connection now (no connect inst exists, as no add-space inst does):
-                // the directive is the java sugar for scripts, one line per dial
+                // the directive is the java sugar for scripts, one line per connect
                 "CONNECT", args -> {
                     if (args.length > 1)
                         Network.Helper.connect(this.network(), f(args[0]), f(args[1]));
@@ -138,7 +138,7 @@ public class NetworkWireScriptTest extends AbstractMetatronTest {
                 "NETWORK_CLEAR", args -> this.clearNetwork());
     }
 
-    private String auditPeerShape() {
+    private String auditPeerStructure() {
         final java.util.List<studio.phaseshift.metatron.isa.m.type.Rel> entries =
                 this.network().peers().elements().toList();
         if (entries.size() < 2)
@@ -157,11 +157,11 @@ public class NetworkWireScriptTest extends AbstractMetatronTest {
             final studio.phaseshift.metatron.isa.m.type.Obj authority = peer.asRec().at(uri(ORIGIN));
             if (!authority.isUri())
                 return "peer has no authority uri: " + key;
-            // the key is the dial\u0027s own address as a path, one per surface -- what pathEncoding() makes of where it was dialed
+            // the key is the connect\u0027s own address as a path, one per API -- what pathEncoding() makes of where it was connected
             final studio.phaseshift.metatron.isa.m.type.Obj host = peer.asRec().at(uri(HOST));
-            final fURI dialed = host.isUri() ? host.uriValue() : authority.uriValue();
-            if (!dialed.pathEncoding().equals(key.uriValue()))
-                return "key is not the dial\u0027s path: " + key + " vs " + dialed.pathEncoding();
+            final fURI connected = host.isUri() ? host.uriValue() : authority.uriValue();
+            if (!connected.pathEncoding().equals(key.uriValue()))
+                return "key is not the connect\u0027s path: " + key + " vs " + connected.pathEncoding();
             final studio.phaseshift.metatron.isa.m.type.Obj client = peer.asRec().at(uri(CLIENT));
             if (!client.isRec() || !client.asRec().at(uri(INST)).isRec())
                 return "peer's client declares no inst: " + key;
@@ -200,12 +200,12 @@ public class NetworkWireScriptTest extends AbstractMetatronTest {
                 uri(ROUTE), rec(uri("/mtron"), uri(WS_MTRON_HANDLER_TID.toString()))
         )));
         waitUntilAccepting("127.0.0.1", port, 10_000);
-        return "ws://localhost:" + port;   // the CLIENT still dials the name: that is the alias under test
+        return "ws://localhost:" + port;   // the CLIENT still connects the name: that is the alias under test
     }
 
     /**
      * THE LOOP WIRE, STAGE BY STAGE — the script's loop probe reads 0 and the strict [STATE] stays silent,
-     * so connect answers noobj somewhere in the dial chain. Each stage asserts by NAME, so the failure
+     * so connect answers noobj somewhere in the connect chain. Each stage asserts by NAME, so the failure
      * says which link broke instead of showing its shadow three lines later.
      */
     @Test
@@ -213,9 +213,9 @@ public class NetworkWireScriptTest extends AbstractMetatronTest {
         final studio.phaseshift.metatron.isa.m.type.Obj idc = Machine.read(machInstSet.ID_CLIENT_TID);
         org.junit.jupiter.api.Assertions.assertTrue(idc.isType() && idc.asType().hasConstructor(),
                 "stage 1 — id_client::T must resolve to a type with a constructor, got: " + idc);
-        final studio.phaseshift.metatron.isa.m.type.Obj dialed = Network.Helper.dial(f("loop://self"), null);
-        org.junit.jupiter.api.Assertions.assertTrue(!dialed.isNoObj() && !dialed.isFail(),
-                "stage 2 — the loop dial must construct a client, got: " + dialed);
+        final studio.phaseshift.metatron.isa.m.type.Obj connected = Network.Helper.connect(f("loop://self"), null);
+        org.junit.jupiter.api.Assertions.assertTrue(!connected.isNoObj() && !connected.isFail(),
+                "stage 2 — the loop connect must construct a client, got: " + connected);
         final studio.phaseshift.metatron.isa.m.type.Obj peer = Network.Helper.connect(this.network(), f("loop://self"));
         org.junit.jupiter.api.Assertions.assertTrue(peer.isRec(), "stage 3 — java connect must mint, got: " + peer);
         org.junit.jupiter.api.Assertions.assertEquals(1L, this.network().peers().elements().count(),
@@ -280,7 +280,7 @@ public class NetworkWireScriptTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE IDENTITY CLIENT: dialing loop: constructs an id_client, and a read or write through the loop peer
+     * THE IDENTITY CLIENT: connecting loop: constructs an id_client, and a read or write through the loop peer
      * IS the local operation — the executable form of the self-similarity contract, with no socket.
      */
     @StatefulParametrizedTest
@@ -295,7 +295,7 @@ public class NetworkWireScriptTest extends AbstractMetatronTest {
             "*/t/wire/b % 7                                  [-- and a write through it is received locally --]",
             "[DISCONNECT loop://self]",
             "[PROBE_PEERS]",
-            "*/m/networkProbe/peers % 0                     [-- disconnect retracts exactly what was dialed --]"
+            "*/m/networkProbe/peers % 0                     [-- disconnect retracts exactly what was connected --]"
     })
     public void testLoopIdentity() {
     }
@@ -303,7 +303,7 @@ public class NetworkWireScriptTest extends AbstractMetatronTest {
     /**
      * THE WIRE: the loop equalities carried over a real websocket — read-through equals the far side\u0027s local
      * read, write-through is received at the far side — plus the two facts the connection itself establishes: the
-     * connection q is spent (never leaked into a key), and connect is ensure-peered (a second dial
+     * connection q is spent (never leaked into a key), and connect is ensure-peered (a second connect
      * of the same service answers the existing peer, never a second socket).
      */
     @StatefulParametrizedTest
@@ -320,15 +320,15 @@ public class NetworkWireScriptTest extends AbstractMetatronTest {
             "*/m/networkProbe/qleak % 0                      [-- the processor was spent, never leaked into a key --]",
             "[CONNECT {{a}}/mtron {{ws_client}}]",
             "[PROBE_PEERS]",
-            "*/m/networkProbe/peers % 1                      [-- ensure-peered: the re-dial answered the existing peer --]",
+            "*/m/networkProbe/peers % 1                      [-- ensure-peered: the re-connect answered the existing peer --]",
             "[DISCONNECT {{a}}]",
-            "[AWAIT_PEERS 0]                                     [-- hang-up retracts the dial --]"
+            "[AWAIT_PEERS 0]                                     [-- hang-up retracts the connect --]"
     })
     public void testWsWire() {
     }
 
     /**
-     * TWO SERVERS, ONE MACHINE: each dial mints its own peer, the reaches are independent, and retraction is
+     * TWO SERVERS, ONE MACHINE: each connect mints its own peer, the reaches are independent, and retraction is
      * per-service — closing one leaves the other\u0027s peer standing.
      */
     @StatefulParametrizedTest
@@ -338,7 +338,7 @@ public class NetworkWireScriptTest extends AbstractMetatronTest {
             "[WS_SERVER b]",
             "[CONNECT {{a}}/mtron?clientq=alpha {{ws_client}}]",
             "[CONNECT {{b}}/mtron?clientq=beta {{ws_client}}]",
-            "[AWAIT_PEERS 2]                                     [-- two dialed --]",
+            "[AWAIT_PEERS 2]                                     [-- two connected --]",
             "[STATE] </t/wire/two> -> 11",
             "*<{{a}}/t/wire/two> % 11",
             "*<{{b}}/t/wire/two> % 11                        [-- both wires reach the same far-side store --]",
@@ -377,13 +377,13 @@ public class NetworkWireScriptTest extends AbstractMetatronTest {
             "*<{{a}}/t/wire/i> % noobj                        [-- writing noobj removes: the universal close, over the wire --]",
             "*<{{a}}/t/wire/never-written> % noobj            [-- an absent path answers nothing rather than inventing --]"
     })
-    public void testWireValueShapes() {
+    public void testWireValueStructures() {
     }
 
     /**
      * THE SELF-SIMILARITY CONTRACT AS ONE LINE: with the identity peer and a real ws peer standing side by
      * side on the same machine, a read through EITHER equals the local read — stated with the script\u0027s
-     * 3-column equality, which is the contract\u0027s own shape: lhs % rhs % true.
+     * 3-column equality, which is the contract\u0027s own structure: lhs % rhs % true.
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
@@ -460,12 +460,12 @@ public class NetworkWireScriptTest extends AbstractMetatronTest {
             "[CONNECT loop://self]",
             "[CONNECT {{a}}/mtron?clientq=alpha {{ws_client}}]",
             "[CONNECT {{b}}/mtron?clientq=beta {{ws_client}}]",
-            "[AWAIT_PEERS 3]                                     [-- loop + two dialed --]",
+            "[AWAIT_PEERS 3]                                     [-- loop + two connected --]",
             "[PROBE_SHAPE]",
             "*/m/networkProbe/shape % \u0027ok\u0027              [-- every entry honors the peer::T contract --]",
             "[DISCONNECT loop://self]",
             "[PROBE_SHAPE]",
-            "*/m/networkProbe/shape % \u0027ok\u0027              [-- and the shape survives a retraction --]"
+            "*/m/networkProbe/shape % \u0027ok\u0027              [-- and the structure survives a retraction --]"
     })
     public void testNetworkStructureUnderLoad() {
     }
@@ -489,19 +489,19 @@ public class NetworkWireScriptTest extends AbstractMetatronTest {
     }
 
     /**
-     * NOTHING IS EMERGENT ON THE WIRE EITHER: a read of an undialed authority fails by its address and mints nothing
+     * NOTHING IS EMERGENT ON THE WIRE EITHER: a read of an unconnected authority fails by its address and mints nothing
      * (Marko, 2026-11-26: "the user should know that their expression fails"; it answered noobj, as if nothing were
-     * there), and a dial to a scheme with no default dialer and no handler answers noobj — reach is always explicit.
+     * there), and a connect to a scheme with no default connector and no handler answers noobj — reach is always explicit.
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
             "[NETWORK_CLEAR]",
-            "*<ws://never-dialed:19999/t/x> % <ERROR>        [-- addressing an undialed authority fails by its address --]",
+            "*<ws://never-connected:19999/t/x> % <ERROR>        [-- addressing an unconnected authority fails by its address --]",
             "[PROBE_PEERS]",
             "*/m/networkProbe/peers % 0                      [-- and mints nothing --]",
             "[CONNECT xyz://unknown:1/x]",
             "[PROBE_PEERS]",
-            "*/m/networkProbe/peers % 0                      [-- a scheme with no default dialer declines the dial --]"
+            "*/m/networkProbe/peers % 0                      [-- a scheme with no default connector declines the connect --]"
     })
     public void testNothingIsEmergent() {
     }

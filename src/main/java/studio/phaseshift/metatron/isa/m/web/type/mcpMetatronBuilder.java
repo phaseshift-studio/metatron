@@ -211,7 +211,7 @@ public final class mcpMetatronBuilder {
      * THE DEFAULT RENDER IS CLIPPED (Marko, 2026-12-03). MIME's mtron-ui serializer is the
      * pretty-print instance, which is {@code noClip} — so a job that answered a fat obj (a whole
      * transcript, a big doc) came back as the whole obj and burned the reader's budget. The
-     * diagnostic instance is the same shape minus color/pager, with the console's own clip limits
+     * diagnostic instance is the same structure minus color/pager, with the console's own clip limits
      * (rec/lst capped, nested str/bytes/fail capped), so a fat answer is a bounded string.
      */
     private static Obj mimeRender(final Obj result, final Obj mimeArg) {
@@ -312,7 +312,7 @@ public final class mcpMetatronBuilder {
                                         else return noobj();
                                     }),
                             "noobj lhs",
-                            "the memory fragment by vid which can then be walked with >>",
+                            "the memory fragment by vid which can then be traversed with >>",
                             Map.of(uri("memory_vid"), "the vid of the memory to read"),
                             "(experimental) returns the result of reading the provided memory"),
                     MUTABLE);
@@ -347,7 +347,7 @@ public final class mcpMetatronBuilder {
                                             final Obj result = lhs.isNoObj()
                                                     ? Machine.evaluate(source)
                                                     : Machine.evaluate(lhs, Parser.Helper.toCode(Machine.parse(source)));
-                                            // surface evaluation failures as a fail (so callers can
+                                            // API evaluation failures as a fail (so callers can
                                             // report an MCP error) rather than flattening them to text
                                             if (result.isFail()) return result;
                                             final Obj leaving = Network.Helper.networkNormalize(result, MCP_TRANSPORT);
@@ -421,7 +421,7 @@ public final class mcpMetatronBuilder {
                                                     .size()),
                                         // the written forms the vocabulary answers to (math:cos, web:…), and their homes
                                         uri(PREFIX), isaPrefix.isRec() ? isaPrefix : rec(),
-                                        // the peers this machine can NAME instead of dial (//ginger/a) — the WRITTEN FORM,
+                                        // the peers this machine can NAME instead of connect (//ginger/a) — the WRITTEN FORM,
                                         // so a
                                         // reader copies a name it may write rather than the key the table stores
                                         uri(PEER), machine.network().prefixes(),

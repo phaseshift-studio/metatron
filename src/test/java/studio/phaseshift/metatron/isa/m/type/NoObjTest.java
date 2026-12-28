@@ -262,7 +262,7 @@ public class NoObjTest extends AbstractMetatronTest {
         assertSame(NOOBJ_TYPE, T(INT_TID).c(cInt.ZERO()));
         assertSame(NOOBJ_TYPE, T(INT_TID).c(cInt.ZERO()).type());
         assertSame(NOOBJ_TYPE, ALL_TYPE.c(cInt.ZERO()));
-        // the noobj type's parent is the root itself, so a walk up the parents ends (the root's zero is noobj again)
+        // the noobj type's parent is the root itself, so a traversal up the parents ends (the root's zero is noobj again)
         assertSame(ALL_TYPE, NOOBJ_TYPE.parentType());
         assertTrue(NOOBJ_TYPE.apply(jnt(5)).isNoObj());
         // a non-zero coefficient keeps its type

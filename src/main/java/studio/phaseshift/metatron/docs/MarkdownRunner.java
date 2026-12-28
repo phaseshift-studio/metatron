@@ -526,7 +526,7 @@ public class MarkdownRunner {
         // the description renders as the page's subtitle, and it carries the link to the
         // markdown representation — the processed .md copy the markdown pass writes beside
         // this page (and, on GitHub, the article's own source), so a reader can drop from
-        // the typeset surface to the plain one. The href is the .md name, not .html: the
+        // the typeset API to the plain one. The href is the .md name, not .html: the
         // MD_HREF rewrite above only touches the body, never this chrome link.
         page.append("        <small class=\"article-subtitle\">")
                 .append(fm.description().replace("`", "").replaceAll("\\s+", " ").strip())
@@ -552,7 +552,7 @@ public class MarkdownRunner {
 
     /**
      * Frontmatter prose as html lines: each source line becomes its own line (so a
-     * {@code |} literal block keeps its shape — a byline's affiliation stays under
+     * {@code |} literal block keeps its structure — a byline's affiliation stays under
      * the name), blank lines drop. The text is escaped, because a citation may hold
      * an {@code &} or an angle bracket.
      */
@@ -822,7 +822,7 @@ public class MarkdownRunner {
      *
      * <p>Null-safe against the filesystem root: the parent climb stops when a
      * parent has no file name ({@code Path.getFileName()} is null at {@code /}).
-     * A stray {@code .md} inside the walked container that is neither a
+     * A stray {@code .md} inside the traversed container that is neither a
      * {@code SKILL.md} nor under {@code references/} (e.g. an
      * {@code assets/README.md}) must be skipped — not crash the site-html pass.
      */

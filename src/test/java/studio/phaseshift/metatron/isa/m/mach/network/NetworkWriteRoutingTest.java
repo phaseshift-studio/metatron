@@ -39,7 +39,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 /**
  * THE WRITE-ROUTING RULE FOR A COMPONENT METHOD: a method on a NETWORK mutates THAT network's level — not wherever the
  * calling thread happens to stand. The rule needs its own assertions because the gatekeeper ({@code Machine.write}) resolves
- * an address against {@code Machine.current()}, which is the shape that let {@code registerPrefix} silently file a
+ * an address against {@code Machine.current()}, which is the structure that let {@code registerPrefix} silently file a
  * frame's name in the parent until it was routed through the network's own space.
  * <p>
  * AUDIT (2026-10-29), the methods that take a network in hand:
@@ -60,7 +60,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *   <tr>
  *     <td>the client constructor's background index</td>
  *     <td>{@code Network.Helper.index} → {@code Machine.current().network()}</td>
- *     <td>POSITION-DEPENDENT BY DESIGN: constructed HERE, so indexed HERE — even when the dial was asked for a frame
+ *     <td>POSITION-DEPENDENT BY DESIGN: constructed HERE, so indexed HERE — even when the connect was asked for a frame
  *     ({@link #aConstructedClientAlsoIndexesWhereItWasConstructed}). One client, two records, one connection.</td>
  *   </tr>
  * </table>
@@ -87,12 +87,12 @@ public class NetworkWriteRoutingTest extends AbstractMetatronTest {
      * {@code this.peers()}, so the level that answers is the one the method was called on — not {@code current()}.
      */
     @Test
-    void aDialAskedOnAFramesNetworkIsHeldByThatFrame() {
+    void aConnectAskedOnAFramesNetworkIsHeldByThatFrame() {
         final Machine root = Machine.current();
         final Machine child = root.push(f("~::routedDial::"));
         Machine.current(root);
         try {
-            assertTrue(Network.Helper.connect(child.network(), SELF).isRec(), "the dial answers the member it made");
+            assertTrue(Network.Helper.connect(child.network(), SELF).isRec(), "the connect answers the member it made");
             assertTrue(child.network().overrideOf(SELF, EVAL_INST_TID).isObjInst(),
                     "the frame that asked holds a peer it can eval through");
         } finally {
@@ -105,7 +105,7 @@ public class NetworkWriteRoutingTest extends AbstractMetatronTest {
 
     /**
      * THE ONE POSITION-DEPENDENT WRITE, deliberately: the client's CONSTRUCTOR indexes it as a background behaviour at
-     * {@code Machine.current()}, so a dial asked for a frame is observed BOTH at the level that asked ({@code connect}'s
+     * {@code Machine.current()}, so a connect asked for a frame is observed BOTH at the level that asked ({@code connect}'s
      * own index) and at the level it was constructed on. The two records carry the SAME client, so it is one
      * connection and two observations — worth asserting, because a future change to constructor indexing would otherwise
      * silently move a peer between levels.
@@ -142,7 +142,7 @@ public class NetworkWriteRoutingTest extends AbstractMetatronTest {
         try {
             Network.Helper.connect(child.network(), SELF);
             final Obj client = clientOf(child.network().peer(SELF.pathEncoding()));
-            assertFalse(client.isNoObj(), "the frame holds the dial to retract");
+            assertFalse(client.isNoObj(), "the frame holds the connect to retract");
             child.network().drop(SELF);
             assertTrue(child.network().peers().isEmpty(), "the frame's row is gone");
             // PER-LEVEL MEMBERSHIP, NOT PER-LEVEL LIVENESS: the caller-level record was made by the constructor and

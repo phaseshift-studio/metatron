@@ -104,7 +104,7 @@ public final class RawComputer extends SingleComputer {
     /**
      * A PROFILED RAW STEP RECORDS WHAT A MONAD'S STEP RECORDS (Marko, 2026-12-20), so a profile keeps the raw plan: its
      * propagation, its apply, its out-flow and the next step's in-flow. Two differences remain: a raw chain moves to its
-     * next step by index, so it records no {@code apply/next}, and it returns at a fail where a monad walks the fail on
+     * next step by index, so it records no {@code apply/next}, and it returns at a fail where a monad traversals the fail on
      * through the steps after it, so a raw run's rows end at the step that failed.
      */
     private static Obj profiled(final Analyzer profile, final List<Inst> steps, final int index, final Obj value) {

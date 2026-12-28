@@ -7,7 +7,7 @@ import studio.phaseshift.metatron.util.CommonUtil;
  * <p>
  * A component (memory, instset, network, compiler, processor) is the atomic unit of isolation. A child frame's
  * component is a union of {@link #current()} (the level the frame introduced) and {@link #previous()} (the
- * enclosing level), and {@code previous()} may itself be a union — so a walk recurses to the root. The union is
+ * enclosing level), and {@code previous()} may itself be a union — so a traversal recurses to the root. The union is
  * realized by the concrete component's own read/write (a space knows what {@code hasSpaceFor} means; this type
  * deliberately says nothing about it), while this interface only states the chain and how to release it.
  *

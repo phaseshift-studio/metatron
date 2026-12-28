@@ -598,7 +598,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
      // =========================================================================
 
      /**
-      * the edge directions a path below a vertex walks (VertexRec.at), so none of them names a property of it
+      * the edge directions a path below a vertex traversals (VertexRec.at), so none of them names a property of it
       */
      private static final Set<String> DIRECTIONS = Set.of("OUT", "IN", "BOTH");
 
@@ -799,10 +799,10 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          if (dp.collectionIsWildcard())
              return Stream.of(f("V"), f("E")).map(vid -> T(REC_TID, vid, null, null)).map(t -> IdObj.of(t.vid(), t)).iterator();
 
-         // -- V / E meta-collections, as the store answers them to a walk (a read of V or E answers its elements,
+         // -- V / E meta-collections, as the store answers them to a traversal (a read of V or E answers its elements,
          // grphSpace.read): the types of their labels, the types the schema's V or E is the union of (Type.getUnionPredicate).
-         // Answering nothing here sent a root read (*g:, *g:+) down a subtree walk that failed, and answering the elements
-         // made a write's walk up from one find them held above it --
+         // Answering nothing here sent a root read (*g:, *g:+) down a subtree traversal that failed, and answering the elements
+         // made a write's traversal up from one find them held above it --
          if ("V".equals(dp.collection()) || "E".equals(dp.collection())) {
              final fURI schema = SchemaSpace.Helper.schema(this);
              final Type stated = null == schema ? null : T(this.recordType(schema, dp.collection()));
@@ -1125,8 +1125,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          final fURI prefix = this.pattern().retractPattern();
          // A ROUTE CAN STRIP AN ADDRESS TO THE SPACE'S OWN ROOT: a scheme space mounted `t:#` with the route
          // `t: => <>` leaves `t:` as the EMPTY path, which names no collection. Indexing that absent first
-         // segment threw "Index 0 out of bounds for length 0" out of every root read and every walk over one
-         // (<t:> >>, the walk's held(address) at the root), so an empty routed path reads as the bare root.
+         // segment threw "Index 0 out of bounds for length 0" out of every root read and every traversal over one
+         // (<t:> >>, the traversal's held(address) at the root), so an empty routed path reads as the bare root.
          return routed.segments().isEmpty() || (!prefix.segments().isEmpty() && routed.hasPrefix(prefix))
                  ? DataPath.of(routed)
                  : DataPath.withoutDB(routed);
@@ -1204,7 +1204,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          // entry's id carries it: a write finds its element by its id
          final boolean edge = this.isEdgeCollection(dp.collection())
                  || (!"V".equals(dp.collection()) && !this.isVertexLabel(dp.collection()) && this.edgeAt(dp));
-         // A rec at a non-integer entry is no vertex id: park it in the flat namespace so the >> spine walk can still
+         // A rec at a non-integer entry is no vertex id: park it in the flat namespace so the >> spine traversal can still
          // descend into it. An edge entry is looked up as the graph writes its edge ids (isId; JanusGraph's are relation
          // ids, no numbers), and an entry that is no edge id names no edge
          if (!edge && !CommonUtil.isInt(dp.entry())) {

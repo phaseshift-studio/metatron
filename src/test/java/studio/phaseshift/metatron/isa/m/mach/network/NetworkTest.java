@@ -49,7 +49,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
  * THE AUTHORITY DISPATCH ON {@code Network}, end to end: an address written against a peer's authority
- * ({@code ws://localhost:PORT/...}) is handed to the client this VM dialed for that peer and answered over the wire, instead of
+ * ({@code ws://localhost:PORT/...}) is handed to the client this VM connected for that peer and answered over the wire, instead of
  * resolving against the local memory. Peers are real OS processes ({@link PeerCluster}), so the only thing
  * between this VM and a peer's store is the socket.
  * <p>
@@ -95,7 +95,7 @@ public class NetworkTest extends AbstractMetatronTest {
     }
 
     /**
-     * A DISCOVERED machine is an ADDRESS in the roster, not a dialed client, so probing it must not report a
+     * A DISCOVERED machine is an ADDRESS in the roster, not a connected client, so probing it must not report a
      * live machine as down. "known" is that third state; "down" stays reserved for a client that was asked and
      * is not live.
      */
@@ -111,7 +111,7 @@ public class NetworkTest extends AbstractMetatronTest {
                     .findFirst().orElse(null);
             assertNotNull(entry, "an address entry must still be reported, not omitted: " + report);
             assertEquals("known", entry.at(uri(STATUS)).asRec().at(uri(KIND)).strValue(),
-                    "an undialed address is known, never down: " + entry);
+                    "an unconnected address is known, never down: " + entry);
         } finally {
             Machine.write(Network.ROOT_ROSTER, declared);
         }

@@ -32,7 +32,7 @@ import static studio.phaseshift.metatron.Tokens.LST_TID;
 /**
  * FIFOLst — a lst that keeps a bounded history (Marko, 2026-11-25): an {@link #offer} past the cap drops the eldest
  * members that are not pinned, so the lst holds every pinned member and the newest {@code cap} of the rest, in the order
- * they arrived. The backing list is the {@link CopyOnWriteArrayList} handed to {@link MLst}, so a reader walks a
+ * they arrived. The backing list is the {@link CopyOnWriteArrayList} handed to {@link MLst}, so a reader traversals a
  * snapshot while offers go on.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)

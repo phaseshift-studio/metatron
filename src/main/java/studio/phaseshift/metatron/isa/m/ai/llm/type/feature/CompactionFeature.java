@@ -108,9 +108,9 @@ public class CompactionFeature extends AbstractFeature {
             watermark to your response — a deferred `compact()` call, where the watermark body is
             the same argument rec `compact()` takes (all optional). An empty body means "use your
             defaults":
-            
+
                 <<mtron:compaction>><</mtron:compaction>>
-            
+
             The compaction runs in the background — acknowledge that it is queued and respond
             normally. On the next chat, the conversation history is replaced with a resume summary
             plus the most recent messages. Prefer this over continuing with an unwieldy history.
@@ -130,18 +130,18 @@ public class CompactionFeature extends AbstractFeature {
     @Override
     public Obj onBeforeChat(final Agent agent) {
         this.registerSkill(agent);
-        this.surfaceWatermarkRejections(agent);
-        this.surfaceResumeSummary(agent);
+        this.apiWatermarkRejections(agent);
+        this.apiResumeSummary(agent);
         return noobj();
     }
 
     /**
-     * Surface the resume summary from the newest compaction sentinel as a
+     * API the resume summary from the newest compaction sentinel as a
      * system-message contribution — the sentinel bounds the window (stopAt)
      * but is not itself a message, so its summary rides the system channel
      * (LC4j has no compaction message type).
      */
-    private void surfaceResumeSummary(final Agent agent) {
+    private void apiResumeSummary(final Agent agent) {
         if (agent.service(MessageService.class).isEmpty() || !agent.hasFeature(LLM_SYSTEM_FEATURE_TID))
             return;
         final MessageService messageFeature = agent.requireService(MessageService.class);
@@ -156,7 +156,7 @@ public class CompactionFeature extends AbstractFeature {
             return;
         agent.requireService(SystemService.class).addSystemMessage("""
                 resume summary from a prior compaction:
-                
+
                 %s
                 """.formatted(summary));
     }
@@ -258,14 +258,14 @@ public class CompactionFeature extends AbstractFeature {
             You have been working on the task described above but have not yet completed it.
             Write a continuation summary that will allow you (or another instance of yourself) to resume work efficiently
             in a future context window where the conversation history will be replaced with this summary.
-            
+
             Your summary should be structured, concise, and actionable. Include:
             1. **Task Overview**: The user's core request, success criteria, and constraints.
             2. **Current State**: What has been completed, current progress, and any pending steps.
             3. **Key Details**: User preferences, domain-specific details, or promises made to the user.
-            
+
             Write in a way that enables immediate resumption of the task.
-            
+
             ## Conversation:
             %s
             """;

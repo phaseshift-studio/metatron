@@ -72,12 +72,12 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  *       it prints — its message and the levels of its stack block (see
  *       {@link #writeFail(Fail)});</li>
  *   <li><b>indentation</b> — a poly whose mtron text reads wider than
- *       {@link #NESTED_STRING_THRESHOLD} columns breaks across lines, in one of two shapes.
+ *       {@link #NESTED_STRING_THRESHOLD} columns breaks across lines, in one of two structures.
  *       A collection that BEGINS a line — the top-level render, a value rendered into a
  *       buffer at depth zero — carries its first entry on the opening bracket and hangs
  *       every entry after it at the column the first one begins, so the entries line up
  *       under the first.  A collection NESTED inside one that already broke takes the block
- *       shape instead: every entry, the first included, gets a line of its own one level in
+ *       structure instead: every entry, the first included, gets a line of its own one level in
  *       from the column its parent's entries occupy.  Hanging a nested collection under its
  *       own first entry is what put a nested rec's entries far right of its siblings' — the
  *       entries of {@code ring=>/m/theory/ring_theory::[…]} began after the 23 columns of
@@ -144,7 +144,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
      * nesting, a run of long entry keys — starts its entries on lines of their own, one level
      * in from the line's own indent, instead of dragging them out to a column no reader can
      * follow.  A collection nested inside one that already broke does not carry at all — it
-     * takes the block shape — so this guard is for the depth-zero renders: a collection handed
+     * takes the block structure — so this guard is for the depth-zero renders: a collection handed
      * to {@link #writeClip} at whatever column its caller reached.
      */
     public static final int MAX_ENTRY_COLUMN = 40;
@@ -154,7 +154,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
      * bracket, so {@code /m/sys/ui/console/command_palette::[} is 37 columns — past which the
      * first entry is not carried on the opening line either.  A prefix that wide is a path
      * rather than a name, and it leaves no room for an entry after it; the entries take their
-     * own lines.  The console's {@code *mach} output is the shape this is for: without it the
+     * own lines.  The console's {@code *mach} output is the structure this is for: without it the
      * entry columns there reach a hundred-odd.
      */
     public static final int MAX_TYPE_PREFIX = 24;
@@ -331,7 +331,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
     /**
      * The clip for one leaf: read out of the instance's own {@code clip->...} rec — a key
      * by the leaf's name ("lst") or by its full tid ("/m/lst", the mtron constructor's
-     * shape) — with the default filling in whatever the config leaves out.  A single-segment
+     * structure) — with the default filling in whatever the config leaves out.  A single-segment
      * {@code clip} read, then a key-name match: multi-segment rec keys do not look the same
      * as flat ones to the serializer's own rec view.
      */
@@ -455,7 +455,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
     /**
      * A render cut to at most {@code clip->lines} lines, with a lone {@code ...} on the line
      * after the cut: the head of the obj is kept and the elided tail is marked, so a reader
-     * still sees the shape and knows more was held back.  A clip of {@code -1} (the default)
+     * still sees the structure and knows more was held back.  A clip of {@code -1} (the default)
      * or zero leaves the render whole.
      */
     private String limitLines(final String written) {
@@ -625,7 +625,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
             if (!args.isEmpty()) {
                 // an instruction that no longer fits the line it is on breaks its arguments onto lines
                 // of their own: the first argument rides the opening paren and the rest line up under
-                // it, the same shape a wide rec or lst takes — a tool schema's docstring arguments are
+                // it, the same structure a wide rec or lst takes — a tool schema's docstring arguments are
                 // the wall this tames
                 final boolean nested = this.isNestedInst(sb, inst);
                 final int indent = nested ? this.lineWidth(sb) : 0;
@@ -1016,7 +1016,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
      * <p>
      * The width is this writer's own: the head's short name is already written, so only the
      * argument column is measured, and each argument is measured through the plain serializer —
-     * one correct, conservative line for a value whose drawn shape is only known after the fact.
+     * one correct, conservative line for a value whose drawn structure is only known after the fact.
      */
     private boolean isNestedInst(final StringBuilder sb, final Inst inst) {
         if (inst.args().count() < 2)
@@ -1063,16 +1063,16 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
 
     /**
      * Whether a broken collection carries its first entry on the opening bracket — the hanging
-     * shape, where every later entry lines up under that first one.
+     * structure, where every later entry lines up under that first one.
      * <p>
      * Only a collection that begins the line's content takes it ({@code depth == 0}).  A
      * collection nested inside one that already broke is anchored on its PARENT's entry column
-     * (the block shape, see {@link #entryIndent}); hanging it under its own first entry instead
+     * (the block structure, see {@link #entryIndent}); hanging it under its own first entry instead
      * measured that column off whatever the value's key and type name happened to cost, so
      * {@code ring=>/m/theory/ring_theory::[…]} began its entries 23 columns further right than
      * the {@code add_group} rows beneath it — the same rec, laid out two different ways.
      * <p>
-     * The two column guards survive for the shapes depth cannot see: a collection rendered into
+     * The two column guards survive for the structures depth cannot see: a collection rendered into
      * a buffer at depth zero still sits at whatever column its callers reached (an instruction
      * argument, a type predicate), and a wide opening line there leaves no room for an entry.
      */
@@ -1086,7 +1086,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
      * The column a broken collection's entries begin at.  With the first entry carried on the
      * opening line, they line up under it — at the column it begins at.  With the first entry
      * dropped to a line of its own, they sit one level in from {@code anchor}: the column the
-     * parent's own entries occupy, threaded down from the caller, so the block shape is
+     * parent's own entries occupy, threaded down from the caller, so the block structure is
      * independent of the physical line the collection happens to be printed on.  A run of same-level
      * siblings therefore lines up instead of swaying right one column per sibling.
      * <p>
@@ -1364,7 +1364,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
      * and a poly side breaks against the column it begins at, and a type side by its name, as an
      * instruction's argument names one (the marks of a diff point at types its report has already
      * drawn whole).  A domain that is itself a rel is wrapped, and a range is not: {@code =>}
-     * reads to the right ({@code a=>b=>c} is {@code a=>(b=>c)}), so a walk reads as the path it is
+     * reads to the right ({@code a=>b=>c} is {@code a=>(b=>c)}), so a traversal reads as the path it is
      * and {@code (col=>4)=>2} as the rel it is.  A typed, pointed or addressed rel is wrapped
      * whole, its name and point before it and its span and address after it: bare, the name would
      * read as its domain's and the address as its range's ({@code a=>b@/x} is {@code b}'s).
@@ -1417,7 +1417,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
 
     /**
      * Render one instruction argument, anchored at the column the argument begins at — the same
-     * shaped break a value of a rec or lst gets.  A rec argument of a broken instruction is a
+     * structured break a value of a rec or lst gets.  A rec argument of a broken instruction is a
      * nested collection like any other: without the depth it indented against column zero, and
      * without the anchor off its own opening bracket.  A rel argument is a rel drawn where it sits:
      * the plain writer hands over the {@code k=>v} entries of a rec of arguments this way, and wraps
@@ -1477,9 +1477,9 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
                 sb.append(this.writeBytes(obj.asBytes()));
             }
         } else if (obj.isRec()) {
-            // the same nested, clipped shape any other rec gets — this is what a type's
+            // the same nested, clipped structure any other rec gets — this is what a type's
             // predicate rec goes through, and without it a type rendered flat while a
-            // rec value of the same shape on its knees indented its entries
+            // rec value of the same structure on its knees indented its entries
             this.generateRec(sb, obj.asRec(), 0, this.lineIndent(sb));
         } else if (obj.isLst()) {
             this.generateLst(sb, obj.asLst(), 0, this.lineIndent(sb));

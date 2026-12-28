@@ -75,7 +75,7 @@ public interface InstSet extends Space, Component.Prefix {
                         uri(REWRITE).maybe(), lst(INST_TYPE).maybe(), uri(SUGAR).maybe(), lst(LST_TYPE).maybe(),
                         // the union's MEMBERSHIP: the imported ISAs, by vid, IN IMPORT ORDER (earlier = higher
                         // precedence). Declared here because it is what makes the union reflective — this is the field
-                        // that answers "what are my insts, rewrites, sugars and types" without walking the mounts.
+                        // that answers "what are my insts, rewrites, sugars and types" without traversing the mounts.
                         uri(REFERENCE).maybe().asUri(), T(URI_TID.maybeSome()),
                         // THE NAMES: <short scheme> => <the vid it denotes> — what `import(/m/math, math)` binds, and the
                         // reason `math:cos` names /m/math/inst/cos. It lives HERE because a MOUNT is what gave the name: an
@@ -106,7 +106,7 @@ public interface InstSet extends Space, Component.Prefix {
 
     /**
      * The DECLARED read: what this instruction set's tables say about a pattern, with no lazy
-     * materialization. A plain store answers exactly as {@code read} does; a union walks its members with
+     * materialization. A plain store answers exactly as {@code read} does; a union traversals its members with
      * this form, so a read that the machine makes as a FALLBACK (see {@code Machine.read}'s instset hop)
      * cannot cause work on the reader's behalf.
      */
@@ -129,7 +129,7 @@ public interface InstSet extends Space, Component.Prefix {
 
     /**
      * The instruction sets this vocabulary is composed of — for a plain store, itself and nothing else. The
-     * machine's own instset (a union) walks its levels: this level, its imports in import order, then the
+     * machine's own instset (a union) traversals its levels: this level, its imports in import order, then the
      * enclosing machine's, each ISA once.
      * <p>
      * THIS IS THE ENUMERATION, and {@code Machine.current().instset()} is its interface: a consumer that wants "every
@@ -223,10 +223,10 @@ public interface InstSet extends Space, Component.Prefix {
     fURI alignPrefix(final fURI vid);
 
     /**
-     * THE ENCLOSING LEVEL'S ISA, or null at the top — the chain the parental walk follows. A frame's ISA is wrapped
+     * THE ENCLOSING LEVEL'S ISA, or null at the top — the chain the parental traversal follows. A frame's ISA is wrapped
      * over its parent's at {@code push} ({@code BasicInstSet} overrides this with its {@code previous}), so the same
      * ALGORITHM serves the ISA as serves the network's names: the slots differ (a scheme alias here, an authority
-     * there), the walk does not.
+     * there), the traversal does not.
      */
     @Override
     default Component.Prefix previousLevel() {
@@ -401,7 +401,7 @@ public interface InstSet extends Space, Component.Prefix {
         // not something a re-import may change -- a user redefinition belongs at the redefiner's own
         // level, shadowing the import, never written into it (seal-and-shadow) -- so there is nothing
         // a reload could restore. a caller that wants a FRESH instance unmounts the old one first,
-        // which removes it from scope and makes the import real. the probe walks the machine's vocabulary
+        // which removes it from scope and makes the import real. the probe traversals the machine's vocabulary
         // (its instset's members, the enclosing machines' included), so a frame sees its enclosing machine's mounts.
         final Set<fURI> mounted =
                 Machine.current().instset().members().stream().map(PlatonicObj::vid).filter(java.util.Objects::nonNull)

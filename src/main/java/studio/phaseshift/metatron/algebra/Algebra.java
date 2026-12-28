@@ -110,7 +110,7 @@ public class Algebra extends MRec {
      */
     public boolean models(final fURI theory) {
         // THE KEY IS THE CLAIM: an absent theory answers {@code rec0()}, which is an EMPTY REC and not
-        // {@code noobj}, so presence is asked of the block itself rather than of the answer's shape
+        // {@code noobj}, so presence is asked of the block itself rather than of the answer's structure
         return null != theory && this.at(theory).isRec();
     }
 
@@ -131,7 +131,7 @@ public class Algebra extends MRec {
 
     /**
      * The mtron face — this algebra as the rec it already is. There is no translation here and there must never be
-     * one: an {@code Algebra} introspected, serialized, selected into or walked by the language has to answer exactly
+     * one: an {@code Algebra} introspected, serialized, selected into or traversed by the language has to answer exactly
      * what the law block it views answers.
      */
     public Rec toRec() {

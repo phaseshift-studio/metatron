@@ -33,7 +33,7 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.MCP_CLIENT_TID;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
- * THE MENU OVER MCP: each peer is dialed at its {@code /mcp} endpoint (mcp_mtron, on the same socket as {@code /mtron})
+ * THE MENU OVER MCP: each peer is connected at its {@code /mcp} endpoint (mcp_mtron, on the same socket as {@code /mtron})
  * by an {@code mcp_client}, whose from, to and eval are mcp_mtron's tools (Marko, 2026-11-22: "any peer::T can have
  * custom implementation of common instructions ... from/to/eval being what is needed for universal computing as a
  * metatron node"). The rows are {@link AbstractDistributedComputingTest}'s, unchanged: a lane reaches its peer through
@@ -52,9 +52,9 @@ public class DistributedComputingMcpTest extends AbstractDistributedComputingTes
             }
 
             /**
-             * an {@code mcp_client} rec: a value typed but never constructed, so building it dials nothing. Instantiated
+             * an {@code mcp_client} rec: a value typed but never constructed, so building it connects nothing. Instantiated
              * rather than retyped: a clone into a type with a constructor constructs it (Obj.Helper.objClone), and here
-             * that would dial every edge's target from this machine.
+             * that would connect every edge's target from this machine.
              */
             @Override
             public Obj clientRec(final int oneBased) {
@@ -62,10 +62,10 @@ public class DistributedComputingMcpTest extends AbstractDistributedComputingTes
             }
 
             /**
-             * the constructor dials, lists the server's tools, declares from, to and eval, and indexes itself
+             * the constructor connects, lists the server's tools, declares from, to and eval, and indexes itself
              */
             @Override
-            public AutoCloseable dial(final int oneBased) {
+            public AutoCloseable connect(final int oneBased) {
                 final mcpClient client = new mcpClient(mutableMap(uri(HOST), uri(this.endpoint(oneBased))), MCP_CLIENT_TID, null);
                 Network.Helper.index(client);
                 return client;

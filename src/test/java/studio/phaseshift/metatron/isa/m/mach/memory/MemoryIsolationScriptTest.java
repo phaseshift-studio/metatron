@@ -362,7 +362,7 @@ public class MemoryIsolationScriptTest extends AbstractMetatronTest {
 
     /**
      * A MACHINE THAT DOES NOT EXIST RESPONDS fail::T TO A RELATIVE URI, read or written (Marko, 2026-12-21: "I'd keep
-     * the missing machine fail::T (like // can't find host)"), as a host no peer is dialed at does: the access is
+     * the missing machine fail::T (like // can't find host)"), as a host no peer is connected at does: the access is
      * answered, never thrown.
      */
     @Test
@@ -422,7 +422,7 @@ public class MemoryIsolationScriptTest extends AbstractMetatronTest {
     void testSiblingCannotReachSiblingSpaceData() {}
 
     /**
-     * A child reads data held in a space its parent mounted: the union walks outward and the parent's space answers.
+     * A child reads data held in a space its parent mounted: the union traversals outward and the parent's space answers.
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
@@ -435,7 +435,7 @@ public class MemoryIsolationScriptTest extends AbstractMetatronTest {
     void testChildReachesParentSpaceData() {}
 
     /**
-     * A descendant at arbitrary depth reads data held in a space the root mounted: the union walk recurses to the
+     * A descendant at arbitrary depth reads data held in a space the root mounted: the union traversal recurses to the
      * root, so a grandchild sees what a child sees.
      */
     @StatefulParametrizedTest

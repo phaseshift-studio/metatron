@@ -234,7 +234,7 @@ public class FailTest extends AbstractObjTest {
     @Test
     public void testFailPlusSameFailDoesNotCycle() {
         // threading a throwable already in the chain would close a getCause() cycle,
-        // which writeFail's cause-walk has no guard against and would spin forever
+        // which writeFail's cause-traversal has no guard against and would spin forever
         final Fail f = fail("once");
         final Fail merged = f.plus(f);
 
@@ -306,7 +306,7 @@ public class FailTest extends AbstractObjTest {
      */
     @Test
     public void testARecTestRunsNoPredicateUnderAnUnmatchedKey() {
-        // percent::T's shape: one refinement of two predicates
+        // percent::T's structure: one refinement of two predicates
         final Type gauge = TypeBuilder.build()
                 .tid(INT_TID)
                 .vid(f("fail_gauge"))
@@ -338,7 +338,7 @@ public class FailTest extends AbstractObjTest {
 
     /**
      * AN EMPTY STACK READS EMPTY. A read under {@code ~::proc} is the machine's space's to answer, nothing
-     * included: falling through on its empty answer, memory's machine-key fallback walked the branch pattern {@code @}
+     * included: falling through on its empty answer, memory's machine-key fallback traversed the branch pattern {@code @}
      * reads into the machine rec and answered every computer, so a catch over cleared stacks counted the processor's
      * whole index.
      */
@@ -434,7 +434,7 @@ public class FailTest extends AbstractObjTest {
      * the COMPUTED arguments contradict the types the contract declares, and it keeps the body's exception as the cause
      * either way. It held the computed arguments to the arguments AS WRITTEN, which a computed one (a block, a deref, a
      * nested chain) never matches, and dropped the body's exception: a write refused inside ref read "args do not match
-     * inst args", and the refusal never surfaced.
+     * inst args", and the refusal never reported.
      */
     @Test
     public void testABodysExceptionIsTheFailsReason() {

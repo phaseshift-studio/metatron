@@ -2347,7 +2347,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     /**
      * A NEGATIVE COUNT IS THE WALK'S ON THE KV STORE TOO (2026-11-26, DBRewriteBuilder.build), as testANegativeCountIsTheWalks
      * explains: sql_kv_limit took keys while it held fewer than the count, so a take(-1) took none and answered 0 where
-     * the walk answers the last key. The rows are {@code code % what the walk answers % the op the plan reads with}, and
+     * the traversal answers the last key. The rows are {@code code % what the traversal answers % the op the plan reads with}, and
      * the plan is applied on its own as well.
      */
     @ParameterizedTest
@@ -2355,7 +2355,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             "*db:kvtest/+.take(-1).count()      % 1  % from",
             "*db:kvtest/sub/+.take(-1).count()  % 1  % from",
     })
-    public void testAKVNegativeCountIsTheWalks(final String code, final String expected, final String reads) {
+    public void testAKVNegativeCountIsTheTraversals(final String code, final String expected, final String reads) {
         seedKVData();
         try {
             checkCodeParseApply(LOG, code, expected);
@@ -3329,10 +3329,10 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     /**
      * A SPAN IS A RUN OF ITS STEP: {@code {2}count()} is {@code count().count()}, so no native op may take a spanned
      * step as one application. {@code fURI.test} judges a step's point, never its span, so a plain pattern step matched
-     * a spanned one, and {@code sql_where_count} answered {@code 5} for {@code isa(...).{2}count()} where the walk
-     * answers {@code 1}. The rows are {@code code % what the walk answers}: a point ({@code count{2}()}) keeps its
+     * a spanned one, and {@code sql_where_count} answered {@code 5} for {@code isa(...).{2}count()} where the traversal
+     * answers {@code 1}. The rows are {@code code % what the traversal answers}: a point ({@code count{2}()}) keeps its
      * copies, taken once by the run ({@code {2}count{2}()} is two lanes of {@code count().count()}, Marko, 2026-11-17),
-     * and a span after a fused op walks over the native answer. The plan answers it too, applied as a fresh
+     * and a span after a fused op traversals over the native answer. The plan answers it too, applied as a fresh
      * code (see {@code CommonRewritesTestContract.runRewriteTest}).
      */
     @ParameterizedTest
@@ -3357,7 +3357,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     /**
      * The plan as well as the answer: the plain count folded {@code {2}count()} too, into a native op that answered
      * {@code {2}10} against its declared {@code int}. Applied alone, that plan fails its range check, and the right
-     * answer above reached the caller only because the evaluation ran the walk, while the resolver's memo masked the
+     * answer above reached the caller only because the evaluation ran the traversal, while the resolver's memo masked the
      * plans (see {@code CommonRewritesTestContract.runRewriteTest}). The rows are
      * {@code code % the spanned op the rewrite must leave in the plan}.
      */
@@ -3377,13 +3377,13 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
 
     /**
      * A NATIVE PROJECTION ONLY NARROWS THE READ: {@code >>value} on a row is the row's value, so {@code sql_select}
-     * reads the column and the walk's own {@code >>} still projects it. It stood in for the {@code >>} and handed the
+     * reads the column and the traversal's own {@code >>} still projects it. It stood in for the {@code >>} and handed the
      * next step the rows ({@code [value=>1]}): {@code >>value.plus(1)} failed in an infinite fail-loop, and
      * {@code >>value.sum{2}()} summed the rows into one rec. The columns are the keys the shift looks up: siblings
-     * ({@code >>{value,name}}) narrow to both. A shift that names no column is not narrowed, and the walk answers it:
+     * ({@code >>{value,name}}) narrow to both. A shift that names no column is not narrowed, and the traversal answers it:
      * the str {@code >>'value'}, the lst key {@code >>[value,name]} (Marko, 2026-11-16), the path {@code >>value/name}.
      * The plan is also applied on its own, as a fresh code (see {@code CommonRewritesTestContract.runRewriteTest}). The
-     * rows are {@code code % what the walk answers % the op the plan reads with}.
+     * rows are {@code code % what the traversal answers % the op the plan reads with}.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -3394,7 +3394,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             "*db:rewrite_test/+>>'value'                  % noobj  % from",
             "*db:rewrite_test/+>>[value,name]             % noobj  % from",
             "*db:rewrite_test/+>>value/name               % noobj  % from",
-            // an @ plan answers each row at its own key, as the walk keys it (ExistingTableSchema.rowId), never one read
+            // an @ plan answers each row at its own key, as the traversal keys it (ExistingTableSchema.rowId), never one read
             // from the row's body, which holds no key (db:rewrite_test/noobj); a chain from an @ keeps that anchor. An
             // unfiltered plan's rows are any of the table's, so their keys are asked only to differ
             "@db:rewrite_test/+.isa([value=>9]).vid()                              % <db:rewrite_test/9>   % sql_where",
@@ -3405,7 +3405,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             "*db:rewrite_test/+.isa([value=>9]).vid()                              % noobj                 % sql_where",
             "*db:rewrite_test/+.isa([value=>9]).take(1).vid()                      % noobj                 % sql_where_limit",
     })
-    public void testANativeProjectionAnswersAsTheWalk(final String code, final String expected, final String reads) {
+    public void testANativeProjectionAnswersAsTheTraversal(final String code, final String expected, final String reads) {
         checkCodeParseApply(LOG, code, expected);
         final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
@@ -3423,7 +3423,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
      * A PLAN READS EVERY ROW OF ITS TABLE, so it stands in only for a source that does ({@code table/+}). A source
      * naming one row, the table itself (its type) or every level below it ({@code table/#}) was pushed down as every
      * row: {@code *db:rewrite_test/1.count()}'s plan answered 10, {@code >>value.sum()} on that row 55, and
-     * {@code .take(5)} read rows 1 to 5. The rows are {@code code % what the walk answers}, and the plan is applied on
+     * {@code .take(5)} read rows 1 to 5. The rows are {@code code % what the traversal answers}, and the plan is applied on
      * its own as well (see {@code CommonRewritesTestContract.runRewriteTest}).
      */
     @ParameterizedTest
@@ -3442,7 +3442,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             "*db:rewrite_test.count()                           % 1",
             "*db:rewrite_test/#.count()                         % 30",
     })
-    public void testAnEntrySourceAnswersAsTheWalk(final String code, final String expected) {
+    public void testAnEntrySourceAnswersAsTheTraversal(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
         final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         final Obj want = Machine.parse(expected);
@@ -3452,11 +3452,11 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     /**
      * A BRANCH MEMBER'S PLAN RUNS — NOT YET (metatron-reviewer, 2026-12-24): the rewriter rewrites a branch's member in
      * place (a native rule's {@code selfJVM}) and answers the plan for it, sql_count(rewrite_test/+).plus(1), but the
-     * compiled branch still holds the walk its member was before, compiled (*db:rewrite_test/+.count().plus(1)). A
+     * compiled branch still holds the traversal its member was before, compiled (*db:rewrite_test/+.count().plus(1)). A
      * branch rebuilt around the member (FixPointRewriter.descend) does not reach it: the cause is in resolution and open.
-     * The rows are {@code code % what the walk answers % the op the first member's plan reads with}.
+     * The rows are {@code code % what the traversal answers % the op the first member's plan reads with}.
      */
-    @Disabled("open: a branch member rewritten in place compiles to the walk it was; the rewriter answers its plan")
+    @Disabled("open: a branch member rewritten in place compiles to the traversal it was; the rewriter answers its plan")
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
             "1.branch(*db:rewrite_test/+.count().plus(1),*db:rewrite_test/1.count())  % {11,1}  % sql_count",
@@ -3474,10 +3474,10 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     /**
-     * A NEGATIVE COUNT IS THE WALK'S (2026-11-26, DBRewriteBuilder.build): the walk's take and skip of a negative count
+     * A NEGATIVE COUNT IS THE WALK'S (2026-11-26, DBRewriteBuilder.build): the traversal's take and skip of a negative count
      * count from the end ({@code take(-1)} answers the last row, {@code skip(-1)} all but it), and the limit and offset
-     * plans handed the count to the store as it was. A match holding one is left to the walk, so a plan before it still
-     * reads. The rows are {@code code % what the walk answers % the op the plan reads with}, and the plan is applied on
+     * plans handed the count to the store as it was. A match holding one is left to the traversal, so a plan before it still
+     * reads. The rows are {@code code % what the traversal answers % the op the plan reads with}, and the plan is applied on
      * its own as well.
      */
     @ParameterizedTest
@@ -3487,7 +3487,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             "*db:rewrite_test/+.isa([value=>?>5]).take(-1).count()          % 1  % sql_where",
             "*db:rewrite_test/+.skip(2).take(-1).count()                    % 1  % sql_offset",
     })
-    public void testANegativeCountIsTheWalks(final String code, final String expected, final String reads) {
+    public void testANegativeCountIsTheTraversals(final String code, final String expected, final String reads) {
         checkCodeParseApply(LOG, code, expected);
         final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
@@ -3499,10 +3499,10 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
      * ({@code sql_sum_column} answered the products' prices with their integer part), and from 2026-11-25 the range
      * refused the real. They declare the generic range {@code A} over their nullary domain {@code #{0}} now (Marko: a
      * generic sum, no numeric supertype), so a real sum is answered as the real it is, whole or not ({@code 0.5 + 1.5} is
-     * the walk's {@code 2.0}), and so is a DECIMAL column's, which the drivers answer as a scaled BigDecimal (sqlite as a
-     * double) and the walk reads as a real. An op after the plan resolves against the real it answers. The table is made
+     * the traversal's {@code 2.0}), and so is a DECIMAL column's, which the drivers answer as a scaled BigDecimal (sqlite as a
+     * double) and the traversal reads as a real. An op after the plan resolves against the real it answers. The table is made
      * by SQL, so a space mounted after it finds it, and no other test's drop of a shared table reaches it. The rows are
-     * {@code code % what the walk answers % the op the plan reads with}, and the plan is applied on its own as well.
+     * {@code code % what the traversal answers % the op the plan reads with}, and the plan is applied on its own as well.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -3544,11 +3544,11 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
      * A PLAN THAT ANSWERS ROWS STANDS IN ONLY FOR A SOURCE THAT ANSWERS THEM (2026-11-26): {@code table/+}, as
      * {@link #testAnEntrySourceAnswersAsTheWalk} explains. A source with a column answers the column's values, and the
      * take, skip, where, select, order and dedup plans answered rows for it: {@code +/value.take(10).sum()} summed ten rows
-     * into their join, where the walk sums the values to 55, and {@code +/value.isa([value=>?>5])} counted the rows a
-     * value filters (5), where no int is such a rec. An int has no {@code >>value} to sort by, so the walk's order fails,
+     * into their join, where the traversal sums the values to 55, and {@code +/value.isa([value=>?>5])} counted the rows a
+     * value filters (5), where no int is such a rec. An int has no {@code >>value} to sort by, so the traversal's order fails,
      * where sql_order sorted the rows. A trailing {@code /} leaves no field, so the plans read {@code +/} as {@code +},
-     * and its filtered count walks the rows' 5, as sql_where_count answers. A sum and a mean read the column
-     * ({@link #testASumOrAMeanIsItsColumn}). The rows are {@code code % what the walk answers}; an {@code <ERROR>} row's
+     * and its filtered count traversals the rows' 5, as sql_where_count answers. A sum and a mean read the column
+     * ({@link #testASumOrAMeanIsItsColumn}). The rows are {@code code % what the traversal answers}; an {@code <ERROR>} row's
      * plan holds no sql_ op, and every other plan is applied on its own as well.
      */
     @ParameterizedTest
@@ -3561,11 +3561,11 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             "*db:rewrite_test/+/name.dedup(>>active).count()      % 10",
             "*db:rewrite_test/+/.isa([value=>?>5]).count()        % 5",
     })
-    public void testAFieldSourceAnswersAsTheWalk(final String code, final String expected) {
+    public void testAFieldSourceAnswersAsTheTraversal(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
         final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         if ("<ERROR>".equals(expected.trim()))
-            assertEquals("from", plan.asCode().insts().getFirst().tid().name(), "the walk's failure is left to the walk: " + plan);
+            assertEquals("from", plan.asCode().insts().getFirst().tid().name(), "the traversal's failure is left to the traversal: " + plan);
         else {
             final Obj want = Machine.parse(expected);
             checkEquality(LOG, want.isCall() ? want.apply() : want, MCode.of(plan.asCode().insts()).apply(), true);
@@ -3574,16 +3574,16 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
 
     /**
      * A SUM OR A MEAN IS ITS COLUMN'S (2026-11-26), one numeric column of the table. sql_sum, sql_sum_column and sql_mean
-     * read the path's field alone: SUM(value) answered 55 for {@code +>>value/x} and {@code +/value>>x}, whose walk sums
-     * nothing to 0 (a column holds no path below it), and a source with no field answered 0 and 0.0, where the walk sums
+     * read the path's field alone: SUM(value) answered 55 for {@code +>>value/x} and {@code +/value>>x}, whose traversal sums
+     * nothing to 0 (a column holds no path below it), and a source with no field answered 0 and 0.0, where the traversal sums
      * the rows to their join and its mean of rows fails. A column that holds no number, or that the table lacks, is the
-     * walk's too: AVG(name) answered 0.0 on sqlite, MySQL and MariaDB, where the walk's mean of strs fails, and over a
-     * column the table lacks SUM failed on sqlite and AVG on sqlite, MySQL and MariaDB, where the walk sums nothing to 0
-     * and means it to noobj (PostgreSQL's walk fails on such a column, so it skips those rows). The table's own columns
+     * traversal's too: AVG(name) answered 0.0 on sqlite, MySQL and MariaDB, where the traversal's mean of strs fails, and over a
+     * column the table lacks SUM failed on sqlite and AVG on sqlite, MySQL and MariaDB, where the traversal sums nothing to 0
+     * and means it to noobj (PostgreSQL's traversal fails on such a column, so it skips those rows). The table's own columns
      * decide: users holds a numeric age, rewrite_test none. A wildcard field names no column, and {@code +/} none at
-     * all (sql_mean answered its 0.0 as for {@code +}): the walk's mean of a row's fields, or of the relation's
+     * all (sql_mean answered its 0.0 as for {@code +}): the traversal's mean of a row's fields, or of the relation's
      * members, fails. The rows are
-     * {@code code % what the walk answers % the op the plan reads with}; a plan that holds no sql_ op reads with
+     * {@code code % what the traversal answers % the op the plan reads with}; a plan that holds no sql_ op reads with
      * {@code from}, and every row but an {@code <ERROR>} one is applied on its own as well.
      */
     @ParameterizedTest
@@ -3615,10 +3615,10 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     /**
-     * AN EMPTY TABLE'S MEAN IS NOOBJ (2026-11-26), the mean of nothing, as the walk answers: AVG over no row is NULL,
+     * AN EMPTY TABLE'S MEAN IS NOOBJ (2026-11-26), the mean of nothing, as the traversal answers: AVG over no row is NULL,
      * which sql_mean's getDouble read as 0.0. Its sum is the seed, 0, as SUM's NULL already answered. The table is made
-     * by SQL, so a space mounted after it finds it, and each plan reads with its sql_ op, so the row is no walk's alone.
-     * The rows are {@code code % what the walk answers % the op the plan reads with}, and the plan is applied on its own
+     * by SQL, so a space mounted after it finds it, and each plan reads with its sql_ op, so the row is no traversal's alone.
+     * The rows are {@code code % what the traversal answers % the op the plan reads with}, and the plan is applied on its own
      * as well.
      */
     @ParameterizedTest
@@ -3660,7 +3660,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
      * take, skip and where plans took the source apart with {@code DataPath.withoutDB} and read the whole table
      * ({@code .take(5).count()} answered 5), and the count read {@code /rewrite_test/users/+} as db/collection and counted
      * table users. The table guard now declines a source no route made relative. The rows are
-     * {@code code % what the walk answers}, and the plan is applied on its own as well (see
+     * {@code code % what the traversal answers}, and the plan is applied on its own as well (see
      * {@code CommonRewritesTestContract.runRewriteTest}).
      */
     @ParameterizedTest
@@ -3693,12 +3693,12 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
 
     /**
      * The ORDER fusions are GATED on purpose — see the gate comment in {@code CommonRewrites} and
-     * t-mw19gny3-hhgle5: the fused op returns its rows coefficient-shaped, so a chained {@code count()} counts
+     * t-mw19gny3-hhgle5: the fused op returns its rows coefficient-structured, so a chained {@code count()} counts
      * members (5 rows answered 15). Declining keeps the mtron path, which is CORRECT but not fused, so the
      * plan keeps the {@code order}/{@code skip}/{@code take} ops after the native where — which also means
      * {@code sql_where_offset_limit} cannot compose, since its source {@code sql_where_offset} is gated too.
      *
-     * <p>This asserts the GATE, not the ideal. When the row shape is fixed and the gates are lifted, this test
+     * <p>This asserts the GATE, not the ideal. When the row structure is fixed and the gates are lifted, this test
      * is expected to fail — that failure is the signal to fold these rows back into
      * {@link #testChainRulesFuseToOneNativeOp}.
      */
@@ -3733,7 +3733,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
      * blocks the rewrite.
      *
      * <p>A single space with pattern {@code x:#} is created with three route
-     * entries that strip different long-prefix shapes.  {@code getSpaceFor}
+     * entries that strip different long-prefix structures.  {@code getSpaceFor}
      * matches any {@code x:…} URI against the space, then the route strips
      * the long prefix before DataPath decomposition:
      * <ul>

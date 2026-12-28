@@ -315,7 +315,7 @@ public class TreeWidgetTest extends AbstractMetatronTest {
         // the same rec without expand is the control: it stops at the max depth
         final Map<Obj, Obj> noExpand = mutableMap(uri(ROOT), uri("local:chain"), uri(MAX), jnt(1));
         assertFalse(new TreeWidget(noExpand, UI_TREE_TID, null).format().contains("b"),
-                description + ": without expand the walk stops at max");
+                description + ": without expand the traversal stops at max");
     }
 
     /**
@@ -336,7 +336,7 @@ public class TreeWidgetTest extends AbstractMetatronTest {
         final int shallow = first.rowCount();
         first.at(uri(MAX), jnt(4), Poly.MUTABLE);            // a write to the rec, mid-life
         assertTrue(first.rowCount() > shallow,
-                "the walk re-reads the rec rather than a cached row list: " + shallow + " -> " + first.rowCount());
+                "the traversal re-reads the rec rather than a cached row list: " + shallow + " -> " + first.rowCount());
         first.style().foreground("{{b}}").applyStyle();
         assertEquals("{{b}}", first.getStyle().foreground(), "a style write lands in the rec");
         assertTrue(first.format().contains("{{b}}"), "and the render picks it up: " + first.format());
@@ -344,7 +344,7 @@ public class TreeWidgetTest extends AbstractMetatronTest {
 
     /**
      * A HOST MAY SUPPLY THE ROWS. A tree whose children are not one space subtree (the machine tree's links hang in
-     * each frame's own space) is walked by its host, which adds the entries itself; the widget draws those rows —
+     * each frame's own space) is traversed by its host, which adds the entries itself; the widget draws those rows —
      * rails and all — and a row click answers {@code on_select} with the row's {@code rel::T}, the same contract
      * TreeSelectTool's Enter gives.
      */

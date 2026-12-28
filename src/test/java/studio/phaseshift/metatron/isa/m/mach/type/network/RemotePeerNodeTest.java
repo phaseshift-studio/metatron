@@ -271,14 +271,14 @@ public class RemotePeerNodeTest extends AbstractMetatronTest {
 
     /**
      * A NAME A SPAWN DECLARES KEEPS THE NODE'S DIAL ADDRESS, route included: a prefix row written as the origin alone
-     * would make {@code move(<//worker>)} dial {@code ws://worker.invalid:8555} and reach no {@code /mtron} endpoint.
+     * would make {@code move(<//worker>)} connect {@code ws://worker.invalid:8555} and reach no {@code /mtron} endpoint.
      */
     @Test
-    public void testASpawnedNameKeepsTheDialRoute() {
+    public void testASpawnedNameKeepsTheConnectRoute() {
         try {
             final var answer = Machine.evaluate("spawn(<ws://worker.invalid:8555/worker>,<//worker>)");
             assertEquals(f("ws://worker.invalid:8555/mtron"), answer.uriValue(),
-                         "the spawn answers its dial address");
+                         "the spawn answers its connect address");
             assertEquals(f("ws://worker.invalid:8555/mtron"),
                          Machine.read(f("::net/prefix/worker")).uriValue(),
                          "the prefix row keeps the route the node answers on");
@@ -299,7 +299,7 @@ public class RemotePeerNodeTest extends AbstractMetatronTest {
                     "/phaseshift/clstr/inst/clique".equals(inst.tid().pathString())));
             final String plan = ".dedup?int{*}<=int{*}().order().as(rec::T).split().-<[<//${rng()}> => <//localhost:${dom().plus(";
             final String spawn = ")}/${rng()}>].sum?rec<=rec{*}()./m/mach/inst/spawn(";
-            final String dial = ".side(split().rng().-<[host=>_].as(ws_client::T).barrier())";
+            final String connect = ".side(split().rng().-<[host=>_].as(ws_client::T).barrier())";
             int root;
             while (true) {
                 try (final ServerSocket second = new ServerSocket(0)) {
@@ -309,7 +309,7 @@ public class RemotePeerNodeTest extends AbstractMetatronTest {
                     } catch (final BindException busy) {
                         continue;
                     }
-                    final var answer = Machine.evaluate("{35,32}" + plan + root + spawn + "[=>])" + dial);
+                    final var answer = Machine.evaluate("{35,32}" + plan + root + spawn + "[=>])" + connect);
                     assertTrue(answer.isFail() && answer.toString().contains("port " + (root + 1) + " is unavailable"), answer::toString);
                     assertFalse(RemotePeerNode.alive(f("ws://localhost:" + root)));
                     checkCodeParseApply(LOG, "*~::net/prefix", "[=>]");
@@ -330,8 +330,8 @@ public class RemotePeerNodeTest extends AbstractMetatronTest {
             assertEquals(roster, Network.Helper.listed(frame.network()));
             checkCodeParseApply(LOG, "*~::net/prefix", "[=>]");
 
-            // Popping the owner must release a batch even when nobody dialed its returned listener.
-            final Machine child = Machine.current().push(f("~::undialed::"));
+            // Popping the owner must release a batch even when nobody connected its returned listener.
+            final Machine child = Machine.current().push(f("~::unconnected::"));
             try {
                 checkCodeParseApply(LOG, "[//worker=><//localhost:" + root + "/MACH_READY>]./m/mach/inst/spawn([=>])",
                         "[//worker=><ws://localhost:" + root + "/mtron>]");
@@ -340,13 +340,13 @@ public class RemotePeerNodeTest extends AbstractMetatronTest {
                 child.pop();
             }
             assertFalse(RemotePeerNode.alive(f("ws://localhost:" + root)));
-            checkCodeParseApply(LOG, "{35,32,35}" + plan + root + spawn + "[boot=>\"memspace::[pattern=>/probe/#]@~::mem/space/probe;\"])" + dial,
+            checkCodeParseApply(LOG, "{35,32,35}" + plan + root + spawn + "[boot=>\"memspace::[pattern=>/probe/#]@~::mem/space/probe;\"])" + connect,
                     "[//32=><ws://localhost:" + root + "/mtron>,//35=><ws://localhost:" + (root + 1) + "/mtron>]");
             checkCodeParseApply(LOG, "{32,35}" + plan + root + spawn + "[=>])", "<ERROR>");
             checkCodeParseApply(LOG, "1.cut(//32,plus(1))", "2");
             checkCodeParseApply(LOG, "3.cut(//35,to(/probe/value))", "3");
             checkCodeParseApply(LOG, "*<//35/probe/value>", "3");
-            checkCodeParseApply(LOG, "{51,53}.-<[<//${_}> => <//localhost:${_ + 1111}/${_}>].sum?rec<=rec{*}().spawn([reuse=>true])" + dial, "[//51=><ws://localhost:1162/mtron>,//53=><ws://localhost:1164/mtron>]");
+            checkCodeParseApply(LOG, "{51,53}.-<[<//${_}> => <//localhost:${_ + 1111}/${_}>].sum?rec<=rec{*}().spawn([reuse=>true])" + connect, "[//51=><ws://localhost:1162/mtron>,//53=><ws://localhost:1164/mtron>]");
 
         } finally {
             frame.pop();
@@ -373,7 +373,7 @@ public class RemotePeerNodeTest extends AbstractMetatronTest {
             assertEquals(listeners, Machine.evaluate("[//70000,//80000].clstr:harvest(*clstr:topo/clique,*clstr:)"));
             checkCodeParseApply(LOG, "1.cut(//70000,cut(//80000,plus(1)))", "2");
             assertEquals(listeners, Machine.evaluate("[//70000,//80000].clstr:harvest()"));
-            // the empty graph dials no child to another, yet each child gets clstr and its prefix bindings
+            // the empty graph connects no child to another, yet each child gets clstr and its prefix bindings
             final var apart = Machine.evaluate("[//60000,//50000].clstr:harvest(*clstr:topo/empty,*clstr:)");
             assertTrue(apart.isRec() && !apart.isFail(), apart::toString);
             checkCodeParseApply(LOG, "*<//{50000,60000}::instset/prefix/clstr>", "{2}/phaseshift/clstr");

@@ -38,17 +38,17 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
  * A {@link Memory} that is a union of a frame's own level ({@link #current()}) and its enclosing level
- * ({@link #previous()}), the latter possibly itself a union — so a walk recurses to the root.
+ * ({@link #previous()}), the latter possibly itself a union — so a traversal recurses to the root.
  * <p>
  * The union rule is the space rule: a space is the atomic unit of access. A read answers from the nearest level
  * that declares the address; a write to an address an ancestor already declares is written through to that
  * ancestor; a write to a new address materializes this level's own memory and is received there. Popping the frame
  * closes only {@link #current()}, so the ancestor's spaces (and any write-through) survive.
  * <p>
- * <b>A name is not an address.</b> The walk above is for <em>addresses</em> — vids that are absolute, or that
+ * <b>A name is not an address.</b> The traversal above is for <em>addresses</em> — vids that are absolute, or that
  * carry a scheme or an authority. A <em>relative</em> vid is a NAME: it is bound in this level's own frame (the
  * thread's arg stack, whose root frame is this machine's), and it is answered here and nowhere else. Letting a
- * relative vid into the walk is what published a machine-local binding to an enclosing machine: the ancestor's
+ * relative vid into the traversal is what published a machine-local binding to an enclosing machine: the ancestor's
  * catch-all {@code /#} space claims every relative vid, so {@code who -> 1} written in a child was received in the
  * root's space and was readable from a sibling. The split is the one {@link Memory#write} already makes.
  */
@@ -66,7 +66,7 @@ public class MemoryUnion extends Component.Base implements Memory, ComponentUnio
         // the level's type graph is pushed over the enclosing level's, as the level is (TypeGraph#previous)
         this.current.typeGraph().previous(previous.typeGraph());
         // The space index is reflected into the union's OWN bindings, exactly as BasicMemory reflects its own
-        // (`this.jvm().put(uri(SPACE), this.spaces)`). MachineSpace.read answers a mounted space by walking
+        // (`this.jvm().put(uri(SPACE), this.spaces)`). MachineSpace.read answers a mounted space by traversing
         // owner.at("mem/space/<name>") through the memory rec's jvm, so without this entry a space mounted in a
         // pushed machine is unreachable-as-live: the read falls through to a flattened copy and the space's tid
         // degrades to /m/rec. `spaces()` delegates to `current.spaces()`, a stable Rec field, so this is the live index.
@@ -123,7 +123,7 @@ public class MemoryUnion extends Component.Base implements Memory, ComponentUnio
         }
     }
 
-    // ======================== the union walk ========================
+    // ======================== the union traversal ========================
 
     @Override
     public boolean hasSpaceFor(final fURI vid) {
@@ -160,7 +160,7 @@ public class MemoryUnion extends Component.Base implements Memory, ComponentUnio
             return this.read(Machine.Helper.locate(Machine.current().vid(), vid));
         // A NAME is answered by the innermost frame that bound it, so THIS level answers first and only a miss
         // falls through. Asking `previous` first is what let an ancestor's frame answer for a child — and it is
-        // also why the ordering matters rather than the walk: an ancestor's catch-all # space covers every name,
+        // also why the ordering matters rather than the traversal: an ancestor's catch-all # space covers every name,
         // so a name must be given to the level that owns it before any enclosing space is consulted. A miss still
         // falls through, because a short name may really be an address an enclosing level holds (`count` is
         // resolved by the root's `big()` escalation to `/m/inst/count`).
@@ -168,7 +168,7 @@ public class MemoryUnion extends Component.Base implements Memory, ComponentUnio
             final Obj local = this.own().read(vid);
             return local.isNoObj() ? this.previous.read(vid) : local;
         }
-        // An ADDRESS walks the levels' spaces, nearest first, and falls through to the enclosing level.
+        // An ADDRESS traversals the levels' spaces, nearest first, and falls through to the enclosing level.
         final Space space = this.findSpace(vid);
         if (null != space) {
             final Obj result = this.through(space, vid);
@@ -223,7 +223,7 @@ public class MemoryUnion extends Component.Base implements Memory, ComponentUnio
     @Override
     public Set<fURI> redirects(final fURI small) {
         // A NAME MAY BE REGISTERED AT MORE THAN ONE LEVEL, so the candidates are the union, the nearer level's first
-        // -- the same current-then-previous walk redirect() makes, but answering with every candidate rather than
+        // -- the same current-then-previous traversal redirect() makes, but answering with every candidate rather than
         // the one winner, because the asker supplies the root the winner has to suit.
         final Set<fURI> own = this.current.redirects(small);
         final Set<fURI> outer = this.previous.redirects(small);
@@ -253,7 +253,7 @@ public class MemoryUnion extends Component.Base implements Memory, ComponentUnio
 
     @Override
     public Rec prefixes() {
-        // THIS LEVEL's rows: the union's own memory, never the enclosing one (the parental walk is the Helper's)
+        // THIS LEVEL's rows: the union's own memory, never the enclosing one (the parental traversal is the Helper's)
         return null != this.current ? this.current.prefixes() : rec();
     }
 
@@ -270,7 +270,7 @@ public class MemoryUnion extends Component.Base implements Memory, ComponentUnio
     @Override
     public void addSpace(final Space space) {
         // Never evict the parent's space of the same pattern — install ours alongside it and shadow. Shadowing is
-        // the UNION working: a frame's own interior speaks for its pattern and every miss still walks outward, so
+        // the UNION working: a frame's own interior speaks for its pattern and every miss still traversals outward, so
         // this is the normal case rather than something to report. (It used to warn on every frame mount.)
         this.own().addSpace(space);
     }

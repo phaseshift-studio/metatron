@@ -237,7 +237,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         // registration) happened during what should be a pure read.  The reporting
         // boundary (console result line, headless -e, WS/MCP reply) emits the trace
         // explicitly after the value is written, via MTronException.emitStackTrace.
-        // Walk the cause chain (outermost first, reading right gets to the
+        // Traversal the cause chain (outermost first, reading right gets to the
         // root) and serialize each level's OWN message as one bracket. A
         // level whose text is already embedded in the level above's message
         // — e.g. the root's "inst apply failure: <detail>" — is not
@@ -394,7 +394,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
     // set to hold itself, two recs that hold each other, a lst whose member is the lst.  The value
     // cannot be written at all, so without a guard the descent runs until the java stack overflows
     // -- an error that names neither the value nor the writer.  Every writer that descends therefore
-    // puts the obj it is about to walk on a per-thread chain and takes it off when done; reaching an
+    // puts the obj it is about to traversal on a per-thread chain and takes it off when done; reaching an
     // obj already on the chain is the cycle, reported with the chain that closed it.
 
     /**
@@ -414,7 +414,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
     public static volatile boolean SKIP_RECURSION = Boolean.getBoolean("mtron.serializer.skip-recursion");
 
     /**
-     * The objs this instance is walking on this thread, outermost first.  It is an instance
+     * The objs this instance is traversing on this thread, outermost first.  It is an instance
      * field, not a static: the UI serializer measures a poly by rendering it through the plain one
      * (see {@code ObjmtronUISerializer#isNested}), and that render is one of its own — not a
      * descent from the poly being drawn, so it must not see the drawer's chain.

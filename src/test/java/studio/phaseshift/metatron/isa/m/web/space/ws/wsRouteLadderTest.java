@@ -319,7 +319,7 @@ class wsRouteLadderTest extends AbstractWebSocketServerIntegrationTest {
     /**
      * The inherited 5s latch is marginal for this class: the {@code /mcp} lane materializes an {@code mcp_server}
      * on the first connection, and under a loaded container (a batch of a dozen classes) that has been observed to
-     * cross 5s — which surfaces as a null response and an NPE on {@code response.contains(...)}, not as anything
+     * cross 5s — which reports as a null response and an NPE on {@code response.contains(...)}, not as anything
      * that names the cause. Observed once, at 5.016s, passing in isolation; the http integration base allows 10s
      * for the same reason.
      */

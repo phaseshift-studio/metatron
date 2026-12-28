@@ -142,7 +142,7 @@ public interface Processor extends Component {
     Rec computers();
 
     /**
-     * REAP every computer this architecture indexes — the dual of {@link #apply(Code)}, the same shape as
+     * REAP every computer this architecture indexes — the dual of {@link #apply(Code)}, the same structure as
      * {@code index}/{@code drop}.
      */
     void close();
@@ -334,7 +334,7 @@ public interface Processor extends Component {
         private static Obj computeListArg(final Obj lhs, final Inst inst, final Obj arg, final boolean contract) {
             final Obj r = Objs.trySingleton(applyArg(lhs, inst, arg));
             // an argument that computes to itself is itself: either answer below is this very obj,
-            // and testing it against itself walked every entry of a rec (a rewrite's rules, each pass)
+            // and testing it against itself traversed every entry of a rec (a rewrite's rules, each pass)
             if (null == r || r == arg)
                 return r;
             // Allow template expansion: if arg is Uri or Str with templates, always return expanded result
@@ -479,7 +479,7 @@ public interface Processor extends Component {
             return Optional.of(program.jvm(steps));
         }
 
-        // The database pushdowns require a database walk. A bodyStep's reads and writes name only local bindings.
+        // The database pushdowns require a database traversal. A bodyStep's reads and writes name only local bindings.
         private static final Set<Class<?>> BODY_REWRITE_PROVIDERS = Set.of(
                 mInstSet.class, machInstSet.class, tbleInstSet.class, grphInstSet.class, dcmntInstSet.class);
 
@@ -612,7 +612,7 @@ public interface Processor extends Component {
         /**
          * The machine's single entry for applying one step against a runtime lhs: let the {@link Selector} say which
          * instruction the call refers to ({@link Selector.Helper#resolve}) and run it (guards, computeArgs,
-         * f().apply, checks, coefficient). A spanned instruction never arrives here whole: {@link Inst#apply} walks
+         * f().apply, checks, coefficient). A spanned instruction never arrives here whole: {@link Inst#apply} traversals
          * its runs ({@link Inst.Helper#runs}), and each step of them is received here.
          */
         public static Obj apply(final Obj lhs, final Inst inst) {
@@ -775,7 +775,7 @@ public interface Processor extends Component {
          * A READ IS HOMOGENEOUS IN ITS URI, as every instruction is in its lhs ({@link #invoke}): {@code *(c·u) = c·*u}.
          * The uri's copies, and each term's exact point, come off before the body runs and go back on what it answers,
          * whatever body is bound: the native one, a peer's ({@code Network.Helper.AtPeer}), a lane's. A sum none of
-         * whose terms counts is read whole (one read, one request to a peer); a named read's walks carry their arms'
+         * whose terms counts is read whole (one read, one request to a peer); a named read's traversals carry their arms'
          * points themselves ({@code Space.Helper.readPaths}); and nothing counted, a zero, reads nothing.
          */
         private static Obj read(final Obj lhs, final Inst inst) {

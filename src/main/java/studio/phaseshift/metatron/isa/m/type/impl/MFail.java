@@ -134,16 +134,16 @@ public class MFail extends MObj implements Fail {
      * text — left a frame in the fail stack for a failure that never happened to anyone.
      */
     public static Fail transientFail(final Throwable t) {
-        // NOTHING BUT THE MINT. No filing (see the doc above) and no chain walk: `ensureFailRefs` follows
+        // NOTHING BUT THE MINT. No filing (see the doc above) and no chain traversal: `ensureFailRefs` follows
         // Throwable.getCause() with no cycle guard, and a fail chain CAN be cyclic — `fail(t, cause)` threads a
         // throwable at the tail of another chain, and a throwable already in that chain closes the loop
-        // (testFailPlusSameFailDoesNotCycle asserts that the merged chain must not revisit a node). A walker here
+        // (testFailPlusSameFailDoesNotCycle asserts that the merged chain must not revisit a node). A traverser here
         // would spin forever on exactly that input.
         return new MFail(t, FAIL_TID, null);
     }
 
     /**
-     * Walk the cause chain of {@code jvm} and create transient {@link MFail}
+     * Traversal the cause chain of {@code jvm} and create transient {@link MFail}
      * back-links for any {@link MTronException} that doesn't already have one.
      * This ensures {@code walkFailChain} can traverse the full mtron-level nesting.
      */
@@ -235,11 +235,11 @@ public class MFail extends MObj implements Fail {
         if (null == tCause)
             return mtronCauseHead;
         // a cause already reachable from the head would close a getCause() cycle —
-        // the cause-walk in writeFail has no cycle guard and would spin forever
+        // the cause-traversal in writeFail has no cycle guard and would spin forever
         for (Throwable c = mtronCauseHead; c != null; c = c.getCause())
             if (c == tCause)
                 return mtronCauseHead;
-        // Walk to the tail of the mtron chain
+        // Traversal to the tail of the mtron chain
         Throwable tail = mtronCauseHead;
         while (tail.getCause() != null)
             tail = tail.getCause();
@@ -307,7 +307,7 @@ public class MFail extends MObj implements Fail {
 
     @Override
     public Fail plus(final Fail rhs) {
-        // Walk to the end of the lhs cause chain and attach rhs there.
+        // Traversal to the end of the lhs cause chain and attach rhs there.
         // Uses rebuildMtronChainWithCause to avoid JDK 25 initCause rejection.
         final Throwable merged = rebuildMtronChainWithCause(this.jvm(), rhs.jvm());
         return transientFail(merged);

@@ -177,7 +177,7 @@ public abstract class AbstractMultiServerSingleSpaceTest extends AbstractMetatro
             // a satellite starts with NO space -- what makes the provenance check in testWorkload mean something
             checkEquality(LOG, jnt(0), TransportRewriteHarness.single(
                     this.cluster.node(i).eval(ObjmtronSerializer.parse("*" + DATA_VID + ".count()"))), true);
-            this.clients.add(dial(this.cluster, i));
+            this.clients.add(connect(this.cluster, i));
         }
     }
 
@@ -299,17 +299,17 @@ public abstract class AbstractMultiServerSingleSpaceTest extends AbstractMetatro
     }
 
     /**
-     * a satellite's service authority -- the key its dialed connection is held under, and the route a workload ships to
+     * a satellite's service authority -- the key its connected connection is held under, and the route a workload ships to
      */
     private static String satellite(final PeerCluster cluster, final int oneBased) {
         return "ws://localhost:" + cluster.node(oneBased).authority().port();
     }
 
     /**
-     * construct a {@code ws_client} to one satellite: the constructor dials, and {@link Network.Helper#index} mints
+     * construct a {@code ws_client} to one satellite: the constructor connects, and {@link Network.Helper#index} mints
      * the peer this machine ships to
      */
-    private static WebSocketRecClient dial(final PeerCluster cluster, final int oneBased) {
+    private static WebSocketRecClient connect(final PeerCluster cluster, final int oneBased) {
         final WebSocketRec wsRec = new WebSocketRec(mutableMap(
                 uri(HOST), uri(satellite(cluster, oneBased) + RemotePeerNode.MTRON_ROUTE),
                 uri(IN), uri(MIME.MIMEType.APPLICATION_MTRON.value),

@@ -48,7 +48,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
  * Marks a {@code @ParameterizedTest} method for template-based training data extraction.
  * <p>
  * Each of {@code instruction}, {@code input}, and {@code output} is a template in which a
- * {@code {{{param}}}} hole is replaced by that column's row value. A hole shaped like a
+ * {@code {{{param}}}} hole is replaced by that column's row value. A hole structured like a
  * parameter name must name one of the method's parameters and carry all six braces, or extraction fails; any other
  * {@code {{{...}}}} (mtron's own str templates, such as {@code {{{plus(23)}}}}) is emitted
  * verbatim. Repeat the annotation to emit multiple entries per CSV row. The static
@@ -263,7 +263,7 @@ public @interface Training {
 
         /**
          * Renders a template by replacing {@code {{{name}}}} holes whose content matches a
-         * parameter name with that column's value. A hole shaped like a parameter name that names
+         * parameter name with that column's value. A hole structured like a parameter name that names
          * none of them throws: {@code {{{code}}}} on a method without {@code code} is a template
          * written for another signature, and left verbatim it reaches the corpus as text. So does a
          * parameter hole missing one of its braces, which no hole pattern would match. Any other

@@ -39,7 +39,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * It is <b>not</b> the table the resolver reads. The truth is {@code BasicMemory}'s forward relation in RAW {@code fURI}
  * keys, because {@code big()} is asked from inside {@code MObj}'s constructor ({@code tid.big()}): a table keyed by
  * {@code Obj} builds an {@code MUri} to look itself up, that constructor asks {@code big()} again, and the lookup
- * overflows the stack in the shape of a recursion. So the hot path never reaches this rec.
+ * overflows the stack in the structure of a recursion. So the hot path never reaches this rec.
  * <p>
  * What reaches it is a language read ({@code *<::mem/redirect>}), which is cold by definition. The {@code Obj}-keyed
  * rows are built <b>then</b> — {@link #project()}, once per table version — and handed to the {@link StoreRec} store,

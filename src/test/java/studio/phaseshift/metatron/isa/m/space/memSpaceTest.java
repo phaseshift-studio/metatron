@@ -184,7 +184,7 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
             "*/dev/proj/code/+ % {[kind=>'class',sig=>'greet(String)'], [kind=>'ctor']}",
             "*/dev/proj/code/0/kind % \"class\"",
     }, delimiter = '%')
-    void testProjectShapedListReads(final String code, final String expected) {
+    void testProjectStructuredListReads(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
@@ -355,7 +355,7 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
             // a template's expansion keeps the uri's copies (Uri.apply), and @ anchors a point it does not count bare
             "c.*({2}</t/br/a/${_}>)                % {2}23",
             "@</t/br/a/{?}c>.vid()                 % </t/br/a/c>",
-            // a named read's arms are joined, not summed: its copies count once, on what the walks answer
+            // a named read's arms are joined, not summed: its copies count once, on what the traversals answer
             "*({2}</t/members/{+:B/,+/temp:T}>).count() % *</t/members/{+:B/,+/temp:T}>.count().mult(2)",
             // a counted read writes nothing, anchored or not
             "*</t/br/a/{2}c>; */t/br/a/c           % 23",

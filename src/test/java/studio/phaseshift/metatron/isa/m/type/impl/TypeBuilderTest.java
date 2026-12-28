@@ -73,16 +73,16 @@ public class TypeBuilderTest extends AbstractMetatronTest {
      */
     @Test
     void testTheBuilderCreatesTheTypeItStated() {
-        final Rec shape = rec(uri("radius"), INT_TYPE, uri("label"), STR_TYPE);
+        final Rec structure = rec(uri("radius"), INT_TYPE, uri("label"), STR_TYPE);
         final Type disc = TypeBuilder.build()
                 .tid(REC_TID)
                 .vid(TEST_NAMESPACE.extend("disc"), "a circle with a radius and a label")
-                .isaPredicate(shape)
+                .isaPredicate(structure)
                 .create();
         assertEquals(TEST_NAMESPACE.extend("disc"), disc.vid(), "the type answers to the vid the builder stated");
         assertEquals(REC_TID, disc.tid(), "the type refines the tid the builder stated");
         assertTrue(disc.isIsaPredicate(), "a structural refinement is an isa predicate, got " + disc.predicate());
-        assertEquals(shape, disc.isPredicateObj(), "the isa predicate's argument is the rec the chain stated");
+        assertEquals(structure, disc.isPredicateObj(), "the isa predicate's argument is the rec the chain stated");
     }
 
     /**

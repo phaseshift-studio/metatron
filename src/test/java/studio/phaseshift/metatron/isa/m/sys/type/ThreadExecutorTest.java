@@ -535,15 +535,15 @@ public class ThreadExecutorTest extends AbstractMetatronTest {
      * segments past the vid are a key of its own map, so a write to /sys/thread/<vid>/loop sets the loop of the running
      * thread itself, which sleeps the new delay after its pass. Written to the address ({@code -> }) or to the object
      * ({@code >>=}), the loop reaches the same thread: its passes hold, and the object at its vid is still that thread.
-     * The walk-in once set the field on a copy, which a thread's clone answered with itself unchanged, so the thread kept
-     * counting. (The state is no field to walk into since 2026-12-09: a pause is asked by instruction.)
+     * The traversal-in once set the field on a copy, which a thread's clone answered with itself unchanged, so the thread kept
+     * counting. (The state is no field to traversal into since 2026-12-09: a pause is asked by instruction.)
      */
     @ParameterizedTest
     @CsvSource(value = {
             "walked_by_address % </sys/thread/walked_by_address/loop> -> millis::60000.0",
             "walked_by_object  % @/sys/thread/walked_by_object/loop >>= millis::60000.0",
     }, delimiter = '%')
-    void testAPathPastAThreadsVidWalksIntoTheThread(final String name, final String slow) throws Exception {
+    void testAPathPastAThreadsVidTraversalsIntoTheThread(final String name, final String slow) throws Exception {
         Machine.evaluate("0@passes_" + name.trim());
         Machine.evaluate("virtual::[code => @passes_" + name.trim() + " + 1, loop => millis::5.0]@/sys/thread/" + name.trim());
         final Obj thread = Machine.read(f("/sys/thread/" + name.trim()));

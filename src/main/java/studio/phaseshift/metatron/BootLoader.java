@@ -471,7 +471,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
     }
 
     /**
-     * -w: THE FIRST THING AFTER BOOT — dial {@code target}, name it //0, and point the console's lines at it
+     * -w: THE FIRST THING AFTER BOOT — connect {@code target}, name it //0, and point the console's lines at it
      * ({@code :remote //0}). An ordinary ws client and prefix: nothing about the wire changes.
      */
     static fURI attachWebSocket(final fURI target) {
@@ -950,7 +950,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
             // <vid>/sys/log
             // from LOG_LEVELS (published above), and GraphittyObjLogger reads it ~-relative per frame.
             /////////////////////////////////////////////////////////////////
-            // -w: THE FIRST THING AFTER BOOT — dial the running metatron, name it //0, and point the console's
+            // -w: THE FIRST THING AFTER BOOT — connect the running metatron, name it //0, and point the console's
             // lines at it. An ordinary ws_client and prefix, before BOOTING lets the console read its first
             // prompt, so the prompt already carries move(//0)..; nothing about the wire changes
             if (args.has(uri(WS))) {
@@ -988,7 +988,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
             if (!ONE_SHOT) LOG.none("\n");
             Machine.Helper.closeSources();
             Machine.root().close();
-            // the root closed its own level; a frame that dialed and was never popped still holds a supervised one
+            // the root closed its own level; a frame that connected and was never popped still holds a supervised one
             NetworkSupervisor.closeAll();
             ROOT_MACHINE = null;
             ARGS = null;

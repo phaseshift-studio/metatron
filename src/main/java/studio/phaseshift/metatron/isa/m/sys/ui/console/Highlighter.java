@@ -343,7 +343,7 @@ public class Highlighter implements org.jline.reader.Highlighter {
     }
 
     /**
-     * Highlighters are built once per syntax and reused: a build walks the whole nanorc
+     * Highlighters are built once per syntax and reused: a build traversals the whole nanorc
      * include tree, and a block is re-highlighted on every render pass of the widget
      * holding it.
      */
@@ -554,7 +554,7 @@ public class Highlighter implements org.jline.reader.Highlighter {
     }
 
     /**
-     * Put each rule back where its mask was: the coloured text is walked by visible column — escapes
+     * Put each rule back where its mask was: the coloured text is traversed by visible column — escapes
      * are copied through and do not count — and each masked span is replaced by the source it stood
      * for, so the rules reach graphitty intact.
      * <p>

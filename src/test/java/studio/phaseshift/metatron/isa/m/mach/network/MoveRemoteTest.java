@@ -81,8 +81,8 @@ public class MoveRemoteTest extends AbstractMetatronTest {
         // resolves only the slot it owns. Both answer loop://self, so the rows below write one place three ways.
         Machine.current().instset().registerPrefix(f("self"), f("loop://self"));
         Machine.current().network().registerPrefix(f("self"), f("loop://self"));
-        // A THIRD THING AGAIN IS REACH: a name is denotation, a dial is reach, and a cut can only ship to a peer
-        // this machine level dialed -- which is also why the rows are evaluated where this machine stands.
+        // A THIRD THING AGAIN IS REACH: a name is denotation, a connect is reach, and a cut can only ship to a peer
+        // this machine level connected -- which is also why the rows are evaluated where this machine stands.
         Network.Helper.connect(Machine.current().network(), f("loop://self"));
     }
 
@@ -110,7 +110,7 @@ public class MoveRemoteTest extends AbstractMetatronTest {
             // that resolves it. Here the loop peer IS this machine, so the name
             // resolves against the same table and /b is the seeded frame -- the answer is unchanged either way.
             "{1,2,3}.move(<//self::a::>).mult(2).plus(1).sum().move(<//self::b::>).plus(7).plus(1)                                % start({1,2,3}).cut?<=int{3}(<loop://self::a::>,mult?int<=int(2).plus?int<=int(1).sum?int<=int{*}().move?int{*}<=int{?}(<//self::b::>).plus?int<=int(7).plus?int<=int(1))                                % 23",
-            // ... INCLUDING ONE NESTED IN A CODE ARGUMENT, which the extractor never walks: a branch's arguments
+            // ... INCLUDING ONE NESTED IN A CODE ARGUMENT, which the extractor never traversals: a branch's arguments
             // are the receiver's to re-plan too. The `loop://self::c::` beside it is written out, so this row asserts
             // that BOTH written forms survive untouched.
             "{1,2,3}.move(<//self::a::>).branch(move(<//self::b::>).mult(2),plus(7).move(<loop://self::c::>).plus(1)).plus(8).prod() % start({1,2,3}).cut?<=int{3}(<loop://self::a::>,branch(move(<//self::b::>).mult(2),plus(7).move(<loop://self::c::>).plus(1)).plus(8).prod()) % 9767520",
@@ -164,7 +164,7 @@ public class MoveRemoteTest extends AbstractMetatronTest {
             "5.move(<//self::a:://self::b::>).plus(1)                                                                                       % start(5).cut?<=int(<loop://self::a::>,move(<//self::b::>).plus?int<=int(1))                                                          % 6",
     }, delimiter = '%')
     void testMoveRewrite(final String code, final String expected, final String expectedResult) {
-        // REACH IS PER MACHINE, and every frame the shipped program STANDS IN needs the dial: the first move drops
+        // REACH IS PER MACHINE, and every frame the shipped program STANDS IN needs the connect: the first move drops
         // the tail in /a, and the tail's own move then ships from THERE -- /a never inherits the root's peer (that
         // is what `push` refuses), and a branch may address the sibling frames, so each of them declares the peer a
         // receiving machine's own frames would have. connect is ensure-peered, so the declaration is idempotent, and
@@ -179,7 +179,7 @@ public class MoveRemoteTest extends AbstractMetatronTest {
     /**
      * BACK() CLOSES THE NEAREST OPEN MOVE (Marko, 2026-12-04), so the pairs nest like
      * parentheses and the chain snakes through the machines with no nested scope. Every machine answers its own
-     * {@code ~/who}, so the string each row builds is the trail it walked: a star ({@code move(1)…back()…move(2)…back()}
+     * {@code ~/who}, so the string each row builds is the trail it traversed: a star ({@code move(1)…back()…move(2)…back()}
      * is 1, home, 2, home) and a path ({@code move(1).move(2).back().move(3).back().back()} is 1, 2, 1, 3, 1, home),
      * through this server's tree, through a host, and through both. The statements after a back() run at home, so they
      * read home's stack ({@code x} below), where without it the rest of the whole chain moved and read nothing. A back()
@@ -420,11 +420,11 @@ public class MoveRemoteTest extends AbstractMetatronTest {
             "2.5.branch(sum().move(<//self>).plus(1.0))                                                           % 3.5",
             "2.5.branch(sum().plus(1.0))                                                                          % 3.5",
             // a tail of one instruction may run any number of times, none included. The absent tail answers nothing
-            // and ships nothing: to a place no peer is dialed at, the same cut with a tail fails
+            // and ships nothing: to a place no peer is connected at, the same cut with a tail fails
             "5.move(<//self>).{?}plus(1)                                                                          % {5,6}",
             "5.cut(<loop://self>)                                                                                 % noobj",
-            "5.cut(<loop://undialed>)                                                                             % noobj",
-            "5.cut(<loop://undialed>,plus(1))                                                                     % <ERROR>",
+            "5.cut(<loop://unconnected>)                                                                             % noobj",
+            "5.cut(<loop://unconnected>,plus(1))                                                                     % <ERROR>",
     }, delimiter = '%')
     void testTheCutsDomIsTheStreamThatFlowsIn(final String mtron, final String answer) {
         checkCodeParseApply(LOG, mtron.trim(), answer.trim());

@@ -146,9 +146,9 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
     /**
      * WHAT {@link #mql} ANSWERS ARE VALUES, AS {@code *} ANSWERS THEM (Marko, 2026-12-05: a query is "not a @ or * query
      * of the database ... like values *", kept a switch so it is "easy to switch it back"): each document a query matches
-     * is detached ({@link Space.Helper#detach}), so a walk into one answers a value, a derivation of one writes nothing
+     * is detached ({@link Space.Helper#detach}), so a traversal into one answers a value, a derivation of one writes nothing
      * back, and the document's {@code _id}, the name of its vid, is not answered. False answers each document at its
-     * address, as {@code @} does, and a walk into one is anchored there (dcmntSpaceTest's mql rows then answer anchored
+     * address, as {@code @} does, and a traversal into one is anchored there (dcmntSpaceTest's mql rows then answer anchored
      * values: 'main_stage'@mongo:arenas/1/name).
      */
     public static final boolean MQL_DETACHES = true;
@@ -164,7 +164,7 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
     /**
      * The stored fields no read of a document answers: {@link #processDocument} strips the {@code _id} and unwraps a
      * value stored under {@code __mtron_v}, and the serializer's readRec takes the nominal tid from {@code __mtron_tid}.
-     * A native plan that filtered or summed one of them off the documents answered what the walk cannot see, so
+     * A native plan that filtered or summed one of them off the documents answered what the traversal cannot see, so
      * dcmntInstSet's plans decline them there. A path that names one reads it as stored (the projected field read).
      */
     public static final Set<String> HIDDEN_FIELDS = Set.of(ID_FIELD, MTRON_VALUE_FIELD, ObjBSONSerializer.MTRON_TID_FIELD);
@@ -510,8 +510,8 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
 
             // A bare branch (`…/field/`, no wildcard) is resolveRead's to answer: it reads the
             // node's children, as `…/field/+/` does, keyed below the node. So the pattern
-            // itself reads as empty here. The `!hasPattern()` is essential: the >> walk
-            // issues branch-shaped patterns (`…/+/`) that must still reach field-level
+            // itself reads as empty here. The `!hasPattern()` is essential: the >> traversal
+            // issues branch-structured patterns (`…/+/`) that must still reach field-level
             // access to unroll their descendants.
             if (alignedPattern.isBranch() && !alignedPattern.hasPattern())
                 return IteratorUtil.of();
@@ -691,11 +691,11 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
      * THE DOCUMENTS A FIND ANSWERS, EACH READ AS THE WALK READS IT (2026-11-26), for the mql instruction and
      * dcmntInstSet's native plans alike: through {@link #processDocument}, so its {@code _id} is stripped, a value stored
      * at an entry is unwrapped and a reference is read as one. The plans read the raw document: their documents kept the
-     * {@code _id} the walk strips, a stored value read as the document that wraps it, and a document holding a reference
+     * {@code _id} the traversal strips, a stored value read as the document that wraps it, and a document holding a reference
      * failed, as the driver decodes one as a {@code DBRef} that {@code toBsonDocument} has no codec for. A document whose
-     * {@code _id} is null is skipped, as the walk skips it; the plans threw on it.
+     * {@code _id} is null is skipped, as the traversal skips it; the plans threw on it.
      * <p>
-     * Each document gets the vid the walk gives it (space pattern, then collection, then id), so its {@code _id} is the
+     * Each document gets the vid the traversal gives it (space pattern, then collection, then id), so its {@code _id} is the
      * vid's name: the scheme-less {@code DataPath.spaceURI()} made one like {@code users/user1}, which routes to the root
      * memSpace rather than back to this space. And each is stamped with its collection's declared type, the one its
      * schema or its ?typeq states, since a bare {@code rec::T} is no refinement of it, read with
@@ -755,7 +755,7 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
      * {@code __mtron_tid} field — restoring the nominal TID (e.g. {@code chicken::T})
      * that was written alongside the document fields for round-trip fidelity.
      * <p>
-     * The walk reads a document through it, and so do dcmntInstSet's native plans, which
+     * The traversal reads a document through it, and so do dcmntInstSet's native plans, which
      * decline to filter or sum the documents by a field it hides ({@link #HIDDEN_FIELDS}).
      */
     public Obj processDocument(final Document doc) {
@@ -779,7 +779,7 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
      * or {@code null} if the document or field does not exist
      */
     private IdObj readProjectedField(final DataPath dp, final fURI nodePattern) {
-        // Project only the top-level field; walk the full path locally (handles array indices)
+        // Project only the top-level field; traversal the full path locally (handles array indices)
         final Document doc = this.database.getCollection(dp.collection())
                 .find(Filters.eq(ID_FIELD, parseObjectId(dp.entry())))
                 .projection(new Document(dp.field(), 1))
@@ -787,7 +787,7 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
         if (doc == null)
             return null;
 
-        // Walk the projected document to the leaf value, crossing array boundaries
+        // Traversal the projected document to the leaf value, crossing array boundaries
         Object current = doc;
         for (final String segment : dp.fieldPathStr().split("\\.")) {
             if (current instanceof Document d) {

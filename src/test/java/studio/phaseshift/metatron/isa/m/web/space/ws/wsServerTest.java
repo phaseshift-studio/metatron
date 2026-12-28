@@ -91,7 +91,7 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
 /**
  * A WEBSOCKET SERVER IS A MACHINE'S PRESENCE ({@link wsServer}): a listener on a {@code ws://host:port} socket whose
  * routes are the routes of every machine sharing it. A connection takes the most specific route, and the machine whose
- * route it took evaluates the session and holds the inbound peer. Dials here are loopback, where the dialer records
+ * route it took evaluates the session and holds the inbound peer. Connects here are loopback, where the connector records
  * the peer and the listener declines a twin ({@link Network#accept}), so the inbound peer is stated through
  * {@link wsServer#admit} with a remote address.
  */
@@ -171,7 +171,7 @@ public class wsServerTest extends AbstractMetatronTest {
         final Machine child = root.push(f("~::ws_server_child::"));
         assertSame(server, wsServer.serve(this.socket, mtron("/child")), "a child joins the socket its parent holds");
         Machine.write(f("~/probe/where"), str("child"));
-        // the root dials both routes: each connection evaluates as the machine whose route it took
+        // the root connects both routes: each connection evaluates as the machine whose route it took
         Machine.current(root);
         final Obj code = ObjmtronSerializer.parse("*<~/probe/where>");
         Network.Helper.connect(root.network(), this.socket.extend("mtron"), WS_CLIENT_TID);
@@ -253,10 +253,10 @@ public class wsServerTest extends AbstractMetatronTest {
     /**
      * A HANG-UP ENDS THE EVALUATION OF ITS MESSAGE (2026-11-16), ON THE THREAD THAT RUNS IT. An MCP tool call is a
      * program (2026-11-22), so it runs on a pooled thread of the system's executor rather than on the socket's worker:
-     * eval_mtron's {@code 1.{*}neg()} never leaves neg's domain and never settles (1 and -1, a cycle of two), so its walk
+     * eval_mtron's {@code 1.{*}neg()} never leaves neg's domain and never settles (1 and -1, a cycle of two), so its traversal
      * loops on, as the expression says. The
      * client hangs up without a closing handshake: the session's close interrupts every thread still evaluating one of
-     * its frames, and the walk, which asks its thread once a run, answers a fail to no one. The thread goes back to the
+     * its frames, and the traversal, which asks its thread once a run, answers a fail to no one. The thread goes back to the
      * pool, so it must outlive the interrupt: a flag left set would end the next task it takes.
      */
     @Test
@@ -264,7 +264,7 @@ public class wsServerTest extends AbstractMetatronTest {
         final wsServer server = (wsServer) wsServer.serve(this.socket, rec(uri("/mcp"), uri(MCP_MTRON_SERVER_TID.toString())));
         final BlockingQueue<String> replies = new LinkedBlockingQueue<>();
         final WebSocketClient client = this.client("/mcp", replies);
-        assertTrue(client.connectBlocking(2, TimeUnit.SECONDS), "the client dials the route");
+        assertTrue(client.connectBlocking(2, TimeUnit.SECONDS), "the client connects the route");
         client.send("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-03-26\","
                 + "\"clientInfo\":{\"name\":\"wsServerTest\",\"version\":\"0\"}}}");
         // each request runs on a thread of its own, so the tool call waits for initialize's answer: the one thread left
@@ -282,7 +282,7 @@ public class wsServerTest extends AbstractMetatronTest {
         }
         assertNotNull(worker, "the server evaluates the tool call");
         Thread.sleep(250);
-        assertTrue(server.evaluating().contains(worker), "the walk is still walking before the hang-up");
+        assertTrue(server.evaluating().contains(worker), "the traversal is still traversing before the hang-up");
         client.closeConnection(CloseFrame.ABNORMAL_CLOSE, "hung up");
         // the thread leaves the evaluation and goes back to its pool
         final long ended = System.currentTimeMillis() + 5000;
@@ -295,22 +295,22 @@ public class wsServerTest extends AbstractMetatronTest {
 
     /**
      * A HANG-UP ENDS EVERY PROGRAM ITS SESSION IS RUNNING (2026-11-21). Each program a session is sent runs on a pooled
-     * thread of the system's executor, so two walks that never end are two more threads running under
+     * thread of the system's executor, so two traversals that never end are two more threads running under
      * {@code /sys/thread/executor}, time-sliced as any platform thread is. The client hangs up without a closing
-     * handshake: the session's close interrupts both, each walk answers a fail to no one, and both threads go back to the
+     * handshake: the session's close interrupts both, each traversal answers a fail to no one, and both threads go back to the
      * pool. The socket serves the next connection.
      */
     @Test
     void testAHangUpEndsEveryProgramItsSessionRuns() throws Exception {
         wsServer.serve(this.socket, mtron("/mtron"));
         // the pooled platform threads alone: the executor also lists the virtual threads that come and go beside the
-        // walks on their own schedule (a frame's network analyzer publishes a step later, on one of its own)
+        // traversals on their own schedule (a frame's network analyzer publishes a step later, on one of its own)
         final Supplier<Obj> running = () -> jnt(listedThreads(RUN).stream()
                 .filter(thread -> Machine.read(thread) instanceof CoreThread)
                 .count());
         final long idle = running.get().intValue();
         final WebSocketClient client = this.client("/mtron", new LinkedBlockingQueue<>());
-        assertTrue(client.connectBlocking(2, TimeUnit.SECONDS), "the client dials the route");
+        assertTrue(client.connectBlocking(2, TimeUnit.SECONDS), "the client connects the route");
         client.send("1.{*}neg()");
         client.send("1.{*}neg()");
         for (int waited = 0; waited < 5_000 && !jnt(idle + 2).equals(running.get()); waited += 50)
@@ -322,7 +322,7 @@ public class wsServerTest extends AbstractMetatronTest {
         checkEquality(LOG, jnt(idle), running.get(), true);
         final BlockingQueue<String> replies = new LinkedBlockingQueue<>();
         final WebSocketClient next = this.client("/mtron", replies);
-        assertTrue(next.connectBlocking(2, TimeUnit.SECONDS), "the next client dials the route");
+        assertTrue(next.connectBlocking(2, TimeUnit.SECONDS), "the next client connects the route");
         try {
             next.send("1.plus(1)");
             checkEquality(LOG, jnt(2), ObjmtronSerializer.parse(String.valueOf(replies.poll(5, TimeUnit.SECONDS))), true);
@@ -333,9 +333,9 @@ public class wsServerTest extends AbstractMetatronTest {
 
     /**
      * A PROGRAM THAT WAITS HOLDS NO FRAME BEHIND IT (2026-11-21). Each program a session is sent is evaluated on a thread
-     * of its own, so a walk that never ends leaves its connection free: the next frame on the same connection is answered
-     * while the first walks on. On the socket's worker it waited behind the walk for good, the queue a tree three levels
-     * deep over peers that dial each other deadlocked on (DistributedComputingTest, row E). Programs answer under their
+     * of its own, so a traversal that never ends leaves its connection free: the next frame on the same connection is answered
+     * while the first traversals on. On the socket's worker it waited behind the traversal for good, the queue a tree three levels
+     * deep over peers that connect each other deadlocked on (DistributedComputingTest, row E). Programs answer under their
      * requests' tags, so they may answer out of order.
      */
     @Test
@@ -343,7 +343,7 @@ public class wsServerTest extends AbstractMetatronTest {
         wsServer.serve(this.socket, mtron("/mtron"));
         final BlockingQueue<String> replies = new LinkedBlockingQueue<>();
         final WebSocketClient client = this.client("/mtron", replies);
-        assertTrue(client.connectBlocking(2, TimeUnit.SECONDS), "the client dials the route");
+        assertTrue(client.connectBlocking(2, TimeUnit.SECONDS), "the client connects the route");
         try {
             client.send("1.{*}neg()");
             client.send("1.plus(1)");
@@ -360,13 +360,13 @@ public class wsServerTest extends AbstractMetatronTest {
         try {
             final Listener.Route route = new Listener.Route(child.network(), f("/drstynx"), uri(WS_MTRON_HANDLER_TID.toString()));
             final WebSocketRec session = new WebSocketRec(new LinkedHashMap<>(), WS_HANDLER_TID, null);
-            final fURI dialed = f("ws://10.0.0.7:41234/drstynx?clientq=lab");
-            assertEquals(dialed, wsServer.admit(route, dialed, session));
-            final fURI key = dialed.pathEncoding();
+            final fURI connected = f("ws://10.0.0.7:41234/drstynx?clientq=lab");
+            assertEquals(connected, wsServer.admit(route, connected, session));
+            final fURI key = connected.pathEncoding();
             final Obj peer = child.network().peer(key);
             assertTrue(peer.isRec(), "the peer joins the machine whose route the connection took");
             checkEquality(LOG, root.network().peer(key), noobj(), true);
-            child.network().drop(dialed);
+            child.network().drop(connected);
             checkEquality(LOG, child.network().peer(key), noobj(), true);
         } finally {
             child.pop();
@@ -452,7 +452,7 @@ public class wsServerTest extends AbstractMetatronTest {
         final BlockingQueue<String> replies = new LinkedBlockingQueue<>();
         final WebSocketClient client = this.client("/mcp", replies);
         try {
-            assertTrue(client.connectBlocking(2, TimeUnit.SECONDS), "the client dials the route");
+            assertTrue(client.connectBlocking(2, TimeUnit.SECONDS), "the client connects the route");
             // the raw client's own frames are no machine's: this machine's wire counts only what the server takes
             final long before = Machine.read(f("::net/analyzer/analysis/wire/recv")).orElse(jnt(0)).intValue();
             client.send("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}");
@@ -519,7 +519,7 @@ public class wsServerTest extends AbstractMetatronTest {
         Network.Helper.connect(network, this.socket.extend("mtron"), WS_CLIENT_TID);
         final Obj held = Machine.read(f("::net/analyzer/analysis/peer"));
         assertFalse(held.isNoObj(), "a connect shows in the analysis: " + Machine.read(f("::net/analyzer/analysis")));
-        // at least the dialed peer: a loopback socket also admits the inbound end as a peer, on the server's own thread,
+        // at least the connected peer: a loopback socket also admits the inbound end as a peer, on the server's own thread,
         // so whether it is there yet is a race this test does not assert
         assertTrue(held.realValue() >= 1.0d, "the peer this level holds is counted: " + held);
         network.drop(this.socket);
@@ -566,7 +566,7 @@ public class wsServerTest extends AbstractMetatronTest {
      * AN OBSERVER'S ROUND TRIP ANNOUNCES NOTHING: a subscriber to the network's analysis that asks a peer for something
      * on each delivery sends as the observer, and the reply, which arrives on the socket library's own thread, is
      * counted as the observer's work too, so the network goes quiet after the change that started it. The route taken
-     * is the child's, so the request the server receives counts on the child's wire, never on the dialer's.
+     * is the child's, so the request the server receives counts on the child's wire, never on the connector's.
      */
     @Test
     void testAnObserversRoundTripAnnouncesNothing() {
@@ -613,10 +613,10 @@ public class wsServerTest extends AbstractMetatronTest {
      * session that connection opened ({@code mtron_ws}'s apply is its round trip), and the client, wearing the mtron
      * protocol, answers it. The reply arrives on the socket's own thread, which no executor marked, so the server reads
      * it under {@link Analyzer#REPLY} while the trip is outstanding: it is counted on that machine's wire and announced
-     * never, and the machine goes quiet after the change that started it. The client dialed from the root, so the
+     * never, and the machine goes quiet after the change that started it. The client connected from the root, so the
      * request it is asked and the answer it sends count on the root's wire, which no one observes here.
      * <p>
-     * A loopback dial mints no inbound peer ({@link Network#accept}), so nothing but its socket reaches the session: the
+     * A loopback connect mints no inbound peer ({@link Network#accept}), so nothing but its socket reaches the session: the
      * route's handler is a type whose constructor is {@code mtron_ws}'s own, keeping the session it builds.
      */
     @Test
@@ -677,7 +677,7 @@ public class wsServerTest extends AbstractMetatronTest {
     }
 
     /**
-     * A LEVEL GAUGES ONLY ITS OWN PEERS: a connection belongs to the machine that dialed it, never inherited by a pushed
+     * A LEVEL GAUGES ONLY ITS OWN PEERS: a connection belongs to the machine that connected it, never inherited by a pushed
      * frame (NetworkUnion), so the frame's network counts none while its parent holds one.
      */
     @Test
@@ -685,7 +685,7 @@ public class wsServerTest extends AbstractMetatronTest {
         wsServer.serve(this.socket, mtron("/mtron"));
         final Machine root = Machine.current();
         Network.Helper.connect(root.network(), this.socket.extend("mtron"), WS_CLIENT_TID);
-        assertTrue(Machine.read(f("~::net/analyzer/analysis/peer")).realValue() >= 1.0d, "the dialing level counts its peer");
+        assertTrue(Machine.read(f("~::net/analyzer/analysis/peer")).realValue() >= 1.0d, "the connecting level counts its peer");
         final Machine child = root.push(f("~::ws_server_peer_gauge::"));
         try {
             assertEquals(0.0d, Machine.read(f("~::net/analyzer/analysis/peer")).realValue(), 0.0d,
@@ -709,8 +709,8 @@ public class wsServerTest extends AbstractMetatronTest {
         final BlockingQueue<String> others = new LinkedBlockingQueue<>();
         final WebSocketClient session = this.client("/mtron", replies);
         final WebSocketClient other = this.client("/mtron", others);
-        assertTrue(session.connectBlocking(2, TimeUnit.SECONDS), "the session dials the route");
-        assertTrue(other.connectBlocking(2, TimeUnit.SECONDS), "the other session dials the route");
+        assertTrue(session.connectBlocking(2, TimeUnit.SECONDS), "the session connects the route");
+        assertTrue(other.connectBlocking(2, TimeUnit.SECONDS), "the other session connects the route");
         try {
             final List<String> seen = new ArrayList<>();
             for (final String frame : List.of(
@@ -736,7 +736,7 @@ public class wsServerTest extends AbstractMetatronTest {
      * A SESSION HAS AN ADDRESS (Marko, 2026-12-15): each connection's record is data in the network of the machine whose
      * route it took ({@code ::net/session/<id>} at the root), holding where its frames stand: the route's machine when it
      * opens, the machine a move took it to after. The connection references the record ({@code session => !*<address>})
-     * rather than holding it, so a walk from the connection reaches the session, and the hang-up deletes it.
+     * rather than holding it, so a traversal from the connection reaches the session, and the hang-up deletes it.
      */
     @Test
     void testASessionHasAnAddress() throws Exception {
@@ -744,7 +744,7 @@ public class wsServerTest extends AbstractMetatronTest {
         final Machine root = Machine.current();
         final BlockingQueue<String> replies = new LinkedBlockingQueue<>();
         final WebSocketClient session = this.client("/mtron", replies);
-        assertTrue(session.connectBlocking(2, TimeUnit.SECONDS), "the session dials the route");
+        assertTrue(session.connectBlocking(2, TimeUnit.SECONDS), "the session connects the route");
         fURI address = null;
         try {
             ask(session, replies, "*<~/probe/where>");
@@ -778,7 +778,7 @@ public class wsServerTest extends AbstractMetatronTest {
         wsServer.serve(this.socket, mtron("/mtron"));
         for (int i = 0; i < 50; i++) {
             final WebSocketClient session = this.client("/mtron", new LinkedBlockingQueue<>());
-            assertTrue(session.connectBlocking(2, TimeUnit.SECONDS), "the session dials the route");
+            assertTrue(session.connectBlocking(2, TimeUnit.SECONDS), "the session connects the route");
             session.closeConnection(CloseFrame.ABNORMAL_CLOSE, "gone");
         }
         Machine.current().network().unlisten(this.socket);
@@ -797,7 +797,7 @@ public class wsServerTest extends AbstractMetatronTest {
         final Machine child = this.whereProbe("~::ws_popped_child::");
         final BlockingQueue<String> replies = new LinkedBlockingQueue<>();
         final WebSocketClient session = this.client("/mtron", replies);
-        assertTrue(session.connectBlocking(2, TimeUnit.SECONDS), "the session dials the route");
+        assertTrue(session.connectBlocking(2, TimeUnit.SECONDS), "the session connects the route");
         try {
             final List<String> seen = new ArrayList<>();
             seen.add("move(<::ws_popped_child::>) => " + ask(session, replies, "move(<::ws_popped_child::>)"));
@@ -820,7 +820,7 @@ public class wsServerTest extends AbstractMetatronTest {
         final Machine child = this.whereProbe("~::ws_reply_child::");
         final BlockingQueue<String> replies = new LinkedBlockingQueue<>();
         final WebSocketClient session = this.client("/mtron", replies);
-        assertTrue(session.connectBlocking(2, TimeUnit.SECONDS), "the session dials the route");
+        assertTrue(session.connectBlocking(2, TimeUnit.SECONDS), "the session connects the route");
         try {
             final List<String> seen = new ArrayList<>();
             final String trip = "reply(move(<::ws_reply_child::>)..*<~/probe/where>, <0xa1f30b7c>)";

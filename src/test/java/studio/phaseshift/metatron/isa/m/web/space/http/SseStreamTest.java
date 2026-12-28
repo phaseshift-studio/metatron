@@ -125,13 +125,13 @@ public class SseStreamTest extends AbstractMetatronTest {
     }
 
     @Test
-    public void testEventStreamMimeMapsToSseSurface() {
+    public void testEventStreamMimeMapsToSseApi() {
         assertEquals(MIME.MIMEType.TEXT_EVENT_STREAM, MIME.MIMEType.of("text/event-stream"), "the wire type should resolve");
         assertEquals(SSE_TID, MIME.MIMEType.TEXT_EVENT_STREAM.toTid(), "text/event-stream should map to sse::T");
     }
 
     @Test
-    public void testSseSurfaceRefinesStream() {
+    public void testSseApiRefinesStream() {
         assertNotNull(SSE_TYPE, "sse::T should be registered by webInstSet");
         assertEquals(STREAM_TID, SSE_TYPE.tid(), "sse::T should refine stream::T");
         assertEquals(SSE_TID, SSE_TYPE.vid(), "sse::T should live at /m/web/sse");

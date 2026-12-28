@@ -119,7 +119,7 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
     }
 
     /**
-     * law_shard plans a fold over a dialed peer, and the fold still answers its value.
+     * law_shard plans a fold over a connected peer, and the fold still answers its value.
      */
     @Test
     void testLawShardPlansWithoutTheCategory() {
@@ -129,7 +129,7 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
     }
 
     /**
-     * law_bsp deals a whole-frontier repeat over a dialed peer: each pass's code is ONE partition by hash
+     * law_bsp deals a whole-frontier repeat over a connected peer: each pass's code is ONE partition by hash
      * ({@code partition?<=A{*}(hash([<peer>]) => {<peer?hop=0> => f})}), its budget stated on the place the lane
      * names. A partition, not a branch: a branch hands every lane its whole lhs, a deal parts it (Marko,
      * 2026-11-28: {@code ?split} is retired — a deal is a partition with {@code p = hash(places)}).
@@ -146,7 +146,7 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
         assertEquals(PARTITION_INST_TID, partition.tid().basePath(), "the pass is a partition by hash: " + partition);
         final List<BranchInst.Lane> lanes = BranchInst.lanes(partition);
         checkEquality(LOG, jnt(1), jnt(lanes.size()), true);
-        assertEquals(SIBLING, lanes.getFirst().place().qLess(), "the dialed peer is the lane's place");
+        assertEquals(SIBLING, lanes.getFirst().place().qLess(), "the connected peer is the lane's place");
         assertEquals("0", lanes.getFirst().place().q(HOP), "the superstep's budget sits on the lane's place");
         // the lane states the types this machine typed the pass with, resolved from the frontier's carrier
         checkEquality(LOG, ObjmtronSerializer.parse("plus?int<=int(1)").asCode(), code(lanes.getFirst().program()), true);
@@ -397,7 +397,7 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
     }
 
     /**
-     * A SPAN WALKS AND A POINT MULTIPLIES (Marko, 2026-11-24: {@code {3}move(<~::..>)} walks up a tree of machines). A move
+     * A SPAN WALKS AND A POINT MULTIPLIES (Marko, 2026-11-24: {@code {3}move(<~::..>)} traversals up a tree of machines). A move
      * in this server's tree that carries either stays a move, followed by {@code cut(<~>, tail)}; a host target is
      * absolute, so its span is idempotent, and its point rides on the instruction before it, so the cut gathers that
      * many ({@code cut?<=int{3}}). The rule is applied twice, as the fixpoint applies it. Each row: the chain % what the
@@ -410,7 +410,7 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
             "5.move{3}(<loop://sibling:8555>).plus(1)   % start{3}(5).cut?<=int{3}(<loop://sibling:8555>,plus?int<=int(1))",
             "5.{2}move(<loop://sibling:8555>).plus(1)   % start(5).cut?<=int(<loop://sibling:8555>,plus?int<=int(1))",
     }, delimiter = '%')
-    void testASpanWalksAndAPointMultiplies(final String mtron, final String extracted) {
+    void testASpanTraversalsAndAPointMultiplies(final String mtron, final String extracted) {
         final Inst rule = rule("nomadic_extract");
         final Code once = rule.apply(ObjmtronSerializer.parse(mtron.trim()).asCode()).asCode();
         checkEquality(LOG, ObjmtronSerializer.parse(extracted.trim()).asCode(), once, true);
@@ -432,7 +432,7 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
 
     /**
      * THE TAIL IS COMPILED WHERE IT LANDS: a cut into this machine's own root compiles plus(1).sum() when it runs, and
-     * that compilation deals it over the peer the root dialed; the fold answers its value either way.
+     * that compilation deals it over the peer the root connected; the fold answers its value either way.
      */
     @Test
     void testACutsTailCompilesWhereItIsWritten() {
@@ -443,8 +443,8 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
     /**
      * A LONE MACHINE HAS NO PEER A LANE CAN BE DEALT TO AND STATES NO PLACE SET ({@code Shard.lone}), the one rule
      * law_shard's pool pre-check and {@code Shard.apply} share: a stated {@code ?place} lets a peerless chain through,
-     * and so does a dial of a peer that takes lanes (the gateways, which take none, are {@code LoneGatewayTest}'s).
-     * Each row: the chain % whether a peer is dialed % whether the machine is lone for it.
+     * and so does a connect of a peer that takes lanes (the gateways, which take none, are {@code LoneGatewayTest}'s).
+     * Each row: the chain % whether a peer is connected % whether the machine is lone for it.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -452,8 +452,8 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
             "start?place=[local,local,local,local]({1,2,3,4}).plus(1).sum() % false % false",
             "start({1,2,3,4}).plus(1).sum()                                % true  % false",
     }, delimiter = '%')
-    void testALoneMachineCanDealNoLaneAndStatesNoPlace(final String mtron, final boolean dialed, final boolean lone) {
-        if (dialed)
+    void testALoneMachineCanDealNoLaneAndStatesNoPlace(final String mtron, final boolean connected, final boolean lone) {
+        if (connected)
             Network.Helper.connect(Machine.current().network(), SIBLING);
         final Code code = ObjmtronSerializer.parse(mtron.trim()).asCode();
         checkEquality(LOG, bool(lone), bool(Shard.lone(Machine.current().network().peers(), code)), true);

@@ -73,10 +73,10 @@ public class mcp_wsHandlerTest extends AbstractWebSocketServerTest {
     // =========================================================
 
     @Test
-    public void testMCPTypeIsAProtocolSurface() {
-        // WS_MCP_HANDLER_TYPE declares MCP_TID as its parent (tid) — a *protocol* surface, not a ws
+    public void testMCPTypeIsAProtocolApi() {
+        // WS_MCP_HANDLER_TYPE declares MCP_TID as its parent (tid) — a *protocol* API, not a ws
         // handler subtype. The protocol is the type's semantic identity because that is what a transport
-        // asks of it ("is this target a protocol surface?"); the carrier is expressed elsewhere — by the
+        // asks of it ("is this target a protocol API?"); the carrier is expressed elsewhere — by the
         // vid (/m/web/mcp/mcp_ws, in the mcp namespace) and by the code path (the ws_server builds
         // mcp_wsHandler, http_server builds mcp_httpHandler). The carrier relation is a *binding*
         // (as?ws<=mcp), not a subtyping relation.
@@ -85,7 +85,7 @@ public class mcp_wsHandlerTest extends AbstractWebSocketServerTest {
         // which has no WEB types, causing parentType() to return null → NPE.
         // Checking the tid() directly tests the same semantics without Router.
         assertEquals(MCP_TID, WS_MCP_HANDLER_TYPE.tid(),
-                "WS_MCP_HANDLER_TYPE should declare mcp as its parent type (it is an mcp surface)");
+                "WS_MCP_HANDLER_TYPE should declare mcp as its parent type (it is an mcp API)");
     }
 
     @Test

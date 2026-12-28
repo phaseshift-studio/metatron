@@ -173,9 +173,9 @@ public interface Assigner extends Component, Compiler.Stage<Rec> {
         }
 
         /**
-         * THE UNROLL INDEX, SPLIT BY WORK. A lane walks its runs from the whole seed, each step once, the runs sharing their
-         * steps (Inst.Helper.runs, Marko 2026-11-15), so a subrange {@code [a, b]} costs the {@code b} steps it walks and
-         * the {@code b - a + 1} runs it emits. No split shortens the top lane's walk to {@code max}, so the work balances in
+         * THE UNROLL INDEX, SPLIT BY WORK. A lane traversals its runs from the whole seed, each step once, the runs sharing their
+         * steps (Inst.Helper.runs, Marko 2026-11-15), so a subrange {@code [a, b]} costs the {@code b} steps it traversals and
+         * the {@code b - a + 1} runs it emits. No split shortens the top lane's traversal to {@code max}, so the work balances in
          * the runs: equal costs {@code b + (b - a + 1)} halve a lane's share at each lane up, the shares from the top being
          * {@code w, 2w, 4w, …} of the {@code 2^lanes - 1} parts. {@code {0,4}} over two lanes is {@code [0,2]} and
          * {@code [3,4]}, costing 5 and 6. Every range is non-empty and contiguous (a lane's program is one narrowed span),

@@ -82,12 +82,12 @@ public class NetworkComponentScriptTest extends AbstractMetatronTest {
 
     /**
      * The roster and the peer table are ADDRESSES below the branch — the roster a rec (the {@code roster::T} the
-     * config declares), the peer table empty until something is dialed.
+     * config declares), the peer table empty until something is connected.
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
         "*~::net/roster.?rec::T.count()                 % 1                  [-- the roster is a rec at its address --]",
-        "*~::net/peer.count()                           % 0                  [-- no peer has been dialed --]"
+        "*~::net/peer.count()                           % 0                  [-- no peer has been connected --]"
     })
     @Disabled("the roster and peer addresses count 0, expected 1 (measured 2026-12-08)")
     void testTheRosterAndPeerAreAddresses() {}

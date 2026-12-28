@@ -110,8 +110,8 @@ public class CommonUtilTest extends AbstractMetatronTest {
 
     private static void deleteFakeDirStructure() throws IOException {
         if (!Files.exists(ROOT)) return;
-        try (var walk = Files.walk(ROOT)) {
-            walk.sorted(Comparator.reverseOrder())
+        try (var traversal = Files.walk(ROOT)) {
+            traversal.sorted(Comparator.reverseOrder())
                     .forEach(p -> {
                         try {
                             Files.delete(p);
@@ -364,7 +364,7 @@ public class CommonUtilTest extends AbstractMetatronTest {
     }
 
     // =========================================================================
-    // user-regex guards — the shape check, and the overflow net behind it
+    // user-regex guards — the structure check, and the overflow net behind it
     // =========================================================================
 
     @ParameterizedTest
@@ -402,7 +402,7 @@ public class CommonUtilTest extends AbstractMetatronTest {
 
     @Test
     public void testOverflowNetNamesTheFailure() {
-        // (a|b)* slips the shape check, but the engine recurses once per repetition, so a long subject overflows
+        // (a|b)* slips the structure check, but the engine recurses once per repetition, so a long subject overflows
         final String subject = "ab".repeat(500_000);
         final MTronException matching = assertThrows(MTronException.class,
                 () -> CommonUtil.withMatcher(CommonUtil.guardPattern("(a|b)*"), subject, Matcher::matches));

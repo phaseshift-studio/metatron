@@ -317,7 +317,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
     }
 
     /**
-     * THE CYCLES OF A REL (Marko, 2026-12-04): how often its tail, the value its first end walks back to, comes back
+     * THE CYCLES OF A REL (Marko, 2026-12-04): how often its tail, the value its first end traversals back to, comes back
      * along the chain, its ends' values read in order ({@link Helper#words}). {@code a=>(b=>(c=>b))} has none, its tail
      * {@code a} met once, and its converse {@code ((b=>c)=>b)=>a} has one, its tail {@code b} met again. A stream end is
      * a sum, so {@code a=>{b,a}} has the cycles of {@code a=>b} and {@code a=>a}, one, and a point weights its word.
@@ -397,7 +397,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
         }
 
         /**
-         * THE WORDS A REL WRITES ({@link Rel#cycles}, and a rec's walks in {@link Rec#cycles}): its ends' values in
+         * THE WORDS A REL WRITES ({@link Rel#cycles}, and a rec's traversals in {@link Rec#cycles}): its ends' values in
          * order, a nested rel written form its own ends in turn, each word with the points along it multiplied. A stream end
          * is a sum, so each of its members writes words of its own, and an end that is no rel is one letter, a lst or a
          * rec among them.
@@ -479,7 +479,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
         /** Compare sums of arrows by their signed points, including factored stream ends. */
         public static boolean equalGraphs(final Obj left, final Obj right) {
             return left.stream().allMatch(Obj::isRel) && right.stream().allMatch(Obj::isRel)
-                    && walkPoints(left).equals(walkPoints(right));
+                    && traversalPoints(left).equals(traversalPoints(right));
         }
 
         private static Map<Obj, Long> points(final Obj end) {
@@ -491,7 +491,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
             }, Math::addExact, Math::multiplyExact, 0L);
         }
 
-        private static Map<Obj, cInt> walkPoints(final Obj end) {
+        private static Map<Obj, cInt> traversalPoints(final Obj end) {
             return points(end, member -> member.tid().p(), cInt::plus, cInt::mult, cInt.ZERO());
         }
 
@@ -513,9 +513,9 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
             return points;
         }
 
-        /** A walk in vertex order. Each boundary between adjacent vertices carries the type of its arrow. */
-        private record Walk(Obj tree, List<Obj> vertices, List<fURI> arrows) {
-            Walk(final Obj tree) {
+        /** A traversal in vertex order. Each boundary between adjacent vertices carries the type of its arrow. */
+        private record Traversal(Obj tree, List<Obj> vertices, List<fURI> arrows) {
+            Traversal(final Obj tree) {
                 this(tree, new ArrayList<>(), new ArrayList<>());
                 read(tree);
             }
@@ -549,37 +549,37 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
 
         private record Part(Obj value, int first, int last) { }
 
-        /** Each word of the mask acts on the vertices of each walk, at the product of their points. */
+        /** Each word of the mask acts on the vertices of each traversal, at the product of their points. */
         public static Obj select(final Obj graph, final Obj argument) {
             // a closed mask is computed once for the whole graph, as a gather's argument is (Inst.Helper.isClosed): applied
-            // to the gathered graph, it ran once per member, at the member's point, which the walks already count
+            // to the gathered graph, it ran once per member, at the member's point, which the traversals already count
             final Obj rules = !argument.isCall() ? argument : Inst.Helper.isClosed(argument) ? argument.apply() : argument.apply(graph);
             if (rules.isRel()) return Poly.Helper.selectRelRecursion(graph.asRel(), rules.asRel(), false);
             final Lst mask = rules.asLst();
             final var masks = Lst.Helper.words(mask.lstValue(), mask.tid().p());
             final List<Obj> result = new ArrayList<>();
-            walkPoints(graph).forEach((tree, point) -> {
-                final Walk walk = new Walk(tree);
+            traversalPoints(graph).forEach((tree, point) -> {
+                final Traversal traversal = new Traversal(tree);
                 masks.forEach((word, weight) -> {
-                    final List<Obj> slots = Lst.Helper.lay(Lst.Helper.laid(word), walk.vertices.size());
-                    final List<Obj> selected = new ArrayList<>(Collections.nCopies(walk.vertices.size(), noobj()));
-                    select(walk, slots, 0, selected, point.mult(weight), result);
+                    final List<Obj> slots = Lst.Helper.lay(Lst.Helper.laid(word), traversal.vertices.size());
+                    final List<Obj> selected = new ArrayList<>(Collections.nCopies(traversal.vertices.size(), noobj()));
+                    select(traversal, slots, 0, selected, point.mult(weight), result);
                 });
             });
             return objs(result.stream());
         }
 
-        private static void select(final Walk walk, final List<Obj> slots, final int index,
+        private static void select(final Traversal traversal, final List<Obj> slots, final int index,
                                    final List<Obj> selected, final cInt weight, final List<Obj> result) {
             if (index == slots.size()) {
-                walkPoints(walk.project(selected)).forEach((arrow, pointCoefficient) -> result.add(arrow.p(weight.mult(pointCoefficient))));
+                traversalPoints(traversal.project(selected)).forEach((arrow, pointCoefficient) -> result.add(arrow.p(weight.mult(pointCoefficient))));
                 return;
             }
             final Obj slot = slots.get(index);
-            final Obj vertex = walk.vertices.get(index);
+            final Obj vertex = traversal.vertices.get(index);
             if (Lst.Helper.isKeep(slot)) {
                 selected.set(index, vertex);
-                select(walk, slots, index + 1, selected, weight, result);
+                select(traversal, slots, index + 1, selected, weight, result);
                 return;
             }
             slot.apply(vertex).stream().forEach(answer -> {
@@ -589,7 +589,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
                 }
                 final Obj value = answer.p(cInt.ONE());
                 selected.set(index, value.equals(Uri.ONE) ? noobj() : value);
-                select(walk, slots, index + 1, selected, weight.mult(answer.tid().p()), result);
+                select(traversal, slots, index + 1, selected, weight.mult(answer.tid().p()), result);
             });
         }
 
@@ -610,22 +610,22 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
         }
 
         private static Obj consume(final Obj graph, final Obj prefixes) {
-            final var terms = walkPoints(graph);
+            final var terms = traversalPoints(graph);
             final List<Obj> result = new ArrayList<>();
-            walkPoints(prefixes).forEach((prefix, coefficient) -> {
-                final Walk head = new Walk(prefix);
+            traversalPoints(prefixes).forEach((prefix, coefficient) -> {
+                final Traversal head = new Traversal(prefix);
                 terms.forEach((tree, pointCoefficient) -> {
-                    final Walk walk = new Walk(tree);
+                    final Traversal traversal = new Traversal(tree);
                     final Obj residual;
                     if (prefix.tid().equals(REL_TID) && prefix.asRel().isOne()) residual = tree;
-                    else if (head.vertices.size() > walk.vertices.size()
-                            || !walk.vertices.subList(0, head.vertices.size()).equals(head.vertices)
-                            || !walk.arrows.subList(0, head.arrows.size()).equals(head.arrows)) return;
-                    else if (head.vertices.size() == walk.vertices.size()) residual = rel_noobj().one();
+                    else if (head.vertices.size() > traversal.vertices.size()
+                            || !traversal.vertices.subList(0, head.vertices.size()).equals(head.vertices)
+                            || !traversal.arrows.subList(0, head.arrows.size()).equals(head.arrows)) return;
+                    else if (head.vertices.size() == traversal.vertices.size()) residual = rel_noobj().one();
                     else {
-                        final List<Obj> suffix = new ArrayList<>(walk.vertices);
+                        final List<Obj> suffix = new ArrayList<>(traversal.vertices);
                         Collections.fill(suffix.subList(0, head.arrows.size()), noobj());
-                        residual = walk.project(suffix);
+                        residual = traversal.project(suffix);
                     }
                     result.add(residual.p(pointCoefficient.mult(coefficient)));
                 });
@@ -633,18 +633,18 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
             return objs(result.stream());
         }
 
-        /** The walks in the box product, one coordinate moving at each step. */
+        /** The traversals in the box product, one coordinate moving at each step. */
         public static Obj shuffle(final Obj lhs, final Obj rhs) {
-            final List<Obj> walks = new ArrayList<>();
+            final List<Obj> traversals = new ArrayList<>();
             final List<Rel> rights = rhs.stream().map(Obj::asRel).toList();
             for (final Obj member : lhs.stream().toList()) {
                 final Rel left = member.asRel();
                 final Map<List<Obj>, cInt> leftWords = words(left);
                 for (final Rel right : rights) {
                     if (left.isOne())
-                        walks.add(right.p(right.tid().p().mult(identityPoint(left))));
+                        traversals.add(right.p(right.tid().p().mult(identityPoint(left))));
                     else if (right.isOne())
-                        walks.add(left.p(left.tid().p().mult(identityPoint(right))));
+                        traversals.add(left.p(left.tid().p().mult(identityPoint(right))));
                     else {
                         final Map<List<Obj>, cInt> rightWords = words(right);
                         leftWords.forEach((u, a) -> rightWords.forEach((v, b) -> {
@@ -652,28 +652,28 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
                             if (!copies.isZero())
                                 IteratorUtil.interleave(Collections.nCopies(u.size() - 1, true),
                                         Collections.nCopies(v.size() - 1, false),
-                                        steps -> walks.add(shuffleWalk(u, v, steps).p(copies)));
+                                        steps -> traversals.add(shuffleTraversal(u, v, steps).p(copies)));
                         }));
                     }
                 }
             }
-            return objs(walks);
+            return objs(traversals);
         }
 
         private static cInt identityPoint(final Rel unit) {
             return unit.tid().p().mult(unit.jvm().get0().tid().p()).mult(unit.jvm().get1().tid().p());
         }
 
-        private static Obj shuffleWalk(final List<Obj> u, final List<Obj> v, final List<Boolean> steps) {
+        private static Obj shuffleTraversal(final List<Obj> u, final List<Obj> v, final List<Boolean> steps) {
             int i = u.size() - 1;
             int j = v.size() - 1;
-            Obj walk = pairVertex(u.get(i), v.get(j));
+            Obj traversal = pairVertex(u.get(i), v.get(j));
             for (final boolean first : steps.reversed()) {
                 if (first) i--;
                 else j--;
-                walk = rel(pairVertex(u.get(i), v.get(j)), walk);
+                traversal = rel(pairVertex(u.get(i), v.get(j)), traversal);
             }
-            return walk;
+            return traversal;
         }
 
         private static Uri pairVertex(final Obj a, final Obj b) {
@@ -689,7 +689,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
          */
         public static <OBJ extends Obj> OBJ atToggle(final Rel arel, final Obj key, final boolean doAuto) {
             if (key.isUri()) {
-                // an empty path is one step too: nothing below it to walk
+                // an empty path is one step too: nothing below it to traversal
                 final boolean singleSegment = key.uriValue().path().size() <= 1;
                 final String step = singleSegment ? key.uriValue().toString() : key.uriValue().path().getFirst();
                 final Uri asNode = uri(key.uriValue().asNode());
@@ -704,7 +704,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
                 // A PATH DESCENDS ONLY THROUGH WHAT IT MATCHED (2026-12-03): the rest of the key is read below this
                 // rel's second only when its first is the key's first step. Descending regardless read (a=>(b=>c)) at
                 // x/b as c, and peeled an absolute key (whose first step is the blank before its leading /) down to an
-                // empty path on a walk deeper than the key, where getFirst() threw: the selector's atDirect probe of a
+                // empty path on a traversal deeper than the key, where getFirst() threw: the selector's atDirect probe of a
                 // split's lhs met that on a=>b=>c=>d=>e
                 final fURI nextKey = key.uriValue().isBranch() ? key.uriValue().pretract(1).asBranch() : key.uriValue().pretract(1);
                 if (!stepped || !arel.jvm().get1().isPoly())
@@ -759,7 +759,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
         // the dom applied to one member of the rng; a rec is applied entry by entry, a rel or rec at the head of the rng is
         // entered by associativity, and a member counts by its point (parallel), keeping its span (serial)
         private static Obj applyTo(final Obj dom, final Obj rng, final cInt count, final List<Obj> answers) {
-            if (Rec.Helper.holdsWalks(rng)) {
+            if (Rec.Helper.holdsTraversals(rng)) {
                 for (final Rel entry : rng.asRec().elements().toList()) {
                     final Obj fail = applyTo(dom, entry.p(cInt.ONE()), count.mult(entry.tid().p()), answers);
                     if (null != fail) return fail;
@@ -771,7 +771,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
             for (final Obj member : rng.asRel().jvm().get0().stream().toList()) {
                 final Obj head = member.p(cInt.ONE());
                 final cInt along = count.mult(member.tid().p());
-                if (head.isRel() || Rec.Helper.holdsWalks(head)) {
+                if (head.isRel() || Rec.Helper.holdsTraversals(head)) {
                     for (final Rel entry : (head.isRel() ? Stream.of(head.asRel()) : head.asRec().elements()).toList()) {
                         final Obj fail = applyTo(dom, rel(entry.jvm().get0(), rel(entry.jvm().get1(), rest)), along.mult(entry.tid().p()), answers);
                         if (null != fail) return fail;
@@ -812,7 +812,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
                     Stream.of(arrow.jvm().get0(), arrow.jvm().get1()).allMatch(end -> Rec.Helper.isIdentity(end) || (end.isUri() && end.uriValue().equals(ALL)))));
             final List<Rel> arrows = Stream.concat(rels.stream().map(Obj::<Rel>as).flatMap(Helper::arrows), arg.get(false).stream()).toList();
             final Stream<Rel> entries = arg.get(true).isEmpty() ? layout(arrows, true, false) :
-                    arg.get(true).stream().flatMap(shape -> layout(arrows, Rec.Helper.isIdentity(shape.jvm().get0()), Rec.Helper.isIdentity(shape.jvm().get1())));
+                    arg.get(true).stream().flatMap(structure -> layout(arrows, Rec.Helper.isIdentity(structure.jvm().get0()), Rec.Helper.isIdentity(structure.jvm().get1())));
             // a gathered value is read in the merge's normal form, so the fold is rec's sum: rels of one root coupled
             final Map<Obj, Obj> gathered = entries.collect(Collectors.toMap(entry -> entry.jvm().get0(), entry -> entry.jvm().get1(), Obj::append, LinkedHashMap::new));
             gathered.replaceAll((_, value) -> Poly.Helper.normal(value));
@@ -868,7 +868,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
             }));
             final List<Obj> coupled = new ArrayList<>(members.stream().filter(kept).toList());
             tails.forEach((head, counted) -> {
-                final Obj tail = Poly.Helper.withWalks(objs(counted.stream()));
+                final Obj tail = Poly.Helper.withTraversals(objs(counted.stream()));
                 if (null != tail && !tail.isNoObj())
                     coupled.add(headed(head.getFirst(), tail, tids.get(head), head.getLast().uriValue()));
             });
@@ -894,7 +894,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
 
         /**
          * THE ONE REL OF A HEAD (Marko, 2026-12-04): the coupled rels of one head are one rel, {@code head=>tail}. A
-         * lone tail's point is the rel's, as a lone walk keeps its point on its outermost range, and the rel keeps its
+         * lone tail's point is the rel's, as a lone traversal keeps its point on its outermost range, and the rel keeps its
          * rels' type when they share one: {@code (a=>b) + (a=>b)} is {@code {2}(a=>b)}, as {@code -(a=>b)} is
          * {@code {-1}(a=>b)}, so one sum is written one way. A tail that is a stream keeps its members' points, and a
          * typed rel is typed by its generic ({@link #couples}), the tail's generic pointed by the tail's count.

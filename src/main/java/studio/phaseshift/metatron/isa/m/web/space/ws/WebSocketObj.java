@@ -163,11 +163,11 @@ public interface WebSocketObj extends Rec, Closeable {
         // A FAIL LEAVING THIS MACHINE IS BEING REPORTED, so it gets the address it did not get at minting (see
         // MFail.transientFail / MFail.reported). An addressed one — a trip's answer, a re-homed reply — keeps it.
         // ... AND WHAT LEAVES THIS HOST NAMES ITS PLACE BY THE NETWORK (Network.Helper.networkNormalize): a session's
-        // reply over the route it serves, a client's request over the address it dialed
-        final Obj dialed = null == this.wire() ? this.atDirect(uri(HOST)) : noobj();
+        // reply over the route it serves, a client's request over the address it connected
+        final Obj connected = null == this.wire() ? this.atDirect(uri(HOST)) : noobj();
         final Obj frame = Network.Helper.networkNormalize(
                 MFail.reported(message),
-                null != this.wire() ? this.wire() : dialed.isUri() ? dialed.uriValue() : f("ws:"));
+                null != this.wire() ? this.wire() : connected.isUri() ? connected.uriValue() : f("ws:"));
         try {
             if (null == this.getWebSocket()) {
                 return;
@@ -308,7 +308,7 @@ public interface WebSocketObj extends Rec, Closeable {
     }
 
     /**
-     * A NAME FOR THIS SOCKET, for a fail a human can act on: the host it dialed, else the remote it accepted
+     * A NAME FOR THIS SOCKET, for a fail a human can act on: the host it connected, else the remote it accepted
      * from, else the type address. {@code vidOrTid()} alone is useless — a client rec has no vid, so it answers
      * {@code /m/web/ws/ws_client} for every socket alike.
      */
@@ -472,7 +472,7 @@ public interface WebSocketObj extends Rec, Closeable {
     }
 
     /**
-     * WAIT FOR THE HANDSHAKE, bounded. The send runs on a virtual thread, so it can outrun the dial, and a
+     * WAIT FOR THE HANDSHAKE, bounded. The send runs on a virtual thread, so it can outrun the connect, and a
      * {@code send} on a half-open socket raises {@code WebsocketNotConnectedException} — which
      * {@link #send(Obj)} catches and logs, leaving the round trip to wait out its whole deadline for a reply
      * that was never asked for. Answering "not connected" must be immediate, so the socket gets a bounded
@@ -483,11 +483,11 @@ public interface WebSocketObj extends Rec, Closeable {
     default boolean awaitOpen(final long deadlineMs) {
         final long endTime = System.currentTimeMillis() + Math.min(deadlineMs, DEFAULT_OPEN_WAIT_MS);
         // A LINK THAT IS DOWN IS ASKED TO COME BACK — NOW. A request is the moment reach matters, so it does not
-        // wait out the supervisor's backoff: a dialed connection its owner did not hang up redials on demand, within
-        // the link's own connect timeout, and the request goes out on the connection that answers. A redial that is
+        // wait out the supervisor's backoff: a connected connection its owner did not hang up reconnects on demand, within
+        // the link's own connect timeout, and the request goes out on the connection that answers. A reconnect that is
         // refused leaves the socket closed, and the loop below says so at once.
         if (this.getWebSocket() instanceof Network.Link link && !link.connected() && !link.hungUp())
-            link.redial();
+            link.reconnectLink();
         while (System.currentTimeMillis() < endTime) {
             final WebSocket socket = this.getWebSocket();
             if (null != socket && socket.isOpen())

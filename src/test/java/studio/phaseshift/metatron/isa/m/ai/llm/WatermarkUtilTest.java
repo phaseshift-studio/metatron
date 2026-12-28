@@ -65,7 +65,7 @@ public class WatermarkUtilTest extends AbstractMetatronTest {
             "4 is the answer <<mtron:loop>>[prompt=>go]<</mtron:loop>>"
                     + " % 4 is the answer"
                     + " % loop % loop",
-            // a prose body rides the plain-text codec — the midchat shape
+            // a prose body rides the plain-text codec — the midchat structure
             "<<txt:midchat>>I am on it<</txt:midchat>>done"
                     + " % done"
                     + " % midchat % midchat",
@@ -99,7 +99,7 @@ public class WatermarkUtilTest extends AbstractMetatronTest {
     void testUndecodableBodyIsRecordedAsFail() {
         final WatermarkUtil.Scan scan = WatermarkUtil.scan("prose <<mtron:midchat>>I am on it<</mtron:midchat>> tail");
         assertEquals(1, scan.hits().size(), "the watermark is found even though its body is not mtron");
-        assertTrue(scan.hits().get(0).decoded().isFail(), "an undecodable body surfaces as a fail on the hit");
+        assertTrue(scan.hits().get(0).decoded().isFail(), "an undecodable body reports as a fail on the hit");
         assertTrue(scan.has("midchat"), "has() reports the watermark was there");
         assertTrue(scan.get("midchat").isNoObj(), "get() withholds a fail — it answers only for decoded bodies");
         assertEquals(NONE, keysOfCollected(scan), "a fail is never collected as an argument");
@@ -187,7 +187,7 @@ public class WatermarkUtilTest extends AbstractMetatronTest {
         assertEquals(NONE, keysOfHits(scan), "nothing found");
     }
 
-    // ── the published shape: lst(watermark::T) ─────────────────────
+    // ── the published structure: lst(watermark::T) ─────────────────────
 
     @Test
     void testListCarriesEveryWatermarkInOrder() {
@@ -264,7 +264,7 @@ public class WatermarkUtilTest extends AbstractMetatronTest {
             "txt % midchat % <<txt:midchat>>",
             "json % claim % <<json:claim>>",
     }, delimiter = '%', quoteCharacter = '\'')
-    void testMarkerShape(final String tag, final String key, final String expected) {
+    void testMarkerStructure(final String tag, final String key, final String expected) {
         assertEquals(expected, WatermarkUtil.marker(tag, key), "a marker is always <<tag:key>>");
         assertEquals("<</" + tag + ":" + key + ">>", WatermarkUtil.closer(tag, key), "and its closer mirrors it");
     }

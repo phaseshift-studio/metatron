@@ -90,7 +90,7 @@ public class NetworkNormalizeTest extends AbstractMetatronTest {
     }
 
     /**
-     * A STREAM IS NORMALIZED OBJ BY OBJ, an obj with no vid leaves with none, and what an obj holds is never walked.
+     * A STREAM IS NORMALIZED OBJ BY OBJ, an obj with no vid leaves with none, and what an obj holds is never traversed.
      */
     @Test
     void testAStreamLeavesObjByObj() {

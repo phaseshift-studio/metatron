@@ -114,7 +114,7 @@ public class machInstSet extends AbstractInstSet {
     /**
      * The frame inst — {@code push(<uri>)}. push mints a MACHINE, which is a frame: it has its own vid and its own
      * space, so a relative uri descends within this JVM. A uri carrying a HOST names a PEER — a network member with
-     * its own identity and lifetime, dialed rather than descended — so {@link Machine#push(fURI)} refuses it, and code
+     * its own identity and lifetime, connected rather than descended — so {@link Machine#push(fURI)} refuses it, and code
      * reaches another instance by being shipped there in a plan ({@code law_shard}).
      */
     public static final fURI PUSH_INST_TID = MACH_INST_TID.extend("push");
@@ -125,7 +125,7 @@ public class machInstSet extends AbstractInstSet {
      * <p>
      * All three SPEAK ONE ADDRESS DIALECT, and it is the {@code ..} motif: {@code ~} is the frame you stand in,
      * {@code ~/a} (or plain {@code a}) is its child, {@code ..} is its parent, {@code ../b} is the sibling
-     * {@code b}, and {@code ../../..} walks as far up as asked. The arithmetic lives in ONE place —
+     * {@code b}, and {@code ../../..} traversals as far up as asked. The arithmetic lives in ONE place —
      * {@link Machine.Helper#machineAddress} — so the three cannot drift; they differ only in what they DO with the
      * address they are handed. {@code push} MINTS the address, {@code move} WALKS to it without closing anything,
      * {@code pop} DISCARDS it.
@@ -284,7 +284,7 @@ public class machInstSet extends AbstractInstSet {
     public static final fURI MACH_TYPER_TID = MACH_MACHINE_COMPONENT_TID.extend(TYPER);
     // memory — the machine's address space: relative bindings plus the index of absolute spaces
     public static final fURI MACH_MEMORY_TID = MACH_MACHINE_COMPONENT_TID.extend(MEMORY);
-    // network — the machines a machine knows (the roster's addresses) and the peers it has dialed (their clients)
+    // network — the machines a machine knows (the roster's addresses) and the peers it has connected (their clients)
     public static final fURI MACH_NETWORK_TID = MACH_MACHINE_COMPONENT_TID.extend(NETWORK);
     public static final fURI MACH_DISCOVERY_TID = MACH_NETWORK_TID.extend(DISCOVERY);
     private static final fURI CLIQUE_INST_TID = MACH_INST_TID.extend("clique");
@@ -367,12 +367,12 @@ public class machInstSet extends AbstractInstSet {
     }
 
     // A record pattern with a type as its key asks for one matching entry.
-    // A decision holds every named candidate, operation estimate and mismatch to its declared shape.
-    private static Type decisionEntries(final Rec... shapes) {
-        return T(REC_TID, null, instLambda(lst(shapes), (lhs, inst) ->
+    // A decision holds every named candidate, operation estimate and mismatch to its declared structure.
+    private static Type decisionEntries(final Rec... structures) {
+        return T(REC_TID, null, instLambda(lst(structures), (lhs, inst) ->
                 lhs.isRec() && lhs.asRec().elements().allMatch(entry ->
                         entry.firstDirect().isUri() && entry.secondDirect().isRec()
-                                && inst.args().elements().anyMatch(shape -> entry.secondDirect().test(shape)))
+                                && inst.args().elements().anyMatch(structure -> entry.secondDirect().test(structure)))
                         ? lhs : noobj()), null);
     }
 
@@ -392,14 +392,14 @@ public class machInstSet extends AbstractInstSet {
                 uri(CODE), CODE_TYPE,
                 uri(ANALYSIS), MACH_ANALYSIS_TYPE,
                 uri("validation"), rec(
-                        uri("walks"), T(MACH_STRUCT_PARTITION_TID),
+                        uri("traversals"), T(MACH_STRUCT_PARTITION_TID),
                         uri("errors").maybe(), REC_TYPE,
                         uri("mismatches"), decisionEntries(rec(uri("expected"), T(ALL_STAR), uri("actual"), T(ALL_STAR)))),
                 uri(COST), rec(uri("setup"), cost, uri("per_operation"), decisionEntries(cost)));
         return TypeBuilder.build().tid(REC_TID)
                 .vid(MACH_DECISION_TID, "a compiler decision comparing arrangements and their process code")
                 .isaPredicate(
-                        TypeBuilder.DocArg.of(uri("reads"), T(MACH_STRUCT_PARTITION_TID), "the required logical reads, including walks that recover keys and relationships"),
+                        TypeBuilder.DocArg.of(uri("reads"), T(MACH_STRUCT_PARTITION_TID), "the required logical reads, including traversals that recover keys and relationships"),
                         TypeBuilder.DocArg.of(uri(PROCESS).maybe(), REC_TYPE, "facts about the run and its cuts"),
                         TypeBuilder.DocArg.of(uri(STRUCTURE).maybe(), REC_TYPE, "facts about the required parts and their owners"),
                         TypeBuilder.DocArg.of(uri("observations").maybe(), T(LST_TID), "the results and measurements from successive stage calls"),
@@ -527,7 +527,7 @@ public class machInstSet extends AbstractInstSet {
                         // the tracer — the processor's diagnostics, in the typer's form: its state is its stack field
                         MACH_TRACER_TYPE = TypeBuilder.build()
                                 .tid(MACH_MACHINE_COMPONENT_TID)
-                                .vid(MACH_TRACER_TID, "the processor's diagnostics, in the form of the compiler's typer: stack traces on an uncaught fail::T (mtron's and java's), computational tracing (in development), and control of the processor's stack. Its stages surface the java state an mtron instruction triggers but cannot introspect. The state is its stack field, at ~::proc/tracer/stack, and the boot default is every point off.")
+                                .vid(MACH_TRACER_TID, "the processor's diagnostics, in the form of the compiler's typer: stack traces on an uncaught fail::T (mtron's and java's), computational tracing (in development), and control of the processor's stack. Its stages API the java state an mtron instruction triggers but cannot introspect. The state is its stack field, at ~::proc/tracer/stack, and the boot default is every point off.")
                                 // every slot is optional: a BasicTracer is checked against this type while its rec is
                                 // still empty (MObj's constructor), and an absent point reads the boot default
                                 .isaPredicate(rec(uri(Tracer.STACK).maybe().asUri(),
@@ -655,7 +655,7 @@ public class machInstSet extends AbstractInstSet {
                                 .vid(MACH_VALIDATOR_TID, "the compiler stage that checks a read arrangement")
                                 .isaPredicate(
                                         TypeBuilder.DocArg.of(uri(APPLY).maybe().asUri(), INST_TYPE, "the instruction from an arrangement to its validity as a bool"),
-                                        TypeBuilder.DocArg.of(uri("sample").maybe(), INST_TYPE, "compares logical walks through the reference and candidate views and returns their mismatches"))
+                                        TypeBuilder.DocArg.of(uri("sample").maybe(), INST_TYPE, "compares logical traversals through the reference and candidate views and returns their mismatches"))
                                 .constructor(arg -> new AddressValidator(arg.asRec(), arg.vid()))
                                 .create(),
                         MACH_ADDRESS_VALIDATOR_TYPE = TypeBuilder.build()
@@ -771,7 +771,7 @@ public class machInstSet extends AbstractInstSet {
                                                 // (a uri, a lst of designators, or a weighted rec), the depth (a counted
                                                 // int, or [height, arity] for the arities a coefficient cannot write), and
                                                 // the partition (a counted uri). ALL_TYPE because each axis decides its
-                                                // value's shape; the coefficient is ANY because a COUNTED object fails a
+                                                // value's structure; the coefficient is ANY because a COUNTED object fails a
                                                 // plain <#> — the coefficient IS the axis' value (arity, part count) and
                                                 // the type's own coefficient is what a counted obj is tested against.
                                                 // Stated by DecisionModelTest.testTheAxesArePlanT.
@@ -794,13 +794,13 @@ public class machInstSet extends AbstractInstSet {
                         // the resolver family — structural contract, concrete scoring + firstfind strategies (empty config)
                         MACH_RESOLVER_TYPE = TypeBuilder.build()
                                 .tid(MACH_MACHINE_COMPONENT_TID)
-                                .vid(MACH_RESOLVER_TID, "the resolution contract of compiler::T — the stage that turns a generic instruction chain into a typed one, and the compiler's widest-reaching stage: it threads each inst's range into the next inst's domain and, per inst, delegates to a selector (fetch and order the candidates) and a binder (make the chosen candidate concrete, or reject it), so which concrete inst a call becomes — and with it whether the inst is a filter, a gather/barrier, or an initial — is settled here, per element type. What it settles is what the processor then runs (a filter's {0,1} wing dropped for compile-time typing, an initial inst seeding the element type from its own argument, a cast's range rebound to the named type), and an inst it cannot resolve is left in place for runtime resolution — a semi-resolved code, not a failed one. Structural, not nominal: its two collaborators are rec fields, both optional and both defaulting, so a resolver is its walk plus whichever strategies it names. Its members are scoring_resolver::T (the default pair), firstfind_resolver::T (first match, no scoring) and identity_resolver::T (the no-op)")
+                                .vid(MACH_RESOLVER_TID, "the resolution contract of compiler::T — the stage that turns a generic instruction chain into a typed one, and the compiler's widest-reaching stage: it threads each inst's range into the next inst's domain and, per inst, delegates to a selector (fetch and order the candidates) and a binder (make the chosen candidate concrete, or reject it), so which concrete inst a call becomes — and with it whether the inst is a filter, a gather/barrier, or an initial — is settled here, per element type. What it settles is what the processor then runs (a filter's {0,1} wing dropped for compile-time typing, an initial inst seeding the element type from its own argument, a cast's range rebound to the named type), and an inst it cannot resolve is left in place for runtime resolution — a semi-resolved code, not a failed one. Structural, not nominal: its two collaborators are rec fields, both optional and both defaulting, so a resolver is its traversal plus whichever strategies it names. Its members are scoring_resolver::T (the default pair), firstfind_resolver::T (first match, no scoring) and identity_resolver::T (the no-op)")
                                 .isaPredicate(rec(
                                         uri(SELECTOR).maybe().asUri(), T(MACH_SELECTOR_TID),
                                         uri(BINDER).maybe().asUri(), T(MACH_BINDER_TID)), Map.of(
-                                        uri(SELECTOR).maybe(), "the strategy that decides which candidates a call may resolve to, and in what order — absent, the walk uses specificity_selector::T (score by signature specificity, take the first the binder can bind)",
-                                        uri(BINDER).maybe(), "the strategy each candidate is handed to — absent, the walk uses generic_binder::T (bind generics to the lhs, gate on the lhs domain, resolve the call's arguments)"))
-                                .example("scoring_resolver::[selector=>firstfind_selector::[=>]]   [-- a resolver::T: the same walk, first-match selection --]", "scoring_resolver::[=>]   [-- a resolver::T: both strategies default --]")
+                                        uri(SELECTOR).maybe(), "the strategy that decides which candidates a call may resolve to, and in what order — absent, the traversal uses specificity_selector::T (score by signature specificity, take the first the binder can bind)",
+                                        uri(BINDER).maybe(), "the strategy each candidate is handed to — absent, the traversal uses generic_binder::T (bind generics to the lhs, gate on the lhs domain, resolve the call's arguments)"))
+                                .example("scoring_resolver::[selector=>firstfind_selector::[=>]]   [-- a resolver::T: the same traversal, first-match selection --]", "scoring_resolver::[=>]   [-- a resolver::T: both strategies default --]")
                                 .create(),
                         MACH_IDENTITY_RESOLVER_TYPE = TypeBuilder.build()
                                 .tid(MACH_RESOLVER_TID)
@@ -810,13 +810,13 @@ public class machInstSet extends AbstractInstSet {
                                 .create(),
                         MACH_SCORING_RESOLVER_TYPE = TypeBuilder.build()
                                 .tid(MACH_RESOLVER_TID)
-                                .vid(MACH_SCORING_RESOLVER_TID, "at the resolution stage of compiler::T, scoring_resolver::T is the walk plus the default pair of collaborators: it threads each inst's range into the next inst's domain and, per inst, hands the call to its selector (specificity_selector::T by default) with its binder (generic_binder::T by default) — so which concrete inst a call becomes is settled here, per element type; wire a selector or binder entry to compose a different resolution")
+                                .vid(MACH_SCORING_RESOLVER_TID, "at the resolution stage of compiler::T, scoring_resolver::T is the traversal plus the default pair of collaborators: it threads each inst's range into the next inst's domain and, per inst, hands the call to its selector (specificity_selector::T by default) with its binder (generic_binder::T by default) — so which concrete inst a call becomes is settled here, per element type; wire a selector or binder entry to compose a different resolution")
                                 .constructor(arg -> new ScoringResolver(arg.asRec().jvm(), MACH_SCORING_RESOLVER_TID, arg.vid()))
                                 .example("scoring_resolver::[=>]   [-- the default resolution stage of compiler::T --]")
                                 .create(),
                         MACH_FIRSTFIND_RESOLVER_TYPE = TypeBuilder.build()
                                 .tid(MACH_RESOLVER_TID)
-                                .vid(MACH_FIRSTFIND_RESOLVER_TID, "at the resolution stage of compiler::T, firstfind_resolver::T is the same walk wired to firstfind_selector::T — a call resolves to the first viable candidate in read order, with no specificity scoring; the pre-scoring behavior, kept as the A/B counterpart of scoring_resolver::T")
+                                .vid(MACH_FIRSTFIND_RESOLVER_TID, "at the resolution stage of compiler::T, firstfind_resolver::T is the same traversal wired to firstfind_selector::T — a call resolves to the first viable candidate in read order, with no specificity scoring; the pre-scoring behavior, kept as the A/B counterpart of scoring_resolver::T")
                                 .constructor(arg -> {
                                     final Map<Obj, Obj> stages = mutableMap(uri(SELECTOR), FirstFindSelector.single(), uri(BINDER), GenericBinder.single());
                                     stages.putAll(arg.asRec().jvm());
@@ -827,7 +827,7 @@ public class machInstSet extends AbstractInstSet {
                         // the binder family — the resolver's "make this candidate concrete" strategy
                         MACH_BINDER_TYPE = TypeBuilder.build()
                                 .tid(MACH_MACHINE_COMPONENT_TID)
-                                .vid(MACH_BINDER_TID, "the binding contract of resolver::T — the collaborator that turns one selected candidate into the instruction a call becomes, or rejects it: it binds the candidate's generics to the lhs, gates it on the lhs domain, and resolves its arguments (compiling nested code args), returning null when the candidate cannot be made concrete; because a candidate that fails to bind must not be selectable, binding gates selection rather than following it, which is why a binder is a strategy inside the resolve stage and never a stage of its own. The candidate arrives already shaped with the call's dom/rng hints — that shaping is the selector's rule.")
+                                .vid(MACH_BINDER_TID, "the binding contract of resolver::T — the collaborator that turns one selected candidate into the instruction a call becomes, or rejects it: it binds the candidate's generics to the lhs, gates it on the lhs domain, and resolves its arguments (compiling nested code args), returning null when the candidate cannot be made concrete; because a candidate that fails to bind must not be selectable, binding gates selection rather than following it, which is why a binder is a strategy inside the resolve stage and never a stage of its own. The candidate arrives already structured with the call's dom/rng hints — that structuring is the selector's rule.")
                                 .create(),
                         MACH_GENERIC_BINDER_TYPE = TypeBuilder.build()
                                 .tid(MACH_BINDER_TID)
@@ -838,7 +838,7 @@ public class machInstSet extends AbstractInstSet {
                         // the selector family — the resolver's "which candidate" strategy
                         MACH_SELECTOR_TYPE = TypeBuilder.build()
                                 .tid(MACH_MACHINE_COMPONENT_TID)
-                                .vid(MACH_SELECTOR_TID, "the candidate contract of resolver::T — the collaborator that fetches the instructions a call may resolve to, orders them by its own rule, shapes each one with the call's dom/rng hints, and returns the first its binder can make concrete: the ordering rule is the whole strategy, and it is where resolution strategy varies — specificity_selector::T scores by signature specificity, firstfind_selector::T takes the first viable candidate in read order; a selector that cannot resolve an instruction returns null and leaves it for runtime resolution rather than failing the code")
+                                .vid(MACH_SELECTOR_TID, "the candidate contract of resolver::T — the collaborator that fetches the instructions a call may resolve to, orders them by its own rule, structures each one with the call's dom/rng hints, and returns the first its binder can make concrete: the ordering rule is the whole strategy, and it is where resolution strategy varies — specificity_selector::T scores by signature specificity, firstfind_selector::T takes the first viable candidate in read order; a selector that cannot resolve an instruction returns null and leaves it for runtime resolution rather than failing the code")
                                 .create(),
                         MACH_SPECIFICITY_SELECTOR_TYPE = TypeBuilder.build()
                                 .tid(MACH_SELECTOR_TID)
@@ -887,7 +887,7 @@ public class machInstSet extends AbstractInstSet {
                                                         uri(Typer.UNFOLD_REC.name()).maybe(), INT_TYPE),
                                                 uri(ANALYZER).maybe(), T(MACH_ANALYZER_TID)), mutableMap(
                                                 uri(Typer.CHECK).maybe(), "the type-check points: inst_dom (lhs matches the instruction domain), inst_rng (rhs matches its range), type_pred (a value matches its type predicate), obj_write (a value matches its type on a space write), code_resolve (only fully resolved code executes)",
-                                                uri(Typer.UNFOLD).maybe(), "the most copies a span unfolds into, 100 each by default, and a span past its bound fails: uri (a uri's path: <a>{n}, pow(n), a span a uri takes from its lhs), lst (the copies laid along a lst axis: [5{n}], an argument list, a lst's power: [1,2]{n}, pow(n), {n}[a].prod(), and the copies of a lst's own letters it holds that the words a sum or as(uri::T) expands it into come to, a range's powers together), rec (the powers a rec's span joins, and the copies of its walks a power, or a range's sum, holds: [a=>b]{n}, a range's powers, {+}'s closure)",
+                                                uri(Typer.UNFOLD).maybe(), "the most copies a span unfolds into, 100 each by default, and a span past its bound fails: uri (a uri's path: <a>{n}, pow(n), a span a uri takes from its lhs), lst (the copies laid along a lst axis: [5{n}], an argument list, a lst's power: [1,2]{n}, pow(n), {n}[a].prod(), and the copies of a lst's own letters it holds that the words a sum or as(uri::T) expands it into come to, a range's powers together), rec (the powers a rec's span joins, and the copies of its traversals a power, or a range's sum, holds: [a=>b]{n}, a range's powers, {+}'s closure)",
                                                 uri(ANALYZER).maybe(), "the typer's statistics: how often a ?typeq declaration answered the type at an address (type/known), and how often none did (type/unknown)"))
 
                                 // the typer fills in its rec (check, unfold, verify, audit), so it gets a copy, never the caller's
@@ -905,17 +905,17 @@ public class machInstSet extends AbstractInstSet {
                                 .constructor(arg -> new BasicMemory(arg.asRec().jvm(), arg.vid()))
                                 .create(),
                         // THE IDENTITY CLIENT — the identity element of the protocol-client family: its
-                        // constructor is the dial (as every client's is) and its eval override evaluates the
+                        // constructor is the connect (as every client's is) and its eval override evaluates the
                         // shipped code against the LOCAL machine, so a read through a loop: peer IS the
                         // local read of the localized address. It lives HERE rather than /m/web because the
                         // identity client needs no wire — it is what makes the self-similarity contract
-                        // executable without a socket, and what keeps Helper.dial free of scheme branches:
-                        // loop:'s default dialer is this type, resolved through the one dial path.
+                        // executable without a socket, and what keeps Helper.connect free of scheme branches:
+                        // loop:'s default connector is this type, resolved through the one connect path.
                         ID_CLIENT_TYPE = TypeBuilder.build()
                                 .tid(REC_TID)
                                 .vid(ID_CLIENT_TID, """
                                         the identity client — the identity element of the protocol-client family:
-                                        dialing loop://<name> constructs one, and its eval override runs the shipped code
+                                        connecting loop://<name> constructs one, and its eval override runs the shipped code
                                         in the receiver's perspective (Machine.Helper.evalAt at the root), so the caller is
                                         left where it stood -- the loop counterpart of the ws client's ship(). The
                                         executable form of the self-similarity contract: a read through a loop peer equals
@@ -927,7 +927,7 @@ public class machInstSet extends AbstractInstSet {
                                                 uri(INST).maybe().asUri(), REC_TYPE,
                                                 // optional here, installed by the constructor (mdns_discovery's rule)
                                                 uri(STATUS).maybe().asUri(), BOOL_TYPE,
-                                                uri(CLOSE).maybe().asUri(), INST_TYPE), Map.of(uri(HOST).maybe(), "the dialed uri (identity: the local machine answers)",
+                                                uri(CLOSE).maybe().asUri(), INST_TYPE), Map.of(uri(HOST).maybe(), "the connected uri (identity: the local machine answers)",
                                                 uri(INST).maybe(), "the identity mini-instset: { eval, from, to } — the instructions a wire client serves; eval runs the shipped program at the RECEIVER's root and leaves the caller where it stood, from/to answer as the local read/write",
                                                 uri(STATUS).maybe(), "true: the far side is this machine, live as long as the client exists",
                                                 uri(CLOSE).maybe(), "nothing to hang up"))
@@ -979,7 +979,7 @@ public class machInstSet extends AbstractInstSet {
                                 }).create(),
                         PATH_ENCODING_TYPE = TypeBuilder.build()
                                 .tid(URI_TID)
-                                .vid(PATH_ENCODING_TID, "a uri containing a dial's path encoding: scheme, host labels, port and route as path segments, with no authority of its own — the KEY of a peer or a listener")
+                                .vid(PATH_ENCODING_TID, "a uri containing a connect's path encoding: scheme, host labels, port and route as path segments, with no authority of its own — the KEY of a peer or a listener")
                                 .predicate((_, inst) -> {
                                     final fURI uri = inst.arg(0).uriValue();
                                     return (!uri.hasScheme() && !uri.hasHost() && uri.c().isOne() && !uri.hasPoly() && uri.pathLength() > 0 && uri.qMap().isEmpty()) ?
@@ -1003,21 +1003,21 @@ public class machInstSet extends AbstractInstSet {
                                         rec(
                                                 // THE ORIGIN, and the one field a peer cannot do without: a
                                                 // roster lookup matches on this same service uri. The MAP KEY is
-                                                // the dial's path encoding (`ws/localhost/8555/mtron`), never this
+                                                // the connect's path encoding (`ws/localhost/8555/mtron`), never this
                                                 // field -- a peer is one SURFACE, its origin is the service.
                                                 uri(ORIGIN), ORIGIN_TYPE,
-                                                // where to dial it from here, route included -- a place to reach,
+                                                // where to connect it from here, route included -- a place to reach,
                                                 // not an authority: `ws://host:port/mtron` carries a path. Absent
                                                 // for a peer reference that crossed a wire: known, not reachable.
                                                 uri(HOST).maybe().asUri(), URI_TYPE,
-                                                // the protocol CLIENT the dial constructed (a ws_client::T or kin,
+                                                // the protocol CLIENT the connect constructed (a ws_client::T or kin,
                                                 // typed ALL because this instruction set sits below /m/web). It IS the
                                                 // connection: its `inst` is what the peer is talked to with, its
                                                 // `status` whether it is live, and drop hangs it up. absent only for
                                                 // a peer reference that crossed a wire.
-                                                uri(CLIENT).maybe(), T(ALL)), Map.of(uri(ORIGIN), "the service this peer reaches, scheme://host:port — the map key is the dial's path encoding, this is the service, and the one field a peer cannot do without",
-                                                uri(HOST).maybe(), "where to dial it from here, route included: ws://host:port/mtron",
-                                                uri(CLIENT).maybe(), "the protocol client the dial constructed: its inst is what the peer is talked to with, its status whether it is live — held so drop can hang it up"))
+                                                uri(CLIENT).maybe(), T(ALL)), Map.of(uri(ORIGIN), "the service this peer reaches, scheme://host:port — the map key is the connect's path encoding, this is the service, and the one field a peer cannot do without",
+                                                uri(HOST).maybe(), "where to connect it from here, route included: ws://host:port/mtron",
+                                                uri(CLIENT).maybe(), "the protocol client the connect constructed: its inst is what the peer is talked to with, its status whether it is live — held so drop can hang it up"))
                                 .example("peer::[origin=><ws://192.168.1.42:8555>,host=><ws://192.168.1.42:8555/mtron>] [-- a peer the current machine can ship to --]", "peer::[origin=><ws://192.168.1.42:8555>] [-- known, and not reachable from here --]")
                                 .create(),
                         // network — a machine's PRESENCE: the sockets it answers on. A port binds once per physical
@@ -1059,7 +1059,7 @@ public class machInstSet extends AbstractInstSet {
                                 .tid(REC_TID)
                                 .vid(NETWORK_SUPERVISOR_TID, """
                                         the per-level reconciler that keeps a network's index true: it supervises the
-                                        machine's dialed peers (drops an unreachable endpoint at its configured retry limit, drops a hung-up one,
+                                        machine's connected peers (drops an unreachable endpoint at its configured retry limit, drops a hung-up one,
                                         reports a recovered one online). One per level, minted on the first link it indexes
                                         and closed with the level — construction is connection, destruction is disconnect.
                                         """)
@@ -1074,9 +1074,9 @@ public class machInstSet extends AbstractInstSet {
                                                         uri(STATUS), union_(uri(WAITING), uri(DIALING)).tryToInst(),
                                                         uri(FAILURES), NAT_TYPE, uri(NEXT_RETRY).maybe(), DATETIME_TYPE))),
                                         Map.of(uri(STATUS), "the supervisor thread's state: run, pause, or stop",
-                                                uri(RETRY), "maximum consecutive failed redials per peer (default 5, zero drops a down peer immediately)",
-                                                uri(LAST), "check: time the latest check began; failure: peer and time of the last failed redial; drop: peer, time and failed attempts at retry exhaustion",
-                                                uri(RETRYING).maybe(), "active redials by peer key: failures completed, status waiting or dialing, and next_retry when another attempt is scheduled"))
+                                                uri(RETRY), "maximum consecutive failed reconnects per peer (default 5, zero drops a down peer immediately)",
+                                                uri(LAST), "check: time the latest check began; failure: peer and time of the last failed reconnect; drop: peer, time and failed attempts at retry exhaustion",
+                                                uri(RETRYING).maybe(), "active reconnects by peer key: failures completed, status waiting or connecting, and next_retry when another attempt is scheduled"))
                                 // construction is connection, destruction is disconnect: minting starts the
                                 // supervisor (and files it in ~::net/supervisor); writing noobj there
                                 // closes it.
@@ -1086,7 +1086,7 @@ public class machInstSet extends AbstractInstSet {
                         MACH_DISCOVERY_TYPE = TypeBuilder.build()
                                 .tid(REC_TID)
                                 .vid(MACH_DISCOVERY_TID, """
-                                        a discovery protocol — a source of machine endpoints for the one roster/machine table. Existence is its interface: construction starts it, deletion stops it, and it publishes no verbs. It requires exactly one field, status, because liveness is the only thing a consumer cannot work out for itself. Where an endpoint was learned is irrelevant: every protocol writes into the shared table rather than exposing a listing of its own, so peers are generated from one consolidated index. Distinct from /m/web/discovery, which is the protocol surface it discovers over""")
+                                        a discovery protocol — a source of machine endpoints for the one roster/machine table. Existence is its interface: construction starts it, deletion stops it, and it publishes no verbs. It requires exactly one field, status, because liveness is the only thing a consumer cannot work out for itself. Where an endpoint was learned is irrelevant: every protocol writes into the shared table rather than exposing a listing of its own, so peers are generated from one consolidated index. Distinct from /m/web/discovery, which is the protocol API it discovers over""")
                                 // ONE REQUIREMENT, AND EXACTLY ONE. A protocol's product is ROWS in
                                 // roster/machine rather than fields on itself, so nothing else need be
                                 // readable off the protocol -- but liveness must be, or a dead protocol
@@ -1094,7 +1094,7 @@ public class machInstSet extends AbstractInstSet {
                                 // `discover/+.?[status=>false]` has nothing to ask.
                                 //
                                 // It is also what makes this type decide anything: an implementation's
-                                // tid descends from its own protocol surface (/m/web/mdns), never from
+                                // tid descends from its own protocol API (/m/web/mdns), never from
                                 // here, so a purely nominal discovery::T would admit nothing at all.
                                 .isaPredicate(rec(uri(STATUS), BOOL_TYPE), Map.of(uri(STATUS), "the one field every discovery protocol must answer: true while it is live and finding machines. Derived on read, never stored — a responder whose interface went away does not announce itself"))
                                 .create(),
@@ -1102,7 +1102,7 @@ public class machInstSet extends AbstractInstSet {
                                 .tid(MACH_MACHINE_COMPONENT_TID)
                                 .vid(MACH_NETWORK_TID, """
                                         a machine's network: the endpoints the system knows about, the peers the
-                                        current machine has dialed, and the handlers that discover them. membership is
+                                        current machine has connected, and the handlers that discover them. membership is
                                         declared, never emergent — a uri must not be able to make itself a peer merely
                                         by being addressed — and it is accumulating, so a child machine unions its own
                                         level over its parent's. the authorities this machine answers to are derived
@@ -1120,7 +1120,7 @@ public class machInstSet extends AbstractInstSet {
                                 // KNOWS (connectionless — a name and where it answers, at the ROOT so
                                 // every machine reads the one listing), `peer` is what the CURRENT
                                 // MACHINE has DIALED (at ~, so a child's reach is its own and a pop
-                                // retracts exactly what that machine dialed), `listener` what it serves
+                                // retracts exactly what that machine connected), `listener` what it serves
                                 // on and `prefix` what it calls a peer. Knowledge is inherited and reach
                                 // is not, which is why the two are addressed at different scopes.
                                 //
@@ -1140,7 +1140,7 @@ public class machInstSet extends AbstractInstSet {
                                 // <host> => [<protocol> => [<transport> => uri{+}]] — the wire dialect a
                                 // machine answers in (mtron), the client that carries it there (ws, http,
                                 // mcp), and every address it answers at by that pair. Reaching a machine
-                                // is dialing one of them with the client its transport names, which brings
+                                // is connecting one of them with the client its transport names, which brings
                                 // its own instructions (its `inst`).
                                 .isaPredicate(rec(
                                         // the component is its own address space: the branch it answers
@@ -1166,7 +1166,7 @@ public class machInstSet extends AbstractInstSet {
                                         // address, and it is read at the root for exactly that reason.
                                         uri(PREFIX).maybe().asUri(), rec(URI_TYPE, URI_TYPE).maybe(),
                                         // the AUTO STATUS INST BasicNetwork installs at construction --
-                                        // a method-shaped field, not a map: the component rec is
+                                        // a method-structured field, not a map: the component rec is
                                         // re-typechecked on every peer write, so this slot must say what
                                         // the component actually stores.
                                         uri(STATUS).maybe().asUri(), INST_TYPE,
@@ -1176,8 +1176,8 @@ public class machInstSet extends AbstractInstSet {
                                         uri(ANALYZER).maybe().asUri(), T(MACH_ANALYZER_TID)), mutableMap(uri(PATTERN).maybe().asUri(), "the branch this network answers as a space: <location>net/#, every field at its own address and every member at its key's path",
                                         uri(HOST).maybe(), "the host this machine runs on, its canonical hostname by default",
                                         uri(ANALYZER).maybe(), "the network's statistics (analyzer::T): wire/sent and wire/recv count the frames each way on its sockets, and peer gauges the peers it holds, sampled when read",
-                                        uri(ROSTER).maybe(), "what the system knows, connectionless, one listing at the root: discover => where the discovery protocols that fill it are mounted (mdns_discovery::T, each a discovery::T with its status); machine => <host> => [<protocol> => [<transport> => uri{+}]], every address a machine answers at by the dialect it speaks (mtron) and the client that carries it (ws, http, mcp). knowledge, not reach — a machine is reached by dialing one of its addresses with the client its transport names",
-                                        uri(PEER).maybe(), "machine's own connections, one per surface: <dial as a path> => peer::T (ws/localhost/8555/mtron), each addressable at ~::net/peer/<key> and hung up by writing noobj there",
+                                        uri(ROSTER).maybe(), "what the system knows, connectionless, one listing at the root: discover => where the discovery protocols that fill it are mounted (mdns_discovery::T, each a discovery::T with its status); machine => <host> => [<protocol> => [<transport> => uri{+}]], every address a machine answers at by the dialect it speaks (mtron) and the client that carries it (ws, http, mcp). knowledge, not reach — a machine is reached by connecting one of its addresses with the client its transport names",
+                                        uri(PEER).maybe(), "machine's own connections, one per API: <connect as a path> => peer::T (ws/localhost/8555/mtron), each addressable at ~::net/peer/<key> and hung up by writing noobj there",
                                         uri(LISTENER).maybe(), "the sockets this machine serves through, one per authority: <authority as a path> => listener::T (ws/localhost/8555) carrying this machine's own routes — a socket it opened, or one inherited from above",
                                         uri(SUPERVISOR).maybe(), "the network_supervisor::T that keeps this level's index true, minted on the first link it indexes and closed with the level, or by writing noobj here",
                                         uri(PREFIX).maybe(), "what this machine calls a peer: <label> => <full origin>, a name rather than an address, so it is read at the root",
@@ -1185,7 +1185,7 @@ public class machInstSet extends AbstractInstSet {
                                         uri(STATUS).maybe(), "the health method — an auto inst closing over this network, one peer::T report per declared peer",
                                         uri(TOPOLOGY).maybe(), "the directed topology visible from this frame, read at ~::net/topology as one row for this frame and each live named peer observed on the same stack"))
                                 .constructor(arg -> new BasicNetwork(arg.asRec().jvm()))
-                                .example("network::[roster=>[machine=>[lab=>[mtron=>[ws=><ws://192.168.1.42:8555/mtron>]]]]] [-- a network that knows a machine before dialing it --]", "network::[peer=>[<ws/localhost/39111/worker>=>[origin=><ws://localhost:39111>]]] [-- a machine whose reach is the one node it holds --]")
+                                .example("network::[roster=>[machine=>[lab=>[mtron=>[ws=><ws://192.168.1.42:8555/mtron>]]]]] [-- a network that knows a machine before connecting it --]", "network::[peer=>[<ws/localhost/39111/worker>=>[origin=><ws://localhost:39111>]]] [-- a machine whose reach is the one node it holds --]")
                                 .create(),
                         MACH_MACHINE_TYPE = TypeBuilder.build()
                                 .tid(REC_TID)
@@ -1402,10 +1402,10 @@ public class machInstSet extends AbstractInstSet {
                                 .tid(MOVE_INST_TID)
                                 .dom(A.maybe(), "the lhs flows through: move re-homes the machine the next code runs in, and the value continues untouched")
                                 .rng(A.maybeSome(), "the value, unchanged — \\(\\mathrm{move}(t)\\colon x \\mapsto x\\) where the machine \\(t\\) addresses becomes current")
-                                .argLst(T(URI_TID.maybe()), "\\(t\\), the location to stand in (ruling 10): `~` is the current machine, `~::a::` its child, `~::..` its parent, `~::..::b::` the sibling \\(b\\), `::a::b::` a machine from the root, and `~::..::..::..` walks up. Absent, \\(t = \\;\\sim::..\\) — bare `move()` is `move(~::..)`")
+                                .argLst(T(URI_TID.maybe()), "\\(t\\), the location to stand in (ruling 10): `~` is the current machine, `~::a::` its child, `~::..` its parent, `~::..::b::` the sibling \\(b\\), `::a::b::` a machine from the root, and `~::..::..::..` traversals up. Absent, \\(t = \\;\\sim::..\\) — bare `move()` is `move(~::..)`")
                                 .desc("""
                                         choose where the next inst will evaluate, and close nothing. The address is folded
-                                        against the current machine, and an address that walks past the root is the
+                                        against the current machine, and an address that traversals past the root is the
                                         anti-machine, its span -n after n steps, which exists in theory but not in
                                         practice, so the move is refused (ruling 18). Followed by more of the chain, a move compiles to the
                                         cut that runs it there, which keeps its target's ?hop
@@ -1441,7 +1441,7 @@ public class machInstSet extends AbstractInstSet {
                                         return from the move it closes: the chain between a move and its back() runs at the
                                         move's target, and what follows the back() runs where the move was made, handed
                                         that stretch's answer. Each back() closes the nearest open move, so the pairs nest
-                                        like parentheses and the code reads as the path it walks; a move left open runs to
+                                        like parentheses and the code reads as the path it traversals; a move left open runs to
                                         the end of the chain. A back() closes a timeout of its tail, timeout(time), the
                                         same way: what follows it runs untimed. A back() with nothing open is left in the
                                         chain and refused where it runs.""")
@@ -1480,7 +1480,7 @@ public class machInstSet extends AbstractInstSet {
                                         no further cycle, and `resume` refuses it — a stop ends a thread's life, where a
                                         pause holds it. The rec stays where it was, so `rhs` and `runtime()` remain readable
                                         from the address that held it. A stop ends what the thread does for its owner too: a
-                                        console's render loop shuts its surface down (its widgets stop, and a console that
+                                        console's render loop shuts its API down (its widgets stop, and a console that
                                         paints its screen shows output at its next prompt), an mqtt session's reader closes
                                         the session, and a timeout's alarm runs the time out at once.""")
                                 .example("*<~/thread/ping>.stop()    [-- halt the loop at ping, keeping its rec --]")
@@ -1602,11 +1602,11 @@ public class machInstSet extends AbstractInstSet {
                                         where that is known, and `~` stays in the machine a push or a pop made
                                         current. A target that names a host ships the program to that server — the
                                         lhs and the cut to the tail's place in it, its root when the target names no
-                                        machine past the surface the peer was dialed at — through its `eval`, gathered
+                                        machine past the API the peer was connected at — through its `eval`, gathered
                                         back as one lane, except a tail that is one read or one write (`from(</x>)`,
                                         `to(</x>)`) of one obj at the peer itself, which goes through the place's
                                         access point, so a client that runs no program is a place too; a host with no peer
-                                        dialed is a failure. A host that reaches this machine's own listener, as
+                                        connected is a failure. A host that reaches this machine's own listener, as
                                         written, by a loopback alias (`localhost` for a `0.0.0.0` bind) or by this
                                         host's `::net/host` at the listener's port, is this machine, never its peer:
                                         the tail runs here, in the machine its machine part names. A
@@ -1673,9 +1673,9 @@ public class machInstSet extends AbstractInstSet {
                                     // A MACHINE IS NEVER ITS OWN PEER (Network.Helper.reachesSelf), at run time as the planners read
                                     // it: a target whose origin is one of this machine's own listen authorities, as written or by a
                                     // loopback alias (ws://localhost:1111 against a ws://0.0.0.0:1111 bind), names this machine, so the
-                                    // tail runs here, in the machine its machine part names in this server's tree past the surface a
-                                    // self-loop dial reached it at (Network.Helper.placeIn: ws://h:p/mtron is the machine itself), here
-                                    // when it names none (a path past the surface is data, refused by arrival), and no dial back to
+                                    // tail runs here, in the machine its machine part names in this server's tree past the API a
+                                    // self-loop connect reached it at (Network.Helper.placeIn: ws://h:p/mtron is the machine itself), here
+                                    // when it names none (a path past the API is data, refused by arrival), and no connect back to
                                     // itself is asked for. Each hop of a route that reaches this
                                     // machine is taken here in turn (//me//loopme is this machine twice), and the first that names
                                     // another machine is the target, as written (//me//1 cuts on to //1). Any other target keeps
@@ -1716,7 +1716,7 @@ public class machInstSet extends AbstractInstSet {
                                             return noobj();
                                         return Helper.runIn(received, lhs, code(Helper.budgeted(program, hop)));
                                     }
-                                    // A CUT SHIPS TO A PEER, so the peer has to exist: with none dialed at the authority, the
+                                    // A CUT SHIPS TO A PEER, so the peer has to exist: with none connected at the authority, the
                                     // scatter's eval would resolve to the NATIVE eval — which evaluates locally — and the
                                     // authority would vanish without a word (`1.move(//abc)` answered 1). Answering the lhs
                                     // of a move is not a result: nothing was moved to and nothing was computed.
@@ -1728,7 +1728,7 @@ public class machInstSet extends AbstractInstSet {
                                     // the machine's own access point (the client's from or to, else its eval), so a client that
                                     // reads and writes but runs no program -- http_client::T, GET and POST -- is a place a
                                     // move reaches. A machine in the peer is no access point: its memory is its own, so a program
-                                    // ships, whether the place names it by its machine part or names data past the surface. The address is the peer's own, a path and nothing more: another authority (an
+                                    // ships, whether the place names it by its machine part or names data past the API. The address is the peer's own, a path and nothing more: another authority (an
                                     // mqtt topic, a //name) is no address at this place, and a template is expanded only
                                     // where a program runs. ONE OBJ IS ONE READ OR WRITE, by the instruction's own rule as it runs anywhere: {3}5.to(</x>) writes 5 and answers {3}5, {3}5.to?{*}(</x>) writes {3}5,
                                     // and nothing reads once or writes nothing. Several objs are a read or a write apiece, a
@@ -1757,7 +1757,7 @@ public class machInstSet extends AbstractInstSet {
                                                                    null == only.tid().p() ? cInt.ONE() : only.tid().p());
                                     }
                                     // ONE ACCESS POINT, ONE REFUSAL: the same reachability question atPeer asks, and a failure that
-                                    // names where the dial does live when an ancestor holds it (Network.Helper.unreachable).
+                                    // names where the connect does live when an ancestor holds it (Network.Helper.unreachable).
                                     if (!Network.Helper.reachable(Machine.current(), cutOrigin))
                                         throw Network.Helper.unreachable(Machine.current(), target, cutOrigin);
                                     // THE PROGRAM SHIPS AS THE CUT ITS MOVE COMPILES TO THERE, cut(</path>, tail), the
@@ -1788,7 +1788,7 @@ public class machInstSet extends AbstractInstSet {
                                 .create(),
                         InstBuilder.build().tid(SPAWN_INST_TID)
                                 .dom(ALL.maybeSome(), "the lhs is not consulted: spawn declares a process and a name, it computes nothing from a value")
-                                .rng(URI_TID, "the dial uri the peer answers at, `<origin>/mtron` — an address, so reaching it is still a dial")
+                                .rng(URI_TID, "the connect uri the peer answers at, `<origin>/mtron` — an address, so reaching it is still a connect")
                                 .argLst(URI_TYPE, "the authority to serve, path included because the node's store mounts there: `<//localhost/worker>` names a node on this physical machine, so a JVM is forked to serve /worker, while an authority naming another host is only declared. A port that is not named is a free one",
                                         T(URI_TID.maybe()), "a name to call the spawned authority by this machine's network prefix, `//worker`. Absent, the peer is known by its address alone",
                                         T(ALL.maybe()), "boot data evaluated here and passed to the forked node. A string contains mtron source; other values are sent as mtron objects. Read boot source as text with *<uri?mimeq=text/plain> to preserve its header for the fork. A boot header can set JVM options before the peer starts, e.g. [== | [jvm=>[options=>\"-Xms32m -Xmx5g\"]] | ==].",
@@ -1800,7 +1800,7 @@ public class machInstSet extends AbstractInstSet {
                                         forked. Idempotent by address — asking for an authority already declared finds it
                                         rather than forking a twin — and a half-spawn that fails leaves neither an orphan
                                         process nor a roster row claiming an address nothing serves. The answer is where
-                                        the node answers, and only a dial reaches it: membership is declared, never
+                                        the node answers, and only a connect reaches it: membership is declared, never
                                         emergent. A boot file makes the forked node more than a bare node.""")
                                 .example("spawn(<//localhost/worker>)                                 [-- fork a node here serving /worker; endpoint ws://localhost:<port>/mtron --]")
                                 .example("spawn(<//localhost/worker>, <//worker>)                     [-- and call it //worker: move(<//worker>) now reaches that node --]")
@@ -1829,7 +1829,7 @@ public class machInstSet extends AbstractInstSet {
                                 .dom(REC_TID, "network prefixes mapped to WebSocket mtron listener addresses")
                                 .rng(REC_TID, "the published prefix bindings")
                                 .argLst(BOOL_TYPE, "publish on every peer when true, or bind at the current frame when false")
-                                .desc("Add bindings to the network prefix table. Sharing them dials each listener and publishes them there too.")
+                                .desc("Add bindings to the network prefix table. Sharing them connects each listener and publishes them there too.")
                                 .body((lhs, inst) -> NetworkTopology.clique(lhs.asRec(), inst.arg(0).boolValue()))
                                 .create(),
                         InstBuilder.build()
@@ -2211,7 +2211,7 @@ public class machInstSet extends AbstractInstSet {
                         .toList())).tryToInst();
                 if (computedMove) {
                     // Each input chooses where its own tail runs. Preserve the expression until that input arrives.
-                    // A qualified move carries its walk and point into the concrete program.
+                    // A qualified move carries its traversal and point into the concrete program.
                     final Obj target = inst.tid().s().isOne() && inst.tid().p().isOne()
                             && !(inst.arg(0).isInst() && MOVE_INST_TID.equals(inst.arg(0).tid().basePath()))
                             ? inst.arg(0) : instB(MOVE_INST_TID.s(inst.tid().s()).p(inst.tid().p()), inst.args());
@@ -2221,12 +2221,12 @@ public class machInstSet extends AbstractInstSet {
                 }
                 if (moving) {
                     final fURI written = inst.arg(0).isNoObj() ? UP : inst.arg(0).uriValue();
-                    // A SPAN WALKS AND A POINT MULTIPLIES (Marko, 2026-11-24: {3}move(<..>) walks up a tree of
+                    // A SPAN WALKS AND A POINT MULTIPLIES (Marko, 2026-11-24: {3}move(<..>) traversals up a tree of
                     // machines). A move in this server's tree that carries either stays a move, which runs its own
                     // span, each step from where the last one was received, and its own point; the tail follows it as a push's
-                    // does. A host target is absolute, so a span on it is idempotent and the one cut is the walk
-                    final boolean walks = !inst.tid().s().isOne() || !inst.tid().p().isOne();
-                    if (leaves || (!last && !HERE.equals(aligned) && !walks)) {
+                    // does. A host target is absolute, so a span on it is idempotent and the one cut is the traversal
+                    final boolean traversals = !inst.tid().s().isOne() || !inst.tid().p().isOne();
+                    if (leaves || (!last && !HERE.equals(aligned) && !traversals)) {
                         final Obj where = !inst.arg(0).isNoObj() && aligned.equals(written) ? inst.arg(0) : uri(aligned);
                         // the value passes through a move unchanged, so a host move's point is the lhs's: it rides on
                         // the instruction before the move, and the tail's folds count it (5.move{3}(<//h>).count() is 3).
@@ -2262,7 +2262,7 @@ public class machInstSet extends AbstractInstSet {
                         return code(cut);
                     }
                 }
-                // a move closed where it is made goes nowhere: the pair is dropped, unless the move walks or counts,
+                // a move closed where it is made goes nowhere: the pair is dropped, unless the move traversals or counts,
                 // whose span and point are the move's to run, so it stays a move and its back() returns
                 if (last && !(closed && moving && !(inst.tid().s().isOne() && inst.tid().p().isOne())))
                     return closed ? code(new ArrayList<>(Stream.concat(cut.stream(), home.stream()).toList())) : code;

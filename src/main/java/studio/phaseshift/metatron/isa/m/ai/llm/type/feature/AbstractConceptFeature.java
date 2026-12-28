@@ -60,7 +60,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
  * The shared concept-feature substrate: distills text into concept uris, persists them
- * into a co-location graph, and surfaces historic-memory recommendations.  Every provider
+ * into a co-location graph, and APIs historic-memory recommendations.  Every provider
  * ({@code tagging}, {@code agent}, {@code lucene}) offers the same {@link ConceptService}
  * ({@code LLM_CONCEPT_SERVICE_TID}); they differ only in the extraction algorithm and the
  * system message they inject, which are the two abstract boundaries below.
@@ -340,7 +340,7 @@ public abstract class AbstractConceptFeature extends AbstractFeature implements 
 
         // Extract <<concept:>> tags from the agent's thinking block — never automatic
         // TF-IDF; only explicit annotations count, so reasoning can bookmark semantic
-        // insights without surfacing them in the final response.
+        // insights without reporting them in the final response.
         final Obj thinking = result.watermark("thinking");
         if (!thinking.isNoObj() && !thinking.strValue().isBlank()) {
             final Set<String> thoughtConcepts = extractTags(thinking.strValue());

@@ -272,7 +272,7 @@ public class ideInstSetTest extends AbstractMetatronTest {
 
     @Test
     void testProjectAsSkillViewWithRefCode() {
-        // the live shape — a code list of !* references (not plain uris):
+        // the live structure — a code list of !* references (not plain uris):
         // the view must extract the file uri and keep the reference as lazy text
         final Obj as = Machine.read(AS_INST_TID.dom(IDE_PROJECT_TID).rng(LLM_SKILL_TID));
         final Obj project = rec(uri(ROOT), uri("isearch:"),
@@ -296,14 +296,14 @@ public class ideInstSetTest extends AbstractMetatronTest {
     @Disabled("the pull fails: unable to locate inst-f noobj::T => pp/src/Greeter() (measured 2026-12-08)")
     @Test
     public void testPullAfterSpaceRoundTrip() throws Exception {
-        // the agent-ide pull, end to end, on the CONTRACT shape — a space-rooted
+        // the agent-ide pull, end to end, on the CONTRACT structure — a space-rooted
         // project (*<uri>), since the pull stores code/idx beside the root in the
         // SAME space (the root uri is its own space location).  Steps:
         //   1. register a space routing the project's non-reserved scheme (probe:)
         //      against the repo root (fs:/src: are reserved and stripped from the
         //      fURI basePath, so they can never match a space pattern);
         //   2. build the live project from *<probe:...> (as(project::T) strips the
-        //      deref's leading slash and walks CWD-relative per its startsWith("src")
+        //      deref's leading slash and traversals CWD-relative per its startsWith("src")
         //      contract), store it under pp, re-read;
         //   3. call the stored class inst — the pull reads its own java source
         //      through the probe space, parses it, appends the ide:java rec to the
@@ -327,7 +327,7 @@ public class ideInstSetTest extends AbstractMetatronTest {
             // acceptance — the pull.  SANCTIONED CALL SHAPE (marko): pp/src is the rec
             // that is the domain of its own Greeter instruction, and the inst is called
             // directly — pp/src/Greeter() — no star in front of the inst name (the
-            // star-dot form *pp/src.Greeter() is the other legal shape).
+            // star-dot form *pp/src.Greeter() is the other legal structure).
             final Obj pulled = run.apply("pp/src/Greeter()");
             final String pullOut = trunc(pulled, 4000);
             if (pullOut.contains("no space location"))
@@ -405,7 +405,7 @@ public class ideInstSetTest extends AbstractMetatronTest {
     void testProjectArtifactReadsBack() {
         // the 23KB drstynx project artifact carries 521 class slots; slot #100 is
         // noobjSpace, a reserved-word-colliding key.  Reading it back must now
-        // surface either a rec/object or a clean (messaGED) failure — never a
+        // API either a rec/object or a clean (messaGED) failure — never a
         // bare null-message NPE from the deserializer
         final String content;
         try {
@@ -425,7 +425,7 @@ public class ideInstSetTest extends AbstractMetatronTest {
             // mismatched field) is acceptable — the deserialize side is fixed
             final String msg = String.valueOf(ex.getMessage());
             if (null == ex.getMessage() || msg.isBlank())
-                throw new AssertionError("reading the project artifact still surfaces a bare null-message NPE — the diagnostic path (engine fix c) did not take: " + ex);
+                throw new AssertionError("reading the project artifact still APIs a bare null-message NPE — the diagnostic path (engine fix c) did not take: " + ex);
             if (msg.contains("does not match"))
                 return; // clean type rejection — deserialization itself succeeded (noobjSpace now parses)
             throw new AssertionError("expected the project artifact to read back (or fail cleanly with a message), but it threw: " + msg);
@@ -446,7 +446,7 @@ public class ideInstSetTest extends AbstractMetatronTest {
             throw new AssertionError("ide:command returned a fail: " + plain);
         if (!plain.isInst())
             throw new AssertionError("ide:command should wrap into the runner inst, but flowed: " + plain);
-        // the drstynx boot shape: the command string splices a side binding
+        // the drstynx boot structure: the command string splices a side binding
         ObjmtronSerializer.parse("side(temp -> \".\")").apply(noobj());
         final Obj splice = ObjmtronSerializer.parse("ide:command('mvn -f ${*temp} compile')").apply(noobj());
         if (splice.isFail())

@@ -139,7 +139,7 @@ public class WebSocketRec extends MRec implements WebSocketObj {
                 this.jvm().put(uri(INST), overrides);
         }
         // THE STATUS — live while its socket is open, derived on read: a socket that closed (or has not opened yet)
-        // reads false at once, and a redial that reopens it reads true again, with no field to update
+        // reads false at once, and a reconnect that reopens it reads true again, with no field to update
         if (!map.containsKey(uri(STATUS)))
             this.jvm().put(uri(STATUS), Network.Helper.statusOf(() -> {
                 final WebSocket socket = this.getWebSocket();
@@ -193,10 +193,10 @@ public class WebSocketRec extends MRec implements WebSocketObj {
         try {
             LOG.status(DEBUG, "{{y}}%s {{g}}<=> {{y}}%s{{X}} closed: code={{y}}%s{{X}}, reason={{y}}%s{{X}}", this.vid(), this.getOtherVID() == null ? "{{r}}noobj" : this.getOtherVID(), code, reason);
             this.at(uri(ON_CLOSE)).apply(rec(uri(CODE), jnt(code), uri(REASON), str(reason)));
-            // A LINK THAT FAILED HAS NOT ENDED. A dialed connection its owner did not hang up is being supervised
+            // A LINK THAT FAILED HAS NOT ENDED. A connected connection its owner did not hang up is being supervised
             // back, so it is not closed here: the round trips in flight on it are answered at once (they would
             // otherwise wait out their whole deadline for a reply that cannot come), and its router stays installed,
-            // so the redialed connection keeps the one router rather than wrapping a second around it.
+            // so the reconnected connection keeps the one router rather than wrapping a second around it.
             if (this.socket instanceof Network.Link link && !link.hungUp())
                 this.abandon("closed with code " + code + (null == reason || reason.isBlank() ? "" : ": " + reason));
             else

@@ -96,8 +96,8 @@ public interface Inst extends Call {
 
         public static Form of(final Inst inst) {
             // A DECLARED FORM WINS OVER THE STRUCTURAL ONE. A typer's subject is the OBJECT'S TYPE/IDENTITY, not its
-            // value, and no coefficient shape tells it apart from an ordinary type-changing instruction
-            // (as?dom=A&rng=B is shaped like any mapper), so it is DECLARED through InstBuilder, never derived.
+            // value, and no coefficient structure tells it apart from an ordinary type-changing instruction
+            // (as?dom=A&rng=B is structured like any mapper), so it is DECLARED through InstBuilder, never derived.
             final Form declared = InstBuilder.declaredForm(inst.tid());
             if (null != declared) return declared;
             if (inst.isInitial()) return initial;
@@ -368,7 +368,7 @@ public interface Inst extends Call {
     }
 
     /**
-     * Resolve against an explicit {@link Selector} and {@link Binder}: one step of a resolver's walk, which hands each
+     * Resolve against an explicit {@link Selector} and {@link Binder}: one step of a resolver's traversal, which hands each
      * instruction its own two sub-stages.
      */
     default Inst resolve(final Obj lhs, final Selector sel, final Binder binder) {
@@ -426,7 +426,7 @@ public interface Inst extends Call {
             /*if (cacheKey != null) {
                 RESOLUTION_CACHE.putIfAbsent(cacheKey, resolved);
             }*/
-            // A PEER'S INSTRUCTION BINDS HERE, AT COMPILE TIME: a from/to whose address names a dialed peer that
+            // A PEER'S INSTRUCTION BINDS HERE, AT COMPILE TIME: a from/to whose address names a connected peer that
             // overrides it keeps this resolution's signature and binding, with f() swapped for the peer's body. It
             // binds
             // OUTSIDE THE SELECTOR'S CATCH (Marko, 2026-11-26: "the user should know that their expression fails"): a
@@ -465,7 +465,7 @@ public interface Inst extends Call {
         final List<cInt> uniqueDomains = resolved2.stream().map(v -> v.tid().dom().c()).distinct().toList();
         // ONE GRAIN, STATED (2026-12-02): a grain equal to the lhs's coefficient is hard coded as the lhs's type, as it
         // always was, and a call that states no dom now also takes the grain wherever it admits the lhs's coefficient.
-        // The walk types an obj, not its stream (a filter hands on A{?} cut to A), and an unstated dom reads as one obj
+        // The traversal types an obj, not its stream (a filter hands on A{?} cut to A), and an unstated dom reads as one obj
         // at a time, so after a filter a fold no overload took folded each obj alone: *<x>.is(true).sum() answered x's
         // members, over nothing nothing, and {'a','bb'}.prod() failed twice. The new rule never replaces a dom the call
         // states (sum?<=int{2} sums pairs), and an lhs of nothing, a nested code compiled before it is fed, takes none
@@ -643,7 +643,7 @@ public interface Inst extends Call {
 
     /**
      * The instruction's {@link Form} — the declared facet when the operation declared one (a {@code typer}),
-     * otherwise the form its n-tid coefficient shape derives.
+     * otherwise the form its n-tid coefficient structure derives.
      */
     default Form form() {
         return Form.of(this);
@@ -888,12 +888,12 @@ public interface Inst extends Call {
          * 2026-11-15): {@code {m,n}inst} is the sum of the runs of lengths m to n of the inst without its span, each
          * run one step past the last, so a step runs once however many runs share it and {@code {1,1000}f} costs a
          * thousand steps. The zero-step run is the lhs, {@code {2,3}plus(1)} at 1 is {@code {3,4}}, and an exact span is
-         * the same walk with one run kept. The code keeps the span, so a code pattern still reads {@code {?}neg()} as a
+         * the same traversal with one run kept. The code keeps the span, so a code pattern still reads {@code {?}neg()} as a
          * run of none or one.
          * <p>
          * A POINT IS PARALLEL, A SPAN SERIAL (Marko, 2026-11-17): {@code {n}a{c}} is c lanes of the n-step run, c·aⁿ,
          * never (ca)ⁿ. {@code 5.{2}plus{3}(1)} is {@code 5.branch({2}plus(1),{2}plus(1),{2}plus(1))}, so {@code {3}7}: the
-         * walk steps without the point, and each kept run takes it once, the zero-step run too ({@code 5.{0}plus{3}(1)} is
+         * traversal steps without the point, and each kept run takes it once, the zero-step run too ({@code 5.{0}plus{3}(1)} is
          * {@code {3}5}, {@code 5.{0,1}plus{3}(1)} is {@code {{3}5,{3}6}}). It is the point as map carries it, floated to
          * the end of the run ({@code map{3}(plus(1).plus(1))}). Only a run of a sum compounds, its every step a branch:
          * {@code 1.{2}branch(plus(0),plus(0))} is {@code {4}1}.
@@ -926,10 +926,10 @@ public interface Inst extends Call {
                 else
                     // the converse is declared as its contract (minus?int<=int(int)), and called as any call is
                     // keyed: that operation, with the call's own arguments
-                    lanes = walk(lhs, instB(Helper.operationTid(converse), step.args()), nearest, -span.min(), lanes);
+                    lanes = traversal(lhs, instB(Helper.operationTid(converse), step.args()), nearest, -span.min(), lanes);
             }
             if (null == span.max() || 0L <= span.max())
-                lanes = walk(lhs, step, Math.max(0L, span.min()), span.max(), lanes);
+                lanes = traversal(lhs, step, Math.max(0L, span.min()), span.max(), lanes);
             // each kept run takes the point once, as the processor puts an inst's point on its answer
             return objs(Stream.concat(limbo.stream(), pointed(lanes, point).stream()));
         }
@@ -946,7 +946,7 @@ public interface Inst extends Call {
         }
 
         /**
-         * The runs of lengths {@code from..to} of one step ({@code to} null: open), walked from the lhs: each run one
+         * The runs of lengths {@code from..to} of one step ({@code to} null: open), traversed from the lhs: each run one
          * step past the last, kept from {@code from} on, and appended after what came {@code before} in a FRESH stream.
          * An Objs appends in place, and the zero-step run is the lhs itself, a barrier's bag the next step reads:
          * appended into, {1,2,3}.{0,2}sum() was {1,2,3,6,12}.
@@ -954,26 +954,26 @@ public interface Inst extends Call {
          * A RUN THAT LEAVES THE STEP'S DOMAIN HALTS (Marko, 2026-11-15), as out() halts on noobj where a tree's links
          * run out. noobj steps on only into a step whose dom admits {0} (count() counts it, start(x) starts from it),
          * and halts there too when the step answers nothing again. A FAIL IS NO LINK TO FOLLOW: stepped again it answers
-         * itself, never noobj, so it ends the walk and surfaces once, even short of the first kept run. A cycle in the
+         * itself, never noobj, so it ends the traversal and APIs once, even short of the first kept run. A cycle in the
          * data loops, as the expression says.
          * <p>
          * AN OPEN SPAN STOPS WHEN NOTHING CHANGES (Marko, 2026-12-14): a span with no last run ({@code {*}},
          * {@code {n,}}) over a step that answers an obj unchanged would add that obj forever, so the obj, at its fixpoint,
-         * leaves the walk once its run is kept, and the walk halts when no obj is left: {@code 5.{*}is(gt(0))} is
+         * leaves the traversal once its run is kept, and the traversal halts when no obj is left: {@code 5.{*}is(gt(0))} is
          * {@code 5}, and {@code (1=>plus(2)).{*}>|} is the trace {@code {1=>plus(2),3}}, the mono's cascade being the mono.
          * The sum of such a run is read as an idempotent sum, each obj once. A bounded span keeps every run
          * ({@code 5.{0,3}is(gt(0))} is {@code {4}5}), and a cycle longer than one still loops.
          */
-        private static Obj walk(final Obj lhs, final Inst step, final long from, final Long to, final Obj before) {
+        private static Obj traversal(final Obj lhs, final Inst step, final long from, final Long to, final Obj before) {
             Obj result = before;
             Obj current = lhs;
             for (long k = 0; ; k++) {
-                // A WALK IS INTERRUPTIBLE (2026-11-16): a run that never leaves the step's domain walks on inside one
-                // monad's apply, where the swarm's STOP check never comes round, so the walk asks once a run whether
+                // A WALK IS INTERRUPTIBLE (2026-11-16): a run that never leaves the step's domain traversals on inside one
+                // monad's apply, where the swarm's STOP check never comes round, so the traversal asks once a run whether
                 // its thread was interrupted (a machine's stop() interrupts it, as a console ctrl-c does). The flag
                 // stays set for the callers above it
                 if (Thread.currentThread().isInterrupted())
-                    return fail("span walk interrupted at run %s of %s", k, step);
+                    return fail("span traversal interrupted at run %s of %s", k, step);
                 final boolean kept = k >= from;
                 result = objs(Stream.concat(result.stream(), current.stream().filter(o -> kept || o.isUncaughtFail())));
                 if ((null != to && k == to) || current.stream().anyMatch(Obj::isUncaughtFail)) return result;
@@ -991,7 +991,7 @@ public interface Inst extends Call {
                     // and plus?int<=int() takes one obj at a time, so a flatmap's stream feeds the next step obj by obj
                     final cInt takes = step.dom().c();
                     // AN OPEN SPAN STOPS WHEN NOTHING CHANGES (Marko, 2026-12-14): with no last run to reach, an obj
-                    // a step answers unchanged is at its fixpoint, so once its run is kept it leaves the walk, and a
+                    // a step answers unchanged is at its fixpoint, so once its run is kept it leaves the traversal, and a
                     // step that takes the run whole halts when the run comes back unchanged
                     final boolean settles = null == to && kept;
                     if (null == takes.max() || 1L < takes.max()) {
@@ -1014,7 +1014,7 @@ public interface Inst extends Call {
          * is, as each copy of an unrolled run was (Marko, 2026-11-15): its f set to null and its dom kept, and where that
          * resolves nothing, its dom dropped. {@code 1.{2}as(str)} compiles {@code as?uri<=int}, and its second run is the
          * {@code as?uri<=uri} the first never was. What no overload of the call takes has left the step's domain: its
-         * walk halts there. A step left to run time has no domain to leave, and resolves, or fails, as any call does.
+         * traversal halts there. A step left to run time has no domain to leave, and resolves, or fails, as any call does.
          */
         private static Obj admitted(final Obj obj, final Inst step) {
             final cInt takes = step.dom().c();
@@ -1043,20 +1043,20 @@ public interface Inst extends Call {
 
         /**
          * A DECLARED SPAN IS A RUN OF ARGS (Marko, 2026-11-08: args unfold, so {@code plus({2}str::T)} is
-         * {@code plus(str::T,str::T)}): the declaration read at the call's shape, one declared arg for each arg the call
+         * {@code plus(str::T,str::T)}): the declaration read at the call's structure, one declared arg for each arg the call
          * holds ({@link Type.Helper#unfold}), with the tid's {@code args} signed to agree. Every positional reading after
          * it (a selector's pre-filter, {@link #admitsArgs}, {@link #bindGenerics}, {@link #resolveArgs}) is then the one
          * it always was. A declaration that spans nothing, or a call that is not ordered, is the declaration itself.
          *
-         * @return the declaration at the call's shape, or null when no runs of its args claim the call's args
+         * @return the declaration at the call's structure, or null when no runs of its args claim the call's args
          */
         public static Inst unfold(final Inst declaration, final Inst call) {
             if (!declaration.args().isLst() || !call.args().isLst() ||
                     declaration.args().lstValue().stream().allMatch(arg -> arg.tid().s().isOne())) return declaration;
             final List<Obj> unfolded = Type.Helper.unfold(call.args().lstValue(), declaration.args().lstValue());
             if (null == unfolded) return null;
-            final Inst shaped = declaration.args(lst(unfolded));
-            return declaration.tid().hasQ(ARGS) ? fullSignature(shaped) : shaped;
+            final Inst structured = declaration.args(lst(unfolded));
+            return declaration.tid().hasQ(ARGS) ? fullSignature(structured) : structured;
         }
 
         /**
@@ -1338,7 +1338,7 @@ public interface Inst extends Call {
                 return lst(resolvedArgs);
             } else if (apiInst.args().isRec()) {
                 LOG.trace("processing rec args of %s", apiInst);
-                // OPEN KEYED ARGS: a KEY THAT IS A TYPE names the shape of the caller's keys, not their names.
+                // OPEN KEYED ARGS: a KEY THAT IS A TYPE names the structure of the caller's keys, not their names.
                 // The caller owns the key set (open world), so every entry is kept and only its value is bound.
                 if (isOpenArgs(apiInst.args())) {
                     final Obj valueSpec =
@@ -1383,7 +1383,7 @@ public interface Inst extends Call {
             if (!definition.hasf() || definition.f().isLambda() || null == callArgs) return callArgs;
             final Poly<?, ?> declared = definition.args();
             if (declared.isRec()) {
-                // an open-keyed declaration (uri::T => int::T) names the shape of the caller's keys, never a key set
+                // an open-keyed declaration (uri::T => int::T) names the structure of the caller's keys, never a key set
                 if (!callArgs.isRec() || isOpenArgs(declared)) return callArgs;
                 final Map<Obj, Obj> bound = new LinkedHashMap<>(callArgs.asRec().recValue());
                 // a row keyed by an instruction (?>0 => …, as(uri::T) => …) keys its frame by what the key computes
@@ -1476,7 +1476,7 @@ public interface Inst extends Call {
          * {@code 1.plus()} fails, there is no plus of zero arguments; it ran the int plus on noobj's 0). An argument past
          * the last slot passes: a call is open, as a lst is ({@code [2,2]?[int::T]}). This is existence, not type
          * checking, which stays on kind and type: only nothing against a declared, non-zeroable type slot is refused.
-         * Computed args (calls), call-shaped slots and rec-shaped (named) args pass, and a {@code {?}} slot still opts
+         * Computed args (calls), call-structured slots and rec-structured (named) args pass, and a {@code {?}} slot still opts
          * into absence.
          *
          * @param definition the definition as declared
@@ -1515,7 +1515,7 @@ public interface Inst extends Call {
          * declaring {@code metric}. Each refusal fell through to the ancestor's operation — {@code lst} plus
          * concatenated two complex numbers. The rule is: the argument's type tests by ID against the declared type
          * (nominal subsumption), or the argument itself satisfies it (structural, so a value carrying an unresolvable
-         * label is still admitted when its shape conforms). BASE-NAME equality survives only as the last resort, for
+         * label is still admitted when its structure conforms). BASE-NAME equality survives only as the last resort, for
          * a declaration that cannot be resolved as a type at all.
          *
          * @param candidate the candidate definition as declared
@@ -1527,14 +1527,14 @@ public interface Inst extends Call {
             // no key at all, so the gate must cost one lookup, not a parse, per candidate
             if (null == candidate || null == user || null == candidate.tid() || !candidate.tid().hasQ(ARGS))
                 return true;
-            // OPEN-KEYED ARGS admit any caller shape and arity: the keys are the caller's, and the declaration
+            // OPEN-KEYED ARGS admit any caller structure and arity: the keys are the caller's, and the declaration
             // states only their type (see {@link #isOpenArgs(Poly)}).
             if (isOpenArgs(candidate.args())) return true;
             // a BARE `args` key DECLARES ZERO arguments — a claim, which is why the gate is hasQ and not isEmpty: no
             // key at all is "no argument claim" and admits anything (the early return above)
             final List<fURI> declared = candidate.tid().args();
             final Poly<?, ?> given = user.args();
-            if (null == given || !given.isLst()) return true; // a named (rec-shaped) call states no order to read
+            if (null == given || !given.isLst()) return true; // a named (rec-structured) call states no order to read
             final List<Obj> values = given.lstValue();
             // A CALL MAY SUPPLY FEWER ARGUMENTS THAN THE CONTRACT DECLARES: the contract's remaining positions are
             // the binder's to fill (that is what makes a zero-argument call of a one-argument operation legal), so
@@ -1578,7 +1578,7 @@ public interface Inst extends Call {
             try {
                 final Type declaredType = T(declared);
                 if (declaredType.isRootType()) return true; // a slot declaring the root type admits anything
-                // NOMINAL first (cheap: the hierarchy walk), then STRUCTURAL — a value whose own label states no
+                // NOMINAL first (cheap: the hierarchy traversal), then STRUCTURAL — a value whose own label states no
                 // useful type (an unknown name, `cmphx::[0.0,0.0]`) is still a cmplx if it satisfies cmplx's
                 // predicate, and the slot is about what the argument IS, not what it is called.
                 return Obj.Helper.specificType(arg).testByID(declaredType) || arg.test(declaredType);
@@ -1672,7 +1672,7 @@ public interface Inst extends Call {
 
         /**
          * {@link #declarations(List)}, with the VALUE NAMES the pattern declares gathered into {@code names} by the same
-         * walk: the names a binding must bind, every one of them, for the pattern to match ({@link Code.Helper#bind}).
+         * traversal: the names a binding must bind, every one of them, for the pattern to match ({@link Code.Helper#bind}).
          */
         public static Map<fURI, fURI> declarations(final List<Inst> pattern, final Set<fURI> names) {
             final Map<fURI, fURI> generics = new HashMap<>();
@@ -1731,7 +1731,7 @@ public interface Inst extends Call {
                                         final Set<fURI> conflicts) {
             final Obj prior = names.putIfAbsent(name, matched);
             final boolean consistent = null == prior || prior.equals(matched);
-            // A nested predicate may have a different shape from its match. A conflicting name is different:
+            // A nested predicate may have a different structure from its match. A conflicting name is different:
             // it invalidates the whole code pattern even if the nested binding itself is optional.
             if (!consistent && null != conflicts) conflicts.add(name);
             return consistent;
@@ -1790,7 +1790,7 @@ public interface Inst extends Call {
         }
 
         /**
-         * BIND A CALL AGAINST A DECLARATION, slot by slot: the one binding walk of dispatch ({@code GenericBinder}), of a
+         * BIND A CALL AGAINST A DECLARATION, slot by slot: the one binding traversal of dispatch ({@code GenericBinder}), of a
          * code tested against a code pattern ({@link Code.Helper#bind}), and so of {@code update()} and the derivations.
          * An all-caps generic binds a TYPE into {@code generics}; an element carrying a value name binds what it matched
          * into {@code names} (Marko, 2026-11-08: names in any instruction), at any depth, a code argument's instructions
@@ -1879,12 +1879,12 @@ public interface Inst extends Call {
                         // same variables
                         apiArg = Helper.bindGenerics(lhs, apiArg.asInst(), userArg, generics, names, conflicts);
                     } else if (apiArg.isCode() && userArg.isCall()) {
-                        // so is a code argument, instruction by instruction, walked for its names and generics;
+                        // so is a code argument, instruction by instruction, traversed for its names and generics;
                         // each
                         // instruction's lhs is the one before it, never the call's, so none binds a domain. Like a
                         // nested instruction, it refuses nothing: a declared spec such as is's
                         // isa(bool::T).else(false)
-                        // is walked against the caller's eq(10) and binds nothing, which is no refusal
+                        // is traversed against the caller's eq(10) and binds nothing, which is no refusal
                         final List<Inst> userInsts = userArg.asCall().insts();
                         for (int k = 0; k < Math.min(apiArg.asCode().insts().size(), userInsts.size()); k++)
                             Helper.bindGenerics(noobj(), apiArg.asCode().inst(k), userInsts.get(k), generics, names,
@@ -1978,8 +1978,8 @@ public interface Inst extends Call {
         }
 
         /**
-         * The projection surface of an inst as a rec — what a bare {@code inst>>} yields. This is
-         * the shape an as-graph edge record mirrors, so {@code edge>>rng} and {@code edge>>inst>>rng}
+         * The projection API of an inst as a rec — what a bare {@code inst>>} yields. This is
+         * the structure an as-graph edge record mirrors, so {@code edge>>rng} and {@code edge>>inst>>rng}
          * agree.
          */
         public static Obj descriptor(final Obj inst) {

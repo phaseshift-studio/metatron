@@ -468,7 +468,7 @@ public class Graphitty {
     }
 
     /**
-     * True when {@link #viewLength} and {@link #viewIndex} must walk code points: the
+     * True when {@link #viewLength} and {@link #viewIndex} must traversal code points: the
      * string carries a non-ASCII character (one that may be wide, zero-width, or half of
      * a surrogate pair) or a control character (which is not a column at all).  A string
      * of printable ASCII measures one column per char, so the fast path is exact.
@@ -871,7 +871,7 @@ public class Graphitty {
      */
     /**
      * True when the text is a uri: what makes a {@code {{link}}} tag a link, and what lets the
-     * console treat uri-shaped text as one without any tag at all (a uri written into a message
+     * console treat uri-structured text as one without any tag at all (a uri written into a message
      * or a log line was never a {@code Uri} object, so nothing wrapped it).
      */
     public static boolean linkable(final String text) {

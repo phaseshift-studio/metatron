@@ -64,7 +64,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * run (some rules rewrite their code in place): the rewrite alone, the whole compile (rewrite, resolve, type) and the
  * end-to-end evaluation of the source text, each the best and the median of the measured runs after the warm-up runs.
  * A profiled pass then times every rule ({@code rewrite/<rule>/time}, the probes {@code profile()} reads). Every row is
- * measured under two peer maps: {@link Peers#none}, nothing dialed, and {@link Peers#gateway}, the two web gateways
+ * measured under two peer maps: {@link Peers#none}, nothing connected, and {@link Peers#gateway}, the two web gateways
  * that four of the stock boots construct, boot.mtron among them ({@code http_client::[host=><http://#>]} and its https
  * twin), peers no lane can be dealt to.
  * {@code law_shard} declines either way, but only a lone machine declines before it plans.
@@ -101,7 +101,7 @@ public class FixPointRewriterPerformanceTest extends AbstractMetatronTest {
     private static final Map<Peers, double[]> TOTALS = new EnumMap<>(Peers.class);
 
     /**
-     * The peer maps a row is measured under: what the machine has dialed when the chain is rewritten.
+     * The peer maps a row is measured under: what the machine has connected when the chain is rewritten.
      */
     private enum Peers {
         none(List.of(), List.of()),
@@ -115,7 +115,7 @@ public class FixPointRewriterPerformanceTest extends AbstractMetatronTest {
             this.hosts = hosts;
         }
 
-        private void dial() {
+        private void connect() {
             this.clients.forEach(Machine::evaluate);
             if (!this.clients.isEmpty())
                 assertFalse(Machine.current().network().peers().isEmpty(), "the gateways should be peers");
@@ -143,7 +143,7 @@ public class FixPointRewriterPerformanceTest extends AbstractMetatronTest {
 
     @BeforeEach
     public void clearPeers() {
-        // a dial another class left in the fork's root would make the lone machine plan
+        // a connect another class left in the fork's root would make the lone machine plan
         Machine.current().network().write(f(PEER), noobj());
     }
 
@@ -173,7 +173,7 @@ public class FixPointRewriterPerformanceTest extends AbstractMetatronTest {
         final List<Inst> insts = Parser.Helper.toCode(ObjmtronSerializer.parse(program)).insts();
         final Map<Peers, Obj> rewritten = new EnumMap<>(Peers.class);
         for (final Peers peers : Peers.values()) {
-            peers.dial();
+            peers.connect();
             try {
                 rewritten.put(peers, measure(peers, program, insts));
             } finally {

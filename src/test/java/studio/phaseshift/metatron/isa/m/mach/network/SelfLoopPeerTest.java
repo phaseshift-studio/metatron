@@ -51,9 +51,9 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
- * A self-loop — a {@code ws_client} dialing this machine's own server — must hold ONE peer, not two. The dialer's
+ * A self-loop — a {@code ws_client} connecting this machine's own server — must hold ONE peer, not two. The connector's
  * constructor indexes the OUTBOUND peer (keyed by our own authority); the listener must not co-mount a second
- * inbound peer keyed by the dialer's ephemeral source port, or sharding would fan out over a socket nobody answers.
+ * inbound peer keyed by the connector's ephemeral source port, or sharding would fan out over a socket nobody answers.
  */
 //@Isolated
 //@Execution(ExecutionMode.SAME_THREAD)
@@ -63,8 +63,8 @@ public class SelfLoopPeerTest extends AbstractMetatronTest {
 
     /**
      * THIS MACHINE'S OWN LISTENER, bound to the wildcard as a boot binds it, and named three ways: by the loopback name
-     * a peer dials it at ({@code //me}), by another loopback alias ({@code //loopme}), and by a closed port on the same
-     * host ({@code //notme}), which is some other service. Nothing is dialed.
+     * a peer connects it at ({@code //me}), by another loopback alias ({@code //loopme}), and by a closed port on the same
+     * host ({@code //notme}), which is some other service. Nothing is connected.
      */
     @BeforeEach
     void listen() {
@@ -89,9 +89,9 @@ public class SelfLoopPeerTest extends AbstractMetatronTest {
 
     /**
      * A MACHINE IS NEVER ITS OWN PEER, AT RUN TIME TOO: a cut whose target reaches this machine's own listener -- the
-     * wildcard bind named by localhost or 127.0.0.1 -- runs its tail here with no dial back to itself, whether a move
+     * wildcard bind named by localhost or 127.0.0.1 -- runs its tail here with no connect back to itself, whether a move
      * compiles to it, it is written by hand, or a partition routes a lane to its own name. A loopback name at another
-     * port is another service, which no peer was dialed at, so its cut still fails. Each row: the expression % its
+     * port is another service, which no peer was connected at, so its cut still fails. Each row: the expression % its
      * answer.
      */
     @ParameterizedTest
@@ -143,7 +143,7 @@ public class SelfLoopPeerTest extends AbstractMetatronTest {
      * listener is no peer's, so the access point reads and writes the localized address here, as a peer reads the address it
      * is sent. A route through itself takes each hop here, and a cut to this machine reads its own address too, as a
      * lane sent to the place that holds a shared variable does. A loopback name at another port is another service,
-     * which no peer was dialed at, so its write and its read still fail. A write the access point hands a machine's part meets
+     * which no peer was connected at, so its write and its read still fail. A write the access point hands a machine's part meets
      * the part's own refusals: below a label where nothing is mounted it fails. Each row: the expression % its answer.
      */
     @ParameterizedTest
@@ -161,7 +161,7 @@ public class SelfLoopPeerTest extends AbstractMetatronTest {
     }
 
     @Test
-    void testSelfLoopDialMintsOnePeer() {
+    void testSelfLoopConnectMintsOnePeer() {
         InstSet.importInstSet(WEB_ISA_TID);
         final int port = generatePort();
         Listener space = null;
@@ -171,8 +171,8 @@ public class SelfLoopPeerTest extends AbstractMetatronTest {
                     uri(ROUTE), rec(uri("/mtron"), uri(WS_MTRON_HANDLER_TID.toString())))));
             CommonUtil.sleepThread(500);
 
-            // the idiomatic self-loop dial (ws_client::[host=><ws://localhost:<port>/mtron>]): the constructor
-            // dials, then indexes the OUTBOUND peer; the listener must decline its own co-mount.
+            // the idiomatic self-loop connect (ws_client::[host=><ws://localhost:<port>/mtron>]): the constructor
+            // connects, then indexes the OUTBOUND peer; the listener must decline its own co-mount.
             final WebSocketRec wsRec = new WebSocketRec(mutableMap(
                     uri(HOST), uri("ws://localhost:" + port + "/mtron"),
                     uri(IN), uri(MIME.MIMEType.APPLICATION_MTRON.value),
@@ -185,7 +185,7 @@ public class SelfLoopPeerTest extends AbstractMetatronTest {
             assertEquals(1, peers.size(), "a self-loop must mint exactly one peer, got: " + peers);
             final fURI only = peers.iterator().next();
             assertTrue("localhost".equals(only.host()) && only.port() == port,
-                    "the sole peer must be the authority we dialed (our own), got: " + only);
+                    "the sole peer must be the authority we connected (our own), got: " + only);
         } finally {
             if (null != space) {
                 Machine.current().network().drop(f("ws://localhost:" + port));

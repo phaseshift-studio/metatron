@@ -61,14 +61,14 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 /**
  * WHAT A UNION READ DOES ACROSS LEVELS — the shadowing rule, stated once.
  * <p>
- * The tree is walked and candidates ACCUMULATE; a nearer candidate wins <b>only when it names the same thing</b>.
+ * The tree is traversed and candidates ACCUMULATE; a nearer candidate wins <b>only when it names the same thing</b>.
  * An inst's identity is its tid (its dom/rng contract); a type's is its vid. So:
  * <ul>
  *   <li><b>the same identity is shadowed</b> — a child that re-declares what the enclosing machine has answers with
  *       its own, once, and the enclosing machine is untouched;</li>
  *   <li><b>a different identity is ADDED</b> — an overloaded name keeps every distinct contract, so a frame can
  *       extend a name rather than erase it;</li>
- *   <li><b>an identity only the enclosing machine has is still answered</b> — inheritance is the same walk.</li>
+ *   <li><b>an identity only the enclosing machine has is still answered</b> — inheritance is the same traversal.</li>
  * </ul>
  * The alternative — "the first level that answers, wins" — makes a local overload erase every imported overload of
  * the same name, which is why it is not what this does.
@@ -278,9 +278,9 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
 
     /**
      * THE REWRITE ACCESS POINT (Marko, 2026-11-10) — mtron reaches a machine's rewrites at {@code ~::instset/rewrite}. A read there
-     * answers the effective pool, and {@code rewrite/<name>} a rewrite by its name, walked as a path or projected with
+     * answers the effective pool, and {@code rewrite/<name>} a rewrite by its name, traversed as a path or projected with
      * {@code >>}. A write there is received in the machine's own level. So a rewrite is switched off and back on in mtron, in a
-     * child and only there. And a set's own path walks its rec as {@code >>} projects it. An argument that is an
+     * child and only there. And a set's own path traversals its rec as {@code >>} projects it. An argument that is an
      * instruction is code, applied to the lhs, so a LITERAL instruction is written blocked, {@code addr -> |inst}
      * ({@code addr.ref(block(inst))}). A COMPUTED one is not: {@code |} takes the next element only, so in
      * {@code ->(|*…/x.inactive())} inactive meets the blocked reference, and a grouped {@code |(*…/x.inactive())} hands
@@ -293,7 +293,7 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
                 .filter(rewrite -> "law_absorbing".equals(rewrite.tid().name()))
                 .findFirst()
                 .orElseThrow();
-        assertEquals(rule, Machine.evaluate("*/m/rewrite/law_absorbing"), "a set's own path walks its rec");
+        assertEquals(rule, Machine.evaluate("*/m/rewrite/law_absorbing"), "a set's own path traversals its rec");
         assertEquals(
                 Machine.evaluate("*/m>>rewrite"), Machine.evaluate("*/m/rewrite"), "the path and >> read one table");
 
@@ -469,10 +469,10 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
         final Machine child = parent.push(f("~::xyz::"));
         try {
             final BasicInstSet childUnion = (BasicInstSet) child.instset();
-            assertEquals(T(vid), childUnion.read(vid), "the walk answers what only the enclosing level has");
+            assertEquals(T(vid), childUnion.read(vid), "the traversal answers what only the enclosing level has");
             assertTrue(
                     childUnion.types().stream().anyMatch(t -> vid.equals(t.vid())),
-                    "and enumeration walks the same chain: " + childUnion.types());
+                    "and enumeration traversals the same chain: " + childUnion.types());
         } finally {
             child.pop();
         }
@@ -505,7 +505,7 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
      * missed, and it asks with the DECLARED form — so a member whose `read` materializes something is not dragged
      * into an unrelated lookup. Measured before the split: a schema instset's `read` (SchemaSpace.Helper) infers a table's type on
      * demand (right for a deliberate read), and a logger's TYPE lookup during a tbleSpace's own construction
-     * walked into the catalog and hit a database connection that was not open yet — fourteen errors in
+     * traversed into the catalog and hit a database connection that was not open yet — fourteen errors in
      * SqliteTbleSpaceTest.
      */
     @Test

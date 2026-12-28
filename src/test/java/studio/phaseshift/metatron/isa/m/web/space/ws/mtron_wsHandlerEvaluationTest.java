@@ -404,7 +404,7 @@ public class mtron_wsHandlerEvaluationTest extends AbstractMetatronTest {
     }
 
     /**
-     * A dialed client for the round-trip rows, closed by try-with-resources. The rec is what a console dials with, so
+     * A connected client for the round-trip rows, closed by try-with-resources. The rec is what a console connects with, so
      * {@code sendRecv} installs the socket's router here exactly as it does in the console.
      */
     /**

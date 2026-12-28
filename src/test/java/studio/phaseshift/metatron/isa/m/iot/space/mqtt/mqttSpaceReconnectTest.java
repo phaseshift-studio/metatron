@@ -61,7 +61,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
- * A broker restart is survived. The space keeps its one client through the outage: the client redials the broker and
+ * A broker restart is survived. The space keeps its one client through the outage: the client reconnects the broker and
  * restores the space's subscription on the new session, a write into the outage fails rather than building a second
  * client, and a space closed mid-outage stops its client for good. Every case stops the suite's broker, so they live
  * apart from {@code mqttSpaceTest}, whose broker serves the whole AbstractSpaceTest run.
@@ -72,7 +72,7 @@ public class mqttSpaceReconnectTest extends AbstractMetatronTest {
 
     private static final int PORT = generatePort();
     /**
-     * the longest any case waits on the broker or the client: well past the redial's first doublings (1s, 2s, 4s)
+     * the longest any case waits on the broker or the client: well past the reconnect's first doublings (1s, 2s, 4s)
      */
     private static final long AWAIT_MS = 20_000;
     private static boolean brokerUp = false;
@@ -123,7 +123,7 @@ public class mqttSpaceReconnectTest extends AbstractMetatronTest {
         assertSame(client, this.space.sjvm());
 
         startBroker();
-        await(() -> client.getState().isConnected(), "the client redials the restarted broker");
+        await(() -> client.getState().isConnected(), "the client reconnects the restarted broker");
         assertSame(client, this.space.sjvm());
         // the restarted broker remembers nothing, so only a restored subscription carries the device's report
         publish(root + "/probe", reading);
@@ -131,7 +131,7 @@ public class mqttSpaceReconnectTest extends AbstractMetatronTest {
         checkCodeParseApply(LOG, "*" + root + "/probe", reading);
         checkCodeParseApply(LOG, "*" + root + "/echo", reading);
         checkCodeEvaluate(LOG, root + "/after -> " + reading, "*" + root + "/after", reading);
-        // and the broker holds one connection: the space's (the device hung up, no stray client redialed)
+        // and the broker holds one connection: the space's (the device hung up, no stray client reconnected)
         await(() -> List.of(id).equals(MoquetteServer.clients()), "the broker holds the space's connection alone");
     }
 
@@ -140,27 +140,27 @@ public class mqttSpaceReconnectTest extends AbstractMetatronTest {
         this.space = space("mqtt", "/t/attic");
         final Mqtt3Client client = this.space.sjvm();
         stopBroker();
-        await(() -> MqttClientState.DISCONNECTED_RECONNECT == client.getState(), "the client schedules a redial");
+        await(() -> MqttClientState.DISCONNECTED_RECONNECT == client.getState(), "the client schedules a reconnect");
         this.space.close();
         this.space = null;
-        await(() -> MqttClientState.DISCONNECTED == client.getState(), "close() calls the redial off");
+        await(() -> MqttClientState.DISCONNECTED == client.getState(), "close() calls the reconnect off");
         startBroker();
-        CommonUtil.sleepThread(3_500); // past the 1s and 2s points a live redial would have dialed at
-        assertEquals(MqttClientState.DISCONNECTED, client.getState(), "a closed space's client never redials");
+        CommonUtil.sleepThread(3_500); // past the 1s and 2s points a live reconnect would have connected at
+        assertEquals(MqttClientState.DISCONNECTED, client.getState(), "a closed space's client never reconnects");
         assertEquals(List.of(), MoquetteServer.clients(), "no connection outlives its space");
     }
 
     @Test
-    public void testFirstDial() {
+    public void testFirstConnect() {
         assumeFalse(listening(MqttClient.DEFAULT_SERVER_PORT), "a broker answers on 1883 here, so a refusal can not be provoked");
         final long start = System.currentTimeMillis();
-        // a host without a port dials MQTT's registered port, and a first dial that fails fails the space at once:
-        // there is no connection yet to redial, so the dial is not retried into the connect timeout
+        // a host without a port connects MQTT's registered port, and a first connect that fails fails the space at once:
+        // there is no connection yet to reconnect, so the connect is not retried into the connect timeout
         final MTronException refused = assertThrows(MTronException.class, () -> mqttSpace.of(rec(
                 uri(HOST), uri("mqtt://127.0.0.1"),
                 uri(PATTERN), uri("/t/cellar/#")), f("::mem/space/t/cellar")));
-        assertTrue(causes(refused).contains("127.0.0.1:1883"), "the dial must go to 1883: " + causes(refused));
-        assertTrue(System.currentTimeMillis() - start < 5_000, "a refused first dial must fail at once");
+        assertTrue(causes(refused).contains("127.0.0.1:1883"), "the connect must go to 1883: " + causes(refused));
+        assertTrue(System.currentTimeMillis() - start < 5_000, "a refused first connect must fail at once");
     }
 
     /// /////////////////////////////////////////////////////////////////////////////////////////////////////////////

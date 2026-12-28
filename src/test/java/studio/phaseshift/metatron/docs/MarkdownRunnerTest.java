@@ -445,7 +445,7 @@ public class MarkdownRunnerTest extends AbstractMetatronTest {
         Files.writeString(articles.resolve("geometry.md"), """
                 ---
                 name: The Geometry of Data Is the Program
-                description: why a function's signature is the shape of the data it walks
+                description: why a function's signature is the structure of the data it traversals
                 author: |
                   Ada Lovelace
                   Countess of Lovelace
@@ -477,7 +477,7 @@ public class MarkdownRunnerTest extends AbstractMetatronTest {
         // the description is the page's subtitle and it links the article's markdown
         // representation — the .md copy the markdown pass writes beside the page
         assertTrue(html.contains("<small class=\"article-subtitle\">"
-                        + "why a function's signature is the shape of the data it walks "
+                        + "why a function's signature is the structure of the data it traversals "
                         + "<a href=\"geometry.md\">[markdown]</a></small>"),
                 "the subtitle must link the article's markdown representation: " + html);
         // author and citation are frontmatter chrome: the `|` byline keeps its two

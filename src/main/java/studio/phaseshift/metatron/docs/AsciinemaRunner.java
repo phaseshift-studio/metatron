@@ -128,8 +128,8 @@ public final class AsciinemaRunner {
         final List<Path> scripts = new ArrayList<>();
         for (final Path input : inputs) {
             if (Files.isDirectory(input)) {
-                try (final Stream<Path> walk = Files.walk(input)) {
-                    walk.filter(Files::isRegularFile)
+                try (final Stream<Path> traversal = Files.walk(input)) {
+                    traversal.filter(Files::isRegularFile)
                             .filter(f -> f.getFileName().toString().endsWith(SUFFIX))
                             .sorted()
                             .forEach(scripts::add);

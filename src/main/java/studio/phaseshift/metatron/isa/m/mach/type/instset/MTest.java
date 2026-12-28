@@ -243,7 +243,7 @@ public final class MTest {
             throw MTronException.of("test paths are relative to the module: %s", tests);
         final fURI pattern = module.address().retract(1).extend(tests);
         // Read the directory's lazy tree, then fetch only selected files as bytes.
-        // A # read would walk the leaves of the files' values, not the files.
+        // A # read would traversal the leaves of the files' values, not the files.
         // Count the literal path components, including the empty component that introduces a peer's local scheme.
         final fURI head = pattern.path(pattern.path().stream()
                 .takeWhile(step -> !"+".equals(step) && !"#".equals(step))

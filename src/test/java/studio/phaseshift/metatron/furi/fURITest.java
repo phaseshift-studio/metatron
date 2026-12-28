@@ -433,7 +433,7 @@ public class fURITest extends AbstractMetatronTest {
      * {@code ::a::b:: * ::net} is {@code ::a::b::net} and the root's {@code :: * ::net} is {@code ::net}. A route's
      * machine part joins its last stop ({@code //0//1 * ::b::} is {@code //0//1::b::}), Claude's reading of ruling 20
      * that docs/design/furi-location-data.md §19 (c) leaves for Marko to rule, a right that names no label below its
-     * anchor joins nothing, and one that steps up walks from the machine the left stands at, past the root into the
+     * anchor joins nothing, and one that steps up traversals from the machine the left stands at, past the root into the
      * anti-machine (ruling 18). Each row: a uri % another % their product, in its normal form. The rows are shared
      * with the JS port (docs/website/js/sdk/furi.js), whose test reads the same file; a hop on the right switches
      * machines, a product only this port carries ({@link #testMult}).
@@ -577,10 +577,10 @@ public class fURITest extends AbstractMetatronTest {
         assertThrows(MTronException.class, () -> f("file:///a").machine(List.of("", "b")), "an empty authority: file://::b reads no host");
         assertThrows(MTronException.class, () -> f("fs:a").machine(List.of("", "b")), "a scheme with no authority names data");
         assertThrows(MTronException.class, () -> f("//0").mult(f("//1:::c")), "a later hop's variable waits for the variables of §8");
-        // a walk past a later hop's root reaches an anti-machine a route cannot write, as its span is the whole uri's
+        // a traversal past a later hop's root reaches an anti-machine a route cannot write, as its span is the whole uri's
         assertTrue(assertThrows(MTronException.class, () -> f("//0//1").mult(f("::.."))).getMessage().contains("past a later hop's root"));
         assertTrue(assertThrows(MTronException.class, () -> f("::a:://1").mult(f("::..::.."))).getMessage().contains("past a later hop's root"));
-        assertEquals(f("//0//1"), f("//0//1::a::").mult(f("::..")), "a walk within the last stop's machine is a route's");
+        assertEquals(f("//0//1"), f("//0//1::a::").mult(f("::..")), "a traversal within the last stop's machine is a route's");
     }
 
     /**
@@ -616,7 +616,7 @@ public class fURITest extends AbstractMetatronTest {
     @CsvSource(delimiter = '%', value = {
             "::a::{b::c,d}::..       % {::a::,::a::b::}",
             "::a::{..,b}::           % {::,::a::b::}",
-            // an empty term is the location closed without the label; a .. behind a point or in a nested brace walks too
+            // an empty term is the location closed without the label; a .. behind a point or in a nested brace traversals too
             "::a::{,..}              % {::,::a::}",
             "::a::{,..}/x            % {/x,::a::/x}",
             "::a::{{2}..,b}::        % {{2}::,::a::b::}",
@@ -710,7 +710,7 @@ public class fURITest extends AbstractMetatronTest {
             "//host:::fs:README.txt     % :::fs:README.txt",
             "//1::a::b:::x              % ::a::b:::x",
             "ws://hostB:8555/usr/x      % /usr/x",
-            // the machine part stays with the address its host is handed, the machine the rest is dialed from
+            // the machine part stays with the address its host is handed, the machine the rest is connected from
             "//0::a::/x                 % ::a::/x",
             "//0::a:://1/x              % ::a:://1/x",
             "//0//{a,b}/x               % //{a,b}/x",
@@ -1348,7 +1348,7 @@ public class fURITest extends AbstractMetatronTest {
             "mtron:lang/obj          | false | false | true",
             "loop:/sys/tmp           | false | false | true",
             "mtron:                  | false | false | true",
-            // THE SLOTS THE RESOLVER DISPATCHES ON. a name-shaped authority (//ginger) is ADDRESSED -- it names a
+            // THE SLOTS THE RESOLVER DISPATCHES ON. a name-structured authority (//ginger) is ADDRESSED -- it names a
             // service through a table -- and a scheme-only written form (boo:) is PREFIXED, i.e. the vocabulary's slot,
             // never the network's. An explicit port makes the authority literal.
             "//ginger                | false | true  | false",
@@ -1794,7 +1794,7 @@ public class fURITest extends AbstractMetatronTest {
             "/a/b/..                    |  /a",
             "a/b/c/.                    |  a/b/c",
             "a/x/../b/c                 |  a/b/c",
-            // the data absorbs at its root (RFC 3986: /.. is /), so a walk past an absolute root stays at the root
+            // the data absorbs at its root (RFC 3986: /.. is /), so a traversal past an absolute root stays at the root
             "/a/b/../../../../../..      |  /",
             "a/../..                    |  ..",
     }, delimiter = '|')

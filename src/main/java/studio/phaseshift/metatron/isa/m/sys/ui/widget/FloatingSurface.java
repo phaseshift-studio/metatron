@@ -634,7 +634,7 @@ public class FloatingSurface {
             slot.scrollY = replaced.scrollY;
             slot.follow = replaced.follow;
             // Re-apply the resized width to the fresh instance's style so
-            // content shaping (e.g. AccordionWidget body wrap) survives too.
+            // content structuring (e.g. AccordionWidget body wrap) survives too.
             try {
                 final var style = widget.getStyle();
                 if (null != style && style.width() <= 0)
@@ -1008,7 +1008,7 @@ public class FloatingSurface {
 
     /**
      * Nudge the geometry of a pinned widget.  A width delta adjusts the
-     * slot's target width (placement, clipping, and — for widgets that shape
+     * slot's target width (placement, clipping, and — for widgets that structure
      * content by it, e.g. the {@code AccordionWidget} body wrap — the
      * rendered box).  A height delta adjusts the effective height cap.
      * Both are clamped to sane minima and, when the terminal reports a sane
@@ -1054,7 +1054,7 @@ public class FloatingSurface {
     /**
      * Where an anchored widget sits and how big it is: the anchor and offsets the style
      * carries as {@code anchor}/{@code top}/{@code left}, plus the box the pointer can
-     * reshape ({@code width}, {@code height} — the height cap when one is set, else the
+     * restructure ({@code width}, {@code height} — the height cap when one is set, else the
      * height last drawn).
      */
     public record Placement(Anchor anchor, int top, int left, int width, int height) {
@@ -1169,7 +1169,7 @@ public class FloatingSurface {
     }
 
     /**
-     * Write an absolute width/height onto the slot and re-shape the widget to
+     * Write an absolute width/height onto the slot and re-structure the widget to
      * match.  The single write path behind both the keyboard resize
      * ({@link #nudge}) and the pointer resize ({@link #resizeTo}); the two
      * differ only in how they arrive at the absolute box — a delta from the
@@ -1180,7 +1180,7 @@ public class FloatingSurface {
         if (newWidth == slot.targetWidth && newHeight == slot.heightCap) return true;
         slot.targetWidth = newWidth;
         slot.heightCap = newHeight;
-        // Widgets that shape content by style dimensions must re-shape as the
+        // Widgets that structure content by style dimensions must re-structure as the
         // box resizes: width (an accordion wraps its body to it) so a horizontal
         // resize does not read as a move, and height (the box pads its body to
         // it) so a vertical resize grows the box rather than only clipping it.
@@ -1705,7 +1705,7 @@ public class FloatingSurface {
             sb.append("\033[").append(slot.lastRow).append(";").append(slot.lastCol).append("H");
             sb.append(FOCUS_MARKER);
             // The resize handle rides in the box's bottom-right cell — the corner a
-            // mouse reaches for to reshape it.  A box drawn one cell wide and one tall
+            // mouse reaches for to restructure it.  A box drawn one cell wide and one tall
             // would put it on top of the chevron, so that degenerate case gets no
             // marker rather than two glyphs on one cell.
             final int handleRow = slot.lastRow + Math.max(1, slot.prevHeight) - 1;

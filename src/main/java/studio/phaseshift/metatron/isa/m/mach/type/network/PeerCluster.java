@@ -94,7 +94,7 @@ public final class PeerCluster implements AutoCloseable {
         return last;
     }
 
-    /** reap one node's process, leaving its dial up — an outage, not a teardown */
+    /** reap one node's process, leaving its connect up — an outage, not a teardown */
     public void close(final int oneBased) {
         RemotePeerNode.cleanup(this.node(oneBased).authority().origin());
     }
@@ -105,7 +105,7 @@ public final class PeerCluster implements AutoCloseable {
             node.close();
     }
 
-    /** the protocol a cluster serves and dials — one client type per node and n-1 clients per node on interconnect */
+    /** the protocol a cluster serves and connects — one client type per node and n-1 clients per node on interconnect */
     private enum Protocol {
         WS("ws", "/mtron", a -> new WebSocketRecClient(new WebSocketRec(mutableMap(uri(HOST), uri(a)), WS_CLIENT_TID, null)),
                 a -> new MRec(mutableMap(uri(HOST), uri(a)), WS_CLIENT_TID, null)),
@@ -118,21 +118,21 @@ public final class PeerCluster implements AutoCloseable {
 
         private final String scheme;
         private final String route;
-        private final Function<fURI, Client> dial;
+        private final Function<fURI, Client> connect;
         private final Function<fURI, Obj> clientRec;
 
-        Protocol(final String scheme, final String route, final Function<fURI, Client> dial, final Function<fURI, Obj> clientRec) {
+        Protocol(final String scheme, final String route, final Function<fURI, Client> connect, final Function<fURI, Obj> clientRec) {
             this.scheme = scheme;
             this.route = route;
-            this.dial = dial;
+            this.connect = connect;
             this.clientRec = clientRec;
         }
 
-        Client dial(final fURI authority) {
-            return this.dial.apply(authority);
+        Client connect(final fURI authority) {
+            return this.connect.apply(authority);
         }
 
-        /** a client VALUE (typed, never constructed) — shipped to a node, constructed there, so it dials from there */
+        /** a client VALUE (typed, never constructed) — shipped to a node, constructed there, so it connects from there */
         Obj clientRec(final fURI endpoint) {
             return this.clientRec.apply(endpoint);
         }
@@ -172,7 +172,7 @@ public final class PeerCluster implements AutoCloseable {
             for (int i = 0; i < this.count; i++) {
                 final fURI requested = f("").scheme(this.protocol.scheme).host("localhost").port(addresses.get(i).port()).extend(f(ROOT));
                 final fURI endpoint = RemotePeerNode.spawn(requested, this.boot, Rec.rec_noobj()).origin().extend(this.protocol.route);
-                final Client client = this.protocol.dial(endpoint);
+                final Client client = this.protocol.connect(endpoint);
                 clients.add(client);
                 nodes.add(new RemotePeerNode(endpoint, client));
             }
@@ -192,7 +192,7 @@ public final class PeerCluster implements AutoCloseable {
             return out;
         }
 
-        /** each node dials every other — the full mesh of n-1 clients per node, shipped and constructed where they run */
+        /** each node connects every other — the full mesh of n-1 clients per node, shipped and constructed where they run */
         private void interconnect(final List<PeerNode> nodes, final List<fURI> addresses) {
             for (int i = 0; i < nodes.size(); i++)
                 for (int j = 0; j < nodes.size(); j++)
@@ -200,7 +200,7 @@ public final class PeerCluster implements AutoCloseable {
                         nodes.get(i).eval(start_(this.protocol.clientRec(addresses.get(j))).count_());
         }
 
-        /** dial each named node into the peer map and name it: {@code //<name>} maps to the node's endpoint */
+        /** connect each named node into the peer map and name it: {@code //<name>} maps to the node's endpoint */
         private void registerPrefixes(final List<Client> clients, final List<fURI> addresses) {
             final fURI[] names = this.byPort
                     ? addresses.stream().map(address -> f("//" + address.port())).toArray(fURI[]::new)

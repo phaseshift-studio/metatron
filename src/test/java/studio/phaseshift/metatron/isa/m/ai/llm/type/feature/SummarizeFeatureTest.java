@@ -70,7 +70,7 @@ public class SummarizeFeatureTest extends AbstractFeatureTest {
     }
 
     /**
-     * One published {@code watermark::T} rec, shaped exactly as
+     * One published {@code watermark::T} rec, structured exactly as
      * {@link WatermarkUtil.Scan#list()} builds it.
      */
     static Rec watermark(final String key, final Obj body) {
@@ -149,7 +149,7 @@ public class SummarizeFeatureTest extends AbstractFeatureTest {
         final Rec claimEntry = claimLst.asLst().elements().findFirst().get().asRec();
         assertEquals("the decision claim", Str.Helper.cleanString(claimEntry.at(uri(TEXT))));
         assertEquals("/usr/test/sum/claim/1", claimEntry.atDirect(uri(LOCATION)).asInst().arg(0).uriValue().toString());
-        // loose ends are always surfaced
+        // loose ends are always reported
         final Obj leLst = briefing.asRec().at(uri("loose_end"));
         assertEquals(1, leLst.asLst().elements().toList().size(), "loose ends should be included");
     }

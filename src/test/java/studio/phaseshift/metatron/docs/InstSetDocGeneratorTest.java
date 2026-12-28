@@ -186,7 +186,7 @@ public class InstSetDocGeneratorTest extends AbstractMetatronTest {
      */
     @Test
     public void testTheAlgebraPanelEscapesTheSitesStackingContext() {
-        final String html = InstSetDocGenerator.algebraDialogHtml("algebra-x", "int::T algebra", "law=>[…]");
+        final String html = InstSetDocGenerator.algebraConnectogHtml("algebra-x", "int::T algebra", "law=>[…]");
         assertTrue(html.contains("<dialog class=\"algebra-dialog\""),
                 "a native dialog, opened in the top layer: " + html);
         assertTrue(html.contains("showModal()"), "showModal() escapes the ancestor stacking context: " + html);
@@ -198,7 +198,7 @@ public class InstSetDocGeneratorTest extends AbstractMetatronTest {
     /**
      * THE WEB VIEW OF AN ALGEBRA — one block per structural theory, its roles as rows. The view is read
      * through {@link Algebra} ({@code theories()}, {@code theory(name)}) rather than by rec-at ceremony, and
-     * this asserts the shape a reader gets: the theory's chip identity, its declared type, and a row per role
+     * this asserts the structure a reader gets: the theory's chip identity, its declared type, and a row per role
      * with the value bound to it.
      */
     @Test
@@ -241,7 +241,7 @@ public class InstSetDocGeneratorTest extends AbstractMetatronTest {
         final Rec law = rec(uri(mInstSet.RING_FORM), rec(uri("zero"), jnt(0)));
         final String body = InstSetDocGenerator.algebraTheories(Algebra.of(law), Set.of(M));
         assertFalse(body.contains("language-mtron"), "the structured view is not the encoding: " + body);
-        final String panel = InstSetDocGenerator.algebraDialogHtml("algebra-x", "int::T algebra",
+        final String panel = InstSetDocGenerator.algebraConnectogHtml("algebra-x", "int::T algebra",
                 InstSetDocGenerator.algebraTabs("algebra-x", body,
                         InstSetDocGenerator.algebraEncoding("law=>[ring=>…]")));
         assertTrue(panel.contains("data-bs-target=\"#algebra-x-mtron\""),
@@ -360,7 +360,7 @@ public class InstSetDocGeneratorTest extends AbstractMetatronTest {
      * and the leaf (the page the reader is on) are plain text, so a crumb never points at a 404.
      */
     @Test
-    public void testTheBreadcrumbWalksTheHierarchyAndLinksOnlyRealPages() {
+    public void testTheBreadcrumbTraversalsTheHierarchyAndLinksOnlyRealPages() {
         final String crumb = InstSetDocGenerator.breadcrumb("/m/math/geo",
                 Set.of("/m", "/m/math", "/m/math/geo"), "..");
         assertTrue(crumb.contains("href=\"../instset/index.html\">instruction sets</a>"), crumb);

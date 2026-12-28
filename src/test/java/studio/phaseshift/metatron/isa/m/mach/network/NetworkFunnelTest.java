@@ -47,7 +47,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  *     <li>index's PEER arm — claim, path-encoded key, service origin, idempotence, replacement, refusals;</li>
  *     <li>index's LISTENER arm — the listener is the member; the mount validates and shares; a claimed route is
  *     refused; a rec that is no listener never mounts (see NetworkListenerTest);</li>
- *     <li>drop — reach by key/surface/service, presence by key, the two maps' ownership rules, the answer shape, and
+ *     <li>drop — reach by key/API/service, presence by key, the two maps' ownership rules, the answer structure, and
  *     the empty-field discipline.</li>
  * </ul>
  */
@@ -82,61 +82,61 @@ public class NetworkFunnelTest extends AbstractMetatronTest {
     // ======================== index: the peer arm ========================
 
     @Test
-    public void testIndexMintsAPeerAtThePathEncodingOfTheDial() {
+    public void testIndexMintsAPeerAtThePathEncodingOfTheConnect() {
         final Network network = Machine.current().network();
-        final fURI dial = f("ws://212.7.1.9:28581/mtron");
-        final Obj client = client(dial.toString());
+        final fURI connect = f("ws://212.7.1.9:28581/mtron");
+        final Obj client = client(connect.toString());
         final Obj peer = network.index(client);
         try {
             assertTrue(peer.isRec(), "a client with an inst is a peer");
-            assertSame(peer, network.peer(dial.pathEncoding()), "the key is the dial's path encoding");
+            assertSame(peer, network.peer(connect.pathEncoding()), "the key is the connect's path encoding");
             assertSame(client, peer.asRec().at(uri(CLIENT)), "the client IS the connection, held by identity");
             assertEquals(uri("ws://212.7.1.9:28581"), peer.asRec().at(uri(ORIGIN)), "the origin field is the service");
-            assertEquals(uri(dial.toString()), peer.asRec().at(uri(HOST)), "the host field is where it was dialed");
+            assertEquals(uri(connect.toString()), peer.asRec().at(uri(HOST)), "the host field is where it was connected");
             assertTrue(peer.testNominally(PEER_TYPE), "and the entry is a peer::T");
         } finally {
-            network.drop(dial.pathEncoding());
+            network.drop(connect.pathEncoding());
         }
     }
 
     @Test
     public void testIndexIsIdempotentForTheSameClient() {
         final Network network = Machine.current().network();
-        final fURI dial = f("ws://212.7.1.9:28582/mtron");
-        final Obj client = client(dial.toString());
+        final fURI connect = f("ws://212.7.1.9:28582/mtron");
+        final Obj client = client(connect.toString());
         try {
             final Obj first = network.index(client);
             final Obj again = network.index(client);
             assertSame(first, again, "indexing the same client answers the member it already holds");
             assertEquals(1L, network.peers().elements().count(), "never a second entry for one client");
         } finally {
-            network.drop(dial.pathEncoding());
+            network.drop(connect.pathEncoding());
         }
     }
 
     @Test
     public void testIndexReplacesADifferentClientAtTheSameKey() {
         final Network network = Machine.current().network();
-        final fURI dial = f("ws://212.7.1.9:28583/mtron");
-        final Obj first = client(dial.toString());
-        final Obj second = client(dial.toString());
+        final fURI connect = f("ws://212.7.1.9:28583/mtron");
+        final Obj first = client(connect.toString());
+        final Obj second = client(connect.toString());
         try {
             network.index(first);
             final Obj replaced = network.index(second);
             assertSame(second, replaced.asRec().at(uri(CLIENT)), "a fresh construction at a held key takes its place");
             assertEquals(1L, network.peers().elements().count(), "the displaced member left the map");
         } finally {
-            network.drop(dial.pathEncoding());
+            network.drop(connect.pathEncoding());
         }
     }
 
     @Test
     public void testIndexDeclinesAClientWithNoInst() {
         final Network network = Machine.current().network();
-        final fURI dial = f("ws://212.7.1.9:28584/mtron");
-        final Obj noInst = rec(uri(PATTERN), uri(dial.toString()));
+        final fURI connect = f("ws://212.7.1.9:28584/mtron");
+        final Obj noInst = rec(uri(PATTERN), uri(connect.toString()));
         assertTrue(network.index(noInst).isNoObj(), "a client that declares no inst is not a peer");
-        assertTrue(network.peer(dial.pathEncoding()).isNoObj(), "and nothing was stored");
+        assertTrue(network.peer(connect.pathEncoding()).isNoObj(), "and nothing was stored");
     }
 
     @Test
@@ -149,9 +149,9 @@ public class NetworkFunnelTest extends AbstractMetatronTest {
     @Test
     public void testIndexDropsTheQFromTheKeyAndTheOrigin() {
         final Network network = Machine.current().network();
-        final fURI dialled = f("ws://212.7.1.9:28585/mtron?clientq=x");
+        final fURI connectled = f("ws://212.7.1.9:28585/mtron?clientq=x");
         try {
-            final Obj peer = network.index(client(dialled.toString()));
+            final Obj peer = network.index(client(connectled.toString()));
             assertSame(peer, network.peer(f("ws://212.7.1.9:28585/mtron").pathEncoding()),
                     "the key is the path encoding, no q");
             assertEquals(uri("ws://212.7.1.9:28585"), peer.asRec().at(uri(ORIGIN)),
@@ -237,10 +237,10 @@ public class NetworkFunnelTest extends AbstractMetatronTest {
         }
     }
 
-    // ======================== drop: reach, by key / surface / service ========================
+    // ======================== drop: reach, by key / API / service ========================
 
     @Test
-    public void testDropByKeyRetractsExactlyOnePeerSurface() {
+    public void testDropByKeyRetractsExactlyOnePeerApi() {
         final Network network = Machine.current().network();
         final fURI a = f("ws://212.7.1.9:28591/a");
         final fURI b = f("ws://212.7.1.9:28591/b");
@@ -248,7 +248,7 @@ public class NetworkFunnelTest extends AbstractMetatronTest {
         final Obj pb = network.index(client(b.toString()));
         try {
             assertSame(pa, network.drop(a.pathEncoding()), "a key names that member, and the answer is it");
-            assertTrue(network.peer(a.pathEncoding()).isNoObj(), "the named surface is gone");
+            assertTrue(network.peer(a.pathEncoding()).isNoObj(), "the named API is gone");
             assertSame(pb, network.peer(b.pathEncoding()), "its sibling is untouched");
         } finally {
             network.drop(f("ws://212.7.1.9:28591"));
@@ -256,29 +256,29 @@ public class NetworkFunnelTest extends AbstractMetatronTest {
     }
 
     @Test
-    public void testDropByWireRouteRetractsThatSurface() {
+    public void testDropByWireRouteRetractsThatApi() {
         final Network network = Machine.current().network();
         final fURI a = f("ws://212.7.1.9:28592/a");
         final fURI b = f("ws://212.7.1.9:28592/b");
         final Obj pa = network.index(client(a.toString()));
         final Obj pb = network.index(client(b.toString()));
         try {
-            assertSame(pa, network.drop(a), "a wire uri with a route names that surface");
-            assertTrue(network.peer(a.pathEncoding()).isNoObj(), "the surface is gone");
-            assertSame(pb, network.peer(b.pathEncoding()), "the service's other surface is untouched");
+            assertSame(pa, network.drop(a), "a wire uri with a route names that API");
+            assertTrue(network.peer(a.pathEncoding()).isNoObj(), "the API is gone");
+            assertSame(pb, network.peer(b.pathEncoding()), "the service's other API is untouched");
         } finally {
             network.drop(f("ws://212.7.1.9:28592"));
         }
     }
 
     @Test
-    public void testDropByOriginRetractsEverySurfaceOfTheService() {
+    public void testDropByOriginRetractsEveryApiOfTheService() {
         final Network network = Machine.current().network();
         final fURI origin = f("ws://212.7.1.9:28593");
         network.index(client(origin.extend("a").toString()));
         network.index(client(origin.extend("b").toString()));
         final Obj dropped = network.drop(origin);
-        assertEquals(2L, dropped.stream().count(), "a bare origin names every surface of the service");
+        assertEquals(2L, dropped.stream().count(), "a bare origin names every API of the service");
         assertTrue(network.peers().elements().noneMatch(rel -> rel.first().isUri()), "the service's reach is gone");
     }
 
@@ -320,7 +320,7 @@ public class NetworkFunnelTest extends AbstractMetatronTest {
         final fURI origin = f("ws://0.0.0.0:28596");
         final Probe server = new Probe(origin, network);
         Network.Helper.listen(network, server, rec(uri("/m"), uri("m")));
-        network.index(client(origin.toString())); // a route-less dial: same key as the socket
+        network.index(client(origin.toString())); // a route-less connect: same key as the socket
         try {
             final Obj dropped = network.drop(origin.pathEncoding());
             assertEquals(2L, dropped.stream().count(), "the key names the member slot: a peer and a socket both live there");
@@ -342,9 +342,9 @@ public class NetworkFunnelTest extends AbstractMetatronTest {
     @Test
     public void testDropBlanksTheFieldWhenTheLastEntryGoes() {
         final Network network = Machine.current().network();
-        final fURI dial = f("ws://212.7.1.9:28598/mtron");
-        network.index(client(dial.toString()));
-        network.drop(dial.pathEncoding());
+        final fURI connect = f("ws://212.7.1.9:28598/mtron");
+        network.index(client(connect.toString()));
+        network.drop(connect.pathEncoding());
         assertTrue(network.read(f("peer/#")).isNoObj(), "an emptied peer map leaves nothing behind, not an empty rec");
         final fURI origin = f("ws://0.0.0.0:28598");
         final Probe server = new Probe(origin, network);

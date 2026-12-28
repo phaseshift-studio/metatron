@@ -131,12 +131,12 @@ public abstract class AbstractFeature extends MRec implements Feature {
      * feature can speak to the model about its own last turn, because
      * {@code SystemFeature} clears its messages at the end of every chat.
      */
-    protected void surfaceWatermarkRejections(final Agent agent) {
+    protected void apiWatermarkRejections(final Agent agent) {
         if (this.watermarkRejections.isEmpty() || !agent.hasFeature(LLM_SYSTEM_FEATURE_TID))
             return;
         agent.requireService(SystemService.class).addSystemMessage("""
                 the watermark instructions you were given were not followed:
-                
+
                 %s
                 """.formatted(String.join("\n", this.watermarkRejections)));
         this.watermarkRejections.clear();

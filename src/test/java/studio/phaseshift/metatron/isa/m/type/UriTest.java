@@ -96,7 +96,7 @@ public class UriTest extends AbstractObjTest {
 
     /**
      * A ROUTE LINKS AT A SHARED HOP (Marko, 2026-12-23): a coordinator names a node by its route through the spawn tree,
-     * {@code //a//b} the child {@code //b} of {@code //a}, and a uri with no data walks its hops, so the last hop on the
+     * {@code //a//b} the child {@code //b} of {@code //a}, and a uri with no data traversals its hops, so the last hop on the
      * left meets the first on the right and the linked route writes it once. The hop names are distinct, so a link that
      * read the wrong end of either route answers the zero, and a name repeated away from the junction stays. A route
      * meets no data, and both written forms reach one instruction. Each row: the expression % its answer.
@@ -122,7 +122,7 @@ public class UriTest extends AbstractObjTest {
             // <+> is the ring's one on every component
             "<+> ~* //a//b % <//a//b>",
             "//a//b ~* <+> % <//a//b>",
-            // a hop keeps its port and the machine it dials from
+            // a hop keeps its port and the machine it connects from
             "<//a:1//b:2> ~* <//b:2//c> % <//a:1//b:2//c>",
             "<//a//b:2> ~* <//b//c> % <noobj>",
             "//a::m:://b ~* //b//c % <//a::m:://b//c>",
@@ -152,7 +152,7 @@ public class UriTest extends AbstractObjTest {
     }
 
     /**
-     * A MACHINE STACK LINKS AT A SHARED MACHINE (Marko, 2026-12-23): a uri that ends at a machine part walks its
+     * A MACHINE STACK LINKS AT A SHARED MACHINE (Marko, 2026-12-23): a uri that ends at a machine part traversals its
      * machines, so the last machine on the left meets the first on the right, written once, and the rest of each uri, its
      * hops, its anchor and its closing, must agree. The machine names are distinct, a name repeated away from the
      * junction stays, and a matching name in another component (a hop, a segment) never meets a machine. Each row: the
@@ -380,7 +380,7 @@ public class UriTest extends AbstractObjTest {
 
     @ParameterizedTest
     @CsvSource(value = {
-            // has and the select projection's q rules take a regex too, so they refuse the same shape split does
+            // has and the select projection's q rules take a regex too, so they refuse the same structure split does
             "a/b/c.has('(a+)+$')                                        % <ERROR>",
             "<http://webpage.com/a?debug=true>.select([q=>['(d+)+'=>_]]) % <ERROR>",
             "a/b/c.has('b/c$')                                          % a/b/c",
@@ -764,7 +764,7 @@ public class UriTest extends AbstractObjTest {
     /**
      * A MACHINE PART THAT STEPS UP IS A WALK from the machine the left stands at (ruling 18, Marko 2026-12-05, and the
      * product's pop, Marko 2026-12-10): {@code ::..} is the anti-machine {@code {-1}::}, whose span pops a label, so
-     * {@code ::a::b::} times {@code ::..} is {@code ::a::}, as {@code ::a::b::..} reads, and past the root the walk
+     * {@code ::a::b::} times {@code ::..} is {@code ::a::}, as {@code ::a::b::..} reads, and past the root the traversal
      * reaches the anti-machine. A pop and a push associate, and a route's later hop cannot write an anti-machine.
      */
     @ParameterizedTest
@@ -782,7 +782,7 @@ public class UriTest extends AbstractObjTest {
             "<//0//1::a::>.mult(<::..>)                % <//0//1>",
             "<//0//1>.mult(<::..>)                     % <ERROR>",
     }, delimiter = '%')
-    public void testAMachinePartThatStepsUpIsAWalk(final String code, final String expected) {
+    public void testAMachinePartThatStepsUpIsATraversal(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
@@ -1022,7 +1022,7 @@ public class UriTest extends AbstractObjTest {
      * {@code <w>{m,n}} is {@code w^m + ... + w^n}, a branched uri, the sum plus computes, so it splits into its words and
      * each power carries its own power of the point (Corollary 6). The zeroth power is the unit {@code <>}, the sum's empty
      * member, so {@code <rev>{0,2}} is the fURI article's box {@code 1 + rev + rev^2}, and a negative power is the
-     * converse's, so a range across zero walks both ways (Corollary 10). An open range has no finite sum and is refused at
+     * converse's, so a range across zero traversals both ways (Corollary 10). An open range has no finite sum and is refused at
      * the typer's unfold bound for uris, as a lst's is, but for the hole, whose every power but the unit is the hole. A
      * range is bounded by its farthest power, its copies together and its words together, in copies of the uri's own.
      */
@@ -1046,7 +1046,7 @@ public class UriTest extends AbstractObjTest {
             "<rev>{0,2}.eq(<>.{0,2}mult(rev).sum())                   % true",
             "<rev>{0,2}.mult(<rev>{0,3}).eq(<>.{0,2}mult(rev).sum().mult(<>.{0,3}mult(rev).sum())) % true",
             "<http://m.com/a>{0,1}                                    % <{,http://m.com/a}>",
-            // a negative power is the converse's, so a range across zero walks both ways
+            // a negative power is the converse's, so a range across zero traversals both ways
             "<a/b>{-1,1}                                              % <{,a/b,b/a}>",
             "<a/b>{??}                                                % <{,a/b,b/a}>",
             "<a/b>{-?}                                                % <{,b/a}>",

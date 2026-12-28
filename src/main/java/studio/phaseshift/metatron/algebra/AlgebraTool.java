@@ -106,7 +106,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * <p>APPLICABILITY IS A SIGNATURE MATCH, NEVER A LADDER — {@link #matches} compares {@link Law#wrt()} with the
  * operation's contract (dom/rng with the poly {@code A} standing for the carrier, and arity only when the
  * signature declares {@code args}). A refused claim is a category error, so it answers {@code uncheckable} with
- * the law's shape named ({@code "the law is about inst?rng=bool&dom=A&args=[A]"}), and a declared law is held to the
+ * the law's structure named ({@code "the law is about inst?rng=bool&dom=A&args=[A]"}), and a declared law is held to the
  * same rule ({@code DeclarationValidationTest}).
  */
 public final class AlgebraTool {
@@ -218,8 +218,8 @@ public final class AlgebraTool {
         samples.put(URI_TID.basePath(), Pair.with(uri(f("/a/b")), uri(f("/c/d"))));
         samples.put(LST_TID.basePath(), Pair.with(lst(jnt(1), jnt(2), jnt(3)), lst(jnt(4), jnt(5), jnt(6))));
         // rec's partner MEETS the probe [a=>1,b=>2]: its keys 1 and 2 are the probe's ends and its end a is a probe key,
-        // so the walk join builds walks both ways ([a=>[1=>a],b=>[2=>c]] one way, [1=>[a=>1]] the other) and
-        // associativity and distributivity are tested on walks, not on [=>] = [=>]
+        // so the traversal join builds traversals both ways ([a=>[1=>a],b=>[2=>c]] one way, [1=>[a=>1]] the other) and
+        // associativity and distributivity are tested on traversals, not on [=>] = [=>]
         samples.put(REC_TID.basePath(), Pair.with(
                 MRec.rec(uri("a"), jnt(1), uri("b"), jnt(2)), MRec.rec(jnt(1), uri("a"), jnt(2), uri("c"))));
         // rel's partner MEETS the probe a=>1 at both ends (a=>1 · 1=>a is a=>a, 1=>a · a=>1 is 1=>1), so composition
@@ -672,11 +672,11 @@ public final class AlgebraTool {
         // and a commutative one is about the operation that declares it. Every operation's x·y = y·x is run, and its
         // instruction's Law.commutative reads the verdict: a declared law is judged like any other, so a wrong one
         // fails, one verified but undeclared is warned of (a declaration forgotten), and an operation that declares
-        // none and does not commute answers it uncheckable, as lst's and rec's products do (concatenation and the walk
+        // none and does not commute answers it uncheckable, as lst's and rec's products do (concatenation and the traversal
         // join, beside a plus that declares it). A claim no bound instruction declares is the type's alone, so it is
         // judged on every operation and an over-claim is still exposed (str's concatenation). Asked of one operation
         // alone (analyzeTypeInst), the law is judged like any other. IDEMPOTENCE IS ONE TOO (2026-12-03): a lattice's
-        // meet and join declare it, and rec's plus and mult (a bag's sum, the walk join) are not idempotent. SO IS
+        // meet and join declare it, and rec's plus and mult (a bag's sum, the traversal join) are not idempotent. SO IS
         // ABSORPTION (2026-12-10): the hole absorbs uri's action, select, and its product, and no sum absorbs anything
         final List<Law> own = Stream.of(Law.commutative, Law.idempotent, Law.absorbing).filter(operational::contains)
                 .toList();
@@ -737,9 +737,9 @@ public final class AlgebraTool {
      * tests spread through the equations.
      * <p>
      * A law is a statement about a SHAPE ({@link Law#wrt()}), so it applies to an instruction only when the
-     * instruction's contract has that shape:
+     * instruction's contract has that structure:
      * <ol>
-     *   <li>an {@code obj}-shaped ({@code pure}) or bare-{@code inst}-shaped ({@code floatable},
+     *   <li>an {@code obj}-structured ({@code pure}) or bare-{@code inst}-structured ({@code floatable},
      *       {@code blocked}, {@code partial}) law is about the instruction itself, so it matches every
      *       instruction — the equations then answer with their own reason, exactly as before;</li>
      *   <li>a carrier law ({@code inst?dom=…&rng=…}) matches when the instruction's {@code dom} and {@code rng}
@@ -755,7 +755,7 @@ public final class AlgebraTool {
      * VALUE otherwise — so a declared contract is judged as a contract, and an undeclared one as the only
      * evidence there is.
      * A mismatch is a CATEGORY ERROR, never a counterexample: the instruction is not the kind of thing the law
-     * is about, so the verdict is {@code uncheckable} with the law's shape named, and neither confirms nor
+     * is about, so the verdict is {@code uncheckable} with the law's structure named, and neither confirms nor
      * refutes it.
      */
     public static boolean matches(final Law law, final Inst inst) {
@@ -764,7 +764,7 @@ public final class AlgebraTool {
 
     /**
      * THE SIGNATURE MATCH — null when the law's signature names this instruction's contract, else the one-line
-     * refusal that names the law's shape. The declared-law check reads this through {@link #matches}, so the rule
+     * refusal that names the law's structure. The declared-law check reads this through {@link #matches}, so the rule
      * that refuses a claim at analysis time is the same rule a declaration is held to.
      */
     private static String signatureMismatch(final Law law, final Inst inst) {
@@ -778,7 +778,7 @@ public final class AlgebraTool {
     }
 
     /**
-     * The signature match for ONE admissible shape of the law — null when this shape names the instruction's
+     * The signature match for ONE admissible structure of the law — null when this structure names the instruction's
      * contract, else the one-line refusal.
      */
     private static String signatureMismatch(final fURI signature, final Inst inst) {
@@ -815,7 +815,7 @@ public final class AlgebraTool {
      * to refuse. A signature's variable BINDS the type it is received at through {@code bound} and must agree with every
      * other place the variable stands: {@code A}, the carrier the law is written over, and {@code S}, the scalars a
      * two-sorted law reads beside it. An {@code A} carrying a coefficient ({@code A{*}}) additionally demands an
-     * endpoint that can hold MANY copies — the fold shape is not the single-element one.
+     * endpoint that can hold MANY copies — the fold structure is not the single-element one.
      */
     private static boolean agrees(final fURI actual, final fURI wanted, final Map<String, String> bound) {
         if (null == actual || null == wanted)
@@ -863,7 +863,7 @@ public final class AlgebraTool {
     }
 
     /**
-     * The refusal a shape mismatch answers with — the law's own signature, so a reader can see which shape was
+     * The refusal a structure mismatch answers with — the law's own signature, so a reader can see which structure was
      * expected instead of inferring it from a law name.
      */
     private static String about(final Law law) {
@@ -1188,8 +1188,8 @@ public final class AlgebraTool {
 
     /**
      * The equations a law is tested with, rendered over the probe slots — one pair (lhs, rhs) per law. The
-     * SIGNATURE is consulted first ({@link #matches}): a law whose subject shape this operation does not have is
-     * {@code uncheckable} with the shape named, because it is a category error and not a counterexample. Past
+     * SIGNATURE is consulted first ({@link #matches}): a law whose subject structure this operation does not have is
+     * {@code uncheckable} with the structure named, because it is a category error and not a counterexample. Past
      * that gate a law whose required role does not resolve is {@code unchecked}; a law this version has no
      * runnable equation for is {@code uncheckable} with its own reason.
      * <p>
@@ -1200,7 +1200,7 @@ public final class AlgebraTool {
      */
     private static List<Result> test(final Operands operands, final Op op, final Roles roles, final Law law) {
         final Type type = operands.type();
-        // THE SUBJECT SHAPE DECIDES APPLICABILITY — a law about another shape is not this operation's law
+        // THE SUBJECT SHAPE DECIDES APPLICABILITY — a law about another structure is not this operation's law
         final String mismatch = signatureMismatch(law, op.inst());
         if (null != mismatch)
             return List.of(Result.uncheckable(law, op.role(), mismatch));
@@ -1221,7 +1221,7 @@ public final class AlgebraTool {
                     return List.of(notBinary(law, op));
                 final Obj identity = identity(type, op);
                 // an identity the instruction claims but the type never names is an over-claim; one it never claims is
-                // no law of it (rec's meet: walks are bounded below, and no rec is above every rec)
+                // no law of it (rec's meet: traversals are bounded below, and no rec is above every rec)
                 if (null == identity)
                     return List.of(Law.Helper.declares(op.inst(), type, Law.unit)
                                            ? Result.unchecked(law, ID, "the operation declares no identity")
@@ -1404,7 +1404,7 @@ public final class AlgebraTool {
      *       group form is not its law: {@code uncheckable} with that reason, never a failure. A Boolean algebra's
      *       {@code and}/{@code or} belong here, and the complement they do satisfy is {@code Law.complement}.</li>
      * </ul>
-     * The inverse itself never gets here: it is unary, and the law's shape, {@code A × A → A}, sets it aside; that it
+     * The inverse itself never gets here: it is unary, and the law's structure, {@code A × A → A}, sets it aside; that it
      * undoes itself is {@link Law#involution}. A role the type does not declare at all leaves the claim unchecked — the
      * over-claim case.
      */
@@ -1640,13 +1640,13 @@ public final class AlgebraTool {
 
     /**
      * The laws of a converse (Marko, 2026-12-04) are about the MULTIPLICATIVE operation the graph theory declares beside
-     * its converse, read from the type's graph instance, or its tensor instance when the type keeps its walks (rec,
+     * its converse, read from the type's graph instance, or its tensor instance when the type keeps its traversals (rec,
      * 2026-12-09), the first that holds one (a lattice's meet is no product). A role is the instruction the
      * instance holds ({@link TheoryHelper#inst}), a pointer ({@code auto_from_(…)}) or the instruction itself
      * ({@code id_()}, the converse of a one-vertex graph). anti-distributive is {@code (a·b)ᵀ = bᵀ·aᵀ}. modular, the Dedekind law
      * {@code (a·b) ∧ c = ((a ∧ c·bᵀ)·b) ∧ c}, is asked at {@code c = a·b}, the SEMIJOIN: the composite is the left
      * factor cut to the steps that reach the right one, {@code (a·b) ∧ (a·b) = ((a ∧ (a·b)·bᵀ)·b) ∧ (a·b)}. At {@code c = a} a
-     * product of walks, longer than its factors, meets nothing, and the law held of two empty sides. A type that
+     * product of traversals, longer than its factors, meets nothing, and the law held of two empty sides. A type that
      * declares no converse, or no meet beside it, leaves the claim unchecked: the over-claim.
      */
     private static List<Result> converse(final Operands operands, final Op op, final Law law) {
@@ -2223,7 +2223,7 @@ public final class AlgebraTool {
 
     /**
      * One law's verdict, with the two OBJs the equation actually evaluated to — one per side, not one rendered
-     * string. Both sides are kept because a single side is not evidence: the bug this shape exists to expose
+     * string. Both sides are kept because a single side is not evidence: the bug this structure exists to expose
      * reported {@code "got"=>'12'} for {@code plus?int<=int}, a str holding the partner operand, and no reader
      * could tell whether the lhs had computed anything at all.
      */

@@ -35,7 +35,7 @@ import static studio.phaseshift.metatron.isa.m.web.space.ws.wsServer.WS_CLIENT_T
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
- * THE MENU OVER {@code mtron_ws}: each peer is dialed at its {@code /mtron} endpoint by a {@code ws_client}, whose from,
+ * THE MENU OVER {@code mtron_ws}: each peer is connected at its {@code /mtron} endpoint by a {@code ws_client}, whose from,
  * to and eval are the wire protocol itself ({@code WebSocketRec}). The rows are
  * {@link AbstractDistributedComputingTest}'s.
  *
@@ -52,7 +52,7 @@ public class DistributedComputingWSTest extends AbstractDistributedComputingTest
             }
 
             /**
-             * a {@code ws_client} rec: data, so building it dials nothing
+             * a {@code ws_client} rec: data, so building it connects nothing
              */
             @Override
             public Obj clientRec(final int oneBased) {
@@ -63,11 +63,11 @@ public class DistributedComputingWSTest extends AbstractDistributedComputingTest
             }
 
             /**
-             * the constructor dials, and indexing mints the {@code peer::T} into {@code ::net/peer}: the idiomatic
+             * the constructor connects, and indexing mints the {@code peer::T} into {@code ::net/peer}: the idiomatic
              * construction, written {@code ws_client::[host=>…]} in mtron
              */
             @Override
-            public AutoCloseable dial(final int oneBased) {
+            public AutoCloseable connect(final int oneBased) {
                 final WebSocketRecClient client = new WebSocketRecClient((WebSocketRec) this.clientRec(oneBased));
                 Network.Helper.index(client);
                 return client;

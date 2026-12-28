@@ -158,7 +158,7 @@ public interface Rewriter extends Component, Compiler.Stage<Code> {
          *       it;</li>
          *   <li>whatever that leaves unordered goes by {@code ?zindex}, then registration, across groupings too.</li>
          * </ul>
-         * So {@code law_shard?pre=[/m/db/+/inst/rewrite]} lets every database pushdown shape the chain before it is
+         * So {@code law_shard?pre=[/m/db/+/inst/rewrite]} lets every database pushdown structure the chain before it is
          * distributed, whatever zindex a pushdown states, and a rule its own grouping ranks after law_shard (a capture
          * rule at 1000) still waits for it. With no {@code ?pre} or {@code ?post} anywhere the order is the zindex sort
          * it always was. A prefix may be a pattern, as that one is.
@@ -383,7 +383,7 @@ public interface Rewriter extends Component, Compiler.Stage<Code> {
                 }
                 Inst resolved = null == probe ? null : probe.get(i - offset);
                 // unresolved where the probe threaded its own token: that token may carry a coefficient the dom refuses
-                // (is hands on int{?}, and plus wants int), which the walked carrier — a base type — does not, so the
+                // (is hands on int{?}, and plus wants int), which the traversed carrier — a base type — does not, so the
                 // rest of the chain is probed again from here before the type is given up
                 if ((null == resolved || !resolved.tid().hasDom()) && offset < i
                         && null != carrier.vid() && !ALL.basePath().equals(carrier.vid().basePath())) {

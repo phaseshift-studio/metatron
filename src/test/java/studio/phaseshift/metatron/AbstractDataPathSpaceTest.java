@@ -143,7 +143,7 @@ public abstract class AbstractDataPathSpaceTest extends AbstractDataPathTest {
      * DataPath extension navigation must work when the field value is a bare
      * Lst, not just a Rec: /collection/entry/field/0 must resolve the element
      * (the trailing index must not be ignored), and the deeper
-     * rec -&gt; rec -&gt; lst shape must keep working.  The extension-index write
+     * rec -&gt; rec -&gt; lst structure must keep working.  The extension-index write
      * path is covered too.
      */
     @Test
@@ -188,15 +188,15 @@ public abstract class AbstractDataPathSpaceTest extends AbstractDataPathTest {
     }
 
     /**
-     * The uri {@code >>} walk must descend through every level of a stored
+     * The uri {@code >>} traversal must descend through every level of a stored
      * entry just like a memSpace rec: collection -&gt; entry -&gt; rec fields -&gt;
-     * list indices -&gt; nested rec keys.  Regression: on a tbleSpace row the walk
+     * list indices -&gt; nested rec keys.  Regression: on a tbleSpace row the traversal
      * stopped at the entry uri (/row/+) because a field-position wildcard was
      * treated as a literal column name, and wildcard extension reads were
      * navigated instead of being left for unrollPoly to expand into child uris.
      */
     @Test
-    public void testUriGraphTreeWalk() {
+    public void testUriGraphTreeTraversal() {
         final fURI collection = this.deducedCollection("dp_walk");
         final fURI entry = collection.extend("0");
         try {
@@ -356,8 +356,8 @@ public abstract class AbstractDataPathSpaceTest extends AbstractDataPathTest {
     /**
      * A FLAT ENTRY IS LISTED WHERE ITS SPACE'S ROUTES PUT IT (2026-12-12): a value written below no collection the
      * store holds (the deduced flat namespace) is named at its own address under a branch pattern routed from the root
-     * or a single root, so a walk below {@code /fen/+} reaches it. Named below the pattern's head, a graph's flat entry
-     * was listed at {@code /{fen,dell}/fen/a/b} ({@code /fen/fen/a/b} under the single root), which no walk of /fen
+     * or a single root, so a traversal below {@code /fen/+} reaches it. Named below the pattern's head, a graph's flat entry
+     * was listed at {@code /{fen,dell}/fen/a/b} ({@code /fen/fen/a/b} under the single root), which no traversal of /fen
      * meets. The rows are {@code the mount's pattern}.
      */
     @ParameterizedTest
@@ -371,7 +371,7 @@ public abstract class AbstractDataPathSpaceTest extends AbstractDataPathTest {
         try {
             mounted.write(f("/fen/a/b"), jnt(23));
             assertEquals(jnt(23), Space.Helper.detach(mounted.read(f("/fen/+/b"))),
-                    "a walk below /fen/+ reaches the entry");
+                    "a traversal below /fen/+ reaches the entry");
         } finally {
             mounted.write(f("/fen/a/b"), noobj());
             Machine.current().memory().removeSpace(mounted.vid());

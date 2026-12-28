@@ -43,10 +43,10 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.*;
  * address, or of several places' parts, is the whole, {@code g}. A read counts as its uri counts
  * (Processor.Helper.read), so a counted read writes its count: {@code 2b}, {@code 2b+c}, {@code 6b+3c} (its copies folded into its
  * address's points as the parser lays it), and
- * {@code b−c} for a negative point. A walk join is {@code ·} and a sum {@code Σ}. A
+ * {@code b−c} for a negative point. A traversal join is {@code ·} and a sum {@code Σ}. A
  * layout's lanes are summed over the places, {@code Σₚ}, when they differ only in their place (a lane's own part is
  * its {@code Δₚ}), else written out place by place, and a lone lane is its place's term. The input a lane joins is the
- * layout's: a branch copies it whole, a partition keyed by a walk's tail sends each place the walks that end at its
+ * layout's: a branch copies it whole, a partition keyed by a traversal's tail sends each place the traversals that end at its
  * vertices ({@code x·Δₚ}), and any other partition deals each place its share ({@code xₚ}). The sum after a layout
  * is the fold that recombines its lanes at home. A step keeps its coefficients as the span-and-point article writes
  * them: a run of mult is its argument's power ({@code {n}mult(g)} is {@code ·gⁿ}, a range {@code {m,n}} the sum

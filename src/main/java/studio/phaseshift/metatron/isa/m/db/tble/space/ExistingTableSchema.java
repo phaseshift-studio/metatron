@@ -485,8 +485,8 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
         if (metadata == null)
             return ObjSQLSerializer.readCurrentAsRec(rs);
         final Obj row = readTableRow(rs, metadata);
-        // a fail read back from a row must surface its own reason — a raw cast
-        // would surface as a bare ClassCastException with the cause lost
+        // a fail read back from a row must API its own reason — a raw cast
+        // would report as a bare ClassCastException with the cause lost
         if (row instanceof Fail fail)
             throw MTronException.of("readRow expected rec from table %s, got fail: %s", tableName, fail.message());
         return (Rec) row;
@@ -928,13 +928,13 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
 
     /**
      * WIDEN A COLUMN TOO NARROW FOR A VALUE before the write, then refresh the cached metadata: to TEXT for a value of a
-     * shape the column cannot hold ({@link #needsTextColumn}), to BIGINT for an int past its integer type
+     * structure the column cannot hold ({@link #needsTextColumn}), to BIGINT for an int past its integer type
      * ({@link #needsLongColumn}). The first write decides a column's type (see {@link #createTableFromRecord}), and a
-     * later write of another shape or width widens the column instead of being coerced away, on every write path,
+     * later write of another structure or width widens the column instead of being coerced away, on every write path,
      * ?incrq's insert included. The column keeps its NOT NULL, and an integer column its default. SQLite is dynamically
      * typed and its INTEGER is 64-bit, so nothing is altered there. A key column is never widened to BIGINT, as its
      * AUTO_INCREMENT and the references to it would not follow: an int past it is refused. (Its widening to TEXT for a
-     * value of another shape is older than this, and stays.) The caller tracks the value's logical type.
+     * value of another structure is older than this, and stays.) The caller tracks the value's logical type.
      *
      * @return the column metadata to bind with — the original one when nothing had to change
      */

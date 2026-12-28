@@ -104,15 +104,15 @@ public class TheoryHelper extends MRec {
     }
 
     private static Obj stated(final Type type, final String key) {
-        final Obj shape = type.isPredicateObj();
-        return null == shape || !shape.isRec() ? noobj() : shape.asRec().jvm().entrySet().stream()
+        final Obj structure = type.isPredicateObj();
+        return null == structure || !structure.isRec() ? noobj() : structure.asRec().jvm().entrySet().stream()
                 .filter(entry -> entry.getKey().isUri() && key.equals(entry.getKey().uriValue().toString()))
                 .map(Map.Entry::getValue)
                 .findFirst()
                 .orElse(noobj());
     }
 
-    /** Concrete declarations in refinement order. The slots on theory::T describe their shape. */
+    /** Concrete declarations in refinement order. The slots on theory::T describe their structure. */
     public static List<Obj> declarations(final fURI theory, final String key) {
         final List<Obj> values = new ArrayList<>();
         final Set<fURI> seen = new HashSet<>();
@@ -140,7 +140,7 @@ public class TheoryHelper extends MRec {
     /**
      * The named theory instances of a type — the {@code object::T.theory} rec, keyed by the user's name for
      * each instance (e.g. {@code ring}, {@code add_group}, {@code boolean}). Empty when the type models no
-     * algebraic structure. This is the enumeration a law-driven rewrite walks.
+     * algebraic structure. This is the enumeration a law-driven rewrite traversals.
      */
     public static Algebra instances(final Type type) {
         // THE DECLARED ALGEBRA, READ LEANLY: the theory facet of the declaration the type reads (QCollection.declaration:

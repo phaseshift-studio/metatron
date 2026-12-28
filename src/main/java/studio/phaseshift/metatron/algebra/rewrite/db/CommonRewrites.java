@@ -167,9 +167,9 @@ public final class CommonRewrites {
      * inst range"). The plan op is a nullary source ({@code #{0}}), so {@code A} binds nothing and the range takes the int
      * or the real this answers: never cut, as longValue() answered the products' prices (2817.9) as 2817. The number's own type tells: a
      * Long, Integer, Short, Byte or BigInteger, or an unscaled BigDecimal, is an int, and any other a real, whole or not
-     * (0.5 + 1.5 is the walk's 2.0): a Double, a Float, a scaled BigDecimal, and MongoDB's Decimal128, a Number of none
+     * (0.5 + 1.5 is the traversal's 2.0): a Double, a Float, a scaled BigDecimal, and MongoDB's Decimal128, a Number of none
      * of those types. It cannot tell a whole DECIMAL column's sum, which comes back unscaled as MySQL's sum of an INT
-     * column does, so that one still answers an int where the walk reads DECIMAL as a real. An integral sum past a
+     * column does, so that one still answers an int where the traversal reads DECIMAL as a real. An integral sum past a
      * long's 64 bits (a BigInteger, or an unscaled BigDecimal, such as MySQL's SUM of a BIGINT) is refused, loudly:
      * longValue() kept its low 64 bits, a wrong int, and a double would round the integer it is.
      */
@@ -219,7 +219,7 @@ public final class CommonRewrites {
             final BiFunction<S, DataPath, Double> meanFunction,
             final BiPredicate<S, List<Inst>> matchSpacePredicate) {
 
-        // the walk's mean: a real, or noobj for none (mInsts' mean declares real{?})
+        // the traversal's mean: a real, or noobj for none (mInsts' mean declares real{?})
         return DBRewriteBuilder.forDatabase(spaceType)
                 .tid(rewriteTID)
                 .rng(Tokens.REAL_TID.maybe())
@@ -227,7 +227,7 @@ public final class CommonRewrites {
                 .matchFromOrAt(DBRewriteBuilder::readsEveryEntry)
                 .matchSpacePredicate(matchSpacePredicate)
                 .optimize("from_mean", (space, dp, coeff) -> {
-                    // a mean of nothing is noobj, as the walk's: a null answers it
+                    // a mean of nothing is noobj, as the traversal's: a null answers it
                     final Double mean = meanFunction.apply(space, dp);
                     return null == mean ? noobj() : real(mean);
                 })
@@ -326,7 +326,7 @@ public final class CommonRewrites {
                 // computed operand (a rec, a variable, a call, noobj) arrives here too, and asking it for a uri threw
                 // "unable to convert rec::T to uri::T": a rewrite probing a chain it does not own answered with a
                 // failure, which the processor minted and filed (a boot-time program containing web(...).from(<rec>)
-                // enough to leave a frame in the fail stack). A shape it cannot read is a shape it leaves alone.
+                // enough to leave a frame in the fail stack). A structure it cannot read is a structure it leaves alone.
                 if (!fromInst.arg(0).isUri())
                     return matchedInsts.stream().map(Obj::asInst).toList();
                 final fURI oldfURI = fromInst.arg(0).asUri().uriValue();
@@ -492,7 +492,7 @@ public final class CommonRewrites {
                         .toList();
 
                 // A NATIVE PROJECTION ONLY NARROWS THE READ (2026-11-16): the op reads the named columns, and the rshift
-                // stays after it to project them, so >>value answers each row's value as the walk does. Standing in
+                // stays after it to project them, so >>value answers each row's value as the traversal does. Standing in
                 // for the rshift, the op handed the next step its rows ([value=>1]): >>value.plus(1) failed in a
                 // fail-loop, and >>value.sum{2}() summed the rows into one rec.
                 return java.util.List.of(
@@ -519,7 +519,7 @@ public final class CommonRewrites {
          * arg's stream is a key, and a branched key is its siblings. So {@code >>value} reads the column value and
          * {@code >>{value,name}} the sibling columns value and name. {@code >>[value,name]} looks up the one key
          * {@code lst::[value,name]} and {@code >>'value'} the str {@code 'value'} (Marko, 2026-11-16): neither names
-         * a column, so the read is not narrowed and the walk answers them, as it does a path ({@code >>value/name})
+         * a column, so the read is not narrowed and the traversal answers them, as it does a path ({@code >>value/name})
          * and a pattern. Null when the arg is not a plain key of one segment, or a branch of them.
          */
         private java.util.List<String> extractColumnNames(final Obj fieldsArg) {
@@ -1453,7 +1453,7 @@ public final class CommonRewrites {
             final WhereOffsetOperation<S> whereOffsetFunction,
             final BiPredicate<S, List<Inst>> matchSpacePredicate) {
 
-        // GATED — t-mw19gny3-hhgle5, same coefficient-shaped rows as where+order.
+        // GATED — t-mw19gny3-hhgle5, same coefficient-structured rows as where+order.
         return InstSet.Helper.rewriter(rewriteTID, code -> code);
     }
 
@@ -1537,11 +1537,11 @@ public final class CommonRewrites {
             final WhereOrderOperation<S> whereOrderFunction,
             final BiPredicate<S, List<Inst>> matchSpacePredicate) {
 
-        // GATED — t-mw19gny3-hhgle5. The fused op's rows come back COEFFICIENT-shaped (a rec's fields carry
+        // GATED — t-mw19gny3-hhgle5. The fused op's rows come back COEFFICIENT-structured (a rec's fields carry
         // the rec's coefficient), so a chained `count()` counts members: 5 rows answered 15, and an
         // `order(select(...))` after a filter answered 3× the survivors. Declining here is not a defect hidden:
         // the pair stays `sql_where` + `order`, which is CORRECT and merely two ops. Un-gate (restore the
-        // builder below) when the row shape is fixed — the plan, the args and the SQL are already right.
+        // builder below) when the row structure is fixed — the plan, the args and the SQL are already right.
         return InstSet.Helper.rewriter(rewriteTID, code -> code);
     }
 
@@ -1638,7 +1638,7 @@ public final class CommonRewrites {
             final WhereOrderOffsetOperation<S> whereOrderOffsetFunction,
             final BiPredicate<S, List<Inst>> matchSpacePredicate) {
 
-        // GATED — t-mw19gny3-hhgle5, same coefficient-shaped rows as where+order.
+        // GATED — t-mw19gny3-hhgle5, same coefficient-structured rows as where+order.
         return InstSet.Helper.rewriter(rewriteTID, code -> code);
     }
 

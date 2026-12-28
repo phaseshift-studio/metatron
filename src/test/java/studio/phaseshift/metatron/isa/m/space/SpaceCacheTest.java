@@ -42,8 +42,8 @@ public class SpaceCacheTest extends AbstractMetatronTest {
             source.write(a, jnt(1));
             source.write(f("/snapshot/deep/leaf"), jnt(7));
             final SpaceCache ordinary = new SpaceCache(pattern);
-            for (final fURI walk : new fURI[]{f("/snapshot/+/"), f("/snapshot/+/#/")})
-                checkEquality(LOG, source.read(walk), ordinary.read(walk), true);
+            for (final fURI traversal : new fURI[]{f("/snapshot/+/"), f("/snapshot/+/#/")})
+                checkEquality(LOG, source.read(traversal), ordinary.read(traversal), true);
             source.write(b, jnt(2));
             final fURI bag = f("/snapshot/bag");
             source.write(bag, objs(jnt(4), jnt(4), jnt(6)));

@@ -50,7 +50,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * with a
  * cycle in it is unserializable (the serializer guards only a direct
  * self-reference), so the graph the executor carries must terminate: these
- * probes walk it the way the serializer does and name any loop they find.
+ * probes traversal it the way the serializer does and name any loop they find.
  */
 public class ExecutorSerializationTest extends AbstractMetatronTest {
 
@@ -58,7 +58,7 @@ public class ExecutorSerializationTest extends AbstractMetatronTest {
 
     /**
      * A console with one completed code turn, stored where it stands — the
-     * same shape the REPL hands the machine.
+     * same structure the REPL hands the machine.
      */
     private Console aConsoleWithATurn() {
         final Console console = new Console(rec(), VID);
@@ -85,7 +85,7 @@ public class ExecutorSerializationTest extends AbstractMetatronTest {
         final Console console = this.aConsoleWithATurn();
         try {
             final String[] cycle = new String[1];
-            walk(console.executor(), new HashMap<>(), new ArrayList<>(), cycle, new int[1]);
+            traversal(console.executor(), new HashMap<>(), new ArrayList<>(), cycle, new int[1]);
             assertNull(cycle[0],
                     "no cycle through the executor" + (null != cycle[0] ? " — found:\n" + cycle[0] : ""));
         } finally {
@@ -125,7 +125,7 @@ public class ExecutorSerializationTest extends AbstractMetatronTest {
             final String written = ObjmtronSerializer.single().write(ledger);
             assertEquals(7, written.split("seq=>", -1).length - 1, "every answer's entry, and no nested copy of one:\n" + written);
             final String[] cycle = new String[1];
-            walk(ledger, new HashMap<>(), new ArrayList<>(), cycle, new int[1]);
+            traversal(ledger, new HashMap<>(), new ArrayList<>(), cycle, new int[1]);
             assertNull(cycle[0], "no cycle through the result ledger" + (null != cycle[0] ? " — found:\n" + cycle[0] : ""));
         } finally {
             closeConsole(console);
@@ -140,15 +140,15 @@ public class ExecutorSerializationTest extends AbstractMetatronTest {
     }
 
     /**
-     * Walk the graph the way the serializer does — a rec's stored entries in
+     * Traversal the graph the way the serializer does — a rec's stored entries in
      * order, a list's members in order — remembering the current path by
      * identity; the first repeat on the path is the cycle, reported with its
      * body.
      */
-    private static void walk(final Obj obj, final Map<Integer, Integer> onPath, final List<String> path, final String[] cycle, final int[] count) {
+    private static void traversal(final Obj obj, final Map<Integer, Integer> onPath, final List<String> path, final String[] cycle, final int[] count) {
         count[0]++;
         if (count[0] > 100_000)
-            throw new AssertionError("walked 100k nodes without a cycle — the walk and the serializer's shape disagree");
+            throw new AssertionError("traversed 100k nodes without a cycle — the traversal and the serializer's structure disagree");
         final int id = System.identityHashCode(obj);
         path.add(label(obj));
         final Integer at = onPath.get(id);
@@ -159,10 +159,10 @@ public class ExecutorSerializationTest extends AbstractMetatronTest {
         if (null == cycle[0]) {
             if (obj.isRec()) {
                 for (final Map.Entry<Obj, Obj> entry : obj.asRec().jvm().entrySet())
-                    walk(entry.getValue(), onPath, path, cycle, count);
+                    traversal(entry.getValue(), onPath, path, cycle, count);
             } else if (obj.isLst()) {
                 for (final Obj member : obj.asLst().jvm())
-                    walk(member, onPath, path, cycle, count);
+                    traversal(member, onPath, path, cycle, count);
             }
         }
         path.remove(path.size() - 1);

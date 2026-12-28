@@ -539,7 +539,7 @@ public class mInstSetTest extends AbstractInstSetTest {
             "*<mail/messages/+/{time:A,depth:A}>              % noobj",
             "*<stations/{mesa,taos}/temp:T>                   % stations=>[T=>[mesa=>temp=>18,taos=>temp=>23]]",
             "*<observations/rows:S/temp>                     % observations=>[S=>rows=>temp=>{17,22}]",
-            // a repeated tag keeps each arm's walks to the values both arms reach, each at its own point
+            // a repeated tag keeps each arm's traversals to the values both arms reach, each at its own point
             "x -> [a=>{{2}5,6},b=>{5,{3}6,7}]; *<x/{a:A,b:A}>  % x=>[A=>[a=>{{2}5,6},b=>{5,{3}6}]]",
     }, delimiter = '%')
     public void testGatherAfterRead(final String code, final String expected) {
@@ -739,7 +739,7 @@ public class mInstSetTest extends AbstractInstSetTest {
      * side is this machine, so the row proves the route ran without needing a socket.
      */
     @Test
-    public void testBranchRoutesToADialedPlace() {
+    public void testBranchRoutesToAConnectedPlace() {
         final Network network = Machine.current().network();
         Network.Helper.connect(network, f("loop://self"));
         try {
@@ -1246,7 +1246,7 @@ public class mInstSetTest extends AbstractInstSetTest {
             // `plus(uri a)` — `a.plus(a)`, a multiplicity `{2}a` when the lhs is a uri, and "unable to
             // determine inst function" when the lhs is an int, because it tries to apply the uri as an
             // instruction. Neither outcome is about the stack, so neither belongs in a test here.
-            // The constraint for the arg-frame walk: a plain-name lookup must NEVER match an argument entry.
+            // The constraint for the arg-frame traversal: a plain-name lookup must NEVER match an argument entry.
             // The 8 mInstSet cases below enforce that from the other side — they broke exactly when a plain
             // name began matching an entry in an argument frame.
             "1.inst(+2){ *<0> }                                                       % 3",
@@ -1351,7 +1351,7 @@ public class mInstSetTest extends AbstractInstSetTest {
             // an empty slot is the lhs, an empty optional slot nothing ({0,1}.move(//0).harvest() calls with none)
             "inst(int::T){ *0 }@bob; 5.bob()                                        % 5",
             "inst(uri{?}::T){ *0.count() }@bob; 5.bob()                             % 0",
-            // an open-keyed declaration names the shape of the caller's keys, never a key set
+            // an open-keyed declaration names the structure of the caller's keys, never a key set
             "inst(uri::T=>int::T){ *args }@bob; 5.bob(a=>1,b=>2)                    % [a=>1,b=>2]",
             // a coefficient after a group is no body: (3){2} is no instruction, and a group takes no coefficient
             "(3){2}                                                                 % <ERROR>",
@@ -1417,7 +1417,7 @@ public class mInstSetTest extends AbstractInstSetTest {
 
     @ParameterizedTest
     @CsvSource(value = {
-            // the walked path is [inst, obj, inst, obj, ...] — one pair per instruction, seeded by start
+            // the traversed path is [inst, obj, inst, obj, ...] — one pair per instruction, seeded by start
             "1.path()>>.count()                                                      % 2",
             "1.plus(2).path()>>.count()                                              % 4",
             "1.plus(2).plus(5).path()>>.count()                                      % 6",
@@ -1447,8 +1447,8 @@ public class mInstSetTest extends AbstractInstSetTest {
 
     /**
      * AN UNCAUGHT FAIL STOPS AT end() (Marko, 2026-12-21: end() catches it and returns it uncaught): a statement's
-     * uncaught fails come back with the answer, and only {0} walks into the next statement, which still runs. A caught
-     * fail is the user's, so end() maps it to {0} like any other obj. One fail walked into the next start() and failed
+     * uncaught fails come back with the answer, and only {0} traversals into the next statement, which still runs. A caught
+     * fail is the user's, so end() maps it to {0} like any other obj. One fail traversed into the next start() and failed
      * there ("monad obj coefficient is greater than inst dom coefficient"), and two vanished in end()'s gather.
      */
     @ParameterizedTest
@@ -1799,7 +1799,7 @@ public class mInstSetTest extends AbstractInstSetTest {
             "[a=>1]<<{2}#                                         % {2}a",
             "[a=>b].lshift(<b/>)                                  % (b=>a)",
             "[a=>b].lshift(<./b>)                                 % a",
-            // a relative path walks back reversed, as uri's own converse reverses it, and a selector meets the end as
+            // a relative path traversals back reversed, as uri's own converse reverses it, and a selector meets the end as
             // it is written, a pattern by what it matches
             "[a=>b/c]<<b/c                                        % a",
             "[a=>b/c,d=>c/b]<<b/c                                 % a",
@@ -1810,7 +1810,7 @@ public class mInstSetTest extends AbstractInstSetTest {
             "[a=>(x=>b/c)]<<b/c                                   % [x=>a]",
             "[a=><x/./y>].lshift(<x/./y>)                         % a",
             "[a=><x/./y>]<<x/y                                    % a",
-            // the domain lists a key as written, while the converse walks it back reversed
+            // the domain lists a key as written, while the converse traversals it back reversed
             "[a/b=>c]<<                                           % a/b",
             "[a/b=>c]<<c                                          % b/a",
             "[a=>b/c,d=>1]<<1                                     % d",
@@ -2183,7 +2183,7 @@ public class mInstSetTest extends AbstractInstSetTest {
     /**
      * A FILTER IS ITS OWN CONVERSE (Theorem 14), so a negative span of a filter is the filter with its point kept,
      * and a filter that rejects still drops. The declaration may be GENERIC (is, filter are declared with A): the
-     * claim is published at the bare operation, while the resolved contract is typed, so the backward walk falls
+     * claim is published at the bare operation, while the resolved contract is typed, so the backward traversal falls
      * back to the base path to find it.
      */
     @ParameterizedTest
@@ -2295,12 +2295,12 @@ public class mInstSetTest extends AbstractInstSetTest {
             "1.{2,3}branch(id(),id()).explain()>>per_inst>>1>>c_out % 12        % a span range sums its runs: 4 + 8",
             "1.{2,3}plus(1).explain()>>per_inst>>1>>c_out       % 2             % a mapper's run answers one obj, and a range keeps two runs",
             "1.{0,1}plus(1).explain()>>per_inst>>1>>c_out       % 2             % the zero run and the one run",
-            "5.{-1,1}plus(1).explain()>>per_inst>>1>>c_out      % 3             % a span across zero walks three runs",
+            "5.{-1,1}plus(1).explain()>>per_inst>>1>>c_out      % 3             % a span across zero traversals three runs",
             "1.{2}branch(id(),id()).explain()>>per_inst>>1>>c_rng % 2           % c_rng stays the lane sum of ONE evaluation",
             "1.plus(2).explain()>>format.count()                 % 1            % one report table (a bulk analysis dom applied it twice)",
             "1.plus(2).explain()>>format.type()                  % str::T       % the table is a plain str, not a str{2} multiplicity",
             // a span is one instruction (Marko, 2026-11-15), and the table writes it {span}inst{point}, as the language does
-            "0.{10}plus(4).explain()>>desc>>insts                % 2            % a span is one instruction, its run walked when it applies",
+            "0.{10}plus(4).explain()>>desc>>insts                % 2            % a span is one instruction, its run traversed when it applies",
             "0.{10}plus(4).explain()>>format.has('[{]10[}]plus').count() % 1    % the span is written before the op",
             "0.{10}plus(4).explain()>>format.has('plus[{]10').count()    % 0    % ... never after it, where a point is written",
             "1.{2}plus{3}(1).explain()>>format.has('[{]2[}]plus[{]3[}]').count() % 1 % span and point each in its place, never their product",
@@ -2323,7 +2323,7 @@ public class mInstSetTest extends AbstractInstSetTest {
             "branch?<={0}(<~> => start({1,2,3}).plus(10), <::> => start({4}).plus(20)).explain()>>ext/topology/flow>>0              % ['{4}']                   % parts of a seed sum to it",
             "branch?<={0}(<~> => start({1,2}).plus(10), <::> => start({1,2}).plus(20)).explain()>>ext/topology/flow>>0              % ['{2}']                   % one seed copied is held once",
             "branch?<={0}(<~> => start({1,2,3}).{0,1}sum(), <::> => start({4}).plus(1)).explain()>>ext/topology/flow>>1>-.>>stage   % {['{3}','{4}'],['{1}','{1}']} % the zero step is the lhs",
-            // negative steps walk the declared converse, one pointed step per exponent, else one limbo per obj
+            // negative steps traversal the declared converse, one pointed step per exponent, else one limbo per obj
             "branch?<={0}(<~> => start(5).{-2,0}plus(1), <::> => start(1)).explain()>>ext/topology/flow>>1>-.>>stage                % {['{1}','{3}'],['{1}']}   % int plus declares its converse: three",
             "branch?<={0}(<~> => start('marko').{-2,0}plus('a'), <::> => start(1)).explain()>>ext/topology/flow>>1>-.>>stage        % {['{1}','{2}'],['{1}']}   % str plus declares none: a limbo and the lhs",
             "branch?<={0}(<~> => start(5).{-1,1}plus{3}(1), <::> => start(1)).explain()>>ext/topology/flow>>1>-.>>stage             % {['{1}','{9}'],['{1}']}   % every step is pointed: nine",
@@ -2370,7 +2370,7 @@ public class mInstSetTest extends AbstractInstSetTest {
         assertTrue(t.toString().contains("plus"), "the format should render the insts of the text table: " + t);
     }
 
-    @Training.SkipTraining(reason = "asserts the evaluated result's type vid after the console's compile-then-processor walk; the CSV column is a type vid, not the value the expression yields")
+    @Training.SkipTraining(reason = "asserts the evaluated result's type vid after the console's compile-then-processor traversal; the CSV column is a type vid, not the value the expression yields")
     @ParameterizedTest
     @CsvSource(value = {
             "1.plus(2).explain()       % /m/report/explain_report",
@@ -2381,10 +2381,10 @@ public class mInstSetTest extends AbstractInstSetTest {
             "branch?<={0}(<~> => start(1), <::> => start(2)).explain()>>ext/topology % /m/report",
             "map(1.plus(2).explain())  % /m/report/explain_report",
     }, delimiter = '%')
-    public void testAnalysisSurvivesTheProcessorWalk(final String code, final String expectedVID) {
+    public void testAnalysisSurvivesTheProcessorTraversal(final String code, final String expectedVID) {
         // the console's path: compile, then run the compiled chain on the processor
         final Code compiled = Machine.current().compiler().process().apply(ObjmtronSerializer.parse(code)).asCode();
-        // the processor walks a chain by position vid, so an un-numbered inst is a walk it cannot make
+        // the processor traversals a chain by position vid, so an un-numbered inst is a traversal it cannot make
         for (final Inst inst : compiled.insts())
             assertNotNull(inst.vid(), "a compiled inst must carry its position vid: " + inst.tid() + " in " + code);
         final Obj result = Machine.current().processor().apply(compiled).apply(noobj());

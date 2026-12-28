@@ -32,7 +32,7 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 
 /*
  * ScoringResolver — the concrete {@code scoring_resolver::T}: the resolution stage of
- * {@code compiler::T}, and the default composition of its two collaborators. It owns the walk —
+ * {@code compiler::T}, and the default composition of its two collaborators. It owns the traversal —
  * threading each inst's range into the next inst's domain
  * ({@link Resolver.Helper#resolveCode}) — and delegates the per-inst work to a {@link Selector}
  * (fetch and order the candidates) and a {@link Binder} (make the chosen candidate concrete, or

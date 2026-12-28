@@ -176,7 +176,7 @@ public class FixPointRewriter extends AbstractRewriter {
      * A branch whose members all come back unchanged keeps its object identity, and a member that came in as an
      * inst stays an inst (a single-instruction rewrite unwraps back to its inst). A MEMBER A RULE REWROTE IN PLACE IS A
      * CHANGED MEMBER (2026-12-24): {@code selfJVM} swaps a code's instructions and keeps the code, so the member comes
-     * back as itself, and its branch is built again, so the pass counts as changed. The compile still holds the walk
+     * back as itself, and its branch is built again, so the pass counts as changed. The compile still holds the traversal
      * such a member was before (open: AbstractTbleSpaceTest.testABranchMembersPlanRuns). A MEMBER CHANGES BY VALUE,
      * NEVER BY IDENTITY (2026-12-26): it is changed when it, or the instructions it held, are not equal to what they
      * were, args included, as a pass is unchanged when its instructions equal what it was handed ({@link #apply}). An

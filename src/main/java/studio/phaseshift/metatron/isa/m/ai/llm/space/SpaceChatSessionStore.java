@@ -304,7 +304,7 @@ public class SpaceChatSessionStore implements ChatMemoryStore {
         // The model's chat view as a query: bounded, sentinel-stopped, no
         // metatron-only kinds; the most recent system record is pinned first.
         // The compaction sentinel bounds the window (stopAt) but is not
-        // projected — its resume summary is surfaced via the system-message
+        // projected — its resume summary is reported via the system-message
         // channel (CompactionFeature), not as a message here.
         final List<Rec> window = this.query(sesVID)
                 .maxFromCurrent(this.getMaxMessages())
@@ -648,7 +648,7 @@ public class SpaceChatSessionStore implements ChatMemoryStore {
     }
 
     /**
-     * If the window starts on a {@code ToolExecutionResultMessage}, walk
+     * If the window starts on a {@code ToolExecutionResultMessage}, traversal
      * backward to find its paired {@code AiMessage} and move the skip
      * boundary to include it.
      */
@@ -684,7 +684,7 @@ public class SpaceChatSessionStore implements ChatMemoryStore {
 
     /**
      * If the window starts on an {@code AiMessage} (rather than a
-     * {@code UserMessage} or {@code SystemMessage}), walk backward to
+     * {@code UserMessage} or {@code SystemMessage}), traversal backward to
      * include the preceding user message.  The chat API requires every
      * turn to begin with a user message.
      */

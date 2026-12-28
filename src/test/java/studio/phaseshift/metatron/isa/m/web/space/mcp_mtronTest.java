@@ -531,7 +531,7 @@ public class mcp_mtronTest extends AbstractMcpMtronHandlerTest {
      * Drive {@code eval_mtron} through a live {@link mcpClient} connected to the
      * {@link httpServer} route, exercising the full transport + JSON parse +
      * handler + protocol stack — not just {@code mcpServer.handleMessage}, which
-     * hides the string⇄type serialization issues that only surface on the wire.
+     * hides the string⇄type serialization issues that only API on the wire.
      */
     @Test
     public void testEvalMtronOverHttpStack() {

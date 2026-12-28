@@ -53,12 +53,12 @@ import studio.phaseshift.metatron.util.CommonUtil;
  * <ul>
  *   <li><b>mine is derived, not declared</b> — the authorities this machine answers on come from the {@code host}
  *       every mounted LISTENER declares, so there is no self-authority declaration to drift out of step</li>
- *   <li><b>a backend is not mine</b> — a database's or a broker's {@code host} is where this machine dials out
+ *   <li><b>a backend is not mine</b> — a database's or a broker's {@code host} is where this machine connects out
  *       to, and it carries the login; it is never an authority, so discovery never announces it</li>
  *   <li><b>aliases collapse</b> — a server bound to {@code 0.0.0.0} is reachable as {@code localhost}, and getting
  *       that wrong makes the boundary forward a request to itself</li>
  *   <li><b>membership is never emergent</b> — a uri cannot make itself a peer by being addressed, and an undeclared
- *       authority is answered {@code noobj} rather than dialed</li>
+ *       authority is answered {@code noobj} rather than connected</li>
  *   <li><b>a CONNECTION is the source of peers</b>, the known-server roster is the source of "may I reach it", and
  *       neither makes an address "mine"</li>
  * </ul>
@@ -66,7 +66,7 @@ import studio.phaseshift.metatron.util.CommonUtil;
 public class NetworkIdentityTest extends AbstractMetatronTest {
 
     /**
-     * Register a space that CARRIES a host without listening on it — the shape of every backend space: a
+     * Register a space that CARRIES a host without listening on it — the structure of every backend space: a
      * tblespace's database, an mqttspace's broker. Registration writes the space at its own vid, which needs an
      * owner for the pattern — hence the BOOTING guard the other machine suites use.
      */
@@ -121,7 +121,7 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
     }
 
     /**
-     * A BACKEND IS NOT MINE. A space's {@code host} is as often where it dials OUT to — a database, a broker, a graph
+     * A BACKEND IS NOT MINE. A space's {@code host} is as often where it connects OUT to — a database, a broker, a graph
      * server — and that connection string carries the login: {@code boot/space/tble/mariadb.mtron} puts
      * {@code ?user=…&password=…} on it. None of it is an address this machine answers on, so none of it is an
      * authority, and discovery — which announces the authorities — never multicasts it. The scheme decides
@@ -205,7 +205,7 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
     }
 
     /**
-     * A MACHINE ANSWERS TO EVERY NAME ITS ROSTER ROW LISTS IT UNDER: a peer dialed at an address is found at the name
+     * A MACHINE ANSWERS TO EVERY NAME ITS ROSTER ROW LISTS IT UNDER: a peer connected at an address is found at the name
      * the row lists beside it (mDNS files the name a machine announces, its {@code ::net/host}) and at the row's key
      * (the name mDNS keys it by), at the scheme and port the name states, and at nothing else. The view lists the
      * endpoint once, at its address.
@@ -213,7 +213,7 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "ws://10.0.0.1:19195/x      % true  % the address it was dialed at",
+                "ws://10.0.0.1:19195/x      % true  % the address it was connected at",
                 "ws://peerbox:19195/x       % true  % the name the machine announces",
                 "ws://peerbox.local:19195/x % true  % the row's key, the name mDNS keys it by",
                 "ws://peerbox:19196/x       % false % another port is another service",
@@ -287,7 +287,7 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
 
     /**
      * Membership is declared, never emergent: addressing a host does not make it a peer, and an undeclared
-     * authority is answered {@code noobj} — no dial, no throw. That is the fail-closed rule, behaviourally.
+     * authority is answered {@code noobj} — no connect, no throw. That is the fail-closed rule, behaviourally.
      */
     @Test
     public void testMembershipIsNeverEmergentAndFailsClosed() {
@@ -300,7 +300,7 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
                 Network.Helper.authorities().stream().noneMatch(mine -> Network.Helper.sameService(mine, stranger)),
                 "and it is not mine either: " + Network.Helper.authorities());
         final Obj read = network.read(stranger);
-        assertTrue(read.isNoObj(), "an undeclared authority resolves to noobj rather than dialing: " + read);
+        assertTrue(read.isNoObj(), "an undeclared authority resolves to noobj rather than connecting: " + read);
     }
 
     /**
@@ -328,13 +328,13 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
         try {
             assertTrue(
                     Network.Helper.isPeer(network, f("ws://localhost:21001/usr/x")),
-                    "a server the roster declares IS a peer this frame may dial");
+                    "a server the roster declares IS a peer this frame may connect");
             assertTrue(
                     Network.Helper.peerAuthorities().isEmpty(),
                     "but the roster is the known servers, NOT the connections the machine holds: "
                             + Network.Helper.peerAuthorities());
             // THE CONNECTION IS THE MACHINE'S OWN REACH, and declaring one is what peers() reports. A member sits at
-            // its dial's own path and carries the service it reaches as its authority.
+            // its connect's own path and carries the service it reaches as its authority.
             network.write(
                     member,
                     rec(mutableMap(uri(ORIGIN), uri("ws://localhost:21001"))).selfTID(machInstSet.PEER_TID));
@@ -412,9 +412,9 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
     }
 
     /**
-     * A PEER KEY IS A LEGAL PATH: the dial's scheme, every label of its host, its port and its route, one segment
+     * A PEER KEY IS A LEGAL PATH: the connect's scheme, every label of its host, its port and its route, one segment
      * each — no dot and no colon survives into a segment, no {@code ?q} reaches the key, and a loopback alias is
-     * written {@code localhost}, so the aliases of one service share one member. Each row: the dial % its key.
+     * written {@code localhost}, so the aliases of one service share one member. Each row: the connect % its key.
      */
     @ParameterizedTest
     @CsvSource(
@@ -429,7 +429,7 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
                 "loop://self                         % loop/self",
             },
             delimiter = '%')
-    public void testAPeerKeyIsALegalPath(final String dial, final String key) {
-        assertEquals(f(key), f(dial).pathEncoding(), "the key of " + dial);
+    public void testAPeerKeyIsALegalPath(final String connect, final String key) {
+        assertEquals(f(key), f(connect).pathEncoding(), "the key of " + connect);
     }
 }

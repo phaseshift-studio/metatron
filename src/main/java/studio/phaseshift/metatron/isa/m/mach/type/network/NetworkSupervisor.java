@@ -61,16 +61,16 @@ import static studio.phaseshift.metatron.isa.m.mach.machInstSet.NETWORK_SUPERVIS
  *     <li><b>hung up</b> — its owner closed it: the explicit shutdown. The member is dropped from the map. The
  *     owner's close normally retracts at once ({@link Network.Helper#retract}); the tick is the backstop.</li>
  *     <li><b>down</b> — a failure, whatever the far side did (restart, shutdown, crash, refusal). The member stays
- *     listed and is redialed IN PLACE on a capped exponential backoff: immediately, then {@link #BACKOFF_MIN_MS}
+ *     listed and is reconnected IN PLACE on a capped exponential backoff: immediately, then {@link #BACKOFF_MIN_MS}
  *     doubling to {@link #BACKOFF_MAX_MS}, at most one attempt in flight, each attempt on its own virtual thread
  *     so one unreachable host cannot hold up the level's other links. After the configured number of consecutive failures the
  *     supervisor closes the client and withdraws its endpoint.</li>
  * </ul>
- * A request does not wait for this schedule: a link that is down when a request needs it redials on demand (the
+ * A request does not wait for this schedule: a link that is down when a request needs it reconnects on demand (the
  * protocol's own open-wait), and the next tick simply finds it connected.
  * <p>
  * It is the Java facade over the {@code network_supervisor::T} rec: {@code status} lives in the backing map,
- * read by {@link #status()}. The supervised {@code network}, the ticking thread and the redial schedule are the
+ * read by {@link #status()}. The supervised {@code network}, the ticking thread and the reconnect schedule are the
  * engine, not mtron data — kept as Java fields so the rec's value stays acyclic (a {@code network → supervisor →
  * network} value cycle would never terminate {@code equals}).
  * <p>
@@ -91,7 +91,7 @@ public final class NetworkSupervisor extends MRec implements Closeable {
      */
     public static final long TICK_MS = 500L;
     /**
-     * the wait after a link's first failed redial; every further failure doubles it ...
+     * the wait after a link's first failed reconnect; every further failure doubles it ...
      */
     public static final long BACKOFF_MIN_MS = 500L;
     /**
@@ -107,7 +107,7 @@ public final class NetworkSupervisor extends MRec implements Closeable {
      * THE SUPERVISED LEVELS. A supervisor is a running thread, not data, so it is also kept beside the object graph
      * — keyed by IDENTITY, because a network rec's equality is its contents: two levels holding the same peers are
      * equal, and must not share a supervisor. (The {@code supervisor} field is the addressable half; this map is the
-     * enumeration half that {@link #retract}/{@link #closeAll} walk.)
+     * enumeration half that {@link #retract}/{@link #closeAll} traversal.)
      */
     private static final Map<Network, NetworkSupervisor> SUPERVISORS = Collections.synchronizedMap(new IdentityHashMap<>());
 
@@ -118,7 +118,7 @@ public final class NetworkSupervisor extends MRec implements Closeable {
      */
     private final Machine machine;
     /**
-     * the redial schedule of each link seen down, by identity (a client's equality is its rec's)
+     * the reconnect schedule of each link seen down, by identity (a client's equality is its rec's)
      */
     private final Map<Network.Link, Retry> retries = Collections.synchronizedMap(new IdentityHashMap<>());
     private final VirtualThread thread;
@@ -136,7 +136,7 @@ public final class NetworkSupervisor extends MRec implements Closeable {
             return noobj();
         }), f("~/sys/thread/supervisor_thread"));
         // construction is connection: the constructor STARTS the tick loop — submit the virtual thread to the
-        // executor, else the supervisor never ticks and a down peer is never redialed back online.
+        // executor, else the supervisor never ticks and a down peer is never reconnected back online.
         this.thread.jvm().put(uri(LOOP), real((double) TICK_MS, MATH_MILLIS_TID, null));
         ThreadExecutor.instance().execute(this.thread, null);
         // construction is connection: file ourselves in the level's supervisor slot, through its own access point
@@ -173,7 +173,7 @@ public final class NetworkSupervisor extends MRec implements Closeable {
     }
 
     /**
-     * How many links are currently in a redial backoff.
+     * How many links are currently in a reconnect backoff.
      */
     public int retryCount() {
         return this.retries.size();
@@ -224,7 +224,7 @@ public final class NetworkSupervisor extends MRec implements Closeable {
     }
 
     /**
-     * THE VM'S END IS EVERY LEVEL'S END. The root's close closes the root's own level, but a frame that dialed and was
+     * THE VM'S END IS EVERY LEVEL'S END. The root's close closes the root's own level, but a frame that connected and was
      * never popped still holds its reach — and its supervisor would keep ticking into whatever boots next in this JVM
      * (the next test class, the next boot). So shutdown closes every level still supervised: each one released, then
      * every member it holds hung up.
@@ -266,7 +266,7 @@ public final class NetworkSupervisor extends MRec implements Closeable {
 
     /**
      * Retract the level's member whose client IS this one: matched by identity and retracted under the level's lock,
-     * so a member that has since replaced it (a fresh dial of the same service) is never the one dropped. The close
+     * so a member that has since replaced it (a fresh connect of the same service) is never the one dropped. The close
      * that {@code drop} performs happens inside the lock, which is safe only because the client is already
      * hung up — closing it again is a no-op that does not come back into the map.
      */
@@ -317,7 +317,7 @@ public final class NetworkSupervisor extends MRec implements Closeable {
                     if (null != this.retries.remove(link))
                         LOG.info("peer %s is back online", member.first());
                 } else {
-                    this.redial(network, member.first(), peer.asRec().atDirect(uri(HOST)), link);
+                    this.reconnect(network, member.first(), peer.asRec().atDirect(uri(HOST)), link);
                 }
             } catch (final RuntimeException e) {
                 LOG.warn("unable to supervise peer %s: %s", member.first(), e);
@@ -330,9 +330,9 @@ public final class NetworkSupervisor extends MRec implements Closeable {
         this.publishRetries();
     }
 
-    private void redial(final Network network, final Obj service, final Obj endpoint, final Network.Link link) {
+    private void reconnect(final Network network, final Obj service, final Obj endpoint, final Network.Link link) {
         final Retry retry = this.retries.computeIfAbsent(link, l -> {
-            LOG.info("peer %s is offline: redialing", service);
+            LOG.info("peer %s is offline: reconnecting", service);
             return new Retry(service);
         });
         if (retry.inFlight.get()) return;
@@ -344,28 +344,28 @@ public final class NetworkSupervisor extends MRec implements Closeable {
             return;
         // a metatron thread, listed under /sys/thread/executor while the attempt waits on the far side. Making one
         // writes it at its vid, here on the supervisor's thread: an attempt that cannot be made is a failed one, and its
-        // claim is given back, else every tick after it finds the attempt in flight and the link is never redialed
+        // claim is given back, else every tick after it finds the attempt in flight and the link is never reconnected
         final Machine owner = this.machine;
         try {
             docWrap(VirtualThread.virtual(instLambda(_ -> {
                 Machine.current(owner);
                 try {
                     if (!this.closed) {
-                        if (link.redial())
+                        if (link.reconnectLink())
                             this.retries.remove(link, retry);
                         else
                             this.failed(retry, endpoint);
                     }
                 } catch (final Throwable e) {
-                    LOG.debug("redial of %s failed: %s", service, e);
+                    LOG.debug("reconnect of %s failed: %s", service, e);
                     this.failed(retry, endpoint);
                 } finally {
                     retry.release();
                 }
                 return noobj();
-            })), "metatron-peer-redial-" + System.identityHashCode(link)).applyAsync();
+            })), "metatron-peer-reconnect-" + System.identityHashCode(link)).applyAsync();
         } catch (final RuntimeException e) {
-            LOG.debug("unable to schedule the redial of %s: %s", service, e.getMessage());
+            LOG.debug("unable to schedule the reconnect of %s: %s", service, e.getMessage());
             this.failed(retry, endpoint);
             retry.release();
         }
@@ -392,7 +392,7 @@ public final class NetworkSupervisor extends MRec implements Closeable {
         // Closing a client retracts it from every level. Do that outside the level lock.
         CommonUtil.close(link);
         retract(network, link);
-        // Every level reads the root roster. A surviving dial in another level still needs its address.
+        // Every level reads the root roster. A surviving connect in another level still needs its address.
         synchronized (Network.ROOT_ROSTER) {
             final List<Network> levels;
             synchronized (SUPERVISORS) {
@@ -403,7 +403,7 @@ public final class NetworkSupervisor extends MRec implements Closeable {
         }
         this.retries.remove(link);
         this.recordLast(DROP, rec(uri(PEER), uri(endpoint), uri(TIME), nowDatetime(), uri(FAILURES), jnt(failures)));
-        LOG.info("peer %s removed after %s failed redials", key, failures);
+        LOG.info("peer %s removed after %s failed reconnects", key, failures);
     }
 
     private static List<fURI> endpoints(final Network network, final Network.Link except) {
@@ -427,11 +427,11 @@ public final class NetworkSupervisor extends MRec implements Closeable {
             final Map<Obj, Obj> rows = new LinkedHashMap<>();
             final long limit = this.atDirect(uri(RETRY)).intValue();
             for (final Retry retry : this.retries.values()) {
-                final boolean dialing = retry.inFlight.get();
+                final boolean connecting = retry.inFlight.get();
                 final Map<Obj, Obj> row = new LinkedHashMap<>();
-                row.put(uri(STATUS), uri(dialing ? DIALING : WAITING));
+                row.put(uri(STATUS), uri(connecting ? DIALING : WAITING));
                 row.put(uri(FAILURES), jnt(retry.failures));
-                if (!dialing && retry.failures < limit)
+                if (!connecting && retry.failures < limit)
                     row.put(uri(NEXT_RETRY), buildDatetimeUri(Instant.ofEpochMilli(retry.dueAt).atZone(ZoneOffset.UTC)));
                 rows.put(retry.key, rec(row));
             }
@@ -440,7 +440,7 @@ public final class NetworkSupervisor extends MRec implements Closeable {
     }
 
     /**
-     * One link's redial schedule: the first attempt is due at once, every failure doubles the wait up to the cap,
+     * One link's reconnect schedule: the first attempt is due at once, every failure doubles the wait up to the cap,
      * and at most one attempt is in flight.
      */
     private static final class Retry {

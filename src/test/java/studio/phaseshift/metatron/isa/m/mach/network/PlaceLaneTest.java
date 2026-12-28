@@ -75,7 +75,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
  *
  * <p><b>Hermetic where it can be.</b> The {@code local} rows resolve against a synthetic {@link Env} — the boundary C4
  * opened — because a test VM has no listening authority, so {@code Places.self()} is {@code noobj} unless the env
- * states one. The rows that need a real shipped lane dial a {@code loop://} peer (the
+ * states one. The rows that need a real shipped lane connect a {@code loop://} peer (the
  * {@link PlacementEquivalenceTest} pattern: no forked process, no new cluster) and take the live peer map into the
  * same synthetic env.
  *
@@ -111,7 +111,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
     @BeforeEach
     void setup() {
         // A FRESH PEER TABLE: the root network is shared by every class a reused fork runs, and a peer another class left
-        // connected is one more place this class's place set would deal over. The class dials its own in each method.
+        // connected is one more place this class's place set would deal over. The class connects its own in each method.
         dropConnectedPeers();
         this.previousCompiler = Machine.current().compiler();
         // the boot default: every type check on except code_resolve (Marko, 2026-11-18)
@@ -130,7 +130,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
     }
 
     /**
-     * Drop every member this level holds, whatever class dialed it: this class's place sets are functions of the peer
+     * Drop every member this level holds, whatever class connected it: this class's place sets are functions of the peer
      * table, so a leak from the class before it would be a different test.
      */
     private static void dropConnectedPeers() {
@@ -148,7 +148,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
     /**
      * S — {@code ?place=[local,peer]}: the master is a place at distance zero. Each row: the fold % its value. The
      * layout is the same mechanism with one more lane: the master's chain is still {@code branch·<combiner>},
-     * lane 0 is the home key {@code <~>} and lane 1 travels to the dialed peer. The value is the local fold's, because
+     * lane 0 is the home key {@code <~>} and lane 1 travels to the connected peer. The value is the local fold's, because
      * a share is a share wherever it runs.
      */
     @ParameterizedTest
@@ -279,7 +279,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
     }
 
     /**
-     * A LITERAL SEED OPENS NO EMPTY LANE (Marko, 2026-11-20: "don't use all peers if we don't need to"): three dialed
+     * A LITERAL SEED OPENS NO EMPTY LANE (Marko, 2026-11-20: "don't use all peers if we don't need to"): three connected
      * peers and a seed of two members take two places, and a place hash deals no member opens no lane. 2 and 3 hash to
      * the two places apart, two lanes of one member each, and 1 and 2 hash to one of them together, one lane. Every peer
      * used to take a lane, and the third was seeded with nothing. Each row: the chain % its lanes % its value.
@@ -323,7 +323,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE DEFAULT — no {@code ?place}: the plan's own distributing set (the dialed peers), one lane per peer, no home
+     * THE DEFAULT — no {@code ?place}: the plan's own distributing set (the connected peers), one lane per peer, no home
      * lane, and the master chain every literal seed emits ({@code branch·<combiner>}). This is C0's assertion, re-read where
      * the place axis is received, so a change to the default would be a diff here and not only in the suites that assert it too.
      */
@@ -333,7 +333,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
         final Code emitted = PlanInterpreter.lower(PlanInterpreter.SHARD_PLAN,
                                                    ObjmtronSerializer.parse("start({1,2,3,4,5,6}).plus(1).sum()").asCode());
         final DistributedSweep.Layout layout = DistributedSweep.layout(emitted);
-        assertEquals(List.of(PEER), layout.routes(), "the dialed set, and no home lane: " + emitted);
+        assertEquals(List.of(PEER), layout.routes(), "the connected set, and no home lane: " + emitted);
         assertEquals(List.of(BRANCH_INST_TID, SUM_INST_TID),
                      layout.ops(), "the default layout is the branch: " + emitted);
         checkEquality(LOG, jnt(27),
@@ -342,7 +342,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
 
     /**
      * A PLACE SET THAT CANNOT BE READ IS REFUSED, NOT IGNORED — a decision the author stated and the emitter dropped
-     * would compute somewhere other than the listing says. These are the shapes the object grammar leaves behind: a
+     * would compute somewhere other than the listing says. These are the structures the object grammar leaves behind: a
      * bare non-designator ({@code abc}), a value the parser cannot read ({@code \x}), and a quoted {@code str} where a
      * value was required ({@code "ab"}). Each row: the stated value % the key the refusal must name.
      */
@@ -454,7 +454,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE CHAIN — arity one, the shape that did not exist before C6: each node hands its WHOLE part to exactly one
+     * THE CHAIN — arity one, the structure that did not exist before C6: each node hands its WHOLE part to exactly one
      * child, so the tree is a line as long as the height. Re-planning the one lane answers one lane again, one height
      * down ({@code [3,1] ⇒ [2,1] ⇒ [1,1]}), and the value is the undistributed fold's to the last link.
      */
@@ -504,8 +504,8 @@ public class PlaceLaneTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE RUN PARTITION SPLITS BY THE WORK OF A WALK (Marko, 2026-11-15): each lane walks its runs from the whole seed,
-     * each step once, so a share {@code {a,b}} costs the {@code b} steps it walks and the {@code b - a + 1} runs it
+     * THE RUN PARTITION SPLITS BY THE WORK OF A WALK (Marko, 2026-11-15): each lane traversals its runs from the whole seed,
+     * each step once, so a share {@code {a,b}} costs the {@code b} steps it traversals and the {@code b - a + 1} runs it
      * emits, and the lane nearer the top takes fewer runs. Each row: the chain % the lanes' narrowed spans, home first.
      */
     @ParameterizedTest
@@ -514,7 +514,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
             "start?place=[local,peer](0).{1,4}plus(1).sum()   % 1..3|4..4",
             "start?place=[local,peer](0).{0,9}plus(1).sum()   % 0..6|7..9",
     }, delimiter = '%')
-    void testTheRunPartitionSplitsByTheWorkOfAWalk(final String source, final String expected) {
+    void testTheRunPartitionSplitsByTheWorkOfATraversal(final String source, final String expected) {
         Network.Helper.connect(Machine.current().network(), PEER);
         final DistributedSweep.Layout layout = DistributedSweep.layout(lower(homeAndPeer(), source));
         assertEquals(expected, spans(layout), "the shares of the unroll index: " + layout.emitted());
@@ -597,7 +597,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
     /**
      * EVERY CUT SHIPS ITS RUN — a chain that folds more than once is planned cut by cut: each run ships through its own
      * branch, and its cut's combiner brings the computation home, where the next run starts. A fold answers one obj, so
-     * the run after it ships the span range it carries. Over the three loop peers, the dialed set being the default
+     * the run after it ships the span range it carries. Over the three loop peers, the connected set being the default
      * place. Each row: the chain % the master's ops % its value.
      */
     @ParameterizedTest
@@ -620,7 +620,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
 
     /**
      * THE RUN AFTER A CUT COPIES ITS ONE OBJ TO EVERY LANE — there is no seed to deal, so the branch hands every lane the
-     * obj whole, a branch's own semantics, and every lane walks its WORK-weighted share of the span range and folds it through the cut:
+     * obj whole, a branch's own semantics, and every lane traversals its WORK-weighted share of the span range and folds it through the cut:
      * over the three loop peers, {@code {0,3}} is {@code {0,1}}, {@code {2,2}} and {@code {3,3}}. No lane holds a part of
      * its own, and each states the leaf's budget on its first instruction.
      */
@@ -800,7 +800,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
 
     /**
      * A PLACE SET STATED AT THE HEAD GOVERNS EVERY RUN — over one loop peer, {@code ?place=[local,peer]} gives the second
-     * run its home lane too, where the dialed set alone would be one place and the run partition would decline.
+     * run its home lane too, where the connected set alone would be one place and the run partition would decline.
      */
     @Test
     void testAPlaceSetStatedAtTheHeadGovernsEveryRun() {
@@ -829,7 +829,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
     }
 
     /**
-     * A peerless machine that still answers: the lanes case, with no dialed set at all.
+     * A peerless machine that still answers: the lanes case, with no connected set at all.
      */
     private static Env alone() {
         return Env.of(rec(), rec(), Set.of(MINE));
@@ -837,7 +837,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
 
     /**
      * The three loop peers the hop rows fan out over — more than a {@code {2}} cap takes, so the cap is visible, and
-     * none of them a forked process: the local transport, exactly as the place rows dial one.
+     * none of them a forked process: the local transport, exactly as the place rows connect one.
      */
     private static void connectAll() {
         Network.Helper.connect(Machine.current().network(), PEER);
@@ -847,7 +847,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
 
     /**
      * Lower a chain through the law shard plan against {@code env} — the emitter as a function of
-     * {@code (plan, code, env)}, with no rewriter dispatch and no dial.
+     * {@code (plan, code, env)}, with no rewriter dispatch and no connect.
      */
     private static Code lower(final Env env, final String source) {
         return PlanInterpreter.apply(PlanInterpreter.SHARD_PLAN,

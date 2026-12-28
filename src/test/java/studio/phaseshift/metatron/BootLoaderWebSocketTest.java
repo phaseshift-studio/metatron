@@ -35,7 +35,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
- * -w does what its revamp says: after boot it dials the websocket, names it {@code //0} in the prefix table, and
+ * -w does what its revamp says: after boot it connects the websocket, names it {@code //0} in the prefix table, and
  * points the console's lines at it ({@code :remote //0}) — an ordinary ws client, no wire change.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -43,7 +43,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 public class BootLoaderWebSocketTest extends AbstractMetatronTest {
 
     @Test
-    public void theWebSocketTargetIsDialedNamedAndTheConsoleMovesThere() {
+    public void theWebSocketTargetIsConnectedNamedAndTheConsoleMovesThere() {
         final fURI socket = f("ws://localhost:" + generatePort());
         wsServer.serve(socket, rec(uri("/mtron"), uri(mtron_wsHandler.WS_MTRON_HANDLER_TID.toString())));
         final Console console = new Console(rec(), f("/sys/console_ws_flag_test"));

@@ -311,7 +311,7 @@ public class ExplainTool extends AbstractTool<ExplainTool, ExplainTool.Action> {
             return;
         }
         if (nextSibling(current, args)) return;
-        current.selectedArg = -1;      // walked off the args → f
+        current.selectedArg = -1;      // traversed off the args → f
         current.argPath.clear();
         current.selectedCol = Math.min(current.selectedCol + 1, lastCol);
     }

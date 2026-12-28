@@ -190,7 +190,7 @@ public final class Executor extends MRec {
 
     /**
      * Whether a console has adopted this executor. The VM's executor is the process's console's; a second console
-     * in the same process — a shape only fixtures have — is a session of its own and mints its own executor, as
+     * in the same process — a structure only fixtures have — is a session of its own and mints its own executor, as
      * every console did before the VM had one.
      */
     public boolean served() {

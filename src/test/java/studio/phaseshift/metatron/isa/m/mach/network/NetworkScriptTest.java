@@ -44,7 +44,7 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
  * against, so that a suite proves a NETWORK claim instead of re-implementing the plumbing.
  * {@code NetworkIsolationScriptTest} is the roster-half suite built on it.
  * <p>
- * A mtron expression cannot dial a peer that can never answer, start a detached cluster, or ask a Java-side
+ * A mtron expression cannot connect a peer that can never answer, start a detached cluster, or ask a Java-side
  * predicate such as {@code isPeer}. That is what a DIRECTIVE is for, and they are named in CAPS and bracketed
  * like {@code [STATE]} so it is obvious at a glance which lines leave mtron. A PROBE directive writes its answer
  * to {@code /m/networkProbe/<name>}, so a Java-side fact becomes a mtron observation the script asserts on — the
@@ -54,9 +54,9 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
  *   [ROSTER_CLEAR]                 remove every declared peer
  *   [CLUSTER n port]               declare n peer addresses (detached: no processes, no sockets)
  *   [CLUSTER_CLOSE]                close that cluster and clear the roster
- *   [DECLARE uri]                  declare one machine's address in the roster — knowledge, nothing is dialed
- *   [DIAL_SILENT uri]              dial one peer whose client is never live — no socket is opened
- *   [CONNECT uri [client]]         dial through the java face
+ *   [DECLARE uri]                  declare one machine's address in the roster — knowledge, nothing is connected
+ *   [DIAL_SILENT uri]              connect one peer whose client is never live — no socket is opened
+ *   [CONNECT uri [client]]         connect through the java face
  *   [DISCONNECT uri]               hang up one reach
  *   [PROBE_MACHINES] [PROBE_PEER uri] [PROBE_STATUS] [PROBE_PEERCOUNT]
  *                                  write a Java-side answer to /m/networkProbe/&lt;name&gt;
@@ -64,7 +64,7 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
  * <p>
  * "Is this address MINE?" is deliberately NOT a directive. {@link Network.Helper#authorities()} still answers it —
  * the mounted listeners, which is what mDNS announces — but nothing ROUTES on it: the listener
- * declines a self co-mount with its loopback test ({@code Network.accept}), and reach is decided by the dialed
+ * declines a self co-mount with its loopback test ({@code Network.accept}), and reach is decided by the connected
  * peers' service comparison ({@code peerOf}). The identity half therefore belongs to {@code NetworkIdentityTest},
  * which asks the predicates directly — and a suite that needs a mounted authority can add its own directive;
  * {@code NetworkIdentityTest}'s {@code mountListener} is the recipe.
@@ -101,7 +101,7 @@ public abstract class NetworkScriptTest extends AbstractMetatronTest {
     protected static final fURI ROSTER_PATH = Network.ROOT_ROSTER;
 
     /**
-     * the never-live peers a script dialed ({@code [DIAL_SILENT]}) — hung up after each script
+     * the never-live peers a script connected ({@code [DIAL_SILENT]}) — hung up after each script
      */
     private final java.util.List<fURI> silent = new java.util.ArrayList<>();
 
@@ -119,8 +119,8 @@ public abstract class NetworkScriptTest extends AbstractMetatronTest {
         all.put("ROSTER_CLEAR", args -> Machine.write(Network.ROOT_ROSTER, rec(mutableMap())));
         // A DETACHED cluster is deliberate where peers are only being COUNTED or the roster inspected: real peer
         // addresses and a roster written by the same PeerCluster.connect() production uses, but no processes and
-        // no sockets. Where a peer is instead ASKED something (status), a never-live client is dialed
-        // (DIAL_SILENT) — a real address with nothing listening would make a dial wait out its connect timeout and
+        // no sockets. Where a peer is instead ASKED something (status), a never-live client is connected
+        // (DIAL_SILENT) — a real address with nothing listening would make a connect wait out its connect timeout and
         // log a refusal, and that case is about the report, not the refusal.
         all.put("CLUSTER", args -> {
             this.closeCluster();
@@ -166,7 +166,7 @@ public abstract class NetworkScriptTest extends AbstractMetatronTest {
                 "PROBE_PEER",
                 args -> this.probe("peer", jnt(Network.Helper.isPeer(this.network(), f(args[0])) ? 1 : 0)));
         all.put("PROBE_STATUS", args -> {
-            // the status method's own receiver: the network, whose dialed peers it reports (the roster when none)
+            // the status method's own receiver: the network, whose connected peers it reports (the roster when none)
             final Obj report = this.network().status(this.network());
             final Obj first = report.stream().findFirst().orElse(noobj());
             final Obj peerStatus = first.isRec() ? (Obj) first.asRec().at(uri(STATUS)) : noobj();
@@ -182,7 +182,7 @@ public abstract class NetworkScriptTest extends AbstractMetatronTest {
         });
         all.put("DISCONNECT", args -> this.network().drop(f(args[0])));
         // the java face of connect: the mtron inst resolves in some boots and not others (suite-dependent inst
-        // resolution -- an open item stated in NetworkWireScriptTest), so the dial goes through the proven path
+        // resolution -- an open item stated in NetworkWireScriptTest), so the connect goes through the proven path
         all.put("CONNECT", args -> {
             if (args.length > 1) Network.Helper.connect(this.network(), f(args[0]), f(args[1]));
             else Network.Helper.connect(this.network(), f(args[0]));
@@ -208,7 +208,7 @@ public abstract class NetworkScriptTest extends AbstractMetatronTest {
     }
 
     /**
-     * A dialed client that cannot answer — what a dead link leaves behind: it declares the instructions a peer is
+     * A connected client that cannot answer — what a dead link leaves behind: it declares the instructions a peer is
      * talked to with (each answering a fail), and its status says it is not live. No socket is opened.
      */
     protected static Obj silentClient(final fURI host) {

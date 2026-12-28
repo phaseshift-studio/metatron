@@ -194,8 +194,8 @@ public final class PlanBuilder {
                     .filter(law -> !this.cut.declares(law))
                     .toList();
             if (!missing.isEmpty())
-                throw MTronException.of("cut ships to shape %s but does not declare %s",
-                        placement.shape().name().toLowerCase(), missing);
+                throw MTronException.of("cut ships to structure %s but does not declare %s",
+                        placement.structure().name().toLowerCase(), missing);
         }
     }
 }

@@ -391,7 +391,7 @@ public class BasicSwarmComputerTest extends AbstractMetatronTest {
      * *x.take(2) reads about two of a hundred and closes it, through the space's post-read too, which maps each member
      * as it is taken. The stream is that read's alone: a read nested in it, as a template's or a program's the read
      * starts, is read whole, so the template renders the names it read, never a stream. A read the swarm does not run,
-     * the one-step *x, answers the stream whole, as its caller may count it or walk it twice, and so does a walk that
+     * the one-step *x, answers the stream whole, as its caller may count it or traversal it twice, and so does a traversal that
      * keeps its path, as its path keeps what each step answered. A source that throws ends its stream with a caught fail
      * in its place, streamed or read whole. Each read opens a stream of its own, as a file or a cursor does, so the
      * run's is the last opened, and every one opened, the compile's too, is closed.
@@ -435,11 +435,11 @@ public class BasicSwarmComputerTest extends AbstractMetatronTest {
             space.directWriter().apply(f("/streamed/via"), auto_(from_(f("/streamed/x")).tryToInst()).tryToInst());
             checkCodeParseApply(LOG, "*</streamed/via>.take(2)", "{1,2}");
             assertEquals(100, opened.getLast()[0].get(), "a program the read starts reads its stream whole");
-            // a walk that keeps its path reads whole: the read's step keeps the hundred, never a stream the steps after
+            // a traversal that keeps its path reads whole: the read's step keeps the hundred, never a stream the steps after
             // it spent ([*</streamed/x>, {1,…,100}, plus(1), 2])
-            final Obj walked = ObjmtronSerializer.parse("*</streamed/x>.plus(1).path().take(1)").apply();
-            final Obj kept = walked.lstValue().get(1);
-            assertFalse(kept instanceof LazyObjs, "the path keeps the read's answer whole: " + walked);
+            final Obj traversed = ObjmtronSerializer.parse("*</streamed/x>.plus(1).path().take(1)").apply();
+            final Obj kept = traversed.lstValue().get(1);
+            assertFalse(kept instanceof LazyObjs, "the path keeps the read's answer whole: " + traversed);
             assertEquals(cInt.of(100L), kept.c(), "all of it");
             // a source that throws ends its stream with a caught fail in its place, streamed and read whole alike
             final AtomicInteger breaks = new AtomicInteger();

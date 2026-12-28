@@ -107,7 +107,7 @@ public class catTypes {
                                                            uri(INVERSE).maybe(), URI_TYPE, uri(COMBINER).maybe(), URI_TYPE),
                                 uri(LAW).maybe(), lst(catInstSet.LAW_TYPE.c(cInt.SOME())),
                                 uri(CLASS).maybe(), lst(CLASS_TYPE.c(cInt.SOME())),
-                                uri(DERIVATION).maybe(), rec(uri(LHS), CODE_TYPE, uri(RHS), CODE_TYPE)), mutableMap(uri(OBJ), "the inst \\(f\\) lifted to an edge: \\(\\mathrm{obj} = f\\)", uri(FORM), "the n-tid coefficient shape \\((c_{\\mathrm{dom}}, c_{\\mathrm{rng}})\\) in regex notation: \\(\\mathrm{mapper} = (1,\\pm 1),\\; \\mathrm{filter} = (1, ?),\\; \\mathrm{reducer} = (\\ast, 1),\\; \\mathrm{flatmapper} = (1, +),\\; \\ldots\\)",
+                                uri(DERIVATION).maybe(), rec(uri(LHS), CODE_TYPE, uri(RHS), CODE_TYPE)), mutableMap(uri(OBJ), "the inst \\(f\\) lifted to an edge: \\(\\mathrm{obj} = f\\)", uri(FORM), "the n-tid coefficient structure \\((c_{\\mathrm{dom}}, c_{\\mathrm{rng}})\\) in regex notation: \\(\\mathrm{mapper} = (1,\\pm 1),\\; \\mathrm{filter} = (1, ?),\\; \\mathrm{reducer} = (\\ast, 1),\\; \\mathrm{flatmapper} = (1, +),\\; \\ldots\\)",
                                                                                                                     uri(SRC).maybe(), "the source object the morphism leaves: \\(\\mathrm{src}(f) = \\mathrm{dom}(f)\\)",
                                                                                                                     uri(TRGT).maybe(), "the target object the morphism enters: \\(\\mathrm{trgt}(f) = \\mathrm{rng}(f)\\)",
                                                                                                                     uri("analysis/position").maybe(), "the edge's place among its siblings: \\(\\mathrm{position}(f) \\subseteq \\{\\mathrm{duplicate}, \\mathrm{ambiguous}, \\mathrm{incomparable}, \\mathrm{coupling}, \\mathrm{isochain}, \\mathrm{retract}\\}\\)",
@@ -126,11 +126,11 @@ public class catTypes {
                             final Rec entry = Law.Helper.lawsOf(inst.tid());
                             // no declaration and no contract of its own: the form and class are read off the dom/rng
                             // its registrations agree on, so start's {0} => A is initial, not the bare # => # mapper
-                            final List<Inst> shapes = entry.isNoObj() && !inst.tid().hasDom() ? registrations(inst) : List.of(inst);
+                            final List<Inst> structures = entry.isNoObj() && !inst.tid().hasDom() ? registrations(inst) : List.of(inst);
                             final Map<Obj, Obj> block = new LinkedHashMap<>();
                             block.put(uri(NAME), uri(inst.tid().name()));
-                            block.put(uri(FORM), uri(formOf(shapes, inst).name()));
-                            final Lst clazz = classOf(shapes);
+                            block.put(uri(FORM), uri(formOf(structures, inst).name()));
+                            final Lst clazz = classOf(structures);
                             if (0 < clazz.count())
                                 block.put(uri(CLASS), clazz);
                             block.put(uri(SRC), auto_(instLambda(inst.dom().vid().name(), (_, _) -> rec(mutableMap(uri(OBJ), inst.dom()), OBJECT_TID, null)).tryToInst()));
@@ -240,12 +240,12 @@ public class catTypes {
                         .create(),
                 ABSTRACTION_TYPE = TypeBuilder.build()
                         .tid(CATEGORY_TID)
-                        .vid(ABSTRACTION_TID, "code lifted pointwise along \\(\\alpha\\) into the classification alphabet — the pure search surface a plan's selector reads")
+                        .vid(ABSTRACTION_TID, "code lifted pointwise along \\(\\alpha\\) into the classification alphabet — the pure search API a plan's selector reads")
                         .isaPredicate(rec(
                                 uri(OBJ), lst(auto_from_(MORPHISM_TID).tryToInst()),
                                 uri(WHERE).maybe(), lst(T(CATEGORY_TID))), Map.of(
-                                uri(OBJ), "the abstract word \\(\\alpha(f_1 \\cdot \\ldots \\cdot f_n) = \\alpha(f_1) \\cdot \\ldots \\cdot \\alpha(f_n)\\): each chain instruction as its \\(\\mathrm{morphism}\\) carrying law, form, class and analysis, with the ORIGINAL inst in \\(\\mathrm{obj}\\) so \\(\\gamma\\) (walk \\(\\mathrm{obj}\\) in order) recovers the exact code",
-                                uri(WHERE).maybe(), "the α place-class word: the located path's places as a list (the α image of \\(\\mathrm{path}.\\mathrm{where}\\) / \\(\\mathrm{path}.\\mathrm{origin}\\)) — the surface a placement guard reads"))
+                                uri(OBJ), "the abstract word \\(\\alpha(f_1 \\cdot \\ldots \\cdot f_n) = \\alpha(f_1) \\cdot \\ldots \\cdot \\alpha(f_n)\\): each chain instruction as its \\(\\mathrm{morphism}\\) carrying law, form, class and analysis, with the ORIGINAL inst in \\(\\mathrm{obj}\\) so \\(\\gamma\\) (traversal \\(\\mathrm{obj}\\) in order) recovers the exact code",
+                                uri(WHERE).maybe(), "the α place-class word: the located path's places as a list (the α image of \\(\\mathrm{path}.\\mathrm{where}\\) / \\(\\mathrm{path}.\\mathrm{origin}\\)) — the API a placement guard reads"))
                         .constructor(arg -> {
                             final boolean located = arg.isRec() && arg.asRec().has(uri(OBJ));
                             final Obj source = located ? arg.asRec().at(OBJ) : arg;
@@ -269,7 +269,7 @@ public class catTypes {
                                 } catch (final Exception e) {
                                     morphism = noobj();
                                 }
-                                // lossless α: store the ORIGINAL inst in obj, so γ (walk obj in order)
+                                // lossless α: store the ORIGINAL inst in obj, so γ (traversal obj in order)
                                 // recovers the exact code — the form/law/class were computed from keyed
                                 if (morphism.isNoObj())
                                     morphisms.add(rec(mutableMap(uri(OBJ), chain), MORPHISM_TID, null));
@@ -281,12 +281,12 @@ public class catTypes {
                                     // A claim keys the laws, derivation and analysis, but read at the carrier alone it can
                                     // name the wrong overload (cc() reads a coefficient and cc(3) sets one, both claimed
                                     // at the generic A, so the carrier's claim names the reader for both)
-                                    attachShape(block, chain, contracts.get(i));
+                                    attachStructure(block, chain, contracts.get(i));
                                     morphisms.add(block);
                                 }
                             }
                             final Rec abstraction = rec(uri(OBJ), lst(morphisms));
-                            // the place-class word (§11.4): where the code can GO — its dialed peers — or the
+                            // the place-class word (§11.4): where the code can GO — its connected peers — or the
                             // realized placement when the pass has written one. Computed for any code, not just
                             // a located path: the reach is the machine's, not the program's.
                             final Obj word = located ? placeWord(arg.asRec()) : Places.reachable();
@@ -309,10 +309,10 @@ public class catTypes {
                                 uri(OBJ), "the machine address //host[/path] — who evaluates: \\(\\mathrm{host}()\\) is the roster key, \\(\\mathrm{path}()\\) the frame vid (empty = the root machine)",
                                 uri(AUTHORITY), "the transports that reach the machine scheme://host:port; two aliases of one machine are values, never two places",
                                 uri(INSTSET).maybe(), "ISAs resolvable here (the vocabulary coordinate)",
-                                uri(SOURCE).maybe(), "who declared it (mdns, boot profile, a dial)",
+                                uri(SOURCE).maybe(), "who declared it (mdns, boot profile, a connect)",
                                 uri(LINKED_TO).maybe(), "outbound peers whose service is this place",
                                 uri(LINKED_FROM).maybe(), "inbound peers from this place",
-                                uri(STATUS).maybe(), "up/down/known, derived over the dials"))
+                                uri(STATUS).maybe(), "up/down/known, derived over the connects"))
                         .constructor(Places::place)
                         .create()
 
@@ -320,7 +320,7 @@ public class catTypes {
     }
 
     /**
-     * The op's registered contracts — the dom/rng a bare instruction gleans its shape from — or the instruction itself
+     * The op's registered contracts — the dom/rng a bare instruction gleans its structure from — or the instruction itself
      * when nothing is registered under its op.
      */
     private static List<Inst> registrations(final Inst inst) {
@@ -336,7 +336,7 @@ public class catTypes {
      * int reads {@code int => int{**}}, an endomorphism, where the claim read at the carrier names the reader. The
      * contract is read here and never stored, since a rec or lst holding an initial instruction evaluates it.
      */
-    private static void attachShape(final Rec morphism, final Inst chain, final Inst contract) {
+    private static void attachStructure(final Rec morphism, final Inst chain, final Inst contract) {
         if (null == contract || !contract.tid().hasDom() || !contract.tid().basePath().equals(chain.tid().basePath()))
             return;
         morphism.at(uri(FORM), uri(Inst.Form.of(contract).name()), MUTABLE);
@@ -345,37 +345,37 @@ public class catTypes {
     }
 
     /**
-     * The form the shapes agree on, else the instruction's own: one registration ({@code start}) or overloads of one
-     * coefficient shape decide it, and overloads that disagree decide nothing.
+     * The form the structures agree on, else the instruction's own: one registration ({@code start}) or overloads of one
+     * coefficient structure decide it, and overloads that disagree decide nothing.
      */
-    private static Inst.Form formOf(final List<Inst> shapes, final Inst inst) {
+    private static Inst.Form formOf(final List<Inst> structures, final Inst inst) {
         final Set<Inst.Form> forms = new HashSet<>();
-        shapes.forEach(shape -> forms.add(Inst.Form.of(shape)));
+        structures.forEach(structure -> forms.add(Inst.Form.of(structure)));
         return 1 == forms.size() ? forms.iterator().next() : Inst.Form.of(inst);
     }
 
     /**
-     * The class labels every shape carries — sound, since a label is only forced when every contract the op might
+     * The class labels every structure carries — sound, since a label is only forced when every contract the op might
      * run under forces it.
      */
-    private static Lst classOf(final List<Inst> shapes) {
-        if (1 == shapes.size())
-            return catGraph.clazz(shapes.getFirst());
-        final List<Obj> common = new ArrayList<>(catGraph.clazz(shapes.getFirst()).lstValue());
-        shapes.stream().skip(1).forEach(shape -> common.retainAll(catGraph.clazz(shape).lstValue()));
+    private static Lst classOf(final List<Inst> structures) {
+        if (1 == structures.size())
+            return catGraph.clazz(structures.getFirst());
+        final List<Obj> common = new ArrayList<>(catGraph.clazz(structures.getFirst()).lstValue());
+        structures.stream().skip(1).forEach(structure -> common.retainAll(catGraph.clazz(structure).lstValue()));
         return lst(common);
     }
 
     /**
      * The place-class word (§11.4): a located path's realized placement (span → place) abstracted into a flat list of
-     * places, or the reachable places (the dialed peers' hosts) when nothing has been realized — the α word of
+     * places, or the reachable places (the connected peers' hosts) when nothing has been realized — the α word of
      * locations, the same lift as the instruction word. {@code noobj} for an unlocated path.
      */
     private static Obj placeWord(final Rec path) {
         final Obj where = path.at(WHERE);
         if (where.isRec() && !where.asRec().jvm().isEmpty()) {
             // the realized placement is span => [designator => realized lanes] (one entry per shipped span); the word
-            // is the flat list of PLACES those designators name — the same shape Places.reachable() returns, never the
+            // is the flat list of PLACES those designators name — the same structure Places.reachable() returns, never the
             // span-keyed, demand-weighted rec it was written as. `local` is this machine; `//host` is a place.
             final List<Obj> places = new ArrayList<>();
             where.asRec().values().filter(Obj::isRec).forEach(realized -> realized.asRec().keys()
@@ -384,7 +384,7 @@ public class catTypes {
                     .forEach(places::add));
             return places.isEmpty() ? Places.reachable() : lst(places);
         }
-        // the place-class word is where the code can GO — its dialed peers — not where it starts (the origin)
+        // the place-class word is where the code can GO — its connected peers — not where it starts (the origin)
         return Places.reachable();
     }
 }

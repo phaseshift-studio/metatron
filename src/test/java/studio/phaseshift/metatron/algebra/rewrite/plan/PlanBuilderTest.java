@@ -101,8 +101,8 @@ public class PlanBuilderTest extends AbstractInstSetTest {
                 .create();
         final Plan readBack = Plan.of(plan);
         assertEquals(2, readBack.where().size());
-        assertEquals(Placement.Shape.LOCAL, readBack.where().get(0).shape());
-        assertEquals(Placement.Shape.TREE, readBack.where().get(1).shape());
+        assertEquals(Placement.Structure.LOCAL, readBack.where().get(0).structure());
+        assertEquals(Placement.Structure.TREE, readBack.where().get(1).structure());
         assertEquals(1, readBack.where().get(1).hop());
     }
 
@@ -175,18 +175,18 @@ public class PlanBuilderTest extends AbstractInstSetTest {
         assertEquals(2, plan.where().size(), "the two decisions are kept apart");
         // the origin's tail: the place set is local alone, so nothing ships and no law is demanded
         final Placement tail = plan.where().get(0);
-        assertEquals(Placement.Shape.LOCAL, tail.shape());
+        assertEquals(Placement.Structure.LOCAL, tail.structure());
         assertEquals(List.of("local"), tail.place().names());
         assertEquals(Set.of(), tail.obligations());
-        // the fan-out: the dialed set, one level, strided
+        // the fan-out: the connected set, one level, strided
         final Placement fanOut = plan.where().get(1);
         assertEquals(List.of("peer"), fanOut.place().names());
         assertEquals(1, fanOut.hopAxis().height());
         assertEquals(cInt.ANY(), fanOut.hopAxis().arity());
         assertEquals(Partition.stream(), fanOut.split());
-        assertEquals(Placement.Shape.TREE, fanOut.shape(), "one level over the dialed set is the tree's radius one");
+        assertEquals(Placement.Structure.TREE, fanOut.structure(), "one level over the connected set is the tree's radius one");
         assertEquals(Set.of(Law.monoidic, Law.commutative), fanOut.obligations());
-        assertNull(fanOut.target(), "the dialed set names no single address");
+        assertNull(fanOut.target(), "the connected set names no single address");
     }
 
     /**
@@ -261,8 +261,8 @@ public class PlanBuilderTest extends AbstractInstSetTest {
     }
 
     /**
-     * LAW_SHARD SPEAKS THE AXES ALONE (C9) — the assembled rec carries no derived {@code shape} and no {@code target}:
-     * the shape is a consequence of the axes and the target is the place set's sole address, so the plan states three
+     * LAW_SHARD SPEAKS THE AXES ALONE (C9) — the assembled rec carries no derived {@code structure} and no {@code target}:
+     * the structure is a consequence of the axes and the target is the place set's sole address, so the plan states three
      * axes per decision and nothing they could contradict. The tail stays a TAIL (the home place alone, no SEED span),
      * and the fan-out reads back as exactly the decision the emitter has always seen — which is why every emitted
      * layout is byte-identical: the emitter is a function of these axes.
@@ -273,26 +273,26 @@ public class PlanBuilderTest extends AbstractInstSetTest {
         assertNotNull(shard, "no plan registered under law_shard");
         assertTrue(shard.test(machInstSet.MACH_PLAN_TYPE), "a plan stated in the axes is a plan::T: " + shard);
         final String rec = shard.toString();
-        assertFalse(rec.contains("shape="), "no derived shape token in the assembled rec: " + rec);
+        assertFalse(rec.contains("shape="), "no derived structure token in the assembled rec: " + rec);
         assertFalse(rec.contains("target="), "no derived target in the assembled rec: " + rec);
         // the origin's tail: a tail, not a lane
         final Placement tail = shard.where().get(0);
-        assertEquals(Placement.Shape.LOCAL, tail.shape(), "the tail is the home place: " + tail);
+        assertEquals(Placement.Structure.LOCAL, tail.structure(), "the tail is the home place: " + tail);
         assertEquals(List.of("local"), tail.place().names(), "and only the home place: " + tail);
         assertEquals(Set.of(), tail.obligations(), "nothing is regrouped, so the cut demands no law");
         assertTrue(tail.spans().stream().noneMatch(span -> Span.Kind.SEED == span.kind()),
                 "the tail carries no SEED span: " + tail);
         // the fan-out: the decision the emitter has always read
         final Placement fanOut = shard.where().get(1);
-        assertEquals(Placement.Shape.TREE, fanOut.shape(), "one level over the dialed set is the tree: " + fanOut);
-        assertEquals(PlaceSet.peer(), fanOut.place(), "the dialed set: " + fanOut);
+        assertEquals(Placement.Structure.TREE, fanOut.structure(), "one level over the connected set is the tree: " + fanOut);
+        assertEquals(PlaceSet.peer(), fanOut.place(), "the connected set: " + fanOut);
         assertEquals(Hop.tree(1), fanOut.hopAxis(), "one level, the local out-degree: " + fanOut);
         assertEquals(Partition.stream(), fanOut.split(), "the stride partition: " + fanOut);
         assertEquals(Set.of(Law.monoidic, Law.commutative), fanOut.obligations(), "an off-machine recombine: " + fanOut);
     }
 
     /**
-     * AN AXES-ONLY DECISION IS A {@code plan::T} — the derived {@code shape} token is optional now (C9), because a rec
+     * AN AXES-ONLY DECISION IS A {@code plan::T} — the derived {@code structure} token is optional now (C9), because a rec
      * that states {@code place}/{@code hop}/{@code split} states the decision itself. The legacy encoding is still
      * admitted for one cycle, which is the read side {@link Placement#of(studio.phaseshift.metatron.isa.m.type.Rec)}
      * migrates.
@@ -310,7 +310,7 @@ public class PlanBuilderTest extends AbstractInstSetTest {
     }
 
     /**
-     * {@code bind} declines a cut-less plan whose target's scheme resolves no dialer — the identity, symmetric with
+     * {@code bind} declines a cut-less plan whose target's scheme resolves no connector — the identity, symmetric with
      * {@code lower}'s no-match.
      */
     @Test
@@ -318,7 +318,7 @@ public class PlanBuilderTest extends AbstractInstSetTest {
         final Plan move = PlanBuilder.plan("move").where(Placement.chain(f("foo://nowhere"), Span.at())).create();
         assertNull(move.cut());
         final Code code = ObjmtronSerializer.parse("start(5).plus(1)").asCode();
-        assertEquals(code, PlanInterpreter.bind(move, code), "bind declines a target whose scheme no dialer resolves");
+        assertEquals(code, PlanInterpreter.bind(move, code), "bind declines a target whose scheme no connector resolves");
     }
 
     /**

@@ -333,7 +333,7 @@ public class catInstSetTest extends AbstractInstSetTest {
     }
 
     /**
-     * The edge block: {@code form} (the n-tid coefficient shape), {@code inverse} (the opposing edge), and
+     * The edge block: {@code form} (the n-tid coefficient structure), {@code inverse} (the opposing edge), and
      * {@code position} (where the edge sits in the graph).
      */
     @ParameterizedTest
@@ -615,7 +615,7 @@ public class catInstSetTest extends AbstractInstSetTest {
                         code(List.of(instB(ID_INST_TID, lst()), instB(summary, lst()))))
                 .create();
         final Law.Helper.Lift lift = Law.Helper.lifted(summaryBuilt);
-        assertNotNull(lift, "the same shape with a lift before the fold lifts");
+        assertNotNull(lift, "the same structure with a lift before the fold lifts");
         assertEquals(
                 List.of(ID_INST_TID),
                 lift.lane().stream().map(i -> i.tid().basePath()).toList(),
@@ -947,7 +947,7 @@ public class catInstSetTest extends AbstractInstSetTest {
                 TheoryHelper.instances(T(f("imperial"))).jvm().keySet(),
                 "imperial declares no algebra, so it models real's, the first declaration on its path");
         // a refinement of int that declares nothing reads int's declaration through its path, so int's add_group
-        // derives the inverse its plus cancels with (before the walk it derived none, and licensed no cancellation)
+        // derives the inverse its plus cancels with (before the traversal it derived none, and licensed no cancellation)
         final fURI tally = f("/m/catlaw/tally");
         TypeBuilder.build().tid(INT_TID).vid(tally).create();
         PendingWrites.drainUnder(f("/m/catlaw"));
@@ -970,7 +970,7 @@ public class catInstSetTest extends AbstractInstSetTest {
      * <p>
      * Every key is a {@code theory_form::T} (Marko, 2026-11-08), and the {@code ?decq} store refuses a declaration keyed
      * by anything else, so a key written the old way ({@code mult_monoid}, {@code concat_monoid}) leaves its carrier
-     * with no algebra here. rec, a ring under the merge and the walk join (Marko, 2026-11-24), declares its group, its
+     * with no algebra here. rec, a ring under the merge and the traversal join (Marko, 2026-11-24), declares its group, its
      * monoid and its commutative monoid apart: a theory refines no other. lst, the word ring (Marko, 2026-11-25), declares
      * its concatenation monoid as uri does, its sum's zero being noobj, which no rec can name.
      */
@@ -999,7 +999,7 @@ public class catInstSetTest extends AbstractInstSetTest {
                 TENSOR_FORM,
                 HADAMARD_RING_FORM,
                 HADAMARD_COMMUTATIVE_MONOID_FORM);
-        // the lattices bind the /m meet and join: bool's its and/or, rec's the lattice of walks
+        // the lattices bind the /m meet and join: bool's its and/or, rec's the lattice of traversals
         for (final Type carrier : List.of(BOOL_TYPE, REC_TYPE))
             for (final fURI bound : List.of(MEET_INST_TID, JOIN_INST_TID))
                 assertEquals(
@@ -1118,7 +1118,7 @@ public class catInstSetTest extends AbstractInstSetTest {
     /**
      * The cat-instset rewrites alone, applied to a fixpoint — scoped to {@link catInstSet} so the logical
      * rules are proved without {@code /m}'s heuristic rewrites doing the work. The compiled form stays in
-     * the chain's pre-resolution shape, which is what the expectations below name.
+     * the chain's pre-resolution structure, which is what the expectations below name.
      */
     private static Code catRewrite(final Code code) {
         final AtomicReference<Code> rewrittenCode = new AtomicReference<>(code);
@@ -1197,10 +1197,10 @@ public class catInstSetTest extends AbstractInstSetTest {
         final Obj result = ObjmtronSerializer.parse(expectedResult);
         assertEquals(secondStage, compilation);
         // (1) THE REWRITER DOES NOT MUTATE ITS INPUT — measured and passing, so the suspect is NOT the fixpoint loop
-        // damaging firstStage: what was parsed keeps the shape it was parsed with. The failure is in EVALUATION.
-        // NOTE the expectations are the chain's PRE-RESOLUTION shape (see catRewrite's javadoc), so a COMPILED form is
+        // damaging firstStage: what was parsed keeps the structure it was parsed with. The failure is in EVALUATION.
+        // NOTE the expectations are the chain's PRE-RESOLUTION structure (see catRewrite's javadoc), so a COMPILED form is
         // not comparable to secondStage — a compiler probe here fires on nearly every row instead of the four that
-        // fail, which is a worse signal than none. Any further probe must be a VALUE comparison, not a shape one.
+        // fail, which is a worse signal than none. Any further probe must be a VALUE comparison, not a structure one.
         assertEquals(
                 pristine.insts(),
                 firstStage.insts(),
@@ -1284,10 +1284,10 @@ public class catInstSetTest extends AbstractInstSetTest {
         final Obj result = ObjmtronSerializer.parse(expectedResult);
         assertEquals(secondStage, compilation);
         // (1) THE REWRITER DOES NOT MUTATE ITS INPUT — measured and passing, so the suspect is NOT the fixpoint loop
-        // damaging firstStage: what was parsed keeps the shape it was parsed with. The failure is in EVALUATION.
-        // NOTE the expectations are the chain's PRE-RESOLUTION shape (see catRewrite's javadoc), so a COMPILED form is
+        // damaging firstStage: what was parsed keeps the structure it was parsed with. The failure is in EVALUATION.
+        // NOTE the expectations are the chain's PRE-RESOLUTION structure (see catRewrite's javadoc), so a COMPILED form is
         // not comparable to secondStage — a compiler probe here fires on nearly every row instead of the four that
-        // fail, which is a worse signal than none. Any further probe must be a VALUE comparison, not a shape one.
+        // fail, which is a worse signal than none. Any further probe must be a VALUE comparison, not a structure one.
         assertEquals(
                 pristine.insts(),
                 firstStage.insts(),
@@ -1370,7 +1370,7 @@ public class catInstSetTest extends AbstractInstSetTest {
                     "{1,2,3}.is(gt(1)).zero()       % start({1,2,3}).is(gt(1)).zero()",
                     // an instruction handed an effect is never swallowed: the absorbing op would drop the print with it
                     "5.plus(print(_)).zero()        % start(5).plus(print(_)).zero()",
-                    // a scaled instruction is no term of the rule, so it stops the run. Shape only: evaluated, zero drops a
+                    // a scaled instruction is no term of the rule, so it stops the run. Structure only: evaluated, zero drops a
                     // bulked
                     // obj's coefficient today ({2}8.zero() is 0, where {2}8.neg() is {2}-8), so the chain answers 0 either
                     // way
@@ -1692,8 +1692,8 @@ public class catInstSetTest extends AbstractInstSetTest {
 
     /**
      * THE TENSOR THEORY HOLDS WHAT THE MULTIGRAPH FIRST DID (Marko, 2026-12-09): the roles and the laws of an involutive
-     * rig, a rig with a converse, whose product keeps the walks it composes. It refines the rig beside the multigraph,
-     * so a rig with no converse is refused at construction. rec declares its walks under tensor, its converse the
+     * rig, a rig with a converse, whose product keeps the traversals it composes. It refines the rig beside the multigraph,
+     * so a rig with no converse is refused at construction. rec declares its traversals under tensor, its converse the
      * transpose, and the laws the converse states are judged there (AlgebraToolTest).
      */
     @Test
@@ -1719,7 +1719,7 @@ public class catInstSetTest extends AbstractInstSetTest {
         assertEquals(
                 TENSOR_THEORY_TID,
                 TheoryHelper.instances(REC_TYPE).theory(TENSOR_FORM).tid(),
-                "rec declares its walks under tensor");
+                "rec declares its traversals under tensor");
         assertEquals(
                 CONV_INST_TID,
                 TheoryHelper.inst(REC_TYPE, TENSOR_FORM, CONVERSE).tid().basePath(),
@@ -1845,7 +1845,7 @@ public class catInstSetTest extends AbstractInstSetTest {
                     "5.plus(0).neg()                      % initial mapper mapper     % - endo endo,iso,auto,section,retraction,mono,epi",
             },
             delimiter = '%')
-    void testAbstractionReadsEachContractsShape(final String code, final String forms, final String classes) {
+    void testAbstractionReadsEachContractsStructure(final String code, final String forms, final String classes) {
         final List<Rec> morphisms = catInstSet
                 .ABSTRACTION_TYPE
                 .constructor()
@@ -1884,7 +1884,7 @@ public class catInstSetTest extends AbstractInstSetTest {
                     "side(plus(1))   % mapper     % endo",
             },
             delimiter = '%')
-    void testBareMorphismGleansItsShapeFromItsRegistrations(final String inst, final String form, final String clazz) {
+    void testBareMorphismGleansItsStructureFromItsRegistrations(final String inst, final String form, final String clazz) {
         final Rec morphism = catInstSet
                 .MORPHISM_TYPE
                 .constructor()
@@ -1895,7 +1895,7 @@ public class catInstSetTest extends AbstractInstSetTest {
     }
 
     /**
-     * A typed instruction lifts with its own contract's shape, and the lift reads its argument without evaluating it.
+     * A typed instruction lifts with its own contract's structure, and the lift reads its argument without evaluating it.
      * Held in the lift's rec and read the ordinary way, an initial one ({@code start?int{3}<=noobj{0}}) would be
      * auto-resolved. Each row: the instruction % its form % its class labels ({@code -} for none).
      */
@@ -2032,7 +2032,7 @@ public class catInstSetTest extends AbstractInstSetTest {
     /**
      * {@code law_poset} leaves bare comparisons alone: {@code gt} answers a bool, so in {@code x.gt(a).gt(b)} the
      * second comparison tests that bool against {@code b}, and {@code x.gt(max(a, b))} would mean something else. Only
-     * the rewritten shape is asserted: what a bool compared with an int or str answers is not this rule's subject.
+     * the rewritten structure is asserted: what a bool compared with an int or str answers is not this rule's subject.
      * Each row: the chain % the chain the category leaves.
      */
     @ParameterizedTest
@@ -2074,7 +2074,7 @@ public class catInstSetTest extends AbstractInstSetTest {
     /**
      * {@code inverse_cancellation} keeps a pair whose operand is its type's declared {@code zero}: the zero annihilates
      * under {@code mult}, so {@code x.mult(0.0).div(0.0)} is no identity (it answers NaN, never {@code x}). Only the
-     * rewritten shape is asserted. Each row: the chain % the chain the category leaves.
+     * rewritten structure is asserted. Each row: the chain % the chain the category leaves.
      */
     @ParameterizedTest
     @CsvSource(
@@ -2268,7 +2268,7 @@ public class catInstSetTest extends AbstractInstSetTest {
 
     /**
      * {@code branch_collapse} on chain members — equal CODES collapse like equal single insts, but the
-     * expected shape (a collapsed code carrying the summed coefficient) has no mtron sugar to parse back,
+     * expected structure (a collapsed code carrying the summed coefficient) has no mtron sugar to parse back,
      * so assert it by structure and value instead: the branch loses its duplicate member, and the stream it
      * still produces is the one the law promises.
      */
@@ -2361,7 +2361,7 @@ public class catInstSetTest extends AbstractInstSetTest {
     /**
      * {@code branch_inline} — the single-addend law: a branch whose members have come to one unwraps its
      * frame (a.branch(b).c |-> a.b.c), on its own for a hand-written lone branch and on what
-     * {@code branch_collapse} left behind (a.branch(b,b).c |-> a.b{2}.c). Stream-transparent in every shape.
+     * {@code branch_collapse} left behind (a.branch(b,b).c |-> a.b{2}.c). Stream-transparent in every structure.
      */
     @ParameterizedTest
     @CsvSource(
@@ -2435,7 +2435,7 @@ public class catInstSetTest extends AbstractInstSetTest {
     /**
      * A lane keyed to a remote place is compiled and run where its key points: the key is sugar for the cut that carries
      * the lane there (Law.nomadic, stage 3), and the fixpoint leaves that lone remote lane where it stands, as inlining
-     * it would drop the place and run the program here. Rewritten only, never run, so the row needs no dialed peer.
+     * it would drop the place and run the program here. Rewritten only, never run, so the row needs no connected peer.
      */
     @Test
     public void testARemoteLaneIsNeverInlined() {
@@ -2595,10 +2595,10 @@ public class catInstSetTest extends AbstractInstSetTest {
         final Obj result = ObjmtronSerializer.parse(expectedResult);
         assertEquals(secondStage, compilation);
         // (1) THE REWRITER DOES NOT MUTATE ITS INPUT — measured and passing, so the suspect is NOT the fixpoint loop
-        // damaging firstStage: what was parsed keeps the shape it was parsed with. The failure is in EVALUATION.
-        // NOTE the expectations are the chain's PRE-RESOLUTION shape (see catRewrite's javadoc), so a COMPILED form is
+        // damaging firstStage: what was parsed keeps the structure it was parsed with. The failure is in EVALUATION.
+        // NOTE the expectations are the chain's PRE-RESOLUTION structure (see catRewrite's javadoc), so a COMPILED form is
         // not comparable to secondStage — a compiler probe here fires on nearly every row instead of the four that
-        // fail, which is a worse signal than none. Any further probe must be a VALUE comparison, not a shape one.
+        // fail, which is a worse signal than none. Any further probe must be a VALUE comparison, not a structure one.
         assertEquals(
                 pristine.insts(),
                 firstStage.insts(),

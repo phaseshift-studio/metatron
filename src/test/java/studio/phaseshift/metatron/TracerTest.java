@@ -180,7 +180,7 @@ public class TracerTest extends AbstractMetatronTest {
 
     /**
      * A RUN HALTS ONCE ITS FAIL COUNT PASSES THE TRACER'S fail/halt (Marko, 2026-12-21: "halt is a processor concept"),
-     * 10 by default. The halted run answers the fails it counted, each once however many steps it walked, closed by the
+     * 10 by default. The halted run answers the fails it counted, each once however many steps it traversed, closed by the
      * fail that names the count and the setting; a count equal to the setting does not halt. It answered "machine
      * failed / infinite fail-loop detected" alone, and its fails were dropped.
      */

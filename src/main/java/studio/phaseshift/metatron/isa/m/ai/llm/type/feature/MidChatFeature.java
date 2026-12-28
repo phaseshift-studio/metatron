@@ -140,7 +140,7 @@ public class MidChatFeature extends AbstractFeature {
                         uri(DESC), str("speak to the user mid-iteration, and hear them back inside your next tool result"),
                         uri(CONTENT), str(WatermarkUtil.instructions(WatermarkUtil.codec(this, WATERMARK_CODEC),
                                 WatermarkUtil.key(this, WATERMARK_KEY), MIDCHAT_INSTRUCTIONS))))));
-        this.surfaceWatermarkRejections(agent);
+        this.apiWatermarkRejections(agent);
         this.hold.setLength(0);
         return noobj();
     }
@@ -226,7 +226,7 @@ public class MidChatFeature extends AbstractFeature {
      * while this turn was in flight.
      *
      * <p>Implemented as the {@code on_tool_result} stage because {@code mToolExecutor}
-     * is the only place a tool result can be shaped — {@code onToolExecuted} is an
+     * is the only place a tool result can be structured — {@code onToolExecuted} is an
      * observational LC4j listener and {@code beforeToolExecution} is never dispatched.
      * The drained messages are written to the ledger as well: without that, an hour of
      * mid-iteration conversation lived only inside the tool result that carried it
@@ -290,10 +290,10 @@ public class MidChatFeature extends AbstractFeature {
     }
 
     /**
-     * Surface messages still queued when the turn ended — they have no tool call
+     * API messages still queued when the turn ended — they have no tool call
      * left to ride out on.  The symmetric half of
      * {@code ToolFeature.handleOrphanToolRequests}: a pushed message is always
-     * surfaced, whether or not a tool ever ran to carry it.
+     * reported, whether or not a tool ever ran to carry it.
      */
     public void handleOrphanMidChatMessages(final Agent agent) {
         final Lst orphans = this.drain(agent);
@@ -307,7 +307,7 @@ public class MidChatFeature extends AbstractFeature {
      * The user's half of the channel — durable, and tagged so the window can tell
      * it from a real prompt.
      *
-     * <p>The queued rec holds the user's words under {@code message} (the shape
+     * <p>The queued rec holds the user's words under {@code message} (the structure
      * {@code Agent.pushMidChatMessage} is given), not under {@code text} — reading
      * the wrong key here silently persisted an empty body for every mid-chat
      * message, which is why a long mid-iteration conversation left nothing behind.

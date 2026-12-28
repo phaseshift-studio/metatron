@@ -71,7 +71,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 public class mInstSetRewriteTest extends AbstractInstSetTest {
 
     /**
-     * The one loop peer law_shard fans out over: a fold is distributed only where a peer it can ship to is dialed.
+     * The one loop peer law_shard fans out over: a fold is distributed only where a peer it can ship to is connected.
      */
     private static final fURI LOOP_PEER = f("loop://localhost:8555");
 
@@ -88,12 +88,12 @@ public class mInstSetRewriteTest extends AbstractInstSetTest {
 
     @BeforeEach
     public void clearPeers() {
-        // a dial another class left in the fork's root would make this lone machine shard
+        // a connect another class left in the fork's root would make this lone machine shard
         Machine.current().network().write(f(PEER), noobj());
     }
 
     /**
-     * What law_shard answers for {@code code} with {@link #LOOP_PEER} dialed, the dial dropped after.
+     * What law_shard answers for {@code code} with {@link #LOOP_PEER} connected, the connect dropped after.
      */
     private static Obj shard(final Obj code) {
         Network.Helper.connect(Machine.current().network(), LOOP_PEER);
@@ -247,7 +247,7 @@ public class mInstSetRewriteTest extends AbstractInstSetTest {
             "form_map_unwrap         % {1,2,3}.map(sum())                  % start({1,2,3}).map(sum())",
             "branch_collapse         % 1.branch(+2,+4)                     % start(1).branch(plus(2),plus(4))",
             "map_nest                % 5.map(neg)                          % start(5).map(neg)",
-            // ... and map is no mapper (its {?} => {?} shape is standard), so a nested mapping is map_nest's alone
+            // ... and map is no mapper (its {?} => {?} structure is standard), so a nested mapping is map_nest's alone
             "form_map_unwrap         % 5.map(map(neg))                     % start(5).map(map(neg))",
             // each gate holds where its law does, read at the carrier, and refuses everywhere else: bool's plus is
             // idempotent and int's is not, str's plus is monoidic but no fold, a computed bound is not compared, a str
@@ -284,7 +284,7 @@ public class mInstSetRewriteTest extends AbstractInstSetTest {
     /**
      * rel's conv declares its equation ({@link RelTest#conversesEquation}), and derivation_contraction runs it backward:
      * the declared rhs folds back to {@code conv()} on a rel carrier. It stays where a carrier's conv is another contract
-     * (a lst's reversal, a rec's walks turned), and on a near miss over a rel: the ends unswapped, which is the identity
+     * (a lst's reversal, a rec's traversals turned), and on a near miss over a rel: the ends unswapped, which is the identity
      * and no converse, or an end that drops its branch for an end that is no rel.
      */
     @Test
@@ -394,7 +394,7 @@ public class mInstSetRewriteTest extends AbstractInstSetTest {
      * preferred at one position. A chain that states neither takes the plan's one level, the star. Each lane's FIRST
      * instruction restates the budget one height down — the code says where its metadata lives — so the lane is planned
      * again where it is received, and a height of one leaves the leaf's bare {@code 0}. The counted written form's leading
-     * coefficient is the arity, and it rides along. A loop peer is dialed, since a silent machine has no place of its
+     * coefficient is the arity, and it rides along. A loop peer is connected, since a silent machine has no place of its
      * own to shard over. PlanBuilderTest read the budget off the plan ({@code PlanInterpreter.hop}); here it is read off
      * the code the rewrite emits. Each row: the chain % the budget every lane's head states.
      */
@@ -448,7 +448,7 @@ public class mInstSetRewriteTest extends AbstractInstSetTest {
 
     /**
      * A HOP BUDGET THAT CANNOT BE READ IS REFUSED, LOUDLY, never answered {@code 0}: {@code hop} is the tree's height, and
-     * a silent zero plans no distribution at all. These are the shapes the object grammar leaves behind: a bare
+     * a silent zero plans no distribution at all. These are the structures the object grammar leaves behind: a bare
      * non-numeric uri ({@code abc}), a list that is not the pair form ({@code [1,2,3]}; the pair
      * {@code [height, arity]} is a hop), a quoted str where a value was required, a backslash value the parser cannot
      * read, and a trailing range on a number ({@code 4{1,2}}, a number's trailing coefficient being its span). The

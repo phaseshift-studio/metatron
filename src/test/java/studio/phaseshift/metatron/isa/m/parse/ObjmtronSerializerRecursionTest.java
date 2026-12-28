@@ -213,7 +213,7 @@ public class ObjmtronSerializerRecursionTest extends AbstractMetatronTest {
                     serializer.getClass().getSimpleName() + " must refuse a key that holds its holder");
     }
 
-    // ── the rest of the walk is unaffected ────────────────────────────────────
+    // ── the rest of the traversal is unaffected ────────────────────────────────────
 
     /**
      * A SHARED VALUE IS NOT A CYCLE: the same rec as two entries, and as an entry and a key, is a

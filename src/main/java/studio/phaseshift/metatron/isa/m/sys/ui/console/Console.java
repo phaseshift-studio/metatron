@@ -159,7 +159,7 @@ public class Console extends MRec implements Closeable, Runnable {
 
     // ========== Split Pane Support ==========
     /**
-     * The pane tree — its shape, which pane is active, and the split /
+     * The pane tree — its structure, which pane is active, and the split /
      * close / focus / cycle / resize operations (see {@link PaneManager}).
      */
     private final PaneManager panes = new PaneManager();
@@ -408,7 +408,7 @@ public class Console extends MRec implements Closeable, Runnable {
         // THE VM'S EXECUTOR, not this console's: bootstrap mints it at ~/sys/executor and the process's console
         // adopts it — naming where its stream is announced and who its user is — then files it under its own
         // address, which is where the MCP console tools already name a console. A second console in the same
-        // process (a fixture shape) is a session of its own and mints its own, as every console did before; a
+        // process (a fixture structure) is a session of its own and mints its own, as every console did before; a
         // machine with none (a fixture that never bootstrapped) likewise.
         final Obj machine = Machine.Helper.executor();
         this.executor = machine instanceof Executor executor && null != vid && !executor.served()

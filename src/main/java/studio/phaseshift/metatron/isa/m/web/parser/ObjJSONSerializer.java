@@ -178,7 +178,7 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
      * <p>
      * {@link #simple()} and {@link #web()} hand an untyped string to the mtron parser, which retypes it by
      * content: {@code "11.2"} becomes a real, {@code "24.04"} a real, {@code "1.plus(2)"} an inst. That is
-     * deliberate for the shapes that want it, but it is lossy for a document whose fields are all strings and
+     * deliberate for the structures that want it, but it is lossy for a document whose fields are all strings and
      * whose strings are names — docker reports a tag as {@code "Tag":"11.2"}, and reading it as a real left the
      * image addressable only as {@code <mariadb:11.2000>}, invisibly, because a number and a string render alike
      * from the JSON face. Use this reader for such documents; the other instances keep their behaviour.

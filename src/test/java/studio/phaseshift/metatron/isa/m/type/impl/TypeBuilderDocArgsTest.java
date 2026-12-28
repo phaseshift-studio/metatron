@@ -33,7 +33,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
- * The predicate's SLOT DOCS travel with the declaration: {@code isaPredicate(DocArg…)} states the shape AND what each
+ * The predicate's SLOT DOCS travel with the declaration: {@code isaPredicate(DocArg…)} states the structure AND what each
  * slot is, and {@code create()} publishes both at {@code <vid>?docq} — the {@code args} slot keyed by the predicate's
  * own keys, so a doc can never describe a slot the predicate does not have.
  */
@@ -91,7 +91,7 @@ public class TypeBuilderDocArgsTest extends AbstractMetatronTest {
     /**
      * THE DOCS DESCRIBE THE SHAPE THE PREDICATE DECLARES (Marko, 2026-12-25): {@code create()} refuses a type whose slot
      * docs and isa rec disagree (a doc for a field the rec does not declare, a field with no doc, a doc at another
-     * coefficient than its field's) and takes a doc that walks into the rec a field declares, field by field, never into
+     * coefficient than its field's) and takes a doc that traversals into the rec a field declares, field by field, never into
      * a field whose name only begins as the doc's does. A type whose isa is no rec (a lst) or that states no isa is not
      * held to its docs. Each row is a type of its own (its name % its isa, - for none % its docs % what create()
      * answers), its docs named by their keys as an instruction set writes them: {@code {?}host} is
@@ -103,7 +103,7 @@ public class TypeBuilderDocArgsTest extends AbstractMetatronTest {
             coefficient  % [{?}host=>uri::T]                 % host            % host is documented at 1, declared at ?
             undeclared   % [{?}host=>uri::T]                 % {?}host {?}port % {?}port is documented, not declared
             undocumented % [{?}host=>uri::T,{?}port=>int::T] % {?}host         % {?}port is declared, not documented
-            walked       % [{?}cache=>[{?}run=>lst::T]]      % {?}cache/run    % created
+            traversed       % [{?}cache=>[{?}run=>lst::T]]      % {?}cache/run    % created
             walked_at_1  % [{?}cache=>[{?}run=>lst::T]]      % cache/run       % cache/run is documented at 1, declared at ?
             walked_off   % [{?}cache=>[{?}run=>lst::T]]      % {?}cache/halted % {?}cache/halted is documented, not declared
             boundary     % [{?}cache=>[{?}run=>lst::T]]      % {?}cachex/run   % {?}cachex/run is documented, not declared; {?}cache is declared, not documented
@@ -112,7 +112,7 @@ public class TypeBuilderDocArgsTest extends AbstractMetatronTest {
             positional   % [int::T,str::T]                   % 0 1 2           % created
             no_isa       % -                                 % {?}anything     % created
             """)
-    void testTheDocsDescribeTheShapeThePredicateDeclares(final String name, final String predicate, final String docs, final String expected) {
+    void testTheDocsDescribeTheStructureThePredicateDeclares(final String name, final String predicate, final String docs, final String expected) {
         final fURI vid = f("/m/typebuilder/aligned").extend(name);
         final Map<Obj, String> slotDocs = new LinkedHashMap<>();
         for (final String key : docs.trim().split("\\s+"))
@@ -122,7 +122,7 @@ public class TypeBuilderDocArgsTest extends AbstractMetatronTest {
                 builder.isaPredicate(ObjmtronSerializer.parse(predicate).apply(), slotDocs)).create());
         PendingWrites.drainUnder(f("/m/typebuilder"));
         checkEquality(LOG, str("created".equals(expected) ? expected :
-                "the docs of " + vid + " describe another shape than its predicate: " + expected), str(answer), true);
+                "the docs of " + vid + " describe another structure than its predicate: " + expected), str(answer), true);
     }
 
     /**

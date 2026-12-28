@@ -95,7 +95,7 @@ public class MemoryPrefixTest extends AbstractMetatronTest {
 
     /**
      * THE PARENTAL VIEW OVER MEMORY: the child sees the parent's row, its own declaration shadows, and withdrawing the
-     * shadow gives the parent's meaning back — the same walk the generic contract test runs for every component.
+     * shadow gives the parent's meaning back — the same traversal the generic contract test runs for every component.
      */
     @Test
     public void testTheParentalViewShadowsAndGivesBack() {

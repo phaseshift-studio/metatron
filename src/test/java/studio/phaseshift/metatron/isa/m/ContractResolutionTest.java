@@ -37,7 +37,7 @@ import static studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse
 
 /**
  * Contract resolution across a refinement: a contract is declared once, at the most general pair of endpoints
- * it can honour, and a query walks each endpoint's path to the root to find it. {@code nat}'s path is
+ * it can honour, and a query traversals each endpoint's path to the root to find it. {@code nat}'s path is
  * nat -> int -> #, so a nat on either side of {@code plus} resolves to the int contract — a refined query
  * widens to the contract, it never resolves to nothing and never displaces the nominal pair.
  * <p>

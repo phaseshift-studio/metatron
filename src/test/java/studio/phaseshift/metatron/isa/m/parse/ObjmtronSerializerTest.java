@@ -266,7 +266,7 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
     }
 
     /**
-     * STRINGS ON THE WIRE: every quoting shape a str can be written in has to survive {@code write()}→{@code read()}.
+     * STRINGS ON THE WIRE: every quoting structure a str can be written in has to survive {@code write()}→{@code read()}.
      * <p>
      * A str is carried by QUOTING, not by escaping, so the whole risk is a value that can write its own closing
      * delimiter: {@code """} in the content must not end the render early, and a quote at the very end must not leave
@@ -297,7 +297,7 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
             "'trailing\\\\'",                         // a backslash at the very end
             "'{}[](),%#><@!?'",                       // punctuation that doubles as syntax everywhere else
     })
-    void testAStringKeepsEveryQuotingShapeAcrossTheWire(final String literal) {
+    void testAStringKeepsEveryQuotingStructureAcrossTheWire(final String literal) {
         final Obj parsed = ObjmtronSerializer.parse(literal).apply();
         assertTrue(parsed.isStr(), () -> "not a str literal: " + literal);
         final String wire = ObjmtronSerializer.single().write(parsed);

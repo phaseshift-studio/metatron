@@ -34,7 +34,7 @@ import static org.jline.keymap.KeyMap.key;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 
 /**
- * TypeDiffWidget — cloned from Explain.  Interactive table display that walks
+ * TypeDiffWidget — cloned from Explain.  Interactive table display that traversals
  * an instance-vs-type mismatch and lets the user drill into nested failures.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -133,14 +133,14 @@ public class TypeDiffTool extends AbstractTool<TypeDiffTool, TypeDiffTool.Action
     public TypeDiffTool(final Obj instance, final Type type) {
         this.instance = instance;
         this.type = type;
-        walkComparison(this.instance, this.type, "");
+        traversalComparison(this.instance, this.type, "");
     }
 
     /* ================================================================
-     * Row construction  (unchanged walk logic)
+     * Row construction  (unchanged traversal logic)
      * ================================================================ */
 
-    private void walkComparison(final Obj inst, final Type typ, final String path) {
+    private void traversalComparison(final Obj inst, final Type typ, final String path) {
         if (inst.isNoObj()) {
             this.allRows.add(new DiffRow(path, FAIL, MISSING, cell(typ)));
             return;
@@ -149,15 +149,15 @@ public class TypeDiffTool extends AbstractTool<TypeDiffTool, TypeDiffTool.Action
 
         final Obj typePred = Type.Helper.typePredicateObj(typ);
         if (typePred != null && typePred.isRec() && inst.isRec()) {
-            walkRecFields(inst, typePred.asRec(), path);
+            traversalRecFields(inst, typePred.asRec(), path);
         } else if (typePred != null && typePred.isLst() && inst.isLst()) {
-            walkLstElements(inst, typePred.asLst(), path);
+            traversalLstElements(inst, typePred.asLst(), path);
         } else {
             this.allRows.add(new DiffRow(path, FAIL, cell(inst), cell(typ)));
         }
     }
 
-    private void walkRecFields(final Obj inst, final Rec typePredRec, final String path) {
+    private void traversalRecFields(final Obj inst, final Rec typePredRec, final String path) {
         for (final Rel field : typePredRec.elements().toList()) {
             final Obj key = field.first();
             final Obj fieldTypeObj = field.second();
@@ -177,21 +177,21 @@ public class TypeDiffTool extends AbstractTool<TypeDiffTool, TypeDiffTool.Action
             }
             if (instValue.isRec() && fieldTypeObj.isRec()) {
                 final int before = this.allRows.size();
-                walkRecFields(instValue, fieldTypeObj.asRec(), childPath);
+                traversalRecFields(instValue, fieldTypeObj.asRec(), childPath);
                 if (this.allRows.size() == before)
                     this.allRows.add(new DiffRow(childPath, FAIL, cell(instValue), describe(fieldType, fieldTypeObj)));
                 continue;
             }
             if (instValue.isLst() && fieldTypeObj.isLst()) {
                 final int before = this.allRows.size();
-                walkLstElements(instValue, fieldTypeObj.asLst(), childPath);
+                traversalLstElements(instValue, fieldTypeObj.asLst(), childPath);
                 if (this.allRows.size() == before)
                     this.allRows.add(new DiffRow(childPath, FAIL, cell(instValue), describe(fieldType, fieldTypeObj)));
                 continue;
             }
             if (fieldType != null && (instValue.isRec() || instValue.isLst())) {
                 final int before = this.allRows.size();
-                walkComparison(instValue, fieldType, childPath);
+                traversalComparison(instValue, fieldType, childPath);
                 if (this.allRows.size() == before)
                     this.allRows.add(new DiffRow(childPath, FAIL, cell(instValue), cell(fieldType)));
                 continue;
@@ -200,7 +200,7 @@ public class TypeDiffTool extends AbstractTool<TypeDiffTool, TypeDiffTool.Action
         }
     }
 
-    private void walkLstElements(final Obj inst, final Lst typePredLst, final String path) {
+    private void traversalLstElements(final Obj inst, final Lst typePredLst, final String path) {
         final List<Obj> typeElems = typePredLst.lstValue();
         final int max = Math.max(typeElems.size(), inst.asLst().lstValue().size());
         for (int i = 0; i < max; i++) {
@@ -219,21 +219,21 @@ public class TypeDiffTool extends AbstractTool<TypeDiffTool, TypeDiffTool.Action
             }
             if (typeElem != null && instElem.isRec() && typeElem.isRec()) {
                 final int before = this.allRows.size();
-                walkRecFields(instElem, typeElem.asRec(), childPath);
+                traversalRecFields(instElem, typeElem.asRec(), childPath);
                 if (this.allRows.size() == before)
                     this.allRows.add(new DiffRow(childPath, FAIL, cell(instElem), cell(typeElem)));
                 continue;
             }
             if (typeElem != null && instElem.isLst() && typeElem.isLst()) {
                 final int before = this.allRows.size();
-                walkLstElements(instElem, typeElem.asLst(), childPath);
+                traversalLstElements(instElem, typeElem.asLst(), childPath);
                 if (this.allRows.size() == before)
                     this.allRows.add(new DiffRow(childPath, FAIL, cell(instElem), cell(typeElem)));
                 continue;
             }
             if (elemType != null && (instElem.isRec() || instElem.isLst())) {
                 final int before = this.allRows.size();
-                walkComparison(instElem, elemType, childPath);
+                traversalComparison(instElem, elemType, childPath);
                 if (this.allRows.size() == before)
                     this.allRows.add(new DiffRow(childPath, FAIL, cell(instElem), cell(elemType)));
                 continue;

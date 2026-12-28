@@ -350,7 +350,7 @@ public class StatusLineTest extends AbstractMetatronTest {
             assertEquals(FloatingSurface.Anchor.BOTTOM_LEFT, popup.getStyle().anchor(), "it opens upward from the bar");
             assertEquals(1, popup.getStyle().top(), "its bottom row sits one row above the status line");
             assertEquals(machine.start(), popup.getStyle().left(), "its left edge is the clicked segment");
-            assertFalse(tree.entries().isEmpty(), "the popup's rows are the walk's entries");
+            assertFalse(tree.entries().isEmpty(), "the popup's rows are the traversal's entries");
             assertEquals(Machine.root().vid(), tree.entries().getFirst().uri(), "rooted at the root machine");
             assertTrue(Graphitty.strip(Graphitty.string(popup.format())).contains("::"),
                        "the panel draws the tree's rows inside its frame: " + popup.format());
@@ -376,7 +376,7 @@ public class StatusLineTest extends AbstractMetatronTest {
         final Console console = new Console(rec(), f("/sys/console_status_test"));
         try {
             Console.getTerminal().setSize(new Size(120, 40));
-            StatusLine.message(str("frame walked"));
+            StatusLine.message(str("frame traversed"));
             final StatusLine bar = console.getStatus();
             bar.compileWidgets();
             final int row = Console.getTerminal().getHeight();
@@ -388,10 +388,10 @@ public class StatusLineTest extends AbstractMetatronTest {
             assertTrue(console.clickAt(row, machine), "the second click is the segment's");
             assertEquals(0, panels(console), "and it closes the tree");
             assertTrue(console.clickAt(row, machine), "a third click");
-            assertNotSame(first, onlyPanel(console, "opens one tree again"), "a fresh tree, walked now");
+            assertNotSame(first, onlyPanel(console, "opens one tree again"), "a fresh tree, traversed now");
             assertTrue(console.clickAt(row, envelope), "the envelope is outside the tree");
             assertTrue(Graphitty.strip(Graphitty.string(onlyPanel(console, "one popup at a time").format()))
-                               .contains("frame walked"), "the history took the tree's place");
+                               .contains("frame traversed"), "the history took the tree's place");
             assertTrue(console.clickAt(row, machine), "the tree's segment after the history");
             assertTrue(Graphitty.strip(Graphitty.string(onlyPanel(console, "the history went").format()))
                                .contains("::"), "opens the tree: the one it floated before was dismissed, not open to close");
@@ -440,20 +440,20 @@ public class StatusLineTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE TREE IS THE ROUTE TABLES, walked here frame by frame: each frame's space routes the machines one segment
-     * below its address (ruling 15), so a grandchild hangs under its parent and not under its grandparent. The walk
+     * THE TREE IS THE ROUTE TABLES, traversed here frame by frame: each frame's space routes the machines one segment
+     * below its address (ruling 15), so a grandchild hangs under its parent and not under its grandparent. The traversal
      * hands those frames to the tree as its entries.
      */
     @Test
-    void shouldWalkTheMachineTreeThroughChildLinks() {
+    void shouldTraversalTheMachineTreeThroughChildLinks() {
         final Machine a = Machine.current().push(f("~::mt_palette_a::"));
         Machine.current().push(f("~::mt_palette_b::"));
         Machine.current(a).push(f("~::mt_palette_c::"));
         Machine.current(Machine.root());
         try {
             final List<CommonUtil.TreeEntry> entries = new ArrayList<>();
-            CommandPalette.walkFrames(entries, 1000);
-            // the walk starts at the root, so the VM's other frames ride along — this fixture's subtree is the test
+            CommandPalette.traversalFrames(entries, 1000);
+            // the traversal starts at the root, so the VM's other frames ride along — this fixture's subtree is the test
             final List<CommonUtil.TreeEntry> mine = entries.stream()
                     .filter(entry -> entry.uri().toString().startsWith("::mt_palette_a::"))
                     .toList();
@@ -474,9 +474,9 @@ public class StatusLineTest extends AbstractMetatronTest {
                      CommandPalette.moveLine(f("::mt_palette_a::mt_palette_b::")), "a row's click line is its move");
         Machine.evaluate(CommandPalette.moveLine(f("::mt_palette_a::mt_palette_b::")));
         assertEquals(f("::mt_palette_a::mt_palette_b::"), Machine.current().vid(),
-                     "the submitted line walks the thread to the frame");
+                     "the submitted line traversals the thread to the frame");
         Machine.evaluate(CommandPalette.moveLine(Machine.root().vid()));
-        assertEquals(Machine.root().vid(), Machine.current().vid(), "and the root row's line walks home");
+        assertEquals(Machine.root().vid(), Machine.current().vid(), "and the root row's line traversals home");
     }
 
     /**

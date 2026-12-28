@@ -65,7 +65,7 @@ public class TreeWidget extends SpaceRec<TreeWidget> implements Widget<TreeWidge
     }
 
     /**
-     * The entries a HOST supplied for this tree, or null when the rec's own space walk draws it. A widget object is
+     * The entries a HOST supplied for this tree, or null when the rec's own space traversal draws it. A widget object is
      * rebuilt from the rec on every display, so this is a render-time view the host owns — not state the rec is
      * missing.
      */
@@ -79,11 +79,11 @@ public class TreeWidget extends SpaceRec<TreeWidget> implements Widget<TreeWidge
 
     /**
      * A tree drawn from ENTRIES the host computed itself — the escape from a rec whose children are not a single
-     * space subtree (the machine tree's child links hang in each frame's own space). The host walks and
-     * {@link #entries() adds} them; the rec's walk is not run, and {@code flatten} does not apply (the rows are
+     * space subtree (the machine tree's child links hang in each frame's own space). The host traversals and
+     * {@link #entries() adds} them; the rec's traversal is not run, and {@code flatten} does not apply (the rows are
      * drawn as given).
      *
-     * @param entries the host's row list, drawn in order; null keeps the rec's walk
+     * @param entries the host's row list, drawn in order; null keeps the rec's traversal
      */
     public TreeWidget(final Map<Obj, Obj> jvm, final fURI tid, final fURI vid,
                       final List<CommonUtil.TreeEntry> entries) {
@@ -114,13 +114,13 @@ public class TreeWidget extends SpaceRec<TreeWidget> implements Widget<TreeWidge
      * ================================================================ */
 
     /**
-     * The rows of the tree: the entries a HOST supplied when it walked its own tree, otherwise the rec's space
-     * walk. There is no row cache — the widget's Java object is re-created whenever the rec changes, so a walked
+     * The rows of the tree: the entries a HOST supplied when it traversed its own tree, otherwise the rec's space
+     * traversal. There is no row cache — the widget's Java object is re-created whenever the rec changes, so a traversed
      * row list could only ever hold a stale tree. One {@link #read()} per pass, everything below derived from it.
      */
     private List<TreeRow> buildRows(final Map<Obj, Obj> fields) {
         final List<TreeRow> rows = new ArrayList<>();
-        // THE ENTRIES ARE THE ROWS: a host that walked its own tree supplies them, otherwise the rec walks.
+        // THE ENTRIES ARE THE ROWS: a host that traversed its own tree supplies them, otherwise the rec traversals.
         final List<CommonUtil.TreeEntry> entries = new ArrayList<>();
         if (null != this.supplied) {
             entries.addAll(this.supplied);
@@ -226,7 +226,7 @@ public class TreeWidget extends SpaceRec<TreeWidget> implements Widget<TreeWidge
             atDepth[d] = e.uri();
         }
         // Collect alias leaves, grouped by their parent folder.  Each alias's canonical
-        // target is captured during the tree walk itself (CommonUtil._treeWalk reads the
+        // target is captured during the tree traversal itself (CommonUtil._treeWalk reads the
         // raw +/ listing, where auto pointers (!* / !@) surface as raw inst values).
         final Map<fURI, List<XrefLink>> linksByParent = new HashMap<>();
         final List<XrefLink> looseLinks = new ArrayList<>(); // parent not rendered (flatten) — leaf-only

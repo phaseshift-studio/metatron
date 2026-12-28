@@ -201,7 +201,7 @@ public class mParser {
     //   - A daemon ScheduledExecutorService with one thread.
     //   - parse() records its start time in a
     //     ThreadLocal<Long> before entering the parser.
-    //   - The watchdog fires every ~500 ms, walks all live parse threads via
+    //   - The watchdog fires every ~500 ms, traversals all live parse threads via
     //     Thread.getAllStackTraces(), checks elapsed time, and calls
     //     Thread.interrupt() on any thread that exceeds a configurable
     //     PARSE_TIMEOUT_MS threshold (default 0 = disabled).
@@ -331,7 +331,7 @@ public class mParser {
             return power.isNoObj() ? power : new MLst(power.lstValue(), tid, pick(t, 5));
         }));
 
-        // A SPAN AFTER A REC IS ITS POWER under the walk join (Marko, 2026-11-24, Rec.Helper.power), realized here as a
+        // A SPAN AFTER A REC IS ITS POWER under the traversal join (Marko, 2026-11-24, Rec.Helper.power), realized here as a
         // uri's is in m_uri: [a=>b,b=>c]{2} is [a=>[b=>c]], {-1} the converse, a range or {+} the sum of its powers.
         // The prefix's tid and the vid go on the power, so a point before the brackets counts copies of the whole power
         // A CHAIN IN A REC IS A WALK OF RECS (Marko, 2026-12-19): inside [ ] an arrow is a rec's, so a value written as a
@@ -377,8 +377,8 @@ public class mParser {
         // grammar — it is a prefix sugar for end() (mInstSet: Sugar.prefix(";", ...)), so the
         // expression that precedes it consumes it and the statement boundary is already
         // decided by the time the expression returns. There is therefore nothing here for a
-        // rule to own: the walk over expressions in parse() IS the source rule,
-        // and it stays a walk only until ';' becomes a separator token rather than an
+        // rule to own: the traversal over expressions in parse() IS the source rule,
+        // and it stays a traversal only until ';' becomes a separator token rather than an
         // expression.
     }
 
@@ -1047,7 +1047,7 @@ public class mParser {
             final Obj second = mParser.pick(t, 2);
             if (null == first) return second;
             // A SPAN STAYS ON ITS INSTRUCTION (Marko, 2026-11-15), at the head of an expression as in a chain
-            // (m_code): {2}*a is one from(a), a run of two that applying it walks (Inst.Helper.runs). A ZERO
+            // (m_code): {2}*a is one from(a), a run of two that applying it traversals (Inst.Helper.runs). A ZERO
             // SPAN IS id() (Marko, 2026-11-16): {0}*a is f to the zero, the identity, never the noobj that
             // annihilated the chain after it. ITS POINT STAYS (Marko, 2026-11-17): {0}f{c} is c·f⁰, id{c}(). On
             // a lst's axis too (Marko, 2026-12-03): the span of an instruction is laid along code, so
@@ -1080,7 +1080,7 @@ public class mParser {
      * Turns the separatedBy pair list into a rec.  A pair with a null key or value
      * is a malformed entry (a partial parse left a hole behind) — previously this
      * fell through to Collectors.toMap and died with a bare NullPointerException
-     * (null message) deep inside HashMap.merge; now it surfaces as a diagnostic
+     * (null message) deep inside HashMap.merge; now it reports as a diagnostic
      * naming the offending entry instead.
      */
     private static Map<Obj, Obj> collectRec(final List<?> pairs) {
@@ -1170,7 +1170,7 @@ public class mParser {
     private static final Pattern TYPE_COEFFICIENT = Pattern.compile("[A-Za-z0-9_.-]\\{([^{}]*)\\}\\s*::\\s*T");
 
     /**
-     * One step of the walk: the statement, where the next one starts, or the fault.
+     * One step of the traversal: the statement, where the next one starts, or the fault.
      */
     private record Step(Obj statement, int next, Obj fault) {
     }
@@ -1344,8 +1344,8 @@ public class mParser {
     }
 
     /**
-     * Assemble parsed statements: one is itself (the shape a single expression always had),
-     * several are a code with {@code end()} between them (the shape the deleted {@code parseMulti}
+     * Assemble parsed statements: one is itself (the structure a single expression always had),
+     * several are a code with {@code end()} between them (the structure the deleted {@code parseMulti}
      * built by hand).
      */
     private static Obj assemble(final List<Obj> statements) {
@@ -1721,7 +1721,7 @@ public class mParser {
      * A uri is the exception (Marko, 2026-11-24): its span is its power, realized when the uri is made (m_uri, MUri), so
      * it never stays curled, and a quoted uri reads a negative span as well, its converse ({@code <a/b/c>{-1}}), and a
      * span range, the sum of its powers ({@code <left>{3,5}}, Marko 2026-12-15; Uri.Helper.power). So is a rec, whose
-     * span is its power under the walk join ({@code [a=>b]{-1}}, {@code [a=>b,b=>c]{+}}; Rec.Helper.power).
+     * span is its power under the traversal join ({@code [a=>b]{-1}}, {@code [a=>b,b=>c]{+}}; Rec.Helper.power).
      */
     private static Parser m_value_span() {
         return seq(of('{'), digit().plus().flatten(), of('}')).map(
@@ -1796,7 +1796,7 @@ public class mParser {
     public static Parser m_inst_furi() {
         // AN INSTRUCTION IS {span}inst{point}, as a type is: a leading coefficient is a run of the instruction (Marko,
         // 2026-11-09: {2}plus{3}(34) is plus{3}(34).plus{3}(34)), so it is the tid's span, not the point m_furi_bare
-        // would read it as. Every span stays on the tid, a run a code pattern matches and applying walks (Marko,
+        // would read it as. Every span stays on the tid, a run a code pattern matches and applying traversals (Marko,
         // 2026-11-15), and m_code drops a zero one: a zero run is no step
         return seq(opt(m_furi_coefficient(), null), FuriRules.SIGNATURE_SIDE,
                    opt(FuriRules.QUERY, ""), opt(of("::").trim(), "::")).map(t -> {
@@ -1832,7 +1832,7 @@ public class mParser {
      * the mtron grammar probes alternatives by CONSTRUCTING candidate types first — {@code +[a=>+2]} is plus applied
      * to a rec, but the type rule also tries to read {@code +[a=>+2]} as a typed uri and would build it before seeing
      * that no {@code ::T} follows. A construction error there must fail THIS alternative (so the probe backtracks and
-     * the value reading wins), not abort the whole parse. A uri that really is malformed still surfaces the rule's
+     * the value reading wins), not abort the whole parse. A uri that really is malformed still APIs the rule's
      * message, as a positioned parse failure, because no alternative consumes it.
      */
     private static final class FuriPolyRuleParser extends Parser {
@@ -2290,7 +2290,7 @@ public class mParser {
                                         of(":").repeat(2, Integer.MAX_VALUE)).pick(0), m_chain_element().plus(), FuriRules.VID_POSTFIX);
         final Parser plain = seq(of("").map(t -> Tokens.CODE_TID), m_chain_element().plus(), FuriRules.VID_POSTFIX);
         return choice(prefixed, plain).map(t -> {
-            // a span stays on its instruction, a run that applying it walks (Inst.Helper.runs), and a zero span
+            // a span stays on its instruction, a run that applying it traversals (Inst.Helper.runs), and a zero span
             // is id() (Marko, 2026-11-16): {0}plus(1) is plus(1) to the zero, the identity. The point stays
             // (Marko, 2026-11-17): {0}plus{3}(1) is c·f⁰, id{3}(), and {0}plus{0}(1) is the zero
             final List<Object> elements =

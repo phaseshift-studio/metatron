@@ -84,10 +84,10 @@ public class ExecutionStackTest extends AbstractMetatronTest {
     }
 
     @Test
-    public void testDeepExceptionStillSurfacesPastTheCap() {
+    public void testDeepExceptionStillReportsPastTheCap() {
         ExecutionStack.clear();
         assertThrows(IllegalStateException.class, () -> descendThrows(0, 80),
-                "an exception raised past the cap must still surface — not be replaced by a stack-corruption fault");
+                "an exception raised past the cap must still API — not be replaced by a stack-corruption fault");
         assertTrue(ExecutionStack.empty(),
                 "every pushed frame must have been popped on the way out");
     }
@@ -110,7 +110,7 @@ public class ExecutionStackTest extends AbstractMetatronTest {
 
     @Test
     public void testFlatSpinTripsTheWorkBudgetWithANamedFailure() {
-        // the shape of the self-referential inst-space freeze: shallow
+        // the structure of the self-referential inst-space freeze: shallow
         // nesting, repeated push/pop, never deeper — the depth cap never
         // sees it, only the cumulative budget can
         ExecutionStack.clear();

@@ -175,7 +175,7 @@ public class InstSetPrefixTest extends AbstractMetatronTest {
     /**
      * THE CHILD'S ACCESS POINT SHOWS WHAT RESOLUTION SEES: the EFFECTIVE table, own rows shadowing the enclosing machine's.
      * A level that binds one name still shows every name it inherits, because an access point that showed only the own table
-     * would disagree with {@code alignPrefix}'s walk in exactly the place a reader checks it.
+     * would disagree with {@code alignPrefix}'s traversal in exactly the place a reader checks it.
      */
     @TestData(
             value = {"import(/m/math,math)"},

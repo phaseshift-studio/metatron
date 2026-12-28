@@ -159,14 +159,14 @@ public class MatrixWidgetTest extends AbstractWidgetTest {
 
 
     @Test
-    public void shouldWalkAGridWhoseRowsComeAsAMultiplicity() {
-        // A read never promises the shape its caller expects: a key can answer as a multiplicity
+    public void shouldTraversalAGridWhoseRowsComeAsAMultiplicity() {
+        // A read never promises the structure its caller expects: a key can answer as a multiplicity
         // (lst{2}::T) while a literal answers as one lst of lsts, and both are the same grid.  Built
         // over the BASE widget type because the matrix predicate rightly refuses to *store* a
-        // multiplicity — this locks the read, which must not depend on the shape it is handed.
+        // multiplicity — this locks the read, which must not depend on the structure it is handed.
         final Obj rows = objs(lst(str("."), str(".")), lst(str("."), str("@")));
         final MatrixWidget board = new MatrixWidget(mutableMap(uri("grid"), rows), f("/m/sys/ui/widget"), null);
-        assertEquals(2, board.rows(), "the walk takes a multiplicity's members as rows");
+        assertEquals(2, board.rows(), "the traversal takes a multiplicity's members as rows");
         assertEquals(2, board.cols(), "and each row's members as cells");
         assertEquals("@", board.cell(1, 1), "cell (1,1) reads through the multiplicity");
         assertTrue(board.format().contains("@"), "and renders: " + board.format());

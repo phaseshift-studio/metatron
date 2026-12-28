@@ -29,7 +29,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 
 /**
- * Hop — the {@code hop} axis of a distribution decision: <em>how</em> the application tree is shaped, as its
+ * Hop — the {@code hop} axis of a distribution decision: <em>how</em> the application tree is structured, as its
  * {@link #height()} (how many times the rule may re-apply to the code it produced) and its {@link #arity()} (how many
  * children one level may fan out to). The two numbers are the design's one coefficient reading applied to depth
  * (§3 and §5 of {@code distributed-computing-qparams.md}): {@code {2}4} is a tree of height 4 and arity 2.
@@ -137,7 +137,7 @@ public final class Hop {
 
     /**
      * Whether one level has exactly one child — a sequential forward, so the merge preserves order and no
-     * order-free barrier is crossed. The chain's shape, and the reason a chain demands {@code monoidic} alone.
+     * order-free barrier is crossed. The chain's structure, and the reason a chain demands {@code monoidic} alone.
      */
     public boolean sequential() {
         final Long exact = this.arity.min();

@@ -64,17 +64,17 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * offline/no-eval drops"</em>).
  *
  * <p><b>Hermetic by construction.</b> Every row resolves a {@link PlaceSet} against a synthetic {@link Env} —
- * {@link Env#of} over hand-built peer and roster tables — so there is no dial, no listener and no forked peer: the
+ * {@link Env#of} over hand-built peer and roster tables — so there is no connect, no listener and no forked peer: the
  * sweep is a pure function answering in microseconds, which is exactly the boundary C4 exists to open (the emitter is a
  * function of {@code (plan, code, env)}). The one exception is {@link #testThePeerPlaceIsThePreC4TargetList()}, which
  * writes the same four peers into the <em>live</em> map so the resolver's answer can be compared, verbatim, with the
- * filter chain it replaced: that is the "same targets" example, and it dials nothing either.
+ * filter chain it replaced: that is the "same targets" example, and it connects nothing either.
  *
- * <p><b>The synthetic universe</b> is four dialed peers — the one that takes a route, and the three ways a peer fails to
+ * <p><b>The synthetic universe</b> is four connected peers — the one that takes a route, and the three ways a peer fails to
  * be a target — plus a machine this one only <em>knows</em> and the machine's own listen authority:
  *
  * <table>
- *   <caption>the synthetic dials</caption>
+ *   <caption>the synthetic connects</caption>
  *   <tr><td>ginger</td><td>online, declares {@code eval}</td><td>the one target</td></tr>
  *   <tr><td>booger</td><td>online, declares {@code to} but not {@code eval}</td><td>dropped: it would store the
  *       program, not run it</td></tr>
@@ -82,7 +82,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *       connected}</td></tr>
  *   <tr><td>twin</td><td>online, serves {@code eval}, no {@code host}</td><td>never a target: an accepted inbound
  *       twin is a client</td></tr>
- *   <tr><td>nutmeg</td><td>a roster row only in the rich universe; a second good dial in the 0/1/2 rows</td>
+ *   <tr><td>nutmeg</td><td>a roster row only in the rich universe; a second good connect in the 0/1/2 rows</td>
  *       <td>known, not reachable — unless the author names it</td></tr>
  *   <tr><td>mantis</td><td>this machine's own listen authority</td><td>the local place</td></tr>
  * </table>
@@ -110,7 +110,7 @@ public class PlaceResolverTest extends AbstractMetatronTest {
      */
     private static final fURI TWIN = f("loop://twin:8555");
     /**
-     * A second good peer, used to prove order and the 0/1/2 dial counts.
+     * A second good peer, used to prove order and the 0/1/2 connect counts.
      */
     private static final fURI SECOND = f("loop://nutmeg:8555");
     /**
@@ -129,15 +129,15 @@ public class PlaceResolverTest extends AbstractMetatronTest {
     private static final fURI PAIR_DOWN = f("loop://pair:1113");
 
     /**
-     * The pair host's roster row, as a spawn files it: the two dialed services at their mtron route, the down peer's
-     * service, and one service nothing dialed. A dial is the transport of the service it reaches, live or down, so only
-     * the undialed address adds a place, and the down peer's row never brings it back.
+     * The pair host's roster row, as a spawn files it: the two connected services at their mtron route, the down peer's
+     * service, and one service nothing connected. A connect is the transport of the service it reaches, live or down, so only
+     * the unconnected address adds a place, and the down peer's row never brings it back.
      */
     private static final Rec PAIR_ROSTER = rec(uri("pair"), objs(uri("loop://pair:1111/mtron"),
             uri("loop://pair:1112/mtron"), uri("loop://pair:1113/mtron"), uri("loop://pair:1114/mtron")));
 
     /**
-     * A roster row for a machine this one knows and has not dialed: nutmeg, at its one transport.
+     * A roster row for a machine this one knows and has not connected: nutmeg, at its one transport.
      */
     private static final Rec ROSTER = rec(uri("nutmeg"), objs(uri(SECOND)));
 
@@ -157,11 +157,11 @@ public class PlaceResolverTest extends AbstractMetatronTest {
      * <ul>
      *   <li><b>expand</b> — {@code local} alone, {@code peer} alone, and their union in the design's S order
      *       ({@code local} first: the master is a place too);</li>
-     *   <li><b>reach, never knowledge</b> — {@code #} is the dialed set ∪ the local place and <em>not</em> nutmeg,
+     *   <li><b>reach, never knowledge</b> — {@code #} is the connected set ∪ the local place and <em>not</em> nutmeg,
      *       which this machine merely knows; but {@code //nutmeg} — the author naming it — does resolve, through the
      *       roster, since an explicit address is the one way knowledge becomes a candidate;</li>
      *   <li><b>an accepted twin is no place by address either</b> — {@code //twin} names a machine this one holds an
-     *       inbound session with, and that is no place to ship to: the twin has no host to dial back to, so its origin
+     *       inbound session with, and that is no place to ship to: the twin has no host to connect back to, so its origin
      *       is an ephemeral port nothing answers at (the same rule {@code peer} keeps, and the reason the address
      *       branch keeps it too);</li>
      *   <li><b>no frame paths, and the port is not a selector</b> — {@code //ginger/frame/path} and
@@ -171,8 +171,8 @@ public class PlaceResolverTest extends AbstractMetatronTest {
      *       {@code ws://ginger:8555/mtron?clientq=builder} answer {@code ws://ginger:8555}, and the counted
      *       {@code {2}ws://ginger:8555/p} answers two of it: the path and the query are the shipped code's business,
      *       never a target's;</li>
-     *   <li><b>liveness</b> — an unknown host is no place, and a written authority whose scheme has no dialer
-     *       ({@code nope://}) is no place either, while a dialable one is itself as written;</li>
+     *   <li><b>liveness</b> — an unknown host is no place, and a written authority whose scheme has no connector
+     *       ({@code nope://}) is no place either, while a connectable one is itself as written;</li>
      *   <li><b>specificity, not summation</b> — {@code [{2}//ginger:8555,#]} gives ginger exactly two and the pattern
      *       the rest (the local place), never three;</li>
      *   <li><b>exclusions first</b> — a zero demand removes the local place before expansion, so neither {@code peer}
@@ -221,7 +221,7 @@ public class PlaceResolverTest extends AbstractMetatronTest {
     }
 
     /**
-     * A MACHINE IS NEVER ITS OWN PEER. This machine listens on the wildcard ({@code ws://0.0.0.0:8555}); a dial back to
+     * A MACHINE IS NEVER ITS OWN PEER. This machine listens on the wildcard ({@code ws://0.0.0.0:8555}); a connect back to
      * it, written as the wildcard or as a loopback alias, is the machine itself and no place, while a sibling on this
      * host at another port and another machine are peers as before, through the peer enum and by name alike. Each row:
      * the place set % its resolution.
@@ -242,8 +242,8 @@ public class PlaceResolverTest extends AbstractMetatronTest {
 
     /**
      * NOR IS IT A PLACE BY NAME. A machine bound to one interface files its own row, and a roster can list this machine's
-     * service under a loopback name, so naming the host reads this machine's own transport back with no dial to claim
-     * it. That transport is home, never a lane, while a sibling on the same host stays a place. Nothing is dialed here:
+     * service under a loopback name, so naming the host reads this machine's own transport back with no connect to claim
+     * it. That transport is home, never a lane, while a sibling on the same host stays a place. Nothing is connected here:
      * this machine listens on the wildcard and on mantis, and each row names a host % its resolution.
      */
     @ParameterizedTest
@@ -265,8 +265,8 @@ public class PlaceResolverTest extends AbstractMetatronTest {
      * hand {@code //0} every peer on it. A prefix row that states a port names that transport; a written
      * {@code //host:port} is taken literally by the alignment, so it stays the host (the port is not a selector there),
      * an alias whose row states no port names the host, and an alias whose transport is down names nothing. The roster
-     * lists the dialed services again at their mtron route, as a spawn files them: a dial is its service's transport,
-     * so no service is a place twice, and the one address nothing dialed is a place when the host is named. Each row:
+     * lists the connected services again at their mtron route, as a spawn files them: a connect is its service's transport,
+     * so no service is a place twice, and the one address nothing connected is a place when the host is named. Each row:
      * the place set % its resolution, with {@code //p0}, {@code //p1}, {@code //pdown} and {@code //pq} bound in the
      * current machine's prefix table ({@code ~::net/prefix}) for the row.
      */
@@ -298,12 +298,12 @@ public class PlaceResolverTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE DIALED COUNT AND ORDER — {@code peer} over none, one, and two dialed peers. Nothing dialed is nothing to ship
+     * THE DIALED COUNT AND ORDER — {@code peer} over none, one, and two connected peers. Nothing connected is nothing to ship
      * to (the empty answer, which the emitter reads as the decline); one peer is one lane; two are two lanes
-     * <em>in the peer map's order</em>, which is the order the emitted routes have always had. Each row: the dials (in
-     * dial order) % the place set % the answer.
+     * <em>in the peer map's order</em>, which is the order the emitted routes have always had. Each row: the connects (in
+     * connect order) % the place set % the answer.
      *
-     * <p><b>The dial order is deliberately NOT alphabetical</b> — nutmeg before ginger — because a row whose dials were
+     * <p><b>The connect order is deliberately NOT alphabetical</b> — nutmeg before ginger — because a row whose connects were
      * already in {@code toString} order could not tell the map's order from a sort, and the routes the emitter has
      * always emitted followed the map's order.
      *
@@ -318,10 +318,10 @@ public class PlaceResolverTest extends AbstractMetatronTest {
             "nutmeg,ginger    % peer        % loop://nutmeg:8555{1}, loop://ginger:8555{1}",
             "ginger,nutmeg    % '[{2}peer]' % loop://ginger:8555{2}, loop://nutmeg:8555{2}",
     }, delimiter = '%')
-    public void testTheDialedSetIsThePeerPlace(final String dial, final String written, final String expected) {
+    public void testTheConnectedSetIsThePeerPlace(final String connect, final String written, final String expected) {
         assertEquals(null == expected ? "" : expected.trim(),
-                rendered(PlaceResolver.resolve(places(written), env(Set.of(MINE), ROSTER, dialed(dial)))),
-                written + " over " + dial);
+                rendered(PlaceResolver.resolve(places(written), env(Set.of(MINE), ROSTER, connected(connect)))),
+                written + " over " + connect);
     }
 
     /**
@@ -343,7 +343,7 @@ public class PlaceResolverTest extends AbstractMetatronTest {
             "twin    % #     % local{1}",
     }, delimiter = '%')
     public void testAPeerThatCannotTakeTheRouteIsDropped(final String peer, final String written, final String expected) {
-        final Env env = env(Set.of(MINE), ROSTER, dialed(peer));
+        final Env env = env(Set.of(MINE), ROSTER, connected(peer));
         assertEquals(null == expected ? "" : expected.trim(), rendered(PlaceResolver.resolve(places(written), env)),
                 written + " over " + peer);
     }
@@ -384,15 +384,15 @@ public class PlaceResolverTest extends AbstractMetatronTest {
 
     /**
      * A SILENT MACHINE HAS NO LOCAL PLACE — {@code Places.self()} is {@code noobj} when nothing listens (a program on a
-     * silent machine is not placeable), so {@code local} resolves to nothing and {@code #} resolves to the dials alone.
+     * silent machine is not placeable), so {@code local} resolves to nothing and {@code #} resolves to the connects alone.
      * The rule lives in the snapshot: the empty authority set <em>is</em> the test.
      */
     @Test
     public void testASilentMachineHasNoLocalPlace() {
-        final Env silent = env(Set.of(), ROSTER, dialed("ginger"));
+        final Env silent = env(Set.of(), ROSTER, connected("ginger"));
         assertEquals("", rendered(PlaceResolver.resolve(places("local"), silent)), "nothing listens: no local place");
         assertEquals("loop://ginger:8555{1}", rendered(PlaceResolver.resolve(places("#"), silent)),
-                "the wildcard's universe is the dials when there is no home place");
+                "the wildcard's universe is the connects when there is no home place");
     }
 
     /**
@@ -404,26 +404,26 @@ public class PlaceResolverTest extends AbstractMetatronTest {
      */
     @Test
     public void testTheFactoryFreezesTheThreeTables() {
-        final Rec peers = rec(uri("dial/one"), peer(SERVANT, true, true, EVAL_INST_TID));
+        final Rec peers = rec(uri("connect/one"), peer(SERVANT, true, true, EVAL_INST_TID));
         final Set<fURI> authorities = new LinkedHashSet<>(List.of(MINE));
         final Env env = Env.of(peers, ROSTER, authorities);
-        peers.at(uri("dial/two"), peer(SECOND, true, true, EVAL_INST_TID), MUTABLE);
+        peers.at(uri("connect/two"), peer(SECOND, true, true, EVAL_INST_TID), MUTABLE);
         authorities.add(f("loop://elsewhere:8555"));
-        assertEquals(1L, env.peers().elements().count(), "the dial set is frozen: " + env.peers());
+        assertEquals(1L, env.peers().elements().count(), "the connect set is frozen: " + env.peers());
         assertEquals(Set.of(MINE), env.authorities(), "the authority set is frozen: " + env.authorities());
         assertEquals("loop://ginger:8555{1}", rendered(PlaceResolver.resolve(places("peer"), env)),
                 "and the resolution reads the frozen tables, not the caller's");
-        final Env same = Env.of(rec(uri("dial/one"), peer(SERVANT, true, true, EVAL_INST_TID)), ROSTER, Set.of(MINE));
-        peers.atDirect(uri("dial/one")).asRec().at(uri("note"), str("rewired"), MUTABLE);
+        final Env same = Env.of(rec(uri("connect/one"), peer(SERVANT, true, true, EVAL_INST_TID)), ROSTER, Set.of(MINE));
+        peers.atDirect(uri("connect/one")).asRec().at(uri("note"), str("rewired"), MUTABLE);
         assertEquals(env.fingerprint(), same.fingerprint(), "the same tables fingerprint the same, a member changed since included");
-        assertNotEquals(env.fingerprint(), Env.of(rec(uri("dial/one"), peers.atDirect(uri("dial/one"))), ROSTER, Set.of(MINE)).fingerprint(),
+        assertNotEquals(env.fingerprint(), Env.of(rec(uri("connect/one"), peers.atDirect(uri("connect/one"))), ROSTER, Set.of(MINE)).fingerprint(),
                 "and a snapshot of the changed member fingerprints differently");
     }
 
     /**
      * THE DECISION IS UNTOUCHED (the chunk's "no production behaviour change" clause, from the model's side):
      * resolution reads a placement's place set and leaves it alone — the same designators, the same obligations — so
-     * the emitter's refactor is a refactor. Each row: the recorded distributing shape % the laws its axes demand.
+     * the emitter's refactor is a refactor. Each row: the recorded distributing structure % the laws its axes demand.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -431,24 +431,24 @@ public class PlaceResolverTest extends AbstractMetatronTest {
             "peers  % commutative,monoidic",
             "tree   % commutative,monoidic",
     }, delimiter = '%')
-    public void testResolutionLeavesTheDecisionAlone(final String shape, final String obligations) {
-        final Placement placement = switch (shape) {
+    public void testResolutionLeavesTheDecisionAlone(final String structure, final String obligations) {
+        final Placement placement = switch (structure) {
             case "peer" -> Placement.peer(SERVANT, Span.at());
             case "peers" -> Placement.peers(Span.at());
             case "tree" -> Placement.tree(1, Span.at());
-            default -> throw new IllegalArgumentException(shape);
+            default -> throw new IllegalArgumentException(structure);
         };
         final PlaceSet places = placement.place();
         final List<PlaceResolver.ResolvedPlace> resolved = PlaceResolver.resolve(places, universe(), placement.inst());
-        assertFalse(resolved.isEmpty(), "a distributing decision resolves over the synthetic dials: " + shape);
-        assertEquals(laws(obligations), placement.obligations(), "obligations(" + shape + ")");
-        assertEquals(Placement.Shape.valueOf(shape.toUpperCase()).obligations(), placement.obligations(),
-                "the axes still reproduce the recorded enum's obligations: " + shape);
+        assertFalse(resolved.isEmpty(), "a distributing decision resolves over the synthetic connects: " + structure);
+        assertEquals(laws(obligations), placement.obligations(), "obligations(" + structure + ")");
+        assertEquals(Placement.Structure.valueOf(structure.toUpperCase()).obligations(), placement.obligations(),
+                "the axes still reproduce the recorded enum's obligations: " + structure);
     }
 
     /**
      * THE SAME TARGETS — the "byte-identical" example, read off the <em>live</em> peer map (the same four members the
-     * sweep uses, written where a dial would write them; nothing is dialed). {@link #legacyTargets} is the pre-C4 filter
+     * sweep uses, written where a connect would write them; nothing is connected). {@link #legacyTargets} is the pre-C4 filter
      * chain kept verbatim: the resolver's {@code peer} answer must be that list, in that order — the one target, with
      * the no-{@code eval}, offline and no-{@code host} peers dropped, and the empty case when nothing serves.
      */
@@ -456,22 +456,22 @@ public class PlaceResolverTest extends AbstractMetatronTest {
     public void testThePeerPlaceIsThePreC4TargetList() {
         final Network network = Machine.current().network();
         final Placement route = Placement.tree(1, Span.at());
-        // the live peer map is process-global, so this test puts its members where a dial puts one -- typed, at its
+        // the live peer map is process-global, so this test puts its members where a connect puts one -- typed, at its
         // key's path, through the level's own access point -- and takes exactly those back out, leaving what it found
         final Rec planted = rec(
-                uri("dial/one"), peer(SERVANT, true, true, EVAL_INST_TID),
-                uri("dial/two"), peer(WRITER, true, true, TO_INST_TID),
-                uri("dial/three"), peer(SLEEPER, true, false, EVAL_INST_TID),
-                uri("dial/four"), peer(TWIN, false, true, EVAL_INST_TID));
+                uri("connect/one"), peer(SERVANT, true, true, EVAL_INST_TID),
+                uri("connect/two"), peer(WRITER, true, true, TO_INST_TID),
+                uri("connect/three"), peer(SLEEPER, true, false, EVAL_INST_TID),
+                uri("connect/four"), peer(TWIN, false, true, EVAL_INST_TID));
         try {
             planted.elements().forEach(kv -> network.write(f(PEER).extend(kv.first().uriValue()), kv.second().selfTID(PEER_TID)));
             final Env env = Env.snapshot();
             assertEquals(legacyTargets(env, route), targets(env, route),
                     "the resolver answers the filter chain it replaced: " + env.peers());
-            assertEquals(List.of(SERVANT), targets(env, route), "the one dialed peer that serves the route");
-            // the empty case: nothing dialed, nothing shipped
+            assertEquals(List.of(SERVANT), targets(env, route), "the one connected peer that serves the route");
+            // the empty case: nothing connected, nothing shipped
             planted.keys().forEach(key -> network.write(f(PEER).extend(key.uriValue()), noobj()));
-            assertEquals(List.of(), legacyTargets(Env.snapshot(), route), "nothing dialed, nothing to ship to");
+            assertEquals(List.of(), legacyTargets(Env.snapshot(), route), "nothing connected, nothing to ship to");
             assertEquals(List.of(), targets(Env.snapshot(), route), "and the resolver agrees");
         } finally {
             planted.keys().forEach(key -> network.write(f(PEER).extend(key.uriValue()), noobj()));
@@ -483,7 +483,7 @@ public class PlaceResolverTest extends AbstractMetatronTest {
     /// /////////////////////////////////////////////////////////////////////////////////////
 
     /**
-     * The rich universe the designator rows resolve against: the four dialed peers in their defined order, nutmeg known
+     * The rich universe the designator rows resolve against: the four connected peers in their defined order, nutmeg known
      * only through the roster, and mantis as this machine's own listen authority.
      */
     private static Env universe() {
@@ -499,16 +499,16 @@ public class PlaceResolverTest extends AbstractMetatronTest {
      * resolver below reads this and nothing off the machine.
      */
     private static Env env(final Set<fURI> authorities, final Rec machines, final Obj... peers) {
-        final Map<Obj, Obj> dials = new LinkedHashMap<>();
+        final Map<Obj, Obj> connects = new LinkedHashMap<>();
         for (int i = 0; i < peers.length; i++)
-            dials.put(uri("dial/" + i), peers[i]);
-        return Env.of(rec(dials), machines, authorities);
+            connects.put(uri("connect/" + i), peers[i]);
+        return Env.of(rec(connects), machines, authorities);
     }
 
     /**
      * The synthetic peers a row names, in the order it names them.
      */
-    private static Obj[] dialed(final String spec) {
+    private static Obj[] connected(final String spec) {
         if (null == spec || spec.isBlank() || "none".equals(spec.trim()))
             return new Obj[0];
         return Arrays.stream(spec.split(","))
@@ -533,11 +533,11 @@ public class PlaceResolverTest extends AbstractMetatronTest {
     }
 
     /**
-     * A dialed peer as the network writes one: its {@code origin} (the wire address), a {@code host} when it was
-     * <em>dialed</em> (an inbound accept carries none), and the client it holds — the client's {@code inst} is what it
+     * A connected peer as the network writes one: its {@code origin} (the wire address), a {@code host} when it was
+     * <em>connected</em> (an inbound accept carries none), and the client it holds — the client's {@code inst} is what it
      * can be talked to with and its {@code status} is whether it is live.
      */
-    private static Obj peer(final fURI origin, final boolean dialed, final boolean online, final fURI... serves) {
+    private static Obj peer(final fURI origin, final boolean connected, final boolean online, final fURI... serves) {
         final Rec overrides = rec();
         for (final fURI instTID : serves)
             overrides.jvm().put(uri(instTID), Network.Helper.override(instTID, (lhs, inst) -> inst.arg(0).apply(lhs)));
@@ -547,7 +547,7 @@ public class PlaceResolverTest extends AbstractMetatronTest {
         client.put(uri(STATUS), Network.Helper.statusOf(() -> online));
         final Map<Obj, Obj> member = new LinkedHashMap<>();
         member.put(uri(ORIGIN), uri(origin));
-        if (dialed)
+        if (connected)
             member.put(uri(HOST), uri(origin));
         member.put(uri(CLIENT), new MRec(client, REC_TID, null));
         return new MRec(member, REC_TID, null);

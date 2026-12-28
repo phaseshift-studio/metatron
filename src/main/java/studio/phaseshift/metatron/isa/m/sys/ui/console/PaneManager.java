@@ -33,10 +33,10 @@ import java.util.List;
  * {@link SplitContainer} with nested panes — which pane the
  * prompt is in, and the tree operations on top of that
  * (split, close, focus, cycle, resize) plus the pure
- * tree walk that turns a pane into a terminal position.
+ * tree traversal that turns a pane into a terminal position.
  * <p>
  * Rendering the tree (and the cursor / layout bookkeeping around
- * it) stays on {@link Console} — this class owns the shape of
+ * it) stays on {@link Console} — this class owns the structure of
  * the tree, not its pixels.
  */
 public final class PaneManager {
@@ -273,7 +273,7 @@ public final class PaneManager {
      * Calculate a pane's position (startRow, startCol, height, width) by traversing the tree.
      * This ensures we always have the correct position regardless of render state.
      *
-     * @param console the console whose terminal sizes the walk
+     * @param console the console whose terminal sizes the traversal
      * @param pane    the pane to locate
      * @return int[] {startRow, startCol, height, width}
      */

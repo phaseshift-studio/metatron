@@ -45,11 +45,11 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * THE DECISION MODEL — the distribution decision as three axes (a {@link PlaceSet}, a {@link Hop}, a
- * {@link Partition}), with the {@link Placement.Shape topology enum} kept as a derivation
+ * {@link Partition}), with the {@link Placement.Structure topology enum} kept as a derivation
  * ({@code docs/design/distributed-qparams-implementation.md} §1, chunk C3).
  *
  * <p>The one claim this class exists to prove is that the axes are a <em>refactor</em> of the enum, not a guess beside
- * it: {@link Placement#obligations(PlaceSet, Hop, Partition)} reproduces {@link Placement.Shape#obligations()} for
+ * it: {@link Placement#obligations(PlaceSet, Hop, Partition)} reproduces {@link Placement.Structure#obligations()} for
  * every member the axes carry, and the members they coarsen are named rather than forced.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -70,8 +70,8 @@ public class DecisionModelTest extends AbstractInstSetTest {
      * The nine members of the recorded enum, built through the factories a plan uses today — the input side of the
      * migration.
      */
-    private static Placement legacy(final String shape) {
-        return switch (shape) {
+    private static Placement legacy(final String structure) {
+        return switch (structure) {
             case "local" -> Placement.local(Span.at());
             case "peer" -> Placement.peer(f("ws://ginger.local:8555"), Span.at());
             case "peers" -> Placement.peers(Span.at());
@@ -81,7 +81,7 @@ public class DecisionModelTest extends AbstractInstSetTest {
             case "chain" -> Placement.chain(f("loop://localhost:8555"), Span.at());
             case "star" -> Placement.star(f("//ginger:8555"), Span.at());
             case "none" -> Placement.none(Span.at());
-            default -> throw new IllegalArgumentException(shape);
+            default -> throw new IllegalArgumentException(structure);
         };
     }
 
@@ -100,7 +100,7 @@ public class DecisionModelTest extends AbstractInstSetTest {
 
     /**
      * THE AXES EACH RECORDED MEMBER MIGRATES TO — the design's own "what it really is" table, read as data. Each row:
-     * the shape % the place set's designators % the hop height % the hop arity % the partition kind % the laws the
+     * the structure % the place set's designators % the hop height % the hop arity % the partition kind % the laws the
      * decision demands. Every row also asserts the decision's obligations are the ones the enum declares, which is the
      * refactor's whole acceptance.
      */
@@ -116,23 +116,23 @@ public class DecisionModelTest extends AbstractInstSetTest {
             "chain   % loop://localhost:8555        % 0 % 1  % stream % monoidic",
             "star    % //ginger:8555                % 0 % ** % stream % commutative,monoidic",
     }, delimiter = '%')
-    public void testTheAxesOfTheRecordedShape(final String shape, final String places, final int height,
+    public void testTheAxesOfTheRecordedStructure(final String structure, final String places, final int height,
                                               final String arity, final String split, final String derivedLaws) {
-        final Placement placement = legacy(shape);
-        assertEquals(null == places ? "" : places, String.join(",", placement.place().names()), "place(" + shape + ")");
-        assertEquals(height, placement.hopAxis().height(), "hop height(" + shape + ")");
-        assertEquals(arity, placement.hopAxis().arity().toString(), "hop arity(" + shape + ")");
-        assertEquals(split, placement.split().kind().name().toLowerCase(), "split(" + shape + ")");
+        final Placement placement = legacy(structure);
+        assertEquals(null == places ? "" : places, String.join(",", placement.place().names()), "place(" + structure + ")");
+        assertEquals(height, placement.hopAxis().height(), "hop height(" + structure + ")");
+        assertEquals(arity, placement.hopAxis().arity().toString(), "hop arity(" + structure + ")");
+        assertEquals(split, placement.split().kind().name().toLowerCase(), "split(" + structure + ")");
         // THE REFACTOR: the decision's laws are read off the axes, and they are the enum's declared set
-        assertEquals(laws(derivedLaws), placement.obligations(), "obligations(" + shape + ")");
-        assertEquals(Placement.Shape.valueOf(shape.toUpperCase()).obligations(), placement.obligations(),
-                "the axes reproduce obligations(" + shape + ")");
-        assertEquals(Placement.Shape.valueOf(shape.toUpperCase()), placement.shape(), "the recorded token(" + shape + ")");
+        assertEquals(laws(derivedLaws), placement.obligations(), "obligations(" + structure + ")");
+        assertEquals(Placement.Structure.valueOf(structure.toUpperCase()).obligations(), placement.obligations(),
+                "the axes reproduce obligations(" + structure + ")");
+        assertEquals(Placement.Structure.valueOf(structure.toUpperCase()), placement.structure(), "the recorded token(" + structure + ")");
     }
 
     /**
      * THE DERIVATION PROVED AGAINST THE ENUM — all nine members, read straight off the axes
-     * ({@link Placement#obligations(PlaceSet, Hop, Partition)}) and compared one for one. Each row: the shape % the
+     * ({@link Placement#obligations(PlaceSet, Hop, Partition)}) and compared one for one. Each row: the structure % the
      * laws its axes derive.
      *
      * <p>Eight rows derive their declared set exactly. The ninth is the recorded exception: <b>{@code space}</b>. A
@@ -152,16 +152,16 @@ public class DecisionModelTest extends AbstractInstSetTest {
             "chain   % monoidic",
             "star    % commutative,monoidic",
     }, delimiter = '%')
-    public void testTheDerivationAgainstTheEnum(final String shape, final String derivedLaws) {
-        final Placement placement = legacy(shape);
+    public void testTheDerivationAgainstTheEnum(final String structure, final String derivedLaws) {
+        final Placement placement = legacy(structure);
         final Set<Law> derived = Placement.obligations(placement.place(), placement.hopAxis(), placement.split());
-        assertEquals(laws(derivedLaws), derived, "derived obligations(" + shape + ")");
-        final Set<Law> declared = Placement.Shape.valueOf(shape.toUpperCase()).obligations();
-        if ("space".equals(shape))
+        assertEquals(laws(derivedLaws), derived, "derived obligations(" + structure + ")");
+        final Set<Law> declared = Placement.Structure.valueOf(structure.toUpperCase()).obligations();
+        if ("space".equals(structure))
             assertNotEquals(declared, derived,
                     "SPACE is the recorded exception: an arrival is not a fan-out, and the axes cannot say so");
         else
-            assertEquals(declared, derived, "the derivation reproduces obligations(" + shape + ")");
+            assertEquals(declared, derived, "the derivation reproduces obligations(" + structure + ")");
     }
 
     /**
@@ -188,14 +188,14 @@ public class DecisionModelTest extends AbstractInstSetTest {
             "chain   % chain",
             "star    % peer",
     }, delimiter = '%')
-    public void testTheShapeAnAxesOnlyRecProjects(final String shape, final String projected) {
-        final Placement axes = axesOnly(legacy(shape));
-        assertEquals(Placement.Shape.valueOf(projected.toUpperCase()), axes.shape(), "the projection of " + shape);
+    public void testTheStructureAnAxesOnlyRecProjects(final String structure, final String projected) {
+        final Placement axes = axesOnly(legacy(structure));
+        assertEquals(Placement.Structure.valueOf(projected.toUpperCase()), axes.structure(), "the projection of " + structure);
         // the rest of the decision reads back off the axes alone: the address, the depth, the partition
-        final Placement recorded = legacy(shape);
-        assertEquals(recorded.target(), axes.target(), "target(" + shape + ")");
-        assertEquals(recorded.hop(), axes.hop(), "hop(" + shape + ")");
-        assertEquals(recorded.split(), axes.split(), "split(" + shape + ")");
+        final Placement recorded = legacy(structure);
+        assertEquals(recorded.target(), axes.target(), "target(" + structure + ")");
+        assertEquals(recorded.hop(), axes.hop(), "hop(" + structure + ")");
+        assertEquals(recorded.split(), axes.split(), "split(" + structure + ")");
     }
 
     /**
@@ -210,8 +210,8 @@ public class DecisionModelTest extends AbstractInstSetTest {
     }
 
     /**
-     * THE LEGACY REC → AXES → THE SAME ANSWERS. Each row: a rec written in the old encoding % the shape it records %
-     * the address it names % its hop budget. {@link Placement#of(Rec)} migrates the rec into the axes, and the shape,
+     * THE LEGACY REC → AXES → THE SAME ANSWERS. Each row: a rec written in the old encoding % the structure it records %
+     * the address it names % its hop budget. {@link Placement#of(Rec)} migrates the rec into the axes, and the structure,
      * the target and the hop budget answer what they answered before the axes existed — including the pre-singular
      * {@code hops} written form.
      */
@@ -227,9 +227,9 @@ public class DecisionModelTest extends AbstractInstSetTest {
             "'[shape=><chain>,target=><loop://localhost:8555>]'                    % chain   % loop://localhost:8555 % 0",
             "'[shape=><star>,target=><//ginger:8555>]'                             % star    % //ginger:8555 % 0",
     }, delimiter = '%')
-    public void testTheLegacyRecMigratesToTheAxes(final String source, final String shape, final String target, final int hop) {
+    public void testTheLegacyRecMigratesToTheAxes(final String source, final String structure, final String target, final int hop) {
         final Placement placement = Placement.of(ObjmtronSerializer.parse(source).asRec());
-        assertEquals(Placement.Shape.valueOf(shape.toUpperCase()), placement.shape(), "shape of " + source);
+        assertEquals(Placement.Structure.valueOf(structure.toUpperCase()), placement.structure(), "structure of " + source);
         assertEquals(null == target ? null : f(target), placement.target(), "target of " + source);
         assertEquals(hop, placement.hop(), "hop of " + source);
         // the migration is idempotent: the rec now speaks the axes, and re-reading it answers the same decision
@@ -237,7 +237,7 @@ public class DecisionModelTest extends AbstractInstSetTest {
         assertEquals(placement.place(), reread.place(), "place of " + source);
         assertEquals(placement.hopAxis(), reread.hopAxis(), "hop axis of " + source);
         assertEquals(placement.split(), reread.split(), "split of " + source);
-        assertEquals(placement.shape(), reread.shape(), "shape of " + source);
+        assertEquals(placement.structure(), reread.structure(), "structure of " + source);
     }
 
     /**
@@ -437,24 +437,24 @@ public class DecisionModelTest extends AbstractInstSetTest {
 
     /**
      * THE AXES OUTRANK THE RECORDED TOKEN (the reviewer's fifth item): a rec that states both cannot answer a
-     * {@code shape()} its axes contradict — the old token-first order allowed {@code shape()==TREE} beside
+     * {@code structure()} its axes contradict — the old token-first order allowed {@code structure()==TREE} beside
      * {@code obligations()=={}}, and {@code PlanInterpreter} reads the first while {@code create()} reads the second.
      * The token answers only where the projection coarsens ({@code peer}/{@code star}/{@code space}); everywhere else
-     * the axes decide, so shape and obligations always come from the same decision.
+     * the axes decide, so structure and obligations always come from the same decision.
      */
     @Test
     public void testTheAxesOutrankTheRecordedToken() {
-        // the token says tree, the axes say "the home place alone": the axes win, and the laws agree with the shape
+        // the token says tree, the axes say "the home place alone": the axes win, and the laws agree with the structure
         final Placement contradictory = Placement.of(ObjmtronSerializer.parse(
                 "[shape=><tree>,place=>[local],hop=>0,split=>stream]").asRec());
-        assertEquals(Placement.Shape.LOCAL, contradictory.shape(), "the axes decide, not the stale token");
-        assertEquals(Set.of(), contradictory.obligations(), "shape and obligations cannot disagree");
+        assertEquals(Placement.Structure.LOCAL, contradictory.structure(), "the axes decide, not the stale token");
+        assertEquals(Set.of(), contradictory.obligations(), "structure and obligations cannot disagree");
         // and the one place the token still answers: one named address at no depth, where the projection is ambiguous
         final Placement star = Placement.of(ObjmtronSerializer.parse(
                 "[shape=><star>,place=>[//ginger:8555],hop=>0,split=>stream]").asRec());
-        assertEquals(Placement.Shape.STAR, star.shape(), "the move fan-out is not distinguishable from a peer by axes");
-        assertEquals(Placement.Shape.PEER, Placement.of(ObjmtronSerializer.parse(
-                        "[place=>[//ginger:8555],hop=>0,split=>stream]").asRec()).shape(),
+        assertEquals(Placement.Structure.STAR, star.structure(), "the move fan-out is not distinguishable from a peer by axes");
+        assertEquals(Placement.Structure.PEER, Placement.of(ObjmtronSerializer.parse(
+                        "[place=>[//ginger:8555],hop=>0,split=>stream]").asRec()).structure(),
                 "... so the projection alone answers the peer");
     }
 

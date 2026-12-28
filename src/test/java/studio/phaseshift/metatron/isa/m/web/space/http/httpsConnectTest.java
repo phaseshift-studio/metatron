@@ -44,18 +44,18 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
 
 /**
- * The network dials https:// as it dials http://: a dial of an https authority constructs the http client peer (the
- * dialer table's https row), and a read through it answers by its {@code from} GET, over tls. Construction is
- * connection — a read alone dials nothing: addressing an authority no client was constructed for makes no peer.
+ * The network connects https:// as it connects http://: a connect of an https authority constructs the http client peer (the
+ * connector table's https row), and a read through it answers by its {@code from} GET, over tls. Construction is
+ * connection — a read alone connects nothing: addressing an authority no client was constructed for makes no peer.
  * <p>
- * No gateway client ({@code http_client::[host=><https://#>]}) is constructed here, so only the dialed peer can answer:
+ * No gateway client ({@code http_client::[host=><https://#>]}) is constructed here, so only the connected peer can answer:
  * a read the network declines is answered by nothing at all.
  * The far side is a plain JDK {@link HttpsServer} with the self-signed test certificate ({@link TlsTestKeys}), trusted
  * through the JDK's default context for the class.
  */
 //@Isolated
 //@Execution(ExecutionMode.SAME_THREAD)
-public class httpsDialTest extends AbstractMetatronTest {
+public class httpsConnectTest extends AbstractMetatronTest {
 
     private static final String MOTTO = "construction is connection";
     private static HttpsServer far;
@@ -89,7 +89,7 @@ public class httpsDialTest extends AbstractMetatronTest {
     }
 
     @Test
-    public void testAnHttpsDialReadsOverTls() {
+    public void testAnHttpsConnectReadsOverTls() {
         final fURI authority = f(HTTPS + "://127.0.0.1:" + far.getAddress().getPort());
         final fURI key = authority.pathEncoding();
         final Network network = Machine.current().network();
@@ -98,11 +98,11 @@ public class httpsDialTest extends AbstractMetatronTest {
         // read leaves no peer behind
         checkEquality(LOG, network.read(f(authority + "/motto")), noobj(), true);
         checkEquality(LOG, network.peer(key), noobj(), true);
-        // the dial constructs the http client, and a read through it answers over tls
+        // the connect constructs the http client, and a read through it answers over tls
         Network.Helper.connect(network, authority);
         try {
             checkEquality(LOG, network.peer(key), noobj(), false);
-            assertEquals(MOTTO, Machine.read(authority + "/motto").strValue(), "the https read should answer through the dialed peer");
+            assertEquals(MOTTO, Machine.read(authority + "/motto").strValue(), "the https read should answer through the connected peer");
         } finally {
             network.drop(authority);
         }

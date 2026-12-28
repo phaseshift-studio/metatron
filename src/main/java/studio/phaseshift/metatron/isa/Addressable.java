@@ -45,11 +45,11 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * The machine is the gatekeeper of a read: {@code Machine.read} asks its {@code network} (authority dispatch),
  * then its {@code memory} (data memory), then its {@code instset} (instruction memory), and each of those is an
  * {@code Addressable} — the same {@code read}/{@code write} signatures, the same {@code noobj}-means-decline
- * convention, so the dispatch is a walk over uniform sources rather than three special cases. A {@link Space} is
- * the storage-shaped refinement of this contract (pattern, routes); a component that is not a place —
+ * convention, so the dispatch is a traversal over uniform sources rather than three special cases. A {@link Space} is
+ * the storage-structured refinement of this contract (pattern, routes); a component that is not a place —
  * the network, and eventually instruction memory — is an {@code Addressable} without being a {@code Space}.
  * <p>
- * <b>Q-procs belong to the contract, not to the storage shape.</b> {@link #qs()} declares the query processors
+ * <b>Q-procs belong to the contract, not to the storage structure.</b> {@link #qs()} declares the query processors
  * a source supports, and the interception itself is one implementation ({@link QProc.Layer}) applied where a vid
  * is handed to a source. That split is deliberate: a source says WHAT it supports and never re-derives the
  * order in which pre/post/broadcast hooks run, so an already-unordered set of hand-rolled sequences
@@ -135,7 +135,7 @@ public interface Addressable {
     /**
      * INDEX a constructed obj into this source — the one verb for "a thing that exists enters the
      * jurisdiction": Memory indexes a space, Network indexes a protocol client OR a listener entry (the handle's
-     * shape decides which index it enters), an instruction set indexes an inst family. Construction is decoupled from infrastructure indexing (an obj exists whether or not
+     * structure decides which index it enters), an instruction set indexes an inst family. Construction is decoupled from infrastructure indexing (an obj exists whether or not
      * an index observed it), so indexing is a BACKGROUND behavior upon successful construction and this
      * method must never be heavily leveraged for the obj's own validity. Default: this source does not index.
      */

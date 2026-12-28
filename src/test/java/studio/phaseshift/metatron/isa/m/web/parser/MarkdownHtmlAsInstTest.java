@@ -76,7 +76,7 @@ public class MarkdownHtmlAsInstTest extends AbstractMetatronTest {
     @Test
     public void testMarkdownRecAsHtmlUsesGeneralizedEngine() {
         // a dereferenced .md file is a markdown *rec* (fsSpace MIME-read) — the
-        // shape *<fs:docs/skills/ide/SKILL.md> yields — so the md→html inst
+        // structure *<fs:docs/skills/ide/SKILL.md> yields — so the md→html inst
         // must normalize non-str inputs (rec → canonical markdown text) before
         // rendering, exactly like the old ObjMarkdownSerializer.write(obj)
         // branching did. Without it the renderer receives flattened garbage.

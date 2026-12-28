@@ -102,7 +102,7 @@ public final class GrphBenchmarkTool {
         try {
             // a pushed frame shares the machine's compiler, so the frame's typer is this one
             Typer.CHECKS.forEach(flag -> typer.asserts(flag, checks.contains(flag)));
-            // A LOST PUSHDOWN IS A FLAG, NOT A TIMING (2026-12-24): for every count row the fused side timed the walk, as
+            // A LOST PUSHDOWN IS A FLAG, NOT A TIMING (2026-12-24): for every count row the fused side timed the traversal, as
             // the resolver's memo masked the native plans, and nothing said so
             final Obj compiled = Machine.compile(mtron);
             final String pushdown = (compiled.isCall() ? compiled.asCall().insts() : List.<Inst>of()).stream()

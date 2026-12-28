@@ -59,20 +59,20 @@ public class LoopFeature extends AbstractFeature {
             When a task requires multiple rounds of tool use, verification,
             or information gathering, append the `<<mtron:loop>>` watermark
             to your response. For example:
-            
+
                 <<mtron:loop>>
                     [prompt=>"instructions for your next pass",
                      label=>"research",
                      delay=>second::10.0]
                 <</mtron:loop>>
-            
+
             the `prompt` becomes your next user message — be precise.
             The `label` and `delay` are optional.
             `delay` accepts any time::T (millis, second, minute, hour).
             The delay between iterations can be used for polling or rate-limited workflows.
-            
+
             when the task is complete, respond normally without the <<mtron:loop>> watermark.
-            
+
             you are constrained to %%%1 max loops and %%%2 maximum time.
             """;
 
@@ -125,7 +125,7 @@ public class LoopFeature extends AbstractFeature {
     @Override
     public Obj onBeforeChat(final Agent agent) {
         this.registerSkill(agent);
-        this.surfaceWatermarkRejections(agent);
+        this.apiWatermarkRejections(agent);
         // New user prompt: no continuation → reset counters.  A loop
         // continuation is this feature's own recursive chat call.
         if (!this.isContinuation) {

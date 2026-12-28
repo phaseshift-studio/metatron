@@ -37,7 +37,7 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
  * held BY REFERENCE in import order.
  * <p>
  * The point of this suite is the word <em>reflective</em>. The union existed before, but its membership lived in
- * a Java field — so mtron could not answer "what are my insts, rewrites, sugars and types" without walking a
+ * a Java field — so mtron could not answer "what are my insts, rewrites, sugars and types" without traversing a
  * flurry of space mounts, which is the only reason anyone wanted the union in the first place. The membership now
  * lives in the rec, under {@code reference}, and these are the properties that follow:
  *
@@ -46,7 +46,7 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
  *       resolution sees;</li>
  *   <li><b>a reference is a vid, never a copy</b> — referring to an ISA must not re-parent it into this machine,
  *       and reading the rec must not inline a whole ISA;</li>
- *   <li><b>every referred vid resolves</b> to the instset that holds it — a reference list that cannot be walked
+ *   <li><b>every referred vid resolves</b> to the instset that holds it — a reference list that cannot be traversed
  *       is a list of strings.</li>
  * </ul>
  */

@@ -86,7 +86,7 @@ public class BootHelperTest extends AbstractMetatronTest {
     /**
      * A SERVER HELPER CONSTRUCTS ITS LISTENER. A boot applies the helper with a flat route table — this level's
      * paths — and the helper converts that config with {@code .as(http_server::T)} or {@code .as(ws_server::T)}.
-     * The running listener's stored table is keyed by serving level, so a predicate demanding only that shape
+     * The running listener's stored table is keyed by serving level, so a predicate demanding only that structure
      * rejected the config and every boot (docker included) completed without binding its ws or http socket. Each row
      * names one route its listener must answer: http serves the portal page at /portal, and ws answers /portal with a
      * session of the space portal.space.mtron mounts, so a page served there always has one.
@@ -188,7 +188,7 @@ public class BootHelperTest extends AbstractMetatronTest {
     })
     void testABootCallsItsHelpersByTheirParametersNames(final String boot) throws IOException {
         // the statements as Machine.Helper.evaluate splits a file, and of them only those naming a boot/space helper: a
-        // boot's other statements construct their literals as they parse, its console among them. the walk below reads
+        // boot's other statements construct their literals as they parse, its console among them. the traversal below reads
         // the calls at a statement's top, so a statement whose only helper call is nested in another instruction's
         // argument fails here, while a nested call beside a top-level one goes unread
         final List<String> statements = mParser.endParser().parse(Files.readString(Path.of(boot))).<List<Token>>get().stream()

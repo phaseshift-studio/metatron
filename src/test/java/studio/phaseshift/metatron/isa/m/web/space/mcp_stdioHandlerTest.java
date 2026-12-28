@@ -45,7 +45,7 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.MCP_SERVER_TID;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
- * The stdio MCP carrier: the framing, the tool-collection reshape, and the invariants that keep a stdio
+ * The stdio MCP carrier: the framing, the tool-collection restructure, and the invariants that keep a stdio
  * session usable.
  * <p>
  * Streams are injected, so the production protocol path is driven with no process, no pipe and no JVM of its
@@ -100,7 +100,7 @@ public class mcp_stdioHandlerTest extends AbstractMcpHandlerTest {
      * could not be constructed at all.
      */
     @Test
-    void testToolCollectionIsReshapedAndNamedByItsInstruction() {
+    void testToolCollectionIsRestructuredAndNamedByItsInstruction() {
         final Rec tools = this.mcp.at(uri(TOOL)).asRec();
         assertEquals(1, tools.jvm().size(), "the single tool in the collection is the single entry: " + tools);
         assertFalse(tools.at(uri("m_inst_eval")).isNoObj(),

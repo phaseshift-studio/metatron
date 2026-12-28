@@ -444,7 +444,7 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
     /**
      * Split the station records by field. Hop-zero reads must see the names only on peer 0 and the
      * temperatures only on peer 1. The routed read must still reconstruct every station, and a named
-     * walk through Taos must give the same relation before and after the split.
+     * traversal through Taos must give the same relation before and after the split.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', quoteCharacter = '"', value = {
@@ -551,12 +551,12 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
         checkLayout(cluster, SPLIT_STATIONS);
         final Rec temperatures = rec();
         for (final Obj key : Machine.evaluate("*/data/weather.dom()").stream().toList()) {
-            final fURI walk = f("/data/new").extend(key.uriValue()).extend("temp:T");
-            final Rec arrangement = Machine.current().compiler().structure().apply(uri(walk));
+            final fURI traversal = f("/data/new").extend(key.uriValue()).extend("temp:T");
+            final Rec arrangement = Machine.current().compiler().structure().apply(uri(traversal));
             final List<Obj> references = arrangement.atDirect("references").lstValue();
             checkEquality(LOG, jnt(references.size()), jnt(1), true);
             final Rec arm = references.getFirst().asRec();
-            checkEquality(LOG, arm.atDirect("source"), uri(walk), true);
+            checkEquality(LOG, arm.atDirect("source"), uri(traversal), true);
             checkEquality(LOG, arm.atDirect("place"), uri(cluster.node(2).authority().origin()), true);
             temperatures.jvm().put(key, cluster.node(2).from(arm.atDirect("from").asInst().arg(0).uriValue()));
         }
@@ -568,7 +568,7 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
 
     /**
      * Multiply two records whose values and keys partially match. Each match must retain its middle
-     * vertex in the resulting walk. A predicate key must admit exactly the values it accepts.
+     * vertex in the resulting traversal. A predicate key must admit exactly the values it accepts.
      */
     @TestData({
             "//0/data/new/temps -> [mesa_ridge=>18,taos=>23,santa_fe=>18]",
@@ -596,7 +596,7 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
 
     /**
      * On an acyclic graph, compare the two-hop record span with two successive steps. The positive
-     * closure must contain walks of every reachable positive length and terminate at the leaves.
+     * closure must contain traversals of every reachable positive length and terminate at the leaves.
      */
     @Disabled("menu row I awaits test cases")
     @Test
@@ -604,7 +604,7 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
     }
 
     /**
-     * Multiply two edge relations with two distinct walks between the same endpoints. Contracting
+     * Multiply two edge relations with two distinct traversals between the same endpoints. Contracting
      * the middle vertices must yield one endpoint relation with coefficient two.
      */
     @TestData({
@@ -619,7 +619,7 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
                     + " % //0/data/new/left = {sum=>owner_history,sum=>peer_history} | //1/data/new/right = {owner_history=>single_owner,peer_history=>single_owner} | //1/data/new/left = noobj | //0/data/new/right = noobj"
                     + " % [</data/new/#>=>[[/data/new/left=>{(sum=>owner_history),(sum=>peer_history)}],[/data/new/right=>{(owner_history=>single_owner),(peer_history=>single_owner)}]]]"
     })
-    void test_J_sparse_matrix_multiplication_and_walk_counts(final String query, final String expected, final String placement, final String layout) {
+    void test_J_sparse_matrix_multiplication_and_traversal_counts(final String query, final String expected, final String placement, final String layout) {
         checkPlacement(LOG, placement);
         checkLayout(cluster, layout);
         checkCodeParseApply(LOG, query, expected);
@@ -916,7 +916,7 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
     }
 
     /**
-     * Follow a pure walk to a stored poly slot, transform its value, and commit through its resolved
+     * Follow a pure traversal to a stored poly slot, transform its value, and commit through its resolved
      * vid. A fresh read at the original address must see the update and a neighboring slot must retain its value.
      */
     @TestData({
@@ -1015,12 +1015,12 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
         checkLayout(cluster, "[</data/new/#>=>[[/data/new/first=>[temp=>18,unit=>celsius]],"
                 + "[/data/new/copy=>[temp=>18,unit=>celsius],/data/new/last=>[temp=>23,unit=>celsius]]]]");
         final String reference = "[a=>[temp=>18,unit=>celsius],b=>[temp=>18,unit=>celsius],c=>[temp=>23,unit=>celsius]]";
-        final String walks = "[a/temp,a/unit,b/temp,b/unit,c/temp,c/unit,c/,<+/temp>]";
+        final String traversals = "[a/temp,a/unit,b/temp,b/unit,c/temp,c/unit,c/,<+/temp>]";
         final String copied = "[a=>//0/data/new/first,b=>//1/data/new/copy,c=>//1/data/new/last]";
         final String shared = "[a=>//0/data/new/first,b=>//0/data/new/first,c=>//1/data/new/last]";
         final String collapsed = "[a=>//0/data/new/first,b=>//0/data/new/first,c=>//0/data/new/first]";
         final String swapped = "[a=>//1/data/new/last,b=>//0/data/new/first,c=>//0/data/new/first]";
-        final String decide = "(*::compiler/structure).decide(" + reference + "," + walks + ",";
+        final String decide = "(*::compiler/structure).decide(" + reference + "," + traversals + ",";
         final var failed = fail("row U subtree unavailable");
         final Rec decision = Machine.evaluate(decide + "[failed=>[a=><" + failed.vid() + ">],copied=>" + copied
                 + ",shared=>" + shared + ",tied=>" + shared
@@ -1028,7 +1028,7 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
         checkEquality(LOG, decision.type(), T(MACH_DECISION_TID), true);
         checkEquality(LOG, decision.at("selection/choice"), uri("shared"), true);
         checkEquality(LOG, decision.at("selection/reason"),
-                str("fewest subtree reads per scan among layouts preserving the required walks"), true);
+                str("fewest subtree reads per scan among layouts preserving the required traversals"), true);
         final Rec candidates = decision.atDirect("candidates");
         final PartitionReport selected = decision.atDirect("selection/partition");
         checkEquality(LOG, selected.size().atDirect("key_count"), jnt(3), true);

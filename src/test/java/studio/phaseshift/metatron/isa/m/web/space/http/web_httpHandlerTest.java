@@ -235,7 +235,7 @@ public class web_httpHandlerTest extends AbstractHTTPServerTest {
 
         // A PUT must round-trip through the *already-consumed* request body
         // (read once by HttpRec.buildRequest) — a second readBody(exchange)
-        // threw java.io.IOException("Stream is closed") and surfaced as 500.
+        // threw java.io.IOException("Stream is closed") and reported as 500.
         @ParameterizedTest(name = "PUT {0} -> 201, GET reads back {1}")
         @CsvSource(value = {
                 "/put/int%6%6",

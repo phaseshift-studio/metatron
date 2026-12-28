@@ -38,7 +38,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * plan to be sound. The cut's <em>position</em> is computed (Thm 17: the first {@code blocked} form),
  * never hand-named; the cut <em>declares</em> what sits there and what it must obey.
  *
- * <p>The two halves of Thm 19's hypothesis are read off the plan's shape at {@code create()}-time, not
+ * <p>The two halves of Thm 19's hypothesis are read off the plan's structure at {@code create()}-time, not
  * here: a cut that a plan ships to a non-local target and re-applies at home must declare
  * {@link Law#monoidic} (partials regroup, {@code c² = c}) and {@link Law#commutative} (order-free merge,
  * {@code ⟨X,⊕⟩} a commutative monoid).

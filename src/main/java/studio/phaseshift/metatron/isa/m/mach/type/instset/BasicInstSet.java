@@ -47,7 +47,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 /**
  * The machine's OWN instset: instruction memory, and the one machine component that is a FACADE as well as a union.
  * <p>
- * It is a UNION because a child's vocabulary is its own level over the enclosing machine's — the same shape as
+ * It is a UNION because a child's vocabulary is its own level over the enclosing machine's — the same structure as
  * {@link studio.phaseshift.metatron.isa.m.mach.type.memory.MemoryUnion}, and for the same reason: a component belongs
  * to the machine that holds it, so a write made in a child is received in the child's level and the enclosing machine's
  * vocabulary is untouched. What is unioned here is {@link #previous()}; see {@link ComponentUnion}.
@@ -76,7 +76,7 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
     public BasicInstSet() {
         super(mutableMap(uri(Tokens.PATTERN), uri(ALL)), INSTSET_TID, null);
         // the jurisdiction is the references' (see pattern()), never the "#" a bare instset is built with: a level
-        // that refers nothing reports its enclosing machine's, through at()'s walk up the chain
+        // that refers nothing reports its enclosing machine's, through at()'s traversal up the chain
         this.jvm().remove(uri(PATTERN));
     }
 
@@ -92,7 +92,7 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
      * THE VOCABULARY'S JURISDICTION: the "lowest common denominator" of the patterns of the instruction sets it refers
      * to (Marko, 2026-10-25: "I would set the pattern to the 'lowerst common denominator' uri. thus /m/#") — the
      * deepest path every member's pattern lies beneath, written into the rec by {@link #refer(InstSet)}. A level that
-     * refers nothing answers its enclosing machine's ({@link #at(Obj)} walks the chain), and a machine with no
+     * refers nothing answers its enclosing machine's ({@link #at(Obj)} traversals the chain), and a machine with no
      * references at all answers the bare {@code #} it was built with.
      */
     @Override
@@ -150,7 +150,7 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
     }
 
     /**
-     * THE PARENTAL CHAIN's next link — the level above this ISA, for the shared prefix walk.
+     * THE PARENTAL CHAIN's next link — the level above this ISA, for the shared prefix traversal.
      */
     @Override
     public Component.Prefix previousLevel() {
@@ -160,7 +160,7 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
     /**
      * THE ACCESS POINT ANSWERS WHAT RESOLUTION SEES: the EFFECTIVE prefix table — this level's rows shadowing the enclosing
      * machine's — not this level's own rec. A child that binds one name still shows every name it inherits, because
-     * that is the table {@code alignPrefix} walks; the mirror in the rec is a write, the map is the source, and the
+     * that is the table {@code alignPrefix} traversals; the mirror in the rec is a write, the map is the source, and the
      * access point must not disagree with the resolver.
      */
     @Override
@@ -288,7 +288,7 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
     /**
      * The referred vids THIS level recorded, in import order — read straight out of the rec, NEVER through
      * {@link #at(Obj)}: this is the one accessor that must stay own-only, or a level would report its parent's
-     * imports as its own. No shape inspection: a multiplicity streams as one or as many, which is the whole reason
+     * imports as its own. No structure inspection: a multiplicity streams as one or as many, which is the whole reason
      * it is stored as one.
      */
     public List<Obj> ownReferVids() {
@@ -302,7 +302,7 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
      * resolved every ISA its parent had imported, so the single locus went unaskable in the one place a frame makes
      * it matter. The rec stays LAZY — nothing is copied up front — so an import the parent makes later is still seen.
      * The PREFIX table is the one key the access point answers from the EFFECTIVE view (see the override where the old
-     * skip-table accessor stood); every other key keeps this own-then-parent walk.
+     * skip-table accessor stood); every other key keeps this own-then-parent traversal.
      */
     @Override
     public <O extends Obj> O atDirect(final Obj key) {
@@ -339,10 +339,10 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
     }
 
     /**
-     * THE ISAS THIS LEVEL IMPORTED — the libraries, not the union's whole list. The tree order comes from walking
+     * THE ISAS THIS LEVEL IMPORTED — the libraries, not the union's whole list. The tree order comes from traversing
      * {@link #previous}, so flattening the enclosing machine's imports here would place them AHEAD of that
      * machine's own structure; {@link #references()} (the union's, for reflection) is the list to publish, this one
-     * is the list to walk.
+     * is the list to traversal.
      */
     private List<InstSet> ownReferences() {
         return this.resolveAll(this.ownReferVids());
@@ -361,7 +361,7 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
     /**
      * The ISA a referred vid names. RESOLUTION IS BY OBJECT FIRST — every reference this level recorded is held as
      * the ISA itself (see {@link #refer(InstSet)}), so membership never requires the data index: an instruction set
-     * can be a member of a machine without being one of its spaces. The index walk is the FALLBACK, for a reference
+     * can be a member of a machine without being one of its spaces. The index traversal is the FALLBACK, for a reference
      * that only ever had a vid — a persisted ISA, or a level built before the object was held.
      */
     private InstSet resolve(final fURI vid) {
@@ -398,7 +398,7 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
     }
 
     /**
-     * The union walked with {@link InstSet#readDeclared(fURI)} — the form a FALLBACK read uses (the machine's
+     * The union traversed with {@link InstSet#readDeclared(fURI)} — the form a FALLBACK read uses (the machine's
      * instset hop), so asking the vocabulary after a data-memory miss cannot trigger a member's lazy
      * materialization.
      */
@@ -408,7 +408,7 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
     }
 
     /**
-     * The walk, carrying the ISAs already on the stack — an import graph with a cycle in it answers nothing rather
+     * The traversal, carrying the ISAs already on the stack — an import graph with a cycle in it answers nothing rather
      * than recursing forever. (A frame's {@code previous} chain is a tree; the imports are libraries, and a cycle
      * among them is a wiring mistake, not something to hang on.)
      */
@@ -541,7 +541,7 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
 
     /**
      * Every instruction set this machine's vocabulary is composed of: this level, the ISAs it imported (in import
-     * order), then the enclosing machine's levels, recursively — each ISA once, nearest first. The walk carries
+     * order), then the enclosing machine's levels, recursively — each ISA once, nearest first. The traversal carries
      * the visiting set the union read carries, and for the same reason: an import cycle answers a shorter list
      * rather than recursing forever.
      */

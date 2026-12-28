@@ -58,7 +58,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 /**
  * DISCOVERY OVER mDNS — announces the MTRON ENDPOINTS this machine answers on to the local network (a listener's
  * origin extended by each route whose handler speaks mtron — an {@code mtron::T} carried by the socket's scheme, or
- * metatron's mcp server carried by {@code mcp}; never a backend it dials out to: see {@link #surfaces()}), and writes
+ * metatron's mcp server carried by {@code mcp}; never a backend it connects out to: see {@link #APIs()}), and writes
  * what it hears, and what it announces at an address ({@link #ownRow}: never its wildcard or loopback bind), into the
  * roster's machine table: {@code ::net/roster/machine/<host>/<protocol>/<transport>}.
  * It serves no bytes: a peer list is its whole product, which is why it feeds the roster rather than answering an
@@ -106,7 +106,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
     private final Object lifecycle = new Object();
 
     // THE TYPE IS DECLARED AT ITS REGISTRATION SITE, in webInstSet beside mdns::T and the other protocol
-    // surfaces, so the schema a user reads and the schema the instruction set publishes are the same text.
+    // APIs, so the schema a user reads and the schema the instruction set publishes are the same text.
     // What is left here is the identity it is registered under.
 
     /**
@@ -131,17 +131,17 @@ public class mdnsDiscovery extends MRec implements Closeable {
     private boolean started = false;
     private volatile boolean closed = false;
     /**
-     * how often the announced set is re-read against the live surfaces — surfaces come and go for the VM's whole
+     * how often the announced set is re-read against the live APIs — APIs come and go for the VM's whole
      * life, and a look is local (no round trip), so a short tick costs nothing
      */
     private static final long TICK_MS = 1_000L;
     /**
-     * the surfaces already announced — reconciliation announces what is new and retires what is gone
+     * the APIs already announced — reconciliation announces what is new and retires what is gone
      */
     private final Map<String, fURI> announced = Collections.synchronizedMap(new HashMap<>());
     /**
      * THE ROWS EACH INSTANCE FILED, by its key: a heard service's ({@link ServiceInfo#getKey()}) or one of this
-     * machine's surfaces (its address). A removal names only the instance — JmDNS builds the {@code serviceRemoved}
+     * machine's APIs (its address). A removal names only the instance — JmDNS builds the {@code serviceRemoved}
      * event from the PTR record alone, with no server, addresses or TXT, for a goodbye and a cache expiry alike
      * (jmdns 3.6.4/3.6.5, {@code DNSRecord.Pointer.getServiceEvent}) — so what an instance takes out of the roster is what it put
      * in, never what a removal could re-derive.
@@ -216,7 +216,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
     }
 
     // ========================================================================
-    // the published surface
+    // the published API
     // ========================================================================
 
     /**
@@ -308,7 +308,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
         for (final InetAddress address : this.localAddresses()) {
             try {
                 final JmDNS mdns = JmDNS.create(address, this.label);
-                surfaces().forEach((surface, transport) -> this.announce(mdns, service, surface, transport));
+                apis().forEach((api, transport) -> this.announce(mdns, service, api, transport));
                 mdns.addServiceListener(service.toString(), new PeerListener(mdns, address));
                 synchronized (this.lifecycle) {
                     // CLOSED WHILE WE WERE DIALING -- own this responder here and stop, or it outlives the
@@ -331,9 +331,9 @@ public class mdnsDiscovery extends MRec implements Closeable {
         }
         // what the initial sweep just announced is the baseline, and this machine's own row files it once; the
         // reconciliation loop below keeps both true as spaces and services come and go for the VM's whole life
-        surfaces().forEach((surface, transport) -> {
-            this.announced.put(surface.toString(), transport);
-            this.roster(surface.toString(), this.ownRow(surface, transport));
+        apis().forEach((api, transport) -> {
+            this.announced.put(api.toString(), transport);
+            this.roster(api.toString(), this.ownRow(api, transport));
         });
         while (!this.closed) {
             try {
@@ -355,30 +355,30 @@ public class mdnsDiscovery extends MRec implements Closeable {
      * discovery protocol knows about, this one included, so where an endpoint was learned is nobody's business, and a
      * consumer generating peers reads one table instead of searching across per-protocol listings. Only ENDPOINTS go in
      * it: the interfaces a responder bound are not endpoints (a bare {@code 203.0.113.7} has no scheme and no port, so
-     * nothing can be dialed at it), and they are visible where they belong, in the {@code listening} log line.
+     * nothing can be connected at it), and they are visible where they belong, in the {@code listening} log line.
      * <p>
-     * THIS MACHINE'S OWN ROW for one surface, {@code [machine=>[<host>=>[mtron=>[<transport>=><surface>]]]]}, keyed by
+     * THIS MACHINE'S OWN ROW for one API, {@code [machine=>[<host>=>[mtron=>[<transport>=><API>]]]]}, keyed by
      * the host the bind names (an address rather than a name when that is all the uri carries), filed through
-     * {@link #roster} once per surface (by {@link #listen}'s baseline and {@link #reconcile}), never once per responder
-     * that announces it. NO ROW when the surface's host is the bind wildcard, a loopback ({@link fURI#isLoopbackHost()})
+     * {@link #roster} once per API (by {@link #listen}'s baseline and {@link #reconcile}), never once per responder
+     * that announces it. NO ROW when the API's host is the bind wildcard, a loopback ({@link fURI#isLoopbackHost()})
      * or absent. None of them is an address: {@code 0.0.0.0} has to be resolved to the interfaces behind it
-     * ({@link #localAddresses()}), and a reader that dials every roster address would reach this machine as its own
-     * peer. Other machines learn the surface at the interface addresses the responders announce. Filing no row is
-     * filing nothing, so the retire of such a surface takes nothing back.
+     * ({@link #localAddresses()}), and a reader that connects every roster address would reach this machine as its own
+     * peer. Other machines learn the API at the interface addresses the responders announce. Filing no row is
+     * filing nothing, so the retire of such a API takes nothing back.
      * <p>
      * VISIBLE FOR TESTING, like {@link #roster}.
      */
-    List<Obj> ownRow(final fURI surface, final fURI transport) {
-        final String host = surface.host();
-        return null == host || host.isBlank() || surface.isLoopbackHost()
+    List<Obj> ownRow(final fURI api, final fURI transport) {
+        final String host = api.host();
+        return null == host || host.isBlank() || api.isLoopbackHost()
                 ? List.of()
                 : List.of(rec(
                 uri(MACHINE),
-                rec(uri(f(host)), rec(uri(MTRON), rec(uri(transport), uri(surface.toString()))))));
+                rec(uri(f(host)), rec(uri(MTRON), rec(uri(transport), uri(api.toString()))))));
     }
 
     /**
-     * Re-read the live surfaces and reconcile the announced set against them: announce what is new, retire what is
+     * Re-read the live APIs and reconcile the announced set against them: announce what is new, retire what is
      * gone. Runs AS the owning machine — the mDNS callbacks stand in no machine of their own.
      */
     private void reconcile(final fURI service) {
@@ -386,12 +386,12 @@ public class mdnsDiscovery extends MRec implements Closeable {
         Machine.current(this.owner);
         try {
             final Set<String> now = new HashSet<>();
-            surfaces().forEach((surface, transport) -> {
-                now.add(surface.toString());
-                if (null == this.announced.putIfAbsent(surface.toString(), transport)) {
-                    this.responders.forEach(mdns -> this.announce(mdns, service, surface, transport));
-                    // THIS MACHINE'S OWN ROW, filed once per surface — never once per responder that announces it
-                    this.roster(surface.toString(), this.ownRow(surface, transport));
+            apis().forEach((api, transport) -> {
+                now.add(api.toString());
+                if (null == this.announced.putIfAbsent(api.toString(), transport)) {
+                    this.responders.forEach(mdns -> this.announce(mdns, service, api, transport));
+                    // THIS MACHINE'S OWN ROW, filed once per API — never once per responder that announces it
+                    this.roster(api.toString(), this.ownRow(api, transport));
                 }
             });
             final List<Map.Entry<String, fURI>> gone = List.copyOf(this.announced.entrySet()).stream()
@@ -408,18 +408,18 @@ public class mdnsDiscovery extends MRec implements Closeable {
     }
 
     /**
-     * Stop announcing a surface that is gone — mDNS is soft state, so un-registering lets the remote rosters age it
+     * Stop announcing a API that is gone — mDNS is soft state, so un-registering lets the remote rosters age it
      * out rather than shipping a dead address to a peer. This machine's own row is taken back once, by
      * {@link #reconcile}, not once per responder.
      */
-    private void retire(final JmDNS mdns, final fURI service, final fURI surface, final fURI transport) {
+    private void retire(final JmDNS mdns, final fURI service, final fURI api, final fURI transport) {
         mdns.unregisterService(ServiceInfo.create(
                 service.toString(),
-                instanceName(this.label, surface),
-                surface.port(),
+                instanceName(this.label, api),
+                api.port(),
                 0,
                 0,
-                this.txt(surface, transport)));
+                this.txt(api, transport)));
     }
 
     private fURI service() {
@@ -436,25 +436,25 @@ public class mdnsDiscovery extends MRec implements Closeable {
      * <p>
      * DETERMINISTIC IN THE THING THAT OWNS IT, deliberately: a restart re-registers the SAME name, so its roster
      * entry is reclaimed in place. A minted id would be unique but never reclaimable — after a hard kill (no
-     * goodbye) that entry could only age out, a 4500s PTR TTL, while still looking dialable.
+     * goodbye) that entry could only age out, a 4500s PTR TTL, while still looking connectable.
      * <p>
      * The HOST is absent from it: the same name on two hosts is legal (the SRV target separates them), which is
      * why a heard instance is tracked by its {@code ServiceInfo.getKey()} and filed under its SRV target, never by
      * this name alone.
      */
-    static String instanceName(final String label, final fURI surface) {
+    static String instanceName(final String label, final fURI api) {
         return "%s-%s-%d%s"
                 .formatted(
                         label,
-                        scheme(surface.scheme()),
-                        surface.port(),
-                        surface.basePath().localize());
+                        scheme(api.scheme()),
+                        api.port(),
+                        api.basePath().localize());
     }
 
     /**
      * The addresses to advertise on: the configured interface's IPv4s, else every one that is up and not loopback.
      * A wildcard bind ({@code 0.0.0.0}) is NOT an address — it has to be resolved to the interfaces behind it,
-     * which is also what makes the announcement dialable.
+     * which is also what makes the announcement connectable.
      */
     private List<InetAddress> localAddresses() {
         final Obj declared = this.at(uri(INTERFACE));
@@ -480,7 +480,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
     }
 
     /**
-     * WHAT THIS MACHINE ANNOUNCES: every MTRON ENDPOINT it answers on, each reduced to the address a peer dials and
+     * WHAT THIS MACHINE ANNOUNCES: every MTRON ENDPOINT it answers on, each reduced to the address a peer connects and
      * paired with its TRANSPORT, the client that carries mtron there (Marko, 2026-11-22: "[ mtron => [ mcp => { }, http
      * => {}, ws => {} ]"). An endpoint is a listener's origin extended by a route whose handler serves mtron:
      * <ul>
@@ -488,13 +488,13 @@ public class mdnsDiscovery extends MRec implements Closeable {
      *   <li>metatron's mcp server ({@code mcp_mtron}) carries it over {@code mcp}: its eval_mtron makes an mcp_client of
      *       it a node, from, to and eval.</li>
      * </ul>
-     * A peer dials an endpoint, never a socket: a ws_server answers its bare origin with a banner of its routes, so a
+     * A peer connects an endpoint, never a socket: a ws_server answers its bare origin with a banner of its routes, so a
      * roster row of {@code ws://host:8555} reaches nothing that speaks mtron. Any other route (another mcp server, a web
-     * root, a data address) is not announced, and neither is a wildcard route, which names no address to dial.
+     * root, a data address) is not announced, and neither is a wildcard route, which names no address to connect.
      * <p>
-     * PRESENCE IS INHERITED, walked as {@link Network.Helper#authorities()} walks it: the sockets of this machine and
+     * PRESENCE IS INHERITED, traversed as {@link Network.Helper#authorities()} traversals it: the sockets of this machine and
      * of every ancestor, each with the routes its level keeps on it, the handler resolved in that level's instruction
-     * set. A frame below the walk's start is not visited: its routes on a shared socket are the frame's, and a frame
+     * set. A frame below the traversal's start is not visited: its routes on a shared socket are the frame's, and a frame
      * is not a peer. Read on every tick: a boot may mount its listeners after constructing this handler, and a frame
      * may add a route at any time.
      * <p>
@@ -503,13 +503,13 @@ public class mdnsDiscovery extends MRec implements Closeable {
      * {@code fs:docs/website/}), and a read of it would list that space on every tick. So a handler type kept in
      * data memory, or a route written as an instruction, is served but not announced.
      * <p>
-     * THE ROOT ROUTE EXTENDS NOTHING, as in {@link #dialable}: {@code extend("/")} is a path of one empty segment that
+     * THE ROOT ROUTE EXTENDS NOTHING, as in {@link #connectable}: {@code extend("/")} is a path of one empty segment that
      * prints as no path, so this machine's own row would read back unequal to it and grow on every announcement.
      * <p>
-     * VISIBLE FOR TESTING, like {@link #roster}: this set is everything that leaves the box, so it is the surface a
+     * VISIBLE FOR TESTING, like {@link #roster}: this set is everything that leaves the box, so it is the API a
      * leak would show on, and it is checkable without multicast.
      */
-    static Map<fURI, fURI> surfaces() {
+    static Map<fURI, fURI> apis() {
         final Map<fURI, fURI> endpoints = new LinkedHashMap<>();
         for (Machine at = Machine.current(); null != at; at = at.parent()) {
             final Machine level = at;
@@ -546,7 +546,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
      * USERINFO IS REFUSED, NOT STRIPPED. A fURI has no userinfo component, so a {@code user:pass@} is received welded
      * into another one: {@code archivist@0.0.0.0} parses as the host, and in {@code archivist:7341@0.0.0.0:8555}
      * the password parses as the PORT. Nothing can be stripped back out of that, so an address carrying an
-     * {@code @} is not announced at all — and neither is one without a host and a port, which nothing can dial.
+     * {@code @} is not announced at all — and neither is one without a host and a port, which nothing can connect.
      *
      * @return the address to announce, or {@code null} when there is none
      */
@@ -560,7 +560,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
     }
 
     /**
-     * THE TXT RECORD of one surface. Its route is the surface's PATH — {@code basePath()} before
+     * THE TXT RECORD of one API. Its route is the API's PATH — {@code basePath()} before
      * {@code localize()}, because localize keeps the query — so the record cannot carry one even if handed an
      * address that was never made {@link #announceable}.
      * <p>
@@ -571,22 +571,22 @@ public class mdnsDiscovery extends MRec implements Closeable {
      * {@code machine/<host>/<protocol>/<transport>} without guessing from a scheme that carries several.
      * <p>
      * AND THE NAME IT ANSWERS TO: {@code host=*<::net/host>} (Marko, 2026-12-11), the name a vid it sends is written
-     * by ({@link Network.Helper#networkNormalize}), which a hearer lists beside the addresses it resolved the surface
+     * by ({@link Network.Helper#networkNormalize}), which a hearer lists beside the addresses it resolved the API
      * at, so the name and the addresses are one machine there.
      */
-    Map<String, String> txt(final fURI surface, final fURI transport) {
-        return txt(surface, transport, Network.Helper.hostName(this.owner));
+    Map<String, String> txt(final fURI api, final fURI transport) {
+        return txt(api, transport, Network.Helper.hostName(this.owner));
     }
 
     /**
      * {@link #txt(fURI, fURI)} with the name given, as a hearer reads one off another machine's record
      */
-    static Map<String, String> txt(final fURI surface, final fURI transport, final String host) {
+    static Map<String, String> txt(final fURI api, final fURI transport, final String host) {
         return Map.of(
                 ROUTE,
-                surface.basePath().localize().toString(),
+                api.basePath().localize().toString(),
                 SCHEME,
-                scheme(surface.scheme()),
+                scheme(api.scheme()),
                 PROTOCOL,
                 MTRON,
                 TRANSPORT,
@@ -598,19 +598,19 @@ public class mdnsDiscovery extends MRec implements Closeable {
     }
 
     /**
-     * register one surface as a service instance, its route, protocol and transport in the TXT so a browser can dial it
+     * register one report as a service instance, its route, protocol and transport in the TXT so a browser can connect it
      */
-    private void announce(final JmDNS mdns, final fURI service, final fURI surface, final fURI transport) {
+    private void announce(final JmDNS mdns, final fURI service, final fURI api, final fURI transport) {
         try {
             mdns.registerService(ServiceInfo.create(
                     service.toString(),
-                    instanceName(this.label, surface),
-                    surface.port(),
+                    instanceName(this.label, api),
+                    api.port(),
                     0,
                     0,
-                    this.txt(surface, transport)));
+                    this.txt(api, transport)));
         } catch (final IOException e) {
-            this.LOG.warn("mdns: cannot announce %s (%s)", surface, e.getMessage());
+            this.LOG.warn("mdns: cannot announce %s (%s)", api, e.getMessage());
         }
     }
 
@@ -634,7 +634,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
      * or on three interfaces, is ONE row rather than three that overwrite. Beside them, the endpoint at the name the
      * machine answers to ({@link #named}): one service, two written forms.
      * <p>
-     * The per-surface instance NAME is deliberately not the key: DNS-SD permits the same name on two hosts, so a
+     * The per-API instance NAME is deliberately not the key: DNS-SD permits the same name on two hosts, so a
      * name-keyed roster silently collapses every responder onto a single entry (measured, and the bug that
      * started this).
      * <p>
@@ -669,7 +669,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
                     this.LOG.debug("mdns: heard our own %s", address.getHostAddress());
                     continue;
                 }
-                rows.add(row(machine, protocol, transport, dialable(address.getHostAddress(), info.getPort(), scheme, route)));
+                rows.add(row(machine, protocol, transport, connectable(address.getHostAddress(), info.getPort(), scheme, route)));
             }
             // THE NAME THE MACHINE ANSWERS TO IS LISTED BESIDE ITS ADDRESSES (Marko, 2026-12-11: "we aren't adding it
             // to the value listing"): a vid it sends is written by its ::net/host, and the row that lists both is what
@@ -677,7 +677,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
             // from another machine
             final String named = this.named(info);
             if (!rows.isEmpty() && null != named)
-                rows.add(row(machine, protocol, transport, dialable(named, info.getPort(), scheme, route)));
+                rows.add(row(machine, protocol, transport, connectable(named, info.getPort(), scheme, route)));
             synchronized (Network.ROOT_ROSTER) {
                 // A CLOSED HANDLER HEARS NOTHING: a resolution JmDNS queued before the close still runs after it
                 if (this.closed) return;
@@ -711,12 +711,12 @@ public class mdnsDiscovery extends MRec implements Closeable {
 
     /**
      * The identity a responder is keyed by: the SRV TARGET — the machine mDNS names — as a BARE HOST, with no
-     * scheme and no port. A machine is one row however many surfaces it answers on, and the row's VALUES carry
+     * scheme and no port. A machine is one row however many APIs it answers on, and the row's VALUES carry
      * their own schemes and ports, so a consumer picking an endpoint filters on the value rather than the key.
      * <p>
      * Not the instance name: DNS-SD permits the same name on two hosts, so a name-keyed roster collapses every
      * responder onto one entry (measured). And not scheme-scoped, which this once was: it split one physical
-     * machine into a row per surface, exactly the per-protocol searching the single table exists to avoid.
+     * machine into a row per API, exactly the per-protocol searching the single table exists to avoid.
      */
     static fURI machine(final ServiceInfo info) {
         return f(segment(info.getServer()));
@@ -804,7 +804,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
                 // TAKE BACK ONLY WHAT IS STILL LISTED. A level wiped since (the machine table written noobj), or a row
                 // someone else took back, holds no count of this address: a take-back there would leave a negative
                 // count -- or, into an absent level, a sign on the level's rec -- that the next filing cancels. A row
-                // has one key per level, walked down the roster beside it.
+                // has one key per level, traversed down the roster beside it.
                 Obj filedAt = row;
                 Obj listedAt = merged;
                 while (filedAt.isRec()) {
@@ -851,7 +851,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
      * is an address a responder resolved, or the name its machine announces ({@link #named}), checked before it gets
      * here.
      */
-    static fURI dialable(
+    static fURI connectable(
             final String host, final int port, final String advertisedScheme, final String advertisedRoute) {
         final fURI authority = f("").scheme(scheme(advertisedScheme))
                 .host(host)
@@ -872,7 +872,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
 
     /**
      * an advertised label that can stand as a key — a scheme, a protocol, a transport — or {@code otherwise}: a
-     * responder's TXT is untrusted text, and a key it shaped would split or corrupt the machine table
+     * responder's TXT is untrusted text, and a key it structured would split or corrupt the machine table
      */
     static String label(final String advertised, final String otherwise) {
         return null != advertised && advertised.matches("[a-z][a-z0-9+.-]*") ? advertised : otherwise;
@@ -886,7 +886,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
         if (advertised.matches("/[^,<>\\s]*")) return advertised;
         // An announcer that packed several TXT properties into ONE entry means the route it MEANT is the text
         // before the first comma: "route=/,version=0.1" arrives here as "/,version=0.1". Recover it; if even that
-        // is not a path, refuse the text outright rather than let a foreign responder shape our address.
+        // is not a path, refuse the text outright rather than let a foreign responder structure our address.
         final String head = advertised.split(",", 2)[0];
         return head.matches("/[^,<>\\s]*") ? head : "/";
     }

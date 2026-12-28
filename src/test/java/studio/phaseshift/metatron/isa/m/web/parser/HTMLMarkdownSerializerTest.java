@@ -236,7 +236,7 @@ public class HTMLMarkdownSerializerTest extends AbstractMetatronTest {
 
     @Test
     public void testWrappedDisplayMathKeepsItsRowsOutOfMarkdownHands() {
-        // The real article shape (stream-ring-theory.md): a wrapped `$$…$$` whose body is
+        // The real article structure (stream-ring-theory.md): a wrapped `$$…$$` whose body is
         // an `array` of numbered lines. Before the wrap was lifted, markdown ate every
         // `\\` row separator and turned the `1. …` rows into an ordered list.
         final String html = HTMLMarkdownSerializer.toHTML("""

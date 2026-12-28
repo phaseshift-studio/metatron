@@ -87,10 +87,10 @@ public class NetworkBranchTest extends AbstractMetatronTest {
             this.script("[STATE] fsspace::[pattern=>modules:#,q=>[mimeq::[=>]],route=>[modules:=><lib/phaseshift/clstr>]]@~::mem/space/modules");
             checkCodeParseApply(LOG, "import(<modules:clstr.instset.mtron>,clstr).count()", "1");
             final String spawn = ".-<[<//${_}> => <//localhost:${_ + 1111}/${_}>].sum?rec<=rec{*}().spawn(";
-            final String dial = ".side(split().rng().-<[host=>_].as(ws_client::T).barrier())";
+            final String connect = ".side(split().rng().-<[host=>_].as(ws_client::T).barrier())";
             final String names = "{//" + index + ",//" + (index + 1) + "}";
-            checkCodeParseApply(LOG, first + spawn + "[reuse=>true])" + dial + ".dom()", names);
-            checkCodeParseApply(LOG, first + spawn + "[reuse=>true])" + dial + ".dom()", names);
+            checkCodeParseApply(LOG, first + spawn + "[reuse=>true])" + connect + ".dom()", names);
+            checkCodeParseApply(LOG, first + spawn + "[reuse=>true])" + connect + ".dom()", names);
             checkCodeParseApply(LOG, "1.cut(//" + index + ",plus(1))", "2");
             final var roster = Network.Helper.listed(child.network());
             final var prefixes = child.network().prefixes();
@@ -101,7 +101,7 @@ public class NetworkBranchTest extends AbstractMetatronTest {
             assertEquals(roster, Network.Helper.listed(child.network()));
             assertEquals(prefixes, child.network().prefixes());
             Machine.write(f("peer_program"), studio.phaseshift.metatron.isa.m.type.impl.MStr.str(boot));
-            checkCodeParseApply(LOG, booted + spawn + "-<[reuse=>true,boot=>*peer_program])" + dial + ".dom()", "{//" + (index + 2) + ",//" + (index + 3) + "}");
+            checkCodeParseApply(LOG, booted + spawn + "-<[reuse=>true,boot=>*peer_program])" + connect + ".dom()", "{//" + (index + 2) + ",//" + (index + 3) + "}");
             final fURI address = RemotePeerNode.address(f("ws://localhost:" + (portBase + 2)));
             try (final WebSocketRecClient client = new WebSocketRecClient(
                     new WebSocketRec(mutableMap(uri(HOST), uri(address)), WS_CLIENT_TID, null))) {
@@ -174,10 +174,10 @@ public class NetworkBranchTest extends AbstractMetatronTest {
     /**
      * A ROW IN ANOTHER SHAPE IS SKIPPED, NEVER THROWN ON. Roster writes reach the store unchecked, so a row in the flat
      * {@code <host> => uri{+}} of old, or one a level short, must leave machines() — and the status report, placement
-     * and plan snapshots that read it — answering for every row that is in shape.
+     * and plan snapshots that read it — answering for every row that is in structure.
      */
     @Test
-    public void testARowInAnotherShapeIsSkipped() {
+    public void testARowInAnotherStructureIsSkipped() {
         final Obj declared = Machine.read(Network.ROOT_ROSTER);
         try {
             Machine.write(
@@ -190,7 +190,7 @@ public class NetworkBranchTest extends AbstractMetatronTest {
                                     uri("lab"), rec(uri(MTRON), rec(uri(WS), uri("ws://10.0.0.9:8555/mtron"))))))));
             final Obj machines = Machine.current().network().machines();
             checkEquality(LOG, uri("ws://10.0.0.9:8555/mtron"), machines.asRec().at(uri("lab")), true);
-            assertEquals(1, machines.asRec().jvm().size(), "only the row in shape is a machine: " + machines);
+            assertEquals(1, machines.asRec().jvm().size(), "only the row in structure is a machine: " + machines);
             assertFalse(
                     Machine.current().network().status(noobj()).isFail(), "the status report reads past the others");
         } finally {
@@ -263,7 +263,7 @@ public class NetworkBranchTest extends AbstractMetatronTest {
      * A LOCAL SPAWN FORKS A NODE THAT LIVES UNTIL ITS FRAME REAPS IT: spawn names this VM as the node's parent
      * ({@link studio.phaseshift.metatron.isa.m.mach.type.network.MachNode#PARENT}), so the node keeps serving past its
      * readiness (a parent that is no process, or not this one, would have it exit before it was ready), and the frame
-     * that dialed it reaps it on pop.
+     * that connected it reaps it on pop.
      */
     @Test
     public void testALocalSpawnLivesUntilItsFrameReapsIt() throws InterruptedException {
@@ -282,7 +282,7 @@ public class NetworkBranchTest extends AbstractMetatronTest {
             } finally {
                 child.pop();
             }
-            assertFalse(RemotePeerNode.alive(origin), "the pop of the frame that dialed it reaps the node");
+            assertFalse(RemotePeerNode.alive(origin), "the pop of the frame that connected it reaps the node");
         } finally {
             Machine.write(Network.ROOT_ROSTER, declared);
         }
@@ -426,7 +426,7 @@ public class NetworkBranchTest extends AbstractMetatronTest {
     }
 
     /**
-     * a connection the current frame holds and a pop reaps: the construction PeerCluster dials with, at an address
+     * a connection the current frame holds and a pop reaps: the construction PeerCluster connects with, at an address
      * nothing answers (TEST-NET-3), which the constructor waits out (CONNECT_TIMEOUT_MS) before indexing it offline
      * and supervised
      */

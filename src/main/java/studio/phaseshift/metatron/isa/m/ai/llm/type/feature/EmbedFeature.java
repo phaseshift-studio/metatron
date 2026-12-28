@@ -72,7 +72,7 @@ public class EmbedFeature extends AbstractFeature {
             you can choose to have the current chat result vectorized using an embedding model
             and stored in space (presumably a vector space). To accomplish this, add
             the following watermark to your response:
-            
+
                 <<mtron:embed>>
                     [root  => /usr/agent/chat_result,
                      model => model::[provider => ollama,
@@ -80,7 +80,7 @@ public class EmbedFeature extends AbstractFeature {
                                       host     => <http://localhost:11434>,
                                       llm      => <qwen3-embedding:4b>]]
                 <</mtron:embed>>
-            
+
             if no root is provided, then the embed_feature::T root will be used: %s
             if no model is provided, then the embedding model associated with the embed_feature::T will be used:
             %s
@@ -115,7 +115,7 @@ public class EmbedFeature extends AbstractFeature {
     @Override
     public Obj onBeforeChat(final Agent agent) {
         this.registerSkill(agent);
-        this.surfaceWatermarkRejections(agent);
+        this.apiWatermarkRejections(agent);
         return noobj();
     }
 

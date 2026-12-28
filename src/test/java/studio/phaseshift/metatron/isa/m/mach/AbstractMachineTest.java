@@ -103,7 +103,7 @@ public abstract class AbstractMachineTest extends AbstractMetatronTest {
      */
     public static void checkDistributedCode(
             final GraphittyLogger LOG, final String code, final String result, final Rec state) {
-        // THE ROW DECLARES ITS OWN CLUSTER, because a barrier key IS a peer: the expectation's shape is the topology
+        // THE ROW DECLARES ITS OWN CLUSTER, because a barrier key IS a peer: the expectation's structure is the topology
         // and its values are what those machines must leave behind. So the declaration is that rec with the VALUES
         // DROPPED -- writing them would pre-fill the mailboxes, and the home's read-before-wait would then pass
         // without a single peer having run. One rec, two roles, and the peer count is a property of the row.

@@ -55,10 +55,10 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * per-level tables ({@code <level> => <path> => target}) for the code that needs to attribute a route to a machine.
  * <p>
  * The network never learns a protocol. A concrete server (ws, http) binds the socket, and per connection asks
- * {@link #route(fURI)}: the walk over every sharer's rows, answered by the MOST SPECIFIC route, by the one order of
+ * {@link #route(fURI)}: the traversal over every sharer's rows, answered by the MOST SPECIFIC route, by the one order of
  * specificity ({@link fURI#compareTo}), each key read as the prefix it is (/mcp holds /mcp/#). No two machines can claim
  * one key on a socket — the second is refused when it mounts ({@link #refuseClaimed}) — and two keys that hold one pattern
- * (/mcp and /mcp/#) are told apart by the keys, the plain one first, so the walk answers one route every time.
+ * (/mcp and /mcp/#) are told apart by the keys, the plain one first, so the traversal answers one route every time.
  * <p>
  * A LISTENER IS AN ADDRESSABLE SOURCE: its own address, {@code <origin>/#}, is its jurisdiction (the socket is the
  * server's, never a place data is stored). It carries a q-proc slot from birth and declares {@code ?analq} in it, so
@@ -274,7 +274,7 @@ public abstract class Listener extends MRec implements Addressable, Closeable {
 
     /**
      * Refuse routes another level already serves on this socket. Siblings share an inherited socket with no order
-     * between them, and an outside dialer stands in no machine, so a duplicate key has no rightful owner: the later
+     * between them, and an outside connector stands in no machine, so a duplicate key has no rightful owner: the later
      * mount fails rather than shadowing the earlier one (which also keeps a frame from taking over its parent's routes).
      */
     public void refuseClaimed(final Network level, final Rec routes) {
@@ -305,7 +305,7 @@ public abstract class Listener extends MRec implements Addressable, Closeable {
                 final Route candidate = new Route(level, route.first().uriValue(), route.second());
                 final fURI held = held(candidate.key());
                 // two keys that hold one pattern (/mcp and /mcp/#) are told apart by the keys themselves, the plain one
-                // first, so the walk answers one route whatever order the sharers are met in
+                // first, so the traversal answers one route whatever order the sharers are met in
                 final int order = null == best ? -1 : held.compareTo(bestHeld);
                 if (order < 0 || (0 == order && candidate.key().compareTo(best.key()) < 0)) {
                     best = candidate;

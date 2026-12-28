@@ -734,7 +734,7 @@ public class mParserTest extends AbstractMetatronTest {
             "0.{10}plus(4).count()                    % 1",
             "0.{10}plus(4).plus(1)                    % 41",
             "{1,2}.{2}plus(10).count()                % 2",
-            // a run that leaves the step's domain halts (Marko, 2026-11-15): 5>>a takes no step, so the walk ends at 5
+            // a run that leaves the step's domain halts (Marko, 2026-11-15): 5>>a takes no step, so the traversal ends at 5
             "[a=>[a=>5]].{0,5}rshift(a)               % {[a=>[a=>5]],[a=>5],5}",
             // a scatter/gather sugar carries a span like its named instruction (Marko, 2026-11-19): {0,3}>>a is
             // {0,3}rshift(a), the run of the scatter
@@ -747,7 +747,7 @@ public class mParserTest extends AbstractMetatronTest {
             "1.{2}{as(str),as(str)}                   % {4}<1>",
             "[[1,2],[3]].{2}merge().plus(1)           % {2,3,4}",
             "[[1,2],[3]].{0,2}merge().count()         % 6",
-            // a fail ends a closed walk too, surfacing once
+            // a fail ends a closed traversal too, reporting once
             "1.{2,3}plus('x')                         % <ERROR>",
             // (a + a + a)^2 = 9a^2, the point inside the span; the brace with one dot
             "1.{2}{plus(34),plus(34),plus(34)}        % {9}69",
@@ -762,7 +762,7 @@ public class mParserTest extends AbstractMetatronTest {
             "[a=>[a=>[b=>5]]].{2,}rshift(a)           % [b=>5]",
             "[a=>[a=>[b=>5]]].{0,}rshift(a).count()   % 3",
             "[a=>[a=>[b=>5]]].{5,}rshift(a)           % noobj",
-            // a fail is no link to follow: stepped again it answers itself, so it ends the walk rather than looping
+            // a fail is no link to follow: stepped again it answers itself, so it ends the traversal rather than looping
             "1.{*}plus('x')                           % <ERROR>",
             // a negative span runs BACKWARD (Marko, 2026-11-13): -k steps are k steps of the declared converse, the
             // relation reversed (plus(2) backward is minus(2)), and the backward runs append beside the forward ones
@@ -831,8 +831,8 @@ public class mParserTest extends AbstractMetatronTest {
 
     /**
      * A SPAN OVER A PAGER WALKS EVERY PAGE (2026-12-11): a step whose dom takes a page of n objs ({@code int{2}}) runs
-     * once a page, the pages the processor splits off its bag, and each page walks the span. The page that empties the
-     * bag is the bag itself, and it counted {0} ({@code MObjs.take}), so the step's dom refused it and the walk dropped
+     * once a page, the pages the processor splits off its bag, and each page traversals the span. The page that empties the
+     * bag is the bag itself, and it counted {0} ({@code MObjs.take}), so the step's dom refused it and the traversal dropped
      * the last page: {@code {1,2}.{0,2}inst?lst<=int{2}(){ sum()>-[x] }}, one page, answered 1 and 2 alone. The shipped
      * boot turns the dom check off, so each row runs with it on and off.
      */
@@ -842,14 +842,14 @@ public class mParserTest extends AbstractMetatronTest {
             "{1,2,3,4,5,6}.{1,2}inst?lst<=int{2}(){ sum()>-[x] }      % {[3,x],[7,x],[11,x]}",
             "{1,2}.{0,2}inst?lst<=int{2}(){ sum()>-[x] }              % {1,2,[3,x]}",
             "{1,2,3,4,5,6}.{0,1}inst?int<=int{2}(){ sum() }           % {1,2,{2}3,4,7,5,6,11}",
-            // a builtin's other overload took the page its dom refused, so its last page walked
+            // a builtin's other overload took the page its dom refused, so its last page traversed
             "{1,2,3,4,5,6}.{0,1}sum?int<=int{2}()                     % {1,2,{2}3,4,7,5,6,11}",
             // A SHORT PAGE IS OUT OF AN EXACT DOM (Marko, 2026-12-11): int{2} admits two objs, never one, so the run
             // halts at the lone 7 and only the zero-step run keeps it; a range, int{1,2}, takes the short page
             "{1,2,3,4,5,6,7}.{0,2}inst?lst<=int{2}(){ sum()>-[x] }    % {1,2,[3,x],3,4,[7,x],5,6,[11,x],7}",
             "{1,2,3,4,5}.{0,1}inst?int<=int{1,2}(){ sum() }           % {1,2,{2}3,4,7,{2}5}",
     }, delimiter = '%')
-    void testASpanOverAPagerWalksEveryPage(final String code, final String expected) {
+    void testASpanOverAPagerTraversalsEveryPage(final String code, final String expected) {
         try {
             for (final Bool check : List.of(BOOL_TRUE, BOOL_FALSE)) {
                 Machine.current().compiler().process().typer().at("check/inst_dom", check, MUTABLE);
@@ -909,26 +909,26 @@ public class mParserTest extends AbstractMetatronTest {
     /**
      * AN OPEN WALK IS INTERRUPTIBLE (2026-11-16): {@code 1.neg()} is -1 and {@code -1.neg()} is 1, a cycle of two, so
      * {@code {*}neg()} never leaves the step's domain and never settles (an open span stops at a fixpoint, Marko
-     * 2026-12-14, so {@code {*}plus(0)} no longer walks on), and walks on, as the expression says, inside one monad's
-     * apply, where the swarm's STOP check never comes round. The walk asks once a run whether its thread was interrupted
+     * 2026-12-14, so {@code {*}plus(0)} no longer traversals on), and traversals on, as the expression says, inside one monad's
+     * apply, where the swarm's STOP check never comes round. The traversal asks once a run whether its thread was interrupted
      * (a machine's stop() interrupts it, as a console ctrl-c does) and answers a fail. The runs bulk into {n}1 and
-     * {m}-1, so the walk spins in constant memory until then.
+     * {m}-1, so the traversal spins in constant memory until then.
      */
     @Test
-    void testAnOpenWalkStopsWhenItsThreadIsInterrupted() throws InterruptedException {
+    void testAnOpenTraversalStopsWhenItsThreadIsInterrupted() throws InterruptedException {
         final Machine machine = Machine.current();
         final Inst span = ObjmtronSerializer.parse("{*}neg()").asInst();
         final java.util.concurrent.atomic.AtomicReference<Obj> answer = new java.util.concurrent.atomic.AtomicReference<>();
-        final Thread walker = new Thread(() -> answer.set(Machine.Helper.evalAt(machine, () -> span.apply(jnt(1)))));
-        // a daemon, so a walk that never stops fails this test rather than holding the test JVM open
-        walker.setDaemon(true);
-        walker.start();
-        walker.join(250);
-        assertTrue(walker.isAlive(), "the open walk is still walking before the interrupt");
-        walker.interrupt();
-        walker.join(5000);
-        assertFalse(walker.isAlive(), "the walk ends within five seconds of its thread's interrupt");
-        assertTrue(answer.get().isFail(), () -> "an interrupted walk answers a fail: " + answer.get());
+        final Thread traverser = new Thread(() -> answer.set(Machine.Helper.evalAt(machine, () -> span.apply(jnt(1)))));
+        // a daemon, so a traversal that never stops fails this test rather than holding the test JVM open
+        traverser.setDaemon(true);
+        traverser.start();
+        traverser.join(250);
+        assertTrue(traverser.isAlive(), "the open traversal is still traversing before the interrupt");
+        traverser.interrupt();
+        traverser.join(5000);
+        assertFalse(traverser.isAlive(), "the traversal ends within five seconds of its thread's interrupt");
+        assertTrue(answer.get().isFail(), () -> "an interrupted traversal answers a fail: " + answer.get());
     }
 
     /**
@@ -1063,7 +1063,7 @@ public class mParserTest extends AbstractMetatronTest {
 
     @Test
     public void testParseMulti() {
-        // Single expression — same shape as parse()
+        // Single expression — same structure as parse()
         assertEquals(jnt(42).jvm(), ObjmtronSerializer.parse("42").jvm());
 
         // Two bare values
@@ -1335,9 +1335,9 @@ public class mParserTest extends AbstractMetatronTest {
     // ========================================
 
     /**
-     * Every diagnostic has the same shape and names the source position it belongs to: header with
+     * Every diagnostic has the same structure and names the source position it belongs to: header with
      * line:col, the source as written, a caret, an explanation, and no combinator dump. The expected
-     * fragment is the one part that may change as labels improve; the shape may not.
+     * fragment is the one part that may change as labels improve; the structure may not.
      */
     @Training.SkipTraining(reason = "asserts the parser DIAGNOSTIC of deliberately malformed input (fault source, position, column and caret); the second column is a prose description of the expected message")
     @ParameterizedTest

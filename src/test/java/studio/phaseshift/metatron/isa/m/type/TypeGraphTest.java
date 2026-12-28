@@ -107,7 +107,7 @@ public class TypeGraphTest extends AbstractMetatronTest {
     @Test
     public void testProfiledLookupsCountIntoTheProfile() throws Exception {
         final TypeGraph graph = Machine.current().memory().typeGraph();
-        // resolved once, up front: a resolver that walked the graph itself would add lookups of its own to the counts
+        // resolved once, up front: a resolver that traversed the graph itself would add lookups of its own to the counts
         final Type type = MType.T(f("int"));
         final TypeGraph.Key key = new TypeGraph.Key(f("int").big(), null, null, null);
         graph.memo(key, () -> type);
@@ -156,7 +156,7 @@ public class TypeGraphTest extends AbstractMetatronTest {
     }
 
     /**
-     * a resolution of {@code type}, counted, that walks no graph itself: one that resolved by naming the type would be
+     * a resolution of {@code type}, counted, that traversals no graph itself: one that resolved by naming the type would be
      * memoized in the graph of the machine the thread stands in, which would then watch the type for the graph asked
      */
     private static Supplier<Type> counted(final Type type, final AtomicInteger resolves) {

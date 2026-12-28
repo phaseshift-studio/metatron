@@ -81,7 +81,7 @@ public class mathInstSetTest extends AbstractInstSetTest {
 
     /**
      * The alarm's interrupt must not outlive the timeout: the thread that evaluated it, a pooled one most often, goes on
-     * to evaluate the next program uninterrupted. An endless walk ends after its time, and soon after.
+     * to evaluate the next program uninterrupted. An endless traversal ends after its time, and soon after.
      */
     @Test
     @Timeout(30)
@@ -89,7 +89,7 @@ public class mathInstSetTest extends AbstractInstSetTest {
         final long start = System.nanoTime();
         final Obj cut = Machine.parse("1.timeout({*}neg(),millis::200.0)").apply(noobj());
         final long elapsed = (System.nanoTime() - start) / 1_000_000L;
-        assertTrue(cut.isFail(), () -> "an endless walk under a timeout answers a fail: " + cut);
+        assertTrue(cut.isFail(), () -> "an endless traversal under a timeout answers a fail: " + cut);
         assertTrue(
                 elapsed >= 200L && elapsed < 5_000L,
                 () -> "it ends after its 200 ms, and soon after: " + elapsed + " ms");

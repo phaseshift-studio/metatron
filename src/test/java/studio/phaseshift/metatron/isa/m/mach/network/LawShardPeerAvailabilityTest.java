@@ -49,19 +49,19 @@ import static studio.phaseshift.metatron.isa.m.web.space.ws.handler.mtron_wsHand
 import static studio.phaseshift.metatron.isa.m.web.space.ws.wsServer.WS_CLIENT_TID;
 
 /**
- * {@code law_shard} IS LIVE OVER A PEER, AND A MACHINE IS NEVER ITS OWN. A {@code ws_client} dialed back at this
+ * {@code law_shard} IS LIVE OVER A PEER, AND A MACHINE IS NEVER ITS OWN. A {@code ws_client} connected back at this
  * machine's own co-mounted {@code ws_server} mints a {@code ::net/peer}, but that peer is the machine itself
  * ({@link Network.Helper#reachesSelf}): it is no reach ({@link Places#reachable()}) and no shard target, so
- * {@code law_shard} is not a live out-edge of the shardable chain's {@code path::T}. A dial to another machine (a
+ * {@code law_shard} is not a live out-edge of the shardable chain's {@code path::T}. A connect to another machine (a
  * {@code loop} transport stands in for one) makes it live. The real listener is the point: a machine's authorities are
- * its sockets, and this is the self-dial the console demo makes.
+ * its sockets, and this is the self-connect the console demo makes.
  */
 //@Isolated
 //@Execution(ExecutionMode.SAME_THREAD)
 public class LawShardPeerAvailabilityTest extends AbstractWebSocketServerIntegrationTest {
 
     /**
-     * another machine, at a transport that dials nothing
+     * another machine, at a transport that connects nothing
      */
     private static final fURI SIBLING = f("loop://sibling:8555");
 
@@ -89,12 +89,12 @@ public class LawShardPeerAvailabilityTest extends AbstractWebSocketServerIntegra
         final Network network = Machine.current().network();
         final fURI self = f("").scheme(WS).host("localhost").port(this.wsPort);
         try {
-            // a self-dial mints a ::net/peer, the trigger law_shard's guard reads, and that peer is no reach
+            // a self-connect mints a ::net/peer, the trigger law_shard's guard reads, and that peer is no reach
             Network.Helper.connect(network, self.extend(f("/mtron")), WS_CLIENT_TID);
-            assertFalse(network.peers().jvm().isEmpty(), "a self-dial mints a ::net/peer");
+            assertFalse(network.peers().jvm().isEmpty(), "a self-connect mints a ::net/peer");
             checkEquality(LOG, noobj(), reach(), true);
             checkEquality(LOG, bool(false), bool(shardable()), true);
-            // a dial to another machine is the reach law_shard needs, and all of it: the self-dial beside it is none
+            // a connect to another machine is the reach law_shard needs, and all of it: the self-connect beside it is none
             Network.Helper.connect(network, SIBLING);
             checkEquality(LOG, lst(uri("//sibling")), reach(), true);
             checkEquality(LOG, bool(true), bool(shardable()), true);
@@ -102,7 +102,7 @@ public class LawShardPeerAvailabilityTest extends AbstractWebSocketServerIntegra
             Network.Helper.connect(network, NEIGHBOR);
             assertEquals(Set.of(uri("//sibling"), uri("//localhost")),
                          Set.copyOf(reach().asLst().<Obj>elements().toList()),
-                         () -> "a same-host sibling is reach beside the self-dial: " + reach());
+                         () -> "a same-host sibling is reach beside the self-connect: " + reach());
         } finally {
             network.drop(NEIGHBOR);
             network.drop(SIBLING);

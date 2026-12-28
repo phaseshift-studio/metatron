@@ -30,7 +30,7 @@ import studio.phaseshift.metatron.StatefulParametrizedTest;
  * <p>
  * The three frame instructions speak ONE address dialect, and these scripts stress it: {@code ~} is the frame you
  * stand in, {@code ~/a} (or the bare {@code a}) is its child, {@code ..} is its parent, {@code ../b} is the
- * sibling {@code b}, and {@code ../../..} walks as far up as asked. What separates the three is only what they do
+ * sibling {@code b}, and {@code ../../..} traversals as far up as asked. What separates the three is only what they do
  * with an address:
  * <ol>
  *     <li><b>push MINTS the address</b> — it resolves the address and mints its LEAF from the frame at its
@@ -44,7 +44,7 @@ import studio.phaseshift.metatron.StatefulParametrizedTest;
  *     ignored.</li>
  * </ol>
  * <p>
- * Every script walks back to the root with {@code move(/.)} so a method cannot leave the shared VM standing in a
+ * Every script traversals back to the root with {@code move(/.)} so a method cannot leave the shared VM standing in a
  * frame another method's rows would then be read from.
  */
 public class MachineIsolationScriptTest extends AbstractMetatronTest {
@@ -76,20 +76,20 @@ public class MachineIsolationScriptTest extends AbstractMetatronTest {
 
     /**
      * THE DISTINCTION THE MOTIF EXISTS FOR. push/up/push builds siblings that are ALL still alive, because the
-     * up-move is not a pop: the frame it walks away from keeps its address, and the next push mints a second
-     * child of the same parent. The same shape written with pop() would have destroyed the first sibling — which
+     * up-move is not a pop: the frame it traversals away from keeps its address, and the next push mints a second
+     * child of the same parent. The same structure written with pop() would have destroyed the first sibling — which
      * is exactly why this could not be expressed before.
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
             "[STATE] *~.push(<~::nav-alpha::>)",
             "*~.vid() % <::nav-alpha::>",
-            // up, WITHOUT closing what we walked away from
+            // up, WITHOUT closing what we traversed away from
             "[STATE] move(<~::..>)",
             "*~.vid() % <::>",
             // ... so the frame is still a machine at its own address
             "*<::nav-alpha::>.tid().eq(/m/mach/machine) % true",
-            // and you can walk back into it
+            // and you can traversal back into it
             "[STATE] move(<~::nav-alpha::>)",
             "*~.vid() % <::nav-alpha::>",
             // POP, by contrast, destroys: the cursor is received at the frame it discarded
@@ -119,7 +119,7 @@ public class MachineIsolationScriptTest extends AbstractMetatronTest {
     }
 
     /**
-     * SIBLINGS, the shape the motif was asked for: one parent, three children, all live at once. Each child is
+     * SIBLINGS, the structure the motif was asked for: one parent, three children, all live at once. Each child is
      * minted from the parent (never from its sibling) and then crossed to BY NAME, which is the only lateral
      * movement a space without an order can correctly offer — there is no "next" sibling, there is "that" sibling.
      */
@@ -226,7 +226,7 @@ public class MachineIsolationScriptTest extends AbstractMetatronTest {
             "*<::route>.dom().is(eq(<::kin::>)) % noobj",
             "[STATE] move(<::>)"
     })
-    void testTheTreeIsWalkedByItsRoutesAndAPopLeavesTheRest() {
+    void testTheTreeIsTraversedByItsRoutesAndAPopLeavesTheRest() {
     }
 
     /**
@@ -288,7 +288,7 @@ public class MachineIsolationScriptTest extends AbstractMetatronTest {
             "*~.vid() % <::>",
             "*<::sat::>.tid().eq(/m/mach/machine) % true",
             "move() % <ERROR>",
-            // and a read that walks past the root names nothing to read: refused the same way
+            // and a read that traversals past the root names nothing to read: refused the same way
             "*<~::..> % <ERROR>",
             "[STATE] move(<::>)"
     })
@@ -369,7 +369,7 @@ public class MachineIsolationScriptTest extends AbstractMetatronTest {
     }
 
     /**
-     * NAVIGATION AND DATA TOGETHER: the frames you walk through are the frames that hold the bindings, so moving
+     * NAVIGATION AND DATA TOGETHER: the frames you traversal through are the frames that hold the bindings, so moving
      * is what decides which binding a relative name and {@code ~} reach: a sibling inherits nothing of its brother's.
      * A frame's data is reached by its LOCATION from any machine (§20, ruling 14: every machine's space is in the one
      * collection memory routes through), as a host's is by its peer, so {@code ::nav1::nav2::/iso} is nav2's binding
@@ -405,13 +405,13 @@ public class MachineIsolationScriptTest extends AbstractMetatronTest {
             "*~/iso % 41",
             "[STATE] move(<::>)"
     })
-    void testWalkingTheTreeIsTheOnlyWayIntoAFramesOwnLevel() {
+    void testTraversingTheTreeIsTheOnlyWayIntoAFramesOwnLevel() {
     }
 
     /**
      * THE ROOT HAS NO {@code ..}, so {@code pop()} refuses there instead of silently answering as if it had
      * discarded something. The test is CONTAINMENT — nothing holds the root — and the refusal is not a move: the
-     * cursor is exactly where it was, and the frame a refused pop walked up from is untouched. Closing the root is
+     * cursor is exactly where it was, and the frame a refused pop traversed up from is untouched. Closing the root is
      * the SHUTDOWN path (it owns the address space), so the correct instruction for that is a reset, which is why
      * the message says so rather than closing anything.
      * <p>
@@ -427,12 +427,12 @@ public class MachineIsolationScriptTest extends AbstractMetatronTest {
             "pop(<~>) % <ERROR>",
             // refusing is not moving: the cursor never left
             "*~.vid() % <::>",
-            // and it holds at the root however you arrived — mint a child, walk up, then try
+            // and it holds at the root however you arrived — mint a child, traversal up, then try
             "[STATE] *~.push(<~::root-pop::>)",
             "[STATE] move(<~::..>)",
             "*~.vid() % <::>",
             "pop() % <ERROR>",
-            // a refused pop closes NOTHING: the frame we walked up from is still a live machine
+            // a refused pop closes NOTHING: the frame we traversed up from is still a live machine
             "*<::root-pop::>.tid().eq(/m/mach/machine) % true",
             // the way back down is a move ...
             "[STATE] move(<~::root-pop::>)",

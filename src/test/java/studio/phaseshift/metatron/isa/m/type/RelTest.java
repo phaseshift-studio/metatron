@@ -346,7 +346,7 @@ public class RelTest extends AbstractObjTest {
             "(a=>({b,c}=>d)).eq((a=>{(b=>d),(c=>d)}))                      % true",
             "(1=>{1,2,3}).eq({(1=>1),(1=>2)})                              % false",
             "(1=>{1,2,3}).eq({(1=>1),(1=>2),(1=>4)})                       % false",
-            // a point counts once wherever it sits, on the rel or on a step of its walk
+            // a point counts once wherever it sits, on the rel or on a step of its traversal
             "(a=>{2}(b=>c)).eq((a=>(b=>{2}c)))                             % true",
             // ... and only within one carrier (Marko, 2026-12-18): a rel is never a rec, nor a bag of rels a rec
             "(a=>b).eq([a=>b])                                             % false",
@@ -1100,8 +1100,8 @@ public class RelTest extends AbstractObjTest {
     }
 
     /**
-     * A LIVE REC AT AN END IS AN ATOM (2026-12-24), as the walks read it ({@code Rec.Helper.holdsWalks}): a space or a
-     * machine, any rec but a plain one, a walk's step or a bundle, meets an equal one at point one, their points
+     * A LIVE REC AT AN END IS AN ATOM (2026-12-24), as the traversals read it ({@code Rec.Helper.holdsWalks}): a space or a
+     * machine, any rec but a plain one, a traversal's step or a bundle, meets an equal one at point one, their points
      * multiplied, and is never met entry by entry, as a plain rec is.
      */
     @Test
@@ -1114,16 +1114,16 @@ public class RelTest extends AbstractObjTest {
     }
 
     @Test
-    void testRelWalkActions() {
+    void testRelTraversalActions() {
         final Rel head = rel(uri("p"), uri("q")), tail = rel(uri("q"), uri("r"));
-        final Rel walk = rel(uri("p"), tail);
+        final Rel traversal = rel(uri("p"), tail);
         final Inst select = instA(TheoryHelper.roleAddress(TheoryHelper.instance(REL_TYPE, ACTION_FORM), ACTION));
         final Obj mask = TheoryHelper.instance(REL_TYPE, ACTION_FORM).atDirect(uri("one"));
-        assertEquals(walk, select.args(lst(mask)).apply(walk));
+        assertEquals(traversal, select.args(lst(mask)).apply(traversal));
         final Inst deriv = instA(TheoryHelper.roleAddress(TheoryHelper.instance(REL_TYPE, MONOID_ACTION_FORM_B), ACTION));
-        assertEquals(walk, deriv.args(lst(lst())).apply(walk));
-        assertEquals(tail, deriv.args(lst(lst(head))).apply(walk));
-        assertEquals(walk.one(), deriv.args(lst(lst(head, tail))).apply(walk));
+        assertEquals(traversal, deriv.args(lst(lst())).apply(traversal));
+        assertEquals(tail, deriv.args(lst(lst(head))).apply(traversal));
+        assertEquals(traversal.one(), deriv.args(lst(lst(head, tail))).apply(traversal));
     }
 
     @Test
@@ -1148,7 +1148,7 @@ public class RelTest extends AbstractObjTest {
             "monoid_action_b % absorbing",
             "monoid_action_b % right_distributive"
     }, delimiter = '%')
-    void testRelWalkActionLaw(final String form, final String law) {
+    void testRelTraversalActionLaw(final String form, final String law) {
         final Rec instance = TheoryHelper.instance(REL_TYPE, f(form));
         final Inst action = instA(TheoryHelper.roleAddress(instance, ACTION));
         final AlgebraTool.Report report = AlgebraTool.analyzeTypeInst(REL_TYPE, action, List.of(Law.valueOf(law)));
@@ -1157,11 +1157,11 @@ public class RelTest extends AbstractObjTest {
 
     /**
      * SELECT'S ACTION LAWS HOLD OVER TWO WALKS (2026-12-24): with a closed mask computed once for the whole graph,
-     * (x·s)·t is x·(st) over a=>{1,2}, whose two walks the probed masks send to one word, as its unit, absorbing and
-     * distributive laws are. The rel registrations' samples are one walk each, so this test registers two and gives back the default.
+     * (x·s)·t is x·(st) over a=>{1,2}, whose two traversals the probed masks send to one word, as its unit, absorbing and
+     * distributive laws are. The rel registrations' samples are one traversal each, so this test registers two and gives back the default.
      */
     @Test
-    void theSelectActionHoldsOverTwoWalks() {
+    void theSelectActionHoldsOverTwoTraversals() {
         AlgebraTool.registerSample(REL_TID, rel(uri("a"), objs(jnt(1), jnt(2))), rel(uri("a"), objs(jnt(2), jnt(3))));
         try {
             final Rec instance = TheoryHelper.instance(REL_TYPE, ACTION_FORM);
@@ -1443,8 +1443,8 @@ public class RelTest extends AbstractObjTest {
             // the converse is no negation, which is the point's: the additive inverse
             "(created::(marko=>lop)).neg()                             % created{-1}::(marko=>lop)",
             "(created::(marko=>lop)).conv().neg()                      % {-1}created{-1}::(lop=>marko)",
-            // an arrow counts its point, its type's span being a power (Marko, 2026-12-09): a walk through the converse
-            // counts its paths once, as a walk through the arrow does
+            // an arrow counts its point, its type's span being a power (Marko, 2026-12-09): a traversal through the converse
+            // counts its paths once, as a traversal through the arrow does
             "(josh=>lop).mult((created::(marko=>lop)).conv())          % (josh=>marko)",
             "(josh=>lop).mult((created{2}::(marko=>lop)).conv())       % {2}(josh=>marko)",
             // and so does a count, a bag and a lhs the processor runs as one copy: its copies go back as its point
@@ -1647,7 +1647,7 @@ public class RelTest extends AbstractObjTest {
     }
 
     /**
-     * THE CYCLES OF A REL (Marko, 2026-12-04): how often its tail, the value its first end walks back to, comes back
+     * THE CYCLES OF A REL (Marko, 2026-12-04): how often its tail, the value its first end traversals back to, comes back
      * along the chain, its ends read in order. The converse chooses the reference end: {@code a=>(b=>(c=>b))} has none
      * relative to {@code a}, and one relative to {@code b}. A stream end is a sum and a point inside weights its word, so
      * the count is linear in the rel, a negative point counting back. The rel's own point is its multiplicity in the
@@ -1696,7 +1696,7 @@ public class RelTest extends AbstractObjTest {
     /**
      * THE CONVERSE'S DECLARED EQUATION (Marko, 2026-12-04), {@code (x=>y)ᵀ = (yᵀ if y is a rel else y) => (xᵀ if x is a
      * rel else x)}, declared beside rel's converse as its derivation. rel recurses through the free monoid alone: a rel
-     * end is conversed through and any other end kept as it is, so a lst end is not reversed and a rec end's walks are
+     * end is conversed through and any other end kept as it is, so a lst end is not reversed and a rec end's traversals are
      * not turned, though both types have a converse of their own. The rhs runs as declared and answers what the body
      * answers.
      */
@@ -1847,7 +1847,7 @@ public class RelTest extends AbstractObjTest {
             // a path is not any of its vertices: the same type written without the poly accepts the chain
             "rel::(a=>(b=>c))                                    % rel::(a=>(b=>c))",
             "(rel::(a=>(b=>c))).type()                           % rel::T",
-            // NO INFERENCE: an unannotated chain stays rel::T whatever its shape
+            // NO INFERENCE: an unannotated chain stays rel::T whatever its structure
             "(marko=>comida=>taco).type()                        % rel::T",
     }, delimiter = '%')
     public void testRelPolyIsThePath(final String code, final String expected) {
@@ -2073,7 +2073,7 @@ public class RelTest extends AbstractObjTest {
      * A PATH IS NOT ITS VERTICES: {@code rel[V0,V1]} is not a {@code V0} and not a {@code V1}. Only a fibered rec is
      * accepted where a type its bracket names is expected ({@code Type#recFibers}); a rel's bracket names
      * the vertices of a path, so a relation is only acceptable where {@code rel::T} is expected. The vertex types
-     * are BASE types here on purpose: a base type's verdict does not route through the nominal walk's `#` fallback,
+     * are BASE types here on purpose: a base type's verdict does not route through the nominal traversal's `#` fallback,
      * so the assertion is about the rel reading rather than about that pre-existing looseness.
      */
     @Training.SkipTraining(
@@ -2313,8 +2313,8 @@ public class RelTest extends AbstractObjTest {
     /**
      * A PATH DESCENDS ONLY THROUGH WHAT IT MATCHED (2026-12-03): a rel read at a multi-segment key reads the rest of the
      * key below its second only when its first is the key's first step. Descending regardless read a mismatched path
-     * (z/c below b=>(c=>d) answered d), and on a walk deeper than the key it peeled the key to an empty path and threw,
-     * which the selector's probe of a split's lhs met: a split resolved at run time failed on any walk of five or more
+     * (z/c below b=>(c=>d) answered d), and on a traversal deeper than the key it peeled the key to an empty path and threw,
+     * which the selector's probe of a split's lhs met: a split resolved at run time failed on any traversal of five or more
      * vertices, and the fails looped through a sharded count.
      */
     @ParameterizedTest
@@ -2336,14 +2336,14 @@ public class RelTest extends AbstractObjTest {
      * no path at all (a query-only uri), which is one step that matches nothing rather than a path to peel.
      */
     @Test
-    void aWalkReadsTheSameThroughAtDirect() {
-        final Rel walk = rel(uri("a"), rel(uri("b"), rel(uri("c"), uri("d"))));
-        checkEquality(LOG, uri("d"), walk.at(uri("a/b/c")), true);
-        checkEquality(LOG, uri("d"), walk.atDirect(uri("a/b/c")), true);
-        checkEquality(LOG, noobj(), walk.atDirect(uri("z/b/c")), true);
-        checkEquality(LOG, noobj(), walk.atDirect(uri("a/z/c")), true);
-        checkEquality(LOG, noobj(), walk.at(uri(f("?hop=0"))), true);
-        checkEquality(LOG, noobj(), walk.atDirect(uri(f("?hop=0"))), true);
+    void aTraversalReadsTheSameThroughAtDirect() {
+        final Rel traversal = rel(uri("a"), rel(uri("b"), rel(uri("c"), uri("d"))));
+        checkEquality(LOG, uri("d"), traversal.at(uri("a/b/c")), true);
+        checkEquality(LOG, uri("d"), traversal.atDirect(uri("a/b/c")), true);
+        checkEquality(LOG, noobj(), traversal.atDirect(uri("z/b/c")), true);
+        checkEquality(LOG, noobj(), traversal.atDirect(uri("a/z/c")), true);
+        checkEquality(LOG, noobj(), traversal.at(uri(f("?hop=0"))), true);
+        checkEquality(LOG, noobj(), traversal.atDirect(uri(f("?hop=0"))), true);
     }
 
     /**

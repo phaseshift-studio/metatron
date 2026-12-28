@@ -92,7 +92,7 @@ public class WireTraceTapTest extends AbstractMetatronTest {
             final WireTrace.Lane lane = snapshot.lanes().stream()
                     .filter(l -> l.peer().contains("localhost:" + port))
                     .findFirst()
-                    .orElseThrow(() -> new AssertionError("no lane for the dialed peer in " + snapshot.lanes()));
+                    .orElseThrow(() -> new AssertionError("no lane for the connected peer in " + snapshot.lanes()));
             assertEquals(1L, lane.exchanges(), "one round trip, one exchange in the lane");
             // A SELF-LOOP SENDS BOTH HALVES FROM THIS VM: the request leaves the client and the reply leaves the
             // server, and each also arrives here. So the wire's meters see two frames each way for one conversation —
@@ -118,7 +118,7 @@ public class WireTraceTapTest extends AbstractMetatronTest {
 
     /**
      * THE SERVED SIDE IS A PEER TOO. A frame arriving on a socket this machine SERVES has no round trip waiting for it
-     * here — the far side dialed us — so the window records it as a recv in that session's lane. Without this tap a
+     * here — the far side connected us — so the window records it as a recv in that session's lane. Without this tap a
      * machine whose traffic is entirely inbound (every portal server) shows the wire's meters moving and a trace with
      * no lanes: the "no exchanges seen" a person reads while their own console is the traffic.
      */
@@ -145,7 +145,7 @@ public class WireTraceTapTest extends AbstractMetatronTest {
             assertFalse(reply.isFail(), "the peer answered: " + reply);
 
             final WireTrace.Snapshot snapshot = WireTrace.snapshot(20);
-            // the lane the SERVED session opened: not the dialed authority, the caller's own socket
+            // the lane the SERVED session opened: not the connected authority, the caller's own socket
             final WireTrace.Lane served = snapshot.lanes().stream()
                     .filter(lane -> !lane.peer().contains("localhost:" + port))
                     .filter(lane -> lane.rows().stream().anyMatch(row -> "recv".equals(row.kind())))

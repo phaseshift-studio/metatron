@@ -369,7 +369,7 @@ public class mInstSet extends AbstractInstSet {
      *   <li>GROUP — a monoid with inverses: those two + {@code inverse} ({@code a·a⁻¹ = a⁻¹·a = id}).</li>
      *   <li>RING — an abelian additive group and a multiplicative monoid distributing over it. The battery is FLAT — a law
      *       is not attributed to a role — so a type-level analysis answers {@code commutative}, the +'s law,
-     *       uncheckable on the operation a ring binds as its mul (rec's walk join), while an operation another instance
+     *       uncheckable on the operation a ring binds as its mul (rec's traversal join), while an operation another instance
      *       binds as its op (code's compose, under mul_monoid) is held to all of it.</li>
      *   <li>FIELD — a commutative ring whose non-zero elements are a multiplicative group: the ring's laws, the extra
      *       structure being the {@code inv} role.</li>
@@ -400,7 +400,7 @@ public class mInstSet extends AbstractInstSet {
             .isaPredicate(rec(uri(LAW).maybe().asUri(), T(LST_TID.poly(LAW_TID.s(cInt.C_SOME))),
                               uri(THEORY).maybe(), rec(URI_TYPE, REC_TYPE), uri("sort").maybe(), LST_TYPE, uri(RULE).maybe(), rec(URI_TYPE, LST_TYPE))).create();
     // A THEORY'S LAW BATTERY AND ITS REWRITE RULES ARE THE THEORY'S OWN DATA: an instance rec carries the theory's
-    // roles (e.g. add/mul/zero/one) and never its `law` or `rewrite` slots, so those keys are OPTIONAL in the shape an
+    // roles (e.g. add/mul/zero/one) and never its `law` or `rewrite` slots, so those keys are OPTIONAL in the structure an
     // instance is held to. The battery is read from the type (TheoryHelper.stated), never matched against the value.
     public static final Type RING_THEORY_TYPE = TypeBuilder.build().tid(RIG_THEORY_TID).vid(RING_THEORY_TID,
                                                                                             "the theory of rings \\(\\langle R, +, \\cdot, 0, 1 \\rangle\\): \\(+\\) an abelian group, \\(\\cdot\\) a monoid, distributive on both sides: \\(a \\cdot (b + c) = a \\cdot b + a \\cdot c\\) and \\((a + b) \\cdot c = a \\cdot c + b \\cdot c\\)")
@@ -513,9 +513,9 @@ public class mInstSet extends AbstractInstSet {
                                                                      "A binary graph with at most one edge for each ordered pair of vertices.",
                                                                      Law.boolean_adjacency);
 
-    // A tensor product retains each intermediate vertex of a composed walk.
+    // A tensor product retains each intermediate vertex of a composed traversal.
     public static final Type TENSOR_THEORY_TYPE = TypeBuilder.build().tid(RIG_THEORY_TID).vid(TENSOR_THEORY_TID,
-                                                                                              "the theory of walk tensors \\(\\langle T, +, \\cdot, 0, 1, {}^{\\top} \\rangle\\): an involutive rig whose product keeps the walks it composes, the join vertex staying in the walk, \\([a \\Rightarrow b] \\cdot [b \\Rightarrow c] = [a \\Rightarrow b \\Rightarrow c]\\), where a relation's keeps only their ends; \\(+\\) the union, \\(1\\) the diagonal, and \\({}^{\\top}\\) the converse, which reverses every walk, \\(T^{\\top\\top} = T\\) and \\((S \\cdot T)^{\\top} = T^{\\top} \\cdot S^{\\top}\\)")
+                                                                                              "the theory of traversal tensors \\(\\langle T, +, \\cdot, 0, 1, {}^{\\top} \\rangle\\): an involutive rig whose product keeps the traversals it composes, the join vertex staying in the traversal, \\([a \\Rightarrow b] \\cdot [b \\Rightarrow c] = [a \\Rightarrow b \\Rightarrow c]\\), where a relation's keeps only their ends; \\(+\\) the union, \\(1\\) the diagonal, and \\({}^{\\top}\\) the converse, which reverses every traversal, \\(T^{\\top\\top} = T\\) and \\((S \\cdot T)^{\\top} = T^{\\top} \\cdot S^{\\top}\\)")
             .isaPredicate(rec(uri(ADD), INST_TYPE, uri(MUL), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE), ALL_TYPE,
                               uri(CONVERSE), INST_TYPE, uri(LAW).maybe(),
                               laws(Law.involution, Law.anti_distributive), uri(RULE).maybe(), tensorRules())).create();
@@ -574,7 +574,7 @@ public class mInstSet extends AbstractInstSet {
      * 2026-11-17: {@code map?B{*}<=A{?}}), so a RESOLVED map ({@code map?/m/int{*}<=...}) tests it too: an endpoint a
      * pattern leaves out reads as {@code #}, which an {@code int{*}} is not, and a pattern stating the old {@code #{?}}
      * out held no map at all once map's range was {@code {*}}. It is its own rule, not the mapper's: map's form is
-     * {@code standard}, its {@code {?} ⇒ {*}} shape no mapper's, since what it hands on is what its argument does
+     * {@code standard}, its {@code {?} ⇒ {*}} structure no mapper's, since what it hands on is what its argument does
      * ({@code map(is(gt(1)))} filters).
      */
     public static final Rec MAP_NEST = rec(MCode.code(List.of(instB(MAP_INST_TID.dom(ALL.maybe()).rng(ALL.maybeSome()),
@@ -681,20 +681,20 @@ public class mInstSet extends AbstractInstSet {
                 graphConverse("$a", OUT_A, "$b", IN_A), graphConverse("$a", IN_A, "$b", OUT_A)));
         if (law == Law.binary_incidence) {
             final List<Obj> binary = new ArrayList<>();
-            binary.add(graphWalk("$va", ISA_EDGE).eq_(bool(false)));
-            binary.add(graphWalk("$ea", ISA_EDGE));
+            binary.add(graphTraversal("$va", ISA_EDGE).eq_(bool(false)));
+            binary.add(graphTraversal("$ea", ISA_EDGE));
             binary.add(graphConverse("$va", OUT_I, "$ea", OUT_I));
             binary.add(graphConverse("$vb", IN_I, "$ea", IN_I));
             binary.add(graphConverse("$ea", OUT_A, "$eb", IN_A));
-            binary.add(graphWalk("$ea", OUT_I).count_().eq_(jnt(1)));
-            binary.add(graphWalk("$ea", IN_I).count_().eq_(jnt(1)));
+            binary.add(graphTraversal("$ea", OUT_I).count_().eq_(jnt(1)));
+            binary.add(graphTraversal("$ea", IN_I).count_().eq_(jnt(1)));
             // Incidence changes sort. Adjacency preserves it, including for neighbors outside the sample.
             for (final String start : List.of("$va", "$ea")) {
                 for (final String role : List.of(OUT_I, IN_I, OUT_A, IN_A)) {
                     final boolean edge = "$va".equals(start) == (OUT_I.equals(role) || IN_I.equals(role));
                     final Inst predicate = instB(f("$" + ISA_EDGE), lst());
                     final Call matches = edge ? predicate : MCode.code(List.of(predicate, instB(EQ_INST_TID, lst(bool(false)))));
-                    binary.add(graphWalk(start, role).is_(matches).count_().eq_(graphWalk(start, role).count_()));
+                    binary.add(graphTraversal(start, role).is_(matches).count_().eq_(graphTraversal(start, role).count_()));
                 }
             }
             for (final String role : List.of(OUT_A, IN_A)) {
@@ -710,7 +710,7 @@ public class mInstSet extends AbstractInstSet {
                 roles.put(uri(role), INST_TYPE);
             roles.put(uri("sort").maybe(), lst(lst(uri("A"), uri("a"), uri("b")), lst(uri("L"), uri("l"))));
             final List<Obj> labeled = new ArrayList<>();
-            labeled.add(graphWalk("$ea", OUT_IL).count_().eq_(graphWalk("$ea", IN_IL).count_()));
+            labeled.add(graphTraversal("$ea", OUT_IL).count_().eq_(graphTraversal("$ea", IN_IL).count_()));
             labeled.add(graphConverse("$va", OUT_AL, "$vb", IN_AL));
             final Rec multiplicities = rec(instB(ID_INST_TID, lst()), instB(COUNT_INST_TID, lst()));
             for (final boolean forward : List.of(true, false)) {
@@ -719,10 +719,10 @@ public class mInstSet extends AbstractInstSet {
                 final String endpoint = forward ? IN_I : OUT_I;
                 labeled.add(graphConverse("$va", incidence, "$eb", incidence));
                 labeled.add(graphCount("$va", "$eb", incidence).lte_(graphCount("$va", "$eb", forward ? OUT_I : IN_I)));
-                labeled.add(graphWalk("$va", adjacency).group_(multiplicities)
-                                    .eq_(graphWalk("$va", incidence, endpoint).group_(multiplicities)));
-                labeled.add(graphWalk("$ea", adjacency).group_(multiplicities)
-                                    .eq_(graphWalk("$ea", endpoint, incidence).group_(multiplicities)));
+                labeled.add(graphTraversal("$va", adjacency).group_(multiplicities)
+                                    .eq_(graphTraversal("$va", incidence, endpoint).group_(multiplicities)));
+                labeled.add(graphTraversal("$ea", adjacency).group_(multiplicities)
+                                    .eq_(graphTraversal("$ea", endpoint, incidence).group_(multiplicities)));
             }
             rules.put(uri(law.name()), lst(labeled));
         }
@@ -732,20 +732,20 @@ public class mInstSet extends AbstractInstSet {
         return TypeBuilder.build().tid(parent).vid(address, description).isaPredicate(rec(roles)).create();
     }
 
-    private static <F extends mFluent<F>> F graphWalk(final String start, final String... roles) {
-        final F walk = from_(f(start));
+    private static <F extends mFluent<F>> F graphTraversal(final String start, final String... roles) {
+        final F traversal = from_(f(start));
         for (final String role : roles)
-            walk.addInst(instB(f("$" + role), switch (role) {
+            traversal.addInst(instB(f("$" + role), switch (role) {
                 case OUT_IL, IN_IL, OUT_AL, IN_AL -> lst(from_(f("$l")).tryToInst());
                 default -> lst();
             }));
-        return walk;
+        return traversal;
     }
 
     private static <F extends mFluent<F>> F graphCount(final String start, final String target, final String... roles) {
-        final F walk = graphWalk(start, roles);
-        walk.is_(eq_(from_(f(target)).tryToInst())).count_();
-        return walk;
+        final F traversal = graphTraversal(start, roles);
+        traversal.is_(eq_(from_(f(target)).tryToInst())).count_();
+        return traversal;
     }
 
     private static Code graphConverse(final String start, final String forward, final String end, final String reverse) {
@@ -1491,7 +1491,7 @@ public class mInstSet extends AbstractInstSet {
                                 "the idempotent law: an adjacent pair of an operation declared idempotent at the chain's carrier, its operands equal, is one, \\(f \\cdot f \\leadsto f\\). e.g. \\(\\mathrm{ucase} \\cdot \\mathrm{ucase} \\leadsto \\mathrm{ucase}\\)"),
                         // a fold: the contract dispatch picks at the carrier gathers
                         // many to one (a reducer or a join), and the operation is
-                        // declared monoidic there -- the shape a repeated fold is
+                        // declared monoidic there -- the structure a repeated fold is
                         // idempotent on
                         docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("law_monoidic"), LAW_MONOIDIC,
                                                         (code, rules) -> Law.Helper.rewrite(code, Law.Helper.claimed(rules, Law.monoidic),
@@ -1900,7 +1900,7 @@ public class mInstSet extends AbstractInstSet {
                         // would run here or leave the caller wherever it moved. A
                         // SPANNED ONE-TERM SUM IS A RUN of the frame,
                         // never a point on its member (Marko, 2026-11-15): {2}branch(b)
-                        // is b.b, so it stays for Inst.Helper.runs to walk, where
+                        // is b.b, so it stays for Inst.Helper.runs to traversal, where
                         // folding its c() (span x point) in made {2}branch(plus{3}(34))
                         // one plus{6}(34)
                         docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("branch_inline"), code -> {
@@ -1972,10 +1972,10 @@ public class mInstSet extends AbstractInstSet {
                                                             return changed ? MCode.code(out) : code;
                                                         }), "the point floats off a map's argument: \\(\\mathrm{map}(x\\{c\\}) \\leadsto \\mathrm{map}\\{c\\}(x)\\), the map emitting \\(c\\) copies of what \\(x\\) emits once, for a value or a type \\(x\\) and an exact \\(c\\). e.g. \\(\\mathrm{map}(\\mathrm{int}\\{2\\}) \\leadsto \\mathrm{map}\\{2\\}(\\mathrm{int})\\)"),*/
 
-                        // Compress a bare rshift chain into a single walk: >>.>>.>> =>
+                        // Compress a bare rshift chain into a single traversal: >>.>>.>> =>
                         // >> 3.
                         // DISABLED: the fold is only referentially sound on a uri
-                        // (where >> N is a depth walk); on a rec >> N is still
+                        // (where >> N is a depth traversal); on a rec >> N is still
                         // positional, so >>.>>.>>.>> (a value broadcast) ≠ >> 4 (an
                         // index). Once rec >> N is unified as "descend N", this becomes
                         // sound everywhere.
@@ -2414,8 +2414,8 @@ public class mInstSet extends AbstractInstSet {
                         // local rule has been since 2026-11-12: a peer that never
                         // imported /m/math/cat had no law_shard, so a lane it was sent
                         // with hop budget left ran flat and the tree never branched.
-                        // Dialing a peer is the opt-in (peers are explicit): a machine
-                        // that dials nothing and states no place set pays one look at
+                        // Connecting a peer is the opt-in (peers are explicit): a machine
+                        // that connects nothing and states no place set pays one look at
                         // its peer map for law_shard, and one scan for a whole-frontier
                         // repeat for law_bsp, before either takes a snapshot of its
                         // network. Both run after every database pushdown
@@ -2429,7 +2429,7 @@ public class mInstSet extends AbstractInstSet {
                         // commutative fold -- r itself (sum, prod), the fold its
                         // derivation names (count -> sum, order(s) -> kmerge(s)), or
                         // pointwise for a keyed group. The seed bulk is factored over
-                        // the machine's dialed peers, the elementwise (floatable) run
+                        // the machine's connected peers, the elementwise (floatable) run
                         // is replicated per factor with a local partial reduce, and the
                         // combiner is applied once more at home:
                         //
@@ -2444,7 +2444,7 @@ public class mInstSet extends AbstractInstSet {
                         // A peer with hop budget left re-plans its part over its own
                         // peers (the tree).
                         //
-                        // POLICY: the guard requires dialed peers and a hop budget (the
+                        // POLICY: the guard requires connected peers and a hop budget (the
                         // plan's tree placement, or ?hop=n on the chain; ?hop=0 opts a
                         // fold out), so on a lone machine the rule is the identity and
                         // the default schedule is unchanged. Whether a NETWORKED
@@ -2453,7 +2453,7 @@ public class mInstSet extends AbstractInstSet {
                         // policy.
                         // THE SUPERSTEP (Marko, 2026-11-22): a whole-frontier repeat
                         // whose code is pure and floatable deals its frontier over the
-                        // dialed peers every pass -- the loop stays home, each pass a
+                        // connected peers every pass -- the loop stays home, each pass a
                         // partition that deals the frontier by hash, the placement
                         // function, and merges the lanes before the next pass
                         // (lock-step BSP):
@@ -2467,11 +2467,11 @@ public class mInstSet extends AbstractInstSet {
                         //                          until=>loop()?>4)
                         //
                         // its own rule, not a cut in law_shard's plan (Marko): only the
-                        // dialed peers take a share, never the roster
+                        // connected peers take a share, never the roster
                         docWrap(InstSet.Helper.rewriter(
                                         M_ISA_REWRITE_TID.extend("law_bsp").q(PRE, DB_REWRITES).q(ZINDEX, 500),
                                         code -> Bsp.apply(code)),
-                                "the superstep: a whole-frontier repeat (repeat?<=A{*}) whose code is pure and floatable deals its frontier over the dialed peers every pass -- \\(\\mathrm{repeat}^{\\{*\\}}(f) \\leadsto \\mathrm{repeat}^{\\{*\\}}(\\mathrm{branch}^{\\{*\\}}_{\\mathrm{part}}(p_1 \\Rightarrow f, \\ldots, p_n \\Rightarrow f))\\): the loop stays home and each pass is a branch that parts the frontier over the peers (lock-step BSP)"),
+                                "the superstep: a whole-frontier repeat (repeat?<=A{*}) whose code is pure and floatable deals its frontier over the connected peers every pass -- \\(\\mathrm{repeat}^{\\{*\\}}(f) \\leadsto \\mathrm{repeat}^{\\{*\\}}(\\mathrm{branch}^{\\{*\\}}_{\\mathrm{part}}(p_1 \\Rightarrow f, \\ldots, p_n \\Rightarrow f))\\): the loop stays home and each pass is a branch that parts the frontier over the peers (lock-step BSP)"),
                         docWrap(InstSet.Helper.rewriter(
                                         M_ISA_REWRITE_TID.extend("law_shard").q(PRE, DB_REWRITES).q(ZINDEX, 500), code -> {
                                             if (SumExecution.matches(code)) return SumExecution.apply(code);
@@ -2489,7 +2489,7 @@ public class mInstSet extends AbstractInstSet {
                                             final Code planned = PlanInterpreter.lower(PlanInterpreter.SHARD_PLAN, bound);
                                             return planned.equals(bound) ? parted : planned;
                                         }),
-                                "the distribution kernel \\((a+b) \\cdot r = (a \\cdot r + b \\cdot r) \\cdot \\mathrm{combiner}(r)\\) (Thm 19): factor the seed bulk over the dialed peers, replicate the floatable run per factor with a local partial reduce, recombine the partials behind a barrier through the reducer's combiner -- computed, never declared: \\(\\Sigma\\) and \\(\\Pi\\) recombine through themselves, \\(\\mathrm{count}\\) through \\(\\Sigma\\), \\(\\mathrm{order}(s)\\) through \\(\\mathrm{kmerge}(s)\\), \\(\\mathrm{group}([k \\Rightarrow h])\\) pointwise through \\(\\Sigma\\) then \\(\\mathrm{combiner}(h)\\) per key, and \\(\\mathrm{mean}\\) through itself after its lift \\(\\ell\\), each lane answering its mean weighted by its count -- \\(\\{1,2,3\\}.f.\\mathrm{count} \\leadsto \\mathrm{branch}(a \\Rightarrow \\{1,3\\}.f.\\mathrm{count},\\ b \\Rightarrow \\{2\\}.f.\\mathrm{count}).\\Sigma\\)"))
+                                "the distribution kernel \\((a+b) \\cdot r = (a \\cdot r + b \\cdot r) \\cdot \\mathrm{combiner}(r)\\) (Thm 19): factor the seed bulk over the connected peers, replicate the floatable run per factor with a local partial reduce, recombine the partials behind a barrier through the reducer's combiner -- computed, never declared: \\(\\Sigma\\) and \\(\\Pi\\) recombine through themselves, \\(\\mathrm{count}\\) through \\(\\Sigma\\), \\(\\mathrm{order}(s)\\) through \\(\\mathrm{kmerge}(s)\\), \\(\\mathrm{group}([k \\Rightarrow h])\\) pointwise through \\(\\Sigma\\) then \\(\\mathrm{combiner}(h)\\) per key, and \\(\\mathrm{mean}\\) through itself after its lift \\(\\ell\\), each lane answering its mean weighted by its count -- \\(\\{1,2,3\\}.f.\\mathrm{count} \\leadsto \\mathrm{branch}(a \\Rightarrow \\{1,3\\}.f.\\mathrm{count},\\ b \\Rightarrow \\{2\\}.f.\\mathrm{count}).\\Sigma\\)"))
 
                                         /*uri(SUGAR), lst(sugars().stream()
                                         .map(s -> rec(
@@ -2540,7 +2540,7 @@ public class mInstSet extends AbstractInstSet {
      * THE COUNT OF ONE RUN, NOT OF ONE EVALUATION: {@code {n}inst} applies the step n times, so a step that answers
      * more than one obj (a branch's lanes, or a map over them) compounds over the span, and a span range sums its
      * independent runs, Σ c^k (Definition 3). A mapper answers one obj per evaluation, so its span is invisible
-     * (1^k = 1); a branch's is the whole count. A negative run walks the converse the same number of steps.
+     * (1^k = 1); a branch's is the whole count. A negative run traversals the converse the same number of steps.
      */
     private static cInt runCoef(final cInt rng, final cInt span) {
         if (null != span.min() && span.min().equals(span.max())) return pow(rng, Math.abs(span.min()));
@@ -2892,8 +2892,8 @@ public class mInstSet extends AbstractInstSet {
     /**
      * Lift a repeat's until/emit predicate out of its filter wrapper when it is {@code is(cmp(int))} (or
      * {@code filter(cmp(int))}), the wrapper's one argument being the one comparison instruction: the repeat body's
-     * single-inst apply then runs the native {@code intValue() OP arg(0).intValue()} directly — no monadic walk,
-     * no nested processor, no per-iteration re-resolve. A predicate that is not that shape leaves the inst unchanged.
+     * single-inst apply then runs the native {@code intValue() OP arg(0).intValue()} directly — no monadic traversal,
+     * no nested processor, no per-iteration re-resolve. A predicate that is not that structure leaves the inst unchanged.
      */
     private static Inst extractIntComparison(final Inst repeat, final String key) {
         final Obj predicate = repeat.arg(key, 0);
@@ -2935,7 +2935,7 @@ public class mInstSet extends AbstractInstSet {
         }
         // rewrite-stage chain: this rec describes the COMPILED code, so it points BACK at the submitted
         // expression's rec; that rec is the chain's last and terminates it (noobj). explain() therefore
-        // returns the HEAD of the chain — the stage that runs — and >>desc>>rewrite walks to what was written.
+        // returns the HEAD of the chain — the stage that runs — and >>desc>>rewrite traversals to what was written.
         final Obj submittedRec = null == submitted ? noobj() : explainRec(submitted, null);
         return rec(
                 mutableMap(uri(FORMAT), auto_(instLambda(ALL.maybe(), STR_TID, (lhs, inst) -> str(explainTable(code)))),
@@ -3014,7 +3014,7 @@ public class mInstSet extends AbstractInstSet {
      * A TREE NESTS LIKE THE TREE. An interior node, a peer handed a lane with hop budget left, is a master to its own
      * places, so it answers a collated report and its parent nests it whole. The figures of a whole tree are FOLDED
      * BOTTOM-UP, because they form a commutative monoid: each node folds its places' figures as it collates, and a leaf
-     * contributes itself, so nothing below a place is walked twice — {@code depth} (the levels below), {@code leaf}
+     * contributes itself, so nothing below a place is traversed twice — {@code depth} (the levels below), {@code leaf}
      * (how many leaves, the objs their runs carried as {@code c_sum}, their summed apply as {@code time}), {@code level}
      * (per level below, the places' apply: count, min, max, total) and {@code path} (the critical path: the slowest
      * place at each level, down to a leaf). A place's apply is its stage apply min, its steady-state run.
@@ -3144,7 +3144,7 @@ public class mInstSet extends AbstractInstSet {
      * sequence would terminate the javadoc block.
      * <p>
      * A PROFILING REC PRODUCED ON A SHARD MUST NAME ITS ORIGIN, or a collated report cannot attribute a
-     * number: the master sees k reports of identical shape and has nothing but arrival order to key them by.
+     * number: the master sees k reports of identical structure and has nothing but arrival order to key them by.
      * The host is the network component's own field (read at the component, not through the full read path,
      * since this runs inside a profile); a machine with no vid — a rootless construct — contributes no
      * identity rather than a bare host, which would read as a machine called "".
@@ -3193,7 +3193,7 @@ public class mInstSet extends AbstractInstSet {
         try {
             Machine.Helper.evalAt(home, () -> MCode.of(new ArrayList<>(originalInsts)).resolve(noobj()).apply(noobj()));
         } catch (final Throwable ignored) {
-            // cold-start semi-resolution may throw; the timed loop below will surface a real failure
+            // cold-start semi-resolution may throw; the timed loop below will API a real failure
         }
         // THE TIMED RUNS ARE PROFILED INTO AN ANALYZER OF THEIR OWN: every probe they pass -- the resolver's stages,
         // each rewrite rule, the processor's split/apply/next, each instruction's flow, the type graph's hits and
@@ -3376,7 +3376,7 @@ public class mInstSet extends AbstractInstSet {
                     sb.append(String.format("  level %-5d %d places, imbalance %.2f%n", i + 1, count,
                                             0.0 == levelMean ? 0.0 : ms.applyAsDouble(levels.get(i), f(MAX)) / levelMean));
                 }
-                // the critical path, walked down the places it names (by key equality: a machine's path may hold a
+                // the critical path, traversed down the places it names (by key equality: a machine's path may hold a
                 // dot segment, <host/./pid>, which a uri lookup would resolve away)
                 final StringJoiner critical = new StringJoiner(" → ");
                 Obj step = report;

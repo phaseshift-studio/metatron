@@ -76,7 +76,7 @@ public class ObjJavaSerializerTest extends AbstractJavaSerializerTest {
     }
 
     // ===================================================================
-    //  Structure tests (CST shape)
+    //  Structure tests (CST structure)
     // ===================================================================
 
     @Test

@@ -96,7 +96,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
 
     /**
      * THE ISA VERSION — every level's {@link #isaChanged()} in this JVM, counted together. A union's view (the merge
-     * {@code BasicInstSet} answers its kind accessors with) is a function of every level it walks, and a parent cannot
+     * {@code BasicInstSet} answers its kind accessors with) is a function of every level it traversals, and a parent cannot
      * observe that a member's tables were written, so the union memoizes against this one number: a change at any level
      * retakes every view, and an unchanged instruction set answers from the memo. Changes are rare next to lookups (a
      * setup, a declaration, a database collection's type inferred on its first read), so one coarse number costs one
@@ -207,7 +207,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
     /**
      * RESOLVE a prefixed written form: {@code math:cos} becomes {@code /m/math/inst/cos}.
      * <p>
-     * THE MAPPING IS THE EFFECTIVE TABLE'S: the same parental walk the network's names use, so a frame that binds
+     * THE MAPPING IS THE EFFECTIVE TABLE'S: the same parental traversal the network's names use, so a frame that binds
      * nothing still resolves the root's shorthand and its own row shadows it. The PREFIX supplies the ROOT; the
      * short name is then PLACED inside that vocabulary, because {@code cos} lives at {@code /m/math/inst/cos}, not
      * {@code /m/math/cos}, and only memory's redirect table knows where. The mapping and the placement are the two
@@ -583,8 +583,8 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
      * more than answer, as the schema instset a SchemaSpace kept until 2026-12-06 inferred a collection's type on
      * demand, which is right for a DELIBERATE read. This form never does, and it is what a FALLBACK read uses,
      * because a machine reaching for instruction memory after a data-memory miss must not cause work on
-     * the reader's behalf. Measured: a logger's type lookup during tbleSpace's own construction walked
-     * into that instset's catalog walk and hit a database connection that was not open yet.
+     * the reader's behalf. Measured: a logger's type lookup during tbleSpace's own construction traversed
+     * into that instset's catalog traversal and hit a database connection that was not open yet.
      */
     public Obj readDeclared(final fURI pattern) {
         return this.readTables(pattern, false);
@@ -593,7 +593,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
     /**
      * THE TABLES, and nothing else — the one implementation both read forms share. It is PRIVATE on purpose:
      * a virtual delegation from {@code read} to {@code readDeclared} let a {@code BasicInstSet} (which
-     * overrides the declared form with its union walk) re-enter the walk from its own own-level read, and the
+     * overrides the declared form with its union traversal) re-enter the traversal from its own own-level read, and the
      * stack died. Both forms reach the tables through this, so an override of either cannot do that.
      * <p>
      * {@code measured}: a deliberate read is an access, run through the q-proc pipeline as any space's is (an analq on
@@ -634,7 +634,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
             // alone
             final int depth = null == this.vid ? 0 : this.vid.segments().size();
             final List<String> below = pattern.segments();
-            final Obj walked = result.isNoObj()
+            final Obj traversed = result.isNoObj()
                     && 0 < depth
                     && !pattern.hasQ()
                     && !pattern.hasPattern()
@@ -642,7 +642,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
                     && below.size() > depth
                     ? this.at(uri(String.join("/", below.subList(depth, below.size()))))
                     : result;
-            return walked;
+            return traversed;
         };
         // the layer's own gate tests each declared pattern on every read, a cost an instset read thousands of times a
         // compile does not pay for q-procs that only answer their own queries (docq, decq): the layer is taken where a
@@ -687,7 +687,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
 
     /**
      * this set's registrations of one family — the table is keyed by the inst's base path, and every key that meets the
-     * pattern's either way ({@link fURI#bimatches}, a test, not an equality) answers, so the keys are walked rather than
+     * pattern's either way ({@link fURI#bimatches}, a test, not an equality) answers, so the keys are traversed rather than
      * looked up: a patterned name reads several families at once.
      */
     private Stream<Inst> family(final fURI pattern) {

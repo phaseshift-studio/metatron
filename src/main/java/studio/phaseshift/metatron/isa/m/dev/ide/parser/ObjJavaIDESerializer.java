@@ -69,7 +69,7 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.OBJ_SERIALIZER_TID
  * whitespace preceding it, and the class {@code header} (up to and including
  * the opening brace) and {@code footer} (from after the last member to end)
  * account for every byte.  Concatenating {@code header + members + footer}
- * reproduces the class source exactly — the walk follows the list, so any
+ * reproduces the class source exactly — the traversal follows the list, so any
  * member order, even same-named ones interleaved with other members,
  * round-trips byte-for-byte.</p>
  *
@@ -142,7 +142,7 @@ public class ObjJavaIDESerializer extends AbstractObjSerializer<String> {
             if (preambleSet) {
                 result = result.at(uri("postscript"), str(programContent.substring(prevClassEnd)));
             }
-            // classes/{name}/{rank} — the same named-slot shape, one level up
+            // classes/{name}/{rank} — the same named-slot structure, one level up
             final Obj classes = result.at(uri("classes"));
             if (!classes.isNoObj() && classes.isLst()) {
                 result = result.at(uri("classes"),
@@ -218,7 +218,7 @@ public class ObjJavaIDESerializer extends AbstractObjSerializer<String> {
         final Obj footer = type.at(uri("footer"));
         if (!header.isNoObj()) sb.append(header.strValue());
         if (!members.isNoObj() && members.isLst()) {
-            // the list position is the print order — walk the wrappers in order
+            // the list position is the print order — traversal the wrappers in order
             for (final Obj wrap : members.asLst().elements().toList()) {
                 if (!wrap.isRec()) continue;
                 final Rel slot = wrap.asRec().elements().toList().get(0);
@@ -393,7 +393,7 @@ public class ObjJavaIDESerializer extends AbstractObjSerializer<String> {
      * slot (per {@link #slotOf}) maps to the ranked list of the recs in
      * document order — the list position is the ordinal (0 when unique, N
      * only because of a duplicate).  The rec keys are inserted in first-seen
-     * document order, which is the order {@code write} walks.
+     * document order, which is the order {@code write} traversals.
      */
     private static Rec groupBy(final List<Obj> ordered, final Function<Obj, String> slotOf) {
         Rec out = rec();

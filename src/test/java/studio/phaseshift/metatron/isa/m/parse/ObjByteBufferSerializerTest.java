@@ -197,21 +197,21 @@ public class ObjByteBufferSerializerTest extends AbstractSerializerTest<ByteBuff
      * fail::[level][cause]…@vid} with each level's message a str, which m_fail reads: the tid prefix, {@code
      * </m/fail>::}, is no written form m_fail reads, so a fail read back as a parse error, its brackets a lst typed fail
      * ("[arraylist] is not a fail::T") and its message and its cause one raw str joined by a comma. That writer leaves
-     * out a level whose message the level above already quotes ("inst apply failure: the dial timed out" caused by "the
-     * dial timed out"), so such a fail reads back without it, and a caught fail reads back uncaught (m_fail has no
+     * out a level whose message the level above already quotes ("inst apply failure: the connect timed out" caused by "the
+     * connect timed out"), so such a fail reads back without it, and a caught fail reads back uncaught (m_fail has no
      * caught written form): no row holds either. A row is the fail's messages, outermost first, split at {@code |}.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
             // one level: prose, the grammar's own syntax in it, an apostrophe, and a comma (the old level separator)
-            "the dial timed out",
+            "the connect timed out",
             "inst apply failure: a [value] unable to convert uri::T (at /m/inst/plus)",
             "it's not a peer",
             "no peer answered, the trip timed out",
             // two levels and three, each its own bracket
-            "no peer answered | the dial timed out",
-            "it's \"unreachable\" | the dial timed out",
-            "no peer answered | the dial timed out | the socket closed",
+            "no peer answered | the connect timed out",
+            "it's \"unreachable\" | the connect timed out",
+            "no peer answered | the connect timed out | the socket closed",
     })
     void testAFailReadsBackAsItself(final String row) {
         final List<String> messages = Arrays.stream(row.split("\\|")).map(String::strip).toList();

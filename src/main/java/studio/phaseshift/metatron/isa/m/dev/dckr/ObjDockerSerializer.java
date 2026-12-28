@@ -42,7 +42,6 @@ import static studio.phaseshift.metatron.Tokens.ACTION;
 import static studio.phaseshift.metatron.Tokens.ACTOR;
 import static studio.phaseshift.metatron.Tokens.ATTRIBUTES;
 import static studio.phaseshift.metatron.Tokens.EXIT;
-import static studio.phaseshift.metatron.Tokens.ID;
 import static studio.phaseshift.metatron.Tokens.NAME;
 import static studio.phaseshift.metatron.Tokens.OBJ;
 import static studio.phaseshift.metatron.Tokens.TIME;
@@ -132,7 +131,7 @@ public class ObjDockerSerializer extends AbstractObjSerializer<String> {
         if (obj.isInt())
             return obj;  // keep Docker integer values (e.g. container count) as-is
         if (obj.isRec()) {
-            // actor.Attributes is a flat string map (the same shape as docker labels) — re-stringify from the
+            // actor.Attributes is a flat string map (the same structure as docker labels) — re-stringify from the
             // raw value, never coerce: literal() already uri-ified "24.04" and "7", and re-typing them again
             // would lose the text exactly as the label bug did.
             if ("attributes".equals(field))
@@ -240,10 +239,10 @@ public class ObjDockerSerializer extends AbstractObjSerializer<String> {
     }
 
     /**
-     * A docker attribute map is a flat string map — the same shape as {@link #parseLabels(String)} but already a
+     * A docker attribute map is a flat string map — the same structure as {@link #parseLabels(String)} but already a
      * rec on the wire ({@code actor.Attributes}). Every value is text: an image tag, a name, an exit code, a
      * source path. Re-stringify from the raw value rather than coerce it, so {@code 24.04} stays {@code 24.04} and
-     * {@code 7} stays {@code 7} — the first-class {@code exit} field is the one place a number is surfaced as an int.
+     * {@code 7} stays {@code 7} — the first-class {@code exit} field is the one place a number is reported as an int.
      */
     private static Rec stringMap(final Rec attributes) {
         final Map<Obj, Obj> out = new LinkedHashMap<>();
@@ -280,7 +279,7 @@ public class ObjDockerSerializer extends AbstractObjSerializer<String> {
      * {@code exec_start}/{@code exec_die}, so it is not an address), {@code exit} (the exit code — inline because
      * only the event carries pass/fail), and {@code time} (a true {@code datetime::T}). {@code obj} is an
      * auto-dereferencing {@code !*} reference into the container, keyed by NAME (the space's container key), so a
-     * filter walks straight off the event into the subject's graph. Everything else docker reports is dropped.
+     * filter traversals straight off the event into the subject's graph. Everything else docker reports is dropped.
      */
     public Obj readEvent(final String jsonLine) {
         final Rec rec = (Rec) read(jsonLine);

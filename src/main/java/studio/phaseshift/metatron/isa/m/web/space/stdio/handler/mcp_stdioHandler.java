@@ -156,7 +156,7 @@ public class mcp_stdioHandler extends MRec {
         // against, and a null type here used to throw out of the boot thread instead of failing (2026-09-26)
         if (null == webInstSet.MCP_SERVER_TYPE)
             return fail(MTronException.of("mcp_stdio needs /m/web imported — mcp_server::T is not registered"));
-        // a route value's three shapes, the same ladder ws/http resolve: a uri that reads back to a server, a
+        // a route value's three structures, the same ladder ws/http resolve: a uri that reads back to a server, a
         // server type to materialize, or a server already
         final Obj resolved = mcpServer.Helper.resolve(target);
         if (resolved.isNoObj() || !Obj.Helper.specificType(resolved).test(webInstSet.MCP_SERVER_TYPE))

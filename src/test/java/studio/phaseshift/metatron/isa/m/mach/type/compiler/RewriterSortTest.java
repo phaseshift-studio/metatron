@@ -81,7 +81,7 @@ public class RewriterSortTest extends AbstractMetatronTest {
 
 
     /**
-     * A rule set, in registration order — the shape {@code instset().rewrites()} answers.
+     * A rule set, in registration order — the structure {@code instset().rewrites()} answers.
      */
     private static Set<Inst> rules(final Inst... rules) {
         return new LinkedHashSet<>(List.of(rules));
@@ -202,7 +202,7 @@ public class RewriterSortTest extends AbstractMetatronTest {
 
     /**
      * ?PRE: every rule of each named family runs first, whatever zindex it states. Database pushdowns and a move
-     * extraction ranked late still shape the chain before the rule that waits for them, and that rule's own grouping
+     * extraction ranked late still structure the chain before the rule that waits for them, and that rule's own grouping
      * keeps its rank: the capture rule (1000) still follows it. A zindex sort alone would run them all after it.
      */
     @Test
@@ -211,10 +211,10 @@ public class RewriterSortTest extends AbstractMetatronTest {
         final Inst capture = rule("/m/inst/rewrite/capture", null, null, 1000);
         final Inst unit = rule("/m/inst/rewrite/unit", null, null, 0);
         final Inst push = rule("/m/db/tble/inst/rewrite/push", null, null, 1200);
-        final Inst walk = rule("/m/db/grph/inst/rewrite/walk", null, null, 1100);
+        final Inst traversal = rule("/m/db/grph/inst/rewrite/traversal", null, null, 1100);
         final Inst move = rule("/m/mach/inst/rewrite/move", null, null, 900);
-        assertIterableEquals(List.of(unit, move, walk, push, shard, capture),
-                             Rewriter.Helper.sort(rules(shard, capture, unit, push, walk, move)),
+        assertIterableEquals(List.of(unit, move, traversal, push, shard, capture),
+                             Rewriter.Helper.sort(rules(shard, capture, unit, push, traversal, move)),
                              "every named family runs before the rule that waits for it, and the capture still follows that rule");
     }
 

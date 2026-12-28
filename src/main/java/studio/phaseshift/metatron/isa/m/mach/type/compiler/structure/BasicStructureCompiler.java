@@ -252,7 +252,7 @@ public class BasicStructureCompiler extends Compiler.Branch.Base implements Stru
         final Code plan = start_(rec()).split_(rec(fetch)).split_(project);
         final Rec validation = errors.isEmpty()
                 ? validator.sample(reads, reference, Machine.evaluate(rec(parts), split_(project)).asRec())
-                : rec("walks", lst(), "mismatches", rec(), "errors", rec(errors));
+                : rec("traversals", lst(), "mismatches", rec(), "errors", rec(errors));
         analyzer.incr(fURI.Singleton.f("key_count"), layout.jvm().size());
         final Analysis analysis = analyzer.analysis();
         final Rec perOperation = errors.isEmpty() && validation.atDirect("mismatches").recValue().isEmpty()

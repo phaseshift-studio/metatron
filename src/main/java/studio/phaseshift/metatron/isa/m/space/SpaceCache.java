@@ -52,7 +52,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * For example, in a warmed JVM on one builder, reading {@code tracer/fail/halt} through the processor record took
  * about 12.9 microseconds per read. Reading the same key from an existing direct cache took about 24 nanoseconds.
  * Constructing the one-key cache and reading it once took about 0.80 milliseconds. At those rates construction
- * paid for itself after roughly 63 reads compared with walking the record each time. The probe timed 100,000 reads
+ * paid for itself after roughly 63 reads compared with traversing the record each time. The probe timed 100,000 reads
  * and 200 constructions per round. Broader selections and different backing spaces have different setup costs.
  */
 public final class SpaceCache extends AbstractSpace<Map<fURI, Obj>> {

@@ -505,7 +505,7 @@ public abstract class AbstractfURI implements fURI {
 
     @Override
     public boolean hasPattern() {
-        // Asked of both sides of every test(), as hasBranches() is, and pure in this instance's components: the walk of
+        // Asked of both sides of every test(), as hasBranches() is, and pure in this instance's components: the traversal of
         // its segments and its query is done once per uri
         final Boolean cached = this.patterned;
         if (null != cached)
@@ -893,14 +893,14 @@ public abstract class AbstractfURI implements fURI {
      * {@code /c + b/c}.
      * <p>
      * AN OTHER THAT NAMES AN AUTHORITY IS A HOP (Marko, 2026-11-28): {@code //} switches machines, {@code //0 * //1/b}
-     * being {@code //0//1/b}, the walk from //0 to //1, and only the empty uri {@code <>} is the unit (a path-less //0
+     * being {@code //0//1/b}, the traversal from //0 to //1, and only the empty uri {@code <>} is the unit (a path-less //0
      * was a right unit and no left one). A uri is a pair, its location and its data (ruling 20, Marko 2026-12-05): the
      * other's authority and hops follow this uri's hops, before its data, and the other's data follows this uri's data,
      * {@code //a/b/c * //d} being {@code //a//d/b/c}. The hop's scheme is not read: {@code //name} is a namespace prefix, and the prefix table resolves its
      * transport where the hop is reached. The root alone holds no letter, so the hop from it is the hop itself
      * ({@link #splitByAuthority()} takes a route apart). An other with neither a path nor an authority adds its query.
      * A machine part on the right joins the stop this uri stands at, its last ({@code //0//1 * ::b::} is
-     * {@code //0//1::b::}), and its hops follow that stop. One that steps up walks from there (ruling 18):
+     * {@code //0//1::b::}), and its hops follow that stop. One that steps up traversals from there (ruling 18):
      * {@code ::a::b:: * ::..} is {@code ::a::}, and past the root it reaches the anti-machine ({@code :: * ::..} is
      * {@code {-1}::}), which a route's later hop cannot write. Relative data stays relative under a location it meets,
      * that location's variable (Marko, 2026-12-10), as it is under a machine ({@code x * ::b::} is {@code ::b:::x}):
@@ -968,7 +968,7 @@ public abstract class AbstractfURI implements fURI {
             final List<fURI> theirs = other.splitByAuthority();
             if (1 < mine.size() || 1 < theirs.size()) {
                 final fURI last = mine.getLast().mult(theirs.getFirst());
-                // a walk past a later hop's root reaches an anti-machine a route cannot write, as its span is the whole
+                // a traversal past a later hop's root reaches an anti-machine a route cannot write, as its span is the whole
                 // uri's: refused, where the hop would drop it
                 if (1 < mine.size() && 0 < pastRoot(last))
                     throw MTronException.of("%s times %s steps past a later hop's root, an anti-machine a route has no written form for", this, other);
@@ -1064,11 +1064,11 @@ public abstract class AbstractfURI implements fURI {
         }
         // a machine part on the right joins this one below its closing, as the normal form appends it (::a:: times ::b::/x
         // is ::a::b::/x); a right that names no label below its anchor joins nothing, so the closing stays (::a:: times ::
-        // is ::a::), and one that steps up walks from the machine this uri stands at (::a::b:: times ::.. is ::a::)
+        // is ::a::), and one that steps up traversals from the machine this uri stands at (::a::b:: times ::.. is ::a::)
         final List<String> left = this.machine();
         final boolean below = 1 < other.machine().size();
         final fURI located = !other.hasMachine() ? this :
-                0 < pastRoot(other) || other.machine().contains("..") ? this.walk(other) :
+                0 < pastRoot(other) || other.machine().contains("..") ? this.traversal(other) :
                 this.machine(left.isEmpty() ? other.machine() :
                 Stream.concat(left.subList(0, below && 1 < left.size() && left.getLast().isEmpty() ? left.size() - 1 : left.size()).stream(),
                         other.machine().stream().skip(1)).toList());
@@ -1094,7 +1094,7 @@ public abstract class AbstractfURI implements fURI {
      * times {@code ::..} is {@code {-1}::}, a host's root too: {@code //32} times {@code ::..} is {@code {-1}//32}), and
      * one past here stays a reference above it ({@code ~::} times {@code ::..} is {@code ~::..}), as the parse folds them.
      */
-    private fURI walk(final fURI other) {
+    private fURI traversal(final fURI other) {
         final List<String> left = this.machine();
         final String anchor = left.isEmpty() ? "" : left.getFirst();
         final List<String> labels = new ArrayList<>(left.isEmpty() ? List.of() : left.subList(1, left.size()));
@@ -1123,8 +1123,8 @@ public abstract class AbstractfURI implements fURI {
         machine.addAll(labels);
         if (closed && !labels.isEmpty() && !"..".equals(labels.getLast()))
             machine.add("");
-        final fURI walked = this.machine(machine);
-        return 0L < past ? walked.s(cInt.of(-past)) : walked;
+        final fURI traversed = this.machine(machine);
+        return 0L < past ? traversed.s(cInt.of(-past)) : traversed;
     }
 
     @Override

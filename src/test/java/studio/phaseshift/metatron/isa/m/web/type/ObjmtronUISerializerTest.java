@@ -309,7 +309,7 @@ public class ObjmtronUISerializerTest extends AbstractMetatronTest {
 
     /**
      * A REL IN A COLLECTION OR AN INSTRUCTION'S ARGUMENTS IS DRAWN BY THIS WRITER, where it sits: a domain that is
-     * itself a rel is wrapped and a range is not, as {@code =>} reads to the right, so a walk reads as the path it is;
+     * itself a rel is wrapped and a range is not, as {@code =>} reads to the right, so a traversal reads as the path it is;
      * a typed, pointed or spanned rel is wrapped whole, its name and point before it and its span after it; a side that
      * breaks breaks against the column the rel sits at; a type side is named, a keyed argument's value is drawn as a
      * rel's range is, and a positional rel is wrapped, or it would read as a keyed one.
@@ -516,7 +516,7 @@ public class ObjmtronUISerializerTest extends AbstractMetatronTest {
         String written = ObjmtronUISerializer.diagnostic().write(diff);
         this.LOG.debug("type violation diff => %s", new Object[]{written});
         Assertions.assertFalse(flat.contains("\n"), String.format("the plain serializer stays one-line data: %s", flat));
-        Assertions.assertTrue(written.split("\n").length > 2, String.format("the diagnostic walks the diff across indented lines: %s", written));
+        Assertions.assertTrue(written.split("\n").length > 2, String.format("the diagnostic traversals the diff across indented lines: %s", written));
         Assertions.assertTrue(written.startsWith("[[instset=>"), String.format("the first failed slot rides the opening bracket: %s", written));
         Assertions.assertTrue(written.contains("\n [processor=>"), String.format("the second failed slot owns its indented line: %s", written));
         Assertions.assertFalse(written.contains("{{"), String.format("no renderer markup in a fail message: %s", written));
@@ -579,17 +579,17 @@ public class ObjmtronUISerializerTest extends AbstractMetatronTest {
     // ── mtron code bodies ────────────────────────────────────────
 
     /**
-     * A harvest-shaped body: six instructions, with one whose arguments are long enough to have
+     * A harvest-structured body: six instructions, with one whose arguments are long enough to have
      * tempted the writer into breaking them.
      */
-    private static Inst harvestShapedInst() {
+    private static Inst harvestStructuredInst() {
         return MInst.instC(Singleton.f("/harvest"), MLst.lst(),
                 "to(i).spawn(<//localhost:${_ + 1111}/${_}>,<//${_}>).split([host=>id()]).as(web_socket::T).split([*i=>rshift(host)]).sum()");
     }
 
     @Test
     public void testMtronBodyBreaksOnlyAtTheDotsThatComposeIt() {
-        final String written = ObjmtronUISerializer.blackWhite().write(harvestShapedInst());
+        final String written = ObjmtronUISerializer.blackWhite().write(harvestStructuredInst());
         final String[] lines = written.split("\n");
         this.LOG.debug("mtron body => %s", new Object[]{written});
         Assertions.assertEquals(3, lines.length, String.format("the head, then the body filled to the width: %s", written));
@@ -615,7 +615,7 @@ public class ObjmtronUISerializerTest extends AbstractMetatronTest {
 
     @Test
     public void testMtronBodyPastesBackAsOneExpression() {
-        final Inst inst = harvestShapedInst();
+        final Inst inst = harvestStructuredInst();
         final String written = ObjmtronUISerializer.blackWhite().write(inst);
         Assertions.assertTrue(written.contains("){\n"), String.format("the body is laid out as a block: %s", written));
         final Obj reparsed = ObjmtronSerializer.parse(written.substring(written.indexOf('{') + 1, written.lastIndexOf('}')));

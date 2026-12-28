@@ -71,7 +71,7 @@ public class BasicMemory extends Component.Base implements Memory {
      * <p>
      * Raw, because {@code big()} is asked from inside {@link studio.phaseshift.metatron.isa.m.type.impl.MObj}'s
      * constructor ({@code tid.big()}): a table keyed by {@code Obj} builds an {@code MUri} to look itself up, that
-     * constructor asks {@code big()} again, and the lookup overflows the stack in the shape of a recursion. Neither
+     * constructor asks {@code big()} again, and the lookup overflows the stack in the structure of a recursion. Neither
      * this table nor the reverse below may construct an {@code Obj}.
      */
     private final ObjectMap<fURI, Set<fURI>> smallToBigRoutes;
@@ -140,7 +140,7 @@ public class BasicMemory extends Component.Base implements Memory {
         }
     };
     // SHARED ACROSS THREADS: every thread's relative write is received here while others read it (variableStack), so the
-    // map is concurrent. A put into a plain map broke another thread's Rec.at walk with a
+    // map is concurrent. A put into a plain map broke another thread's Rec.at traversal with a
     // ConcurrentModificationException (ten threads defining @names in one machine, CodeUpdateTest).
     private final Rec rootFrame = rec(new ConcurrentHashMap<>());
     private final TypeGraph typeGraph = new TypeGraph();
@@ -202,7 +202,7 @@ public class BasicMemory extends Component.Base implements Memory {
 
     /**
      * The space index is consulted on every address resolution, so it is read from the raw jvm map rather than through
-     * {@code Rec.at}, skipping the rec recursion {@code at} does for uri keys. Same shape as {@link BasicMachine}'s
+     * {@code Rec.at}, skipping the rec recursion {@code at} does for uri keys. Same structure as {@link BasicMachine}'s
      * processor and compiler short-circuits, and for the same reason: this is the hottest lookup in the machine.
      */
     @Override
@@ -563,7 +563,7 @@ public class BasicMemory extends Component.Base implements Memory {
             if (!stackObj.isNoObj())
                 return stackObj;
         }
-        // readAbsolute, not read: the machine resolves addresses through spaces whatever the vid's shape. The
+        // readAbsolute, not read: the machine resolves addresses through spaces whatever the vid's structure. The
         // relative branch is Memory's own contract, where a relative vid means "in the frame" — letting it claim
         // the machine's vids sent bulk relative writes to the argument stack instead of the space they named.
         final Obj obj = this.readAbsolute(readableVID);

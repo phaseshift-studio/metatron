@@ -437,7 +437,7 @@ public class AgentTest extends AbstractMetatronTest {
     }
 
     @Test
-    public void testChatFrameShape() {
+    public void testChatFrameStructure() {
         // Agent.chat() builds a chat_result with monos inline (chat, user, time).
         final ChatFrame result = ChatFrame.chatFrame()
                 .put("chat", str("bare response"))

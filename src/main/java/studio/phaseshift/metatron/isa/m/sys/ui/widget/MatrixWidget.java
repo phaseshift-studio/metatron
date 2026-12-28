@@ -99,14 +99,14 @@ public class MatrixWidget extends SpaceRec<MatrixWidget> implements Widget<Matri
     // ── face api ───────────────────────────────────────────────────
 
     /**
-     * Rows in the face, derived from the rec's {@code grid} shape.
+     * Rows in the face, derived from the rec's {@code grid} structure.
      */
     public int rows() {
         return this.faceOf(this.read()).size();
     }
 
     /**
-     * Columns in the face, derived from the rec's {@code grid} shape.
+     * Columns in the face, derived from the rec's {@code grid} structure.
      */
     public int cols() {
         final List<List<String>> face = this.faceOf(this.read());
@@ -318,13 +318,13 @@ public class MatrixWidget extends SpaceRec<MatrixWidget> implements Widget<Matri
         final List<List<String>> out = new ArrayList<>();
         // at(), NOT a raw map read: a grid may be stored LAZILY — grid=>!*g is an auto, and only
         // at() resolves it (autoToggle); fields.get() hands back the wrapped auto and the board
-        // draws nothing until the caller forces it.  at() is also the read that walks a key whose
+        // draws nothing until the caller forces it.  at() is also the read that traversals a key whose
         // value arrives as a multiplicity, so this is the one read that has to resolve.
         final Obj g = this.at(K_GRID);
         if (null == g || g.isNoObj()) return out;
-        // Never shape-inspect a read: a grid that was built by a fold arrives as a MULTIPLICITY of
+        // Never structure-inspect a read: a grid that was built by a fold arrives as a MULTIPLICITY of
         // rows (lst{10}::T) while a literal arrives as ONE lst of lsts (lst[lst[str]]::T), and both
-        // are the same grid.  forEachValue walks a lst's members, a multiplicity's members, and a
+        // are the same grid.  forEachValue traversals a lst's members, a multiplicity's members, and a
         // lone value alike — the rule the body/row readers already use.
         forEachValue(g, rowObj -> {
             final List<String> row = new ArrayList<>();

@@ -51,7 +51,7 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 /**
  * The geometry coordinate (§11.4, Phase 5): an abstraction's {@code where} is the α place-class word — the places the
- * code can be distributed TO, read off the machine's dialed peers, never its origin. With no reach there is no word,
+ * code can be distributed TO, read off the machine's connected peers, never its origin. With no reach there is no word,
  * and the distribution rewrite ({@code law_shard}) is not a live morphism: a rewrite that cannot move code is the
  * identity, so it is pruned from the path's out-edges (§4 liveness).
  *
@@ -76,18 +76,18 @@ public class AbstractionGeometryTest extends AbstractInstSetTest {
     }
 
     /**
-     * Leave the network as the test found it: every dial a test made (ginger.local, localhost, and the demand row's
-     * ginger and booger) and the roster it declared. A fork's classes share the root's network, so a dial left behind
+     * Leave the network as the test found it: every connect a test made (ginger.local, localhost, and the demand row's
+     * ginger and booger) and the roster it declared. A fork's classes share the root's network, so a connect left behind
      * makes a later class's lone machine shard.
      */
     @AfterEach
-    public void clearDials() {
+    public void clearConnects() {
         Machine.write(Network.ROOT_ROSTER, rec(mutableMap()));
         Machine.current().network().write(f(PEER), noobj());
     }
 
     /**
-     * No reach, no word: a machine with nothing dialed lifts to an abstraction with no place-class word.
+     * No reach, no word: a machine with nothing connected lifts to an abstraction with no place-class word.
      */
     @Test
     public void testNoReachNoWord() {
@@ -99,24 +99,24 @@ public class AbstractionGeometryTest extends AbstractInstSetTest {
     }
 
     /**
-     * A dialed peer is the word: the place the code can ship to, one entry per distinct host.
+     * A connected peer is the word: the place the code can ship to, one entry per distinct host.
      */
     @Test
-    public void testDialedPeerIsTheWord() {
+    public void testConnectedPeerIsTheWord() {
         Network.Helper.connect(Machine.current().network(), f("loop://ginger.local:8555"));
         final Code code =
                 ObjmtronSerializer.parse("start({1,2,3,4}).plus(1).sum()").asCode();
         final Obj abstraction = catInstSet.ABSTRACTION_TYPE.constructor().apply(code);
         final Obj word = abstraction.asRec().at(uri(WHERE));
-        assertTrue(word.isLst() && 1 == word.asLst().count(), "the word is the dialed peer: " + word);
+        assertTrue(word.isLst() && 1 == word.asLst().count(), "the word is the connected peer: " + word);
         final Obj member = word.asLst().elements().findFirst().orElse(noobj());
         assertTrue(member.isRec(), "the word member is a place: " + member);
         assertEquals(f("//ginger.local"), Place.of(member.asRec()).obj(), "the word names the peer, not the origin");
     }
 
     /**
-     * Liveness (§4): {@code law_shard} is a live out-edge only when there is reach — with nothing dialed it is the
-     * identity and is pruned; a dialed peer makes it live.
+     * Liveness (§4): {@code law_shard} is a live out-edge only when there is reach — with nothing connected it is the
+     * identity and is pruned; a connected peer makes it live.
      */
     @Test
     public void testLawShardRequiresReach() {
@@ -126,7 +126,7 @@ public class AbstractionGeometryTest extends AbstractInstSetTest {
         assertTrue(unpeered.asRec().at(uri("law_shard")).isNoObj(), "no peers → law_shard is pruned: " + unpeered);
         Network.Helper.connect(Machine.current().network(), f("loop://ginger.local:8555"));
         final Obj peered = catInstSet.PATH_TYPE.constructor().apply(code);
-        assertTrue(peered.asRec().has(uri("law_shard")), "a dialed peer makes law_shard live: " + peered);
+        assertTrue(peered.asRec().has(uri("law_shard")), "a connected peer makes law_shard live: " + peered);
     }
 
     /**
@@ -144,7 +144,7 @@ public class AbstractionGeometryTest extends AbstractInstSetTest {
     }
 
     /**
-     * The shape half of {@code law_shard}'s guard, judged with reach present: a keyed fold's combiner is pointwise,
+     * The structure half of {@code law_shard}'s guard, judged with reach present: a keyed fold's combiner is pointwise,
      * computed from its spec's folds — count, sum and order recombine, and a bare key does not. A mean recombines
      * through itself after its lift (menu entry J), alone or per key, and a key that reads the point coefficient ({@code cc()}) keeps
      * the group home.
@@ -167,7 +167,7 @@ public class AbstractionGeometryTest extends AbstractInstSetTest {
                 "start({[a=>1],[b=>2]}).sum()                              % true",
             },
             delimiter = '%')
-    void testShardShapePruning(final String code, final boolean live) {
+    void testShardStructurePruning(final String code, final boolean live) {
         Network.Helper.connect(Machine.current().network(), f("loop://localhost:8555"));
         final Obj path = catInstSet.PATH_TYPE.constructor().apply(ObjmtronSerializer.parse(code));
         checkEquality(LOG, bool(path.asRec().has(uri("law_shard"))), bool(live), true);
@@ -194,7 +194,7 @@ public class AbstractionGeometryTest extends AbstractInstSetTest {
 
     /**
      * A HOME LANE'S KEY IS READ, NOT SKIPPED BY FAILURE — {@code ?place=[local,peer]} emits a home lane (the lane at
-     * distance zero, no move) beside the peer's. The realized read-back must walk the home key as the local place,
+     * distance zero, no move) beside the peer's. The realized read-back must traversal the home key as the local place,
      * a path rather than a host, so no authority is ever asked of it. The local place is {@link Places#self()}, which a
      * listener-less test VM does not have: the peer is what this row can assert, and the home lane's own key is the
      * branch's first, asserted first.
@@ -282,9 +282,9 @@ public class AbstractionGeometryTest extends AbstractInstSetTest {
     }
 
     /**
-     * A DECLARED (ROSTER) MACHINE IS KNOWLEDGE, NOT REACH: with nothing dialed it is no distribution candidate, so the
+     * A DECLARED (ROSTER) MACHINE IS KNOWLEDGE, NOT REACH: with nothing connected it is no distribution candidate, so the
      * place-class word is empty and {@code law_shard} is not live. Peers are explicit (Marko, 2026-11-23): a suite that
-     * needs them dials them, e.g. {@code *~::net/roster/machine/+/mtron/ws.-<[host=>_].as(ws_client::T)} in a
+     * needs them connects them, e.g. {@code *~::net/roster/machine/+/mtron/ws.-<[host=>_].as(ws_client::T)} in a
      * {@code @BeforeAll}, and a roster machine is a target only when a place set names it ({@code //host}).
      */
     @Test
@@ -331,17 +331,17 @@ public class AbstractionGeometryTest extends AbstractInstSetTest {
     }
 
     /**
-     * The declared-liveness test (§4): a scheme is dialable only when its dialer resolves in the ISA; an unknown
+     * The declared-liveness test (§4): a scheme is connectable only when its connector resolves in the ISA; an unknown
      * scheme never is.
      */
     @Test
     public void testSchemeSignatureResolves() {
-        assertTrue(Signatures.resolves("ws"), "the ws dialer resolves: /m/web/ws/ws_client");
-        assertFalse(Signatures.resolves("nope"), "an unknown scheme has no dialer");
+        assertTrue(Signatures.resolves("ws"), "the ws connector resolves: /m/web/ws/ws_client");
+        assertFalse(Signatures.resolves("nope"), "an unknown scheme has no connector");
     }
 
     /**
-     * A place is an admissible candidate when some authority's scheme has a dialer in the ISA.
+     * A place is an admissible candidate when some authority's scheme has a connector in the ISA.
      */
     @Test
     public void testPlaceAdmissibility() {

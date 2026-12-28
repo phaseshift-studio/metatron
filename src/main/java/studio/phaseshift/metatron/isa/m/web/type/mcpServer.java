@@ -80,11 +80,11 @@ public class mcpServer extends MRec {
     public static final String PROTOCOL_VERSION = "2025-03-26";
 
     public mcpServer(final Map<Obj, Obj> jvm, final fURI tid, final fURI vid) {
-        // the constructor's job is to reshape what it is given into the form the ::T declares — and it must
+        // the constructor's job is to restructure what it is given into the form the ::T declares — and it must
         // happen in the super() argument, because MObj's constructor type-checks the obj it is handed: a
         // `tool => [!*eval, …]` list that reached the predicate unreshaped would throw before this constructor
         // had a chance to key it.
-        super(Helper.reshape(jvm), tid, vid);
+        super(Helper.restructure(jvm), tid, vid);
         // THE STATUS — a transport-agnostic server holds no socket of its own (its transports do), so it is live when
         // its own dispatch answers: each read asks it a json-rpc ping, in process, and an error reply is not live
         this.jvm().putIfAbsent(uri(STATUS), studio.phaseshift.metatron.isa.m.mach.type.Network.Helper.statusOf(() -> {
@@ -234,7 +234,7 @@ public class mcpServer extends MRec {
             return this.handleMessage(schemaAware);
         } catch (final Exception e) {
             // a schema'd argument failed to parse (e.g. malformed code::T) —
-            // surface it as a JSON-RPC error rather than a transport-level 400
+            // API it as a JSON-RPC error rather than a transport-level 400
             return mcpError(json.at(uri(ID)), jnt(-32603), str("invalid arguments: " + e.getMessage()));
         }
     }
@@ -679,14 +679,14 @@ public class mcpServer extends MRec {
          * advertises the derived name and {@code tools/call} looks it up by rec key: a hand-written key that
          * disagreed would list a tool that can never be called.
          */
-        public static Map<Obj, Obj> reshape(final Map<Obj, Obj> jvm) {
+        public static Map<Obj, Obj> restructure(final Map<Obj, Obj> jvm) {
             final Obj tool = null == jvm ? null : jvm.get(uri(TOOL));
             if (null == tool || tool.isNoObj())
                 return jvm;
-            final Map<Obj, Obj> reshaped = mutableMap();
-            reshaped.putAll(jvm);
-            reshaped.put(uri(TOOL), tools(tool));
-            return reshaped;
+            final Map<Obj, Obj> restructured = mutableMap();
+            restructured.putAll(jvm);
+            restructured.put(uri(TOOL), tools(tool));
+            return restructured;
         }
 
         /**
@@ -754,7 +754,7 @@ public class mcpServer extends MRec {
          */
         public static Obj resolve(final Obj target) {
             // a boot file writes `server => !*<~::mem/space/mcp/basic_server>` — dereference the pointer before
-            // deciding which of the three shapes this is
+            // deciding which of the three structures this is
             final Obj dereferenced = null == target ? null : target.dereference();
             final Obj pointer = null != dereferenced && !dereferenced.isNoObj() ? dereferenced : target;
             final Obj read = null != pointer && pointer.isUri() ? Machine.current().memory().read(pointer.uriValue()) : pointer;

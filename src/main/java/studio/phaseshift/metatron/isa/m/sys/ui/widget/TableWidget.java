@@ -75,7 +75,7 @@ public class TableWidget extends SpaceRec<TableWidget> implements Widget<TableWi
     }
 
     /**
-     * A table with headers and no rows yet — the shape every caller wants before
+     * A table with headers and no rows yet — the structure every caller wants before
      * adding data ({@code new TableWidget(List.of("path", "actual")).addRow(...)}).
      */
     public TableWidget(final List<String> headers) {

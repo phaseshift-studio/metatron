@@ -1265,11 +1265,11 @@ public class mathInstSet extends AbstractInstSet {
                                         trip to a peer or a lane of a branch or a partition, waits until the time runs out, longer or
                                         shorter than the tracer's timeout/future, and a timeout inside another keeps the earlier time.
                                         The time runs out by interrupting the evaluating thread, so the code stops where it next looks:
-                                        a span walk once a run, a sleep or a wait at once. The alarm that keeps the time is a thread
+                                        a span traversal once a run, a sleep or a wait at once. The alarm that keeps the time is a thread
                                         listed under /sys/thread/executor, and a stop on it runs the time out at once. A dom that
                                         gathers (timeout?<=int{*}) hands the code the whole stream, which it takes member by member.""")
                                 .example("1.timeout(plus(1),second::1.0)               [-- 2 --]",
-                                        "1.timeout({*}neg(),millis::100.0).catch(0) [-- 0: the endless walk, 1 and -1 forever, is cut off --]")
+                                        "1.timeout({*}neg(),millis::100.0).catch(0) [-- 0: the endless traversal, 1 and -1 forever, is cut off --]")
                                 .body((lhs, inst) -> {
                                     // THE DEADLINE INTERRUPTS THE EVALUATING THREAD. The code runs on the caller's thread, so the
                                     // machine and the evaluation's state stay its own, and its answer is collected within the time

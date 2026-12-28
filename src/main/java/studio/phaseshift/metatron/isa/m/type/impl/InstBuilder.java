@@ -51,7 +51,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
- * BUILD AN INSTRUCTION IN ONE CHAIN — the friendly surface over {@code instC}. A single declaration states the
+ * BUILD AN INSTRUCTION IN ONE CHAIN — the friendly API over {@code instC}. A single declaration states the
  * contract ({@code tid/dom/rng/argLst}), the implementation ({@code body}), its DOCS ({@code ?docq}) and its
  * process LAWS with its two relations — its INVERSE and its DERIVATION ({@code ?decq}) — instead of scattering
  * the four across an {@code instC} call, a documentation call and a separate {@code ?decq} write:
@@ -125,7 +125,7 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
     private static final Set<fURI> EACH_WHOLE = ConcurrentHashMap.newKeySet();
 
     /**
-     * {@link #takesEachWhole}'s answer per call tid: the processor asks it of every monad a gather-shaped call meets
+     * {@link #takesEachWhole}'s answer per call tid: the processor asks it of every monad a gather-structured call meets
      * ({@code Inst.isGather}), so it is read once, forgotten when a contract registers, and bounded
      */
     private static final Map<fURI, Boolean> EACH_WHOLE_READS = new ConcurrentHashMap<>();
@@ -295,7 +295,7 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
     }
 
     /**
-     * Declare the instruction's {@link Inst.Form FORM} — a facet an n-tid coefficient shape cannot derive, stated for
+     * Declare the instruction's {@link Inst.Form FORM} — a facet an n-tid coefficient structure cannot derive, stated for
      * this contract ({@link #CONTRACT_FORMS}), and for its operation unless another contract stated another first:
      * rel's sum is a gather, where int's and rec's plus state mapper (Marko, 2026-12-18). The typer is the form
      * declared for a whole operation ({@link #declareForm}): an instruction whose subject is the OBJECT'S TYPE/IDENTITY
@@ -360,7 +360,7 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
     }
 
     /**
-     * The form a contract or its operation DECLARED, or null when it left its form to the n-tid shape — the hash read
+     * The form a contract or its operation DECLARED, or null when it left its form to the n-tid structure — the hash read
      * {@link Inst.Form#of} makes before it falls back to the structural derivations: the contract's own form first, for
      * a tid that names its dom, then its operation's, and an operation declared as a whole only its own.
      */
@@ -450,7 +450,7 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
         if (!claim.isEmpty())
             PendingWrites.write(PendingWrites.decq(Inst.Helper.operationTid(inst.tid())), claim);
         // a FORM is a declaration too: the contract's own when it states one, its operation's when no other contract
-        // stated another first, and a contract that states none answers its operation's, as its shape derives it
+        // stated another first, and a contract that states none answers its operation's, as its structure derives it
         final fURI op = keyed.basePath();
         if (null != this.form) {
             CONTRACT_FORMS.put(contract(keyed), this.form);
@@ -497,7 +497,7 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
     }
 
     /**
-     * THE DOC REC — what the chain documented, in the one shape {@code ?docq} stores: the obj the docs describe, the
+     * THE DOC REC — what the chain documented, in the one structure {@code ?docq} stores: the obj the docs describe, the
      * {@code desc}/{@code dom}/{@code rng} prose, the POSITIONAL argument docs and the worked examples. A slot the
      * chain never stated falls back to the contract it describes (the dom and rng addresses) and is otherwise
      * {@code noobj}; an undocumented chain answers the empty rec, which is what tells {@link #create()} that there

@@ -517,7 +517,7 @@ public interface Uri extends Mono, Comparable<Uri> {
          * path's power ({@link fURI.Helper#power}), and a range [m,n] the {@link #sum} of the powers k = m to n, as plus
          * adds them, so {@code <left>{3,5}} is {@code left/left/left + left/left/left/left + left/left/left/left/left},
          * which the sum writes {@code <left/left/left{,/left,/left/left}>}. A negative power is the converse's, so a range
-         * across zero walks both ways ({@code <a/b>{-1,1}} is {@code <{,a/b,b/a}>}, Corollary 10), and the zeroth is the
+         * across zero traversals both ways ({@code <a/b>{-1,1}} is {@code <{,a/b,b/a}>}, Corollary 10), and the zeroth is the
          * unit, the sum's empty member ({@code <rev>{0,2}} is {@code <{,rev,rev/rev}>}). A uri that holds no word, the
          * hole or a sum whose terms cancel or count zero, has the ring's zero, the hole, for every power but the unit, as
          * the sum of its powers is, so only the uri itself is read for one (a lst with no word answers its hole so,
@@ -598,10 +598,10 @@ public interface Uri extends Mono, Comparable<Uri> {
         }
 
         /**
-         * Compose pairs of walks at a common endpoint and sum their points. A walk is the word of the last component its
+         * Compose pairs of traversals at a common endpoint and sum their points. A traversal is the word of the last component its
          * term defines ({@link fURI.Helper.Word}; Marko, 2026-12-23), its data, else its last hop's machines, else its
          * hops: {@code a/b} meets {@code b/c} at the segment b, {@code ::a::b::} meets {@code ::b::c::} at the machine
-         * b, and {@code //a//b} meets {@code //b//c} at the hop b, the shared letter written once. Two walks in two
+         * b, and {@code //a//b} meets {@code //b//c} at the hop b, the shared letter written once. Two traversals in two
          * components, or at two places (the rest of each term), meet nowhere.
          */
         public static fURI link(final fURI left, final fURI right) {
@@ -626,11 +626,11 @@ public interface Uri extends Mono, Comparable<Uri> {
                 final String head = v.letters().getFirst();
                 if (!tail.equals(head) && !"+".equals(tail) && !"+".equals(head))
                     return Stream.empty();
-                final List<String> walk = new ArrayList<>(u.letters());
-                walk.set(walk.size() - 1, "+".equals(tail) ? head : tail);
-                walk.addAll(v.letters().subList(1, v.letters().size()));
-                final fURI result = u.written(walk).p(cInt.ONE());
-                if (!result.equals(v.written(walk).p(cInt.ONE())))
+                final List<String> traversal = new ArrayList<>(u.letters());
+                traversal.set(traversal.size() - 1, "+".equals(tail) ? head : tail);
+                traversal.addAll(v.letters().subList(1, v.letters().size()));
+                final fURI result = u.written(traversal).p(cInt.ONE());
+                if (!result.equals(v.written(traversal).p(cInt.ONE())))
                     return Stream.empty();
                 return Stream.of(result.p(point));
             }));
@@ -1035,25 +1035,25 @@ public interface Uri extends Mono, Comparable<Uri> {
 
         /**
          * Enumerate the uris matching {@code pattern}, keeping only those at exactly
-         * {@code depth} below {@code base} — the walk returns depth-N leaves, matching
+         * {@code depth} below {@code base} — the traversal returns depth-N leaves, matching
          * the {@code >>.>>.>>} broadcast, so {@code >> N} is referentially the chain.
          */
         private static Obj readChildUris(final fURI pattern, final fURI base, final int depth) {
             // THE WALK IS THE SPACE'S LOGICAL TREE (Space.Helper#addresses): a stored entry, an address inside a stored
             // poly, and an interior address entries are stored below -- the directory a filesystem would materialize on
-            // the way to a file -- are each a child, whatever the layout. The walk never invents an address: every one it
-            // names has data at or below it. When no space supports the base uri, the walk is simply empty.
+            // the way to a file -- are each a child, whatever the layout. The traversal never invents an address: every one it
+            // names has data at or below it. When no space supports the base uri, the traversal is simply empty.
             if (!Machine.current().memory().hasSpaceFor(base))
                 return noobj();
-            // every address the walk names lies under the base (a + in the base stands for any one segment), so its
-            // depth below the base is the difference in segment length -- the base's dots resolved, as the walk resolves
+            // every address the traversal names lies under the base (a + in the base stands for any one segment), so its
+            // depth below the base is the difference in segment length -- the base's dots resolved, as the traversal resolves
             // them (test:. is test:)
             final int baseDepth = base.resolve().segmentLength();
             final List<fURI> uris = Space.Helper.addresses(Machine.current().memory().getSpaceFor(base), pattern).stream()
                     .filter(u -> u.segmentLength() - baseDepth == depth)
                     .toList();
             // Preserve the base uri's absoluteness and branchness on every result — the
-            // walk must not drift between relative/absolute or node/branch forms.
+            // traversal must not drift between relative/absolute or node/branch forms.
             return objs(uris.stream()
                     // A SCHEME'D CHILD IS ALREADY ABSOLUTE: asAbsolute() would force a path slash into it
                     // (`g:V` reads back as `g:/V`), so the scheme's own anchoring is left alone
@@ -1085,7 +1085,7 @@ public interface Uri extends Mono, Comparable<Uri> {
                 return readChildUris(lhs.uriValue().extend("+/"), lhs.uriValue(), 1);
             }
             if (arg.isInt()) {
-                // uri >> <int> — the walk: descend exactly <int> levels.  >> 0 is the
+                // uri >> <int> — the traversal: descend exactly <int> levels.  >> 0 is the
                 // identity (zero compositions of the edge) — the uri itself.
                 final int depth = arg.intValue().intValue();
                 if (depth == 0)
@@ -1100,7 +1100,7 @@ public interface Uri extends Mono, Comparable<Uri> {
             if (arg.isUri()) {
                 final fURI argUri = arg.uriValue();
                 if (argUri.hasPattern()) {
-                    // uri >> <pattern> — the walk: enumerate every uri matching lhs + pattern.
+                    // uri >> <pattern> — the traversal: enumerate every uri matching lhs + pattern.
                     final int depth = (int) argUri.asNode().path().stream().filter("+"::equals).count();
                     return readChildUris(lhs.uriValue().extend(argUri.toString()), lhs.uriValue(), depth);
                 }

@@ -242,8 +242,8 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     /**
      * A REAL SUM IS A REAL, as on tble ({@code AbstractTbleSpaceTest}, which explains it): an edge label's weights, at
      * its edges' props, are reals, and the label-aware gremlin_sum answered the knows weights' 1.5 as 1, then its int
-     * range refused it. The generic range answers the real the walk answers. The rows are
-     * {@code code % what the walk answers}; the plan applied on its own answers the walk's real within a double's
+     * range refused it. The generic range answers the real the traversal answers. The rows are
+     * {@code code % what the traversal answers}; the plan applied on its own answers the traversal's real within a double's
      * rounding.
      */
     @ParameterizedTest
@@ -264,7 +264,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
      * A SUM OF A PROPERTY THAT HOLDS NO NUMBER FAILS LOUDLY (2026-11-26, Marko: a plan over values it cannot add fails
      * rather than answering a wrong number). TinkerPop's sum takes each value as a number, so gremlin_sum over the
      * persons' names or the software's langs fails ("unable to convert str::T to number", on Tinker and on Janus alike),
-     * where the walk adds strs. The plan must read with gremlin_sum, or the row would assert the walk, and the failure must
+     * where the traversal adds strs. The plan must read with gremlin_sum, or the row would assert the traversal, and the failure must
      * be that conversion, not any failure the native frame wraps.
      */
     @ParameterizedTest
@@ -282,11 +282,11 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
 
     /**
      * A PLAN READS ELEMENTS, so it declines a source the space reads flat (2026-11-25): the reserved kv_store label, and
-     * a collection no element carries. After two flat writes the walk counts both, and gremlin_count read the collection
+     * a collection no element carries. After two flat writes the traversal counts both, and gremlin_count read the collection
      * as a label and answered 0, while the label-blind skip and limit read edges. Read as a label, kv_store is every flat
-     * entry's vertex, whose properties are its key and value, so the sum, where and order rows read none of n (the walk
+     * entry's vertex, whose properties are its key and value, so the sum, where and order rows read none of n (the traversal
      * cannot dedup(select(...)) a flat read, so dedup has no row). The rows are
-     * {@code the writes % code % what the walk answers}, and the plan is applied on its own as well (see
+     * {@code the writes % code % what the traversal answers}, and the plan is applied on its own as well (see
      * {@code CommonRewritesTestContract.runRewriteTest}).
      */
     @ParameterizedTest
@@ -299,7 +299,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             "/g/kv_store/x -> [n=>1]; /g/kv_store/y -> [n=>2]; /g/kv_scratch/a -> 3  % */g/kv_store/+.isa([n=>?>1]).count()       % 1",
             "/g/kv_store/x -> [n=>1]; /g/kv_store/y -> [n=>2]; /g/kv_scratch/a -> 3  % */g/kv_store/+.order(select(n))>-.count()  % 2",
     })
-    public void testAFlatCollectionAnswersAsTheWalk(final String writes, final String code, final String expected) {
+    public void testAFlatCollectionAnswersAsTheTraversal(final String writes, final String code, final String expected) {
         for (final String write : writes.split(";"))
             ObjmtronSerializer.parse(write.trim()).apply();
         checkCodeParseApply(LOG, code, expected);
@@ -424,11 +424,11 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
      * A PLAN THAT ANSWERS ELEMENTS STANDS IN ONLY FOR A SOURCE THAT ANSWERS THEM (2026-11-26), as on tble
      * ({@code AbstractTbleSpaceTest}, which explains it): a source with a property answers its values, and the limit,
      * skip, where, order and dedup plans answered elements for it: {@code person/+/age.take(4)} summed four persons into
-     * their join, where the walk sums the ages to 123. An int has no {@code >>age} to sort by, so the walk's order fails,
+     * their join, where the traversal sums the ages to 123. An int has no {@code >>age} to sort by, so the traversal's order fails,
      * where gremlin_order sorted the persons. gremlin_sum reads one property, which holds no path below it:
-     * {@code >>age/x} and {@code /age>>x} summed the ages, where the walk sums nothing to 0, and a wildcard shift names
-     * no property ({@code values('+')} summed nothing to 0, where the walk's sum of names and ages fails). The rows are
-     * {@code code % what the walk answers}; an {@code <ERROR>} row's plan holds no gremlin_ op, and every other plan is
+     * {@code >>age/x} and {@code /age>>x} summed the ages, where the traversal sums nothing to 0, and a wildcard shift names
+     * no property ({@code values('+')} summed nothing to 0, where the traversal's sum of names and ages fails). The rows are
+     * {@code code % what the traversal answers}; an {@code <ERROR>} row's plan holds no gremlin_ op, and every other plan is
      * applied on its own as well.
      */
     @ParameterizedTest
@@ -443,11 +443,11 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             "*/g/person/+/age>>'x'.sum()                 % 0",
             "*/g/person/+>>+.sum()                       % <ERROR>",
     })
-    public void testAFieldSourceAnswersAsTheWalk(final String code, final String expected) {
+    public void testAFieldSourceAnswersAsTheTraversal(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
         final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         if ("<ERROR>".equals(expected.trim()))
-            assertEquals("from", plan.asCode().insts().getFirst().tid().name(), "the walk's failure is left to the walk: " + plan);
+            assertEquals("from", plan.asCode().insts().getFirst().tid().name(), "the traversal's failure is left to the traversal: " + plan);
         else {
             final Obj want = Machine.parse(expected);
             checkEquality(LOG, want.isCall() ? want.apply() : want, MCode.of(plan.asCode().insts()).apply(), true);
@@ -456,9 +456,9 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
 
     /**
      * A NEGATIVE COUNT IS THE WALK'S (2026-11-26, DBRewriteBuilder.build), as on tble ({@code AbstractTbleSpaceTest},
-     * which explains it): the walk's take and skip of a negative count count from the end, and gremlin_limit and
+     * which explains it): the traversal's take and skip of a negative count count from the end, and gremlin_limit and
      * gremlin_skip handed the count to the traversal as it was. The rows are
-     * {@code code % what the walk answers % the op the plan reads with}, and the plan is applied on its own as well.
+     * {@code code % what the traversal answers % the op the plan reads with}, and the plan is applied on its own as well.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -467,7 +467,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             "*/grt/V/+.isa([value=>?>5]).take(-1).count()  % 1  % gremlin_where",
             "*/grt/V/+.skip(2).take(-1).count()            % 1  % gremlin_skip",
     })
-    public void testANegativeCountIsTheWalks(final String code, final String expected, final String reads) {
+    public void testANegativeCountIsTheTraversals(final String code, final String expected, final String reads) {
         checkCodeParseApply(LOG, code, expected);
         final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
@@ -669,7 +669,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             // ── wildcard vertex set with out ──
             "*/g/V/+.out().count?int<=#{*}()                                                      % 6",
             "*/g/V/+.out(knows)>>name                                                             % {\"vadas\",\"josh\"}",
-            // ── double walk (vertex → vertices → vertices) ──
+            // ── double traversal (vertex → vertices → vertices) ──
             "*/g/V/+.isa([name=>'marko']).out(knows).out(created)>>name                                                 % {\"ripple\",\"lop\"}",
             "*/g/V/+.isa([name=>'marko']).outE(knows).inV().outE(created).inV()>>name                                   % {\"ripple\",\"lop\"}",
             "*/g/V/+.isa([name=>'marko']).outE(knows).filter(prop().has(weight)).inV().outE(created).filter(prop().has(weight)).inV()>>name % {\"ripple\",\"lop\"}",
@@ -738,13 +738,13 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     /**
      * A VERTEX IS A REC GIVEN A VID, and one whose id the graph generates is given V/_?incrq (Marko, 2026-12-23: "if you
      * want the id generated for you you do that"; "for JanusGraph, you have to use ?incrq"), where -> writes it as well.
-     * ada, a person created so, is one vertex, read and written at V/her id and at her label's, and a walk pushed down
+     * ada, a person created so, is one vertex, read and written at V/her id and at her label's, and a traversal pushed down
      * from her names her id in its script: an id is a long (Marko, 2026-12-23), so a TinkerGraph's generated Long reads
      * back, where an address once read a small number as an Integer. ?incrq attaches the id it secured by selfVID
      * (QCollection.stamped; Marko, 2026-12-23): the rec given her address is hers once its write returns, and a value
      * written there by -> is answered by a copy at her address ($vid), so a literal a code writes once per run is
      * answered each run at its own vertex. An entry that is no number names no element: her name is no address of hers,
-     * and a read or a walk there answers nothing. Each row is
+     * and a read or a traversal there answers nothing. Each row is
      * {@code how ada is created % a code, $id her id, $vid the created obj's vid % its answer}.
      */
     @Training.SkipTraining(
@@ -787,8 +787,8 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
      * AN ELEMENT WRITTEN AT ANOTHER SPACE'S ?incrq IS STILL ITS ELEMENT: the copy QCollection.stamped makes of a value
      * written there by -> is a clone, as a read's stamp is, and an element rec's clone keeps its live view of the
      * element. So marko, read from the graph and written at a memspace's ?incrq, answers at the entry's address, the
-     * memspace's first, and walks his three out-edges from the entry read back there, where a copy of his properties
-     * alone was no element to walk.
+     * memspace's first, and traversals his three out-edges from the entry read back there, where a copy of his properties
+     * alone was no element to traversal.
      */
     @Test
     public void testAnElementWrittenAtAnIncrQIsStillItsElement() {
@@ -959,7 +959,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
 
     /**
      * AN EDGE MINTED AT {@code _?incrq} TAKES ITS PROPERTIES AT ITS PROP (Marko, 2026-12-27): the relation the write returns
-     * is at the edge's address, and a rec written below it at prop is the edge's properties, read there and walked to.
+     * is at the edge's address, and a rec written below it at prop is the edge's properties, read there and traversed to.
      */
     @Test
     void testAnIncrqEdgeTakesItsPropertiesAtItsProp() {
@@ -1038,9 +1038,9 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             final List<fURI> in = ObjmtronSerializer.eval("*<" + josh + ">.inE()").stream().map(Obj::vid).toList();
             assertEquals(2, in.size());
             assertEquals(Set.of(original, parallel.vid()), Set.copyOf(in));
-            final Code walk = ObjmtronSerializer.parse("*<" + marko + ">.outE().inV()").asCode().rewrite();
-            assertEquals(1, walk.insts().size(), walk::toString);
-            final Obj pushed = walk.apply();
+            final Code traversal = ObjmtronSerializer.parse("*<" + marko + ">.outE().inV()").asCode().rewrite();
+            assertEquals(1, traversal.insts().size(), traversal::toString);
+            final Obj pushed = traversal.apply();
             assertEquals(2, pushed.stream().filter(vertex -> josh.equals(vertex.vid())).mapToLong(vertex -> vertex.c().min()).sum());
             assertEquals(4, pushed.stream().mapToLong(vertex -> vertex.c().min()).sum());
             final String slice = "*/g/knows.-<(outV().vid() => inV().vid())";
@@ -1129,7 +1129,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     /**
-     * AN ELEMENT'S ?TYPEQ IS READ UP ITS PATH (Marko, 2026-12-24: "?typeq needs to walk up the uri tree and return what
+     * AN ELEMENT'S ?TYPEQ IS READ UP ITS PATH (Marko, 2026-12-24: "?typeq needs to traversal up the uri tree and return what
      * it finds at g:V?typeq"): V's type, the schema's V, declared at V?typeq and named by V's address, is read at each
      * vertex a level down as its members, and a field below one as the labels' rec types declare it; E's likewise.
      */
@@ -1392,7 +1392,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         AbstractMetatronTest.checkCodeParseApply(LOG, "*" + address + ".outE(knows).inV()>>name", "{'vadas','josh'}");
         AbstractMetatronTest.checkCodeParseApply(LOG, "*" + address + ".out().count()", "3");
         AbstractMetatronTest.checkCodeParseApply(LOG, "*" + address + ".outE().inV()>>name", "{'vadas','josh','lop'}");
-        // a WILDCARD read hands the fused walk MANY elements: Obj.stream() walks one and many the same way
+        // a WILDCARD read hands the fused traversal MANY elements: Obj.stream() traversals one and many the same way
         AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/V/+.out(knows)>>name", "{'vadas','josh'}");
         AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/V/+.out(knows).out(created)>>name", "{'ripple','lop'}");
         AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/V/+.out(knows).out(created)>>name.count()", "2");
@@ -1432,19 +1432,19 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     /**
-     * THE WALK AND GREMLIN COUNT ALIKE: four hops out of every vertex, the walk with a barrier between hops, Gremlin on
+     * THE WALK AND GREMLIN COUNT ALIKE: four hops out of every vertex, the traversal with a barrier between hops, Gremlin on
      * the test's own graph. The times are logged, to compare by hand. (It asserted nothing, and its Gremlin half read
      * {@code </sys/space/test>}, an address no per-test space has.)
      */
-    @Disabled("the walk fails: */g/V/+.out().>|.out().>|.out().>|.out().count() answers 'infinite fail-loop "
+    @Disabled("the traversal fails: */g/V/+.out().>|.out().>|.out().>|.out().count() answers 'infinite fail-loop "
             + "detected' where Gremlin counts 0, on TinkerGraph and JanusGraph (measured 2026-12-08)")
     @Test
     public void testProfiling() {
         final grphSpace gs = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
-        final Tuple.Pair<Obj, Long> walk = CommonUtil.clock(() -> ObjmtronSerializer.parse("*/g/V/+.out().>|.out().>|.out().>|.out().count()").apply());
+        final Tuple.Pair<Obj, Long> traversal = CommonUtil.clock(() -> ObjmtronSerializer.parse("*/g/V/+.out().>|.out().>|.out().>|.out().count()").apply());
         final Tuple.Pair<Long, Long> gremlin = CommonUtil.clock(() -> gs.sjvm().V().out().out().out().out().count().next());
-        LOG.info("walk %s [%s ms], gremlin %s [%s ms]", walk.get0(), walk.get1(), gremlin.get0(), gremlin.get1());
-        assertEquals(jnt(gremlin.get0()), walk.get0());
+        LOG.info("traversal %s [%s ms], gremlin %s [%s ms]", traversal.get0(), traversal.get1(), gremlin.get0(), gremlin.get1());
+        assertEquals(jnt(gremlin.get0()), traversal.get0());
     }
 
     // ========================================================================
@@ -1494,8 +1494,8 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     @Override
-    @Disabled("a graph is not an arbitrary key/value store: the uri graph tree walk reads noobj")
-    public void testUriGraphTreeWalk() {
+    @Disabled("a graph is not an arbitrary key/value store: the uri graph tree traversal reads noobj")
+    public void testUriGraphTreeTraversal() {
     }
 
     // the factorization contract lays arbitrary key/value data out in uri space; a graph prescribes vertices and edges,
@@ -1790,7 +1790,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     /**
      * A READ OF EDGES SPLIT INTO ITS ARROWS IS ONE GREMLIN PROJECTION (2026-12-24): the read and the split compile to the
      * one traversal of each edge's tail and head, each with its route ({@link #ARROW_PROJECTION}), and a product's or a
-     * sum's argument that is such a read compiles so too. A read of edges with anything else, a split of another shape
+     * sum's argument that is such a read compiles so too. A read of edges with anything else, a split of another structure
      * and a split with a point stay as written. A row is {@code code % seeds % splits}: the seed of each slice the plan
      * holds, its arguments' included ({@code -} for none), and how many splits are left.
      */

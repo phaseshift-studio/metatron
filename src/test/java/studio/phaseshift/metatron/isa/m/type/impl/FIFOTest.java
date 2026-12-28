@@ -272,7 +272,7 @@ public class FIFOTest extends AbstractMetatronTest {
         final CountDownLatch release = new CountDownLatch(1);
         try {
             final CountDownLatch underway = new CountDownLatch(1);
-            final Computer walk = machine.processor().apply(MCode.of(List.of(instLambda(obj -> {
+            final Computer traversal = machine.processor().apply(MCode.of(List.of(instLambda(obj -> {
                 underway.countDown();
                 try {
                     release.await(30, TimeUnit.SECONDS);
@@ -281,8 +281,8 @@ public class FIFOTest extends AbstractMetatronTest {
                 }
                 return obj;
             }))));
-            final VirtualThread walker = VirtualThread.virtual(instLambda(_ -> walk.apply(jnt(1))));
-            walker.applyAsync();
+            final VirtualThread traverser = VirtualThread.virtual(instLambda(_ -> traversal.apply(jnt(1))));
+            traverser.applyAsync();
             assertTrue(underway.await(5, TimeUnit.SECONDS), "the run is under way");
             final List<fURI> ended = new ArrayList<>();
             for (int i = 0; i < BasicSwarmProcessor.HISTORY + 20; i++) {
@@ -290,15 +290,15 @@ public class FIFOTest extends AbstractMetatronTest {
                 computer.apply(jnt(i));
                 ended.add(computer.vid());
             }
-            assertInstanceOf(Computer.class, Machine.read(walk.vid()), "a running computer is never dropped");
+            assertInstanceOf(Computer.class, Machine.read(traversal.vid()), "a running computer is never dropped");
             assertTrue(ended.stream().filter(vid -> !Machine.read(vid).isNoObj()).count() <= BasicSwarmProcessor.HISTORY,
                     "no more than the history of the rest is kept");
             checkEquality(LOG, noobj(), Machine.read(ended.getFirst()), true);
             assertInstanceOf(Computer.class, Machine.read(ended.getLast()), "and the newest is kept");
             release.countDown();
-            walker.future().get(5, TimeUnit.SECONDS);
+            traverser.future().get(5, TimeUnit.SECONDS);
             machine.processor().apply(MCode.of(List.of(instLambda(obj -> obj)))).apply(jnt(0));
-            checkEquality(LOG, noobj(), Machine.read(walk.vid()), true);
+            checkEquality(LOG, noobj(), Machine.read(traversal.vid()), true);
         } finally {
             release.countDown();
             machine.pop();

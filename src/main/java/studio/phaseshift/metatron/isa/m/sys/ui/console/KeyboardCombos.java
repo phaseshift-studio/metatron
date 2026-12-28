@@ -68,7 +68,7 @@ public final class KeyboardCombos {
             Map.entry("delete", "3~"));
 
     /**
-     * Parse a {@code fURI}-shaped combo (e.g. {@code alt_m}) into the raw
+     * Parse a {@code fURI}-structured combo (e.g. {@code alt_m}) into the raw
      * terminal byte sequence JLine's {@code KeyMap} expects (e.g.
      * {@code "\033m"}).  The combo is split on {@code _}: leading tokens are
      * modifiers ({@code alt}/{@code meta}, {@code ctrl}, {@code shift}); the

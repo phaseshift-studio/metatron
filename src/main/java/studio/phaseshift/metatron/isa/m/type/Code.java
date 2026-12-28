@@ -100,12 +100,12 @@ public interface Code extends Call {
      * Three short-circuits, cheapest first, then the memoized hash as a filter with equals as the only
      * confirmation: 1) the identical inst (the common case — the monad hands back what it took, and a clone
      * shares its vid reference), 2) the identical vid, 3) equal-but-distinct vids, which is the only case that
-     * pays the field-by-field fURI walk. Bound by size() - 1 so only members that HAVE a successor are anchors:
+     * pays the field-by-field fURI traversal. Bound by size() - 1 so only members that HAVE a successor are anchors:
      * the successor is then in range by construction, with no bounds check to borrow.
      */
     default Inst nextInst(final Inst inst) {
         // the end of the code (the zero that maps to nothing) has no successor. A zero-point inst has one: the dead
-        // monad its zero leaves walks on to an initial inst, as one a filter drops does
+        // monad its zero leaves traversals on to an initial inst, as one a filter drops does
         if (inst.isNoObj() && inst.isTerminal()) return noobj();
         final List<Inst> insts = this.jvm();
         final fURI vid = inst.vid();
@@ -175,7 +175,7 @@ public interface Code extends Call {
     }
 
     /**
-     * Inject a runtime value into code by prepending {@code start(lhs)} — the same shape the
+     * Inject a runtime value into code by prepending {@code start(lhs)} — the same structure the
      * processor used to mint. This threads the element type through the whole chain (so e.g.
      * {@code as(str::T).count()} resolves against {@code int} from {@code start(1)}, not against
      * {@code noobj}). Monadic and empty starts pass the code through unchanged.
@@ -194,7 +194,7 @@ public interface Code extends Call {
         }
 
         /**
-         * Whether any instruction of the code reads the walked path ({@code monad_in=state/path}): the processor then
+         * Whether any instruction of the code reads the traversed path ({@code monad_in=state/path}): the processor then
          * records the path as the code runs, and a branch holds no such member compiled, as its path starts where
          * {@code Code.apply}'s {@code start(lhs)} does.
          */
@@ -206,7 +206,7 @@ public interface Code extends Call {
         /**
          * WHAT A CODE BINDS AGAINST A CODE PATTERN, or null when it does not match: instruction by instruction, each
          * instruction testing its pattern as a value tests a type, with one binding of the pattern's generics and value
-         * names for the whole length (the binder's walk: {@link Inst.Helper#declarations}, then
+         * names for the whole length (the binder's traversal: {@link Inst.Helper#declarations}, then
          * {@link Inst.Helper#bindGenerics} per instruction). The answer is the value names and what they matched;
          * {@link Code#test} asks only that there is one, and {@code update()} pushes it for its change.
          * <p>
@@ -232,7 +232,7 @@ public interface Code extends Call {
             final Set<fURI> conflicts = new HashSet<>();
             for (int i = 0; i < users.size(); i++) {
                 final Inst slot = slots.get(i).asInst();
-                // a span in the pattern is a run of args: it binds at the user's shape, as a declaration does at a
+                // a span in the pattern is a run of args: it binds at the user's structure, as a declaration does at a
                 // call's
                 final Inst pattern = Inst.Helper.unfold(slot, users.get(i));
                 if (null == pattern || !users.get(i).test(slot) ||

@@ -73,7 +73,7 @@ public class mToolExecutor implements ToolExecutor {
      * Offer the tool-result payload to the agent's {@code on_tool_result} stage and
      * hand back whatever the features folded it into.
      *
-     * <p>This is the only place a tool result can still be shaped —
+     * <p>This is the only place a tool result can still be structured —
      * {@code onToolExecuted} is an observational LC4j listener that cannot alter the
      * payload, and {@code beforeToolExecution} runs before the result exists — so the
      * stage is dispatched from here rather than from the turn (see

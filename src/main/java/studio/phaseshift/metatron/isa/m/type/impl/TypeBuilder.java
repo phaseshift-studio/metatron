@@ -47,7 +47,7 @@ import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.Tuple;
 
 /**
- * BUILD A TYPE IN ONE CHAIN — the friendly surface over {@code MType.T}, the sibling of {@link InstBuilder}.
+ * BUILD A TYPE IN ONE CHAIN — the friendly API over {@code MType.T}, the sibling of {@link InstBuilder}.
  *
  * <p>A type is DECLARED by its two addresses ({@code tid} = the representation it refines, {@code vid} = the name it
  * answers to), its refinement (a predicate and/or a constructor), the instructions it introduces, its ALGEBRA (the
@@ -72,10 +72,10 @@ import studio.phaseshift.metatron.util.Tuple;
  *
  * <p>DOCUMENTATION IS INLINE, exactly as in {@link AbstractObjBuilder}: the doc string is the second argument of the
  * declaration it documents ({@code vid(vid, "…")}, {@code predicate(call, "…")}, {@code inst(tid, args, func, "…")}).
- * The composed doc rec is the same shape {@code QCollection.Docs} writes — {@code obj}, {@code desc}, {@code example},
+ * The composed doc rec is the same structure {@code QCollection.Docs} writes — {@code obj}, {@code desc}, {@code example},
  * and the instruction slots {@code dom}/{@code rng}/{@code args} where the object is an instruction. A TYPE states
  * those same slots from its own refinement: {@link #refinement(String, String)} is the prose of its predicate and
- * constructor sides, and {@link #slots(Map)} (or {@link #isaPredicate(Obj, Map)}) says what each slot of its shape is.
+ * constructor sides, and {@link #slots(Map)} (or {@link #isaPredicate(Obj, Map)}) says what each slot of its structure is.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
@@ -84,7 +84,7 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
     /**
      * WHAT EACH SLOT OF THE TYPE IS, keyed by the slot's own key — stated through {@link #isaPredicate(Obj, Map)},
      * {@link #isaPredicate(DocArg...)}, {@link #slots(Map)} or {@link #constructor(Call, Map)}, and published with the
-     * type's documentation at {@code ?docq} (the {@code args} slot), so the doc describes the shape the type claims.
+     * type's documentation at {@code ?docq} (the {@code args} slot), so the doc describes the structure the type claims.
      */
     private final Map<Obj, String> slotDocs = new LinkedHashMap<>();
 
@@ -101,7 +101,7 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      * THE INSTRUCTIONS A TYPE DECLARED — the {@code .inst(...)} rows of every builder, keyed by the declaring type's
      * vid. The rows are staged here because a type is built before the instruction set that registers it is mounted,
      * and the {@link #drain(Type, InstSet)} of that set is what appends them to its OWN {@code inst} declaration list
-     * (the list that answers "what did this instruction set provide", and the one a reader walks to attribute a
+     * (the list that answers "what did this instruction set provide", and the one a reader traversals to attribute a
      * contract to its author). That question is not "whose address is it at": memory routes a write to the most
      * specific instruction set, so a set that declares {@code as?point<=str} writes that contract into /m's table.
      * <p>
@@ -177,7 +177,7 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
     // ============================ the refinement ============================
 
     /**
-     * State the type's predicate — the {@code dom}/{@code rng}-shaped call an obj is held to.
+     * State the type's predicate — the {@code dom}/{@code rng}-structured call an obj is held to.
      */
     public TypeBuilder predicate(final Call predicate) {
         this.predicate = predicate;
@@ -205,8 +205,8 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
     }
 
     /**
-     * State the type's predicate as a structural {@code isa} claim — the rec/obj-shape refinement a structural type
-     * carries ({@code rec(uri("role"), URI_TYPE)}). Its contract is minted here so the caller states the shape alone.
+     * State the type's predicate as a structural {@code isa} claim — the rec/obj-structure refinement a structural type
+     * carries ({@code rec(uri("role"), URI_TYPE)}). Its contract is minted here so the caller states the structure alone.
      */
     public TypeBuilder isaPredicate(final Obj predicate) {
         this.slotDocs.clear();
@@ -229,7 +229,7 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
     }
 
     /**
-     * {@link #refinement(String, String)} together with the docs of the type's SLOTS — the whole shape a
+     * {@link #refinement(String, String)} together with the docs of the type's SLOTS — the whole structure a
      * {@code docWrap(type, predicateProse, constructorProse, slots, description, examples…)} call stated in one
      * breath, stated by the builder that owns the declaration instead.
      */
@@ -240,8 +240,8 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
 
     /**
      * State WHAT EACH SLOT OF THE TYPE IS — one line per slot, keyed by the slot's own key and published in the doc
-     * rec's {@code args} slot. A key addresses the type's shape: a predicate's top-level key, a key nested below one,
-     * or a position when the shape is a declared list. Accumulates across calls, so a chain may state the slots where
+     * rec's {@code args} slot. A key addresses the type's structure: a predicate's top-level key, a key nested below one,
+     * or a position when the structure is a declared list. Accumulates across calls, so a chain may state the slots where
      * they are declared.
      * <p>
      * An {@code isa} type that states its predicate AND its slot docs in one call uses
@@ -426,7 +426,7 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
     }
 
     /**
-     * {@link #algebra(Algebra)} for a caller holding the algebra as the rec it already is — the shape
+     * {@link #algebra(Algebra)} for a caller holding the algebra as the rec it already is — the structure
      * {@code mTypes} writes ({@code Algebra.of} is the identity on an algebra).
      */
     public TypeBuilder law(final Rec law) {
@@ -576,26 +576,26 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
     /**
      * THE DOCS DESCRIBE THE SHAPE THE PREDICATE DECLARES (Marko, 2026-12-25). A type that documents its slots and refines
      * by an {@code isa} over a rec documents exactly the fields that rec declares, each at the coefficient it is declared
-     * with ({@code {?}header} is documented as {@code {?}header}): a doc key names a declared field, or walks into the rec
+     * with ({@code {?}header} is documented as {@code {?}header}): a doc key names a declared field, or traversals into the rec
      * a field declares ({@code {?}cache/run}), and every declared field is documented, by its own key or by the keys that
-     * walk into it. A typed key ({@code uri::T}) names no path, so a doc of the same type documents it. Answers what
+     * traversal into it. A typed key ({@code uri::T}) names no path, so a doc of the same type documents it. Answers what
      * disagrees, or null when the two agree.
      */
     private static String misaligned(final Type type, final Map<Obj, String> slotDocs) {
         if (slotDocs.isEmpty() || !type.isIsaPredicate() || !type.isPredicateObj().isRec())
             return null;
-        final Rec shape = type.isPredicateObj().asRec();
-        final Map<fURI, cInt> declared = paths(shape, null, new LinkedHashMap<>());
+        final Rec structure = type.isPredicateObj().asRec();
+        final Map<fURI, cInt> declared = paths(structure, null, new LinkedHashMap<>());
         final List<String> problems = new ArrayList<>();
         for (final Obj doc : slotDocs.keySet()) {
             final cInt c = doc.isUri() ? declared.get(doc.uriValue()) :
-                    shape.jvm().keySet().stream().filter(field -> typed(field, doc)).findFirst().map(Obj::c).orElse(null);
+                    structure.jvm().keySet().stream().filter(field -> typed(field, doc)).findFirst().map(Obj::c).orElse(null);
             if (null == c)
                 problems.add(doc + " is documented, not declared");
             else if (!c.equals(doc.c()))
                 problems.add(doc + " is documented at " + doc.c() + ", declared at " + c);
         }
-        for (final Obj field : shape.jvm().keySet())
+        for (final Obj field : structure.jvm().keySet())
             if (slotDocs.keySet().stream().noneMatch(doc -> field.isUri() ?
                     doc.isUri() && doc.uriValue().hasPrefix(field.uriValue()) : typed(field, doc)))
                 problems.add(field + " is declared, not documented");
@@ -606,8 +606,8 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      * every uri field a predicate rec declares, by its path (a field of the rec a field declares is field/nested), with
      * the coefficient it is declared at
      */
-    private static Map<fURI, cInt> paths(final Rec shape, final fURI at, final Map<fURI, cInt> paths) {
-        shape.jvm().forEach((key, value) -> {
+    private static Map<fURI, cInt> paths(final Rec structure, final fURI at, final Map<fURI, cInt> paths) {
+        structure.jvm().forEach((key, value) -> {
             if (!key.isUri())
                 return;
             final fURI path = null == at ? key.uriValue() : at.extend(key.uriValue());
@@ -640,7 +640,7 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
         final Type type = T(Tuple.Pair.with(this.predicate, this.constructor), this.tid, this.vid);
         final String misaligned = misaligned(type, this.slotDocs);
         if (null != misaligned)
-            throw MTronException.of("the docs of %s describe another shape than its predicate: %s", this.vid, misaligned);
+            throw MTronException.of("the docs of %s describe another structure than its predicate: %s", this.vid, misaligned);
         // A WRITE OF NOTHING IS NOT A WRITE: a {0}-coefficient address names the empty multiplicity (noobj::T's own
         // address is one), so there is no location to publish a type at and the write is skipped rather than staged.
         if (null != this.vid && !this.vid.c().isZero()) {
@@ -800,7 +800,7 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      *   <li>{@code mul + one} (no additive side) → {@code mul_monoid}, written {@code op}/{@code id}.</li>
      * </ul>
      * An explicit {@link #algebra(Algebra)} OVERRIDES all of it: a caller who writes the block means exactly that
-     * block, and the roles are then only documentation. Roles that describe none of these shapes compose NO algebra,
+     * block, and the roles are then only documentation. Roles that describe none of these structures compose NO algebra,
      * rather than a half-declared theory the validator would have to guess at.
      * <p>
      * The operations are held as {@code !*} AUTO pointers ({@code auto_from_}), not copied instructions: the block
@@ -847,7 +847,7 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
 
     /**
      * One theory instance, as the algebra declares it: the instance NAME keys a rec of its roles, and the rec is
-     * typed by the theory it instantiates ({@code ring_theory::T}) — the shape {@code mTypes} writes and the shape
+     * typed by the theory it instantiates ({@code ring_theory::T}) — the structure {@code mTypes} writes and the structure
      * {@code TheoryHelper} reads.
      */
     private static Algebra algebraOf(final fURI form, final Map<Obj, Obj> roles, final fURI theory) {
@@ -869,7 +869,7 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
     // ============================ the recs a builder writes ============================
 
     /**
-     * The documentation rec written at {@code ?docq} — the same shape {@code QCollection.Docs} stores
+     * The documentation rec written at {@code ?docq} — the same structure {@code QCollection.Docs} stores
      * ({@code obj}, {@code desc}, {@code example}, and the {@code dom}/{@code rng}/{@code args} slots an instruction
      * fills). Composed here rather than through {@code docWrap} because a builder runs before any space exists.
      */

@@ -32,7 +32,7 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 public interface PeerNode extends Client, AutoCloseable {
 
     /**
-     * the authority this node answers at — the home key for the local node, a dial uri for a forked one
+     * the authority this node answers at — the home key for the local node, a connect uri for a forked one
      */
     fURI authority();
 

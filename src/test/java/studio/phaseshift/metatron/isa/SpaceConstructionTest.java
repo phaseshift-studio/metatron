@@ -55,7 +55,7 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
  * predecessor it displaced, and the factory releases what it acquired. (A server is no space: a listener whose
  * construction fails leaves no presence and holds no port — {@code ListenerBindTest}.)
  * <p>
- * {@code {{port}}} is a free port: the mqtt row dials it and finds no broker. {@code {{corrupt}}} is a memspace data
+ * {@code {{port}}} is a free port: the mqtt row connects it and finds no broker. {@code {{corrupt}}} is a memspace data
  * file whose first line loads and whose second does not parse.
  */
 //@Isolated

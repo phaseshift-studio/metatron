@@ -40,7 +40,7 @@ import studio.phaseshift.metatron.isa.m.type.impl.MRec;
  * <p>
  * It is its own file because it is the shared root of the component family — {@code Memory}, {@code Network},
  * {@code InstSet}, {@code Compiler} and {@code Processor} all extend it, and {@link Component.Prefix} refines it with
- * the parental name walk. Nested in {@link Machine} it made every one of them read {@code Component}.
+ * the parental name traversal. Nested in {@link Machine} it made every one of them read {@code Component}.
  */
 public interface Component extends Analyzer.Aggregator {
 
@@ -154,12 +154,12 @@ public interface Component extends Analyzer.Aggregator {
 
     /**
      * A COMPONENT THAT SPEAKS A NAMED VOCABULARY WITH PARENTAL SHADOWING — the algorithm behind peer names and ISA
-     * scheme aliases. Resolution walks the machine levels nearest first. A frame declares its own rows, inherits the
+     * scheme aliases. Resolution traversals the machine levels nearest first. A frame declares its own rows, inherits the
      * names it leaves open, and shadows the names it declares.
      * <p>
      * WHAT DIFFERS between components is only the SLOT a name occupies and therefore its value — a network name is an
      * authority ({@code //ginger} => a full origin), an ISA name a scheme alias ({@code math} => a vid) — never the
-     * walk. Implementing the four hooks inherits the view, and
+     * traversal. Implementing the four hooks inherits the view, and
      * {@code AbstractMetatronTest#testParentalChildPrefix(Component)} runs the contract against any
      * implementation: a new prefixed component joins by implementing this interface and adding one test line.
      */
@@ -171,7 +171,7 @@ public interface Component extends Analyzer.Aggregator {
         Rec prefixes();
 
         /**
-         * THE LEVEL ABOVE this one, same kind of component, or null at the top (where the walk stops).
+         * THE LEVEL ABOVE this one, same kind of component, or null at the top (where the traversal stops).
          */
         Prefix previousLevel();
 
@@ -194,7 +194,7 @@ public interface Component extends Analyzer.Aggregator {
 
         /**
          * RESOLVE a written form against this component's names — {@code //ginger/a} to the service's address,
-         * {@code math:cos} to a vid — the nearest declaration winning, exactly as {@link #prefixes()} is walked for a
+         * {@code math:cos} to a vid — the nearest declaration winning, exactly as {@link #prefixes()} is traversed for a
          * lookup. A written form this component does not speak is answered unchanged (as its coefficient-one form), so a
          * caller may align unconditionally. This is the one call every hosted or aliased address is aligned through
          * ({@link Machine.Helper#align}), which is why the contract owns it rather than each level.
@@ -202,8 +202,8 @@ public interface Component extends Analyzer.Aggregator {
         fURI alignPrefix(fURI id);
 
         /**
-         * THE ALGORITHM — the parental walk, one implementation for every prefixed component. Deliberately NOT on the
-         * interface: a user declares, withdraws and lists; the walk is a question ABOUT a component, not a capability
+         * THE ALGORITHM — the parental traversal, one implementation for every prefixed component. Deliberately NOT on the
+         * interface: a user declares, withdraws and lists; the traversal is a question ABOUT a component, not a capability
          * of it, so it lives here (the same reason every interface has its {@code X.Helper}).
          */
         final class Helper {

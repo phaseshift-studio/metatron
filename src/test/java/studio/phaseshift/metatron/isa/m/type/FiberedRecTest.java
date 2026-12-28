@@ -330,7 +330,7 @@ public class FiberedRecTest extends AbstractMetatronTest {
      * ({@code Poly.Helper.selectRecRecursion}), so the answer is a plain rec even when every field is named: a select
      * projects where an update lifts. {@code _} keeps a value as it is, and no key in common answers {@code noobj}.
      * Every expectation here is a plain rec, which the check compares by equality (a bracketed expectation, as in
-     * {@code person[age]::[…]}, is checked with {@code test()} and would also accept a plain rec of its shape).
+     * {@code person[age]::[…]}, is checked with {@code test()} and would also accept a plain rec of its structure).
      */
     @Training(
             instruction = "given the definitions in the test data, what does {{{code}}} evaluate to?",
@@ -523,7 +523,7 @@ public class FiberedRecTest extends AbstractMetatronTest {
      * itself: the bundle takes its fibers' answers one combination at a time. The filter {@code slay} is a conjunction,
      * so a duo whose ninjas both pass comes back and one with a fallen ninja leaves no duo. {@code spar} answers each
      * ninja twice, unhurt and hurt, so kai becomes two bundles and the duo two times two, each a's answer beside each
-     * b's. The call's point copies the whole bundle, and a span is walked on the call, each run a lift of its own, so a
+     * b's. The call's point copies the whole bundle, and a span is traversed on the call, each run a lift of its own, so a
      * run's ninjas stay together on a read bundle and on a literal one, a negative run is the call's converse, and a
      * run after a projection takes the call itself on what the projection answered.
      */
@@ -562,7 +562,7 @@ public class FiberedRecTest extends AbstractMetatronTest {
             // the point copies the bundle: three duos, each hurt once
             "*team.hurt{3}(2).count()                        % 3",
             "*team.hurt{3}(2)                                % {3}duo[a,b]::[a=>ninja::[hp=>98,weapon=>uzi],b=>ninja::[hp=>48,weapon=>sai]]",
-            // a span is walked on the call, each run a lift: a run's ninjas stay together
+            // a span is traversed on the call, each run a lift: a run's ninjas stay together
             "*team.{0,2}hurt(2).count()                      % 3",
             "*team.{0,2}hurt(2).is(>>a>>hp.eq(98))>>b>>hp    % 48",
             "duo[a,b]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].{0,2}hurt(2).is(>>a>>hp.eq(96))>>b>>hp % 46",
@@ -682,7 +682,7 @@ public class FiberedRecTest extends AbstractMetatronTest {
      * fibers. And there is no need to shadow as we can return streams"). A key asked of a bundle is asked at its own
      * level and below each fiber's path, {@code >>obj} reading {@code >>{obj,fiber/obj}}, the answers summed, and a
      * trailing / answers with the path that yielded each. An update runs each rule where its key lives, at every level
-     * that holds it, and adds a key none holds at the bundle's own. The converse needs nothing new: its walks already
+     * that holds it, and adds a key none holds at the bundle's own. The converse needs nothing new: its traversals already
      * answer {@code c=>fiber}. A slot the value does not fiber ({@code box[,]}) is not asked. The bundle's type is judged
      * on its own fields: a person whose ninja carries a name too is still a person, and answers both names.
      * <p>
@@ -820,7 +820,7 @@ public class FiberedRecTest extends AbstractMetatronTest {
     @CsvSource(value = {
             // write            % read back         % stored
             "nd/val -> 9        % *nd               % node::[val=>9,next=>node::[val=>9,next=>node::[val=>9]]]",
-            // a span walks into a bag a node holds, member by member
+            // a span traversals into a bag a node holds, member by member
             "nb/val -> 9        % *nb               % node::[val=>9,next=>{node::[val=>9],node::[val=>9,next=>node::[val=>9]]}]",
             // a path slot steps into a lst at its index
             "tp/x -> 9          % *tp               % trip::[name=>'t',stops=>[[x=>9],[x=>2]]]",
@@ -864,8 +864,8 @@ public class FiberedRecTest extends AbstractMetatronTest {
     }
 
     /**
-     * A BUNDLE IS JUDGED ON ITS OWN FIELDS: a fiber's keys answer reads, never a shape check. A soldier whose own age
-     * and whose role's weapon would together fill {@code mixed}'s shape is no {@code mixed}, and one that holds both
+     * A BUNDLE IS JUDGED ON ITS OWN FIELDS: a fiber's keys answer reads, never a structure check. A soldier whose own age
+     * and whose role's weapon would together fill {@code mixed}'s structure is no {@code mixed}, and one that holds both
      * itself is. A rider is a ninja by its own role, and not by the role its mount holds.
      */
     @Training(
@@ -901,8 +901,8 @@ public class FiberedRecTest extends AbstractMetatronTest {
      * ({@code pz}'s {@code {0}mount}) is switched on by naming it, and a point the value does not hold, one member where
      * {@code {2}member} asks two or two where {@code {?}role} asks at most one, is no such value. A value that names a
      * slot keeps each coefficient of the declaration's it leaves at one. Its SPAN is a power of its path: a range is the
-     * sum of its powers, walked a step at a time and halting where the recs hold no further step, so
-     * {@code node[next{+}]} reads every node of a list and an update moves each once, and a branch's words walk together,
+     * sum of its powers, traversed a step at a time and halting where the recs hold no further step, so
+     * {@code node[next{+}]} reads every node of a list and an update moves each once, and a branch's words traversal together,
      * {@code tree[{left,right}{+}]} every node of a binary tree (Marko, 2026-12-15: "that's neat"). Power 0 is the
      * bundle itself, so {@code next{0,1}} reads the bundle's own fields a second time and {@code next{0}} is the
      * identity (Marko, 2026-12-15: "There is something to be said about caputring the reverberation"), as a place two
@@ -998,8 +998,8 @@ public class FiberedRecTest extends AbstractMetatronTest {
 
     /**
      * THE EMPTY WORD STEPS NOWHERE ({@code {,next}}, the identity), so a span over it without a bound reaches each
-     * place infinitely often: it is refused by name before it walks, forward ({@code {+}}) and up its holders
-     * ({@code {-}}), where the walk would otherwise never end.
+     * place infinitely often: it is refused by name before it traversals, forward ({@code {+}}) and up its holders
+     * ({@code {-}}), where the traversal would otherwise never end.
      */
     @Training.SkipTraining(reason = "asserts a refusal's message under a timeout, not an expression->value pair")
     @ParameterizedTest
@@ -1101,7 +1101,7 @@ public class FiberedRecTest extends AbstractMetatronTest {
      * a fiber of the steed. The address is the anchor's: {@code *} detaches a copy from its address, so neither
      * {@code *arthur/mount} nor {@code *arthur>>mount} has a holder, nor has a literal, while the anchored chain
      * {@code @arthur>>mount} keeps the address. A steed whose address ends in no word of its slot was not reached
-     * through it, and one stored at the word alone has no address above it. A range across zero walks both ways, the
+     * through it, and one stored at the word alone has no address above it. A range across zero traversals both ways, the
      * parent, the node and its children ({@code child{-1,1}}, the node read twice as the identity counts it again),
      * {@code child{-2,-1}} climbs two holders and {@code child{-2}} reads the second alone, and a branch climbs through
      * whichever word the address ends in, each of two where it ends in both ({@code {b,a/b}{-1}} at {@code orb/a/b}).
@@ -1197,7 +1197,7 @@ public class FiberedRecTest extends AbstractMetatronTest {
      * the horse takes no {@code feed} and the call answers {@code noobj}, and {@code person[,]} none, a rec of no
      * fibers, so {@code hurt} meets nothing it is about. Retyping switches them: after {@code as(person[mount]::T)}
      * the horse takes {@code feed} and the ninja no {@code hurt}, and {@code as(person::T)} fibers both again. A slot
-     * may be a path below one the declaration names ({@code role/weapon}), its type read off the shapes on the way down
+     * may be a path below one the declaration names ({@code role/weapon}), its type read off the structures on the way down
      * (a ninja's weapon is a str). A bracket names slots, never types: {@code person[ninja]} and a slot the declaration
      * does not name are unable to determine their type.
      */
@@ -1235,7 +1235,7 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "*kai.as(person[mount]::T).hurt(2)             % noobj",
             "*kai.as(person::T).hurt(2)>>role>>hp          % 98",
             "person[mount]::[name=>'kai',role=>ninja::[hp=>100,weapon=>'sai'],mount=>horse::[stamina=>5]].feed()>>mount>>stamina     % 6",
-            // a path below a slot, typed by the shapes on the way down
+            // a path below a slot, typed by the structures on the way down
             "person[role/weapon]::[name=>'kai',role=>ninja::[hp=>100,weapon=>'sai'],mount=>horse::[stamina=>5]].sharpen()>>role>>weapon  % 'sai!'",
             // a bracket names slots, never types
             "person[ninja]::[name=>'kai',role=>ninja::[hp=>100,weapon=>'sai'],mount=>horse::[stamina=>5]]                            % <ERROR>",
@@ -1255,7 +1255,7 @@ public class FiberedRecTest extends AbstractMetatronTest {
      * a real off a tagged, typed by what the two share). Only what the run time is bound to do is typed: an overload
      * that declares no range ({@code bump}), a range wider than the fiber's type of the same form ({@code heal}
      * answers a rec, which a healed ninja still is) and a fiber that may be absent (an optional value in the bracket,
-     * {@code scout}'s {@code {?}role}, or an optional type in the shape, {@code ranger}'s {@code role=>rec{?}::T})
+     * {@code scout}'s {@code {?}role}, or an optional type in the structure, {@code ranger}'s {@code role=>rec{?}::T})
      * leave it to the run time.
      */
     @Training.SkipTraining(reason = "asserts the compiler's type for a lift, not what the code evaluates to")

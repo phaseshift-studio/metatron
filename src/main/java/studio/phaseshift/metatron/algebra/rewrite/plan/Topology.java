@@ -101,7 +101,7 @@ public final class Topology {
         if (insts.stream().noneMatch(Topology::fansAnywhere))
             return noobj();
         final List<Obj> flow = new ArrayList<>();
-        walk(insts, Rewriter.Helper.contracts(code), null, flow); // nothing flows before the head
+        traversal(insts, Rewriter.Helper.contracts(code), null, flow); // nothing flows before the head
         return topology(lst(flow));
     }
 
@@ -110,11 +110,11 @@ public final class Topology {
      * runs and fans in chain order. A run is the coefficients one place's instructions leave; a fan is the lst of its
      * lanes, each naming its place (two lanes may share a name, as two home lanes do), its stage (what the lane's
      * instructions leave) and, when the lane re-plans where it runs, that machine's own topology. A REPEAT IS A LOOP
-     * (Marko, 2026-11-22): its body is walked as a flow of its own, from the frontier flowing into it, into the segment
+     * (Marko, 2026-11-22): its body is traversed as a flow of its own, from the frontier flowing into it, into the segment
      * {@code [loop => <the body's flow>]}, drawn once with a back edge; the run after it starts from what the repeat
      * leaves.
      */
-    private static void walk(final List<Inst> insts, final List<Inst> contracts, final cInt in, final List<Obj> flow) {
+    private static void traversal(final List<Inst> insts, final List<Inst> contracts, final cInt in, final List<Obj> flow) {
         cInt c = in;
         List<Obj> run = new ArrayList<>();
         for (int i = 0; i < insts.size(); i++) {
@@ -123,7 +123,7 @@ public final class Topology {
                     flow.add(lst(run));
                 final List<Inst> body = insts.get(i).arg(f(CODE), 1).asCall().insts();
                 final List<Obj> inner = new ArrayList<>();
-                walk(body, Rewriter.Helper.contracts(code(body)), c, inner);
+                traversal(body, Rewriter.Helper.contracts(code(body)), c, inner);
                 flow.add(rec(uri(LOOP), lst(inner)));
                 run = new ArrayList<>();
                 run.add(label(c = leaves(c, insts.get(i), contracts.get(i))));
@@ -212,7 +212,7 @@ public final class Topology {
                 return noobj();
             if (lane.home())
                 return explain(code(program).rewrite().resolve(noobj()));
-            // a peer nothing dialed explains nothing: the drawing is no move, which would refuse it
+            // a peer nothing connected explains nothing: the drawing is no move, which would refuse it
             if (lane.place().isAddressed() && !Network.Helper.reachable(Machine.current(), lane.place().origin()))
                 return noobj();
             // THE PLACE IS ASKED THROUGH THE CUT that carries the lane there (Law.nomadic, stage 2): the lane's code and
@@ -243,7 +243,7 @@ public final class Topology {
     }
 
     /**
-     * A repeat with a code to walk: drawn as a loop.
+     * A repeat with a code to traversal: drawn as a loop.
      */
     private static boolean loops(final Inst inst) {
         return REPEAT_INST_TID.equals(inst.tid().basePath()) && inst.arg(f(CODE), 1).isCall();
@@ -261,9 +261,9 @@ public final class Topology {
      * THE COEFFICIENT AN INSTRUCTION LEAVES, from its contract's: a dom of none starts a stream (its range is the
      * stream), a dom of at most one applies per obj (its range multiplies the stream's), and any other dom takes the
      * stream whole (its range is what is left). The instruction's own coefficients then apply: a point copies, and a
-     * span range is a sum of terms, one per exponent, as Inst walks it: the zero step is the lhs itself, each positive
+     * span range is a sum of terms, one per exponent, as Inst traversals it: the zero step is the lhs itself, each positive
      * step leaves what the instruction leaves ({@code {0,8}plus} turns one obj into nine; {@code {0,1}sum} over three
-     * is the three and their sum, four), and the negative steps walk the declared converse, one pointed step per
+     * is the three and their sum, four), and the negative steps traversal the declared converse, one pointed step per
      * exponent, else run as one blocked limbo per obj, which takes its point only when it runs. An exact span is one
      * composition and keeps the count. An instruction no contract types leaves any number.
      */

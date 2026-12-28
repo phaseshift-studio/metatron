@@ -230,7 +230,7 @@ public class AnalyzerTest extends AbstractMetatronTest {
 
     /**
      * A PROBE NESTS AS DEEP AS ITS PATH: per_inst/0/time is per_inst => [0 => [time => timer]], which is what a read
-     * walks — a flat key holding slashes would be a key no path reaches.
+     * traversals — a flat key holding slashes would be a key no path reaches.
      */
     @Test
     void shouldNestAProbeAsDeepAsItsPath() {
@@ -870,7 +870,7 @@ public class AnalyzerTest extends AbstractMetatronTest {
      * chain minted under a profile is still a raw computer, a single one a single computer, and each row the raw run keeps
      * reads as the single computer's monads record it for the same chain, under the same keys (the times are each run's
      * own): the flow in and out, and the time. Two differences remain: a raw chain moves to its next step by index, so it
-     * records no apply/next, and it returns at a fail where a monad walks the fail on, so its rows end at the step that
+     * records no apply/next, and it returns at a fail where a monad traversals the fail on, so its rows end at the step that
      * failed. A chain that answers code continues from the code's answers, and the run that iterates them records into the
      * same profile on both sides.
      */
@@ -882,7 +882,7 @@ public class AnalyzerTest extends AbstractMetatronTest {
             "5.is(gt(10)).plus(1)                 % 2 % 2 % 0,1,2",
             // the answer is code: the run that iterates it records its two steps under the same indexes
             "[start(7).plus(1)].as(code::T)       % 4 % 4 % 0,1",
-            // the cast fails: the raw run returns at it, while the monad walks the fail through plus and mult
+            // the cast fails: the raw run returns at it, while the monad traversals the fail through plus and mult
             "'abc'.as(int::T).plus(1).mult(2)     % 2 % 4 % 0,1"}, delimiter = '%', quoteCharacter = '~')
     void shouldKeepTheRawPlanUnderAProfile(final String chain, final long rawSteps, final long singleSteps, final String rows) {
         final Machine machine = Machine.current().push(f("~::analyzer_profile_raw::"));
@@ -1096,7 +1096,7 @@ public class AnalyzerTest extends AbstractMetatronTest {
             run.incr(f("eval"), 3L).incr(f(FLOW).extend(MONADS), 2L).set(f("load"), 0.5).record(f("time"), 10L);
             Machine.evaluate("/p/run/peer -> [a=>analysis::[eval=>counter::5,flow=>[monads=>counter::4],"
                     + "time=>timer::[count=>1,total=>40,min=>40,max=>40]],b=>analysis::[eval=>counter::7,load=>gauge::0.25],c=>3]");
-            assertSame(run, Machine.read(f("/p/run")), "the write walks into the analyzer kept there");
+            assertSame(run, Machine.read(f("/p/run")), "the write traversals into the analyzer kept there");
             assertEquals(5L, Machine.read(f("/p/run/peer/a/eval")).intValue(), "the peers are read where they were written");
             assertTrue(Machine.read(f("/p/run/analysis/peer")).isNoObj(), "beside an analysis that holds its own probes alone");
             final List<String> collated = List.of("probe", "meter", "//local", "a", "b", "total");

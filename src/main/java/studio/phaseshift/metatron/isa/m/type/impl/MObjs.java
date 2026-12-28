@@ -109,7 +109,7 @@ public class MObjs implements Objs, AutoCloseable {
     }
 
     /**
-     * One level of the flattening walk: a member that is itself an objs contributes its own members, not its
+     * One level of the flattening traversal: a member that is itself an objs contributes its own members, not its
      * coefficient — the count is summed once, from the flattened result.
      */
     private static void collect(final List<Obj> list, final List<Obj> flat) {
@@ -417,8 +417,8 @@ public class MObjs implements Objs, AutoCloseable {
      * EQUALITY READS THE BULK, IT NEVER WRITES IT (2026-12-08): two bags are equal when they bulk to the same members at
      * the same counts, in any order ({@link #bulk}), and a bag that bulks to one member or none compares as that member
      * or noobj. Bulking both bags in place to compare them cleared and refilled their lists, so a comparison ended every
-     * walk over either bag -- a variable-stack merge comparing a rec that held the bag {@link Objs#autoResolve} was
-     * walking threw ConcurrentModificationException on one thread (dckrSpaceTest.testNetworkGraphLinks) -- and changed
+     * traversal over either bag -- a variable-stack merge comparing a rec that held the bag {@link Objs#autoResolve} was
+     * traversing threw ConcurrentModificationException on one thread (dckrSpaceTest.testNetworkGraphLinks) -- and changed
      * the hashCode of a bag a hashed collection held.
      */
     @Override

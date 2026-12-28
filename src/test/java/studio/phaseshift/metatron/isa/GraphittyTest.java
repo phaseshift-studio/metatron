@@ -195,7 +195,7 @@ public class GraphittyTest extends AbstractMetatronTest {
     /**
      * A widget draws its border and colours THROUGH the lines of a block it renders, so a
      * block's markup is interleaved with its code: the decoration must still apply (it is
-     * markup like any other) while the code is colorized as code.  This is the shape a
+     * markup like any other) while the code is colorized as code.  This is the structure a
      * live accordion produced — the reason a block cannot be a verbatim region.
      */
     @Test

@@ -40,6 +40,6 @@ public interface Validator extends Component, Compiler.Stage<Bool> {
     @Override
     Bool apply(Obj source);
 
-    /** Compare the full answers at each logical walk, preserving keys, order and multiplicity. */
-    Rec sample(Lst walks, Rec reference, Rec view);
+    /** Compare the full answers at each logical traversal, preserving keys, order and multiplicity. */
+    Rec sample(Lst traversals, Rec reference, Rec view);
 }

@@ -45,8 +45,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 /**
  * regression for the datetime object-identity bug: the {@code datetime} name must
  * resolve to its <em>registered</em> type (predicate-bearing, a refinement of
- * {@code uri}) -- never to a synthesized name-only shape -- so that nominal
- * checks walk the parent chain as far as {@code uri} and the cast
+ * {@code uri}) -- never to a synthesized name-only structure -- so that nominal
+ * checks traversal the parent chain as far as {@code uri} and the cast
  * ({@code datetime::<uri>}) predicate actually applies.
  */
 public class DatetimeTypeTest extends AbstractInstSetTest {

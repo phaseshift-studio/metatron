@@ -118,26 +118,26 @@ public class TraceTool extends AbstractWidget<TraceTool> {
     private int totalHeightUsed = 0;
 
     public TraceTool(final Fail fail) {
-        walkFailChain(fail, new LinkedHashSet<>(), this.rootEntries);
+        traversalFailChain(fail, new LinkedHashSet<>(), this.rootEntries);
     }
 
     /* ================================================================
-     * Fail chain walking (mtron-level nesting)
+     * Fail chain traversing (mtron-level nesting)
      * ================================================================ */
 
     /**
-     * Walk the mtron-level fail nesting via the {@code jvm() → getCause() → fail()} bridge.
+     * Traversal the mtron-level fail nesting via the {@code jvm() → getCause() → fail()} bridge.
      * <p>
      * Each {@link MFail} stores a back-pointer to its {@link MTronException} via
      * {@link MTronException#setFailRef(Fail)}.  The Java cause chain threads
      * nested mtron failures, and {@link MTronException#fail()} bridges from each
-     * cause back to its corresponding mtron {@link Fail}.  Walking {@code Fail → jvm()
+     * cause back to its corresponding mtron {@link Fail}.  Traversing {@code Fail → jvm()
      * → getCause() → fail() → Fail ...} yields the full mtron-level fail stack.
      * <p>
      * Cycle detection uses {@link Throwable} identity on {@code jvm()} so that
      * transient fails (those with null VID) are still traversable.
      */
-    private static void walkFailChain(Fail fail, final Set<Throwable> visited, final List<CauseEntry> sink) {
+    private static void traversalFailChain(Fail fail, final Set<Throwable> visited, final List<CauseEntry> sink) {
         while (fail != null) {
             final Throwable jvm = fail.jvm();
             if (!visited.add(jvm)) break; // cycle guard (Throwable identity)

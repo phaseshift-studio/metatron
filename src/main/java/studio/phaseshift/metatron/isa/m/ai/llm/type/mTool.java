@@ -74,7 +74,7 @@ public class mTool extends MRec {
 
     /**
      * Normalize any tool element — a bare inst, a docs wrapping an inst
-     * (the shape {@code skill::T} recs carry in their {@code tool} field), or
+     * (the structure {@code skill::T} recs carry in their {@code tool} field), or
      * an {@code mTool} — into a canonical {@code mTool} ready for the
      * {@code ToolFeature} registry.
      *

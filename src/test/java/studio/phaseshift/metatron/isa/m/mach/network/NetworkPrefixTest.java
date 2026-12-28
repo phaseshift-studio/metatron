@@ -64,13 +64,13 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
     private static final fURI NAME = f("//self");
     private static final fURI LOOP = f("loop://self");
     /**
-     * the reported written form, bound to a ws origin and never dialed: alignment is pure, so the whole tail can be proved
+     * the reported written form, bound to a ws origin and never connected: alignment is pure, so the whole tail can be proved
      * without a socket anywhere.
      */
     private static final fURI GINGER = f("//ginger");
     private static final fURI GINGER_WS = f("ws://ginger.local:8555");
     /**
-     * a second loop origin, bound to a name and never dialed: a name is denotation, so a sum of names aligns without a
+     * a second loop origin, bound to a name and never connected: a name is denotation, so a sum of names aligns without a
      * socket anywhere, and a read of this one's term finds no peer
      */
     private static final fURI OTHER = f("//other");
@@ -96,7 +96,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
 
     /**
      * The keys a rec holds, by text — a {@code //self} key has no path segment, so it cannot be {@code at()}'d; only
-     * walked.
+     * traversed.
      */
     private static Set<String> keys(final Rec rec) {
         return rec.jvm().keySet().stream()
@@ -202,7 +202,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
 
     /**
      * A SUM OF NAMES IS READ TERM BY TERM, each term through its own origin: the loop peer answers {@code //self}'s,
-     * and {@code //other}, a name no peer is dialed at, answers nothing to a read the run computed.
+     * and {@code //other}, a name no peer is connected at, answers nothing to a read the run computed.
      */
     @Test
     void testASumOfNamesIsReadTermByTerm() {
@@ -237,7 +237,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
     @CsvSource(delimiter = '%', value = {
             "*//nobody/sys/thread/main                                    % <ERROR>",
             "*//{self,nobody}/sys/thread/main                             % <ERROR>",
-            // a name is not a dial: other is bound, and nothing is dialed there
+            // a name is not a connect: other is bound, and nothing is connected there
             "*//{self,other}/sys/thread/main                              % <ERROR>",
             "*//{self}/sys/thread/main.count()                            % 1",
     })
@@ -264,10 +264,10 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
     }
 
     /**
-     * A ROW KEEPS WHAT WAS DECLARED, ITS ROUTE INCLUDED (Marko, 2026-11-27): a value written with the route its dial
-     * carries ({@code ws_client::[…]>>host}) is stored as written, so a dial by name keeps it, while a name's tail aligns
+     * A ROW KEEPS WHAT WAS DECLARED, ITS ROUTE INCLUDED (Marko, 2026-11-27): a value written with the route its connect
+     * carries ({@code ws_client::[…]>>host}) is stored as written, so a connect by name keeps it, while a name's tail aligns
      * to the row's origin alone, as a route spliced in front of every tail read {@code //svc/a} under it. Stored as the
-     * origin, the deployed peers' dials by name lost their /mtron and reached no endpoint.
+     * origin, the deployed peers' connects by name lost their /mtron and reached no endpoint.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -283,22 +283,22 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
     }
 
     /**
-     * A NAME DIALS ITS ROW AS DECLARED (Marko, 2026-11-27): connect(//svc) dials the row's route, where an address the
-     * name aligns takes the origin alone, so a dial by name reaches the endpoint its row was declared with.
+     * A NAME DIALS ITS ROW AS DECLARED (Marko, 2026-11-27): connect(//svc) connects the row's route, where an address the
+     * name aligns takes the origin alone, so a connect by name reaches the endpoint its row was declared with.
      */
     @ParameterizedTest
     @CsvSource({"//svc", "//alias"})
-    void testANameDialsItsRowAsDeclared(final String name) {
+    void testANameConnectsItsRowAsDeclared(final String name) {
         Machine.write(f("::net/prefix"), rec(uri("//alias"), uri("//svc"), uri("//svc"), uri("loop://self/mtron")));
-        final Obj client = Network.Helper.dial(f(name), null);
-        assertTrue(client.isRec(), () -> "the dial answers a client: " + client);
-        assertEquals(f("loop://self/mtron"), client.asRec().atDirect(uri(HOST)).uriValue(), "the dial keeps the declared route");
+        final Obj client = Network.Helper.connect(f(name), null);
+        assertTrue(client.isRec(), () -> "the connect answers a client: " + client);
+        assertEquals(f("loop://self/mtron"), client.asRec().atDirect(uri(HOST)).uriValue(), "the connect keeps the declared route");
         assertEquals(f("loop://self/sys/thread/main"), Machine.Helper.align(Machine.current(), f("//svc/sys/thread/main")),
                 "while an address aligns to the origin");
     }
 
     /**
-     * THE REPORTED ZERO (Marko, 2026-11-26): with a row written as its dial's address, {@code <//name/p>.*_.count()}
+     * THE REPORTED ZERO (Marko, 2026-11-26): with a row written as its connect's address, {@code <//name/p>.*_.count()}
      * answered 0 where {@code *<//name/p>.count()} answered 101. A read the run computes aligns the name, and the route
      * the row kept put every tail under it, while a read bound at compile time hands the peer the written form as written.
      */
@@ -455,7 +455,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
 
     /**
      * THE DECLARATION IS A WRITE. A name is denotation, so it is bound where denotation lives — the network's own rec —
-     * and the dial stays a separate act: {@code ws_client::[pattern= ><ws://…>]} connects, this names. The field is
+     * and the connect stays a separate act: {@code ws_client::[pattern= ><ws://…>]} connects, this names. The field is
      * also the unbinding access point: writing {@code noobj} at it retracts every name at once, the universal close.
      */
     @Test
@@ -544,7 +544,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "svc",           // no marker: not a name, however label-shaped it looks
+            "svc",           // no marker: not a name, however label-structured it looks
             "loop://svc",    // a scheme is a transport, already named
             "//svc:8555",    // an explicit port names a service: explicit always beats named
             "ginger.local",  // a dotted host is a HOSTNAME, which a binding must not shadow

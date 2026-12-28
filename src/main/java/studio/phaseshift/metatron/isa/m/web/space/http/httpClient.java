@@ -64,7 +64,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  *   http_client::[host=><http://#>]                    [-- the whole web: the gateway --]
  *   http_client::[host=><https://#>]                   [-- the whole web over tls --]
  * </pre>
- * THE GATEWAY IS A CLIENT SOMEONE CONSTRUCTED. A read never dials, so an http(s) address answers only through a client a
+ * THE GATEWAY IS A CLIENT SOMEONE CONSTRUCTED. A read never connects, so an http(s) address answers only through a client a
  * boot or a program built. A wildcard host covers every authority its pattern matches, and the network prefers an
  * exact authority to it, so a site-specific client wins for its site. A machine that must not reach the web declares
  * neither wildcard.
@@ -105,15 +105,15 @@ public final class httpClient {
             })
             .desc("""
                     an http client: a peer the network reads through with an http GET (from) and writes through with an http POST (to); it serves no eval.
-                    a read never dials: an http(s) address answers only through a client someone constructed, and a wildcard host is the web gateway.
-                    a document is reified by its content type (html::T, json::T, ... < str::T), and is a str until it is parsed: .as(rec::T) gives it a structure to walk.
+                    a read never connects: an http(s) address answers only through a client someone constructed, and a wildcard host is the web gateway.
+                    a document is reified by its content type (html::T, json::T, ... < str::T), and is a str until it is parsed: .as(rec::T) gives it a structure to traversal.
                     """)
             .example(
                     "http_client::[host=><http://#>]                                                           [-- the whole web, as one peer: the gateway       --]",
                     "http_client::[host=><https://#>]                                                          [-- the whole web over tls                        --]",
                     "http_client::[host=><https://api.github.com>,header=>['Authorization'=>'Bearer <token>']] [-- one site, its every request authorized        --]",
                     "*<http://phaseshift.studio>                                                               [-- a html::T < str::T, read through the gateway  --]",
-                    "*<http://phaseshift.studio>.as(rec::T)>>html/head/title                                   [-- parse the document, then walk it to the title --]")
+                    "*<http://phaseshift.studio>.as(rec::T)>>html/head/title                                   [-- parse the document, then traversal it to the title --]")
             .create();
 
     private httpClient() {
@@ -134,7 +134,7 @@ public final class httpClient {
     /**
      * GET — the web gateway's read, with the client's headers. The document is reified by its content type
      * ({@code html::"..."}, {@code json::...}; a text/plain body takes its file extension's type when it has one). A 404
-     * walks up the path to a containing document and answers the part of it the rest of the path names, when the
+     * traversals up the path to a containing document and answers the part of it the rest of the path names, when the
      * document is a structure.
      */
     static Obj get(final fURI address, final Rec header) {
@@ -210,7 +210,7 @@ public final class httpClient {
     }
 
     /**
-     * ONE-OFF GET — fetch a document's raw text with no MIME reification and no 404 path-walk.  BootLoader uses this
+     * ONE-OFF GET — fetch a document's raw text with no MIME reification and no 404 path-traversal.  BootLoader uses this
      * to load a boot profile from a URL ({@code boot=><http://…/x.mtron>}); the body is returned verbatim.  Throws on
      * a non-2xx answer or a transport error.
      */

@@ -85,7 +85,7 @@ public class httpServerTest extends AbstractMetatronTest {
         SERVER = httpServer.of(rec(
                 uri(ORIGIN), uri(BASE_URL),
                 uri(ROUTE), rec(uri("/"), uri("local:web"))));
-        // the web gateway: a read never dials, so the http addresses below answer through the client constructed here
+        // the web gateway: a read never connects, so the http addresses below answer through the client constructed here
         Network.Helper.connect(Machine.current().network(), f(GATEWAY));
     }
 
@@ -217,7 +217,7 @@ public class httpServerTest extends AbstractMetatronTest {
     /**
      * A json POST used to fail before the client connected: the writer re-parsed the serialized body and called
      * {@code JsonElement.getAsString()} on it, which throws for the JsonObject a rec serializes to. These rows
-     * assert the bytes that actually reach the socket, for the shapes a body comes in as — a rec (the document), a
+     * assert the bytes that actually reach the socket, for the structures a body comes in as — a rec (the document), a
      * str already typed json (a document too), and a plain str (a JSON string) — and for the two things a body
      * must survive on the way: a quote inside a <em>value</em> (escaped once, as JSON requires — the document
      * itself is never quoted again) and non-ASCII text (the bytes must not go through a decode/encode pair).

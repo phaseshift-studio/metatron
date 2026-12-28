@@ -54,7 +54,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * first. A text compiled again answers its code where nothing it was compiled from has changed. A compile is kept
  * only when it touched no state outside its text ({@link #TOUCHED}): it read no data (a read typed by its address's
  * declaration, {@link Typer#type}, reads none, and an instruction set is no data), wrote nothing, and ran no type's
- * constructor, whose obj a parse builds and whose work (a dial, a mount) the code would not do again. The codes hold
+ * constructor, whose obj a parse builds and whose work (a connect, a mount) the code would not do again. The codes hold
  * while the machine compiles as it did, which its {@link Stamp} says: the same machine and stages, the same check
  * points, the same types ({@link TypeGraph#generation}) and the same version of each component a compile reads
  * ({@link Component#version()}): its instruction set, its memory (what it mounts, routes and declares), its network
@@ -243,7 +243,7 @@ public final class Cache extends MRec {
      */
     public static List<Obj> instructions(final fURI name) {
         // THE SLOT IS A DIRECT MAP READ (2026-12-26), as an aggregator's analyzer is: read through the rec's access point it
-        // cloned its key, walked it and asked the cache whether it was nothing, on every lookup of every selection
+        // cloned its key, traversed it and asked the cache whether it was nothing, on every lookup of every selection
         return Compiler.current().process().jvm().get(BasicProcessCompiler.CACHE_KEY) instanceof Cache cache ? cache.read(name) : Machine.read(name).stream().toList();
     }
 

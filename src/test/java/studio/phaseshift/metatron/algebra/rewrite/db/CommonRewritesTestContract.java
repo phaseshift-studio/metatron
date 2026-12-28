@@ -137,12 +137,12 @@ public interface CommonRewritesTestContract {
     /**
      * Executes a single rewrite test case. Call this from your parameterized test method.
      * <p>
-     * THE PLAN AS WELL AS THE ANSWER. Until 2026-12-24 an evaluation answered the walk while its plan was broken: a
+     * THE PLAN AS WELL AS THE ANSWER. Until 2026-12-24 an evaluation answered the traversal while its plan was broken: a
      * rule's typing probe ({@code Rewriter.Helper.carriers}, which {@code branch_factor} reads) resolved the chain
      * through the resolver's memo, keyed by the code's identity alone, the native rewrite then turned that same code
-     * object into the plan ({@code selfJVM}), and the resolve stage handed back the memoized walk. A plan that failed its
+     * object into the plan ({@code selfJVM}), and the resolve stage handed back the memoized traversal. A plan that failed its
      * range check ({@code {2}count()} folded into {@code sql_count}) and one that answered rows for values
-     * ({@code >>value} folded into {@code sql_select}) reached the caller as the walk's answer. The memo keys the
+     * ({@code >>value} folded into {@code sql_select}) reached the caller as the traversal's answer. The memo keys the
      * instructions now, not the code, so the evaluation runs the plan; the plan is still applied on its own, as a fresh code over
      * its instructions, so a plan is checked whatever path the evaluation takes.
      *

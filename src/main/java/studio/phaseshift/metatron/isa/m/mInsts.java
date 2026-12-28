@@ -76,7 +76,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
- * the /m instructions, declared — one slice per carrier, in the shape {@code catInstSet}'s supporting classes use.
+ * the /m instructions, declared — one slice per carrier, in the structure {@code catInstSet}'s supporting classes use.
  * every entry states all four facets in one chain, documentation colocated with what it documents: the contract
  * ({@code tid(tid, desc)}, {@code dom(dom, desc)}, {@code rng(rng, desc)}, {@code argLst(type, desc)}, {@code seed}),
  * the implementation ({@code body}), the docs ({@code ?docq}, written by the builder) and the process laws
@@ -1146,15 +1146,15 @@ public final class mInsts {
                         .law(Law.monoidic, Law.absorbing, Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(LINK_INST_TID, "compose uri walks at their shared endpoint")
-                        .dom(URI_TID, "the first walk")
-                        .rng(URI_TID, "the linked walks")
-                        .argLst(T(URI_TID.any()), "the second walk, counted by its point")
+                        .tid(LINK_INST_TID, "compose uri traversals at their shared endpoint")
+                        .dom(URI_TID, "the first traversal")
+                        .rng(URI_TID, "the linked traversals")
+                        .argLst(T(URI_TID.any()), "the second traversal, counted by its point")
                         .body((lhs, inst) -> {
                             final Obj rhs = inst.arg(0);
                             return lhs.asUri().jvm(Uri.Helper.link(lhs.uriValue(), rhs.uriValue().p(rhs.uriValue().p().mult(rhs.c()))));
                         })
-                        .desc("joins two walks where the last letter of the lhs's last defined component, its /data, else its ::machine:: or else its //host hops, is the first letter of the rhs's, that letter written once; a mismatch, two components, or other parts that differ (a scheme, a query, a machine's anchor or closing) are the uri zero")
+                        .desc("joins two traversals where the last letter of the lhs's last defined component, its /data, else its ::machine:: or else its //host hops, is the first letter of the rhs's, that letter written once; a mismatch, two components, or other parts that differ (a scheme, a query, a machine's anchor or closing) are the uri zero")
                         .example("<a/b>.link(<b/c>)", "<a/b/c>", null).example("<//a//b>.link(<//b//c>)", "<//a//b//c>", null).example("<::a::b::>.link(<::b::c::>)", "<::a::b::c::>", null)
                         .law(Law.pure)
                         .create(),
@@ -1479,7 +1479,7 @@ public final class mInsts {
                         })
                         .desc("the Hadamard product \\(f(x, y) \\mapsto x \\odot y\\): each term of the lhs uri meets each term of the argument as a match, at the paths both match, and their points multiply. A uri's location is a word of letters, its host and each later hop, met as its data is: + meets one at that one, and # every one after it with the root and the data that follow, so //+/a meets //1/a at //1/a. The location and the data are two components, whose letters never meet each other, the first stop's machine labels meet as the data's do, a query constrains, a branch marker that closes a literal is one position more and one after a wildcard reads relations, a path that is only # holds every path at its location, an empty authority is none (file:///a is file:/a), and the root and the bracket must agree where no # covers them. Two paths at two locations or of two lengths multiply to the hole <noobj>, the zero, and the bare # matches every path, so it is the one, as a # scheme matches every path too. A template, an open span, a wildcard machine past the first stop, a wildcard query key and anything after a # are refused, as products not taken yet")
                         .example("<//+/a> =o= <//1/a>", "<//1/a>", "a hop's + is a match")
-                        .example("<//1> =o= <//+/+>", "<noobj>", "two walks of two lengths are none")
+                        .example("<//1> =o= <//+/+>", "<noobj>", "two traversals of two lengths are none")
                         .example("<a/b/c> =o= <#>", "<a/b/c>", "the bare # is the one")
                         .example("<a/{2}b> =o= <a/{3}+>", "<a/{6}b>", "the points multiply")
                         .law(Law.monoidic, Law.commutative, Law.absorbing, Law.pure)
@@ -1613,26 +1613,26 @@ public final class mInsts {
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(SELECT_INST_TID, "select the vertices of each rel walk through the argument list of slots")
-                        .dom(REL_TID.any(), "the walks")
-                        .rng(REL_TID.any(), "the selected walks with at least two vertices")
+                        .tid(SELECT_INST_TID, "select the vertices of each rel traversal through the argument list of slots")
+                        .dom(REL_TID.any(), "the traversals")
+                        .rng(REL_TID.any(), "the selected traversals with at least two vertices")
                         .argLst(LST_TYPE, "the positional mask")
                         .body((lhs, inst) -> Rel.Helper.select(lhs, inst.arg(0)))
                         .law(Law.pure, Law.unit, Law.absorbing, Law.left_distributive, Law.right_distributive)
                         .create(),
                 InstBuilder.build()
-                        .tid(DERIV_INST_TID, "consume a matching prefix of each rel walk and sum the residual walks")
-                        .dom(REL_TID.any(), "the walks")
+                        .tid(DERIV_INST_TID, "consume a matching prefix of each rel traversal and sum the residual traversals")
+                        .dom(REL_TID.any(), "the traversals")
                         .rng(REL_TID.any(), "the residuals, with the rel unit for a complete match")
-                        .argLst(T(REL_TID.any()), "the sum of walk prefixes")
+                        .argLst(T(REL_TID.any()), "the sum of traversal prefixes")
                         .body((lhs, inst) -> Rel.Helper.derivative(lhs, inst.arg(0)))
                         .law(Law.pure, Law.left_distributive, Law.right_distributive)
                         .create(),
                 InstBuilder.build()
-                        .tid(DERIV_INST_TID, "consume a list of rel walk prefixes from left to right")
-                        .dom(REL_TID.any(), "the walks")
-                        .rng(REL_TID.any(), "the residual walks")
-                        .argLst(T(REL_PREFIX_STEPS_TID), "the ordered walk prefixes")
+                        .tid(DERIV_INST_TID, "consume a list of rel traversal prefixes from left to right")
+                        .dom(REL_TID.any(), "the traversals")
+                        .rng(REL_TID.any(), "the residual traversals")
+                        .argLst(T(REL_PREFIX_STEPS_TID), "the ordered traversal prefixes")
                         .body((lhs, inst) -> Rel.Helper.derivative(lhs, inst.arg(0)))
                         .law(Law.pure, Law.action, Law.unit, Law.absorbing, Law.right_distributive)
                         .create(),
@@ -1731,10 +1731,10 @@ public final class mInsts {
                         .law(Law.monoidic, Law.commutative, Law.absorbing, Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(SHUFFLE_INST_TID, "interleave each pair of walks from the two rel streams, moving one uri coordinate at a time")
-                        .dom(REL_TID.maybeSome(), "the lhs walks")
-                        .rng(REL_TID.maybeSome(), "the sum of the interleaved walks")
-                        .argLst(T(REL_TID.maybeSome()), "the rhs walks")
+                        .tid(SHUFFLE_INST_TID, "interleave each pair of traversals from the two rel streams, moving one uri coordinate at a time")
+                        .dom(REL_TID.maybeSome(), "the lhs traversals")
+                        .rng(REL_TID.maybeSome(), "the sum of the interleaved traversals")
+                        .argLst(T(REL_TID.maybeSome()), "the rhs traversals")
                         .body((lhs, inst) -> Rel.Helper.shuffle(lhs, inst.arg(0)))
                         .law(Law.monoidic, Law.left_distributive, Law.right_distributive, Law.absorbing, Law.pure)
                         .create(),
@@ -1829,7 +1829,7 @@ public final class mInsts {
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(CYCLE_INST_TID, "how often the lhs rel's tail, the value its first end walks back to, comes back along the chain, its ends read in order: a=>(b=>(c=>b)) has none, its conv() one")
+                        .tid(CYCLE_INST_TID, "how often the lhs rel's tail, the value its first end traversals back to, comes back along the chain, its ends read in order: a=>(b=>(c=>b)) has none, its conv() one")
                         .dom(REL_TID, "a rel")
                         .rng(INT_TID, "the count, a stream end summed by its members and each word weighted by its points")
                         .argLst()
@@ -2240,7 +2240,7 @@ public final class mInsts {
                         .form(Inst.Form.mapper)
                         .create(),
                 InstBuilder.build()
-                        .tid(CONV_INST_TID, "the converse of the lhs rec: each walk reversed, its multiplicity kept, the rec's span -1 for a rec a read returns")
+                        .tid(CONV_INST_TID, "the converse of the lhs rec: each traversal reversed, its multiplicity kept, the rec's span -1 for a rec a read returns")
                         .dom(REC_TID, "a rec")
                         .rng(REC_TID, "the converse, [a=>{b,c}] to [b=>a,c=>a]")
                         .argLst()
@@ -2248,9 +2248,9 @@ public final class mInsts {
                         .law(Law.involution, Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(CYCLE_INST_TID, "how often each walk of the lhs rec comes back to its key, summed over the walks: [a=>b=>a] has one, [a=>b,b=>a] none")
+                        .tid(CYCLE_INST_TID, "how often each traversal of the lhs rec comes back to its key, summed over the traversals: [a=>b=>a] has one, [a=>b,b=>a] none")
                         .dom(REC_TID, "a rec")
-                        .rng(INT_TID, "the count, each walk weighted by its multiplicity")
+                        .rng(INT_TID, "the count, each traversal weighted by its multiplicity")
                         .argLst()
                         .body((lhs, _) -> jnt(lhs.asRec().cycles()))
                         .law(Law.pure)
@@ -2353,7 +2353,7 @@ public final class mInsts {
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(ZERO_INST_TID, "the zero of the rec ring, the empty rec: no walk to join")
+                        .tid(ZERO_INST_TID, "the zero of the rec ring, the empty rec: no traversal to join")
                         .dom(REC_TID, "the lhs rec")
                         .rng(REC_TID, "the empty rec")
                         .argLst()
@@ -2361,7 +2361,7 @@ public final class mInsts {
                         .law(Law.unit, Law.idempotent, Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(ONE_INST_TID, "the unity of the rec ring, [_=>_]: the identity arrow, the walk of length zero at every object")
+                        .tid(ONE_INST_TID, "the unity of the rec ring, [_=>_]: the identity arrow, the traversal of length zero at every object")
                         .dom(REC_TID, "the lhs rec")
                         .rng(REC_TID, "the rec of the identity arrow")
                         .argLst()
@@ -2492,10 +2492,10 @@ public final class mInsts {
                         .law(Law.involution, Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(MULT_INST_TID, "join the lhs rec's walks to the argument rec's arrows, keeping the middle: [a=>b]·[b=>c] is [a=>(b=>c)]")
+                        .tid(MULT_INST_TID, "join the lhs rec's traversals to the argument rec's arrows, keeping the middle: [a=>b]·[b=>c] is [a=>(b=>c)]")
                         .dom(REC_TID, "the lhs rec")
-                        .rng(REC_TID, "the walks the join builds")
-                        .argLst(T(REC_TID.some()), "the rec whose arrows extend the lhs rec's walks where they end, or the blocks whose sum it is")
+                        .rng(REC_TID, "the traversals the join builds")
+                        .argLst(T(REC_TID.some()), "the rec whose arrows extend the lhs rec's traversals where they end, or the blocks whose sum it is")
                         // a bag of blocks is their sum (Marko, 2026-11-28): a matrix sharded by rows reads as the bag
                         // of
                         // its row blocks (*//{0,1}/data/g), and the join distributes over their merge, A·{B0,B1} =
@@ -2504,19 +2504,19 @@ public final class mInsts {
                         .law(Law.monoidic, Law.absorbing, Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(MEET_INST_TID, "the meet of the lhs rec and the argument rec: the walks both hold, each at the lesser of its two point coefficients")
+                        .tid(MEET_INST_TID, "the meet of the lhs rec and the argument rec: the traversals both hold, each at the lesser of its two point coefficients")
                         .dom(REC_TID, "the lhs rec")
-                        .rng(REC_TID, "the walks common to both recs")
+                        .rng(REC_TID, "the traversals common to both recs")
                         .argLst(T(REC_TID.some()), "the rec to meet the lhs, or the blocks whose sum it is")
                         .body((lhs, inst) -> Rec.Helper.bound(lhs.asRec(), inst.arg(0).stream().map(Obj::asRec).reduce(Rec::plus).orElse(rec0()), true))
                         .example("[a=>{{2}b,c}].meet([a=>{b,d}])", "[a=>b]", null)
-                        .example("[a=>1].meet([a=>5])", "[=>]", "no walk in common")
+                        .example("[a=>1].meet([a=>5])", "[=>]", "no traversal in common")
                         .law(Law.commutative, Law.monoidic, Law.idempotent, Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(JOIN_INST_TID, "the join of the lhs rec and the argument rec: the walks either holds, each at the greater of its two point coefficients")
+                        .tid(JOIN_INST_TID, "the join of the lhs rec and the argument rec: the traversals either holds, each at the greater of its two point coefficients")
                         .dom(REC_TID, "the lhs rec")
-                        .rng(REC_TID, "the walks of either rec")
+                        .rng(REC_TID, "the traversals of either rec")
                         .argLst(T(REC_TID.some()), "the rec to join the lhs, or the blocks whose sum it is")
                         .body((lhs, inst) -> Rec.Helper.bound(lhs.asRec(), inst.arg(0).stream().map(Obj::asRec).reduce(Rec::plus).orElse(rec0()), false))
                         .example("[a=>{{2}b,c}].join([a=>{b,d}])", "[a=>{{2}b,c,d}]", null)
@@ -3149,7 +3149,7 @@ public final class mInsts {
                                 // floatable function sees (Thm 6 carries the coefficient past it), so a key holding
                                 // cc() compares point coefficients and
                                 // law_shard keeps its sort home (Law.Helper#coefficientBlind). both are reducers by their
-                                // coefficient shape, so
+                                // coefficient structure, so
                                 // neither floats in a shipped run.
                                 InstBuilder.build()
                                         .tid(CC_INST_TID)
@@ -3262,7 +3262,7 @@ public final class mInsts {
                                         // and each lane against the barrier (int{*}), so mod(2) was handed a bulk
                                         // (Marko, 2026-11-27)
                                         .args(rec(URI_TYPE, T(ALL.maybeSome())))
-                                        .desc("a partitioning function: each obj of the lhs goes down the first route that admits it, where a branch sends every obj down every lane. the routes are a rec of relations, in written order: a relation's key selects or guards, a walk runs its code at the last place it passes (0 => //0 => plus(1) runs plus(1) at //0), and a key no route admits fails the call. a partition is a barrier: its dom, `{*}` by default, gathers the whole lhs once, so each lane receives its share once, where `{n}` buckets a page of n and `{?}` routes one obj at a time")
+                                        .desc("a partitioning function: each obj of the lhs goes down the first route that admits it, where a branch sends every obj down every lane. the routes are a rec of relations, in written order: a relation's key selects or guards, a traversal runs its code at the last place it passes (0 => //0 => plus(1) runs plus(1) at //0), and a key no route admits fails the call. a partition is a barrier: its dom, `{*}` by default, gathers the whole lhs once, so each lane receives its share once, where `{n}` buckets a page of n and `{?}` routes one obj at a time")
                                         // the body lives on its class, as the branch's: a call bound from the
                                         // definition is a clone of it
                                         .inst(PartitionInst::new)
@@ -3675,7 +3675,7 @@ public final class mInsts {
                                                 throw MTronException.of(
                                                         "pure_from reads an address that names its machine, a scheme and a host: %s",
                                                         address);
-                                            // a machine no peer serves is not a read of nothing: a read never dials, so
+                                            // a machine no peer serves is not a read of nothing: a read never connects, so
                                             // an address that is
                                             // neither this machine nor one a peer's from or eval answers fails here, as
                                             // from() fails at

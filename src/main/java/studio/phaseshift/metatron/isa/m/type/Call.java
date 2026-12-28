@@ -203,7 +203,7 @@ public interface Call extends Obj {
          * over the code the last one left, and a replacement is not matched again.
          * <p>
          * NAMES AND TEMPLATES (Marko, 2026-11-06). A pattern element with a value name names what it matched
-         * ({@code plus(int::T@a)}, {@code 2@a}, {@code plus(int::T)@f}), bound by the binder's walk as any instruction's
+         * ({@code plus(int::T@a)}, {@code 2@a}, {@code plus(int::T)@f}), bound by the binder's traversal as any instruction's
          * names are ({@link Code.Helper#bind}): at any depth, a name met twice meeting the same obj, every name the
          * pattern declares bound or the run does not match, and an all-caps name a generic, a type and not a value
          * (2026-11-08). The names are the change's own argument
@@ -259,7 +259,7 @@ public interface Call extends Obj {
             if (!rules.isRec())
                 throw MTronException.of("a matched run of code changes into a code or a rec of rules, not %s", rules);
             List<Inst> current = insts;
-            // the rules walked as the rec's own rels (elements()). Rel.first() and second() resolve an auto or an
+            // the rules traversed as the rec's own rels (elements()). Rel.first() and second() resolve an auto or an
             // initial inst a rule holds, as at() would, so a user's rule that holds one is evaluated here (an open
             // question against the javadoc above: a law rule, read raw, is not)
             for (final Rel rule : rules.asRec().elements().toList())
@@ -341,8 +341,8 @@ public interface Call extends Obj {
          * pattern matched under that name, read off the run's binding in Java (a name the run did not bind is read as
          * {@code ${*name}} reads it), so a rule and its reverse are one equation:
          * {@code [plus(map(#::T@b).neg())=>minus(#::T@b)]} turns {@code plus(map(3).neg())} into {@code minus(3)}, and
-         * {@code [minus(#::T@b)=>plus(map(#::T@b).neg())]} turns it back. A code argument is walked instruction by
-         * instruction, as the binder walks one ({@link Inst.Helper#bindGenerics}).
+         * {@code [minus(#::T@b)=>plus(map(#::T@b).neg())]} turns it back. A code argument is traversed instruction by
+         * instruction, as the binder traversals one ({@link Inst.Helper#bindGenerics}).
          */
         private static Obj expand(final Obj change, final Obj matched, final Map<fURI, Obj> names) {
             final fURI name = change.isType() ? Inst.Helper.name(change) : null;

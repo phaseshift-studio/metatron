@@ -268,7 +268,7 @@ public class ConsoleWidgetMousePointerTest extends AbstractMetatronTest {
         assertEquals(before.height() + 4, surface.placement(this.notes).height(),
                 "and by its row delta");
         assertEquals(before.width() + 6, this.notes.getStyle().width(),
-                "the style width re-shapes DURING the drag (the content wraps to it), "
+                "the style width re-structures DURING the drag (the content wraps to it), "
                         + "not only on release — otherwise a horizontal resize reads as a move");
 
         this.console.mouseReleased(corner[0] + 4, corner[1] + 6);

@@ -179,7 +179,7 @@ public class HeaderGenerator {
     }
 
     /**
-     * Walk the generated instruction-set pages, deriving each set's vid, page
+     * Traversal the generated instruction-set pages, deriving each set's vid, page
      * filename, icon name, and (when present) a reference to its
      * {@code skills/mtron/references/<leaf>-instset-mtron.html} doc. A set is
      * included only when its icon file exists ({@code &lt;leaf&gt;-icon.svg}), which
@@ -223,7 +223,7 @@ public class HeaderGenerator {
     }
 
     /**
-     * Walk the skill directory and collect each skill — a subdirectory holding a
+     * Traversal the skill directory and collect each skill — a subdirectory holding a
      * {@code SKILL.md} plus optional {@code references/}, {@code scripts/}, and
      * {@code assets/} directories. Each folder's listing drops the payload files
      * {@link #isListed} names, so images, SQLite dumps and folder READMEs never reach

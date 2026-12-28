@@ -126,7 +126,7 @@ public class Report extends MRec {
         return this.field("observations", lst(new ArrayList<>(value.jvm())));
     }
 
-    /** Logical walks whose answers the candidates must preserve. */
+    /** Logical traversals whose answers the candidates must preserve. */
     public Lst reads() {
         return this.jvm().getOrDefault(uri("reads"), lst0()).asLst();
     }

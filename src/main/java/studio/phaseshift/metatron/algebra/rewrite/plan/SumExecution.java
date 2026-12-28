@@ -132,7 +132,7 @@ public final class SumExecution {
         final List<fURI> addresses = replicas ? Space.Helper.places(address, true).stream()
                 .map(target -> Machine.Helper.align(machine, target)).toList()
                 : placed.stream().map(part -> part.asRel().secondDirect().uriValue()).toList();
-        final UnaryOperator<fURI> resolve = StructureCompiler.Helper.executableOwner(Env.snapshot(), Placement.Shape.TREE.inst());
+        final UnaryOperator<fURI> resolve = StructureCompiler.Helper.executableOwner(Env.snapshot(), Placement.Structure.TREE.inst());
         final Map<Obj, PartitionReport> owners = new LinkedHashMap<>();
         root.category(replicas ? "replicas" : "by_owner");
         for (int index = 0; index < addresses.size(); index++) {

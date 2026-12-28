@@ -179,7 +179,7 @@ public class TokenCounterToolTest extends AbstractWidgetTest {
 
     @Test
     void shouldFitItsWholeLineInsideTheStyleBox() {
-        // the float surface strips the color of a line that overflows its box
+        // the float API strips the color of a line that overflows its box
         // (style.width) — so the whole bar, brackets and size label included,
         // must stay inside the box: that is what keeps its color on re-render.
         final String code = "token_counter_tool::[style=>[anchor=>bottom_right,width=>47],in=>13154,out=>480,max=>262144"

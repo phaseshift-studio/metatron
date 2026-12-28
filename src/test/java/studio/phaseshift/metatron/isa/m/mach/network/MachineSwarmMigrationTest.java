@@ -40,7 +40,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * THE HAND-WIRED CLUSTER, same JVM: the distributed forms written by hand rather than produced by the rewrite, run
  * on separate Machine instances, with each machine's data supplied through START rather than carried in its code.
  * <p>
- * Here for the shape the rewrite cannot generate -- a MIDDLE MACHINE that is both waiter and reporter, so a depth-3
+ * Here for the structure the rewrite cannot generate -- a MIDDLE MACHINE that is both waiter and reporter, so a depth-3
  * cascade -- and for the two things the generated rows cannot reach: the mailbox as a REGISTERED SPACE carrying a
  * subq rather than the machine answering for it, and genuinely separate machines rather than one shared root.
  * <p>
@@ -88,7 +88,7 @@ public class MachineSwarmMigrationTest extends AbstractMetatronTest {
      * THE CASCADE, and the one thing the rewrite cannot produce: a MIDDLE MACHINE that is both waiter and reporter.
      * B waits on C, folds what arrives with its own, and reports up to A -- {@code barrier(uri).sum().to(uri)} -- so a
      * tree of any depth is built from the same two instructions and a cluster of clusters needs nothing new. The
-     * generated cluster is a STAR (a home and its leaves), so nothing else exercises this shape.
+     * generated cluster is a STAR (a home and its leaves), so nothing else exercises this structure.
      *
      * <p>It also covers what the generated rows do not: the distributed forms written BY HAND rather than produced
      * by the rewrite, the mailbox as a REGISTERED SPACE carrying a subq (rather than the machine answering for it),

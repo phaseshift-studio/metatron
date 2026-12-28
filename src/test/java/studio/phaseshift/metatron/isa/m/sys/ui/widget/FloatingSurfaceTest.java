@@ -543,7 +543,7 @@ public class FloatingSurfaceTest extends AbstractMetatronTest {
         assertTrue(surface.nudge(w, 8, 0), "nudging a pinned widget should report success");
         assertEquals(48, surface.slotOf(w).targetWidth);
         assertEquals(48, w.getStyle().width(),
-                "the style width should be updated for content-shaping widgets");
+                "the style width should be updated for content-structuring widgets");
         surface.nudge(w, -999, 0);
         assertEquals(10, surface.slotOf(w).targetWidth,
                 "width shrinks to the 10-column floor, never below");

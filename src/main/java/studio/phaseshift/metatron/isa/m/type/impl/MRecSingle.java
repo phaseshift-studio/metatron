@@ -36,7 +36,7 @@ import static studio.phaseshift.metatron.Tokens.REC_TID;
 
 /**
  * A REC OF ONE ENTRY (Marko, 2026-12-19: "the performance characteristics of a rel::T, but is a rec::T"). The rec
- * algebra keeps the walks it builds in its own carrier, each step through the middle a rec of one key:
+ * algebra keeps the traversals it builds in its own carrier, each step through the middle a rec of one key:
  * {@code [a=>[b=>c]]}, never the rel chain {@code [a=>(b=>c)]}. This rec holds that one key and value in two fields,
  * as a rel holds its ends, and is a rec in every other respect: it equals, hashes and reads as the rec of the same
  * entry, a bundle type's fibers too (as {@link MRec} reads them). {@link #single} builds none with a noobj side, as a

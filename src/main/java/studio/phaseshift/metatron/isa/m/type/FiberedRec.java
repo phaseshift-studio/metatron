@@ -195,14 +195,14 @@ public interface FiberedRec extends Rec {
          * path (Marko, 2026-12-15: "person[dojo{3}]::T means you are looking at fiber dojo/dojo/dojo"), a range the sum
          * of its powers (Definition 3 of the span and point coefficient algebra): {@code child{1,3}} names child,
          * child/child and child/child/child, and a branch names each of its words, {@code {left,right}{2}} the four of
-         * left/left through right/right. The walk takes the slot's words one step past the places it reached (Theorem
+         * left/left through right/right. The traversal takes the slot's words one step past the places it reached (Theorem
          * 10), each at a rec's own level or a lst's index, so a node that is itself a bundle answers its own fields, and
          * it halts where no place holds a further step (Corollary 8): a list's last node has no next. Power 0 is the
          * bundle itself, and the empty word ({@code {,next}}, the identity) steps nowhere, so a span over it is the
          * binomial sum, {@code {,next}{2}} the bundle once, next twice and next/next once, and an unbounded one reaches
          * each place infinitely often and is refused. A slot with no span is its one place, its path stepped the same
-         * way, or read through its pattern or scheme ({@link #writtenBack}). The walk follows what the recs hold, not
-         * what they read through a reference. It is a walk of its own beside the run walk of a spanned read
+         * way, or read through its pattern or scheme ({@link #writtenBack}). The traversal follows what the recs hold, not
+         * what they read through a reference. It is a traversal of its own beside the run traversal of a spanned read
          * ({@code [a=>[a=>5]].{0,3}>>a}, {@link Inst.Helper#runs}), since a slot steps at each rec's own level and
          * keeps each place's path for a write to be received at. Its negative powers are {@link #holders}.
          */
@@ -402,7 +402,7 @@ public interface FiberedRec extends Rec {
 
         /**
          * THE OBJ A TYPE JUDGES: a bundle's own fields, none of its fibers' keys, and any other obj as it is: a fiber's
-         * keys answer reads, never a shape check. The view has no address, since an obj built at an address is written
+         * keys answer reads, never a structure check. The view has no address, since an obj built at an address is written
          * there.
          */
         public static Obj own(final Obj obj) {
@@ -464,7 +464,7 @@ public interface FiberedRec extends Rec {
          * @return {@code cinst}, or its lift on a bundle's type
          */
         public static Inst resolve(final Type type, final Inst cinst, final Inst inst) {
-            // A SPANNED CALL STAYS FOR RUN TIME (2026-12-15): its runs are walked on the bundle (Inst.Helper.runs),
+            // A SPANNED CALL STAYS FOR RUN TIME (2026-12-15): its runs are traversed on the bundle (Inst.Helper.runs),
             // each run lifted when it is resolved, so a negative run builds its converse from the call's own arguments
             // and a run after a projection resolves on what the projection answered
             return !isBundle(type) || applicable(true, type, cinst, inst) ? cinst
@@ -497,7 +497,7 @@ public interface FiberedRec extends Rec {
          * <p>
          * THE CALL'S POINT IS THE LIFT'S (Marko, 2026-12-15): a point copies the whole lifted call, so the lift carries
          * it and every fiber takes the call without it: {@code hurt{3}(2)} on a duo is three duos each hurt once, not
-         * each ninja tripled. A span is walked on the call before the call meets the bundle ({@link Inst#apply}), so
+         * each ninja tripled. A span is traversed on the call before the call meets the bundle ({@link Inst#apply}), so
          * each of its runs is a lift of its own and the runs keep the fibers together. A value the lift is handed that
          * is no bundle, as a projection's answer is, takes the call itself.
          */
@@ -536,7 +536,7 @@ public interface FiberedRec extends Rec {
             final Paths paths = new Paths();
             for (final fURI fiber : bundle.fibers()) {
                 // A NAMESPACE-QUALIFIED OR PATTERNED FIBER IS NEVER HELD: it belongs to the wild fiber (`rec[geo:+]`), and
-                // the rec it wraps is a feature whose geometry ANSWERS, so the result surfaces rather than being written
+                // the rec it wraps is a feature whose geometry ANSWERS, so the result APIs rather than being written
                 // back
                 if (!writtenBack(fiber))
                     for (final Place place : places(bundle, fiber, true))
@@ -596,7 +596,7 @@ public interface FiberedRec extends Rec {
                 final Inst cinst = this.step.hasf() ? this.step : this.step.resolve(member);
                 if (!applicable(false, member, cinst, this.step))
                     return null;
-                // a SPANNED call walks its runs on the member (Inst.Helper.runs); any other call is invoked as bound, on
+                // a SPANNED call traversals its runs on the member (Inst.Helper.runs); any other call is invoked as bound, on
                 // the member at the count it holds, so a reducer folds every copy
                 final Obj rhs = cinst.tid().s().isOne() ? Processor.Helper.invoke(member, cinst, this.step) : cinst.apply(member);
                 if (rhs.isUncaughtFail()) {
@@ -614,7 +614,7 @@ public interface FiberedRec extends Rec {
             }
 
             /**
-             * THE WAYS A VALUE COMES BACK, walked along {@code paths}. Where it holds one copy, its member's ways, each
+             * THE WAYS A VALUE COMES BACK, traversed along {@code paths}. Where it holds one copy, its member's ways, each
              * counted by the copies it came at (A COUNT IS NO TYPE, Marko, 2026-12-15), so a place that answers nothing
              * leaves no way and one that answers several a way for each. Where it holds several, the one way that holds
              * every member's ways as they came. None once an answer changed its place's type: the call projects, and no
@@ -735,7 +735,7 @@ public interface FiberedRec extends Rec {
 
         /**
          * IS A FIBER'S ANSWER WRITTEN BACK? A fiber whose path has a pattern ({@code rec[geo/+]}) or a scheme
-         * ({@code rec[geo:+]}) reads several values, a feature whose geometry ANSWERS, so its results surface rather
+         * ({@code rec[geo:+]}) reads several values, a feature whose geometry ANSWERS, so its results API rather
          * than going back into the bundle.
          */
         public static boolean writtenBack(final fURI fiber) {
@@ -759,7 +759,7 @@ public interface FiberedRec extends Rec {
          *       ({@code ponder?<=person()}). The bundle is acceptable where a fiber's type is expected
          *       ({@link Type#recFibers()}), but that is TYPE ACCEPTANCE, NOT dispatch identity.</li>
          *   <li>A named domain that CARRIES PREDICATES names a STRUCTURAL type ({@code weaponed ->
-         *       rec::T[?[weapon=>str::T]]}): it is about every FIBER whose OWN value is shaped like it
+         *       rec::T[?[weapon=>str::T]]}): it is about every FIBER whose OWN value is structured like it
          *       ({@link #ownsShape}). The BUNDLE answers by identity only: neither its own fields nor the acceptance
          *       it borrows from a fiber is an identity.</li>
          * </ol>
@@ -787,7 +787,7 @@ public interface FiberedRec extends Rec {
                 return true;
             if (dom.isBaseType())
                 return candidate.baseTypeID().basePath().equals(dom.baseTypeID().basePath());
-            return candidate.testByID(dom) || (!bundle && ownsShape(candidate, dom));
+            return candidate.testByID(dom) || (!bundle && ownsStructure(candidate, dom));
         }
 
         /**
@@ -804,9 +804,9 @@ public interface FiberedRec extends Rec {
          * IS THIS FIBER'S OWN VALUE SHAPED LIKE THE NAMED TYPE? A named type that carries predicates
          * ({@code weaponed -> rec::T[?[weapon=>str::T]]}) denotes the values that satisfy them, whatever their own
          * name, so it is asked of the value ITSELF. A nested bundle is judged with its declaration set aside — its own
-         * fields, none of its fibers — since the acceptance a bundle borrows from a fiber is not its own shape.
+         * fields, none of its fibers — since the acceptance a bundle borrows from a fiber is not its own structure.
          */
-        private static boolean ownsShape(final Obj candidate, final Type dom) {
+        private static boolean ownsStructure(final Obj candidate, final Type dom) {
             final List<Call> predicates = dom.predicateStack().stream().filter(pred -> !pred.isNoObj()).toList();
             if (predicates.isEmpty())
                 return false;

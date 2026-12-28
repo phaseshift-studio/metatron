@@ -568,7 +568,7 @@ public class llmInstSet extends AbstractInstSet {
                         // -- concrete feature types ------------------------------------------
                         TypeBuilder.build()
                                 .tid(LLM_FEATURE_TID)
-                                .vid(LLM_CHAT_FEATURE_TID, "the agent's chat configuration — the model, the optional response-shaping hooks (to/complete), and the response format")
+                                .vid(LLM_CHAT_FEATURE_TID, "the agent's chat configuration — the model, the optional response-structuring hooks (to/complete), and the response format")
                                 .isaPredicate(rec(
                                         uri(MODEL), LLM_MODEL_TYPE,
                                         uri(RESPONSE).maybe(), rec(
@@ -759,7 +759,7 @@ public class llmInstSet extends AbstractInstSet {
                                         (lhs, inst) -> lhs.tid(LLM_MODEL_TID)),
                                 "a rec",
                                 "a model",
-                                mutableMap(jnt(0), "a rec shaped like a model"),
+                                mutableMap(jnt(0), "a rec structured like a model"),
                                 "maps a rec to a model"),
                         docWrap(instC(AS_INST_TID.dom(DOCS_TID).rng(LLM_TOOL_TID),
                                         lst(LLM_TOOL_TYPE),
@@ -823,7 +823,7 @@ public class llmInstSet extends AbstractInstSet {
                                             return AbstractMessageFeature.sweep(AbstractMessageFeature.rootFor(target), repair, prune);
                                         }),
                                 "the session whose ledger is swept — a session::T row; defaults to the lhs",
-                                "a rec of call ids per failure mode — every key always present, so it can be counted without inspecting its shape",
+                                "a rec of call ids per failure mode — every key always present, so it can be counted without inspecting its structure",
                                 mutableMap(jnt(0), "a session or agent to sweep; defaults to the lhs",
                                         jnt(1), "true to repair — drop the unanswered requests; no row is removed",
                                         jnt(2), "true to also DELETE what cannot be salvaged — duplicate messages and orphan results — which is the only way to clear those"),

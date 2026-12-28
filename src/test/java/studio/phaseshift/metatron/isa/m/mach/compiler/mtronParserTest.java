@@ -77,7 +77,7 @@ public class mtronParserTest extends AbstractMetatronTest {
             assertEquals(
                     ObjmtronSerializer.parse(source),
                     mtronParser.single().apply(str(source)),
-                    "the stage emits the obj the grammar made for '" + source + "', not a re-shaped one");
+                    "the stage emits the obj the grammar made for '" + source + "', not a re-structured one");
         }
     }
 
@@ -100,11 +100,11 @@ public class mtronParserTest extends AbstractMetatronTest {
     }
 
     /**
-     * The lift every parser shares — {@link Parser.Helper#toCode}. All three grammar shapes become a
+     * The lift every parser shares — {@link Parser.Helper#toCode}. All three grammar structures become a
      * code, and a code that is already a code is not rebuilt.
      */
     @Test
-    public void testToCodeLiftsAllThreeShapes() {
+    public void testToCodeLiftsAllThreeStructures() {
         final Code fromValue = Parser.Helper.toCode(mtronParser.single().apply(str("5")));
         assertTrue(fromValue.isCode(), "a bare value lifts into a code");
         assertEquals(
@@ -197,7 +197,7 @@ public class mtronParserTest extends AbstractMetatronTest {
     // ======================== the schedule runs it ========================
 
     /**
-     * Source text in, program out — the thing the stage exists for. Every grammar shape that is a
+     * Source text in, program out — the thing the stage exists for. Every grammar structure that is a
      * complete program is compiled and then evaluated, so the row says the whole path works, not just
      * that parsing returned something.
      */
@@ -222,7 +222,7 @@ public class mtronParserTest extends AbstractMetatronTest {
     }
 
     /**
-     * The remaining grammar shape — a head-first call — is a fragment rather than a whole program, and
+     * The remaining grammar structure — a head-first call — is a fragment rather than a whole program, and
      * it compiles to one: it runs when it is handed an lhs, which is how the console runs a line that
      * is only an instruction.
      */

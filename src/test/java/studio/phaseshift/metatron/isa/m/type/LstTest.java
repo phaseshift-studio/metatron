@@ -601,7 +601,7 @@ public class LstTest extends AbstractObjTest {
                     // records are steps (Claim 28): a record that meets a record is their join, whatever they hold, so a
                     // lst of
                     // records folds to their product, a record's input joins too, and the record unity [_=>_] passes the
-                    // walk on
+                    // traversal on
                     "[[a=>b],[b=>e]]>|                                                            % [a=>[b=>e]]",
                     "[[a=>b],[b=>e],[e=>f]]>|                                                     % [a=>[b=>[e=>f]]]",
                     "[[a=>b],[c=>d]]>|                                                            % [=>]",
@@ -631,7 +631,7 @@ public class LstTest extends AbstractObjTest {
     }
 
     /**
-     * A LIVE REC IN A FOLD holds no walks, so it applies as itself, running whatever its apply runs: a space, the
+     * A LIVE REC IN A FOLD holds no traversals, so it applies as itself, running whatever its apply runs: a space, the
      * network among them, passes a value on, and a parser parses a str and passes anything else on.
      */
     @Test
@@ -767,7 +767,7 @@ public class LstTest extends AbstractObjTest {
                 refused.getMessage()
                         .substring(
                                 0, Math.min(words.length(), refused.getMessage().length())));
-        // a range is bounded by its farthest power before any is built, never walked power by power
+        // a range is bounded by its farthest power before any is built, never traversed power by power
         final MTronException farthest =
                 assertThrows(MTronException.class, () -> Lst.Helper.power(lst(jnt(1)), cInt.of(1L, 10_000_000_000L)));
         final String far = "10000000000 copies unfold past the typer's bound for lst";
@@ -915,7 +915,7 @@ public class LstTest extends AbstractObjTest {
                     "[{-1}[{-1}[x,y]{50}]{50}]{50}.count()                                        % 1",
                     "[{-1}[{-1}[x,y]{50}]{50}]{50} + [y]                                          % <BOUND 1263>",
                     // a power's words are bounded by the copies of the letters that power holds, and a range's sum by its
-                    // powers' copies together, as a rec's range is by its powers' walks: [{a,b}]{k} is 2^(k-1) copies, so
+                    // powers' copies together, as a rec's range is by its powers' traversals: [{a,b}]{k} is 2^(k-1) copies, so
                     // the
                     // seventh power sums alone, and the first seven together, 127 copies, are refused
                     "[{a,b}]{7}.plus([y])>-.count()                                               % 129",
@@ -1204,7 +1204,7 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                    // Step walk vs path walk vs hybrid — all equivalent
+                    // Step traversal vs path traversal vs hybrid — all equivalent
                     "[1,2,[3,4,[5,6,7]]]>>2>>2>>0                                            % 5",
                     "[1,2,[3,4,[5,6,7]]]>><2/2/0>                                            % 5",
                     "[1,2,[3,4,[5,6,7]]]>><2/2>>>0                                           % 5",
@@ -1234,14 +1234,14 @@ public class LstTest extends AbstractObjTest {
                     // Missing index
                     "[1,2,3]>><2/0>                                                                % noobj",
                     "[1,2,3]>><5>                                                                  % noobj",
-                    // The root has no segment to walk
+                    // The root has no segment to traversal
                     "[1,2,3]>></>                                                                  % noobj",
-                    // Leaf is not a poly — can't walk further
+                    // Leaf is not a poly — can't traversal further
                     "[1,2,3]>><0/0>                                                                % noobj",
-                    // Mixed — walk through rec nested in lst
+                    // Mixed — traversal through rec nested in lst
                     "[[a=>[b=>42]]]>><0/a/b>                                                       % 42",
                     "[[a=>[b=>42]]]>><0>>>a>>b                                                     % 42",
-                    // Lst multi-segment URI path walks — parentheses needed so the
+                    // Lst multi-segment URI path traversals — parentheses needed so the
                     // parser treats the full path as a single >> argument.
                     "[1,2,[3,4,[5,6,7]]]>><2/2/0>                                                  % 5",
                     "[1,2,[3,4,[5,6,7]]]>><2/2>                                                    % [5,6,7]",
@@ -1249,7 +1249,7 @@ public class LstTest extends AbstractObjTest {
                     "[1,2,3]>><0/0>                                                                % noobj",
             },
             delimiter = '%')
-    public void testPathWalking(final String code, final String expected) {
+    public void testPathTraversing(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
@@ -1694,7 +1694,7 @@ public class LstTest extends AbstractObjTest {
 
     /**
      * BOTH WALKS JUDGE AN INDEX ALIKE (Marko, 2026-11-18: one funnel, not implementations that may conflict). A lst
-     * meets a bracket through the run walk ({@link Type.Helper#runs}) and a lst of patterns through the index walk
+     * meets a bracket through the run traversal ({@link Type.Helper#runs}) and a lst of patterns through the index traversal
      * ({@link Lst.Helper#testIndices}), and both ask one index the same question, {@link Type.Helper#holds}. Each row
      * puts one value at index 0 and asks both: the bracket entry is written as a value ({@code {2}int} is a point coefficient 2 at
      * one index), the pattern as a type literal ({@code int{2}::T}, the same point coefficient).
@@ -1714,13 +1714,13 @@ public class LstTest extends AbstractObjTest {
                     "\"a\"                   % int           % int::T      % false",
             },
             delimiter = '%')
-    public void testBothWalksJudgeAnIndexAlike(
+    public void testBothTraversalsJudgeAnIndexAlike(
             final String value, final String entry, final String pattern, final boolean holds) {
         final Obj lst = ObjmtronSerializer.parse("[" + value + "]");
         final Obj bracket = ObjmtronSerializer.parse("lst[" + entry + "]::T");
         final Obj patterns = ObjmtronSerializer.parse("[" + pattern + "]");
-        assertEquals(holds, lst.test(bracket), lst + " ? " + bracket + " (the run walk)");
-        assertEquals(holds, lst.test(patterns), lst + " ? " + patterns + " (the index walk)");
+        assertEquals(holds, lst.test(bracket), lst + " ? " + bracket + " (the run traversal)");
+        assertEquals(holds, lst.test(patterns), lst + " ? " + patterns + " (the index traversal)");
         assertEquals(
                 holds,
                 Type.Helper.holds(lst.lstValue().getFirst(), patterns.lstValue().getFirst()),
@@ -1820,7 +1820,7 @@ public class LstTest extends AbstractObjTest {
     }
 
     /**
-     * A GENERIC list poly BINDS at construction: the poly written with a value is that value's shape position by
+     * A GENERIC list poly BINDS at construction: the poly written with a value is that value's structure position by
      * position, so {@code lst[A,B]::[1,'x']} binds {@code A=>int} and {@code B=>str} and the constructed value is
      * typed {@code lst[int,str]}. A variable used twice must resolve to ONE type ({@code lst[A,A]::[1,2]} is a pair of
      * ints) and two different types are a contradiction — failed by the same poly verdict, with the same message, as a
@@ -1836,7 +1836,7 @@ public class LstTest extends AbstractObjTest {
                     "lst[A,B]::[1]                                          % <ERROR>",
                     "lst[int,int]::[1,'x']                                  % <ERROR>",
                     "lst[int,int]::[1,2]                                    % lst[int,int]::[1,2]",
-                    // a run binds through the same walk the bracket is tested by (Lst.LstType.bindings): its variable takes
+                    // a run binds through the same traversal the bracket is tested by (Lst.LstType.bindings): its variable takes
                     // the type of every index its run claims, and the bound bracket keeps the run as written
                     "lst[A{*}]::[1,2,3]                                     % lst[int{*}]::[1,2,3]",
                     "lst[str,A{*}]::['x',1,2]                               % lst[str,int{*}]::['x',1,2]",
@@ -2020,7 +2020,7 @@ public class LstTest extends AbstractObjTest {
      * coefficient convention as values. {4}int is an int with point coefficient of {4}; int{4} is an int with span of {4}." A left
      * coefficient is the point coefficient at one index and a right one a run of indices, so {@code [3{4}]}, which is
      * {@code [3,3,3,3]}, is a {@code lst[int{2},int,int]}, while {@code [{4}3]}, four ints at index 0, is not: point coefficient never
-     * spreads over extent, and indices never pool into a point coefficient. One run walk reads every bracket
+     * spreads over extent, and indices never pool into a point coefficient. One run traversal reads every bracket
      * ({@link Type.Helper#testTensor}), so a neighbour's coefficient never changes how an entry reads, an unbounded
      * trailing run claims the rest, and a run that lays nothing leaves the tail open.
      */
@@ -2070,7 +2070,7 @@ public class LstTest extends AbstractObjTest {
      * NAMED TENSORS NEST: depth comes from naming, since a bracket cannot hold a bracket. A {@code booking} is two
      * {@code ticket}s and an {@code itinerary} a {@code booking} with an optional {@code ticket}, so constructing a value
      * reads every level's indices in turn — untyped inner lsts are read as the tensor their index names — and reading
-     * back down walks the same levels.
+     * back down traversals the same levels.
      */
     @Training(
             instruction = "what does the mtron expression {{{code}}} evaluate to?",
@@ -2253,7 +2253,7 @@ public class LstTest extends AbstractObjTest {
 
     /**
      * at/atDirect correlate on lists (mirrors RecTest#testAtDirectReadsADeepKeyedRecByItsPath): when a list element is
-     * itself a deep-keyed rec, its full uri path 0/usr/marko/Echo must surface the raw !@ pointer under atDirect, the
+     * itself a deep-keyed rec, its full uri path 0/usr/marko/Echo must API the raw !@ pointer under atDirect, the
      * atToggle doAuto toggle propagating through the whole path, not just the first segment. The element's leaf name
      * alone, 0/Echo, names no key, as on the nested form. (Lst uri access wraps its results in an objs, so check by
      * streaming.)
@@ -2268,7 +2268,7 @@ public class LstTest extends AbstractObjTest {
                 direct.stream().map(Obj.Helper::getAutoPointer).anyMatch(Optional::isPresent);
         assertTrue(
                 rawPointer,
-                "atDirect('0/usr/marko/Echo') should surface the raw !@ inst of the deep element, got: " + direct);
+                "atDirect('0/usr/marko/Echo') should API the raw !@ inst of the deep element, got: " + direct);
         assertTrue(
                 l.atDirect(uri("0/Echo")).stream()
                         .noneMatch(obj -> Obj.Helper.getAutoPointer(obj).isPresent()),
@@ -2278,7 +2278,7 @@ public class LstTest extends AbstractObjTest {
     /**
      * at()/atDirect() crossing the lst -> rec boundary and back: a lst whose element is
      * a rec whose value holds deeper structure (metatron tree layout).  Uri paths with
-     * multiple segments may surface results wrapped in an objs, so assert over stream.
+     * multiple segments may API results wrapped in an objs, so assert over stream.
      */
     @Test
     public void testAtCrossesLstRecBoundary() {

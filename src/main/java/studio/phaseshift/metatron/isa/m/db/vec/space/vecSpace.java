@@ -281,7 +281,7 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
                     final Stream<IdObj> matched =
                             stored.stream().filter(id -> id.furi().test(node));
                     // a level listed with + also answers its interior nodes, as noobj (as AbstractMemorySpace lists): a
-                    // document below a child of the level lays that child out, so the uri walk lists a level from +
+                    // document below a child of the level lays that child out, so the uri traversal lists a level from +
                     // alone
                     final fURI level = node.retract(1);
                     if (!"+".equals(node.name()) || level.hasPattern()) return matched.iterator();
@@ -376,7 +376,7 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
                 final Rec metadata = isAlreadyEmbedded ? obj.asRec().at(META).orElse(rec0()) : rec0();
                 // a failed embedding is its own failure (a model that could not be built, say), and an embedding that
                 // is no lst of reals, an empty one included, is no embedding: neither is cast first (the client casts
-                // each element to a real), where it would surface as a class cast naming neither. a refusal names the
+                // each element to a real), where it would report as a class cast naming neither. a refusal names the
                 // embedding's source: the address a carried lst was written to (VEC_EMBEDDING_TYPE asks for a lst under
                 // embed, so a carried non-lst is a document like any other), the model the embedq names, or the
                 // config's function

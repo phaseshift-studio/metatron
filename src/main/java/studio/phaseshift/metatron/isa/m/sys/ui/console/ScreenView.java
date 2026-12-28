@@ -500,7 +500,7 @@ public final class ScreenView {
      *
      * <p>The uri is not dereferenced for the reader, and that is the point: in metatron a uri
      * IS an expression, so typing {@code *<uri>} puts the reader in charge of the resource —
-     * they can edit it, extend it, or walk somewhere else from it — while still being one
+     * they can edit it, extend it, or traversal somewhere else from it — while still being one
      * keystroke from following the link.  It also means a link cannot run something the
      * reader did not see.
      *

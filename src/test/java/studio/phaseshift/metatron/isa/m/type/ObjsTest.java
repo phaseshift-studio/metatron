@@ -279,12 +279,12 @@ public class ObjsTest extends AbstractObjTest {
     }
 
     /**
-     * a comparison made while a bag is walked leaves the walk standing, the walked bag on either side of it: an equals
-     * that bulked both bags in place ended the walk with ConcurrentModificationException, on one thread
+     * a comparison made while a bag is traversed leaves the traversal standing, the traversed bag on either side of it: an equals
+     * that bulked both bags in place ended the traversal with ConcurrentModificationException, on one thread
      * (dckrSpaceTest.testNetworkGraphLinks, 2026-12-08)
      */
     @Test
-    public void testEqualityDuringAWalkOfTheBag() {
+    public void testEqualityDuringATraversalOfTheBag() {
         final Objs bag = MObjs.objs0();
         bag.append(jnt(1));
         bag.append(jnt(1));
@@ -293,11 +293,11 @@ public class ObjsTest extends AbstractObjTest {
         assertEquals(
                 List.of(true, true, true),
                 bag.stream().map(member -> bag.equals(same)).toList(),
-                "the walked bag compares");
+                "the traversed bag compares");
         assertEquals(
                 List.of(true, true, true),
                 bag.stream().map(member -> same.equals(bag)).toList(),
-                "the walked bag is compared");
+                "the traversed bag is compared");
     }
 
     /**

@@ -458,7 +458,7 @@ public abstract class AbstractMessageFeature extends AbstractFeature implements 
      * @return a rec with one list of call ids per failure mode — {@link #DUPLICATE},
      * {@link #ORPHAN}, {@link #MISPLACED}, {@link #MISSCOPED},
      * {@link #ORPHAN_RESULT}.  Every key is always present (empty when that
-     * mode found nothing), so a caller can count without inspecting the shape;
+     * mode found nothing), so a caller can count without inspecting the structure;
      * {@link #clean(Obj)} is the emptiness test.
      */
     public static Rec sweep(final fURI messageRoot, final boolean repair) {
@@ -530,7 +530,7 @@ public abstract class AbstractMessageFeature extends AbstractFeature implements 
         // arm order is the match order: the session arm comes first because the
         // agent arm's refinement is all-optional fields, which is satisfied by
         // every rec — with it first, choose hand a session row to the agent arm
-        // and the root resolves to noobj.  The specific shape must shadow the
+        // and the root resolves to noobj.  The specific structure must shadow the
         // universal one.
         private static final Inst INSTANCE = choose_(rec(
                 isa_(LLM_SESSION_TYPE).tryToInst(), instLambda(in -> {
@@ -600,7 +600,7 @@ public abstract class AbstractMessageFeature extends AbstractFeature implements 
             for (int j = next[i]; j >= 0 && isToolResult(messages.get(j)); j = next[j])
                 adjacent.add(callIdOf(messages.get(j)));
             answered.add(adjacent);
-            // the raw-ledger walk.  A result is built when its tool *returns*, which
+            // the raw-ledger traversal.  A result is built when its tool *returns*, which
             // for a slow tool is not when its turn was running, so a result that
             // answers this message can be standing in another scope.
             final Map<String, Rec> misstamped = new LinkedHashMap<>();
@@ -753,7 +753,7 @@ public abstract class AbstractMessageFeature extends AbstractFeature implements 
      * For each message, the index of the next message in its own scope — the sequence
      * that scope actually sees, with every other scope's rows stepped over.
      *
-     * <p>Always a larger index or {@code -1}, so a walk along it terminates.
+     * <p>Always a larger index or {@code -1}, so a traversal along it terminates.
      */
     private static int[] nextInScope(final List<String> scopes) {
         final int[] next = new int[scopes.size()];
@@ -803,7 +803,7 @@ public abstract class AbstractMessageFeature extends AbstractFeature implements 
 
     /**
      * Whether a sweep found nothing — every failure list empty.  The one place the
-     * report's shape is known, so callers need not be.
+     * report's structure is known, so callers need not be.
      */
     public static boolean clean(final Obj findings) {
         if (!findings.isRec())
@@ -877,7 +877,7 @@ public abstract class AbstractMessageFeature extends AbstractFeature implements 
      * <p>{@code stream()} is what makes this total: an {@code objs} — what a
      * wildcard read returns when it matched several things — streams its members,
      * while every other obj streams itself.  So one code path covers "one match"
-     * and "many matches" alike, with no shape inspection and no special cases.
+     * and "many matches" alike, with no structure inspection and no special cases.
      *
      * <p>The {@code +/} form is the ledger's own read idiom
      * ({@code SpaceChatSessionStore.sessionRels}), whose leaves are rels carrying

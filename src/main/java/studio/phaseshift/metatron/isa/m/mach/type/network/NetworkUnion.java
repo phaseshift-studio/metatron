@@ -37,14 +37,14 @@ import studio.phaseshift.metatron.util.IteratorUtil;
  *     <li><b>knowledge is shared</b> — the roster is ONE listing, the root's (like Memory's base frame, but
  *     machine-global rather than per variable stack), so this level keeps none of its own: a call at or below its
  *     {@code roster} is the root's, {@code ~::net/roster/x/y/z} answered as {@code ::net/roster/x/y/z} — read,
- *     written, and walked by the uri tree there. A declaration made from a child is received in the one listing and
+ *     written, and traversed by the uri tree there. A declaration made from a child is received in the one listing and
  *     outlives the frame.</li>
  *     <li><b>reach is not</b> — peers are neither inherited from the parent (not even shadowed) nor
- *     shared with children. A connection belongs to exactly the machine that dialed it: a pop
- *     retracts this machine's dials and nothing else, and a sibling never sees them.</li>
+ *     shared with children. A connection belongs to exactly the machine that connected it: a pop
+ *     retracts this machine's connects and nothing else, and a sibling never sees them.</li>
  * </ol>
  * A third question — DENOTATION — does accumulate, but it needs no seat here either: a name row is
- * written to its owning level's table and resolved by walking the frame stack, so the shadowing lives
+ * written to its owning level's table and resolved by traversing the frame stack, so the shadowing lives
  * in {@link Component.Prefix.Helper#effectivePrefix(Component.Prefix, fURI)} beside the algebra it
  * feeds, not in a per-level wrapper. A future shadow-and-deny reach rule would be born here too.
  *
@@ -78,7 +78,7 @@ public class NetworkUnion extends BasicNetwork {
 
     @Override
     public <OBJ extends Obj> OBJ at(final Obj key) {
-        // The roster is the ROOT's alone (knowledge is shared), and an ancestor resolving a descendant's address walks
+        // The roster is the ROOT's alone (knowledge is shared), and an ancestor resolving a descendant's address traversals
         // the descendant's rec with Rec.at, never network.read — so this level must redirect roster addresses here too,
         // or *::a::b::net/roster read from the root answers noobj (this level's own store holds no roster).
         if (key.isUri()) {
@@ -98,7 +98,7 @@ public class NetworkUnion extends BasicNetwork {
     }
 
     /**
-     * the uri tree below the roster is the root's too, named at this level's branch so a walk stays where it began
+     * the uri tree below the roster is the root's too, named at this level's branch so a traversal stays where it began
      */
     @Override
     public Function<fURI, Iterator<IdObj>> directReader() {

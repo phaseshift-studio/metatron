@@ -53,9 +53,9 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * law_bsp, THE SUPERSTEP RULE (Marko, 2026-11-22): a whole-frontier repeat ({@code repeat?<=A{*}}) whose code is pure
- * and floatable deals its frontier over the dialed peers every pass. Planned against a synthetic environment of two
- * dialed peers that serve {@code eval} (written the way the network writes a peer, as PlaceResolverTest does), so no
- * peer is dialed or forked: the rule is a function of the code and the snapshot.
+ * and floatable deals its frontier over the connected peers every pass. Planned against a synthetic environment of two
+ * connected peers that serve {@code eval} (written the way the network writes a peer, as PlaceResolverTest does), so no
+ * peer is connected or forked: the rule is a function of the code and the snapshot.
  */
 public class BspRuleTest extends AbstractMetatronTest {
 
@@ -74,15 +74,15 @@ public class BspRuleTest extends AbstractMetatronTest {
         return ObjmtronSerializer.parse(mtron).asCode();
     }
 
-    private static Env dialed(final fURI... origins) {
-        final Map<Obj, Obj> dials = new LinkedHashMap<>();
+    private static Env connected(final fURI... origins) {
+        final Map<Obj, Obj> connects = new LinkedHashMap<>();
         for (int i = 0; i < origins.length; i++)
-            dials.put(uri("dial/" + i), peer(origins[i]));
-        return Env.of(rec(dials), rec(), Set.of(MINE));
+            connects.put(uri("connect/" + i), peer(origins[i]));
+        return Env.of(rec(connects), rec(), Set.of(MINE));
     }
 
     /**
-     * A dialed, live peer that serves {@code eval}: its origin, its host (it was dialed) and the client it holds.
+     * A connected, live peer that serves {@code eval}: its origin, its host (it was connected) and the client it holds.
      */
     private static Obj peer(final fURI origin) {
         final Rec overrides = rec();
@@ -116,7 +116,7 @@ public class BspRuleTest extends AbstractMetatronTest {
     }, delimiter = '%')
     public void testAWholeFrontierRepeatDealsItsCodeOverThePeers(final String mtron, final String step) {
         final Code before = program(mtron.trim());
-        final Code after = Bsp.apply(before, dialed(ALPHA, BETA));
+        final Code after = Bsp.apply(before, connected(ALPHA, BETA));
         LOG.debug("law_bsp: %s  |->  %s", before, after);
         final Inst repeat = repeatOf(after);
         assertTrue(repeat.isGather(), "the repeat still gathers its frontier: " + repeat);
@@ -131,7 +131,7 @@ public class BspRuleTest extends AbstractMetatronTest {
                 "over the two peers, each weighing one: " + branch);
         assertTrue(BranchInst.isLayout(branch), "a layout, so nothing plans around it: " + branch);
         final List<BranchInst.Lane> lanes = BranchInst.lanes(branch);
-        assertEquals(2, lanes.size(), "one lane per dialed peer: " + lanes);
+        assertEquals(2, lanes.size(), "one lane per connected peer: " + lanes);
         for (final BranchInst.Lane lane : lanes) {
             final Inst head = lane.program().getFirst();
             assertEquals(f(step.trim()), f(head.tid().name()), "each lane runs the code as written: " + lane);
@@ -161,14 +161,14 @@ public class BspRuleTest extends AbstractMetatronTest {
     })
     public void testWhatIsNotDealtIsLeftAsWritten(final String mtron) {
         final Code before = program(mtron);
-        assertSame(before, Bsp.apply(before, dialed(ALPHA, BETA)), "left as written: " + mtron);
+        assertSame(before, Bsp.apply(before, connected(ALPHA, BETA)), "left as written: " + mtron);
     }
 
     /**
      * A TREE OF SUPERSTEPS (Marko, 2026-11-22: tree BSP unites E and N): the superstep's budget is read as law_shard
      * reads a run's, the earliest {@code ?hop} on the repeat or its code, else one level. Each lane states the height
      * one level down on its place, which the peer it is received at reads and plans its part over its own peers, and the
-     * arity caps the lanes: a binary tree ({2}) over three dialed peers takes two of them, and a chain ([n,1]) one. Each
+     * arity caps the lanes: a binary tree ({2}) over three connected peers takes two of them, and a chain ([n,1]) one. Each
      * row: the program % the lanes % the budget each lane's head states.
      */
     @ParameterizedTest
@@ -184,9 +184,9 @@ public class BspRuleTest extends AbstractMetatronTest {
             "{1,2,3}.repeat?<=int{*}&hop=2(code=>plus?hop=3(1),until=>loop()?>3)     % 3 % 1",
             "*g:V/+.repeat?<=A{*}&hop=2(code=>both(),until=>loop()?>4)               % 3 % 1",
     }, delimiter = '%')
-    public void testTheSuperstepsBudgetShapesTheTree(final String mtron, final int lanes, final String budget) {
+    public void testTheSuperstepsBudgetStructuresTheTree(final String mtron, final int lanes, final String budget) {
         final Code before = program(mtron.trim());
-        final Code after = Bsp.apply(before, dialed(ALPHA, BETA, GAMMA));
+        final Code after = Bsp.apply(before, connected(ALPHA, BETA, GAMMA));
         LOG.debug("law_bsp: %s  |->  %s", before, after);
         final Inst branch = repeatOf(after).arg(f(CODE), 1).asCall().insts().getFirst();
         assertEquals(PARTITION_INST_TID, branch.tid().basePath(), "the code is a partition: " + branch);
@@ -199,12 +199,12 @@ public class BspRuleTest extends AbstractMetatronTest {
     }
 
     /**
-     * NO PEER, NO DEAL: a machine with nothing dialed keeps its frontier home. The roster is never dealt to: a frontier
+     * NO PEER, NO DEAL: a machine with nothing connected keeps its frontier home. The roster is never dealt to: a frontier
      * goes only where a connection already stands.
      */
     @Test
-    public void testNoDialedPeerNoDeal() {
+    public void testNoConnectedPeerNoDeal() {
         final Code before = program("{1,2,3}.repeat?<=int{*}(code=>plus(1),until=>loop()?>3)");
-        assertSame(before, Bsp.apply(before, dialed()));
+        assertSame(before, Bsp.apply(before, connected()));
     }
 }

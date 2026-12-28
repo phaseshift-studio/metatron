@@ -79,7 +79,7 @@ public final class StdioProtocol {
         if (installed)
             return;
         // fd 1 goes to the protocol; the System.out *object* is what everything else holds, so it is what
-        // gets moved.  The error stream is left alone: it is the diagnostic channel the client surfaces.
+        // gets moved.  The error stream is left alone: it is the diagnostic channel the client APIs.
         PROTOCOL_OUT = new PrintStream(new FileOutputStream(FileDescriptor.out), false, StandardCharsets.UTF_8);
         System.setOut(new PrintStream(new FileOutputStream(FileDescriptor.err), true, StandardCharsets.UTF_8));
         repointConsoleAppenders();

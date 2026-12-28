@@ -48,7 +48,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * law_bsp, THE SUPERSTEP RULE (Marko, 2026-11-22): a whole-frontier repeat whose code distributes over the stream sum
- * deals its frontier over the dialed peers every pass.
+ * deals its frontier over the connected peers every pass.
  * <pre>
  *   x.repeat?&lt;=A{*}(code=&gt;f, …)  |-&gt;  x.repeat?&lt;=A{*}(code=&gt;partition?&lt;=A{*}(hash([&lt;//p&gt;, …]) =&gt; {&lt;//p?hop=h-1&gt; =&gt; f, …}), …)
  * </pre>
@@ -72,7 +72,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * HOW DEEP, A TREE OF SUPERSTEPS (Marko, 2026-11-22: tree BSP unites two patterns, E and N): the superstep's budget
  * is read as law_shard reads a run's, the earliest {@code ?hop} on the repeat or its code, else one level. Its arity
  * caps the lanes, and each lane states the budget one level down on its place ({@code <//p?hop=0>} at a leaf), which
- * its cut hands the program it ships: handed {@code start(part).f?hop=h}, a peer whose budget is left plans its part over its own dialed
+ * its cut hands the program it ships: handed {@code start(part).f?hop=h}, a peer whose budget is left plans its part over its own connected
  * peers (law_shard's cutless run), and so on down. Every pass then partitions the frontier recursively down the tree
  * and merges it back up, and the root's merge is still the one barrier per pass: f distributes over the stream sum at
  * every level, so the tree answers what the flat deal answers.
@@ -183,7 +183,7 @@ public final class Bsp {
     }
 
     /**
-     * The dialed peers that serve {@code eval}, by authority, in the resolver's order.
+     * The connected peers that serve {@code eval}, by authority, in the resolver's order.
      */
     private static List<fURI> peers(final Env env) {
         if (env.peers().isEmpty())

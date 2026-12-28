@@ -34,7 +34,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
  * The signature axis of a law: every {@link Law} constant answers the fURI signature of the thing it is a law about
  * ({@link Law#wrt()}) — "with respect to".
  * <p>
- * A law is a statement about a <em>shape</em> of operation on a set, so the signature is the shape and nothing else:
+ * A law is a statement about a <em>structure</em> of operation on a set, so the signature is the structure and nothing else:
  * a binary operation on a carrier declares one operand type, an operation on the carrier with no operand types
  * declared declares none — that written form is ARITY-AGNOSTIC, so it covers an element law and an operation at any
  * arity — a relation answers a {@code bool}, a fold consumes many copies, and an effect or a form law has no
@@ -56,7 +56,7 @@ public class LawTest extends AbstractMetatronTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            // an OPERATION on the carrier: a binary op OR a fold. The arity is a claim, so both shapes are named
+            // an OPERATION on the carrier: a binary op OR a fold. The arity is a claim, so both structures are named
             // and the arity-agnostic written form is deliberately absent — a commutative neg or a monoidic element is
             // a category error, not an example.
             // an action reads two sorts too, scalars acting on a carrier (A × S → A, Marko 2026-12-10)
@@ -91,12 +91,12 @@ public class LawTest extends AbstractMetatronTest {
             "pure                   % obj",
     })
     void lawAnswersItsSignature(final Law law, final String expected) {
-        // the admissible SET: shapes are separated by `|`, most specific first
+        // the admissible SET: structures are separated by `|`, most specific first
         final List<fURI> signatures = law.wrt();
         final List<String> expectedSignatures = java.util.Arrays.stream(expected.split("\\|")).map(String::trim).toList();
         assertFalse(signatures.isEmpty(), law + " answers no signature");
         assertEquals(expectedSignatures, signatures.stream().map(fURI::toString).toList(),
-                law + " answers a different set of shapes");
+                law + " answers a different set of structures");
         for (final fURI signature : signatures) {
             final String rendered = signature.toString();
             assertEquals(rendered, f(rendered).toString());   // the table itself is parseable, written as written

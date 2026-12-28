@@ -44,7 +44,7 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
  *   <li><b>Deduced flat routing</b> ({@link #isFlatWrite}) — a write routes to
  *       the flat namespace when its first segment is a reserved flat name, or
  *       when its collection is unknown and the value is non-Rec (a mono or
- *       list, which has no document/row shape).</li>
+ *       list, which has no document/row structure).</li>
  *   <li><b>Migration</b> ({@link #migrateFlatToStructured}) — when a Rec write
  *       creates a previously-unknown collection/table, flat entries parked under
  *       that prefix are promoted into the new structure via standard writes.  On
@@ -130,7 +130,7 @@ public abstract class AbstractDataPathSpace<SJVM> extends AbstractSpace<SJVM> {
     /**
      * THE FLAT NAMESPACE, READ. A level listed with {@code +} answers from one scan of everything below it: each key one
      * level down with its obj, and each level a deeper key passes through as an interior node (noobj). A flat key names
-     * its levels only by its path ({@code a/b/c} stored lays out {@code a} and {@code a/b}), so this is how the uri walk
+     * its levels only by its path ({@code a/b/c} stored lays out {@code a} and {@code a/b}), so this is how the uri traversal
      * lists them (Space.Helper: a level is listed with one {@code +}).
      */
     protected Iterator<IdObj> flat(final fURI relativePath, final fURI pattern) {

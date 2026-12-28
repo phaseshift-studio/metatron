@@ -214,7 +214,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         // For testMonoUpdate, $$ → mongo: so seed data writes to mongo:<collection>/<docId>
         // and update/read expressions resolve to the same two-segment document paths.
         if (testMethod != null && "testRshiftUriGraphSpine".equals(testMethod.getName())) {
-            // Flat path spine: $$/a/b/c/d → mongo:a/b/c/d, so the >> walk
+            // Flat path spine: $$/a/b/c/d → mongo:a/b/c/d, so the >> traversal
             // descends collection → entry → field → extension like a directory spine.
             return expression.contains("$$") ? expression.replace("$$/", "mongo:") : expression;
         }
@@ -1606,9 +1606,9 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
 
     /**
      * A NATIVE PROJECTION ONLY NARROWS THE READ, as on tble ({@code AbstractTbleSpaceTest}, which explains it): the
-     * shared select rewrite reads the fields the shift's keys name, and the walk's own {@code >>} still projects them,
+     * shared select rewrite reads the fields the shift's keys name, and the traversal's own {@code >>} still projects them,
      * so the next step gets the values, not the documents. The rows are
-     * {@code code % what the walk answers % the op the plan reads with}.
+     * {@code code % what the traversal answers % the op the plan reads with}.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -1618,7 +1618,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             "*mongo:rewrite_test/+>>{value,name}.count()     % 20     % mql_select",
             "*mongo:rewrite_test/+>>'value'                  % noobj  % from",
     })
-    public void testANativeProjectionAnswersAsTheWalk(final String code, final String expected, final String reads) {
+    public void testANativeProjectionAnswersAsTheTraversal(final String code, final String expected, final String reads) {
         checkCodeParseApply(LOG, code, expected);
         final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
@@ -1635,7 +1635,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
     /**
      * A PLAN READS EVERY DOCUMENT OF ITS COLLECTION, so it stands in only for a source that does, as on tble
      * ({@code AbstractTbleSpaceTest}, which explains it): a source naming one document was pushed down as all ten. The
-     * rows are {@code code % what the walk answers}.
+     * rows are {@code code % what the traversal answers}.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -1645,7 +1645,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             "*mongo:rewrite_test/4>>value                      % 4",
             "*mongo:rewrite_test/2.isa([value=>?>0]).count()   % 1",
     })
-    public void testAnEntrySourceAnswersAsTheWalk(final String code, final String expected) {
+    public void testAnEntrySourceAnswersAsTheTraversal(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
         final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         final Obj want = Machine.parse(expected);
@@ -1661,13 +1661,13 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
      * refuses an int at a collection's entry, so an int reaches a collection as wrapped/x's 5 does: written while
      * wrapped is no collection, it waits in the flat namespace, and wrapped/y's write makes wrapped one and moves it in,
      * wrapped (AbstractDataPathSpace.migrateFlatToStructured). arenas/1 refers to locations/1. nulls holds another
-     * client's document whose {@code _id} is null, which the walk skips and the plans threw on. A take past an int was
+     * client's document whose {@code _id} is null, which the traversal skips and the plans threw on. A take past an int was
      * cut to its low 32 bits, take(4294967297) to limit(1). NO PLAN FILTERS OR SUMS THE DOCUMENTS BY A FIELD THEIR READ
      * HIDES (dcmntSpace.HIDDEN_FIELDS): the where plans picked documents by {@code _id}, {@code __mtron_v} or
-     * {@code __mtron_tid}, and the sum of a shift aggregated them, where the walk's documents hold none of them; the
-     * select plan answers those shifts now. A path names the stored field, which the walk reads as stored, so
+     * {@code __mtron_tid}, and the sum of a shift aggregated them, where the traversal's documents hold none of them; the
+     * select plan answers those shifts now. A path names the stored field, which the traversal reads as stored, so
      * {@code +/__mtron_v} keeps its sum, and {@code +/_id}, a field of strs, fails loudly
-     * (testAFieldOfNoNumbersFailsLoudly). The rows are {@code code % what the walk answers % the op the plan reads
+     * (testAFieldOfNoNumbersFailsLoudly). The rows are {@code code % what the traversal answers % the op the plan reads
      * with}, and the plan is applied on its own as well.
      */
     @ParameterizedTest
@@ -1709,7 +1709,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             "*mongo:rewrite_test/+>><__mtron_tid>.sum()                             % 0            % mql_select",
             "*<mongo:wrapped/+/__mtron_v>.sum()                                     % 5            % mql_sum",
     })
-    public void testAPlanReadsADocumentAsTheWalk(final String code, final String expected, final String reads) {
+    public void testAPlanReadsADocumentAsTheTraversal(final String code, final String expected, final String reads) {
         ObjmtronSerializer.parse("mongo:wrapped/x -> 5").apply();
         ObjmtronSerializer.parse("mongo:wrapped/y -> [n=>1]").apply();
         Machine.write(f("mongo:locations/1"), rec(uri(NAME), str("downtown")));
@@ -1744,10 +1744,10 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
 
     /**
      * A NEGATIVE COUNT IS THE WALK'S (2026-11-26, DBRewriteBuilder.build), as on tble ({@code AbstractTbleSpaceTest},
-     * which explains it): the walk's take of a negative count counts from the end, so {@code take(-1)} answers the last
+     * which explains it): the traversal's take of a negative count counts from the end, so {@code take(-1)} answers the last
      * document and {@code take(-2)} the last two, and mql_limit and mql_where_limit handed the count to MongoDB as it was.
      * MongoDB reads a negative limit as one batch from the start. The rows are
-     * {@code code % what the walk answers % the op the plan reads with}, and the plan is applied on its own as well.
+     * {@code code % what the traversal answers % the op the plan reads with}, and the plan is applied on its own as well.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -1756,7 +1756,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             "*mongo:rewrite_test/+.take(-2)>>value.sum()                % 19  % from",
             "*mongo:rewrite_test/+.isa([value=>?>5]).take(-1)>>value    % 10  % mql_where",
     })
-    public void testANegativeCountIsTheWalks(final String code, final String expected, final String reads) {
+    public void testANegativeCountIsTheTraversals(final String code, final String expected, final String reads) {
         checkCodeParseApply(LOG, code, expected);
         final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
@@ -1847,7 +1847,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
      * watcher fixed alone did not hear either: the driver decodes a reference as a DBRef, which toBsonDocument has no
      * codec for, and the failure ended the watcher. It publishes through dcmntSpace.processDocument now, at the vid a
      * read gives the document: another client's {@code _id} 7 was published at its BSON value's toString(),
-     * feed:arenas/BsonInt32{value=7}, and a document whose {@code _id} is null, which the walk skips, at
+     * feed:arenas/BsonInt32{value=7}, and a document whose {@code _id} is null, which the traversal skips, at
      * feed:arenas/BsonNull. A subscription answers its own write, as the generic subq's does: the write went on to the
      * store, so a subscription to one document wrote its subscriber into the document ("unsupported Inst type in BSON
      * serializer"), and an unsubscribe deleted the document. A subscription to one document hears its insert and its
@@ -1893,7 +1893,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             Machine.write(f("feed:arenas/1"), rec(
                     uri(NAME), str("main_stage"),
                     uri("venue"), auto_from_(f("feed:locations/1")).tryToInst()));
-            // another client's documents: an _id of no str, and a null _id, which the walk skips
+            // another client's documents: an _id of no str, and a null _id, which the traversal skips
             client.getDatabase(DB_NAME).getCollection("arenas").insertMany(List.of(
                     new Document("_id", null).append(NAME, "nobody"),
                     new Document("_id", 7).append(NAME, "seven")));
@@ -1949,7 +1949,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
      * collection {@code amongo}. After a flat write the read lists the flat entry, and the plans read the absent
      * collection: mql_count counted 0, mql_sum summed 0 and mql_mean answered 0.0, and mql_limit read it too. After a
      * document write mql_count counts it, which asserts the plan's parse: the parse before 84bf76158 read the source as
-     * collection {@code +} and declined it. The rows are {@code the write % code % what the walk answers % the op the
+     * collection {@code +} and declined it. The rows are {@code the write % code % what the traversal answers % the op the
      * plan reads with}, and the plan is applied on its own as well.
      */
     @ParameterizedTest
@@ -1990,9 +1990,9 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
 
     /**
      * THE FLAT NAMESPACE IS LEFT TO THE WALK (2026-11-25). kv_store holds one document per flat key, so a plan over it read
-     * those documents, not the entries the walk lists (mql_count counted the whole collection). Each source plan
+     * those documents, not the entries the traversal lists (mql_count counted the whole collection). Each source plan
      * declines it: count, limit, where and select through readsDocuments, sum and mean through summablePath. The rows
-     * are {@code code % the op the plan reads with}; a declined plan is the walk.
+     * are {@code code % the op the plan reads with}; a declined plan is the traversal.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -2004,7 +2004,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             "*mongo:kv_store/+>>n.sum()             % from",
             "*mongo:kv_store/+/n.mean()             % from",
     })
-    public void testTheFlatNamespaceIsLeftToTheWalk(final String code, final String reads) {
+    public void testTheFlatNamespaceIsLeftToTheTraversal(final String code, final String reads) {
         final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
     }
@@ -2013,7 +2013,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
      * A REAL SUM IS A REAL, as on tble ({@code AbstractTbleSpaceTest}, which explains it): a real is stored as a double,
      * so {@code $sum} answers a double, and another client's decimals sum to a Decimal128, a real too
      * (CommonRewrites.sumOf). The sum plans answered its integer part, then their int range refused it; the generic
-     * range answers the real the walk answers. The rows are {@code code % what the walk answers % the op the plan reads
+     * range answers the real the traversal answers. The rows are {@code code % what the traversal answers % the op the plan reads
      * with}, and the plan is applied on its own as well.
      */
     @ParameterizedTest
@@ -2047,10 +2047,10 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
 
     /**
      * A SUM OR A MEAN PLAN OF WHAT IS NO NUMBER FAILS LOUDLY (2026-11-26, Marko). {@code $sum} and {@code $avg} skip it,
-     * and answered 0 and noobj, where the walk concatenates strs, merges sub-documents, folds lsts or fails. The same
+     * and answered 0 and noobj, where the traversal concatenates strs, merges sub-documents, folds lsts or fails. The same
      * {@code $group} now counts the field's values at or past {@code ""} in BSON's order and before a timestamp
      * (dcmntInstSet.fieldAggregate), {@code ""} itself included, and a count above 0 fails the plan, one non-number among
-     * numbers too. A date is refused as well, which the walk reads as its milliseconds and adds. The rows are
+     * numbers too. A date is refused as well, which the traversal reads as its milliseconds and adds. The rows are
      * {@code code % the op the plan reads with}, and the plan applied on its own must fail so.
      */
     @ParameterizedTest
@@ -2086,10 +2086,10 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
 
     /**
      * A FIELD OF NUMBERS IS SUMMED AND MEANT AS THE WALK DOES (2026-11-26): a null and a missing field are no value to
-     * either, and neither are a timestamp and a regex, which the walk reads as noobj and drops as {@code $sum} skips them,
+     * either, and neither are a timestamp and a regex, which the traversal reads as noobj and drops as {@code $sum} skips them,
      * so the count of what is no number stays 0 ({@link #testAFieldOfNoNumbersFailsLoudly}); a dotted path into
-     * sub-documents' numbers is summed as the walk sums it. The rows are
-     * {@code code % what the walk answers % the op the plan reads with}, and the plan is applied on its own as well.
+     * sub-documents' numbers is summed as the traversal sums it. The rows are
+     * {@code code % what the traversal answers % the op the plan reads with}, and the plan is applied on its own as well.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -2099,7 +2099,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             "*mongo:typed/+/doc/x.sum()   % 3     % mql_sum",
             "*mongo:typed/+/stamped.sum() % 1     % mql_sum",
     })
-    public void testAFieldOfNumbersIsTheWalks(final String code, final String expected, final String reads) {
+    public void testAFieldOfNumbersIsTheTraversals(final String code, final String expected, final String reads) {
         try (final MongoClient client = MongoClients.create(connectionString)) {
             client.getDatabase(DB_NAME).getCollection("typed").insertMany(typedDocuments());
         }
@@ -2119,7 +2119,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
     /**
      * Another client's documents, a field per kind of value a sum meets: numbers (with a null and a missing one), strs,
      * the empty str, bools, sub-documents, arrays, dates, a field mixing a number and a str, and a number beside a
-     * timestamp and a regex, which the walk reads as noobj.
+     * timestamp and a regex, which the traversal reads as noobj.
      */
     private static List<Document> typedDocuments() {
         return List.of(
@@ -2137,16 +2137,16 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
      * A SUM IS ITS FIELD'S (2026-11-25), as a mean is. mql_sum and mql_sum_column summed {@code "$" + field}, so a path
      * past its field summed the field ({@code +/value/x} and {@code +>>value/x} added the values, 55), and mql_sum summed
      * 1 per document for a source with no field (a count, 10). Both now sum the field the path names, an extension as
-     * Mongo's dotted path. A field no document holds sums to the seed, 0, and a source with no field is left to the walk,
-     * whose sum of documents is their join. So is a path MongoDB cannot sum as the walk does: a shift key that is no uri,
-     * which the fold leaves out ({@code +/value>>'x'} summed value, 55, where the walk sums nothing to 0;
+     * Mongo's dotted path. A field no document holds sums to the seed, 0, and a source with no field is left to the traversal,
+     * whose sum of documents is their join. So is a path MongoDB cannot sum as the traversal does: a shift key that is no uri,
+     * which the fold leaves out ({@code +/value>>'x'} summed value, 55, where the traversal sums nothing to 0;
      * {@code +>>'value'} folds to no field at all, declined before that check, and the branched shift
      * {@code >>{value,id}} is read by mql_select), an index in the extension (a lst field's {@code tags/0}, which
-     * {@code $sum: "$tags.0"} reads as a field named 0 and sums to 0, where the walk takes the elements, and
-     * {@code tags/-1}, whose read fails in the walk, where {@code $sum: "$tags.-1"} answered 0; {@code value/0} holds an
+     * {@code $sum: "$tags.0"} reads as a field named 0 and sums to 0, where the traversal takes the elements, and
+     * {@code tags/-1}, whose read fails in the traversal, where {@code $sum: "$tags.-1"} answered 0; {@code value/0} holds an
      * int, so both answer 0 there and only the op tells), and a branched path ({@code +/{value,id}} summed
-     * {@code "${value,id}"}, which reads neither field, where the walk reads both). The rows are
-     * {@code code % what the walk answers % the op the plan reads with}; every row but an {@code <ERROR>} one is
+     * {@code "${value,id}"}, which reads neither field, where the traversal reads both). The rows are
+     * {@code code % what the traversal answers % the op the plan reads with}; every row but an {@code <ERROR>} one is
      * applied on its own as well.
      */
     @ParameterizedTest
@@ -2189,11 +2189,11 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
     /**
      * A MEAN IS ITS FIELD'S (2026-11-25). mql_mean averaged the literal 1 ({@code $avg: 1}), so every collection with a
      * document had mean 1.0. It now averages the field the path names, an extension as Mongo's dotted path. A field no
-     * document holds, and a collection with no document, are the mean of nothing: noobj, as the walk answers. A source
-     * with no field is left to the walk, whose mean of documents fails, and so is a wildcard field, whose walk reads
+     * document holds, and a collection with no document, are the mean of nothing: noobj, as the traversal answers. A source
+     * with no field is left to the traversal, whose mean of documents fails, and so is a wildcard field, whose traversal reads
      * every field's value (rewrite_test's strings and bools fail it). A string field is not covered: $avg skips what is
-     * no number and answers noobj, where the walk fails. The rows are
-     * {@code code % what the walk answers % the op the plan reads with}, and the plan is applied on its own as well.
+     * no number and answers noobj, where the traversal fails. The rows are
+     * {@code code % what the traversal answers % the op the plan reads with}, and the plan is applied on its own as well.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -2228,9 +2228,9 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
      * A PLAN THAT ANSWERS DOCUMENTS STANDS IN ONLY FOR A SOURCE THAT ANSWERS THEM (2026-11-26), as on tble
      * ({@code AbstractTbleSpaceTest}, which explains it): a source with a field answers the field's values, and
      * mql_limit, mql_where and mql_select answered documents for it. {@code +/name.take(10)} read ten documents, where the
-     * walk answers the ten names, and {@code users/+/sports} is BillyBob's sub-document alone: mql_limit took Alice, the
+     * traversal answers the ten names, and {@code users/+/sports} is BillyBob's sub-document alone: mql_limit took Alice, the
      * filtered count counted users with a skating field (none), and the projection read users' skating fields (none).
-     * The rows are {@code code % what the walk answers}, and the plan is applied on its own as well.
+     * The rows are {@code code % what the traversal answers}, and the plan is applied on its own as well.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -2242,7 +2242,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             "*mongo:users/+/sports.isa([skating=>true]).count()   % 1",
             "*mongo:users/+/sports>>skating                       % true",
     })
-    public void testAFieldSourceAnswersAsTheWalk(final String code, final String expected) {
+    public void testAFieldSourceAnswersAsTheTraversal(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
         final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         final Obj want = Machine.parse(expected);
@@ -2314,7 +2314,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             "{1,{0,2}3}                     % <ERROR>",
             "{3000000000}5                  % <ERROR>",
     })
-    public void testARelAndABagKeepTheirShapeInBSON(final String code, final String expected) {
+    public void testARelAndABagKeepTheirStructureInBSON(final String code, final String expected) {
         final Obj obj = Machine.evaluate(code);
         if ("<ERROR>".equals(expected)) {
             assertThrows(MTronException.class, () -> ObjBSONSerializer.single().write(obj));
@@ -2326,10 +2326,10 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
     }
 
     /**
-     * A DECIMAL FIELD IS ITS REALS (2026-11-26), to the walk and to the plans alike. The walk read noobj for each
+     * A DECIMAL FIELD IS ITS REALS (2026-11-26), to the traversal and to the plans alike. The traversal read noobj for each
      * Decimal128, so it meant the field to noobj, where mql_mean averaged it. Their sum is a real, which the sum plans
      * answer as one ({@link #testARealSumIsAReal}). The documents are another client's, inserted through the
-     * driver. The rows are {@code code % what the walk answers}, and the plan is applied on its own as well.
+     * driver. The rows are {@code code % what the traversal answers}, and the plan is applied on its own as well.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -2357,7 +2357,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
 
     /**
      * A PROJECTED DECIMAL IS ITS REAL (2026-11-26). A concrete field path is read by a MongoDB projection, whose value
-     * toBsonValue converted, and a Decimal128 fell through its cases to BsonNull. The walk answered the real anyway,
+     * toBsonValue converted, and a Decimal128 fell through its cases to BsonNull. The traversal answered the real anyway,
      * because Space.Helper.held reads the document above a noobj field again, so only the space's own reader shows what
      * the projection read. Each row is {@code the address % its real}.
      */
@@ -2384,10 +2384,10 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
 
     /**
      * A WILDCARD BELOW THE FIELD AND A WILDCARD SHIFT NAME NO SINGLE FIELD (2026-11-26), so the sum and mean plans leave
-     * them to the walk (DBRewriteBuilder.fieldPath). {@code $sum: "$points.+"} and {@code $sum: "$+"} aggregated to 0,
-     * where the walk sums the sub-document's values (5) or merges the documents' values, and {@code $avg: "$points.+"}
-     * answered noobj for the walk's 2.5. {@code +/} leaves no field, so its mean is the walk's, which fails (the old
-     * guard declined it too). The rows are {@code code % what the walk answers}: every plan holds no mql_ op, and every
+     * them to the traversal (DBRewriteBuilder.fieldPath). {@code $sum: "$points.+"} and {@code $sum: "$+"} aggregated to 0,
+     * where the traversal sums the sub-document's values (5) or merges the documents' values, and {@code $avg: "$points.+"}
+     * answered noobj for the traversal's 2.5. {@code +/} leaves no field, so its mean is the traversal's, which fails (the old
+     * guard declined it too). The rows are {@code code % what the traversal answers}: every plan holds no mql_ op, and every
      * row but an {@code <ERROR>} one is applied on its own as well.
      */
     @ParameterizedTest
@@ -2398,7 +2398,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             "*mongo:games/+/points/+.mean()   % 2.5",
             "*mongo:rewrite_test/+/.mean()    % <ERROR>",
     })
-    public void testNoSingleFieldIsTheWalks(final String code, final String expected) {
+    public void testNoSingleFieldIsTheTraversals(final String code, final String expected) {
         try (final MongoClient client = MongoClients.create(connectionString)) {
             client.getDatabase(DB_NAME).getCollection("games").insertOne(
                     new Document("_id", "1").append("points", new Document("home", 2).append("away", 3)));
@@ -2406,7 +2406,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         try {
             checkCodeParseApply(LOG, code, expected);
             final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
-            assertEquals("from", plan.asCode().insts().getFirst().tid().name(), "no single field is the walk's: " + plan);
+            assertEquals("from", plan.asCode().insts().getFirst().tid().name(), "no single field is the traversal's: " + plan);
             if (!"<ERROR>".equals(expected.trim())) {
                 final Obj want = Machine.parse(expected);
                 checkEquality(LOG, want.isCall() ? want.apply() : want, MCode.of(plan.asCode().insts()).apply(), true);

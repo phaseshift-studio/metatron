@@ -97,14 +97,14 @@ public class MachineSpaceTest extends AbstractMetatronTest {
     }
 
     @Test
-    public void testAChildsSpaceIsItsOwnAndTheRootsIsReachedByWalkingUp() {
+    public void testAChildsSpaceIsItsOwnAndTheRootsIsReachedByTraversingUp() {
         final Machine parent = Machine.current();
         final Machine child = parent.push(f("~::space_child::"));
         try {
             assertNotSame(spaceOf(parent), spaceOf(child), "a pushed frame mounts a space of its own");
             assertSame(child.memory(), Machine.read(f("~::mem")), "~ is the child's own space");
             assertSame(child.network(), Machine.read(f("~::net")));
-            // an address the child's space does not cover is an enclosing level's: memory walks up to the root
+            // an address the child's space does not cover is an enclosing level's: memory traversals up to the root
             assertSame(
                     Machine.root().network(),
                     Machine.read(f("::net")),
@@ -294,7 +294,7 @@ public class MachineSpaceTest extends AbstractMetatronTest {
     }
 
     /**
-     * A PART'S BRANCH READ IS KEYED BELOW ITS HEAD (Marko, 2026-12-05), as a space's is: ~::mem/space/+/ walks into
+     * A PART'S BRANCH READ IS KEYED BELOW ITS HEAD (Marko, 2026-12-05), as a space's is: ~::mem/space/+/ traversals into
      * the memory and keys each space by its name, its u/ reads as its u/+/, and what the memory takes below itself
      * (~::mem/bnote) is keyed below the head too. A key sliced before its machine part is cleared is a variable hanging
      * from a part, which a fURI refuses: the docs' read of a table space's schema (~::mem/space/<s>/instset/+/) failed
@@ -548,7 +548,7 @@ public class MachineSpaceTest extends AbstractMetatronTest {
 
     /**
      * THE ANTI-MACHINE EXISTS IN THEORY, NOT IN PRACTICE (ruling 18 as Marko refined it, 2026-12-05: "the furi level
-     * should return the negatively spanned uri", and the component using it fails): a walk past the root is a location
+     * should return the negatively spanned uri", and the component using it fails): a traversal past the root is a location
      * with its span -n after n steps, and a push, a move, a read or a write that needs a machine there refuses it,
      * naming the location as it is. The thread stays where it stood.
      */
@@ -665,7 +665,7 @@ public class MachineSpaceTest extends AbstractMetatronTest {
      * to handle it"): a rec takes a path, and a rec written at a branch below the label merges into it, as it does into
      * data (the label's own branch is the label: fURI drops a / that follows a label, so {@code ~::notes/} mounts); a
      * lst takes its cells and refuses a name no index writes; a mono holds nothing below it, and neither does the
-     * pattern, which the machine mounts itself. A walk lists a mount's members at their addresses, and a walk of a
+     * pattern, which the machine mounts itself. A traversal lists a mount's members at their addresses, and a traversal of a
      * child's data reads each key back at the child's location. A query on a label reads the mount, never the datum of
      * its written form, and a lock on a label guards its mount. A label a child is routed under mounts nothing, and a label
      * that holds a mount names no child. A pattern over the labels is received at every mount it matches, never on a
@@ -730,7 +730,7 @@ public class MachineSpaceTest extends AbstractMetatronTest {
     }
 
     /**
-     * WHAT A LABEL MOUNTS IS ITS OWN, AND NO NAME: a space mounted at a label is read, written and walked below it
+     * WHAT A LABEL MOUNTS IS ITS OWN, AND NO NAME: a space mounted at a label is read, written and traversed below it
      * through itself, at the path past the label, and what it answers is stamped where it was asked, so an anchor taken
      * there writes back into the space, which answers a query below the label itself; a mounted lst refuses a name no
      * index writes; push refuses a mount's label as a part's; noobj unmounts what was mounted and closes it, as a
@@ -756,7 +756,7 @@ public class MachineSpaceTest extends AbstractMetatronTest {
             assertEquals(
                     List.of(f("::space_owned::db/scratch")),
                     Space.Helper.addresses(spaceOf(kid), f("::space_owned::db/+")),
-                    "a walk below the label is the space's own listing, at the label");
+                    "a traversal below the label is the space's own listing, at the label");
             checkCodeParseApply(LOG, "@~::db/scratch/x.plus(1); *~::db/scratch/x", "6");
             checkEquality(LOG, jnt(6), Space.Helper.detach(scratch.read(f("/scratch/x"))), true);
             assertThrows(

@@ -27,7 +27,7 @@ import studio.phaseshift.metatron.StatefulParametrizedTest;
  * THE COMPONENT AS A SPACE — the memory half of the component contract (the network half is
  * {@code NetworkComponentScriptTest}, the processor half {@code ProcessorScriptTest}).
  * <p>
- * The memory is the machine's ADDRESS SPACE, and its shape must say so: {@code ~::mem} answers the memory space
+ * The memory is the machine's ADDRESS SPACE, and its structure must say so: {@code ~::mem} answers the memory space
  * itself, carrying its configuration; its index of mounted spaces is {@code ~::mem/space} (a mount at
  * {@code ~::mem/space/dev} is read back there); its name table is {@code ~::mem/redirect}; and a processor
  * attached after boot at {@code ~::mem/q} answers at the branch.

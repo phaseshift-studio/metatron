@@ -37,7 +37,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
 /**
  * The reduction (master/slave) reading of a {@link DistributedComputation}: one local master whose code carries the
  * fold, and 1..N slaves — the branch's lanes — each running its dealt slice through the floatable run and the reducer. This is the first topology
- * interpretation — the {@code law_shard}/{@code PlanInterpreter} peel. The general shape it reads stays topology-free,
+ * interpretation — the {@code law_shard}/{@code PlanInterpreter} peel. The general structure it reads stays topology-free,
  * so peer-to-peer and embarrassingly parallel will be their own readings of the same {@code peers()} list.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)

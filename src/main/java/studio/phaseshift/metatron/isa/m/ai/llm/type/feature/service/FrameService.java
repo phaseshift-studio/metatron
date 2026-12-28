@@ -53,7 +53,7 @@ public interface FrameService {
     Frame pop();
 
     /**
-     * Read a key from the current frame, resolving shadow → root (walk the stack down until the
+     * Read a key from the current frame, resolving shadow → root (traversal the stack down until the
      * key is found).
      *
      * @param key the relative path into the frame's locals/core

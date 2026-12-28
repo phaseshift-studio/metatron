@@ -37,7 +37,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * {@code before/at/after} the cut, or the {@code seed} (the chain's initial inst). The cut is the primitive;
  * the spans are the regions it induces — {@code law_shard} is the one-cut case.
  *
- * <p>A span carries the <em>atom obligation</em> its shape demands, which {@code create()} and the rewriter
+ * <p>A span carries the <em>atom obligation</em> its structure demands, which {@code create()} and the rewriter
  * check against the matched insts: {@code PRE} is the floatable run (Thm 5/6, {@code F_m ∪ F_f ∪ F_fm}), so
  * {@link #floatable()} marks it; the modifiers {@link #withoutSeed()} (replicate the run but not the seed —
  * the seed's bulk is partitioned instead) and {@link #partition()} (factor this span's data across the

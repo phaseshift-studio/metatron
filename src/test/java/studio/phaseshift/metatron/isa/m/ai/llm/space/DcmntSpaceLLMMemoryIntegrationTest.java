@@ -44,7 +44,7 @@ package studio.phaseshift.metatron.isa.m.ai.llm.space;
  *   <li><b>Embedded documents</b> — store all messages for a memory as
  *       an array inside the memory document, with position as the
  *       array index.  Reintroduces the scaling concern but dcmntSpace
- *       is the right backend for document-shaped data.</li>
+ *       is the right backend for document-structured data.</li>
  * </ol>
  *
  * <h3>Setup (ready when unblocked)</h3>

@@ -51,7 +51,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.isa.m.web.webHelper.isProtocolSurface;
+import static studio.phaseshift.metatron.isa.m.web.webHelper.isProtocolApi;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.MCP_SERVER_TID;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.PROTOCOL_TID;
 
@@ -69,7 +69,7 @@ class webInstSetTest extends AbstractMetatronTest {
 
     /**
      * Subsumption, java-side: `typeA.test(typeB)` — the same call the transport makes to ask
-     * "is this target a rest::T / mcp::T surface?". It resolves through the **declared** tid chain
+     * "is this target a rest::T / mcp::T API?". It resolves through the **declared** tid chain
      * (`Type.parentType()`), never through vid paths: `fURI.test` compares *names* when neither side
      * carries a wildcard (AbstractfURI.java:321-324), so being vidded under a type implies nothing.
      * <p>
@@ -79,18 +79,18 @@ class webInstSetTest extends AbstractMetatronTest {
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "/m/web/mcp/mcp_server  % /m/web/mcp       % true  % a server type is an mcp surface",
-            "/m/web/mcp/mcp_mtron   % /m/web/mcp       % true  % the metatron-native server is an mcp surface",
-            "/m/web/mcp/mcp_http    % /m/web/mcp       % true  % the http-bound mcp surface is an mcp surface",
-            "/m/web/mcp/mcp_ws      % /m/web/mcp       % true  % the ws-bound mcp surface is an mcp surface",
+            "/m/web/mcp/mcp_server  % /m/web/mcp       % true  % a server type is an mcp API",
+            "/m/web/mcp/mcp_mtron   % /m/web/mcp       % true  % the metatron-native server is an mcp API",
+            "/m/web/mcp/mcp_http    % /m/web/mcp       % true  % the http-bound mcp API is an mcp API",
+            "/m/web/mcp/mcp_ws      % /m/web/mcp       % true  % the ws-bound mcp API is an mcp API",
             "/m/web/mcp/mcp_emulator_http % /m/web/mcp  % true  % the http emulator rides mcp_http's parent (2 hops)",
             "/m/web/mcp/mcp_emulator_ws   % /m/web/mcp  % true  % the ws emulator rides mcp_ws's parent (2 hops)",
             "/m/web/http/rest       % /m/web/http      % true  % rest refines the http vocabulary",
-            "/m/web/http/web_http   % /m/web/http/rest % true  % the web handler is a rest surface",
-            "/m/web/ws/mtron_ws     % /m/web/mtron     % true  % the ws mtron handler is an mtron surface",
-            "/m/web/http/mtron_http % /m/web/mtron     % true  % the http mtron handler is an mtron surface",
-            "/m/uri                 % /m/web/mcp       % false % an unrelated type is not a surface",
-            "/m/rec                 % /m/web/protocol  % false % a bare rec is not a surface: protocol::T is a union, not a label",
+            "/m/web/http/web_http   % /m/web/http/rest % true  % the web handler is a rest API",
+            "/m/web/ws/mtron_ws     % /m/web/mtron     % true  % the ws mtron handler is an mtron API",
+            "/m/web/http/mtron_http % /m/web/mtron     % true  % the http mtron handler is an mtron API",
+            "/m/uri                 % /m/web/mcp       % false % an unrelated type is not a API",
+            "/m/rec                 % /m/web/protocol  % false % a bare rec is not a API: protocol::T is a union, not a label",
             "/m/web/http/rest       % /m/web/protocol  % false % a union classifies *objs*; for a type, ask the declared chain",
     }, delimiter = '%')
     void testProtocolSubsumption(final String sub, final String parent,
@@ -101,7 +101,7 @@ class webInstSetTest extends AbstractMetatronTest {
     }
 
     /**
-     * The union's payoff: it classifies <b>objs</b>. A route target that is an actual surface value tests as
+     * The union's payoff: it classifies <b>objs</b>. A route target that is an actual API value tests as
      * {@code protocol::T}, which a purely nominal umbrella could not decide. (For a *type* the answer comes from
      * the declared chain — see {@code webHelper.isProtocolSurface} — because a union's predicate is applied to
      * the objs on its lhs, and a {@code Type} is not a protocol value.)
@@ -110,7 +110,7 @@ class webInstSetTest extends AbstractMetatronTest {
     void testProtocolUnionClassifiesValues() {
         final Obj server = new mcpServer(new LinkedHashMap<>(), MCP_SERVER_TID, f("/m/web/test_protocol_probe"));
         assertEquals(true, server.test(T(PROTOCOL_TID)),
-                "an mcp_server value should classify as a protocol surface: " + server.test(T(PROTOCOL_TID)));
+                "an mcp_server value should classify as a protocol API: " + server.test(T(PROTOCOL_TID)));
     }
 
     /**
@@ -145,26 +145,26 @@ class webInstSetTest extends AbstractMetatronTest {
     }
 
     /**
-     * The surfaces the web reference names, read at their vids and asked the question the reference documents:
+     * The APIs the web reference names, read at their vids and asked the question the reference documents:
      * for a <em>type</em>, is a protocol in its declared chain? This is the reading that verifies both that each
      * vid exists and that {@code webHelper.isProtocolSurface} answers as described (a union alone cannot: calling
-     * {@code test(protocol::T)} on a type is false for every surface, which is why the chain is the answer).
+     * {@code test(protocol::T)} on a type is false for every API, which is why the chain is the answer).
      */
     @ParameterizedTest
     @CsvSource(value = {
             "/m/web/protocol    % true  % the umbrella itself",
-            "/m/web/http        % true  % the http vocabulary is a surface",
+            "/m/web/http        % true  % the http vocabulary is a API",
             "/m/web/ws          % true  % so is the websocket vocabulary",
             "/m/web/mcp         % true  % and mcp",
-            "/m/web/mtron       % true  % and the mtron-eval surface",
-            "/m/web/http/rest   % true  % a rest surface (two hops: rest -> http -> protocol)",
-            "/m/web/mcp/mcp_server % true % an mcp server type is a protocol surface",
+            "/m/web/mtron       % true  % and the mtron-eval API",
+            "/m/web/http/rest   % true  % a rest API (two hops: rest -> http -> protocol)",
+            "/m/web/mcp/mcp_server % true % an mcp server type is a protocol API",
             "/m/rec             % false % an ordinary type is not",
     }, delimiter = '%')
-    void testProtocolSurfaceTypes(final String vid, final boolean expected, final String desc) {
+    void testProtocolApiTypes(final String vid, final boolean expected, final String desc) {
         final Type type = Machine.read(f(vid)).<Type>as();
-        LOG.info("%s => %s, isProtocolSurface=%s", vid, type, isProtocolSurface(type));
-        assertEquals(expected, isProtocolSurface(type), desc + ": " + vid);
+        LOG.info("%s => %s, isProtocolSurface=%s", vid, type, isProtocolApi(type));
+        assertEquals(expected, isProtocolApi(type), desc + ": " + vid);
     }
 
     /**
@@ -269,7 +269,7 @@ class webInstSetTest extends AbstractMetatronTest {
     /**
      * A CLIENT'S SPEC HAS ITS TYPE'S SHAPE: a client type's predicate is the rec a user writes, so it takes the written forms
      * a client is built from and refuses a required field left out or a field of another kind. Each row asks the
-     * predicate itself (the vid % the spec % whether the predicate takes it), so no row dials.
+     * predicate itself (the vid % the spec % whether the predicate takes it), so no row connects.
      */
     @ParameterizedTest
     @CsvSource(quoteCharacter = '"', delimiter = '%', value = {
@@ -290,7 +290,7 @@ class webInstSetTest extends AbstractMetatronTest {
             "/m/web/ws/ws_client     % [host=><ws://localhost:8555/mtron>,header_aware=>'yes']                   % false",
             "/m/web/ws/ws_client     % [host=><ws://localhost:8555/mtron>,in=><text/nope>]                       % false",
     })
-    void testAClientSpecHasItsTypesShape(final String vid, final String spec, final boolean takes) {
+    void testAClientSpecHasItsTypesStructure(final String vid, final String spec, final boolean takes) {
         final Obj predicate = Machine.read(f(vid)).<Type>as().predicate().asInst().arg(0);
         checkEquality(LOG, bool(ObjmtronSerializer.parse(spec).apply().test(predicate)), bool(takes), true);
     }

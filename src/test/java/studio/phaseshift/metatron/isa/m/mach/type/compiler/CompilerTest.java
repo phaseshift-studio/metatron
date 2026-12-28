@@ -1005,7 +1005,7 @@ public class CompilerTest extends AbstractMetatronTest {
     @Test
     void testDeciderReport() {
         final Rec facts = rec("owners", jnt(2));
-        final Rec validation = rec("walks", lst(uri("a")), "mismatches", rec());
+        final Rec validation = rec("traversals", lst(uri("a")), "mismatches", rec());
         final Rec candidate = rec("structure", rec(), "code", Parser.Helper.toCode(Machine.parse("start(1).plus(1)")),
                                   "analysis", new BasicAnalyzer().analysis(), "validation", validation,
                                   "cost", rec("setup", rec(), "per_operation", rec("scan", rec("requests", jnt(1)))));
@@ -1342,7 +1342,7 @@ public class CompilerTest extends AbstractMetatronTest {
 
     /**
      * A member whose carrier is not the type of each obj it is fed is held as written, and compiles per obj as before: a
-     * stream of two types, a carrier read at run time, a member that reads its walked path, a batching branch's bag, and
+     * stream of two types, a carrier read at run time, a member that reads its traversed path, a batching branch's bag, and
      * a spanned branch's later runs, which it feeds its own output.
      */
     @ParameterizedTest
@@ -1455,7 +1455,7 @@ public class CompilerTest extends AbstractMetatronTest {
      * A PLACED READ IS TYPED BY READING IT WHERE ITS PLACE ANSWERS, AND A PLACE THAT DOES NOT IS NO TYPE (Marko,
      * 2026-12-04: "re-connect the from fast-path, but wrap it such that if it exceptions, then don't throw, the fast path
      * just didn't work"). A planner needs the type of a placed read: whether its parts join at home, what reduces them.
-     * A frame compiling before its own statements dial the places (grph_build.mtron's @setup, a hash(<//{0,1}/data/+>)
+     * A frame compiling before its own statements connect the places (grph_build.mtron's @setup, a hash(<//{0,1}/data/+>)
      * route) is refused by the read, and the read is then typed #{*}, as an unread one is, without failing the compile.
      * A READ IS TYPED BY WHAT ITS ADDRESS DECLARES, NOTHING READ (Marko, 2026-12-24: "from() typing without access"):
      * where the space's ?typeq declares one type at /qc/a, at the address or a level below /qc, one copy of it types the
@@ -1467,7 +1467,7 @@ public class CompilerTest extends AbstractMetatronTest {
      * the sum of the declared names does not (review, 2026-12-26);
      * and a read through a q-proc, of a branch, of a sum of addresses or a named path, or one its route places elsewhere
      * (typed where its place answers, though a declaration above it holds at home), is read without asking the typer.
-     * Each row: the route of /qc/+ (none: unrouted) % dial the loop peer? % write 5 to /qc/a? % the statements that set
+     * Each row: the route of /qc/+ (none: unrouted) % connect the loop peer? % write 5 to /qc/a? % the statements that set
      * the space's ?typeq up, ;-separated (none: no ?typeq) % the address read % the type its read resolves to % what the
      * typer counts % whether its compile is kept for its text (nothing read).
      */
@@ -1496,11 +1496,11 @@ public class CompilerTest extends AbstractMetatronTest {
                     "none % false % true  % /qc?typeq -> {2}int{*}::T ; /qc/b?typeq -> str::T ; /qc/b -> 'x' % </qc/{a,b}> % /m/{int,str}{*} % none % false",
             },
             delimiter = '%')
-    void testAPlacedReadIsTypedWhereItsPlaceAnswers(final String route, final boolean dial, final boolean write,
+    void testAPlacedReadIsTypedWhereItsPlaceAnswers(final String route, final boolean connect, final boolean write,
                                                     final String setup, final String read, final String typed,
                                                     final String asks, final boolean kept) {
         final fURI peer = f("loop://ginger:8555");
-        if (dial) Network.Helper.connect(Machine.current().network(), peer);
+        if (connect) Network.Helper.connect(Machine.current().network(), peer);
         final memSpace space = memSpace.of(
                 new MRec(
                         mutableMap(
@@ -1593,7 +1593,7 @@ public class CompilerTest extends AbstractMetatronTest {
         } finally {
             space.close();
             if (setup.contains("qcnat")) Machine.write(f("qcnat"), noobj());
-            if (dial) Machine.current().network().drop(peer);
+            if (connect) Machine.current().network().drop(peer);
         }
     }
 

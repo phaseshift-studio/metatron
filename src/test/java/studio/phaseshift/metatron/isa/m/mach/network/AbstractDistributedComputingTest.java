@@ -75,7 +75,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * {@code docs/skills/mtron/references/distributed-computing-mtron.md}, so the reference and the
  * behaviour cannot drift: a row that regresses turns exactly one method red.
  *
- * <p>Every method has the same three-column shape, and the three columns are the three claims a
+ * <p>Every method has the same three-column structure, and the three columns are the three claims a
  * distributed pattern makes:
  *
  * <ol>
@@ -136,24 +136,24 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  *
  * <h2>why this suite needs a real cluster</h2>
  *
- * <p>{@code law_shard}'s guard reads {@code network().peers()} — the <em>dialed</em> set, which is reach and
+ * <p>{@code law_shard}'s guard reads {@code network().peers()} — the <em>connected</em> set, which is reach and
  * therefore never inherited. A test that only pushes a frame, or only writes a roster row, leaves that map
  * empty and the plan declines to the identity; the rewrite then equals the original and a layout assertion
- * would be asserting nothing. So each peer here is a real forked JVM ({@link PeerCluster}) and is dialed
+ * would be asserting nothing. So each peer here is a real forked JVM ({@link PeerCluster}) and is connected
  * through its own client, which self-registers into {@code ::net/peer} — the exact trigger the guard reads.
  *
  * <h2>one suite, one protocol per subclass</h2>
  *
  * <p>A peer is a node because its client declares from, to and eval (Marko, 2026-11-22: "any peer::T can have custom
  * implementation of common instructions ... from/to/eval being what is needed for universal computing as a metatron
- * node"), and no row reads anything else: every row below asks the dialed set and the answers its lanes return. So the
+ * node"), and no row reads anything else: every row below asks the connected set and the answers its lanes return. So the
  * rows live here and each subclass's {@code @BeforeAll} only names how the peers are reached ({@link Protocol}):
- * {@link DistributedComputingWSTest} dials each peer's {@code /mtron} with a {@code ws_client}, and
- * {@link DistributedComputingMcpTest} dials its {@code /mcp} (mcp_mtron, on the same socket) with an
+ * {@link DistributedComputingWSTest} connects each peer's {@code /mtron} with a {@code ws_client}, and
+ * {@link DistributedComputingMcpTest} connects its {@code /mcp} (mcp_mtron, on the same socket) with an
  * {@code mcp_client}. Both endpoints sit on one socket, so a peer's origin is the same either way.
  *
- * <p>The cluster is a small DIAL GRAPH, not a star, because a tree follows it (row E): this machine dials peers 1 and 2,
- * and they dial each other and peer 3, which dials no one. A place handed a lane with budget left re-plans it over the
+ * <p>The cluster is a small DIAL GRAPH, not a star, because a tree follows it (row E): this machine connects peers 1 and 2,
+ * and they connect each other and peer 3, which connects no one. A place handed a lane with budget left re-plans it over the
  * peers IT connected to, so peers 1 and 2 are interior nodes wherever a budget of two or more reaches them, and peer 3 is a leaf
  * whatever it is handed. No peer mounts the category: law_shard is /m's, so a bare peer re-plans what it is handed,
  * and the tree rows prove it. A row that states no budget plans one level (the star), so every lane it ships is a
@@ -169,9 +169,9 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 public abstract class AbstractDistributedComputingTest extends AbstractMetatronTest {
 
     /**
-     * HOW THE PEERS ARE REACHED — the one thing a subclass decides. Where peer {@code i} is dialed, the client rec that
-     * makes a peer dial it (data, so building it dials nothing: a peer sent it constructs and dials its own), and the
-     * client this machine constructs to dial it.
+     * HOW THE PEERS ARE REACHED — the one thing a subclass decides. Where peer {@code i} is connected, the client rec that
+     * makes a peer connect it (data, so building it connects nothing: a peer sent it constructs and connects its own), and the
+     * client this machine constructs to connect it.
      */
     protected interface Protocol {
 
@@ -179,7 +179,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
 
         Obj clientRec(int oneBased);
 
-        AutoCloseable dial(int oneBased);
+        AutoCloseable connect(int oneBased);
     }
 
     protected static PeerCluster cluster;
@@ -202,7 +202,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     private static final String PLACED_BY = "hash(<//{1,2}>)";
 
     /**
-     * Fork the cluster, lay the dial graph over {@code over}, and dial peers 1 and 2 from here: the whole of a
+     * Fork the cluster, lay the connect graph over {@code over}, and connect peers 1 and 2 from here: the whole of a
      * subclass's {@code @BeforeAll}.
      */
     protected static void startPeers(final Protocol over, final PeerCluster.Builder builder) throws Exception {
@@ -222,7 +222,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
         // peer holds data of its own at /n/data, {i,10i,100i}, which the addressed rows (B, C) read where it lives, and
         // {i,10i} at /n/kv/i, which a co-located partition's lanes read where their keys live
         cluster = builder.bootAll("src/test/resources/boot/space/grph/peer.boot.mtron").create();
-        // Peers 1 and 2 each dial the other and peer 3. Peer 3 is a leaf at every hop budget.
+        // Peers 1 and 2 each connect the other and peer 3. Peer 3 is a leaf at every hop budget.
         for (int source = 1; source <= 2; source++)
             for (int target = 1; target <= 3; target++)
                 if (source != target)
@@ -234,10 +234,10 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             // line is parsed on this machine (RemotePeerNode.script), which mounts it here too: stopPeers removes it
             cluster.node(i).script("fsspace::[pattern=>fs:#,route=>[fs:=><.>]]@::mem/space/fs");
         }
-        // THE ROOT: this machine dials peers 1 and 2, the two lanes every row is written for; peer 3 it reaches only
+        // THE ROOT: this machine connects peers 1 and 2, the two lanes every row is written for; peer 3 it reaches only
         // through them
         for (int i = 1; i <= 2; i++)
-            clients.add(protocol.dial(i));
+            clients.add(protocol.connect(i));
         STATIC_LOG.warn("clients: %s", clients);
         // EACH PLACE NAMES EVERY PLACE as this machine names it (//1, //2): itself, so a placed read of a whole keeps
         // the share its route places there (Space.Helper.share), though every peer holds all of the graph, and the
@@ -248,9 +248,9 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
         // THE MATRIX ROWS' DATA (M): this machine mounts the spaces the peers boot with, each placed by PLACED_BY, and
         // routes them as the peers do (it holds none of the data itself). The graph traversal rings article's g is written
         // here once, each row going whole to the place its key's name hashes to: josh's to peer 1, marko's and peter's
-        // to peer 2, so marko's walks through josh cross places. de is its edges as a stream held here; dg, nd and n1
+        // to peer 2, so marko's traversals through josh cross places. de is its edges as a stream held here; dg, nd and n1
         // are aliases of the routed graph, of this machine's data and of an addressed read, and dv a name bound to a
-        // value; ; leaves the walks through josh at josh's place, peer 1's /n/w2; and /n/g holds the article's blocks
+        // value; ; leaves the traversals through josh at josh's place, peer 1's /n/w2; and /n/g holds the article's blocks
         // written by hand, marko's row at peer 1 and josh's and peter's at peer 2. The graph instruction set is mounted
         // here for the steps a graph row writes (out(), outE()), as the peers mount it
         InstSet.importInstSet(GRPH_ISA_TID);
@@ -285,10 +285,10 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                         "*/d/c * */d/c.to(/d/c2);",
                         "*/d/c2 * */d/c.to(/d/c3);",
                         "*/d/c3 * */d/c.to(/d/c4);",
-                        // THE SHUFFLE BETWEEN PLACES, IN THE CONVERSE: c's walks reversed, keyed by their ends, written
+                        // THE SHUFFLE BETWEEN PLACES, IN THE CONVERSE: c's traversals reversed, keyed by their ends, written
                         // below their ends' inboxes; then each step is the plain product of the rows' converse with the
                         // inbox, capped with ;, which the planner runs where the rows are: each place joins the converse
-                        // of its own rows with its own part of the inbox and writes the longer walks below their new
+                        // of its own rows with its own part of the inbox and writes the longer traversals below their new
                         // ends and the vertices that sent them, a merge, place to place
                         "*/d/c.conv().to(</i/w1/>)",
                         "*/d/c.conv() * */i/w1.to(</i/w2/>);",
@@ -320,7 +320,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
 
 
     /**
-     * THE TREE AS ITS PLACES PLAN IT, walked off the topology {@code explain()} answers. A fan is a segment of lanes
+     * THE TREE AS ITS PLACES PLAN IT, traversed off the topology {@code explain()} answers. A fan is a segment of lanes
      * (Topology reads it so: its first part is a rec), each lane a place at this depth, and a lane its place re-plans
      * carries that place's own flow, so the whole tree comes back without running. Counts each level's places into
      * {@code levels}, and answers the leaves: the lanes no place re-plans.
@@ -539,7 +539,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     // ================================================================================================
     // D — parallel fan-out. Not a fold: it is the transport every shard rides. Every keyed lane of the
     // branch is a virtual::T, submitted before any is awaited, so the master pays max RTT rather than Σ RTT,
-    // and the branch awaits each lane through its rhs. The observable is therefore the SAME emitted shape
+    // and the branch awaits each lane through its rhs. The observable is therefore the SAME emitted structure
     // as A: the concurrency is the branch's own, not a second layout.
     // ================================================================================================
 
@@ -555,11 +555,11 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     }
 
     // ================================================================================================
-    // E — tree reduction. ?hop is a TREE shape: the height (how many times a rule may re-plan what it
+    // E — tree reduction. ?hop is a TREE structure: the height (how many times a rule may re-plan what it
     // produced) and, as a leading coefficient, the arity (children per node). The form is RESTATED at
     // each level ({2}3 ⇒ {2}2 ⇒ {2}1 ⇒ 0) on the lane's HEAD, never its fold. THE DIAL GRAPH IS THE TREE: a
-    // place handed a lane with budget left re-plans it over the peers IT dialed, so a peer that mounts no
-    // category or dials no one is a leaf whatever budget it carries. Peers 1 and 2 dial each other and peer 3
+    // place handed a lane with budget left re-plans it over the peers IT connected, so a peer that mounts no
+    // category or connects no one is a leaf whatever budget it carries. Peers 1 and 2 connect each other and peer 3
     // (startPeers), so they are the interior nodes and peer 3 a leaf. The master's op sequence is the same at
     // every height, so a row reads the tree where it shows: the budget every lane of the root states, and the
     // tree as its places plan it, which explain()'s topology carries whole (each place explains a lane it
@@ -573,7 +573,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     @CsvSource(value = {
             // height 1 is the star, today's default stated: every lane is a leaf
             "{1,2,3,4,5,6,7,8}.plus(1).sum?hop=1()                    % branch().sum()                % 0     % 44  % [depth=>1,leaf=>2,level=>[2]]",
-            // height 2: peers 1 and 2 each re-plan their four over the two they dialed, so four leaves of two
+            // height 2: peers 1 and 2 each re-plan their four over the two they connected, so four leaves of two
             "{1,2,3,4,5,6,7,8}.plus(1).sum?hop=2()                    % branch().sum()                % 1     % 44  % [depth=>2,leaf=>4,level=>[2,4]]",
             // a stated arity rides the restated form; two children is every node's out-degree here, so the tree is the same
             "{1,2,3,4,5,6,7,8}.plus(1).sum?hop={2}2()                 % branch().sum()                % {2}1  % 44  % [depth=>2,leaf=>4,level=>[2,4]]",
@@ -624,23 +624,23 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             checkEquality(LOG, bool(false), bool(lane.code().insts().stream().skip(1)
                                                          .anyMatch(inst -> inst.tid().hasQ(HOP) || inst.tid().hasQ(Placement.HOP_ALIAS))), true);
         });
-        // COLUMN 5 -- THE TREE AS ITS PLACES PLAN IT: the budget unrolled over the dial graph, each place explaining the
+        // COLUMN 5 -- THE TREE AS ITS PLACES PLAN IT: the budget unrolled over the connect graph, each place explaining the
         // lanes it re-plans
         if (null != expectedTree) {
             final List<Long> levels = new ArrayList<>();
             final long leaves = planned(Machine.evaluate(Machine.parse(code + ".explain()>>ext/topology/flow").asCode()), 0, levels);
             final Rec stated = ObjmtronSerializer.parse(expectedTree).asRec();
             // A DEALT SEED'S TREE IS THE RUN'S (Marko, 2026-11-28: a seed is dealt by hash over the places each node
-            // dialed, whose ports the cluster picks when it forks), so where a part splits is no constant of the row: the
-            // stated tree is then the fullest one the dial graph plans, and the planned tree is bounded by it, no deeper
+            // connected, whose ports the cluster picks when it forks), so where a part splits is no constant of the row: the
+            // stated tree is then the fullest one the connect graph plans, and the planned tree is bounded by it, no deeper
             // than the budget's height and no level wider than the stated level or twice the one above it (every node
-            // here dials two). A tree of copies (the run axis, one seed on every lane) is planned exactly as stated.
+            // here connects two). A tree of copies (the run axis, one seed on every lane) is planned exactly as stated.
             if (lanes.stream().anyMatch(lane -> 1 < lane.part().size())) {
                 final List<Obj> wide = stated.at(uri(LEVEL)).asLst().lstValue();
                 assertTrue(levels.size() <= Hop.of(ObjmtronSerializer.parse(budget)).height() + 1, "no deeper than the budget: " + levels);
                 for (int k = 0; k < levels.size(); k++)
                     assertTrue(levels.get(k) <= (k < wide.size() ? wide.get(k).intValue() : 2L * levels.get(k - 1)),
-                               "level " + k + " is no wider than the dial graph plans: " + levels + " within " + expectedTree);
+                               "level " + k + " is no wider than the connect graph plans: " + levels + " within " + expectedTree);
             } else
                 checkEquality(LOG, stated, rec(uri(DEPTH), jnt(levels.size()), uri(LEAF), jnt(leaves),
                                                uri(LEVEL), lst(levels.stream().map(count -> (Obj) jnt(count)).toList())), true);
@@ -863,7 +863,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     // pattern covers. So top-k is order(s)==[_]{k}, with no new instruction,
     // and the lowering is one step of the emitter: a cut whose combiner is causal absorbs that select, so each lane
     // is start(part).order(s)==[_]{k} and the master kmerge(s)==[_]{k}, and a lane ships at most k members. The
-    // gate is the select's shape: a run of identity slots is a projection, while a select that maps is not, so it
+    // gate is the select's structure: a run of identity slots is a projection, while a select that maps is not, so it
     // stays home.
     // ================================================================================================
 
@@ -1004,7 +1004,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
 
     // ================================================================================================
     // S — master participates. ?place=[local,peer] puts a lane at distance zero: the master folds its OWN
-    // slice and ships the rest, instead of only recombining. The emitted shape is A's; what differs is
+    // slice and ships the rest, instead of only recombining. The emitted structure is A's; what differs is
     // that one of the branch's keys is <~> -- the home lane. The ANSWER must be unchanged, which is the
     // row's real assertion: taking a share must not double-count.
     // ================================================================================================
@@ -1022,7 +1022,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     // (the machine the code runs in), it is law-free, and it is realized by extractNomadic in the compiler,
     // not by a plan -- the chain is cut at the first move, push or pop and the tail is shipped as a
     // PROGRAM (the quine rule), so the receiver re-plans it and the one dumb step propagates fractally.
-    // Its emitted shape is therefore a cut, not a branch, which is why it gets its own
+    // Its emitted structure is therefore a cut, not a branch, which is why it gets its own
     // assertion rather than a row in the same table.
     // ================================================================================================
 
@@ -1118,12 +1118,12 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
 
     /**
      * W, FLOATABLE** THROUGH A BODY: an instruction whose mtron body holds an effect deep inside it (its plus's plus's
-     * print) is not pure, so its run stays home. Defined on THIS machine, where the peers are dialed: a {@code @TestData}
-     * frame dials nothing, and a cut from it is refused for that reason rather than for the body's.
+     * print) is not pure, so its run stays home. Defined on THIS machine, where the peers are connected: a {@code @TestData}
+     * frame connects nothing, and a cut from it is refused for that reason rather than for the body's.
      * <p>
      * A user instruction cannot ship yet even when its body is pure: its peers would have to run it (context distribution),
      * so this row holds only the negative case. {@code InstTest#testAnUndeclaredInstructionIsAsPureAsItsBody} asserts the
-     * body walk both ways.
+     * body traversal both ways.
      */
     @Test
     void test_W_an_instruction_whose_body_holds_an_effect_stays_home() {
@@ -1153,7 +1153,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "{1,2,3,4}.partition(<//${mod(2).plus(1)}> => {//1 => plus(*/n/data.sum()), //2 => plus(*/n/data.sum())})                 % {113,115,223,225}",
             // ... and one obj at a time, a lazy barrier, each sent alone
             "{1,2,3,4}.partition?<=int{?}(<//${mod(2).plus(1)}> => {//1 => plus(*/n/data.sum()), //2 => plus(*/n/data.sum())})       % {223,113,225,115}",
-            // _ takes the odds, keyed //2, and a walk runs its code at the last place it passes: the key's ...
+            // _ takes the odds, keyed //2, and a traversal runs its code at the last place it passes: the key's ...
             "{1,2,3,4}.partition(<//${mod(2).plus(1)}> => {//1 => plus(*/n/data.sum()), _ => plus(*/n/data.sum())})                   % {113,115,223,225}",
             // ... unless the route brings it home, where the odds read this machine's {7,8}
             "{1,2,3,4}.partition(<//${mod(2).plus(1)}> => {//1 => plus(*/n/data.sum()), _ => <~> => plus(*/n/data.sum())})            % {113,115,16,18}",
@@ -1161,7 +1161,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "{1,2,3,4}.partition(<//${mod(2).plus(1)}> => {_ => plus(*/n/data.sum())})                                            % {113,115,223,225}",
             // TAG => PLACE => CODE: a route names its place after its key (Marko, 2026-11-27) ...
             "{1,2,3,4}.partition(mod(2) => {?0 => //1 => plus(*/n/data.sum()), ?1 => //2 => plus(*/n/data.sum())})                    % {113,115,223,225}",
-            // ... and a rec of routes holds them as walks of recs ([?0 => //1 => code] is [?0 => [//1 => code]]), the same routes
+            // ... and a rec of routes holds them as traversals of recs ([?0 => //1 => code] is [?0 => [//1 => code]]), the same routes
             "{1,2,3,4}.partition(mod(2) => [?0 => //1 => plus(*/n/data.sum()), ?1 => //2 => plus(*/n/data.sum())])                    % {113,115,223,225}",
             // ... and a guard does too, the first route that admits an obj taking it
             "{1,2,3,4}.partition(is(mod(2).eq(0)) => //1 => plus(*/n/data.sum()), _ => //2 => plus(*/n/data.sum()))            % {113,115,223,225}",
@@ -1263,7 +1263,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     }
 
     /**
-     * M, A COUNTED ARROW CROSSES THE WIRE WITH ITS COUNT (2026-12-01): a place whose walks meet twice answers a counted
+     * M, A COUNTED ARROW CROSSES THE WIRE WITH ITS COUNT (2026-12-01): a place whose traversals meet twice answers a counted
      * arrow, the rel algebra forgetting the join, and the arrow comes home tagged with its trip on its last end
      * (machInstSet.Helper.tagged). first() and second() hand an end out scaled by the arrow's count, so an arrow tagged
      * and untagged through them came home as {2}({4}marko=>{4}ripple). Place 1's rows of k·k·k^T, who else made what
@@ -1314,7 +1314,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     // needs a premise the emitter does not hold yet, which is why the interpreter DECLINES it to the identity
     // rather than approximating a layout. These stubs WARN rather than fail: "not implemented" is a logged
     // target, not a silent absence, and a red suite is reserved for behaviour that regressed. When a row's
-    // lowering is received, replace its body with that row's parameterized test in the three-column shape above.
+    // lowering is received, replace its body with that row's parameterized test in the three-column structure above.
 
     /**
      * I -- span/route interpreter (infrastructure): plan ↦ layout. {@code PlanInterpreter} lowering
@@ -1345,7 +1345,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
 
     /**
      * N -- iterative / BSP: x* = x ∨ f(x) ∨ f²(x) ∨ ⋯, a superstep repeated (Marko, 2026-11-22). A whole-frontier repeat
-     * ({@code repeat?<=A{*}}) gathers its frontier once per pass, and law_bsp deals each pass over the dialed peers: its
+     * ({@code repeat?<=A{*}}) gathers its frontier once per pass, and law_bsp deals each pass over the connected peers: its
      * code becomes {@code partition?<=A{*}(hash([<peer 1>,<peer 2>]) => {<peer 1?hop=0> => f, <peer 2?hop=0> => f})}, so
      * the loop stays home and every pass deals the frontier over peers 1 and 2 by hash and merges their answers before
      * the next pass (lock step). A bulked member goes whole to one lane, as an obj's point coefficient is not its identity. A fold in the code ({@code sum()}) answers a partial per lane, so law_bsp
@@ -1363,7 +1363,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
 
     /**
      * A BULKED MEMBER KEEPS ITS COUNT ON A REMOTE LANE: {@code {1,1,2}} is {@code {{2}1,2}}, so one lane of plus(1) answers
-     * {@code {{2}2,3}}. The peer the lane is received at has dialed peers of its own, so it re-plans the lane and deals
+     * {@code {{2}2,3}}. The peer the lane is received at has connected peers of its own, so it re-plans the lane and deals
      * {@code {2}1} to one leaf, which answers {@code {2}2} alone, addressed by the trip's tag. The client's router took
      * that reply through a {@code #{?}} lambda, and while inst_dom is checked the processor compressed the coefficient
      * away before the router filled its waiter, so the answer came home as {@code {2,3}} (traced 2026-11-22: the peer
@@ -1383,7 +1383,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
      * repeats members, so the frontier bulks and a lane carries counted members across the wire, a lone one too
      * ({@code {1,1,2,2,3}} deals {@code {2}2} to a lane by itself): a lost count shows as a different bag, a lost member
      * as a smaller one. The program runs as written, which must distribute (a row that runs at home tests nothing), and
-     * its home twin states ?hop=0 where the program's budget is read. The tree rows re-plan at peers 1 and 2, which dial
+     * its home twin states ?hop=0 where the program's budget is read. The tree rows re-plan at peers 1 and 2, which connect
      * each other and peer 3. Each row: the program % its home twin.
      */
     @ParameterizedTest
@@ -1507,7 +1507,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     }
 
     /**
-     * R -- durable results: id : partial ↦ address. Needs the {@code space} shape plus a
+     * R -- durable results: id : partial ↦ address. Needs the {@code space} structure plus a
      * {@code shard_result::[authority, round, status, value]} rec written at an addressed result space.
      */
     @Test
@@ -1763,16 +1763,16 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
      * M(1) ON A ROUTED GRAPH, ROWS STAY WHERE THEY ARE (Marko, 2026-11-30): this machine and peers 1 and 2 mount the
      * same memspace (the test peer boot), its /d/g placed by hash(<//{1,2}>), and the graph traversal rings article's g
      * is written here once (startPeers), each row going whole to the place its key's name hashes to: josh's to peer 1,
-     * marko's and peter's to peer 2, so marko's walks through josh cross places. The plain product of the routed graph,
+     * marko's and peter's to peer 2, so marko's traversals through josh cross places. The plain product of the routed graph,
      * with no branch or partition written, runs at the places: its seed is the graph's parts, each owner reading its own
-     * part (marked placed, or an owner would gather every part and count each walk once per owner), and its right factor
+     * part (marked placed, or an owner would gather every part and count each traversal once per owner), and its right factor
      * is the whole graph read by address, pure_from of the aligned parts, peer 2 reading peer 1's part. The product is
      * one rec per part, and sum() adds them to g * g. A block times a block runs where the left one lives and reads the
      * right one by address, and a keyed read is its one part, read at the place its key hashes to. An alias, a name bound
      * to an auto reference (dg -> |!*</d/g>), plans as the read it names. A placed argument is joined where its parts
      * live (law_parts): the whole graph, one rec, is copied to each place, which joins it with the rows it owns
      * (A(Δ_p A)); a stream of edges is routed, each to the place holding its end vertex's row ((AΔ_p)(Δ_p A)); and capped
-     * with ;, the walks stay at the place that answered them. explain()>>equation is the expression as written = the
+     * with ;, the traversals stay at the place that answered them. explain()>>equation is the expression as written = the
      * plan that runs. Each row: the expression % its answer.
      */
     @ParameterizedTest
@@ -1784,8 +1784,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "*/d/g * */d/g.sum().explain()>>format.has('</d/g[?]hop=0>').count()                 % 1",
             // a lane's steps state the types this machine typed them with, its run step's as its fold's
             "*/d/g * */d/g.sum().explain()>>format.has('mult[?]rec<=rec').count()                % 1",
-            // the places named by address read their parts too: each walk once, where an unplaced lane read counted
-            // marko's walks at both places, {2}(josh=>lop)
+            // the places named by address read their parts too: each traversal once, where an unplaced lane read counted
+            // marko's traversals at both places, {2}(josh=>lop)
             "*//{1,2}/d/g * *//{1,2}/d/g.sum()                                                   % [marko=>[josh=>{lop,ripple}]]",
             "*//2/d/g * *//1/d/g                                                                 % [marko=>[josh=>{lop,ripple}]]",
             // peer 1's row, josh's, ends at software, so its rows of the square are the rec sum's zero (folded by the
@@ -1811,7 +1811,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "{1,2}.plus(*dv).sum()                                                               % 13",
             // A PLACED ARGUMENT IS JOINED WHERE ITS PARTS LIVE (law_parts)
             "*/d/g.sum() * */d/g.sum()                                                           % [marko=>[josh=>{lop,ripple}]]",
-            // a placed set's product is one rec, its places' walks joined at home, and a step that does not distribute over
+            // a placed set's product is one rec, its places' traversals joined at home, and a step that does not distribute over
             // that join reads the set at home, folded (Marko, 2026-12-02: "*g * *g shouldn't require sum()")
             "*/d/g * */d/g                                                                       % [marko=>[josh=>{lop,ripple}]]",
             "*/d/g.sum() * */d/g                                                                 % [marko=>[josh=>{lop,ripple}]]",
@@ -1893,7 +1893,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
 
     /**
      * M, THE POWERS STAY WHERE THEIR ROWS ARE (Marko, 2026-12-01): (Δ_p A^(t)) A = Δ_p A^(t+1), so a place's rows of every
-     * power are where its rows of A are. c is g with ripple => marko, so its walks go on, and each step is a plain product
+     * power are where its rows of A are. c is g with ripple => marko, so its traversals go on, and each step is a plain product
      * of placed data capped with ; (startPeers): every place multiplies its rows of the last power by c, read by address,
      * and writes its rows of the next where they are, the write in the lanes, and home only starts the step. Each power
      * the places hold sums to the power as this machine computes it from cl, the same graph as a value, and a place's
@@ -1912,14 +1912,14 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
 
     /**
      * M, THE SHUFFLE BETWEEN PLACES IS ROWS STAY IN THE CONVERSE (Marko, 2026-12-01): (WA){-1} = A{-1} W{-1} =
-     * Σ_p (Δ_p A){-1} (Δ_p W{-1}). Reversed, a walk is keyed by its end, so a write placed by row sends it to its end's
-     * owner, and each place joins the converse of its own rows with the reversed walks it holds (startPeers): josh's row
-     * is at //1, so marko's walk through josh to ripple is made at //1 and written at ripple's place, //2. Reversed back,
-     * the walks the places hold are c's powers as this machine computes them from cl. Each row: the expression % its
+     * Σ_p (Δ_p A){-1} (Δ_p W{-1}). Reversed, a traversal is keyed by its end, so a write placed by row sends it to its end's
+     * owner, and each place joins the converse of its own rows with the reversed traversals it holds (startPeers): josh's row
+     * is at //1, so marko's traversal through josh to ripple is made at //1 and written at ripple's place, //2. Reversed back,
+     * the traversals the places hold are c's powers as this machine computes them from cl. Each row: the expression % its
      * answer.
      * <p>
-     * The planner runs each step as the plain product (Parts), and a walk is written below the vertex that sent it as well
-     * as its end, /i/&lt;step&gt;/&lt;end&gt;/&lt;sender&gt;, so ripple's walk from josh is //2's /i/w2/ripple/josh.
+     * The planner runs each step as the plain product (Parts), and a traversal is written below the vertex that sent it as well
+     * as its end, /i/&lt;step&gt;/&lt;end&gt;/&lt;sender&gt;, so ripple's traversal from josh is //2's /i/w2/ripple/josh.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -1931,10 +1931,10 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     }
 
     /**
-     * M, THE SHUFFLE SUMS WHAT ARRIVES: reversed back, the walks the places hold are c's powers, every walk once. lop is
-     * the one end both places reach (josh => lop at //1, marko => lop at //2), so both send it walks, each below its own
+     * M, THE SHUFFLE SUMS WHAT ARRIVES: reversed back, the traversals the places hold are c's powers, every traversal once. lop is
+     * the one end both places reach (josh => lop at //1, marko => lop at //2), so both send it traversals, each below its own
      * sender in lop's inbox, /i/w2/lop/josh and /i/w2/lop/marko: no two places write one address, as a sender is extended
-     * only at its own place, and the inbox read is every sender's walks. (WA){-1} is a sum, and so is the inbox. Each row
+     * only at its own place, and the inbox read is every sender's traversals. (WA){-1} is a sum, and so is the inbox. Each row
      * reads an inbox as the planner reads a placed set, its places' parts folded, and reverses it back.
      */
     @ParameterizedTest
@@ -1949,7 +1949,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     /**
      * M, A STEP CAPPED WITH ; WRITES IN THE LANES (Marko, 2026-12-01): a product of placed data capped with ; ships its
      * whole chain, the write and the cap included, so each place writes its rows of the next power where they are and
-     * answers nothing: no walk comes home. Uncapped, the write is an effect, which stays home and brings the walks there.
+     * answers nothing: no traversal comes home. Uncapped, the write is an effect, which stays home and brings the traversals there.
      * Each row: the expression % its plan % its answer.
      */
     @ParameterizedTest
@@ -1979,8 +1979,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "*g:person/1.count()           % 1",
             "*g:V/1.out().count()          % 3",
             // every peer holds all of the graph, and each names itself, so a placed read of the whole keeps the share
-            // its route places there: every vertex once, every edge once, and a walk the place folds into one traversal
-            // starts from its share, so every out-edge is walked once, with its vertex
+            // its route places there: every vertex once, every edge once, and a traversal the place folds into one traversal
+            // starts from its share, so every out-edge is traversed once, with its vertex
             "*g:V/+.count()                % 6",
             "*g:E/+.count()                % 6",
             "*g:V/+.outE().count()         % 6",
@@ -1990,14 +1990,14 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     }
 
     /**
-     * M ON A GRAPH PLACED BY VERTEX, A WALK'S NEXT STEP RUNS WHERE ITS VERTEX LIVES: marko's walks through josh.
+     * M ON A GRAPH PLACED BY VERTEX, A WALK'S NEXT STEP RUNS WHERE ITS VERTEX LIVES: marko's traversals through josh.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
             "*g:V/+.out().out().count()    % 2",
     })
     @Disabled("a vertex that traveled is a detached rec (person::[...]@g:V/1), which out() refuses as no graph element")
-    void test_M_a_graph_placed_by_vertex_walks_where_its_vertices_live(final String code, final String expected) {
+    void test_M_a_graph_placed_by_vertex_traversals_where_its_vertices_live(final String code, final String expected) {
         named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
     }
 
@@ -2028,7 +2028,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
 
     /**
      * V, A MUTATION THROUGH THE NETWORK NAME WRITES BACK: the anchored answer comes home named by the peer's
-     * {@code ::net/host} at its listener's port, while this machine dialed the peer as {@code localhost}. The name is a
+     * {@code ::net/host} at its listener's port, while this machine connected the peer as {@code localhost}. The name is a
      * written form of this box at that port ({@link Network.Helper#sameService}), so the write reaches the peer it came from.
      * An answer named with no port (an mcp tool's, which cannot tell the listener that carries it) names no process, and
      * a mutation through it leaves the peer as it was.

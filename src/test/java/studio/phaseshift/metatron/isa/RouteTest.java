@@ -57,7 +57,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * <p>
  * THE TWO PLACES ARE THIS MACHINE, NAMED TWICE: it listens, and {@code //routeone} and {@code //routetwo} write its
  * listener two ways, so {@code hash} sees two places and splits the keys between them, and each place's part is kept
- * in this space under its own new prefix ({@code $$/one/+} and {@code $$/two/+}). No peer is dialed, so any space whose
+ * in this space under its own new prefix ({@code $$/one/+} and {@code $$/two/+}). No peer is connected, so any space whose
  * addresses are paths below {@code $$} can run the contract.
  */
 public interface RouteTest {
@@ -89,7 +89,7 @@ public interface RouteTest {
             "$$/r/g -> [marko=>1,josh=>2,peter=>3,vadas=>4]                     % $$/r/g -> [bill=>3]          % *$$/r/g",
             "$$/r/g -> [marko=>1,josh=>2,peter=>3,vadas=>4]                     % $$/r/g -> (bill=>3)          % *$$/r/g",
             "$$/r/g -> [marko=>1,josh=>2,peter=>3,vadas=>4]                     % $$/r/g -> noobj              % *$$/r/g",
-            // a bag of rels reads back as the bag, and a path walks into a rel or a rec alike
+            // a bag of rels reads back as the bag, and a path traversals into a rel or a rec alike
             "$$/r/g -> {marko=>lop,josh=>ripple,peter=>[e=>6],vadas=>(e=>5)}    %                              % *$$/r/g",
             "$$/r/g -> {marko=>lop,josh=>ripple,peter=>[e=>6],vadas=>(e=>5)}    %                              % *$$/r/g/vadas/e",
             "$$/r/g -> {marko=>lop,josh=>ripple,peter=>[e=>6],vadas=>(e=>5)}    %                              % *$$/r/g/peter/e",

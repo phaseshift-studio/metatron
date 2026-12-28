@@ -177,7 +177,7 @@ public class GridWidgetTest extends AbstractWidgetTest {
     @Test
     public void shouldGrowAGridByAddingACellInANewColumn() {
         // a one-column grid; adding a cell that reaches column 1 in row 0 made the rows ragged,
-        // and the render walked off the shorter row — the index-out-of-bounds you hit
+        // and the render traversed off the shorter row — the index-out-of-bounds you hit
         final GridWidget grid = new GridWidget(2, 1)
                 .cell(0, 0, new AccordionWidget("one"))
                 .cell(1, 0, new AccordionWidget("two"));
@@ -191,7 +191,7 @@ public class GridWidgetTest extends AbstractWidgetTest {
     }
 
     @Test
-    public void shouldRenderARaggedGridWithoutWalkingOffAShortRow() {
+    public void shouldRenderARaggedGridWithoutTraversingOffAShortRow() {
         // rows of unequal length, the way an mtron lst-of-lsts naturally comes in
         final Obj wide = lst(List.of((Obj) new AccordionWidget("wide", "aa\nbb"), (Obj) new AccordionWidget("x")));
         final Obj narrow = lst(List.of((Obj) new AccordionWidget("narrow", "cc")));
@@ -221,7 +221,7 @@ public class GridWidgetTest extends AbstractWidgetTest {
         grid.cell(1, 0, null);                           // remove the row's only cell
         grid.cell(1, 0, new AccordionWidget("reborn"));  // re-add into the same spot
         grid.cell(1, 1, new AccordionWidget("extra"));   // and grow that row to a 2nd column (row 0 is still 1 wide)
-        final String rendered = grid.format();           // used to walk off the short row here
+        final String rendered = grid.format();           // used to traversal off the short row here
         assertTrue(rendered.contains("keep"), "the surviving original cell stays: " + rendered);
         assertTrue(rendered.contains("reborn"), "the re-added cell renders: " + rendered);
         assertTrue(rendered.contains("extra"), "the grown 2nd column renders: " + rendered);

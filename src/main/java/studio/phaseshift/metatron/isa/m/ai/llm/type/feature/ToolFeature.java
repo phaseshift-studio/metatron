@@ -74,7 +74,7 @@ public class ToolFeature extends AbstractFeature implements ToolService {
     }
 
     /**
-     * The mcp clients gathered from this feature's {@code tool} config surface.
+     * The mcp clients gathered from this feature's {@code tool} config API.
      */
     private final Set<mcpClient> mcpClients = new HashSet<>();
 
@@ -116,7 +116,7 @@ public class ToolFeature extends AbstractFeature implements ToolService {
                 "a lst of tools",
                 Map.of(),
                 "generates a lst of available tools")));
-        // ── 1. register this feature's own tool extensions (its config surface) ──
+        // ── 1. register this feature's own tool extensions (its config API) ──
         if (this.has(TOOL)) {
             this.at(TOOL).elements().forEach(t -> {
                 LOG.debug("preparing %s as a tool", t.isRec() && t.asRec().has(NAME) ? t.asRec().at(NAME).toCleanString() : t.vidOrTid());

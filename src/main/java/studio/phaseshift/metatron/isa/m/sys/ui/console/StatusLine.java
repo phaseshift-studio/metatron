@@ -104,7 +104,7 @@ public class StatusLine implements Runnable, AutoCloseable {
     private volatile List<AttributedString> line = List.of();
     /**
      * The segments on the last drawn bar, in draw order. A click maps a terminal column against these; the list
-     * is swapped whole on each repaint, so the pointer thread never walks a half-built one.
+     * is swapped whole on each repaint, so the pointer thread never traversals a half-built one.
      */
     private volatile List<SpanUI> segments = List.of();
 
@@ -155,7 +155,7 @@ public class StatusLine implements Runnable, AutoCloseable {
         // a peer's frame; the published perspective is where the VM actually is (see Machine.perspective()).
         this.addWidget(f("machine"), () -> "{{w}}\uD83D\uDDA5️ {{%s}}%s ".formatted(getForegroundColor(),
                                                                                     machineText(MachinePerspective.vid())));
-        // THE FRAME IS THE TREE'S SUBJECT: the bar names the machine you stand in, so it is also the way to walk
+        // THE FRAME IS THE TREE'S SUBJECT: the bar names the machine you stand in, so it is also the way to traversal
         // to another one (see CommandPalette.showMachineTree). The whole label answers (columns 0), unlike the
         // envelope's narrow target, because the address behind the glyph is as good a place to aim as the glyph.
         this.onSegment("machine", 0, StatusLine.closeable(CommandPalette::showMachineTree));

@@ -58,7 +58,7 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
 /**
  * THE WEB GATEWAY IS A CLIENT SOMEONE CONSTRUCTED. {@code http_client::[host=><https://#>]} is a peer for every https
  * authority: an https read goes through its {@code from} (a GET over tls) and an https write through its {@code to} (a
- * POST), and a read with no client to go through answers nothing — a read never dials. A client built for one site
+ * POST), and a read with no client to go through answers nothing — a read never connects. A client built for one site
  * answers for that site before the wildcard does.
  * <p>
  * The far side is a plain JDK {@link HttpsServer} with the self-signed test certificate ({@link TlsTestKeys}), trusted

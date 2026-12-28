@@ -33,7 +33,7 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
  * <p>
  * Binding is deliberately <b>not</b> a stage in the compiler schedule. A candidate that fails to
  * bind must not be selectable, so binding gates selection and therefore runs inside the selector's
- * candidate walk rather than after it. The binder is handed to the selector by the resolver, so any
+ * candidate traversal rather than after it. The binder is handed to the selector by the resolver, so any
  * selector composes with any binder:
  * {@code resolver::[selector=>specificity_selector::T, binder=>strict_binder::T]}.
  * <p>
@@ -49,8 +49,8 @@ public interface Binder extends Component {
      * left-hand-side, gate it on the lhs domain, and resolve its arguments. Returning {@code null}
      * rejects the candidate (the selector moves on).
      * <p>
-     * The candidate arrives already shaped with the call's dom/rng hints: how a call's hints apply
-     * to a candidate is the selector's decision (its candidate-shaping rule), while making the
+     * The candidate arrives already structured with the call's dom/rng hints: how a call's hints apply
+     * to a candidate is the selector's decision (its candidate-structuring rule), while making the
      * result concrete is the binder's.
      *
      * @param lhs       the left-hand-side object being operated on

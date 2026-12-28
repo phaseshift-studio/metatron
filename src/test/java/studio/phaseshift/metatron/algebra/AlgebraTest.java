@@ -49,7 +49,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * changes), and every change is a copy (so a view can never write back into the block a {@code ?decq} declaration
  * holds).
  *
- * <p>The fixture is the shape {@code TheoryHelper.instances} answers — theory-instance name to declaration rec, in
+ * <p>The fixture is the structure {@code TheoryHelper.instances} answers — theory-instance name to declaration rec, in
  * declaration order — modeled on int's declared ring: {@code ring => [zero => 0, one => 1]} and
  * {@code group => [op => plus, id => 0]}. A real block is read by the sibling {@code AlgebraTester}, which instruction set tests register their types with;
  * here the block is written by hand so the order and the values under test are unambiguous.

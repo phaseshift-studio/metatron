@@ -31,11 +31,11 @@ import static studio.phaseshift.metatron.Tokens.*;
 
 /**
  * Plan — a value, not a closure: the assembled result of {@link PlanBuilder#create()}. It is the declarative
- * form of a rewrite — the data {@link PlanInterpreter} lowers to code — and the Java-side shape of the
+ * form of a rewrite — the data {@link PlanInterpreter} lowers to code — and the Java-side structure of the
  * {@code plan::T} rec: category-native, the morphism of the rewrite category ({@code path → path}),
  * introspectable and writable in mtron rather than Java.
  *
- * <p>A Plan is itself the {@code rec}, and every plan has the one shape
+ * <p>A Plan is itself the {@code rec}, and every plan has the one structure
  * {@code [name => uri(name), cut => cutRec, where => lst(placementRecs)]}. A plan with a cut is a semantic rule
  * (its cut names a form and laws, a theory role, or process laws); a plan with no cut is a distribution rule
  * (its {@code where} is the relocation it authors). Its tid is {@code plan::T}. Every accessor reads
@@ -69,10 +69,10 @@ public class Plan extends MRec {
 
     /**
      * Whether any relocation decision ships code to a peer — the plan is a distribution rule (or a semantic rule
-     * with a distributed shape) that needs reach to be live.
+     * with a distributed structure) that needs reach to be live.
      */
     public boolean distributed() {
-        return this.where().stream().anyMatch(placement -> placement.shape().distributes());
+        return this.where().stream().anyMatch(placement -> placement.structure().distributes());
     }
 
     /**

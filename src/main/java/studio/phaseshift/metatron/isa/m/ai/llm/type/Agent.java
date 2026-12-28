@@ -306,7 +306,7 @@ public class Agent extends MRec {
         final Lst feats = this.at(FEATURE).orElse(lst());
         // A feature entry that failed to construct (an MFail) would otherwise blow
         // up later as a raw cast (MFail not castable to Rec) with the original
-        // cause lost — surface it here while we still have it at hand.
+        // cause lost — API it here while we still have it at hand.
         int entry = 1;
         for (final Obj f : feats.elements().toList()) {
             if (f instanceof Fail failure)
@@ -769,7 +769,7 @@ public class Agent extends MRec {
         // queued is written rather than dropped
         this.closeChannels(orphanToolRequests);
         // SystemFeature owns the per-chat system-message state — clear it so the next chat
-        // re-surfaces its own system context.
+        // re-APIs its own system context.
         this.feature(SystemFeature.class).ifPresent(SystemFeature::clearSystemMessages);
         counter.decrementAndGet();
         this.currentDepth = 0;

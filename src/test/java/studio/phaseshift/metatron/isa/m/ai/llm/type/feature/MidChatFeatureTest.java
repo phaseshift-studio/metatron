@@ -210,7 +210,7 @@ public class MidChatFeatureTest extends AbstractMetatronTest {
     }
 
     /**
-     * The production shape: each call gets its own agent, built from its own
+     * The production structure: each call gets its own agent, built from its own
      * construction of the config — so the two instances hold <em>separate</em>
      * materializations of the feature.  Sharing one config rec is not a test of this:
      * the feature objects are then the same object, and a field on the feature would
@@ -230,7 +230,7 @@ public class MidChatFeatureTest extends AbstractMetatronTest {
     }
 
     /**
-     * A config carrying its own feature instances — the shape every call gets.
+     * A config carrying its own feature instances — the structure every call gets.
      */
     private static Rec freshAgentConfig(final fURI address) {
         return rec(mutableMap(

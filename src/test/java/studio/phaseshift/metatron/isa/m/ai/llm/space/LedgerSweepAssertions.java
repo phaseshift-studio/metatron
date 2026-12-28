@@ -30,7 +30,6 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.q.QCollection.INCRQ;
@@ -102,7 +101,7 @@ final class LedgerSweepAssertions {
         assertTrue(AbstractMessageFeature.clean(AbstractMessageFeature.sweepSession(sessionVID, false, false)),
                 "the repair leaves a valid ledger, got: " + AbstractMessageFeature.sweepSession(sessionVID, false, false));
 
-        // the shape the drstynx ledger actually holds: the same complete group
+        // the structure the drstynx ledger actually holds: the same complete group
         // written a second time.  The gate's dedup memory (PUBLISHED) is in-JVM, so
         // a restart lets a re-offered group be published again — and the second copy
         // takes no results, because the first consumed them.

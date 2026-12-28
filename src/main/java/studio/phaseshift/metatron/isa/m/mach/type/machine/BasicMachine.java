@@ -41,8 +41,8 @@ import studio.phaseshift.metatron.util.MTronException;
 
 /*
  * BasicMachine — the concrete machine: a Router that binds an ISA to its lowering and execution
- * axes. It holds its instset, compiler and processor as rec entries (the {@code machine::T} shape),
- * and its own address space through the inherited Router surface. The default machine lives at
+ * axes. It holds its instset, compiler and processor as rec entries (the {@code machine::T} structure),
+ * and its own address space through the inherited Router API. The default machine lives at
  * {@code /sys/mach} and is bootstrapped by {@code machInstSet.setup()}; this class is the stable
  * Java instance that lives there.
  *
@@ -51,7 +51,7 @@ import studio.phaseshift.metatron.util.MTronException;
  * system. The first fetch mints and caches the prototype in a Java field; every later fetch
  * returns a clone, so callers get a fresh, unused component without re-paying the mint. The
  * {@code processor}/{@code compiler} slots are hot, so {@code at}/{@code atDirect} short-circuit
- * straight to the jvm map for those two keys instead of walking {@code Rec.at}'s uri machinery.
+ * straight to the jvm map for those two keys instead of traversing {@code Rec.at}'s uri machinery.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */

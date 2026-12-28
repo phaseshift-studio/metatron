@@ -64,7 +64,7 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
     /**
      * THE CYCLES OF A POLY (Marko, 2026-12-04): how often its tail, the first value it reaches, comes back along it,
      * summed over the words it is by their coefficients, so the count is linear in the poly. A rel reads its ends in
-     * order ({@link Rel#cycles}), a lst its words relative to {@code [0]} ({@link Lst#cycles}), and a rec its walks, each
+     * order ({@link Rel#cycles}), a lst its words relative to {@code [0]} ({@link Lst#cycles}), and a rec its traversals, each
      * from its key ({@link Rec#cycles}). The converse chooses the other end as the reference.
      */
     long cycles();
@@ -196,36 +196,36 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
             if (members.isEmpty())
                 return noobj();
             if (members.stream().allMatch(Obj::isRel))
-                return Rel.Helper.sum(objs(members.stream().flatMap(member -> walks(member.asRel())).map(Obj::as)));
+                return Rel.Helper.sum(objs(members.stream().flatMap(member -> traversals(member.asRel())).map(Obj::as)));
             final fURI type = members.getFirst().tid().one();
-            if (!members.stream().allMatch(member -> Rec.Helper.holdsWalks(member) && type.equals(member.tid().one())))
+            if (!members.stream().allMatch(member -> Rec.Helper.holdsTraversals(member) && type.equals(member.tid().one())))
                 return noobj();
             // A NORMAL FORM IS A SHAPE TO COMPARE, NO VALUE TO CHECK (2026-12-18): it is merged untyped and takes its type in
             // place, so it never runs its type's predicate, which may ask eq of it again. Checked as it was built,
             // mtrx:mtrx's is(eq([=>])) asked eq of the matrix, eq built the matrix's normal form, and checking that
             // asked eq again, until the stack ran out
             final Obj merged = Rel.Helper.merge(objs(members.stream().flatMap(member -> member.asRec().<Rel>elements()
-                    .flatMap(Helper::walks).map(Obj::as))), rec(new LinkedHashMap<>()));
+                    .flatMap(Helper::traversals).map(Obj::as))), rec(new LinkedHashMap<>()));
             return merged.self(merged.jvm(), type, null);
         }
 
         /**
-         * a walk's monomials, each step one obj: a rel's arrows ({@link Rel.Helper#arrows}), and a rel at an arrow's end
+         * a traversal's monomials, each step one obj: a rel's arrows ({@link Rel.Helper#arrows}), and a rel at an arrow's end
          * expanded too, as b·(c+d) is b·c + b·d: {@code a=>({b,c}=>d)} is {@code a=>(b=>d) + a=>(c=>d)}. A plain rec at an
          * arrow's end is expanded the same way, each step a rec of one key (Marko, 2026-12-19: "nested rec::T
          * throughout"), so the rec join's ({@link Rec#mult(Rec)}) free form and its factored postfix expand to one trie: {@code [a=>[b=>d,c=>d]]}
-         * and {@code [a=>[{b,c}=>d]]}. A typed rec keeps its type, an atom of the walk. A monomial's count goes onto its
+         * and {@code [a=>[{b,c}=>d]]}. A typed rec keeps its type, an atom of the traversal. A monomial's count goes onto its
          * outermost relation, so every rendering expands to one trie. The ends are read raw, as arrows() leaves them:
          * firstDirect() and secondDirect() would scale them by the arrow's point a second time, and [a=>{2}(b=>c)] read
          * as {8}.
          */
-        private static Stream<Rel> walks(final Rel rel) {
+        private static Stream<Rel> traversals(final Rel rel) {
             return Rel.Helper.arrows(rel).flatMap(arrow -> {
                 final Obj end = arrow.jvm().get1();
                 if (end.isRel())
-                    return walks(end.asRel()).map(step -> rel(arrow.jvm().get0(), step.c(cInt.ONE()), arrow.tid().c(c -> c.mult(step.c())), null));
-                if (Rec.Helper.holdsWalks(end) && REC_TID.one().equals(end.tid().one()))
-                    return end.asRec().<Rel>elements().flatMap(Helper::walks)
+                    return traversals(end.asRel()).map(step -> rel(arrow.jvm().get0(), step.c(cInt.ONE()), arrow.tid().c(c -> c.mult(step.c())), null));
+                if (Rec.Helper.holdsTraversals(end) && REC_TID.one().equals(end.tid().one()))
+                    return end.asRec().<Rel>elements().flatMap(Helper::traversals)
                             .map(step -> rel(arrow.jvm().get0(), single(step.jvm().get0(), step.jvm().get1()), arrow.tid().c(c -> c.mult(step.c())), null));
                 return Stream.of(arrow);
             });
@@ -277,7 +277,7 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
         }
 
         /**
-         * Carry the lexical holder into the nested read for relative auto_from. A raw walk does not bind a holder.
+         * Carry the lexical holder into the nested read for relative auto_from. A raw traversal does not bind a holder.
          */
         public static Obj readBelow(final Poly<?, ?> holder, final Poly<?, ?> below,
                                     final Function<Poly<?, ?>, Obj> read) {
@@ -445,12 +445,12 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
          * Hadamard product meets them, written into the lhs: two recs entry by entry ({@link Rec.Helper#hmult}), two rels
          * end by end ({@link Rel.Helper#hmult}), and two lsts by lst's own product ({@link Lst.Helper#hmult(Lst, Lst)}).
          * A product of no entry, arrow or word is noobj, as are two polys of two kinds. A live rec (a space, a machine)
-         * is an atom, as the walks read it ({@code Rec.Helper.holdsWalks}), met as a letter is: where the two are equal
+         * is an atom, as the traversals read it ({@code Rec.Helper.holdsWalks}), met as a letter is: where the two are equal
          * at point one, their points multiplied.
          */
         public static Obj filterPolyRecursion(final Poly<?, ?> lhs, final Poly<?, ?> rhs) {
             if (lhs.isRec() && rhs.isRec()) {
-                if (!Rec.Helper.holdsWalks(lhs) || !Rec.Helper.holdsWalks(rhs))
+                if (!Rec.Helper.holdsTraversals(lhs) || !Rec.Helper.holdsTraversals(rhs))
                     return lhs.p(cInt.ONE()).equals(rhs.p(cInt.ONE())) ? lhs.p(lhs.tid().p().mult(rhs.tid().p())) : noobj();
                 final Obj product = Rec.Helper.hmult(lhs.asRec(), rhs);
                 return product.asRec().isEmpty() ? noobj() : product;
@@ -653,7 +653,7 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
             final List<Obj> lhsList = lhs.lstValue();
             final List<Obj> rhsList = rhs.lstValue();
             final List<Obj> result = new ArrayList<>();
-            // The rhs IS the list's new shape: it is walked element-by-element (a `_` keeps the lhs
+            // The rhs IS the list's new structure: it is traversed element-by-element (a `_` keeps the lhs
             // element, `none` drops it), so a shorter rhs shortens the list and a longer one grows
             // it.  This is asserted by mInstSetTest's update rows — do NOT append the lhs tail here:
             // mInstSetTest.testUpdate (`>>= [b=>[c=>[_,parent...]]]`) and testPolySpace
@@ -716,7 +716,7 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
         }
 
         /**
-         * THE PATH DIFF, vertex by vertex — the index diff's shape, chain-shaped. A rel poly names the vertex types
+         * THE PATH DIFF, vertex by vertex — the index diff's structure, chain-structured. A rel poly names the vertex types
          * ({@link Type.Helper#testPaths} is the verdict), so the failure report pairs each vertex of the path
          * with the type at its depth, {@code =} where they agree and {@code X} where they do not, and shows an
          * ordinary {@code second} as the closing vertex. Diagnostic only: it must never throw.
@@ -735,10 +735,10 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
         }
 
         /**
-         * THE INDEX DIFF, read as the run walk reads a bracket ({@link Type.Helper#testTensor}), so the report blames
-         * what the verdict failed — the tensor's answer to the path diff above. A lst poly IS the value's shape
+         * THE INDEX DIFF, read as the run traversal reads a bracket ({@link Type.Helper#testTensor}), so the report blames
+         * what the verdict failed — the tensor's answer to the path diff above. A lst poly IS the value's structure
          * ({@code lst[int,str]} is a two-index list holding an int and a str): each entry takes its run, as many values
-         * as its span allows that each fill one of its slots, the entry without its span, by the judgment the walk asks
+         * as its span allows that each fill one of its slots, the entry without its span, by the judgment the traversal asks
          * of an index ({@link Type.Helper#fills}), {@code =} on each. A run short of its span's least is marked
          * {@code X} on the value that broke it, or on the entry when no value is left, and a trailing entry that admits
          * zero may take none. Past the last entry a value is marked only where the bracket closes, at an unbounded last
@@ -752,7 +752,7 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
             boolean conforming = true;
             int v = 0;
             for (final Type declared : indices) {
-                // AN INDEX THAT ADMITS MANY ELEMENTS TAKES THE CONFORMING RUN (Marko, 2026-12-02), as the walk lays it
+                // AN INDEX THAT ADMITS MANY ELEMENTS TAKES THE CONFORMING RUN (Marko, 2026-12-02), as the traversal lays it
                 // (Type.Helper.run): a value that is itself a run takes the entry whole, a signature against a
                 // signature, and otherwise each value fills one slot, up to the span's most
                 final cInt span = declared.tid().s();
@@ -975,7 +975,7 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
          * {@code [b=>{2,[a,b,c]}] - [b=>2]} is {@code [b=>[a,b,c]]}, not a bag holding a zero.
          * <p>
          * AN EMPTY SUB-REC IS NO VALUE (Marko, 2026-11-24 and 25: "maintaining associativity is key"). A rec value is
-         * the walks through its keys, so an empty one holds none, and the merge stores none at any depth or in a bag,
+         * the traversals through its keys, so an empty one holds none, and the merge stores none at any depth or in a bag,
          * whether copies cancelled it or it arrived empty ({@link #withWalks}). {@code [a=>[b=>1]] - [a=>[b=>1]]} and
          * {@code [a=>[=>]] + [b=>1]} both drop {@code a}. Dropping only what cancelled would make the merge
          * non-associative: {@code ([a=>[=>]] + [a=>[b=>1]]) - [a=>[b=>1]]} would answer {@code [=>]} and the other
@@ -1005,11 +1005,11 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
             final boolean bulked = !rhs.c().isOne();
             final Map<Obj, Obj> newMap = new LinkedHashMap<>();
             lhs.p(cInt.ONE()).asRec().elements().forEach(entry -> {
-                final Obj walks = withWalks(entry.secondDirect());
-                if (null != walks)
-                    newMap.put(entry.firstDirect(), walks);
+                final Obj traversals = withTraversals(entry.secondDirect());
+                if (null != traversals)
+                    newMap.put(entry.firstDirect(), traversals);
             });
-            rhs.elements().forEach(o -> newMap.compute(o.jvm().get0(), (k, v) -> withWalks(null == v
+            rhs.elements().forEach(o -> newMap.compute(o.jvm().get0(), (k, v) -> withTraversals(null == v
                     ? (bulked ? distributed(o.secondDirect()) : o.secondDirect())
                     : mergeObjRecursion(distributed(v), distributed(o.secondDirect())))));
             // build a fresh rec (not this.jvm()/clone(), which a Space no-ops) and re-tag it in place
@@ -1018,21 +1018,21 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
 
         /**
          * A VALUE AS THE WALKS IT HOLDS, the form the merge stores ({@link #mergeObjRecursion}): an empty rec holds no
-         * walk and is dropped at any depth, from a bag too, and anything else is kept as it is. Null when nothing is
+         * traversal and is dropped at any depth, from a bag too, and anything else is kept as it is. Null when nothing is
          * left, so the merge drops the key. A value with nothing to drop comes back as itself, unrebuilt. Only a rec of
-         * data is walked ({@link Rec.Helper#holdsWalks}): a live one is an atom of the merge, read where it lives.
+         * data is traversed ({@link Rec.Helper#holdsWalks}): a live one is an atom of the merge, read where it lives.
          */
-        static Obj withWalks(final Obj value) {
+        static Obj withTraversals(final Obj value) {
             if (value.isObjs()) {
                 final List<Obj> original = value.stream().toList();
-                final List<Obj> walked = original.stream().map(Helper::withWalks).filter(Objects::nonNull).toList();
+                final List<Obj> traversed = original.stream().map(Helper::withTraversals).filter(Objects::nonNull).toList();
                 // A KEY'S RELS OF ONE ROOT ARE ONE REL (Marko, 2026-12-04): rels at a root that repeats couple below it
-                final List<Obj> members = Rel.Helper.coupled(walked, false);
+                final List<Obj> members = Rel.Helper.coupled(traversed, false);
                 // A KEY'S RECS ARE ONE REC: recs side by side in a bag fuse, each multiplicity carried into what it holds
-                final List<Obj> recs = members.stream().filter(Rec.Helper::holdsWalks).toList();
+                final List<Obj> recs = members.stream().filter(Rec.Helper::holdsTraversals).toList();
                 if (recs.size() > 1) {
-                    final Obj fused = withWalks(recs.stream().map(Helper::distributed).reduce(Helper::mergeObjRecursion).orElseThrow());
-                    final List<Obj> kept = Stream.concat(members.stream().filter(member -> !Rec.Helper.holdsWalks(member)),
+                    final Obj fused = withTraversals(recs.stream().map(Helper::distributed).reduce(Helper::mergeObjRecursion).orElseThrow());
+                    final List<Obj> kept = Stream.concat(members.stream().filter(member -> !Rec.Helper.holdsTraversals(member)),
                             Stream.ofNullable(fused)).toList();
                     return kept.isEmpty() ? null : objs(kept);
                 }
@@ -1041,7 +1041,7 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
                 return members.size() == original.size() && IntStream.range(0, members.size()).allMatch(i -> members.get(i) == original.get(i))
                         ? value : objs(members);
             }
-            if (!Rec.Helper.holdsWalks(value))
+            if (!Rec.Helper.holdsTraversals(value))
                 return value;
             // A BULKED REC'S COPIES ARE ITS WALKS, so its multiplicity is carried into what it holds and the normal form
             // is one: {2}[b=>1] is stored as [b=>{2}1], the rec two copies merge to
@@ -1052,9 +1052,9 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
             final List<Rel> entries = value.p(cInt.ONE()).asRec().elements().toList();
             final Map<Obj, Obj> kept = new LinkedHashMap<>();
             entries.forEach(entry -> {
-                final Obj walks = withWalks(entry.secondDirect());
-                if (null != walks)
-                    kept.put(entry.firstDirect(), walks);
+                final Obj traversals = withTraversals(entry.secondDirect());
+                if (null != traversals)
+                    kept.put(entry.firstDirect(), traversals);
             });
             if (kept.isEmpty())
                 return null;
@@ -1066,7 +1066,7 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
          * READS ADD AS TERMS DO (a read is linear: Claim 4 of ring-theoretic-distributed-structures.md). The reads of one
          * address from the terms of one structure (a rec's keys, Rec.at, and a space's entries, Space.Helper) add into
          * one answer, the merge's normal form of their sum: the recs of data among them, a bag's included, fold onto an
-         * unbulked rec, so a bulked one's copies spread into its own walks and no typed term types the sum, and any
+         * unbulked rec, so a bulked one's copies spread into its own traversals and no typed term types the sum, and any
          * other read gathers beside them. A read that is noobj adds nothing, and a lone read is itself, unrebuilt: a
          * literal keeps its form until a merge reads it (Marko, 2026-11-24).
          */
@@ -1075,14 +1075,14 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
             if (found.size() < 2)
                 return found.isEmpty() ? noobj() : found.getFirst();
             final List<Obj> terms = found.stream().flatMap(Obj::stream).toList();
-            final Obj recs = terms.stream().filter(Rec.Helper::holdsWalks).reduce((Obj) rec(), Helper::mergeObjRecursion);
-            return objs(Stream.concat(terms.stream().filter(term -> !Rec.Helper.holdsWalks(term)),
+            final Obj recs = terms.stream().filter(Rec.Helper::holdsTraversals).reduce((Obj) rec(), Helper::mergeObjRecursion);
+            return objs(Stream.concat(terms.stream().filter(term -> !Rec.Helper.holdsTraversals(term)),
                     recs.asRec().isEmpty() ? Stream.empty() : Stream.of(recs)));
         }
 
         /**
          * THE MERGE'S NORMAL FORM OF A VALUE, AS A READ BELOW IT SEES IT ({@link #withWalks}): the recs of data a bag
-         * holds fused into one rec, a bulked rec's multiplicity spread into its walks, and anything else as it is. A read
+         * holds fused into one rec, a bulked rec's multiplicity spread into its traversals, and anything else as it is. A read
          * below a key reads its value in this form (Marko, 2026-11-25, "read the normal form"). A single unbulked value is
          * not rewritten: a literal keeps its form until a merge reads it (Marko, 2026-11-24), and a key a read runs
          * through inside it is read in this form in turn, so only the value a path ends at keeps a form the merge would
@@ -1092,8 +1092,8 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
         public static Obj normal(final Obj value) {
             if (!value.isObjs() && value.c().isOne())
                 return value;
-            final Obj walks = withWalks(value);
-            return null == walks ? noobj() : walks;
+            final Obj traversals = withTraversals(value);
+            return null == traversals ? noobj() : traversals;
         }
 
         /**

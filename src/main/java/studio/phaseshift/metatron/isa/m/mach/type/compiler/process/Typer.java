@@ -137,8 +137,8 @@ public interface Typer extends Component, Compiler.Stage<Code> {
     fURI UNFOLD_LST = f("lst");
     /**
      * the most powers a rec's span joins: {@code [a=>b]{n}}, each power of a span range, and an open span's powers
-     * ({@code [a=>b]{+}}), which stop at the first that holds no walk, so a cycle's closure fails at the bound. It also
-     * bounds each power past the first, and the sum a range builds, by the copies of the rec's own walks it holds,
+     * ({@code [a=>b]{+}}), which stop at the first that holds no traversal, so a cycle's closure fails at the bound. It also
+     * bounds each power past the first, and the sum a range builds, by the copies of the rec's own traversals it holds,
      * since a cycle with a branch doubles them at every power.
      */
     fURI UNFOLD_REC = f("rec");
@@ -456,7 +456,7 @@ public interface Typer extends Component, Compiler.Stage<Code> {
         /**
          * The instructions of one family — every registration sharing the family name of {@code pattern}'s base
          * path (bidirectional names included, {@link fURI#bimatches}). An instruction set's table is keyed by this
-         * name, and a set walks its keys by the same test, so a patterned name reads several families; both are the
+         * name, and a set traversals its keys by the same test, so a patterned name reads several families; both are the
          * same family.
          */
         public static Stream<Inst> family(final Stream<Inst> insts, final fURI pattern) {
@@ -491,7 +491,7 @@ public interface Typer extends Component, Compiler.Stage<Code> {
          * A RAW FIELD LOOKUP — name compared, no obj minted. The assertion path must not CONSTRUCT anything: minting
          * a uri or a bool runs a type check, which asks the typer again, which would mint again (a stack overflow at
          * class-init time, and a per-check allocation ever after). The typer's recs are a handful of entries, so the
-         * walk is the cheaper read as well as the safe one.
+         * traversal is the cheaper read as well as the safe one.
          */
         /**
          * drop the cached state rec — a write that REPLACES the {@code check} rec (the address write the mtron form
@@ -508,7 +508,7 @@ public interface Typer extends Component, Compiler.Stage<Code> {
         /**
          * the state is read LIVE, every time: a write is an ordinary rec write, and a rec write REPLACES the node it
          * writes ({@code at("check/inst_dom", …)} swaps the check rec out), so a cached rec would go stale behind the
-         * caller's back. The walks below are over recs with a handful of entries each.
+         * caller's back. The traversals below are over recs with a handful of entries each.
          */
         private static Obj state(final fURI field) {
             // BEFORE OR DURING BOOT there is no machine to ask, and asking would recurse into the very machine being

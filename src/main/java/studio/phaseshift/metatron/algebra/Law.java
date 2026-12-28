@@ -56,7 +56,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * algebra (those are the theory types on {@code object::T}).
  *
  * <p><b>THE VOCABULARY IS DATA.</b> This enum is the AUTHORING CONVENIENCE only: it names a law and holds its prose
- * and its admissible shapes, but the runtime truth is a plain {@code uri} value per law, stored at
+ * and its admissible structures, but the runtime truth is a plain {@code uri} value per law, stored at
  * {@link #address()} — one value per address under {@link #LAW_TID} ({@code /m/law/commutative},
  * {@code /m/law/monoidic}, …). Nothing is typed per law: "law" is WHERE the uri lives, and {@link #register()} writes
  * every constant there at boot (staged through {@link PendingWrites}, so the mount that owns {@code /m} publishes it).
@@ -144,8 +144,8 @@ public enum Law {
     right_distributive,
     /**
      * the converse reverses a product — {@code (a·b)ᵀ = bᵀ·aᵀ}: the multiplicative operation, with the involution its
-     * theory declares as the converse beside it (a graph's transpose, Marko 2026-12-04). A walk run backward is the
-     * backward walks run in reverse order, so a rewrite may move a converse through a composite
+     * theory declares as the converse beside it (a graph's transpose, Marko 2026-12-04). A traversal run backward is the
+     * backward traversals run in reverse order, so a rewrite may move a converse through a composite
      */
     anti_distributive,
     /**
@@ -231,7 +231,7 @@ public enum Law {
     /*
      * THE GRAVEYARD (Marko, 2026-12-18): a law no instruction or type declares, and no rule, planner or resolver reads,
      * is not specified. Its term is kept here, so a situation that needs a new law checks the graveyard first: the term
-     * may already be realized. Each entry: the definition, the shape it was declared at, and why AlgebraTool could not
+     * may already be realized. Each entry: the definition, the structure it was declared at, and why AlgebraTool could not
      * test it.
      *
      * Retired 2026-12-18, each declared by nothing and read by nothing:
@@ -260,7 +260,7 @@ public enum Law {
 
     /**
      * A signature for a binary operation on a carrier — {@code A × A → A}: one argument beyond the lhs, an
-     * {@code A} answer. The {@code args} component is what makes this shape BINARY: a law written this way is
+     * {@code A} answer. The {@code args} component is what makes this structure BINARY: a law written this way is
      * refused by an operation that does not take exactly one argument.
      */
     private static final fURI BINARY_ENDO = f("inst?dom=A&rng=A&args=[A]");
@@ -269,11 +269,11 @@ public enum Law {
      * A signature for an operation on a carrier — {@code A → A}: the carrier to itself, with the operand types
      * stated only by the {@code args} component.
      * <p>
-     * With NO {@code args} this is the ARITY-AGNOSTIC shape, and that is a property of the written form, not an
+     * With NO {@code args} this is the ARITY-AGNOSTIC structure, and that is a property of the written form, not an
      * omission: the law is about an element of the carrier ({@code zero}, {@code one}, {@code id}) or about an
      * operation on it at ANY arity — a unary {@code neg}, a binary {@code and}, a stream reduction, and the bare
      * element laws an operation's identity/annihilator/atomicity are. A law whose claims today apply to more than
-     * one arity MUST use this shape: written form it with {@code args=[A]} makes every nullary claim a category error.
+     * one arity MUST use this structure: written form it with {@code args=[A]} makes every nullary claim a category error.
      */
     private static final fURI ENDO = f("inst?dom=A&rng=A");
 
@@ -396,8 +396,8 @@ public enum Law {
     /**
      * The signature of the thing this law is about — "with respect to".
      * <p>
-     * A law is a statement about a shape of operation on a set, never about one instruction's behavior: the signature
-     * names that shape, with the carrier as the poly variable {@code A}, the operand types in the {@code args} query
+     * A law is a statement about a structure of operation on a set, never about one instruction's behavior: the signature
+     * names that structure, with the carrier as the poly variable {@code A}, the operand types in the {@code args} query
      * component, and {@code obj} where there is no carrier at all. A claim on an instruction whose contract does not
      * match this signature is a category error, not a counterexample — such an instruction is not the kind of thing
      * the law can be about, so it neither confirms nor refutes it.
@@ -412,13 +412,13 @@ public enum Law {
      * {@code zero} and an idempotent {@code or} must be written {@code inst?rng=A&dom=A}: the binary written form would
      * make the nullary claim a category error.
      * <p>
-     * A law answers the SET of shapes it is admissible on: most answer one, and the operation laws answer the two
+     * A law answers the SET of structures it is admissible on: most answer one, and the operation laws answer the two
      * arities the instsets provide (a binary op and a fold). A claim is a category error when the instruction's
      * contract matches NONE of them; matching one is necessary and never sufficient (the equations decide truth).
      *
      * @return the fURI signatures the law is about, most specific first
      */
-    public List<fURI> shapes() {
+    public List<fURI> structures() {
         return switch (this) {
             // an OPERATION on the carrier, either arity the instsets provide: a binary op or a fold. The arity is a
             // real claim here -- a commutative unary neg is a category error, and so is a monoidic element.
@@ -451,27 +451,27 @@ public enum Law {
     }
 
     /**
-     * {@link #shapes()} under its historical name — "with respect to" the shape the law is about. It delegates so the
+     * {@link #structures()} under its historical name — "with respect to" the structure the law is about. It delegates so the
      * authoring call sites ({@code AlgebraTool.matches}, the declared-law check, the declaration docs) keep their
-     * contract while the shape table has exactly one definition.
+     * contract while the structure table has exactly one definition.
      *
      * @return the fURI signatures the law is about, most specific first
      */
     public List<fURI> wrt() {
-        return this.shapes();
+        return this.structures();
     }
 
     /**
      * PUBLISH THE VOCABULARY AS DATA — one plain {@code uri} value per law at {@link #address()}, its prose at
-     * {@code ?docq} and its admissible shapes at {@code ?decq}, all staged through {@link PendingWrites}.
+     * {@code ?docq} and its admissible structures at {@code ?decq}, all staged through {@link PendingWrites}.
      * <p>
      * WHY THE QUEUE: this runs from {@code mInstSet.setup()} just before the drain that publishes {@code /m}, so the
      * writes are received in the same mount as the space that owns {@code /m/law} — the values, their documentation and their
-     * shape declarations are all in the law's jurisdiction. The log is retained and keyed by address, so a second call
+     * structure declarations are all in the law's jurisdiction. The log is retained and keyed by address, so a second call
      * (or a re-mount) re-stages the same addresses rather than appending duplicates: registration is IDEMPOTENT.
      * <p>
-     * THE SHAPE DECLARATION is the smallest rec a reader can consume: {@code decs::[obj => <the law's uri>, inst => lst(<shape uris>)]}. The
-     * {@code inst} key is the existing token (no new vocabulary), and the values are the very {@link #shapes()} the
+     * THE SHAPE DECLARATION is the smallest rec a reader can consume: {@code decs::[obj => <the law's uri>, inst => lst(<structure uris>)]}. The
+     * {@code inst} key is the existing token (no new vocabulary), and the values are the very {@link #structures()} the
      * analyzer matches against an instruction's contract, so a stored law documents its own admissibility instead of a
      * table restating it.
      */
@@ -484,7 +484,7 @@ public enum Law {
             PendingWrites.write(address, uri(law.name()));
             PendingWrites.write(PendingWrites.docq(address), QCollection.Docs.doc(law.documentation()));
             PendingWrites.write(PendingWrites.decq(address), rec(mutableMap(uri(OBJ), uri(law.name()),
-                                                                            uri(INST), lst(law.shapes().stream().map(shape -> (Obj) uri(shape)).toList())), QCollection.DECS_TID, null));
+                                                                            uri(INST), lst(law.structures().stream().map(structure -> (Obj) uri(structure)).toList())), QCollection.DECS_TID, null));
         }
     }
 
@@ -498,7 +498,7 @@ public enum Law {
         /**
          * THE CLAIMS SNAPSHOT — the equations the registered instructions' {@code ?decq} claims state: each defining
          * equation keyed by the address it is declared at, each law's claimants ({@link #claimants}) and each
-         * theory's rules as its carriers' instances bind them ({@link #rules}), with each instruction's claim as the walk read it
+         * theory's rules as its carriers' instances bind them ({@link #rules}), with each instruction's claim as the traversal read it
          * ({@link Claim}, keyed by its tid), and the staging revision and the claim writes it was taken at. Retaken when
          * a builder stages anything (the revision moves), when a {@code ?decq} write is received ({@link #evict}), or while
          * the machine was not yet up; a retake re-reads only the claims a change can have reached ({@link #claims}).
@@ -569,7 +569,7 @@ public enum Law {
          * THE DECLARATION OF THE OBJ DISPATCH SELECTS ({@link Typer.Helper#deduceTypeInst}): a generic's laws hold for every
          * instantiation that runs its body, a specialization answers with its own, and a refined operand gets the laws of
          * the body it runs. The answer's {@code obj} is that contract, so its tid is the address a rewrite retypes an
-         * unresolved chain instruction with (its coefficient shape made legible). The INVERSE is the OPERAND's algebra, as
+         * unresolved chain instruction with (its coefficient structure made legible). The INVERSE is the OPERAND's algebra, as
          * its {@code ?decq} answers it ({@link #algebraFor}): nat's rig subtracts int's add_group, and a type that declares
          * nothing answers with the first declaration on its path. When dispatch names no contract, the op's generic claim
          * answers; {@code noobjRec} when nothing declares the op.
@@ -586,15 +586,15 @@ public enum Law {
         }
 
         /**
-         * EVERY EQUATION THE CLAIMS STATE — a walk of the registered instructions through {@code Machine.read}, kept as the
-         * {@link #CLAIMS} snapshot: a rewrite pass asks per evaluation, and a walk per pass is a regression. Every law an
+         * EVERY EQUATION THE CLAIMS STATE — a traversal of the registered instructions through {@code Machine.read}, kept as the
+         * {@link #CLAIMS} snapshot: a rewrite pass asks per evaluation, and a traversal per pass is a regression. Every law an
          * instruction claims records its term ({@link #op}), which a law's rule binds ({@link #claimed}); instructions
          * sharing an op share the term. The theories' rules are bound per carrier instance ({@link #rules}).
          * <p>
          * A RETAKE READS AGAIN ONLY WHERE A CHANGE CAN REACH: an instruction under a base path a builder staged anything
-         * at, or a {@code ?decq} write was received under, since the last walk, and one the store answers without its own claim
+         * at, or a {@code ?decq} write was received under, since the last traversal, and one the store answers without its own claim
          * under a base path that holds claims ({@code CLAIMED}). Every other instruction keeps its {@link Claim} — a
-         * builder stages per test, and a walk of every claim per retake cost about half a second (2026-11-08). One
+         * builder stages per test, and a traversal of every claim per retake cost about half a second (2026-11-08). One
          * retake at a time, so each change is taken once; the tables are rebuilt from the claims in the instset's order.
          */
         private static Claims claims() {
@@ -835,9 +835,9 @@ public enum Law {
          *       value names, so the equation runs both ways: the write-side twin of every name binding
          *       ({@link Code.Helper#bind}).</li>
          * </ul>
-         * Whether a law's shape names the instruction's contract is asked of every registered declaration instead
-         * (DeclarationValidationTest): a claim no shape names is a category error it reports, and some built-in claims
-         * await a shape of their own (mean's reduction), so refusing them here would drop declarations that check
+         * Whether a law's structure names the instruction's contract is asked of every registered declaration instead
+         * (DeclarationValidationTest): a claim no structure names is a category error it reports, and some built-in claims
+         * await a structure of their own (mean's reduction), so refusing them here would drop declarations that check
          * still allows.
          */
         public static Obj validate(final Rec declaration) {
@@ -1059,13 +1059,13 @@ public enum Law {
          * <p>
          * THE OPERAND, AS ITS {@code ?decq} ANSWERS IT (Marko, 2026-12-02: a rewrite uses as much information as the
          * declarations hold): its own declaration, and when it declares nothing, the first declaration on its path, which
-         * the store's read walks (QCollection.decQ). A type that declares a block answers with it ({@code nat}'s
+         * the store's read traversals (QCollection.decQ). A type that declares a block answers with it ({@code nat}'s
          * {@code rig} subtracts {@code int}'s {@code add_group}), and one that declares nothing licenses what its path
          * declares. That is exact for a refinement with no predicate on the way (grams has real's field); for a structural
          * refinement it licenses laws its partial operations may break, which its run-time check catches and a rewrite
          * does not, so such a type declares its own algebra to license less. The STRICT body (the operand's own
-         * declaration only) and the INHERIT body (a walk of its own through TheoryHelper) gave way to the store's one
-         * walk. A type whose contract declares no claim ({@code imperial}'s own {@code plus}) is still stopped at the
+         * declaration only) and the INHERIT body (a traversal of its own through TheoryHelper) gave way to the store's one
+         * traversal. A type whose contract declares no claim ({@code imperial}'s own {@code plus}) is still stopped at the
          * CLAIM, before any algebra is read.
          * <p>
          * {@link #byContract} is the loosest body: it hands {@code nat} int's ring, which
@@ -1272,7 +1272,7 @@ public enum Law {
          * coefficient, and a key whose answer reads it compares partial point coefficients in the lanes and whole ones at home. Each
          * instruction is judged by the contracts its op declares AT ITS ARITY ({@code cc()} by its reader alone), read
          * off each contract's own coefficients, never the op's declared form, which is one form per op. Each must be
-         * unable to read the point coefficient: it takes one copy (a mapper, filter or flatmapper by its shape: the processor hands it a
+         * unable to read the point coefficient: it takes one copy (a mapper, filter or flatmapper by its structure: the processor hands it a
          * single copy and the coefficient floats past it, Thm 6), or it is a typer (one copy too), or it is an identity
          * that hands every copy back ({@code id}'s barrier, which declares {@code unit}). A gather that reads copies is
          * refused: {@code cc()} answers the point coefficient, {@code count()} counts copies, and {@code skip(2)} drops them, so a lane
@@ -1289,7 +1289,7 @@ public enum Law {
                         .filter(claim -> inst.tid().basePath().equals(claim.getKey().basePath())
                                 && claim.getValue().inst().args().count() == inst.args().count())
                         .map(Map.Entry::getValue).toList();
-                // each contract takes one copy by its own shape (Thm 6's floatable set, read off its coefficients, never
+                // each contract takes one copy by its own structure (Thm 6's floatable set, read off its coefficients, never
                 // the op's declared form), or is a typer, or is an identity that hands every copy back
                 return !contracts.isEmpty() && contracts.stream().allMatch(claim -> (!claim.inst().isGather()
                         && (claim.inst().isFilter() || claim.inst().isMap() || claim.inst().isFlatMap() || claim.inst().isScatter()))

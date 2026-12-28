@@ -74,7 +74,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
         // nor can a range span's paths: <$$/cb/x{?}> writes cb and cb/x, <$$/cc/x{1,3}> x, x/x and x/x/x, and the write
         // below the file is refused (Not a directory). Marko explores fs's behavior in the console (2026-12-21)
         @SkipRegexTest.Skip(method = "testAStoreKeepsBareAddresses", params = {"^<\\$\\$/c[bc]/x\\{"}),
-        // a pattern is answered by reference, !*<file> (fsSpace.walk), and taking a reference reads the file at its own
+        // a pattern is answered by reference, !*<file> (fsSpace.traversal), and taking a reference reads the file at its own
         // address, which its analq counts there: *$$/w/# reads w/a as well (2026-12-24)
         @SkipRegexTest.Skip(method = "testAnalQReadings", params = {"\\*\\$\\$/w/#;"})
 })
@@ -281,7 +281,7 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, AnalQTe
 
         // fsSpace stores recs as flat files.  Field writes via @ >>= create child
         // files that fsSpace can't merge into parent recs without creating reentrant
-        // Router cycles through locateBasePoly → directReader → file walk → parse.
+        // Router cycles through locateBasePoly → directReader → file traversal → parse.
         // Only simple seed-data reads work.  See memSpaceTest for full testMonoUpdate.
         final String[] value = {
                 "*test:people/1                                                         %  test:people/1/name                                               % \"Alice\"",
@@ -380,7 +380,7 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, AnalQTe
             }
 
             // a directory stores nothing, so it reads as its subtree: the files below it, laid out by their paths
-            // (Marko, 2026-11-19: an interior node is its subtree, on a filesystem too); the walk below stays obj-less
+            // (Marko, 2026-11-19: an interior node is its subtree, on a filesystem too); the traversal below stays obj-less
             final Obj dir = ObjmtronSerializer.parse("*test:treepoly").apply();
             assertTrue(dir.isRec(), "a directory reads as its subtree, got: " + dir);
             assertTrue(dir.asRec().at(uri("notes.md")).toString().contains("# notes"), "the subtree holds notes.md, got: " + dir);
@@ -417,7 +417,7 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, AnalQTe
             AbstractMetatronTest.checkCodeParseApply(LOG,
                                                      "test:treepoly >><code>",
                                                      "test:treepoly/code");
-            // uri >> <int> and >> <pattern> — the walk: the descendants exactly N levels deep
+            // uri >> <int> and >> <pattern> — the traversal: the descendants exactly N levels deep
             // (the depth-N leaves, referentially the >>.>> broadcast)
             AbstractMetatronTest.checkCodeParseApply(LOG,
                                                      "test:treepoly >> 2",
@@ -425,7 +425,7 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, AnalQTe
             AbstractMetatronTest.checkCodeParseApply(LOG,
                                                      "test:treepoly >> <+/+>",
                                                      "{test:treepoly/code/main}");
-            // the >>.>> broadcast and the >> N walk agree — which is what makes the
+            // the >>.>> broadcast and the >> N traversal agree — which is what makes the
             // rshift_chain rewrite (>>.>>.>> => >> 3) semantically sound
             AbstractMetatronTest.checkCodeParseApply(LOG,
                                                      "test:treepoly >>.>>",
@@ -444,7 +444,7 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, AnalQTe
 
     /**
      * A directory stores nothing, so it derefs to its subtree (Marko, 2026-11-19: an interior node is its subtree);
-     * the structure is walked with {@code >>} (the reference walk), which reads only each level's listing, and {@code /}
+     * the structure is traversed with {@code >>} (the reference traversal), which reads only each level's listing, and {@code /}
      * navigates to a referent.
      */
     @Test
@@ -469,7 +469,7 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, AnalQTe
             assertTrue(java.isRec() && java.asRec().at(uri("App.java")).toString().contains("class App"),
                        "a nested directory reads as its subtree too, got: " + java);
 
-            // the reference walk reveals the structure: child uris, nothing resolved;
+            // the reference traversal reveals the structure: child uris, nothing resolved;
             // directories carry the trailing / (a branch), files are nodes
             AbstractMetatronTest.checkCodeParseApply(LOG,
                                                      "test:dirpoly >>",
@@ -490,7 +490,7 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, AnalQTe
      * A DIRECTORY IS A LAZY TREE (Marko, 2026-11-21): it is laid out from the names alone, each file a reference
      * ({@code !*<file>}) that reads the file only when its own key is called, so reading a directory runs no program in
      * it -- the portal page's {@code GET /} read its web root, and so evaluated every boot helper there. A reference is
-     * the same data as the file's obj, rendered differently: {@code atDirect} walks the tree past it, {@code at} reads
+     * the same data as the file's obj, rendered differently: {@code atDirect} traversals the tree past it, {@code at} reads
      * it as a direct read of the file does. Drawing it reads nothing. A listing ({@code +/}) keys each file's
      * reference by its name in the directory; a read of values one wildcard step deep ({@code +}, {@code #}) reads
      * every file it reaches, in the representation it asks for; a script reads as its instruction, and runs only when
@@ -509,7 +509,7 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, AnalQTe
             java.nio.file.Files.writeString(root.resolve("sub/notes.txt"), "notes");
 
             // the directory is laid out from the names alone -- an empty one holds nothing, so it is not in the tree --
-            // and neither a listing nor a walk past a reference reads
+            // and neither a listing nor a traversal past a reference reads
             final Obj dir = ObjmtronSerializer.parse("*test:lazy").apply();
             AbstractMetatronTest.checkCodeParseApply(LOG, "*test:lazymark.count()", "0");
             checkEquality(LOG, rec(

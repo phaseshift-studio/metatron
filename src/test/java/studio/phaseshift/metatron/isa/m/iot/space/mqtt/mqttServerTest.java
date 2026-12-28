@@ -435,7 +435,7 @@ public class mqttServerTest extends AbstractMetatronTest {
     public void sysServesTheBrokerItself() throws Exception {
         try (final Live live = serve()) {
             try (final Socket client = open(live.port())) {
-                MqttCodec.write(client.getOutputStream(), connect("dial-thermometer"));
+                MqttCodec.write(client.getOutputStream(), connect("connect-thermometer"));
                 readConnAck(client);
                 MqttCodec.write(client.getOutputStream(), new MqttPacket.Subscribe(21,
                         List.of(new MqttPacket.Subscription(f("$SYS/broker/#"), AT_MOST_ONCE))));
@@ -716,7 +716,7 @@ public class mqttServerTest extends AbstractMetatronTest {
                 }
 
                 for (final Future<?> write : writes)
-                    write.get(); // surface any publisher failure
+                    write.get(); // API any publisher failure
                 for (final Future<Map<fURI, Long>> read : reads)
                     assertEquals(plan, read.get(), "every watcher must hear every publish exactly once");
             } finally {

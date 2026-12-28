@@ -76,7 +76,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * Machine: a SPACE OF SPACES -- the address space resolution happens in. Its members ({@code instset}, {@code memory},
- * {@code network}, {@code compiler}, {@code processor}) are rec entries, the shape of {@code machine::T}; {@link Memory}
+ * {@code network}, {@code compiler}, {@code processor}) are rec entries, the structure of {@code machine::T}; {@link Memory}
  * is the facade over the world of spaces, while {@link Compiler} lowers code and {@link Processor} runs it and neither
  * is an address space.
  * <p>
@@ -90,7 +90,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *     things are and who contains whom.</li>
  *     <li><b>the perspective</b> -- {@code CURRENT}, {@code current()}, {@code relativeToCurrent}: where THIS thread
  *     stands, which is what lets the machine be the machine.</li>
- *     <li><b>the address surface</b> -- {@code read}, {@code write}, {@code loaded}: the one way in, asking the
+ *     <li><b>the address API</b> -- {@code read}, {@code write}, {@code loaded}: the one way in, asking the
  *     network, then data memory — where the machine's own space ({@link MachineSpace}: the machine, its components,
  *     its system information and its data) is mounted — then instruction memory.</li>
  *     <li><b>the component contract</b> -- {@link Component} and its owning machine.</li>
@@ -163,14 +163,14 @@ public interface Machine extends Rec, AutoCloseable {
         return machine;
     }
 
-    // ======================== the address surface ========================
+    // ======================== the address API ========================
     // The one way in. A read asks the network, then data memory (where the machine's own space is mounted), then
     // instruction memory; a write mirrors it. The space contract itself -- addSpace/removeSpace/getSpaceFor/spaces and
     // the route table -- is Memory's, reached through memory().
 
     static Obj read(final fURI vid) {
         if (null == ROOT_MACHINE) return noobj();
-        // Ordinary branches add their answers. A named read keeps the matched walks under their shared heads.
+        // Ordinary branches add their answers. A named read keeps the matched traversals under their shared heads.
         if (vid.hasBranches() || null != vid.firstTag()) return Space.Helper.readPaths(vid, Machine::read);
         // Authority dispatch comes FIRST, before the handoff to Memory: an address carrying an authority a peer has
         // declared is that peer's to answer, and Memory only ever sees an address already localized. Network.read
@@ -200,7 +200,7 @@ public interface Machine extends Rec, AutoCloseable {
         // A RELATIVE URI IS READ BY ITS MACHINE (ruling 23; §8: "the address IS the move"): ::a:::c is the relative uri c
         // in machine a, and :::fs:x the namespace prefix relative uri fs:x as the root's spaces bind fs:, so each is read
         // with its machine current and the reader's arg frames set aside (Marko, 2026-12-21: "it should move to ::a:: and
-        // dereference the x on a"), and a machine that does not exist responds fail::T, as a host no peer is dialed at
+        // dereference the x on a"), and a machine that does not exist responds fail::T, as a host no peer is connected at
         // does. A peer's (//1:::c) is sent localized, and the peer reads it so. A value anchored at the address its
         // machine's store keeps it at (rnx:k, Space.Helper.stamp) is that machine's, so it is located there, and a change
         // made through @ is written back to it
@@ -264,7 +264,7 @@ public interface Machine extends Rec, AutoCloseable {
             // name comes from once it is not also mounted as a space, and it is what makes a local declaration shadow
             // an import. Fetched through here, NOT by a caller reaching for instset() directly — a selector may do
             // that as an optimization, but the way instructions are fetched is this read.
-            // It is asked on a MISS rather than before memory because an ISA read scans that ISA's tables and walks the
+            // It is asked on a MISS rather than before memory because an ISA read scans that ISA's tables and traversals the
             // machine chain, and every read in the VM comes through this method; memory's lookup already answers each
             // library's own jurisdiction, so this union read is what answers the rest (a frame's own level).
             if (Helper.isReadingInstructionMemory()) return noobj();
@@ -274,7 +274,7 @@ public interface Machine extends Rec, AutoCloseable {
                 // behalf. An instset may implement read() as "materialize me, then answer" (the schema instset a
                 // SchemaSpace kept until 2026-12-06 inferred a collection's type on demand, right for a deliberate
                 // read)
-                // — asking that here triggered a catalog walk from a logger's type lookup while a tbleSpace was still
+                // — asking that here triggered a catalog traversal from a logger's type lookup while a tbleSpace was still
                 // constructing, and the database connection was not open yet.
                 read = machine.instset().readDeclared(name);
             } finally {
@@ -545,7 +545,7 @@ public interface Machine extends Rec, AutoCloseable {
      * <p>
      * A MACHINE IS A FRAME: it has its own vid and its own space — its own memory structure, ISA level and network
      * level — so it may descend from this one and execute within the process. An extension carrying a <b>HOST</b> is
-     * refused, because it names a PEER: a network member with its own identity and lifetime, reached by dialing, not
+     * refused, because it names a PEER: a network member with its own identity and lifetime, reached by connecting, not
      * by descending. The test is a host, not {@code hasAuthority()}, which also demands an explicit port. Code reaches
      * a peer by being shipped there in a plan ({@code law_shard}); spawning that instance ({@link RemotePeerNode}) is a
      * mechanism still waiting for its instruction.
@@ -554,7 +554,7 @@ public interface Machine extends Rec, AutoCloseable {
         // A MACHINE IS A FRAME; A PEER IS A NETWORK CONCEPT. push creates a machine: a child frame with its own vid
         // and its own space -- its own memory structure (a union over this machine's), its own ISA level and its own
         // network level -- so it may descend from this one and execute within the process. What must be refused is a
-        // PEER: an authority/host with its own identity and lifetime, reached by dialing (Network.index), never by
+        // PEER: an authority/host with its own identity and lifetime, reached by connecting (Network.index), never by
         // pushing a frame -- the frame that used to stand in one shipped every code application made in it, and was a
         // relic of the distribution the law_shard plans replaced. A HOST is the test rather than hasAuthority(),
         // which also demands an explicit port.
@@ -565,7 +565,7 @@ public interface Machine extends Rec, AutoCloseable {
         // The ADDRESS ARITHMETIC IS SHARED with move and pop (Helper.machineAddress): `.`, `..` and `~` mean the
         // same thing to all three, so a written form cannot mean "up" to one instruction and something else to
         // another. What differs is only what the instruction then DOES with the address — push mints it, move
-        // walks to it, pop discards it.
+        // traversals to it, pop discards it.
         final fURI childVID = Helper.machineAddress(this, extension);
         // A CHILD IS ONE LABEL BELOW ITS PARENT: the parent routes it (ruling 15), so a location two labels down has no
         // machine to route it, and an address with no location (a wire address, foo:bar) is no machine at all. Print
@@ -596,7 +596,7 @@ public interface Machine extends Rec, AutoCloseable {
         // accessor (instset()) reported the child's: the same slot read two ways, disagreeing. A component belongs to
         // the machine that holds it, so the rec holding it must be the machine's too. The child still starts with a
         // SNAPSHOT of this machine's keys (clone() copies them), which is all the machine rec ever offered — `at()`
-        // does not walk the parent chain.
+        // does not traversal the parent chain.
         final Machine child = (Machine) this.clone(null, this.tid(), childVID);
         if (child == this) throw MTronException.of(
                 "push(%s) cannot mint a child: clone() returned this machine, so the child would BE the parent",
@@ -619,8 +619,8 @@ public interface Machine extends Rec, AutoCloseable {
         // The child's NETWORK is its OWN level too — the same move a third time, under the network's two
         // laws: KNOWLEDGE IS SHARED by addressing (every level reads the one roster at the root address, so
         // no plumbing here), and REACH IS NOT — peers are neither inherited from the parent (not even
-        // shadowed) nor shared with children. A connection belongs to exactly the machine that dialed it,
-        // so a pop retracts precisely this machine's dials and a sibling never sees them.
+        // shadowed) nor shared with children. A connection belongs to exactly the machine that connected it,
+        // so a pop retracts precisely this machine's connects and a sibling never sees them.
         final NetworkUnion childNetwork = new NetworkUnion();
         // the SETTER, not just the rec: AbstractMachine caches resolvedNetwork, and the child's clone
         // carries the parent's cached field — without the setter the accessor answers the parent's
@@ -991,7 +991,7 @@ public interface Machine extends Rec, AutoCloseable {
          * CANONICALIZE A WRITTEN FORM — the ONE access point a short name is turned into the address it denotes. The composition
          * lives with the contract ({@link Component.Prefix.Helper#align(Machine, fURI)}); this method is the gateway
          * every caller knows, and every boundary that accepts an address asks it: {@link Machine#read},
-         * {@link Machine#write}, the network's membership lookup, the dial, and the plan's place designators.
+         * {@link Machine#write}, the network's membership lookup, the connect, and the plan's place designators.
          * <p>
          * Each component owns the slot it can match, and only that slot: the ISA keeps the <b>scheme</b> prefixes
          * ({@code math:cos} → {@code /m/math/inst/cos}) because an import is what gave the name, and the network keeps
@@ -1022,9 +1022,9 @@ public interface Machine extends Rec, AutoCloseable {
          * A MACHINE IS NAMED ONLY BY A LOCATION (rulings 10 and 11, docs/design/furi-location-data.md): {@code ::a::b::}
          * from the host's root, {@code ~::b::} from here, {@code ~} (or {@code ~::}) here itself and {@code ~::..} the
          * machine above. A path names data and a label left unclosed names a part ({@code ::a::proc}), so both are
-         * refused, as is a location with data after it. The walk is over the machine part's labels: {@code ..} pops one,
-         * so {@code ~::..::b::} is the sibling b, and a walk past the root reaches the anti-machine, refused (ruling 18). A machine with no vid
-         * has nothing to walk from, so its {@code ~} is the root.
+         * refused, as is a location with data after it. The traversal is over the machine part's labels: {@code ..} pops one,
+         * so {@code ~::..::b::} is the sibling b, and a traversal past the root reaches the anti-machine, refused (ruling 18). A machine with no vid
+         * has nothing to traversal from, so its {@code ~} is the root.
          *
          * @param here   the machine the address is written in, whose location {@code ~} names
          * @param target the address as written
@@ -1036,7 +1036,7 @@ public interface Machine extends Rec, AutoCloseable {
             // `move(<//worker::a::>)` must mean the same place, and push/pop have no compile-time extractor to lean on
             // the way move does. One access point (align), so a name resolves the same way wherever a frame is addressed.
             final fURI address = align(here, target);
-            // a walk past the root names no machine on any host: a peer's anti-machine is refused here, before the wire
+            // a traversal past the root names no machine on any host: a peer's anti-machine is refused here, before the wire
             // address below is taken as written (the location a cut ships keeps only the machine labels, so it would be received
             // at
             // the peer's root)
@@ -1170,7 +1170,7 @@ public interface Machine extends Rec, AutoCloseable {
         }
 
         /**
-         * Whether {@code vid} is written from HERE (§6): {@code ~}, here's data {@code ~/x}, or a location or part walked
+         * Whether {@code vid} is written from HERE (§6): {@code ~}, here's data {@code ~/x}, or a location or part traversed
          * from here, {@code ~::proc/fail}.
          */
         public static boolean fromHere(final fURI vid) {
@@ -1178,13 +1178,13 @@ public interface Machine extends Rec, AutoCloseable {
         }
 
         /**
-         * WHERE AN ADDRESS'S MACHINE PART POINTS (§6, ruling 11), absolute: its labels walked from the root ({@code ::})
+         * WHERE AN ADDRESS'S MACHINE PART POINTS (§6, ruling 11), absolute: its labels traversed from the root ({@code ::})
          * or from {@code home} ({@code ~}), a {@code ..} popping one, and each {@code ..} at the root a step into the
          * anti-machine, the span -n after n steps (ruling 18 as Marko refined it, 2026-12-05: "it's {-n} for each
          * backwards step past the root"), which whatever needs a machine there refuses. From {@code ::a::b::},
          * {@code ~::proc/fail} is {@code ::a::b::proc/fail}, {@code ~::..::c::} the sibling {@code ::a::c::}, {@code ~::}
          * and {@code ~} here itself, and {@code ~/x} here's data, {@code ::a::b::/x}. An address that names no machine
-         * part and does not start at {@code ~} is answered as written. The walk runs only for an address written from
+         * part and does not start at {@code ~} is answered as written. The traversal runs only for an address written from
          * here: memory asks it on every read, so an absolute address passes through untouched.
          */
         public static fURI locate(final fURI home, final fURI vid) {

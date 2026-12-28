@@ -50,14 +50,14 @@ import static studio.phaseshift.metatron.isa.m.web.space.ws.wsServer.WS_CLIENT_T
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
- * THE DIALED PEER, ACROSS A REAL PROCESS BOUNDARY. A console dials with a {@code ws_client}, whose peer is reached
+ * THE DIALED PEER, ACROSS A REAL PROCESS BOUNDARY. A console connects with a {@code ws_client}, whose peer is reached
  * through the instructions that client declares (its {@code inst}). The adapter that once stood between them used to
  * compute the outbound message HERE — a read
  * answered this machine's memory and a write was received in it — and no loopback suite could see it, because inside
  * one JVM the near store and the far store are the same store. A forked peer is the only example, and a value
  * planted on each side of the same path is the only proof of which side answered.
  */
-public class DialedPeerAuthorityTest extends AbstractMetatronTest {
+public class ConnectedPeerAuthorityTest extends AbstractMetatronTest {
 
     private static PeerCluster cluster;
     private static WebSocketRecClient client;
@@ -67,7 +67,7 @@ public class DialedPeerAuthorityTest extends AbstractMetatronTest {
         // one peer, forked in its own JVM, holding $index/$index*10/$index*100 at /n/{a,b,c}
         cluster = PeerCluster.build(1).wsServers().create();
         cluster.script(1, "1.to(/n/a)", "10.to(/n/b)", "100.to(/n/c)", "'peer-1-store-probe'.to(/n/probe)");
-        // dialed as a console dials: the ws_client constructor indexes a peer::T into ::net/peer
+        // connected as a console connects: the ws_client constructor indexes a peer::T into ::net/peer
         final WebSocketRec wsRec = new WebSocketRec(mutableMap(
                 uri(HOST), uri("ws://localhost:" + cluster.node(1).authority().port() + RemotePeerNode.MTRON_ROUTE),
                 uri(IN), uri(MIME.MIMEType.APPLICATION_MTRON.value),
@@ -112,13 +112,13 @@ public class DialedPeerAuthorityTest extends AbstractMetatronTest {
             "b  % 10",  // $index * 10
             "c  % 100", // $index * 100
     }, delimiter = '%')
-    void testReadAnswersFromTheDialedPeer(final String path, final int expected) {
+    void testReadAnswersFromTheConnectedPeer(final String path, final int expected) {
         assertEquals(jnt(expected), Machine.read(there(path)),
-                "a ws:// read through a dialed peer must answer the peer's store, not this machine's");
+                "a ws:// read through a connected peer must answer the peer's store, not this machine's");
     }
 
     @Test
-    void testWriteIsReceivedByTheDialedPeer() {
+    void testWriteIsReceivedByTheConnectedPeer() {
         Machine.write(there("d"), jnt(42));
         assertEquals(jnt(42), heldThere("d"), "a ws:// write through a connected peer must be written to the peer's store");
         assertEquals(noobj(), Machine.read(here("d")), "and must leave this machine's own store untouched");

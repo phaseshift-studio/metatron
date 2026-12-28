@@ -91,9 +91,9 @@ public class webHelper {
      * <p>
      * Two rules, both learned from boot defects (see {@code docs/design/webspace.md}):
      * <ol>
-     *   <li><b>shape</b> — the value must be a uri, a type or an instruction: anything else has no lane, and a
+     *   <li><b>structure</b> — the value must be a uri, a type or an instruction: anything else has no lane, and a
      *   request for it is answered with an error rather than served.</li>
-     *   <li><b>signature</b> — an instruction value must take a uri and yield a protocol surface
+     *   <li><b>signature</b> — an instruction value must take a uri and yield a protocol API
      *   ({@code dom=uri}, {@code rng isa protocol}).</li>
      * </ol>
      * A wildcard key is no problem: a server routes each request to the most specific key that describes its path.
@@ -118,8 +118,8 @@ public class webHelper {
                 final Inst inst = value.asInst();
                 if (!inst.dom().test(T(URI_TID)))
                     problems.add(str("%s: an instruction must take a uri, got dom %s".formatted(path, inst.dom())));
-                else if (!isProtocolSurface(inst.rng()))
-                    problems.add(str("%s: an instruction must yield a protocol surface, got rng %s".formatted(path, inst.rng())));
+                else if (!isProtocolApi(inst.rng()))
+                    problems.add(str("%s: an instruction must yield a protocol API, got rng %s".formatted(path, inst.rng())));
                 return;
             }
             if (value.isCode())
@@ -131,7 +131,7 @@ public class webHelper {
     }
 
     /**
-     * Whether a type is a protocol surface — i.e. a protocol type appears in its <b>declared</b> parent chain.
+     * Whether a type is a protocol API — i.e. a protocol type appears in its <b>declared</b> parent chain.
      * <p>
      * This asks the question for a <b>type</b>. {@code protocol::T} is a union of the protocol types, so its
      * predicate classifies the objs on its lhs: an {@code mcp_server} <em>value</em> tests as
@@ -140,7 +140,7 @@ public class webHelper {
      * {@code rec::T} is a base type with an empty chain, so it is false (where a bare {@code test} against a
      * nominal umbrella would have allowed it via {@code testNominally}'s re-tag branch).
      */
-    public static boolean isProtocolSurface(final Type type) {
+    public static boolean isProtocolApi(final Type type) {
         Type current = type;
         while (null != current && !current.isBaseType() && !current.isGeneric() && !current.isRootType()) {
             if (null != current.vid() && current.vid().test(PROTOCOL_TID))

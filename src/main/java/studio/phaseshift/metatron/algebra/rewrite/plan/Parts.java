@@ -47,7 +47,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
- * law_parts, A PLACED ARGUMENT IS JOINED WHERE ITS PARTS LIVE (Marko, 2026-11-30): a walk join whose argument reads a
+ * law_parts, A PLACED ARGUMENT IS JOINED WHERE ITS PARTS LIVE (Marko, 2026-11-30): a traversal join whose argument reads a
  * placed data set ({@code route=>[/data/g=>hash(<//{0,1}/data/g>)]}, or an alias of it), and whose left side is not itself
  * placed, runs at the places that hold the argument's parts, each lane joining the part its place holds:
  * <pre>
@@ -55,8 +55,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *   xs.mult(*g)        |-&gt;  xs.partition?&lt;=A{*}(rshift().hash(&lt;//{0,1}&gt;) =&gt; {&lt;//0?hop=0&gt; =&gt; mult(*&lt;/data/g?hop=0&gt;), …})
  * </pre>
  * ONE REC IS COPIED, A(Δ_p A): a matrix the join's left side is whole goes to every place, which joins it with the
- * rows it owns, so each place answers the walks through its vertices, and the fold after the join (sum) adds them, as
- * A·(B₀ + B₁) = A·B₀ + A·B₁. A STREAM IS ROUTED, (AΔ_p)(Δ_p A): each obj of a stream is a walk that ends at one vertex
+ * rows it owns, so each place answers the traversals through its vertices, and the fold after the join (sum) adds them, as
+ * A·(B₀ + B₁) = A·B₀ + A·B₁. A STREAM IS ROUTED, (AΔ_p)(Δ_p A): each obj of a stream is a traversal that ends at one vertex
  * (an edge, a traverser at its vertex), so it is sent to the place the route places that vertex at, the route's own
  * call keying the vertex as it keys the vertex's row (hash places a uri by its name), and joins only that place's part:
  * each obj answers there what it answers at home. CAPPED WITH end() (;), the chain after the join runs in the lanes,
@@ -90,7 +90,7 @@ public final class Parts {
             // entry keyed by the vertex. When one hash deals both, over the same places at the same weights (a term
             // read at its place, Assigner.Helper.samePlacement), that entry is at the same place, so the product is
             // (Δ_p A)ᵀ(Δ_p W) at each place: each lane takes the converse of its own rows and joins its own part of the
-            // argument, and nothing is read home. The shuffle between places is this, its walks written below their
+            // argument, and nothing is read home. The shuffle between places is this, its traversals written below their
             // new ends' inboxes
             final Rec left = 2 == i && CONV_INST_TID.equals(insts.get(1).tid().basePath())
                     ? placement(insts.getFirst(), assigner) : rec();
@@ -119,7 +119,7 @@ public final class Parts {
             if (right.isEmpty() || !REC_TID.basePath().equals(carrier.basePath()))
                 continue;
             final boolean one = carrier.c().isOne();
-            // ONE REC TIMES A PLACED SET IS ONE REC (Marko, 2026-12-02: "*g * *g shouldn't require sum()"): the places' walks
+            // ONE REC TIMES A PLACED SET IS ONE REC (Marko, 2026-12-02: "*g * *g shouldn't require sum()"): the places' traversals
             // join at home, as the product joins them when the set is kept whole, unless a sum after it joins them already
             final boolean joins = one && !capped && (i + 1 == insts.size() || !SUM_INST_TID.equals(insts.get(i + 1).tid().basePath()));
             final Obj call = right.atDirect(ROUTE);

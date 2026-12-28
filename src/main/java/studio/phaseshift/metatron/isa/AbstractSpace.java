@@ -84,7 +84,7 @@ public abstract class AbstractSpace<SJVM> extends MRec implements Space {
         // A ROUTE THAT IS A CALL PLACES WHAT IT COVERS (Space.Helper.places): an access placed elsewhere is read through
         // the access point at its place, and the parts of a whole answer together, as the written sum of its places does
         final List<fURI> places = this.jvm().containsKey(ROUTE_KEY) ? Space.Helper.places(this.routes(), vid, false) : List.of();
-        // ... and a set read at its address is its places' parts folded back into the shape written (Marko, 2026-12-02:
+        // ... and a set read at its address is its places' parts folded back into the structure written (Marko, 2026-12-02:
         // what comes out looks like what went in): recs join into the rec, and anything else, a bag's arrows, streams
         if (!places.isEmpty()) {
             final List<Obj> parts = places.stream().map(place -> Machine.read(Space.Helper.reach(place))).filter(part -> !part.isNoObj()).toList();
@@ -119,7 +119,7 @@ public abstract class AbstractSpace<SJVM> extends MRec implements Space {
             return fail("%s is the schema of %s: it is written at %s", vid, this.vid(), Space.Helper.routeFromSpace(vid, this.routes()));
         if (Space.Helper.hasOpenSpan(vid)) return Space.Helper.writeSpan(this, vid, obj);
         // A WRITE PLACED ELSEWHERE REPLACES ITS SHARES (Space.Helper.shares): each place is written its share of the value,
-        // whole and in the shape written, and a refused share is never hidden
+        // whole and in the structure written, and a refused share is never hidden
         final Map<fURI, Obj> shares = this.jvm().containsKey(ROUTE_KEY) ? Space.Helper.shares(this.routes(), vid, obj) : Map.of();
         if (!shares.isEmpty()) {
             final List<Obj> answers = shares.entrySet().stream()

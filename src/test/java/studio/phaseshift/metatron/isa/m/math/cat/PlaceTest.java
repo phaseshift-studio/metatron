@@ -43,7 +43,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
  * {@code place::T} — the location vertex, exercised through the {@link Place} facade. A roster host lifts to a place
- * with its transports; a dialed peer is the place's outbound edge ({@code linked_to}) and flips its liveness from
+ * with its transports; a connected peer is the place's outbound edge ({@code linked_to}) and flips its liveness from
  * {@code known} to {@code up}; and two loopback aliases of one address are one place (the {@code sameService}
  * quotient).
  *
@@ -63,7 +63,7 @@ public class PlaceTest extends AbstractInstSetTest {
 
     /**
      * A roster host lifts to a place: {@code obj} is the machine address, {@code authority} its transports, and with
-     * nothing dialed it is {@code known} with no linked edges.
+     * nothing connected it is {@code known} with no linked edges.
      */
     @Test
     public void testRosterHostLiftsToPlace() {
@@ -74,16 +74,16 @@ public class PlaceTest extends AbstractInstSetTest {
         assertEquals(f("//ginger.local"), place.obj());
         assertEquals(List.of(f("http://192.168.1.250:8777"), f("http://192.168.1.72:8777")), place.authorities());
         assertEquals("known", place.status());
-        assertEquals(0, place.linkedTo().stream().count(), "nothing dialed: " + place.linkedTo());
+        assertEquals(0, place.linkedTo().stream().count(), "nothing connected: " + place.linkedTo());
         assertTrue(place.test(catInstSet.PLACE_TYPE), "a place is a place::T: " + place);
     }
 
     /**
-     * A dialed peer whose service matches the place is its outbound edge, and the liveness reads {@code up} — the
+     * A connected peer whose service matches the place is its outbound edge, and the liveness reads {@code up} — the
      * machine is reachable, not merely known.
      */
     @Test
-    public void testDialedPeerLinksAndReadsUp() {
+    public void testConnectedPeerLinksAndReadsUp() {
         Machine.write(Network.ROOT_ROSTER, rec(mutableMap(uri(MACHINE), rec(mutableMap(
                 uri("ginger.local"), rec(uri(MTRON), rec(uri(WS), uri("ws://localhost:8555"))))))));
         Network.Helper.connect(Machine.current().network(), f("loop://localhost:8555"));
@@ -94,7 +94,7 @@ public class PlaceTest extends AbstractInstSetTest {
     }
 
     /**
-     * Two loopback written forms of one service are one place: a peer dialed at {@code 127.0.0.1} links the place whose
+     * Two loopback written forms of one service are one place: a peer connected at {@code 127.0.0.1} links the place whose
      * roster row says {@code localhost} — the {@code sameService} alias quotient.
      */
     @Test
@@ -110,26 +110,26 @@ public class PlaceTest extends AbstractInstSetTest {
     }
 
     /**
-     * A machine known only by a dial is still a place: the peer map is part of its authority set. No roster row —
-     * the dial alone realizes the machine's transport.
+     * A machine known only by a connect is still a place: the peer map is part of its authority set. No roster row —
+     * the connect alone realizes the machine's transport.
      */
     @Test
-    public void testDialedOnlyMachineIsAPlace() {
+    public void testConnectedOnlyMachineIsAPlace() {
         Network.Helper.connect(Machine.current().network(), f("loop://ginger.local:8555"));
 
         final Place place = (Place) Places.place(uri("//ginger.local"));
         assertEquals(f("//ginger.local"), place.obj());
         assertEquals(List.of(f("loop://ginger.local:8555")), place.authorities());
         assertEquals("up", place.status());
-        assertEquals(1, place.linkedTo().stream().count(), "the dial is the edge: " + place.linkedTo());
+        assertEquals(1, place.linkedTo().stream().count(), "the connect is the edge: " + place.linkedTo());
     }
 
     /**
      * An alias whose prefix row states a port is that one transport, while the host names every transport on it.
      * harvest spawns its peers on one host and names each in the prefix table ({@code //0 => ws://localhost:1111}), so
      * {@code place(<//0>)} is one peer, as {@code ?place=[//0]} is (PlaceResolver reads the same rule). The roster lists
-     * the host's services at their mtron route, as a spawn files them: a dialed service is its dial, never a second
-     * transport, and the one address nothing dialed is a transport of the host.
+     * the host's services at their mtron route, as a spawn files them: a connected service is its connect, never a second
+     * transport, and the one address nothing connected is a transport of the host.
      */
     @Test
     public void testAnAliasWithAPortIsOneTransport() {
@@ -141,7 +141,7 @@ public class PlaceTest extends AbstractInstSetTest {
         try {
             final Place aliased = (Place) Places.place(uri("//p0"));
             assertEquals(List.of(f("loop://pair:1111")), aliased.authorities());
-            assertEquals(1, aliased.linkedTo().stream().count(), "the alias's one dial is its edge: " + aliased.linkedTo());
+            assertEquals(1, aliased.linkedTo().stream().count(), "the alias's one connect is its edge: " + aliased.linkedTo());
             assertEquals(List.of(f("loop://pair:1111"), f("loop://pair:1112"), f("loop://pair:1114/mtron")),
                     ((Place) Places.place(uri("//pair"))).authorities());
         } finally {
@@ -150,7 +150,7 @@ public class PlaceTest extends AbstractInstSetTest {
     }
 
     /**
-     * An unknown host (no roster row, no dial) is not a place.
+     * An unknown host (no roster row, no connect) is not a place.
      */
     @Test
     public void testUnknownHostIsNotAPlace() {

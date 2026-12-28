@@ -356,7 +356,7 @@ public class ObjDockerSerializerTest extends AbstractMetatronTest {
             "die       % 137 % killed exit",
             "exec_die  % 1   % exec exit",
     }, delimiter = '%')
-    void testEventShape(final String action, final String exitCode, final String desc) {
+    void testEventStructure(final String action, final String exitCode, final String desc) {
         final Rec rec = S.readEvent(eventLine(action, "-".equals(exitCode) ? null : exitCode)).asRec();
         assertEquals(DOCKER_EVENT_TID, rec.tid(), desc + ": typed dckrevent");
         assertEquals("container", rec.at(uri(TYPE)).uriValue().toString(), desc + ": type");
@@ -391,7 +391,7 @@ public class ObjDockerSerializerTest extends AbstractMetatronTest {
      * you filter on — {@code *docker:event/+.?[exit => ?>(0)]}.
      */
     @Test
-    void testExitCodeIsSurfacedAsInt() {
+    void testExitCodeIsReportedAsInt() {
         final Rec rec = S.readEvent(eventLine("die", "0")).asRec();
         assertEquals(0L, rec.at(uri(EXIT)).intValue().longValue(), "first-class exit is int");
     }

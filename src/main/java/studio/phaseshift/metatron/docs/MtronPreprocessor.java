@@ -60,7 +60,7 @@ import java.util.regex.Pattern;
  * block to {@code <name>.cast} while the block itself keeps rendering as the
  * listing. The listing and the recording are two renderings of ONE evaluation,
  * so they cannot disagree. {@code cols}, {@code rows} and {@code typing_delay}
- * shape the recording only.</p>
+ * structure the recording only.</p>
  *
  * <h3>Inline directives (within block content)</h3>
  * <ul>

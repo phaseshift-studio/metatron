@@ -99,7 +99,7 @@ public final class PartitionReport extends Report {
         return this;
     }
 
-    /** Take the shape of an available value directly from its record or list backing store. */
+    /** Take the structure of an available value directly from its record or list backing store. */
     public PartitionReport observed(final Obj value) {
         this.field(SIZE, noobj());
         this.field("value_type", noobj());

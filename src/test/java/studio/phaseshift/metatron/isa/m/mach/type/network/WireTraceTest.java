@@ -116,12 +116,12 @@ public class WireTraceTest extends AbstractMetatronTest {
     }
 
     /**
-     * A lane is the PEER. A socket that carries no dialed host is named with an identity hash so a log can tell
+     * A lane is the PEER. A socket that carries no connected host is named with an identity hash so a log can tell
      * two sockets apart; that suffix must not become a lane of its own.
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "ws://peer:1/mtron   % 1 % one dialed peer is one lane",
+            "ws://peer:1/mtron   % 1 % one connected peer is one lane",
             "ws://peer:1/mtron#17 % 1 % the socket's identity hash does not split the lane",
     }, delimiter = '%')
     void shouldKeyLanesByPeerNotBySocket(final String peer, final int lanes, final String description) {

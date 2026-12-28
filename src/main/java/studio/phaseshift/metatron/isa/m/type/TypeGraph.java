@@ -35,9 +35,9 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 /**
  * a cached view over the type registry.
  * <p>
- * a type's parent chain (and every {@code MType.T(...)} resolution that walks it) is backed
+ * a type's parent chain (and every {@code MType.T(...)} resolution that traversals it) is backed
  * by a space read on each hop. the graph memoizes those resolutions so that a
- * type-hierarchy walk is a map lookup instead of a {@code Router} read, while staying
+ * type-hierarchy traversal is a map lookup instead of a {@code Router} read, while staying
  * sound for a dynamic registry:
  * <ul>
  *   <li>keys are the <em>raw</em> arguments as passed (value-equality: fURI / Call),

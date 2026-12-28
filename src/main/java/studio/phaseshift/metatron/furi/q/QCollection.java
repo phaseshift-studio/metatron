@@ -399,7 +399,7 @@ public final class QCollection {
      * the declaration's rec, {@code partq::[…]}, which the type's constructor would hand here, and the query a read
      * states overrides it.
      * <ul>
-     *     <li>{@code boundary}: how a cut finds a member's start. {@code scan}, the default, walks the bag's structure
+     *     <li>{@code boundary}: how a cut finds a member's start. {@code scan}, the default, traversals the bag's structure
      *     (brackets, quotes, {@code [-- --]} comments), exact for any bag. {@code flat} shifts right to the next comma,
      *     for a bag whose members hold no nested comma (an edge list, {@code {0=>1,0=>2,…}}), and scans nothing.
      *     {@code line} takes the next newline, for a bag written a member a line.</li>
@@ -599,7 +599,7 @@ public final class QCollection {
      * THE NEAREST DECLARATION OWNS ITS SUBTREE. What holds at an address is the nearest declaration at or above it, read
      * below it, and it shadows every declaration above, whether or not it reaches the address: "with shadowing x/a/b is
      * free. we are using spans to compress data". A span is the declarations its runs would lay, compressed, and one
-     * stored nearer replaces that part of the tree (a description replaces none, below). The walk is the memspace's
+     * stored nearer replaces that part of the tree (a description replaces none, below). The traversal is the memspace's
      * tree: one lookup per level from the address up (TypeHelper.nearest), never a scan of every declaration. A
      * declaration that restates what its address inherits stores nothing, as a copy would shadow the declaration it
      * restates for good (AGENTS.md, API design 6). A read at a pattern is read at its head, as a pattern declares there
@@ -643,7 +643,7 @@ public final class QCollection {
     public static QProc typeQ() {
         // THE DECLARATIONS, a memspace keyed by the address each declares (Marko, 2026-12-04), so what holds at an
         // address
-        // is found by walking its tree up to the nearest declaration (TypeHelper.nearest), not by testing every
+        // is found by traversing its tree up to the nearest declaration (TypeHelper.nearest), not by testing every
         // declaration against every write. An address holds one term per run of levels it declares, a stream of them. A
         // declaration is held as written, so the store is read and written raw, its directReader and directWriter: a
         // declared value is never laid out below its address, and an address that only leads to declarations below it
@@ -696,7 +696,7 @@ public final class QCollection {
                                     TYPEQ_TID,
                                     "%s has a step after a wildcard: a declaration spans the levels below one address",
                                     declared));
-                        // the root is no address of the store's tree (TypeHelper.nearest walks up to the first step),
+                        // the root is no address of the store's tree (TypeHelper.nearest traversals up to the first step),
                         // so a
                         // declaration there, or at a pattern that opens with a wildcard, would hold nowhere
                         if (0 == literal)
@@ -1564,7 +1564,7 @@ public final class QCollection {
                     // 'desc' (how to use).  The branch is implementation status: an interface inst's
                     // tid is the docq'd uri itself, and the watchdog swaps in the implementation on
                     // write — so implemented iff the live inst is no longer the interface.  Unimplemented
-                    // → surface the build docs; implemented → surface the use docs.
+                    // → API the build docs; implemented → API the use docs.
                     if (doc.isRec() && doc.asRec().has(DOC_BUILD)) {
                         final Obj live = Machine.current().memory().read(vidBig.removeQ(DOCQ));
                         final boolean implemented = !live.isNoObj()
@@ -1624,9 +1624,9 @@ public final class QCollection {
      * path: {@link #decQ}), else noobj. A frame's stack reads a relative name in its frames and never runs the q-procs
      * it hosts, so a one-off type's own {@code ?decq} answers its binding (the type itself), or a declaration its frame
      * wrote under that key. A one-off type (one a frame binds by a relative name, or one with no name) therefore has its
-     * path walked here: its own declaration if its frame wrote one, else its parent's (Marko, 2026-12-02: an algebra
-     * worth writing is written at a stable address), up to the first absolute address, whose read walks the rest
-     * through this same method. The walk ends at a base type, at the root, and at a parent whose path returns to the
+     * path traversed here: its own declaration if its frame wrote one, else its parent's (Marko, 2026-12-02: an algebra
+     * worth writing is written at a stable address), up to the first absolute address, whose read traversals the rest
+     * through this same method. The traversal ends at a base type, at the root, and at a parent whose path returns to the
      * type.
      */
     public static Obj declaration(final Type type) {
@@ -1733,14 +1733,14 @@ public final class QCollection {
                             decl = declarations.read(
                                     Inst.Helper.operationTid(declared.asInst().tid()));
                         else if (declared.isType()) {
-                            // A TYPE THAT DECLARES NOTHING HAS ITS PARENT'S ALGEBRA (Marko, 2026-12-02): the read walks
+                            // A TYPE THAT DECLARES NOTHING HAS ITS PARENT'S ALGEBRA (Marko, 2026-12-02): the read traversals
                             // the type's path to the root (second -> time -> real), the path instruction admission
-                            // walks, and answers the first declaration on it unchanged, its obj naming the type that
+                            // traversals, and answers the first declaration on it unchanged, its obj naming the type that
                             // declared it. A base type ends the path, the root declares nothing, and a parent whose own
                             // path returns to the type ends it too: parentType() can resolve a type back to itself
-                            // (Type.predicateStack), and each step of this walk is a read. The parent is read through
-                            // declaration(), the one walk, so a parent a frame binds by a relative name (whose own
-                            // ?decq answers its binding) is walked past as well
+                            // (Type.predicateStack), and each step of this traversal is a read. The parent is read through
+                            // declaration(), the one traversal, so a parent a frame binds by a relative name (whose own
+                            // ?decq answers its binding) is traversed past as well
                             final Type type = declared.asType();
                             final Type parent = type.parentType();
                             if (!type.isBaseType()
@@ -2083,13 +2083,13 @@ public final class QCollection {
     }
 
     /**
-     * Resolve the identity of the writing thread by walking the thread's {@code source}
+     * Resolve the identity of the writing thread by traversing the thread's {@code source}
      * spine to its root and reading {@code owner}.  Threads do not carry an {@code owner}
      * field yet — once they do, resolve via {@code Memory.ARG_STACK}'s thread rec.  A spine
      * can end at an obj that is not a thread: an analyzer's publication names its analyzer.
      */
     private static Obj currentOwner() {
-        return noobj(); // TODO: walk thread source spine → owner when threads carry it
+        return noobj(); // TODO: traversal thread source spine → owner when threads carry it
     }
 
     /**

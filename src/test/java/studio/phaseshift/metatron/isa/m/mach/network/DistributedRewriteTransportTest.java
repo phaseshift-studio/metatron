@@ -62,7 +62,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 /**
  * THE DIALED-PEER PATH — {@code law_shard}/{@code PlanInterpreter}, fired for real. The space-roster
  * suite ({@code DistributedRewritePhasesTest}) never makes {@code network().peers()} non-empty, so it only
- * exercises {@code sum_gather}; this suite constructs a {@code ws_client} per peer, which dials and
+ * exercises {@code sum_gather}; this suite constructs a {@code ws_client} per peer, which connects and
  * self-registers into {@code ::net/peers} — the exact trigger {@code law_shard}'s guard reads. Peers are
  * real OS processes ({@link PeerCluster}), so the only thing between this VM and a peer is the socket.
  */
@@ -80,7 +80,7 @@ public class DistributedRewriteTransportTest extends AbstractMetatronTest {
         Typer.CHECKS.forEach(flag -> Typer.Helper.set(flag, Typer.defaultsOn(flag)));
         cluster = PeerCluster.build(2).wsServers().create();
         for (int i = 1; i <= cluster.nodes().size(); i++)
-            clients.add(dial(i));
+            clients.add(connect(i));
     }
 
     @AfterAll
@@ -96,10 +96,10 @@ public class DistributedRewriteTransportTest extends AbstractMetatronTest {
     }
 
     /**
-     * Construct a {@code ws_client} to one peer: the constructor dials, and {@link Network.Helper#index} mints
+     * Construct a {@code ws_client} to one peer: the constructor connects, and {@link Network.Helper#index} mints
      * the {@code peer::T} into {@code ::net/peers} — the idiomatic construction, as {@code ws_client::[host=>…]}.
      */
-    private static WebSocketRecClient dial(final int oneBased) {
+    private static WebSocketRecClient connect(final int oneBased) {
         final WebSocketRec wsRec = new WebSocketRec(mutableMap(
                 uri(HOST), uri("ws://localhost:" + cluster.node(oneBased).authority().port() + RemotePeerNode.MTRON_ROUTE),
                 uri(IN), uri(MIME.MIMEType.APPLICATION_MTRON.value),
@@ -112,7 +112,7 @@ public class DistributedRewriteTransportTest extends AbstractMetatronTest {
     @Test
     void testTransportPeersAreHeld() {
         assertFalse(Machine.current().network().peers().jvm().isEmpty(),
-                    "constructing a ws_client dials and self-registers into ::net/peers");
+                    "constructing a ws_client connects and self-registers into ::net/peers");
         assertEquals(2, Machine.current().network().peers().jvm().size(),
                      "one held connection per forked peer");
     }
@@ -121,7 +121,7 @@ public class DistributedRewriteTransportTest extends AbstractMetatronTest {
     void testDistributedRewriteFiresOverTransport() {
         final DistributedComputation c = DistributedComputation.of("{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}.plus(1).sum()");
 
-        // the general shape: a flat peer list, no master/slave naming
+        // the general structure: a flat peer list, no master/slave naming
         assertEquals(3, c.original().insts().size(), "the original is start·plus·sum");
         assertEquals(3, c.peers().size(), "one local peer + two remote peers");
         assertEquals(152, c.result().asInt().intValue(), "the aggregate");

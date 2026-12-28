@@ -81,7 +81,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Component;
  *   </tr>
  *   <tr>
  *     <td>refusal</td>
- *     <td>host target, nothing dialed there — including a scheme that can never be dialed</td>
+ *     <td>host target, nothing connected there — including a scheme that can never be connected</td>
  *     <td>fails loudly, names the origin; NEVER evaluates locally and calls it a shipment</td>
  *     <td>{@link #aCrossingMoveWithoutADialIsRefused}</td>
  *   </tr>
@@ -163,16 +163,16 @@ public class MoveBoundariesTest extends AbstractMetatronTest {
     }
 
     /**
-     * The client half of the crossing rule needs a peer; the loops below dial the identity client at the root. Tests
-     * that need the REFUSAL use origins this never dials.
+     * The client half of the crossing rule needs a peer; the loops below connect the identity client at the root. Tests
+     * that need the REFUSAL use origins this never connects.
      */
     @BeforeEach
-    void dial() {
+    void connect() {
         Network.Helper.connect(Machine.current().network(), f("loop://self"));
     }
 
     @AfterEach
-    void undial() {
+    void unconnect() {
         Machine.current().network().drop(f("loop://self"));
     }
 
@@ -228,7 +228,7 @@ public class MoveBoundariesTest extends AbstractMetatronTest {
      * them"). The machine a move is received at compiles the tail, and reads its lhs type off the objs it is handed, so a stream
      * the chain emptied before the move typed nothing there: a sum of reals or of recs folded the int overload's 0. The
      * tail of a chain grounded in its seed now states the types this machine resolved, and its sum folds its own seed,
-     * at a machine of this server's tree and at a dialed peer alike. Each row: the expression % its answer.
+     * at a machine of this server's tree and at a connected peer alike. Each row: the expression % its answer.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -277,45 +277,45 @@ public class MoveBoundariesTest extends AbstractMetatronTest {
     }
 
     /**
-     * A SPAN WALKS UP A TREE OF MACHINES AND A POINT MULTIPLIES (Marko, 2026-11-24): from /walk/up/top,
+     * A SPAN WALKS UP A TREE OF MACHINES AND A POINT MULTIPLIES (Marko, 2026-11-24): from /traversal/up/top,
      * {@code {2}move(<~::..>)} is received two levels up, each step resolved from where the last one was received, and a point is
      * the value's, so a fold in the tail counts it. Each row: the expression % its answer % where the caller is received.
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "5.{2}move(<~::..>).plus(1)     % 6    % <::walk::>",
-            "5.move{3}(<~::..>).plus(1)     % {3}6 % <::walk::up::>",
-            "5.move{3}(<~::..>).count()     % 3    % <::walk::up::>",
-            "5.{2}move{3}(<~::..>).plus(1)  % {3}6 % <::walk::>",
+            "5.{2}move(<~::..>).plus(1)     % 6    % <::traversal::>",
+            "5.move{3}(<~::..>).plus(1)     % {3}6 % <::traversal::up::>",
+            "5.move{3}(<~::..>).count()     % 3    % <::traversal::up::>",
+            "5.{2}move{3}(<~::..>).plus(1)  % {3}6 % <::traversal::>",
     }, delimiter = '%')
-    void aSpanWalksAndAPointMultiplies(final String mtron, final String answer, final String received) {
+    void aSpanTraversalsAndAPointMultiplies(final String mtron, final String answer, final String received) {
         final Machine before = Machine.current();
-        Machine.current().push(f("~::walk::"));
+        Machine.current().push(f("~::traversal::"));
         Machine.current().push(f("~::up::"));
         Machine.current().push(f("~::top::"));
         try {
             assertEquals(ObjmtronSerializer.parse(answer.trim()), Machine.evaluate(mtron.trim()));
-            assertEquals(f(received.trim()), Machine.current().vid().resolve(), "the walk is received where its span says");
+            assertEquals(f(received.trim()), Machine.current().vid().resolve(), "the traversal is received where its span says");
         } finally {
             Machine.current(before);
-            for (final String frame : new String[]{"::walk::up::top::", "::walk::up::", "::walk::"})
+            for (final String frame : new String[]{"::traversal::up::top::", "::traversal::up::", "::traversal::"})
                 Machine.Helper.evalAt(f(frame), () -> Machine.current().pop());
         }
     }
 
     /**
-     * POSITIVE HALF, the control: with a peer dialed at the origin, the same host-bearing move ships and answers.
+     * POSITIVE HALF, the control: with a peer connected at the origin, the same host-bearing move ships and answers.
      */
     @Test
-    void aDialedOriginShips() {
+    void aConnectedOriginShips() {
         assertEquals(jnt(6), Machine.evaluate("5.move(<loop://self>).plus(1)"));
     }
 
     // ======================== the refusal ========================
 
     /**
-     * REFUSAL, for every shape that can cross: an undialed origin, an unbound NAME (no scheme, so nothing is even
-     * dialable), and space schemes ({@code maria:}, {@code docker:}). A space scheme has a host, so the
+     * REFUSAL, for every structure that can cross: an unconnected origin, an unbound NAME (no scheme, so nothing is even
+     * connectable), and space schemes ({@code maria:}, {@code docker:}). A space scheme has a host, so the
      * extractor cuts for it — and the point of the row is that the guard then refuses rather than letting the tail
      * evaluate locally and call it a shipment.
      */
@@ -327,32 +327,32 @@ public class MoveBoundariesTest extends AbstractMetatronTest {
             "1.move(<mqtt://h>).plus(1)          % mqtt://h",
             "1.move(<docker://h>).plus(1)        % docker://h",
     }, delimiter = '%')
-    void aCrossingMoveWithoutADialIsRefused(final String code, final String origin) {
+    void aCrossingMoveWithoutAConnectIsRefused(final String code, final String origin) {
         final Obj answer = Machine.evaluate(code);
         assertTrue(answer.isFail(), "a crossing move with no peer must fail, never answer locally: " + answer);
-        assertTrue(answer.asFail().message().contains("no peer is dialed"),
+        assertTrue(answer.asFail().message().contains("no peer is connected"),
                 "the refusal says what is missing: " + answer.asFail().message());
         assertTrue(answer.asFail().message().contains(origin),
                 "and it names the origin it could not reach: " + answer.asFail().message());
     }
 
     /**
-     * THE REFUSAL NAMES WHERE THE DIAL LIVES. The root dialed the peer; a frame that did not is refused — and the
-     * message says so, because "not reachable from /a" alone cannot be told apart from "nobody dialed it anywhere".
+     * THE REFUSAL NAMES WHERE THE DIAL LIVES. The root connected the peer; a frame that did not is refused — and the
+     * message says so, because "not reachable from /a" alone cannot be told apart from "nobody connected it anywhere".
      * That ambiguity is what made the loop client's first live failure read like a network fault.
      */
     @Test
-    void theRefusalNamesTheLevelThatHoldsTheDial() {
+    void theRefusalNamesTheLevelThatHoldsTheConnect() {
         final Machine root = Machine.root();
         final Machine child = root.push(f("~::noreach::"));
         Machine.current(root);
         try {
             final Obj answer = Machine.Helper.evalAt(f("::noreach::"),
                     () -> Machine.evaluate("5.move(<loop://self>).plus(1)"));
-            assertTrue(answer.isFail(), "a crossing move from a frame that dialed nothing must fail: " + answer);
+            assertTrue(answer.isFail(), "a crossing move from a frame that connected nothing must fail: " + answer);
             final String message = answer.asFail().message();
-            assertTrue(message.contains("no peer is dialed"), "the refusal says what is missing: " + message);
-            assertTrue(message.contains("dialed at"), "and names the level that holds the dial: " + message);
+            assertTrue(message.contains("no peer is connected"), "the refusal says what is missing: " + message);
+            assertTrue(message.contains("connected at"), "and names the level that holds the connect: " + message);
         } finally {
             Machine.current(root);
             Machine.Helper.evalAt(f("::noreach::"), () -> Machine.current().pop());
@@ -389,7 +389,7 @@ public class MoveBoundariesTest extends AbstractMetatronTest {
     @Test
     void aMoveDoesNotCarryTheCallersArgFrames() {
         final var callerFrames = Memory.argStack();
-        // TWO LAYERS, as a body written in mtron pushes them: its args, and its lhs and args above them. A read walks
+        // TWO LAYERS, as a body written in mtron pushes them: its args, and its lhs and args above them. A read traversals
         // both, innermost first, so the binding below the top layer is found.
         Memory.argStack().push(rec(uri("hopvar"), jnt(11)));
         Memory.argStack().push(rec(uri("inflight"), jnt(1)));
@@ -511,7 +511,7 @@ public class MoveBoundariesTest extends AbstractMetatronTest {
     }
 
     /**
-     * SIBLINGS ARE ISOLATED: the walk is upward, so a row declared in one branch is invisible to another, which falls
+     * SIBLINGS ARE ISOLATED: the traversal is upward, so a row declared in one branch is invisible to another, which falls
      * back to the nearest COMMON ancestor (here, the root).
      */
     @Test
@@ -628,7 +628,7 @@ public class MoveBoundariesTest extends AbstractMetatronTest {
 
     /**
      * THE ANTI-DRIFT ROW: every row the view shows must be the origin resolution actually reaches for that label.
-     * The view and the lookup walk the same chain; this is what keeps them one walk rather than two.
+     * The view and the lookup traversal the same chain; this is what keeps them one traversal rather than two.
      */
     @Test
     void theEffectiveViewAgreesWithResolution() {

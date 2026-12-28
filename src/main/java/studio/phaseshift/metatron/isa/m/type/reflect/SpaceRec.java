@@ -40,7 +40,7 @@ import java.util.Map;
  *   space's copy when there is a vid, the local map otherwise. {@link #get(Obj)}
  *   and its typed friends read through it and <em>normalize</em> what they find
  *   (a rec read may answer a key multi-valued), so no caller has to defend itself
- *   against the shape of a read.</li>
+ *   against the structure of a read.</li>
  *   <li><b>One write path</b> — {@link #put(Obj, Obj)} goes through
  *   {@code at(key, value, MUTABLE)}, the single policy that both installs the
  *   value in the rec and saves it to the space when the rec is anchored. A write
@@ -103,7 +103,7 @@ public abstract class SpaceRec<T extends SpaceRec<T>> extends MRec {
      *
      * <p>The value is returned as it is stored — a key may legitimately hold a
      * <em>list</em> of values (a widget body is a list of lines).  The multi-value
-     * surprise lives in {@code Rec.at(key)} (which walks paths and unions field,
+     * surprise lives in {@code Rec.at(key)} (which traversals paths and unions field,
      * method and map answers), not in a plain map read; unwrapping here would
      * silently drop all but the first line.
      */
@@ -153,7 +153,7 @@ public abstract class SpaceRec<T extends SpaceRec<T>> extends MRec {
     }
 
     /**
-     * Text lines under {@code key}, across the shapes a body legitimately has:
+     * Text lines under {@code key}, across the structures a body legitimately has:
      *
      * <ul>
      *   <li>a {@code str::T} — one value — is split on newlines (a literal
@@ -163,7 +163,7 @@ public abstract class SpaceRec<T extends SpaceRec<T>> extends MRec {
      *   <li>a multiplicity of strs, {@code str{*}::T} — many values — contributes
      *   one line per value;</li>
      *   <li>a {@code lst[str]::T} — ONE value that is a list — contributes one
-     *   line per member; this is the shape Java-side construction produces.</li>
+     *   line per member; this is the structure Java-side construction produces.</li>
      * </ul>
      *
      * <p>Note the middle and last are different types, not written forms of each
@@ -185,11 +185,11 @@ public abstract class SpaceRec<T extends SpaceRec<T>> extends MRec {
     }
 
     /**
-     * Walk the values under a key: a {@code lst} contributes its members, anything
+     * Traversal the values under a key: a {@code lst} contributes its members, anything
      * else contributes itself (one value) or its members (a multiplicity).
      *
      * <p>{@code stream()} alone is not enough, and this is the trap it sets: over a
-     * {@code Lst} it yields the <em>list</em>, so a caller that meant to walk members
+     * {@code Lst} it yields the <em>list</em>, so a caller that meant to traversal members
      * silently gets one value — a whole row read as a single cell, a body read as no
      * lines at all.  {@code getLines} and the table both need the same rule, so it
      * lives here once.

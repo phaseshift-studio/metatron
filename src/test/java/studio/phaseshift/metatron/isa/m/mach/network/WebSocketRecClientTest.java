@@ -117,7 +117,7 @@ public class WebSocketRecClientTest extends AbstractClientTest {
                 }
             });
             client.closeConnection(1001, "restart");
-            assertTrue(client.redial());
+            assertTrue(client.reconnectLink());
             assertEquals(configured, timeout.get(), "the TCP connect on the replacement socket uses the machine setting");
         }
     }

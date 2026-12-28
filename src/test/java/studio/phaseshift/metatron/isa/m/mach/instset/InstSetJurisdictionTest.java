@@ -59,7 +59,7 @@ public class InstSetJurisdictionTest extends AbstractMetatronTest {
     }
 
     /**
-     * a bare library, shaped as every JREService instset is: its own vid, its pattern beneath it
+     * a bare library, structured as every JREService instset is: its own vid, its pattern beneath it
      */
     private static InstSet library(final String vid) {
         return new AbstractInstSet(mutableMap(uri(PATTERN), uri(f(vid).extend(ALL))), INSTSET_TID, f(vid)) {

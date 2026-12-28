@@ -89,7 +89,7 @@ public interface Parser extends Component, Compiler.Stage<Obj> {
 
         /**
          * Lift what a parser read into the {@code code::T} the rest of the compiler takes. The three
-         * branches are the three shapes a grammar produces: a code passes through, a lone inst becomes
+         * branches are the three structures a grammar produces: a code passes through, a lone inst becomes
          * a one-inst code, and anything else — a value the grammar read as itself — becomes a code that
          * starts with it.
          * <p>

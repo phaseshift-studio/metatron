@@ -64,7 +64,7 @@ public final class NetworkTopology {
 
     static Rec clique(final Rec bindings, final boolean share) {
         final var endpoints = endpoints(bindings);
-        if (share) endpoints.forEach(NetworkTopology::dial);
+        if (share) endpoints.forEach(NetworkTopology::connect);
         final Network network = Machine.current().network();
         bindings.jvm().forEach((prefix, listener) -> network.registerPrefix(prefix.uriValue(), listener.uriValue()));
         if (share) {
@@ -79,7 +79,7 @@ public final class NetworkTopology {
         final fURI stack = frames.getLast();
         final Rec bindings = bindings(prefixes);
         final var endpoints = endpoints(bindings);
-        endpoints.forEach(NetworkTopology::dial);
+        endpoints.forEach(NetworkTopology::connect);
         final Code push = code("push(_).map(1)");
         for (final fURI frame : frames) {
             for (final fURI endpoint : endpoints) {
@@ -90,7 +90,7 @@ public final class NetworkTopology {
                 if (present.isNoObj()) runAt(origin, uri(frame), push);
             }
         }
-        final Code dial = code(DIAL);
+        final Code connect = code(DIAL);
         final Call bind = Machine.parse(BIND).asCall();
         for (final fURI endpoint : endpoints) {
             final fURI origin = endpoint.origin();
@@ -100,7 +100,7 @@ public final class NetworkTopology {
             for (final fURI other : endpoints) {
                 if (!origin.equals(other.origin())
                         && Machine.read(peers.extend(other.pathEncoding())).isNoObj())
-                    runAt(place, uri(other), dial);
+                    runAt(place, uri(other), connect);
             }
         }
         return bindings;
@@ -248,7 +248,7 @@ public final class NetworkTopology {
         return endpoints;
     }
 
-    private static void dial(final fURI endpoint) {
+    private static void connect(final fURI endpoint) {
         if (!Machine.current().network().peer(endpoint.pathEncoding()).isNoObj()) return;
         final Obj answer = Machine.evaluate(uri(endpoint), code(DIAL));
         requireAnswer(endpoint, answer);

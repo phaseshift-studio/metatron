@@ -58,10 +58,10 @@ import static studio.phaseshift.metatron.isa.m.web.space.ws.wsServer.WS_CLIENT_T
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
- * THE TREE — {@code law_shard} planned at every level its hop budget allows. Peer 1 dials peers 2 and 3, so a budget
+ * THE TREE — {@code law_shard} planned at every level its hop budget allows. Peer 1 connects peers 2 and 3, so a budget
  * of two makes it an INTERIOR node: applying the lane it is handed compiles it, the rule fires again there, and the
- * peer re-plans its part over its own dialed peers and recombines their partials through the same combiner. This
- * machine holds all three: it dials peer 1 as a console dials, and parsing the dial literals peer 1 is sent builds a
+ * peer re-plans its part over its own connected peers and recombines their partials through the same combiner. This
+ * machine holds all three: it connects peer 1 as a console connects, and parsing the connect literals peer 1 is sent builds a
  * client to peers 2 and 3 here too.
  */
 public class TreeShardTransportTest extends AbstractMetatronTest {
@@ -90,15 +90,15 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
         cluster.scriptAll("import(/m/math)");
         for (int i = 1; i <= 3; i++)
             cluster.script(i, i + ".to(/n/a)", (10 * i) + ".to(/n/b)", (100 * i) + ".to(/n/c)", "'peer-" + i + "-store-probe'.to(/n/probe)");
-        // THE MIDDLE OF THE TREE: peer 1 dials peers 2 and 3. A dial is construction, so it has to happen THERE. The
-        // literal is parsed here, and this VM imports /m/web, so the parse builds (and dials) a client here too; what
-        // ships is its data, ws_client::[host=>…], and peer 1 builds and dials its own from it.
+        // THE MIDDLE OF THE TREE: peer 1 connects peers 2 and 3. A connect is construction, so it has to happen THERE. The
+        // literal is parsed here, and this VM imports /m/web, so the parse builds (and connects) a client here too; what
+        // ships is its data, ws_client::[host=>…], and peer 1 builds and connects its own from it.
         for (int i = 2; i <= cluster.nodes().size(); i++)
             cluster.node(1).eval(ObjmtronSerializer.parse("ws_client::[host=><" + endpoint(i) + ">]"));
         // the construction registers its peer asynchronously -- wait (bounded) until peer 1 holds both
         for (int t = 0; t < 40 && !holdsChildren(); t++)
             Thread.sleep(250);
-        // THE ROOT: this machine dials peer 1 as a console dials (the literals parsed above dialed 2 and 3 here too)
+        // THE ROOT: this machine connects peer 1 as a console connects (the literals parsed above connected 2 and 3 here too)
         final WebSocketRec wsRec = new WebSocketRec(mutableMap(
                 uri(HOST), uri(endpoint(1)),
                 uri(IN), uri(MIME.MIMEType.APPLICATION_MTRON.value),
@@ -120,7 +120,7 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
     }
 
     /**
-     * whether peer 1's network holds a dialed peer for each of its two children
+     * whether peer 1's network holds a connected peer for each of its two children
      */
     private static boolean holdsChildren() {
         final String network = cluster.node(1).eval(ObjmtronSerializer.parse("*::net")).toString();
@@ -164,7 +164,7 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
      * THE TREE IS DRAWN BY ITS NODES (Marko, 2026-11-20): explain()>>ext/topology holds the root's fan, and a lane
      * that still carries a budget is explained by its own peer, whose compiler plans its subtree. Its flow comes back
      * as data, the lane's topology, and is drawn inside the lane, its merge at the peer's own place. The root deals its
-     * sixty-four over the three peers it knows, and peer 1, which dialed peers 2 and 3, re-plans its share over them. A
+     * sixty-four over the three peers it knows, and peer 1, which connected peers 2 and 3, re-plans its share over them. A
      * LITERAL SEED IS DEALT BY HASH AT PLAN TIME (Marko, 2026-11-28), so the peers' ports — a fact of the run — decide
      * how many members each lane draws and the order the flow lists the lanes in; the seed is large enough that every
      * lane opens, and the rows read a fan's lanes as a bag ({@code >-}) and never a lane's share. Each row: a path into
@@ -271,18 +271,18 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
     /**
      * A PROFILE NESTS LIKE THE TREE (U over E's budget): peer 1, handed a lane with a level left, re-plans it over peers 2
      * and 3, times its own run around its branch and answers a collated report of its own, which crosses the wire whole
-     * and nests under the root's. The root holds all three peers (the {@code ws_client} literals parsed here dial them
+     * and nests under the root's. The root holds all three peers (the {@code ws_client} literals parsed here connect them
      * here too), so its level is three places, peer 1 the one interior node. The figures fold bottom-up: the root counts
-     * peer 1's leaves as peer 1 folded them, without walking below it. A literal seed is dealt by hash at plan time, so
+     * peer 1's leaves as peer 1 folded them, without traversing below it. A literal seed is dealt by hash at plan time, so
      * the seed is large enough that every lane opens (see {@link #SIXTY_FOUR}) and the nest's counts are the tree's, not
      * the hash's.
      */
-    @Training.SkipTraining(reason = "the row runs over a tree of forked peers; the nest's shape is the subject, its timings vary run to run")
+    @Training.SkipTraining(reason = "the row runs over a tree of forked peers; the nest's structure is the subject, its timings vary run to run")
     @Test
     void testProfileNestsLikeTheTree() {
         final String source = SIXTY_FOUR + ".plus(1).sum?hop=2().profile()";
         final Rec report = Machine.evaluate(Machine.parse(source).asCode()).asRec();
-        // the nest's shape: depth, the leaves (its count and the objs their runs carried) and the places per level
+        // the nest's structure: depth, the leaves (its count and the objs their runs carried) and the places per level
         checkEquality(LOG, ObjmtronSerializer.parse("[depth=>2,leaf=>[count=>4,c_sum=>64],level=>[3,2]]"), rec(
                 uri(DEPTH), report.at(uri(DEPTH)),
                 uri(LEAF), rec(uri(COUNT), report.at(uri(f(LEAF).extend(COUNT))), uri(C_SUM), report.at(uri(f(LEAF).extend(C_SUM)))),
@@ -314,7 +314,7 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE INTERIOR NODE: peer 1, handed a lane with budget left, plans it over its own dialed peers — its compiled
+     * THE INTERIOR NODE: peer 1, handed a lane with budget left, plans it over its own connected peers — its compiled
      * code is one branch keyed by peers 2 and 3, each lane stating its one remaining level on its FOLD
      * ({@code sum?hop=0()}), and recombines through {@code sum}. The parts are the branch's to deal when it runs, so the
      * plan names no slice. Asked of peer 1 itself, so it is that machine's compiler, roster and rule set that decide.

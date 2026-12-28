@@ -220,10 +220,10 @@ public class webInstSet extends AbstractInstSet {
             .create();
     public static final fURI MCP_SERVER_TID = WEB_ISA_TID.extend("mcp").extend("mcp_server");
     public static final fURI MCP_CLIENT_TID = WEB_ISA_TID.extend("mcp").extend("mcp_client");
-    // ── protocol surfaces ────────────────────────────────────────────────────
+    // ── protocol APIs ────────────────────────────────────────────────────
     // The lattice: protocol::T is the umbrella; http::T / ws::T are the verb vocabularies
     // ("these methods exist"), rest::T refines http::T with their meaning, and mcp / mtron /
-    // stream are vocabularies of their own. A surface refines a protocol either by being vidded
+    // stream are vocabularies of their own. A API refines a protocol either by being vidded
     // under it (path) or by declaring it as its tid parent (Obj.testNominally).
     public static final fURI PROTOCOL_TID = WEB_ISA_TID.extend("protocol");
     public static final fURI HTTP_TID = WEB_ISA_TID.extend("http");
@@ -533,7 +533,7 @@ public class webInstSet extends AbstractInstSet {
                                         // type_pred check
                                         // is off, fatal once it is on, where the whole portal_page fails to
                                         // parse and
-                                        // the page renders no cards. both shapes are accepted; a card carries
+                                        // the page renders no cards. both structures are accepted; a card carries
                                         // one of them.
                                         // A CARD'S ID is the uri its portal session minted, which names its record
                                         // (card/<id>); a saved page keeps it (Marko, 2026-12-16)
@@ -644,7 +644,7 @@ public class webInstSet extends AbstractInstSet {
                                         .create(),
                                 MCP_TYPE = TypeBuilder.build()
                                         .tid(PROTOCOL_TID)
-                                        .vid(MCP_TID, "the mcp surface — a json-rpc protocol over tool / resource / prompt. mcp_server::T, mcp_client::T, mcp_http::T, mcp_ws::T are all mcp::T by path")
+                                        .vid(MCP_TID, "the mcp API — a json-rpc protocol over tool / resource / prompt. mcp_server::T, mcp_client::T, mcp_http::T, mcp_ws::T are all mcp::T by path")
                                         .create(),
                                 REST_TYPE = TypeBuilder.build()
                                         .tid(HTTP_TID)
@@ -652,27 +652,27 @@ public class webInstSet extends AbstractInstSet {
                                         .create(),
                                 MQTT_TYPE = TypeBuilder.build()
                                         .tid(PROTOCOL_TID)
-                                        .vid(MQTT_TID, "the mqtt surface — pub/sub to topics and evaluation through $eval topic")
+                                        .vid(MQTT_TID, "the mqtt API — pub/sub to topics and evaluation through $eval topic")
                                         .create(),
                                 MTRON_TYPE = TypeBuilder.build()
                                         .tid(PROTOCOL_TID)
-                                        .vid(MTRON_TID, "the mtron surface — one message is one expression, evaluated")
+                                        .vid(MTRON_TID, "the mtron API — one message is one expression, evaluated")
                                         .create(),
                                 STREAM_TYPE = TypeBuilder.build()
                                         .tid(PROTOCOL_TID)
-                                        .vid(STREAM_TID, "a raw byte / server-sent-event stream surface")
+                                        .vid(STREAM_TID, "a raw byte / server-sent-event stream API")
                                         .create(),
                                 SSE_TYPE = TypeBuilder.build()
                                         .tid(STREAM_TID)
-                                        .vid(SSE_TID, "the server-sent-events surface — a chunked text/event-stream response over an http handler. sse::T refines stream::T; an mcp http GET opens an sse stream to push server notifications")
+                                        .vid(SSE_TID, "the server-sent-events API — a chunked text/event-stream response over an http handler. sse::T refines stream::T; an mcp http GET opens an sse stream to push server notifications")
                                         .create(),
                                 DISCOVERY_TYPE = TypeBuilder.build()
                                         .tid(PROTOCOL_TID)
-                                        .vid(DISCOVERY_TID, "the discovery surface — a protocol whose product is a peer list rather than an answer to one address. where the message surfaces answer \"what is at this address\", a discovery surface answers \"who is out there\"")
+                                        .vid(DISCOVERY_TID, "the discovery API — a protocol whose product is a peer list rather than an answer to one address. where the message APIs answer \"what is at this address\", a discovery API answers \"who is out there\"")
                                         .create(),
                                 MDNS_TYPE = TypeBuilder.build()
                                         .tid(DISCOVERY_TID)
-                                        .vid(MDNS_TID, "the multicast-dns discovery surface — service registration and browsing on 224.0.0.251:5353, interoperable with Bonjour and avahi. mdns::T refines discovery::T; its peers are found by a DNS-SD browse and advertised as _metatron._tcp.local")
+                                        .vid(MDNS_TID, "the multicast-dns discovery API — service registration and browsing on 224.0.0.251:5353, interoperable with Bonjour and avahi. mdns::T refines discovery::T; its peers are found by a DNS-SD browse and advertised as _metatron._tcp.local")
                                         .create(),
                                 MDNS_DISCOVERY_TYPE = TypeBuilder.build()
                                         .tid(MDNS_TID)
@@ -684,7 +684,7 @@ public class webInstSet extends AbstractInstSet {
                                         // rec a user could actually write. What satisfies the obligation is the
                                         // CONSTRUCTED value, never the input to construction — which is also
                                         // why this
-                                        // type is nominal: its content is its constructor, not its shape.
+                                        // type is nominal: its content is its constructor, not its structure.
                                         .isaPredicate(rec(uri(STATUS).maybe().asUri(), BOOL_TYPE),
                                                       Map.of(uri(STATUS).maybe(), "true while this handler is live and finding machines — the one field discovery::T requires. OPTIONAL here and required there, deliberately: the constructor installs it, so demanding it of the rec a user writes would reject every one of them. derived on read, never stored, so an interface that went away reads false rather than stale true"))
                                         .constructor(mdns -> new mdnsDiscovery(mutableMap(mdns.asRec().jvm()), mdns.asRec().vid()))
@@ -695,7 +695,7 @@ public class webInstSet extends AbstractInstSet {
                                 // built
                                 PROTOCOL_TYPE = TypeBuilder.build()
                                         .tid(REC_TID)
-                                        .vid(PROTOCOL_TID, "the protocol-surface umbrella — the union of the protocol types, so it *classifies* rather than labels")
+                                        .vid(PROTOCOL_TID, "the protocol-API umbrella — the union of the protocol types, so it *classifies* rather than labels")
                                         .isaPredicate(union_(
                                                 HTTP_TYPE,
                                                 WS_TYPE,

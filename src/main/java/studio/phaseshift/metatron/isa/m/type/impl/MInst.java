@@ -138,8 +138,8 @@ public class MInst extends MObj implements Inst {
      * specific type id — and the resulting list is written through {@link fURI#args(List)}, which omits the key
      * entirely for an empty list.
      * <p>
-     * A NAMED (rec-shaped) argument list is OUT OF SCOPE: the {@code args} component is an ordered list of types, so
-     * a rec-shaped declaration keeps its tid unchanged rather than being flattened into a positional claim it does
+     * A NAMED (rec-structured) argument list is OUT OF SCOPE: the {@code args} component is an ordered list of types, so
+     * a rec-structured declaration keeps its tid unchanged rather than being flattened into a positional claim it does
      * not make. An argument whose type cannot be read (a null or {@code noobj} slot) is NO CLAIM either: the tid is
      * left alone rather than advertising a partial arity.
      * <p>

@@ -52,9 +52,9 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 
 /**
  * timeout(code, time): the code's answer on the lhs if it gives one within the time, and a catchable fail::T
- * otherwise. The time runs out by interrupting the evaluating thread, so the endless walks here end where a walk checks
+ * otherwise. The time runs out by interrupting the evaluating thread, so the endless traversals here end where a traversal checks
  * its thread, once a run ({@code {*}neg()} never leaves int and never settles, 1 and -1 a cycle of two, which an
- * open span walks on where it stops at a fixpoint). The time is a time::T,
+ * open span traversals on where it stops at a fixpoint). The time is a time::T,
  * so /m/math is imported: its units ({@code second}, {@code millis}) resolve there.
  */
 public class TimeoutInstTest extends AbstractInstSetTest {
@@ -167,7 +167,7 @@ public class TimeoutInstTest extends AbstractInstSetTest {
 
     /**
      * The alarm's interrupt must not outlive the timeout: the thread that evaluated it, a pooled one most often, goes on
-     * to evaluate the next program uninterrupted. An endless walk ends after its time, and soon after.
+     * to evaluate the next program uninterrupted. An endless traversal ends after its time, and soon after.
      */
     @Test
     @Timeout(30)
@@ -175,7 +175,7 @@ public class TimeoutInstTest extends AbstractInstSetTest {
         final long start = System.nanoTime();
         final Obj cut = Machine.parse("1.timeout({*}neg(),millis::200.0)").apply(noobj());
         final long elapsed = (System.nanoTime() - start) / 1_000_000L;
-        assertTrue(cut.isFail(), () -> "an endless walk under a timeout answers a fail: " + cut);
+        assertTrue(cut.isFail(), () -> "an endless traversal under a timeout answers a fail: " + cut);
         assertTrue(elapsed >= 200L && elapsed < 5_000L, () -> "it ends after its 200 ms, and soon after: " + elapsed + " ms");
         assertFalse(Thread.currentThread().isInterrupted(), "the alarm's interrupt must not outlive the timeout");
         checkCodeParseApply(LOG, "1.plus(1)", "2");
@@ -213,7 +213,7 @@ public class TimeoutInstTest extends AbstractInstSetTest {
     }
 
     /**
-     * AN ALARM IS LISTED WHILE IT WAITS: a walk that outlasts its time leaves its alarm under the executor's run list until
+     * AN ALARM IS LISTED WHILE IT WAITS: a traversal that outlasts its time leaves its alarm under the executor's run list until
      * the alarm cuts it off, and the alarm is listed as ended once it has.
      */
     @Test
@@ -227,15 +227,15 @@ public class TimeoutInstTest extends AbstractInstSetTest {
             waiting = alarmsOf(evaluator, listedThreads(RUN));
             Thread.sleep(5);
         }
-        assertEquals(1, waiting.size(), "the alarm is listed while the walk runs");
+        assertEquals(1, waiting.size(), "the alarm is listed while the traversal runs");
         checkEquality(LOG, jnt(5), answer.get(20, TimeUnit.SECONDS), true);
         assertTrue(awaitsStopped(waiting.getFirst(), 5_000),
-                () -> "and listed as ended once it has cut the walk off: " + listedThreads(STOP));
+                () -> "and listed as ended once it has cut the traversal off: " + listedThreads(STOP));
     }
 
     /**
      * A STOPPED ALARM RUNS THE TIME OUT AT ONCE: mtron's stop brings an alarm's deadline forward to now and never takes
-     * it away, so the walk it guards is cut off and its timeout answers then, though its time (30 s here) is far off. The
+     * it away, so the traversal it guards is cut off and its timeout answers then, though its time (30 s here) is far off. The
      * rows are {@code code % alarms % stopped % answer}: the code's alarms, listed in the order its timeouts start (the
      * outer first), and the one stopped. A stopped inner alarm's fail is caught inside the outer timeout; a stopped outer
      * alarm fails the outer timeout, saying it was stopped.
@@ -258,7 +258,7 @@ public class TimeoutInstTest extends AbstractInstSetTest {
             waiting = alarmsOf(evaluator, listedThreads(RUN));
             Thread.sleep(5);
         }
-        assertEquals(alarms, waiting.size(), "the alarms are listed while the walk runs");
+        assertEquals(alarms, waiting.size(), "the alarms are listed while the traversal runs");
         instructThread(waiting.get(stopped), "stop");
         final Obj answered = answer.get(5, TimeUnit.SECONDS);
         if ("<ERROR>".equals(expected))

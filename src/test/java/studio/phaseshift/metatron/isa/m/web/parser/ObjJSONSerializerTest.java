@@ -292,9 +292,9 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
     @Training.SkipTraining(reason = "each row is a fail's cause chain and the levels its JSON carries, not an mtron expression and its value")
     @ParameterizedTest
     @CsvSource(delimiter = '%', textBlock = """
-            inst apply failure: the dial timed out | the dial timed out   % inst apply failure: the dial timed out
+            inst apply failure: the connect timed out | the connect timed out   % inst apply failure: the connect timed out
             args do not match | args do not match                         % args do not match | args do not match
-            no peer answered | the dial timed out                         % no peer answered | the dial timed out
+            no peer answered | the connect timed out                         % no peer answered | the connect timed out
             no peer answered |                                            % no peer answered |
             """)
     public void testLosslessFailLevels(final String chain, final String levels) {
@@ -313,7 +313,7 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
      */
     @Test
     public void testLosslessCaughtFailReadsBackUncaught() throws IOException {
-        final Fail caught = fail(MTronException.of("the dial timed out")).caughtTransient();
+        final Fail caught = fail(MTronException.of("the connect timed out")).caughtTransient();
         final Obj read = roundTrip(caught);
         assertEquals(List.of(true, false), List.of(caught.isCaughtFail(), read.isCaughtFail()));
         assertEquals(ObjSerializer.Helper.failLevels(caught), ObjSerializer.Helper.failLevels((Fail) read));

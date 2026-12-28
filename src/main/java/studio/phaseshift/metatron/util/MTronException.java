@@ -107,7 +107,7 @@ public class MTronException extends RuntimeException {
     }
 
     /**
-     * Find the most useful stack frame: walk to the deepest cause
+     * Find the most useful stack frame: traversal to the deepest cause
      * (its origin is usually closest to the actual problem), then
      * return the first stack frame.  No more filtering out
      * MTronException frames — those ARE the call sites.
@@ -131,7 +131,7 @@ public class MTronException extends RuntimeException {
      * {@code InterruptedException}), so whatever catches the throwable (a fallback, a fail value, a log line) ended the
      * interrupt there while the evaluation it was meant to end ran on. An access point that lets such a throwable through
      * interrupts its thread again first: {@code throw MTronException.keepInterrupt(e)}. An interruption is known by
-     * its name, so no library is a dependency, and the cause chain is walked a bounded way, as a fail's chain can close
+     * its name, so no library is a dependency, and the cause chain is traversed a bounded way, as a fail's chain can close
      * on itself.
      *
      * @return the throwable, to be thrown
@@ -238,7 +238,7 @@ public class MTronException extends RuntimeException {
     }
 
     private static void emitMtronTrace(final Throwable head) {
-        MTronException carrier = null;   // walk to the tail — the deepest non-blank capture wins
+        MTronException carrier = null;   // traversal to the tail — the deepest non-blank capture wins
         for (Throwable c = head; null != c; c = c.getCause())
             if (c instanceof MTronException m && null != m.mtronTrace)
                 carrier = m;
@@ -279,7 +279,7 @@ public class MTronException extends RuntimeException {
 
     public static MTronException of(final Throwable cause, final String format, final Object... args) {
         // links cause as the java cause (the tracer's once-per-chain dedup,
-        // cause-chain walks, and fail serialization all see the whole chain)
+        // cause-chain traversals, and fail serialization all see the whole chain)
         // and embeds the inner text in the outer message (the flat
         // failure-text contract)
         return tracerThrow(new MTronException(Graphitty.string(args.length == 0 ? format : format.formatted(args)), convert(cause)));

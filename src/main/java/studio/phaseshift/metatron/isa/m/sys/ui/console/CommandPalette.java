@@ -1056,7 +1056,7 @@ public final class CommandPalette extends MRec {
     /**
      * Cycle the typer's check level — the act behind both the {@code alt+t} binding and the status bar's
      * {@code [ T ]} segment. From no checks it turns them all on (the start of a debugging session); from anywhere
-     * else the first enabled check drops, so repeats walk the level down one flag at a time. The banner reports
+     * else the first enabled check drops, so repeats traversal the level down one flag at a time. The banner reports
      * what is left on.
      */
     public static void cycleTyper() {
@@ -1216,8 +1216,8 @@ public final class CommandPalette extends MRec {
 
     private static final int MACHINE_TREE_HEIGHT = 25;
     /**
-     * How deep the popup walks the frame tree. Depth is the tree's own budget ({@code max}); the ROW budget is the
-     * terminal's, and the walk stops at it (the popup sizes itself to the rows it got, so nothing is ever windowed).
+     * How deep the popup traversals the frame tree. Depth is the tree's own budget ({@code max}); the ROW budget is the
+     * terminal's, and the traversal stops at it (the popup sizes itself to the rows it got, so nothing is ever windowed).
      */
     private static final int MACHINE_TREE_DEPTH = 12;
 
@@ -1226,7 +1226,7 @@ public final class CommandPalette extends MRec {
      * per frame, rooted at {@code /.}.
      * <p>
      * THE ENTRIES ARE THE WALK. A frame's children are not under one space subtree — {@link Machine#push(fURI)}
-     * writes each link into the PUSHING frame's own space ({@code <vid>/child/<relative>}) — so the tree is walked
+     * writes each link into the PUSHING frame's own space ({@code <vid>/child/<relative>}) — so the tree is traversed
      * here and handed to the widget as entries ({@link TreeWidget#entries()}); the widget draws them (rails, labels,
      * style), so nothing is formatted by hand.
      * <p>
@@ -1261,8 +1261,8 @@ public final class CommandPalette extends MRec {
                 UI_TREE_TID,
                 null,
                 new ArrayList<>());
-        // THE FRAMES ARE THIS TREE'S ENTRIES: walk the child links and add them, no strings involved
-        walkFrames(tree.entries(), Math.max(1, boxHeight - 2));
+        // THE FRAMES ARE THIS TREE'S ENTRIES: traversal the child links and add them, no strings involved
+        traversalFrames(tree.entries(), Math.max(1, boxHeight - 2));
         final PanelWidget panelWidget = new PanelWidget(StatusLine.MACHINE + "  {{m}}machine{{b}}", "")
                 .style()
                 .border(Border.continuous)
@@ -1284,21 +1284,21 @@ public final class CommandPalette extends MRec {
     }
 
     /**
-     * The VM's frames walked into {@code entries}, depth-first and parents before children: each frame's children are
+     * The VM's frames traversed into {@code entries}, depth-first and parents before children: each frame's children are
      * the keys of its route table, {@code <location>route} (ruling 15), ordered by address.
      *
      * @param entries    the tree's entries ({@link TreeWidget#entries()})
-     * @param maxEntries the row budget: the walk stops once the popup could not draw another row
+     * @param maxEntries the row budget: the traversal stops once the popup could not draw another row
      */
-    static void walkFrames(final List<CommonUtil.TreeEntry> entries, final int maxEntries) {
+    static void traversalFrames(final List<CommonUtil.TreeEntry> entries, final int maxEntries) {
         if (null == Machine.root()) return;
-        walkFrame(Machine.root(), Machine.root().vid(), 0, true, entries, maxEntries);
+        traversalFrame(Machine.root(), Machine.root().vid(), 0, true, entries, maxEntries);
     }
 
     /**
      * Visit one frame and its subtree, parents before children.
      */
-    private static void walkFrame(
+    private static void traversalFrame(
             final Machine machine,
             final fURI display,
             final int depth,
@@ -1324,11 +1324,11 @@ public final class CommandPalette extends MRec {
                 new CommonUtil.TreeEntry(display, display.toString(), display.toUri(), depth, isLast, children.size()));
         if (depth >= MACHINE_TREE_DEPTH) return;
         for (int i = 0; i < children.size(); i++)
-            walkFrame(children.get(i), children.get(i).vid(), depth + 1, i == children.size() - 1, entries, maxEntries);
+            traversalFrame(children.get(i), children.get(i).vid(), depth + 1, i == children.size() - 1, entries, maxEntries);
     }
 
     /**
-     * The line a row click submits: {@code move(<uri>)}, the frame instruction that walks to a machine without
+     * The line a row click submits: {@code move(<uri>)}, the frame instruction that traversals to a machine without
      * closing the one it leaves.
      *
      * @param vid the machine's address

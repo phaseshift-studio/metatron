@@ -105,20 +105,20 @@ public class SummarizeFeature extends AbstractFeature {
                     when a session becomes overly complex or you need to recall decisions, problems, and observations
                     from your past, append a `<<mtron:summarize>>` watermark to your response — a deferred `summary()`
                     call, where the watermark body is the same argument rec `summary()` takes:
-                    
+
                         <<mtron:summarize>>
                         [scope=>day::2.0, kind=>[problem, decision], concept=>["AgentExtractor"]]
                         <</mtron:summarize>>
-                    
+
                     the summarization runs in the background — acknowledge that recall is queued and respond normally.
                     On the next chat, a structured briefing is injected into your system context:
-                    
+
                         [claim=>[[text=>"a claim",location=>!*/usr/dr/claim/3],...],
                          loose_end=>[[text=>"an open thread",location=>!*/usr/dr/loose_end/1],...]]
-                    
+
                     the `location` fields are mtron deref pointers — follow them (e.g. `*<location>` or
                     `*<location>/source`) to dig into the underlying records.
-                    
+
                     config (all optional):
                       scope     — only summarize messages since this time (a time::T like hour::48.0 or day::2.0,
                                   or an absolute datetime::T). Default: all messages.
@@ -179,14 +179,14 @@ public class SummarizeFeature extends AbstractFeature {
     @Override
     public Obj onBeforeChat(final Agent agent) {
         this.registerSkill(agent);
-        this.surfaceWatermarkRejections(agent);
+        this.apiWatermarkRejections(agent);
         final fURI outputBase = this.outputBase(agent);
         // always-on loose-end reminder
         final Obj looseEnds = Machine.read(outputBase.extend("loose_end").extend("+"));
         if (!looseEnds.isNoObj() && agent.hasFeature(LLM_SYSTEM_FEATURE_TID)) {
             agent.requireService(SystemService.class).addSystemMessage("""
                     An analysis of the last summarization identified the following loose ends:
-                    
+
                     %s
                     """.formatted(String.join("\n", looseEnds.stream().map(Str.Helper::cleanString).toList())));
         }
@@ -299,7 +299,7 @@ public class SummarizeFeature extends AbstractFeature {
 
     /**
      * Distill prompt for {@code summarize()}: asks the model to emit one or more
-     * {@code <<json:claim>>} watermarks, each containing a single claim rec shaped like
+     * {@code <<json:claim>>} watermarks, each containing a single claim rec structured like
      * {@code [text=>'...', kind=>decision|problem|solution|observation]}.  The watermarks
      * are scanned by {@link WatermarkUtil} into the
      * ChatFrame's {@code watermark} lst and anchored by {@code summarize()} as
@@ -312,20 +312,20 @@ public class SummarizeFeature extends AbstractFeature {
             proposition (1-3 sentences) capturing a decision, problem, solution, or observation — what
             a future agent would need to understand what happened and why. A loose end is an OPEN
             continuation point a DIFFERENT session could pick up cold — work that is still owed.
-            
+
             Output exactly TWO json blocks. The first is a JSON array of claim objects, the second a
             JSON array of loose end objects:
-            
+
             <<json:claim>>[{"text":"...","kind":"decision","source":[...]},{"text":"...","kind":"problem"}]<</json:claim>>
             <<json:loose_end>>[{"title":"...","desc":"...","status":"open"}]<</json:loose_end>>
-            
+
             Rules for claims:
             1. kind is one of: decision, problem, solution, observation.
             2. source is a list of messages (by vid) that inspired you to create the claim.
               - ["/example/message/1","/example/message/5"]
             3. A decision without a rationale is not worth recording — say why in the text.
             4. Prefer specific over general; if nothing significant happened, emit an empty array: <<json:claim>>[]<</json:claim>>
-            
+
             Rules for loose ends:
             4. The cold test: could a session with no access to this transcript act on it? If reading it
                requires knowing what happened here, it is not a loose end. Most sessions justify 0-2; if
@@ -333,11 +333,11 @@ public class SummarizeFeature extends AbstractFeature {
             5. These do NOT earn a loose end: something this session finished; a current-state observation;
                a defect the operator should queue; a restatement of a decision (that is already a claim).
             6. If nothing is left open, emit an empty array: <<json:loose_end>>[]<</json:loose_end>>
-            
+
             Do NOT emit session ids, timestamps, source refs, or ids — those are stamped from the record.
-            
+
             The session transcript:
-            
+
             """;
 
     /**
@@ -462,7 +462,7 @@ public class SummarizeFeature extends AbstractFeature {
     /**
      * Scope filter: keep messages whose {@code time} is at or after the cutoff
      * implied by {@code scope} — a time::T duration (relative to now) or an
-     * absolute datetime::T.  Noobj (or an unrecognized shape) means no filter.
+     * absolute datetime::T.  Noobj (or an unrecognized structure) means no filter.
      */
     private static boolean withinScope(final Rec message, final Obj scope) {
         if (scope.isNoObj())

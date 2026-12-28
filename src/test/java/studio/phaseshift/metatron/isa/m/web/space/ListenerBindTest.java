@@ -45,7 +45,7 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
  * <p>
  * Java-WebSocket binds on its own selector thread and reports a lost bind only to {@code onError(null, ex)}, so a
  * websocket server on a port already in use once constructed "successfully" while nothing listened, and the failure
- * surfaced later, as a dial's unrelated {@code socket ... is not connected}: a {@code ws_server} awaits its bind. An
+ * reported later, as a connect's unrelated {@code socket ... is not connected}: a {@code ws_server} awaits its bind. An
  * {@code http_server} binds synchronously in {@code HttpServer.create}. One row per server.
  */
 @Isolated
@@ -99,7 +99,7 @@ public class ListenerBindTest extends AbstractMetatronTest {
         try {
             checkCodeEvaluate(LOG, construction.replace("{{socket}}", socket(scheme, port).toString()),
                     "*<~::net/listener/" + scheme + "/localhost/" + port + "/origin>", "<" + socket(scheme, port) + ">");
-            // no settle: a dial right away must find the socket bound
+            // no settle: a connect right away must find the socket bound
             new Socket(InetAddress.getLoopbackAddress(), port).close();
         } finally {
             Machine.current().network().unlisten(socket(scheme, port));

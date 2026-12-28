@@ -246,7 +246,7 @@ public final class DocsUtil {
     }
 
     /**
-     * Split the YAML frontmatter from the markdown body and surface the fields the
+     * Split the YAML frontmatter from the markdown body and API the fields the
      * page chrome renders. Those are {@code name} and {@code description} for every
      * page, plus {@code author} (a byline, whose {@code |} literal-block lines stay
      * separate) and {@code citation} (a reference line) for the theory articles.
@@ -274,7 +274,7 @@ public final class DocsUtil {
      * skill docs actually use. A value owns the lines indented deeper than its
      * key, so a wrapped <b>plain scalar</b> ({@code description:} on its own line,
      * prose indented under it) folds those lines with spaces, while the block
-     * styles keep their own shape: {@code key: |} is literal — line breaks are
+     * styles keep their own structure: {@code key: |} is literal — line breaks are
      * kept — and {@code key: >} folds them, one break becoming a space and a blank
      * line a break. Both block styles tolerate the {@code -} / {@code +} chomping
      * and explicit-indent indicators, and trailing breaks are dropped because

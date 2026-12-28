@@ -41,7 +41,7 @@ import java.util.Arrays;
  * <b>ORDER — WHY THIS IS NOT A {@code BeforeEachCallback}.</b> The data is evaluated AFTER {@code @BeforeEach} and
  * BEFORE the test method. That is the point of the hook, not an accident: a test's {@code @BeforeEach} is where its
  * spaces get mounted (a tbleSpace, a ws client, an imported ISA), and data written before those exist would be stored
- * nowhere. The price is that a {@code @BeforeEach} sees the machine as it was BEFORE the seeds — a dial or a prefix
+ * nowhere. The price is that a {@code @BeforeEach} sees the machine as it was BEFORE the seeds — a connect or a prefix
  * it registers attaches to the pre-seed frame, and a seed that then {@code move}s leaves it behind. If a fixture
  * needs both, declare the reach after the seeds (e.g. in the test method, with
  * {@link Machine.Helper#evalAt(studio.phaseshift.metatron.furi.fURI, java.util.function.Supplier)}).

@@ -112,7 +112,7 @@ public class RewriterBuilder extends MRec {
             return false;*/
         // A SPAN IS A RUN OF THE OPERATION, NOT THE OPERATION: {2}count() is count().count(), so a pattern step matches
         // a source step only at the same span. fURI.test judges the point (within the pattern's), never the span, and
-        // sql_where_count took isa(...).{2}count() as one count: 5 where the walk answers 1.
+        // sql_where_count took isa(...).{2}count() as one count: 5 where the traversal answers 1.
         if (!source.tid().s().equals(match.tid().s()))
             return false;
         if (match.args().isEmpty())

@@ -53,8 +53,8 @@ import java.util.concurrent.TimeUnit;
  * answered from ({@link Space.Helper#stamp}); {@code *} detaches that copy and {@code @} anchors mutations to it; and
  * {@code Machine.write} resolves {@code ~} before anything else, so no relative vid is ever stored.
  * <p>
- * What the store holds is read through a DETACHED walk: {@code *x>>a} reads the member the store keeps, with no stamp
- * of its own, so its vid is the vid stored inside. An ANCHORED walk anchors each step at its own address
+ * What the store holds is read through a DETACHED traversal: {@code *x>>a} reads the member the store keeps, with no stamp
+ * of its own, so its vid is the vid stored inside. An ANCHORED traversal anchors each step at its own address
  * ({@link Space.Helper#anchor(Obj, Obj, Obj)}): {@code @x>>a} is {@code @x/a}.
  */
 public class SpaceStampTest extends AbstractMetatronTest {
@@ -112,7 +112,7 @@ public class SpaceStampTest extends AbstractMetatronTest {
                 // the
                 // thing at x, return its a"): each step of an @ read is anchored at its own address, so @x>>a is @x/a
                 // and a
-                // mutation through the step writes back, at any depth, while * walks a detached copy
+                // mutation through the step writes back, at any depth, while * traversals a detached copy
                 "/stamp/wk/a -> [a=>1,b=>2]; @/stamp/wk/a>>a.vid()                       % </stamp/wk/a/a>",
                 "/stamp/wk/b -> [a=>1,b=>2]; @/stamp/wk/b>>a + 2; */stamp/wk/b           % [a=>3,b=>2]",
                 "/stamp/wk/c -> [a=>1,b=>2]; */stamp/wk/c>>a + 2; */stamp/wk/c           % [a=>1,b=>2]",

@@ -76,7 +76,7 @@ public abstract class AbstractHTTPServerIntegrationTest extends AbstractMetatron
     protected abstract Listener createHTTPServer();
 
     /**
-     * The client the helpers send with. Override to dial a server that serves tls with a certificate the JDK does not
+     * The client the helpers send with. Override to connect a server that serves tls with a certificate the JDK does not
      * already trust.
      */
     protected HttpClient createHttpClient() {

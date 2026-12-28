@@ -72,7 +72,7 @@ class webRouteTableTest extends AbstractMetatronTest {
             "[/a+b => mcp_mtron]             % 0 % a literal plus inside a segment is a literal key",
             "[13 => mcp_mtron]               % 1 % a key that is no path routes nothing",
     }, delimiter = '%')
-    void testRouteTableShape(final String table, final int expected, final String desc) {
+    void testRouteTableStructure(final String table, final int expected, final String desc) {
         final Obj problems = webHelper.routeProblems(ObjmtronSerializer.parse(table).asRec());
         LOG.info("routeProblems(%s) => %s", table, problems);
         assertEquals(expected, problems.isNoObj() ? 0 : problems.asLst().lstValue().size(), desc);
@@ -80,7 +80,7 @@ class webRouteTableTest extends AbstractMetatronTest {
 
     @Test
     void testRouteInstructionSignature() {
-        // takes a uri and yields a protocol surface — mountable
+        // takes a uri and yields a protocol API — mountable
         final Inst good = instC(f("route_test_good").dom(URI_TID).rng(REST_TID), lst(T(URI_TID)), (lhs, inst) -> lhs);
         // takes a uri but yields a non-protocol — not mountable
         final Inst bad = instC(f("route_test_bad").dom(URI_TID).rng(REC_TID), lst(T(URI_TID)), (lhs, inst) -> lhs);

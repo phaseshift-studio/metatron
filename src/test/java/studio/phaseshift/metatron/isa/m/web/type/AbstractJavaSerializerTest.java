@@ -30,7 +30,7 @@ import studio.phaseshift.metatron.util.TreeSitterUtil;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Shared test surface for Java source serializers (fine-grained CST via
+ * Shared test API for Java source serializers (fine-grained CST via
  * {@link ObjJavaSerializer} and coarse-schema via {@link ObjJavaIDESerializer}).
  *
  * <p>Both are language→Rec bridges (not generic Obj serializers) and both must

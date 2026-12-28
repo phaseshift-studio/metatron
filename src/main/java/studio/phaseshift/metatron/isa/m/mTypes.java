@@ -55,7 +55,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 /**
  * THE /m TYPE DECLARATIONS — the sibling of {@link mInsts}, and the counterpart of {@code catTypes}: the instset's
  * file stays the instset (constants, sugar, the aggregation boundary), while its TYPES are declared here, one line per
- * carrier, in the same shape {@code catTypes} uses.
+ * carrier, in the same structure {@code catTypes} uses.
  * <p>
  * A type is declared by its ADDRESSES ({@code tid} = the representation it refines, {@code vid} = its name), its
  * PREDICATE (the refinement) and — the axis this whole effort has been moving — its ALGEBRA ({@code law => ...}),
@@ -117,12 +117,12 @@ public final class mTypes {
         final Type html = T(f("/m/web/mime/html"));
         final fURI docTypes = markdown.vid().plus(html.vid()).basePath();
         final Obj docKey = uri(DOC);
-        final Rec shape = rec(uri(INSTSET), InstSet.INSTSET_TYPE, docKey, T(ALL.c(cInt.of(2))), uri(TEST), testType);
+        final Rec structure = rec(uri(INSTSET), InstSet.INSTSET_TYPE, docKey, T(ALL.c(cInt.of(2))), uri(TEST), testType);
         return TypeBuilder.build()
                 .tid(REC_TID)
                 .vid(MODULE_TID)
                 .predicate((module, _) -> {
-                    if (!module.test(shape)) return noobj();
+                    if (!module.test(structure)) return noobj();
                     // The bag's tid sums its members' labels, so check for precisely the two document types.
                     return module.asRec().atDirect(docKey).tid().basePath().equals(docTypes) ? module : noobj();
                 })
@@ -351,7 +351,7 @@ public final class mTypes {
                                                        uri(Tokens.ONE), id_().tryToInst(),
                                                        uri(MONOID), uri(MUL_MONOID_FORM)),
                                                MONOID_ACTION_THEORY_TID, null),
-                // THE LATTICE OF WALKS (2026-12-11): meet keeps each walk at the lesser of its two points and join at the
+                // THE LATTICE OF WALKS (2026-12-11): meet keeps each traversal at the lesser of its two points and join at the
                 // greater, rec's lattice read through a uri's patterns (Uri.Helper.bound). A point may be negative and
                 // none is greatest, so no uri is below or above every uri, and the lattice names no bottom and no top:
                 // the hole is the zero point, and x ∨ <noobj> and x ∧ <noobj> are x's positive and negative parts. It is
@@ -371,8 +371,8 @@ public final class mTypes {
                                                   uri(FACTOR), auto_from_(MERGE_INST_TID.dom(URI_TID.maybeSome()).rng(URI_TID)).tryToInst()),
                                           POLYNOMIAL_THEORY_TID, null),
                 // THE HADAMARD RING (Marko, 2026-12-24): a second product over the same sum, hmult (=o=), lst's and rel's
-                // over uris: two terms multiply as a match, at the walks both match (fURI.Helper.meet), their points
-                // multiplied. The bare # matches every walk, so it is the one, and the hole is the zero. Keyed by the
+                // over uris: two terms multiply as a match, at the traversals both match (fURI.Helper.meet), their points
+                // multiplied. The bare # matches every traversal, so it is the one, and the hole is the zero. Keyed by the
                 // product's name, as lst's is
                 uri(HADAMARD_RING_FORM), rec(mutableMap(
                                                   uri(ADD), auto_from_(PLUS_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
@@ -388,7 +388,7 @@ public final class mTypes {
                 // an order to uri's ?decq"): a uri is ordered as itself, as real is, and the comparator hands it a fURI,
                 // whose compareTo is a total order consistent with equals: over the scheme, the host, the machine and the
                 // path, a pattern before the patterns that hold it, and two names letter by letter. The lattice keeps two
-                // walks apart that the order still ranks, and its points are no part of the order's letters
+                // traversals apart that the order still ranks, and its points are no part of the order's letters
                 uri(POSET_FORM), rec(mutableMap(
                                              uri(ORDER), id_().tryToInst()),
                                      POSET_THEORY_TID, null))));
@@ -483,8 +483,8 @@ public final class mTypes {
         // rec: a RING (Marko, 2026-11-24). PLUS is the deep merge, a COMMUTATIVE monoid with the empty rec as its
         // identity (merge is keyed, so the order of the operands does not change the result), one rec at a time, the
         // rec's coefficient on its values (Marko, 2026-12-18), and NEG puts the -1 coefficient on each value, so the
-        // merge is an abelian group. MULT is the walk join, which keeps the middle,
-        // [a=>b]·[b=>c] is [a=>(b=>c)]: associative but not commutative, with the identity arrow [_=>_], the walk of
+        // merge is an abelian group. MULT is the traversal join, which keeps the middle,
+        // [a=>b]·[b=>c] is [a=>(b=>c)]: associative but not commutative, with the identity arrow [_=>_], the traversal of
         // length zero, as its unity. The carrier is the recs in the merge's normal form (no empty sub-rec, a key's recs
         // one rec): a literal outside it answers its normal form under +, · and the unity, never itself. mul_monoid is
         // declared beside the ring, as lst's and code's are: its id is the unity the rewriter drops (x·[_=>_] is x), so
@@ -517,17 +517,17 @@ public final class mTypes {
                                                   uri(OP), auto_from_(MULT_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
                                                   uri(ID), rec(id_().tryToInst(), id_().tryToInst())),
                                           MONOID_THEORY_TID, null),
-                // the LATTICE OF WALKS (2026-12-03): meet keeps the walks both recs hold at the lesser point coefficient, join the walks
+                // the LATTICE OF WALKS (2026-12-03): meet keeps the traversals both recs hold at the lesser point coefficient, join the traversals
                 // either holds at the greater. The empty rec is the bottom, the join's identity; no rec is above every rec
                 uri(LATTICE_FORM), rec(mutableMap(
                                                uri(MEET), auto_from_(MEET_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
                                                uri(JOIN), auto_from_(JOIN_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
                                                uri(BOTTOM), rec()),
                                        LATTICE_THEORY_TID, null),
-                // the TENSOR OF WALKS (2026-12-09; the graph of walks since 2026-12-03): a rec keeps the walks its
-                // product composes, the join vertex staying in the walk ([a=>b]*[b=>c] = [a=>b=>c]), its point coefficients the
-                // parallel walks, so plus is the union, [_=>_] the diagonal and converse the transpose. A relation's
-                // product keeps only a walk's ends: that head and tail is the multigraph's
+                // the TENSOR OF WALKS (2026-12-09; the graph of traversals since 2026-12-03): a rec keeps the traversals its
+                // product composes, the join vertex staying in the traversal ([a=>b]*[b=>c] = [a=>b=>c]), its point coefficients the
+                // parallel traversals, so plus is the union, [_=>_] the diagonal and converse the transpose. A relation's
+                // product keeps only a traversal's ends: that head and tail is the multigraph's
                 uri(TENSOR_FORM), rec(mutableMap(
                                               uri(ADD), auto_from_(PLUS_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
                                               uri(MUL), auto_from_(MULT_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
@@ -547,8 +547,8 @@ public final class mTypes {
                                           POLYNOMIAL_THEORY_TID, null),
                 // THE HADAMARD RING (Marko, 2026-12-24): a second product over the deep merge, hmult (=o=), rel's over a
                 // rec's entries: each entry meets each entry key with key and value with value, a nested rec entry by
-                // entry. Its one is [_=>_], the walk join's one, read entry by entry: every entry, where the join reads it
-                // as the walk of length zero. Keyed by the product's name, as lst's is
+                // entry. Its one is [_=>_], the traversal join's one, read entry by entry: every entry, where the join reads it
+                // as the traversal of length zero. Keyed by the product's name, as lst's is
                 uri(HADAMARD_RING_FORM), rec(mutableMap(
                                                   uri(ADD), auto_from_(PLUS_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
                                                   uri(MUL), auto_from_(HMULT_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),

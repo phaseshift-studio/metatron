@@ -593,7 +593,7 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
             assertFalse(netContainers.isNoObj(), "network.containers should not be noobj");
             final long entries = netContainers.stream().count();
             assertTrue(entries >= 2, "network.containers should have at least 2 entries, got " + entries);
-            // at() walks the bag, and each !* it resolves reads this space, which refreshes the links
+            // at() traversals the bag, and each !* it resolves reads this space, which refreshes the links
             assertFalse(
                     network.asRec().at(uri("containers")).isNoObj(), "at() should follow the !* to the container recs");
             // an image read links the containers again without refreshing the networks: the links are
@@ -707,7 +707,7 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
 
     /**
      * The docker event stream is mirrored at {@code event/<n>} and typed {@code dckrevent::T}: running a container
-     * emits create/start, and {@code *dtest:event/+} surfaces them (each entry a typed rec). Guarded — skipped when
+     * emits create/start, and {@code *dtest:event/+} APIs them (each entry a typed rec). Guarded — skipped when
      * the daemon is absent.
      */
     @Test

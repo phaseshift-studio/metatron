@@ -54,7 +54,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * {@code eval(<target>)}, a program the far side must apply, so a peer is a target only when it is online AND its
  * client declares {@code eval} — eval is exactly "apply this program and answer its value", and {@code to} alone only
  * writes an obj to an address. The requirement is {@code plan::T} data — each placement's {@code inst} (the key
- * mirrors a client's {@code inst}), defaulted from the placement's shape — so every distribution rule reads it through
+ * mirrors a client's {@code inst}), defaulted from the placement's structure — so every distribution rule reads it through
  * one check, {@link PlaceResolver#serves}.
  */
 //@Isolated
@@ -80,7 +80,7 @@ public class ShardTargetSelectionTest extends AbstractMetatronTest {
     }
 
     /**
-     * A loop-style client that declares exactly {@code instTIDs}, each the native with an identity-shaped body, and
+     * A loop-style client that declares exactly {@code instTIDs}, each the native with an identity-structured body, and
      * vouches for itself with a live {@code status} — what makes a link-less peer online.
      */
     private static Obj client(final fURI host, final fURI... instTIDs) {
@@ -91,24 +91,24 @@ public class ShardTargetSelectionTest extends AbstractMetatronTest {
     }
 
     @Test
-    void testADistributingShapeRequiresEval() {
+    void testADistributingStructureRequiresEval() {
         // eval is the route: the target applies the program it is shipped and answers its value — eval alone suffices,
         // and to only writes an obj to an address (an http POST stores the program and runs nothing)
         assertEquals(Set.of(EVAL_INST_TID), Placement.tree(1, Span.at()).inst(), "a tree ships a program through eval(<target>)");
-        assertEquals(Set.of(EVAL_INST_TID), Placement.peers(Span.at()).inst(), "so does every distributing shape");
-        assertEquals(Set.of(), Placement.local(Span.at()).inst(), "a shape that stays home requires nothing");
+        assertEquals(Set.of(EVAL_INST_TID), Placement.peers(Span.at()).inst(), "so does every distributing structure");
+        assertEquals(Set.of(), Placement.local(Span.at()).inst(), "a structure that stays home requires nothing");
         assertEquals(Set.of(EVAL_INST_TID, FROM_INST_TID), Placement.tree(1, Span.at()).inst(FROM_INST_TID).inst(),
-                     "a placement adds what its shipped chunk needs to what its shape ships through");
+                     "a placement adds what its shipped chunk needs to what its structure ships through");
     }
 
     @Test
     void testLawShardsPlanStatesWhatItsTargetMustServe() {
         final Plan shard = PlanInterpreter.SHARD_PLAN;
-        final Placement route = shard.where().stream().filter(p -> p.shape().distributes()).findFirst().orElseThrow();
+        final Placement route = shard.where().stream().filter(p -> p.structure().distributes()).findFirst().orElseThrow();
         assertEquals(lst(uri(EVAL_INST_TID)), route.asRec().at(uri(INST)),
                      "the plan says it: inst=>[</m/inst/eval>] on its tree placement");
         assertTrue(shard.test(machInstSet.MACH_PLAN_TYPE), "and it is still a plan::T: " + shard);
-        // a placement written as a rec, without inst, still requires what its shape ships through
+        // a placement written as a rec, without inst, still requires what its structure ships through
         assertEquals(Set.of(EVAL_INST_TID), Placement.of(rec(uri(SHAPE), uri("tree"), uri(SPAN), lst()).asRec()).inst());
     }
 
@@ -140,7 +140,7 @@ public class ShardTargetSelectionTest extends AbstractMetatronTest {
                 .apply(ObjmtronSerializer.parse("{1,2,3,4,5,6}.plus(1).sum()").asCode()).asCode();
         // A LITERAL SEED IS DEALT BY HASH AT PLAN TIME (Marko, 2026-11-28: a deal is partition with p = hash(places)), so a
         // lane opens only where a member hashes: these six all hash to the servant, and evaler -- a target, as the row
-        // above proves -- draws no lane. The lanes come in the order the network reads its members: by key, not by dial
+        // above proves -- draws no lane. The lanes come in the order the network reads its members: by key, not by connect
         // (its store keeps no order)
         assertEquals(List.of(SERVANT), DistributedSweep.layout(compiled).routes(),
                      "the shard fans out over the peers that serve eval, and only those a member hashes to: " + compiled);
@@ -160,7 +160,7 @@ public class ShardTargetSelectionTest extends AbstractMetatronTest {
     }
 
     /**
-     * A client whose link is down — the supervised state between a failure and its redial. It carries no status
+     * A client whose link is down — the supervised state between a failure and its reconnect. It carries no status
      * field of its own, so the network asks the link ({@link Network.Link#connected}).
      */
     private static final class DownLink extends MRec implements Network.Link {
@@ -185,7 +185,7 @@ public class ShardTargetSelectionTest extends AbstractMetatronTest {
         }
 
         @Override
-        public boolean redial() {
+        public boolean reconnectLink() {
             return false;
         }
     }

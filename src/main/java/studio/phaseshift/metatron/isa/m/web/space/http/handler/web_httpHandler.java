@@ -99,7 +99,7 @@ public class web_httpHandler extends HttpRec {
                 if (query != null && !query.isEmpty())
                     requestURI = requestURI.qString(query);
 
-                // Walk up the URI to find a path segment with a known file extension
+                // Traversal up the URI to find a path segment with a known file extension
                 // for content-type detection (e.g. /test.json/number → test.json → application/json)
                 fURI contentTypeHint = requestURI;
                 while (contentTypeHint.segmentLength() > 0
@@ -126,7 +126,7 @@ public class web_httpHandler extends HttpRec {
                     }
                 }
 
-                // 2 — locateBaseObj: walk up the URI path to find a containing object, then navigate into it
+                // 2 — locateBaseObj: traversal up the URI path to find a containing object, then navigate into it
                 boolean foundBase = false;
                 if (requestObj.isNoObj()) {
                     final Space space = Machine.current().memory().getSpaceFor(requestURI);

@@ -37,12 +37,12 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.BRANCH_INST_TID;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
 
 /**
- * {@code law_shard} PLANS OVER THE PEERS THAT ANSWER. A dialed peer whose link is down stays in the map while it is
- * redialed, but it is no shard target: a part shipped down it would come back {@code not connected} and poison the
+ * {@code law_shard} PLANS OVER THE PEERS THAT ANSWER. A connected peer whose link is down stays in the map while it is
+ * reconnected, but it is no shard target: a part shipped down it would come back {@code not connected} and poison the
  * reduction. So an outage shrinks the fan-out, and the fold completes on what is left — here, at home.
  * <p>
  * The peer is another machine, a forked VM ({@link PeerCluster}), since a machine is never its own peer, and the outage
- * is its process stopping with the dial left up.
+ * is its process stopping with the connect left up.
  */
 //@Isolated
 //@Execution(ExecutionMode.SAME_THREAD)
@@ -66,7 +66,7 @@ public class LawShardOfflinePeerTest extends AbstractMetatronTest {
             cluster.close(1);
             this.awaitOffline(service);
             assertEquals(1L, Machine.current().network().peers().elements().count(),
-                         "the offline peer is still listed: it is being redialed");
+                         "the offline peer is still listed: it is being reconnected");
             final DistributedSweep.Layout home = this.planned();
             // BOTH halves of "planned at home": no lane shipped AND no fan-out branch in the chain. Zero lanes alone is
             // weaker — a branch with no keyed lanes also reads as zero lanes, and that is still a fan-out.

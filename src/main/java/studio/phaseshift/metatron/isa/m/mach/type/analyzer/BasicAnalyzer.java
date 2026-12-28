@@ -379,7 +379,7 @@ public class BasicAnalyzer extends MRec implements Analyzer {
                 return;
             }
             // A PROBE NESTS AS DEEP AS ITS PATH: per_inst/0/time is per_inst => [0 => [time => timer]], which is what a
-            // read walks (*…/analysis/per_inst/0/time) — a flat key holding slashes would be a key no path can reach
+            // read traversals (*…/analysis/per_inst/0/time) — a flat key holding slashes would be a key no path can reach
             Map<Obj, Obj> level = analysis;
             final List<String> segments = path.segments().subList(below, path.segments().size());
             for (final String segment : segments.subList(0, segments.size() - 1))

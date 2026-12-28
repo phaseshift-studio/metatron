@@ -111,7 +111,7 @@ public interface Analysis extends Rec {
             }
         }
 
-        /** the meters of an analysis by their probe paths, in the order a walk of it meets them */
+        /** the meters of an analysis by their probe paths, in the order a traversal of it meets them */
         private static Map<String, Obj> leaves(final Rec analysis) {
             final Map<String, Obj> leaves = new LinkedHashMap<>();
             leaves(leaves, "", analysis);

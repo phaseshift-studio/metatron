@@ -335,7 +335,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         "*rec?decq.>>theory/tensor.verify(carrier=>[rec::T],sample=>[[[a=>b],[b=>c]]]) % true",
         "*rel?decq.>>theory/shuffle_monoid.verify(carrier=>[rel{**}::T],sample=>[[(a=>b),(c=>d)]]) % true",
         // rel's shuffle_ring: the shuffle associates, has its one and absorbs the zero, and PLUS takes a shuffle's bag of
-        // walks whole since 2026-12-18, adding its argument once. The row stays false on its additive identity: the
+        // traversals whole since 2026-12-18, adding its argument once. The row stays false on its additive identity: the
         // probe's zero is computed at run time (*a.zero()), an empty stream no instruction is applied to, as rel's own
         // algebra registration waits on
         "*rel?decq.>>theory/shuffle_ring.verify(carrier=>[rel{**}::T],sample=>[[(a=>b),(c=>d)]]) % false",
@@ -585,11 +585,11 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     }
 
     /**
-     * The walk converse is an involution that reverses a product, {@code (a·b)ᵀ = bᵀ·aᵀ}: rec's tensor satisfies both
+     * The traversal converse is an involution that reverses a product, {@code (a·b)ᵀ = bᵀ·aᵀ}: rec's tensor satisfies both
      * rules tensor_theory states, and neg, an involution standing in for the converse, reverses no product.
      */
     @Test
-    public void storedTensorRulesHoldOnWalks() {
+    public void storedTensorRulesHoldOnTraversals() {
         final Rec instance = TheoryHelper.instance(REC_TYPE, TENSOR_FORM);
         final Rec rules = TheoryHelper.stated(TENSOR_THEORY_TID, RULE).asRec();
         assertEquals(2, rules.jvm().size());
@@ -920,14 +920,14 @@ public class AlgebraToolTest extends AbstractMetatronTest {
      * product the graph theory declares beside its converse, never on a lattice's meet, and a role is the instruction
      * declared, a pointer or the instruction itself ({@code id_().tryToInst()}).
      * <ul>
-     *   <li>rec's tensor of walks holds anti_distributive, its products' walks reversed: the converse is read under
-     *       tensor, where rec keeps its walks, as under graph (2026-12-09);</li>
+     *   <li>rec's tensor of traversals holds anti_distributive, its products' traversals reversed: the converse is read under
+     *       tensor, where rec keeps its traversals, as under graph (2026-12-09);</li>
      *   <li>bool models relations on one vertex: {@code and} is its product and its meet, {@code id} its converse,
      *       and it holds both;</li>
      *   <li>a graph whose converse is {@code id} keeps a product's order and fails anti_distributive, and with no meet
      *       declared it over-claims modular;</li>
-     *   <li>rec's walks keep their middles, so a product met back through the converse meets none of the left factor's
-     *       walks: with the walks' meet in its relation algebra, rec fails modular. The equation is stated as written,
+     *   <li>rec's traversals keep their middles, so a product met back through the converse meets none of the left factor's
+     *       traversals: with the traversals' meet in its relation algebra, rec fails modular. The equation is stated as written,
      *       since no carrier today holds modular with a converse that is not the identity;</li>
      *   <li>int declares no graph, so neither law is checked on it: the over-claim.</li>
      * </ul>
@@ -965,7 +965,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                 null,
                 rec(),
                 rec(id_().tryToInst(), id_().tryToInst()));
-        walks(flipless);
+        traversals(flipless);
         final AlgebraTool.Report kept = AlgebraTool.analyzeType(fliplessType, claims);
         assertEquals(
                 List.of(Law.anti_distributive.name()),
@@ -984,17 +984,17 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                 auto_from_(MEET_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
                 rec(),
                 rec(id_().tryToInst(), id_().tryToInst()));
-        walks(binary);
-        final AlgebraTool.Report walks = AlgebraTool.analyzeType(binaryType, claims);
+        traversals(binary);
+        final AlgebraTool.Report traversals = AlgebraTool.analyzeType(binaryType, claims);
         assertEquals(
                 List.of(Law.anti_distributive.name()),
-                laws(walks.holds()),
-                "its converse still reverses products, got " + walks.toRec());
+                laws(traversals.holds()),
+                "its converse still reverses products, got " + traversals.toRec());
         assertEquals(
                 List.of(Law.modular.name()),
-                laws(walks.failed()),
-                "walks keep their middles: the modular law fails, got " + walks.toRec());
-        final Rec semijoin = walks.failed().lstValue().getFirst().asRec();
+                laws(traversals.failed()),
+                "traversals keep their middles: the modular law fails, got " + traversals.toRec());
+        final Rec semijoin = traversals.failed().lstValue().getFirst().asRec();
         assertEquals(
                 str("*a.mult(*b).meet(*a.mult(*b))"),
                 semijoin.atDirect(uri(LHS)),
@@ -1196,9 +1196,9 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     }
 
     /**
-     * rec's sample, one of its ends its own key, so its products hold walks.
+     * rec's sample, one of its ends its own key, so its products hold traversals.
      */
-    private static void walks(final fURI vid) {
+    private static void traversals(final fURI vid) {
         AlgebraTool.registerSample(
                 vid,
                 rec(uri("a"), jnt(1), uri("b"), jnt(2), jnt(1), uri("a")).tid(vid),
@@ -1241,7 +1241,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                                 .contains("-23 is not a")),
                 "the failing side is the fail neg answered, naming the value that left the type, got "
                         + report.toRec());
-        // the inverse law is the group operation's: only neg, a unary inverse its shape refuses, is set aside
+        // the inverse law is the group operation's: only neg, a unary inverse its structure refuses, is set aside
         checkEquality(
                 LOG,
                 lst(str(INV + ": the law is about inst?rng=A&dom=A&args=[A]")),
@@ -1317,7 +1317,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         // an unnamed refinement is named by its tid (int::T[?>=0] is an int), so it reads int's declaration as int
         // does.
         // It is structural all the same: its own predicate stands between it and that declaration, though both carry
-        // the name int, so a walk that stops at the declarer's name stops at once and misses it
+        // the name int, so a traversal that stops at the declarer's name stops at once and misses it
         final Type positive = TypeBuilder.build()
                 .tid(INT_TID)
                 .predicate(is_(gte_(jnt(0))).tryToInst())
@@ -1354,7 +1354,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     public void aOneOffTypeReadsItsParentsAlgebra() {
         ObjmtronSerializer.parse("real::T@grams").apply();
         checkCodeParseApply(LOG, "{grams::61.5,grams::57.25}.order()", "[grams::57.25,grams::61.5]");
-        // ... and an addressed type refining it reads through it: its own ?decq walk steps past the one-off as
+        // ... and an addressed type refining it reads through it: its own ?decq traversal steps past the one-off as
         // QCollection.declaration does (a ?decq read of the one-off itself answers its binding)
         final fURI kilo = f("/m/algebratool/kilo");
         TypeBuilder.build().tid(f("grams")).vid(kilo).create();
@@ -1778,14 +1778,14 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                             .noneMatch(side -> side.isNoObj() || side.stream().anyMatch(Obj::isFail)),
                     "no side of the Hadamard product's laws is a fail or nothing, got " + report.toRec());
         } finally {
-            // the fork's other rel tests read rel's registered pair: give back the default, one walk each
+            // the fork's other rel tests read rel's registered pair: give back the default, one traversal each
             AlgebraTool.registerSample(REL_TID, rel(uri("a"), jnt(1)), rel(jnt(1), uri("a")));
         }
     }
 
     /**
      * REC'S HADAMARD PRODUCT IS A SECOND RING OVER ITS SUM (Marko, 2026-12-24), as lst's, rel's and uri's are:
-     * hadamard_ring and hadamard_commutative_monoid declare hmult beside the walk join's ring. It associates, has its one,
+     * hadamard_ring and hadamard_commutative_monoid declare hmult beside the traversal join's ring. It associates, has its one,
      * [_=>_], distributes over the merge on both sides and commutes, on two recs that share one of their two entries,
      * [a=>{1,2}] and [a=>{2,3}], so no product is the zero, [=>]. No side of its laws is a fail or the zero.
      */

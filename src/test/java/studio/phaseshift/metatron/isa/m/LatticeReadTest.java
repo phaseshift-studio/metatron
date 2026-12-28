@@ -79,7 +79,7 @@ public class LatticeReadTest extends AbstractInstSetTest {
     }
 
     @Test
-    public void patternDomShape() {
+    public void patternDomStructure() {
         final fURI pattern = f("plus").dom(f("imperial"));
         final fURI dom = pattern.dom();
         LOG.warn("[PAT] pattern=" + pattern);
@@ -275,7 +275,7 @@ public class LatticeReadTest extends AbstractInstSetTest {
         // the admission rule must keep metric out of imperial's legal pluses
         // regardless of the resolution state of the sibling cross-refine
         // (isRefinementOf is a branch-membership test visible only when both
-        // sides resolve to their registered shapes).
+        // sides resolve to their registered structures).
         final Type metric = T(f("metric"));
         final Type imperial = T(f("imperial"));
         assertFalse(imperial.pathIncludes(metric), "pathIncludes is the strict on-the-chain rule the filter uses");

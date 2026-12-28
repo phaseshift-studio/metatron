@@ -48,7 +48,7 @@ public final class ReplicaHistory {
         return Machine.current().compiler().activeAnalyzer();
     }
 
-    /** Only keys in the shape emitted by probe(read, choice) can select measured execution. */
+    /** Only keys in the structure emitted by probe(read, choice) can select measured execution. */
     public static String probe(final fURI codeType) {
         final String key = codeType.q(PROBE);
         if (key == null || !key.startsWith(PREFIX + "/")) return null;

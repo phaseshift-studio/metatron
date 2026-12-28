@@ -36,13 +36,13 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 
 /**
  * THE WEB'S GATEWAYS LEAVE A MACHINE LONE ({@code Shard.lone}): a gateway is a peer with a host whose client serves no
- * eval, so no lane can be dealt to it, and it hides no peer that takes lanes. Each row dials both, as boot.mtron does,
+ * eval, so no lane can be dealt to it, and it hides no peer that takes lanes. Each row connects both, as boot.mtron does,
  * and the hang-up drops them, so no other test of this class's VM meets them.
  */
 public class LoneGatewayTest extends AbstractMetatronTest {
 
     private static final fURI SIBLING = f("loop://sibling:8555");
-    // the gateways as boot.mtron dials them
+    // the gateways as boot.mtron connects them
     private static final List<String> GATEWAYS = List.of("http_client::[host=><http://#>]", "http_client::[host=><https://#>]");
 
     @AfterEach
@@ -53,7 +53,7 @@ public class LoneGatewayTest extends AbstractMetatronTest {
     }
 
     /**
-     * Each row: the chain % whether a peer that takes lanes is dialed beside the gateways % whether the machine is lone.
+     * Each row: the chain % whether a peer that takes lanes is connected beside the gateways % whether the machine is lone.
      * Both gateways are checked among the peers first: without them, the rule before tier 1 (no peer at all) would
      * answer lone too.
      */

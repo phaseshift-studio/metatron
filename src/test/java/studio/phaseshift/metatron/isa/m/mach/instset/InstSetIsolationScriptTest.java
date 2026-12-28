@@ -54,7 +54,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
  * and refers it into the machine's instset — so the inheritance scenarios below pass through the mount as much as
  * through the union. They are a REGRESSION GUARD on the union's semantics until the mount is dropped, at which
  * point they become the EXAMPLE that the union alone carries a machine's vocabulary. The directives exist because
- * import and reference-walking are Java-side facts: mtron has no import operator to write in a script line.
+ * import and reference-traversing are Java-side facts: mtron has no import operator to write in a script line.
  */
 public class InstSetIsolationScriptTest extends AbstractMetatronTest {
 
@@ -204,7 +204,7 @@ public class InstSetIsolationScriptTest extends AbstractMetatronTest {
 
     /**
      * THE SAME ADDRESS DECLARED AT EVERY LEVEL ANSWERS ONCE, with the nearest level's declaration — the union read
-     * is a tree walk with per-identity shadowing, not "the first level that answers, wins" (that would erase an
+     * is a tree traversal with per-identity shadowing, not "the first level that answers, wins" (that would erase an
      * import whenever a frame extended a name) and not an accumulation of duplicates either. WHICH level won is
      * stated in InstSetUnionReadTest, where two contracts can be told apart by their args; here the count is the
      * statement, at every depth and after each pop.

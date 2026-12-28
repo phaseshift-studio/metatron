@@ -80,7 +80,7 @@ import studio.phaseshift.metatron.util.MTronException;
  * <ul>
  *     <li>{@code ::a::} — the machine itself, live;</li>
  *     <li>{@code ::a::net/…} — handed to the network, a space of its own (a memSpace store behind it, whose raw
- *     reader the uri tree walks): its fields, its member maps and their members at their keys' paths are read as any
+ *     reader the uri tree traversals): its fields, its member maps and their members at their keys' paths are read as any
  *     memSpace's data, a member (a peer, a listener) is constructed, never written, and {@code -> noobj} retracts it
  *     ({@link studio.phaseshift.metatron.isa.m.mach.type.network.BasicNetwork}). The component itself, at
  *     {@code ::a::net}, is read live as every component is;</li>
@@ -353,7 +353,7 @@ public final class MachineSpace extends memSpace {
      * WHAT HOLDS THE ANALYZER AT {@code ::<part>/<below>/analyzer}. Below the instset it is the instruction set the
      * machine's vocabulary is composed of at that path (Marko, 2026-12-25: "There is already an ::instset component to
      * each machine"), so {@code ~::instset/m/math/analyzer} is /m/math's, and a path no member is at holds nothing.
-     * Below any other part it is the part's component, walked field by field ({@code ~::mem/space/<s>}).
+     * Below any other part it is the part's component, traversed field by field ({@code ~::mem/space/<s>}).
      */
     private Obj holder(final String part, final List<String> below) {
         if (INSTSET.equals(part) && !below.isEmpty()) {
@@ -425,7 +425,7 @@ public final class MachineSpace extends memSpace {
         if (null == part) return this.owner;
         // AN ANALYZER IS READ WHERE ITS HOLDER IS: the holder's own (~::net/analyzer, a profiled computer's), else the
         // one its ?analq holds (~::mem/analyzer, ~::mem/space/<s>/analyzer, ~::instset/m/math/analyzer), the path below
-        // it walked into it
+        // it traversed into it
         final int held = branch.indexOf(ANALYZER);
         if (held >= 0) {
             final Obj holder = this.holder(part, branch.subList(0, held));
@@ -439,18 +439,18 @@ public final class MachineSpace extends memSpace {
         }
         // ANY OTHER PART IS READ WHERE IT IS MOUNTED, live, and never in the store, which holds the machine's data
         // alone:
-        // the branch walked into the mount as it stands (the whole branch, so ~::mem/previous walks into the memory
+        // the branch traversed into the mount as it stands (the whole branch, so ~::mem/previous traversals into the memory
         // rather than collapsing to its name). A BRANCH (what @ reads) reads the arrows below its head, as a space's
         // does: u/ as u/+/, each match keyed by its path below the head (Space.Helper.head), and @ stamps the value
         // with the head extended by it, so a fail read that way from a stack can be caught out of it
         final Obj mount = this.mounted(part, uri(part));
         final Obj live;
         if (vid.isBranch() && mount.isPoly()) {
-            final fURI walked = vid.hasPattern()
+            final fURI traversed = vid.hasPattern()
                     ? vid.qLess().asNode()
                     : vid.qLess().asNode().extend("+");
-            final fURI head = Space.Helper.head(walked);
-            live = objs(Space.Helper.unrollPoly(Machine.Helper.part(this.location, part), mount.as(), walked).stream()
+            final fURI head = Space.Helper.head(traversed);
+            live = objs(Space.Helper.unrollPoly(Machine.Helper.part(this.location, part), mount.as(), traversed).stream()
                     .filter(id -> !id.obj().isNoObj())
                     .map(id -> rel(uri(Space.Helper.rest(head, id.furi())), id.obj())));
         } else live = branch.isEmpty() ? mount : this.mounted(part, uri(part + "/" + String.join("/", branch)));
@@ -462,7 +462,7 @@ public final class MachineSpace extends memSpace {
     }
 
     /**
-     * THE RAW READER: what the uri tree walks ({@code ::a::notes.>>}, Uri.Helper's child read) and what a write asks of
+     * THE RAW READER: what the uri tree traversals ({@code ::a::notes.>>}, Uri.Helper's child read) and what a write asks of
      * the space (Space.Helper.resolveWrite). Below the network branch it is the network's, as every read and write
      * there is (see {@link #read}). The machine's data is this space's own store's, which keys a location by its labels
      * ({@link Space.Helper#directReaderWrapper}) and holds the data alone. A PART IS LISTED WHERE IT IS MOUNTED: a mount

@@ -48,7 +48,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * <ol>
  *   <li>every constant is stored at its address and the wildcard {@code /m/law/+} read lists them;</li>
  *   <li>{@code law::T} is a union of the labels: it admits every one of them and refuses anything else;</li>
- *   <li>each law publishes its documentation at {@code ?docq} and its shape declaration at {@code ?decq};</li>
+ *   <li>each law publishes its documentation at {@code ?docq} and its structure declaration at {@code ?decq};</li>
  *   <li>registration is IDEMPOTENT — a second call adds no address to the retained log;</li>
  *   <li>the vocabulary is CLOSED — a uri written at {@code /m/law/<label>} after boot is stored, and is no law: users
  *       assert the existing labels and declare no new logics (ruling 2026-10-21).</li>
@@ -95,11 +95,11 @@ public class LawUriTest extends AbstractMetatronTest {
 
     /**
      * (c) EVERY LAW PUBLISHES ITS PROSE AND ITS SHAPES. The documentation is the one source
-     * {@link Law#documentation()} states (served through {@code ?docq}), and the declaration is the shape rec the
-     * analyzer reads: {@code [inst => lst(<shape uris>)]}.
+     * {@link Law#documentation()} states (served through {@code ?docq}), and the declaration is the structure rec the
+     * analyzer reads: {@code [inst => lst(<structure uris>)]}.
      */
     @Test
-    void testEachLawPublishesItsDocumentationAndShapes() {
+    void testEachLawPublishesItsDocumentationAndStructures() {
         for (final Law law : Law.values()) {
             final Obj doc = Machine.read(PendingWrites.docq(law.address()));
             assertTrue(doc.isRec(), law + "'s documentation is readable through ?docq, got " + doc);
@@ -107,11 +107,11 @@ public class LawUriTest extends AbstractMetatronTest {
                     law + "'s ?docq desc is the prose documentation() publishes");
             final Obj declaration = Machine.read(PendingWrites.decq(law.address()));
             assertTrue(declaration.isRec(), law + "'s declaration is readable through ?decq, got " + declaration);
-            final Obj shapes = declaration.asRec().atDirect(uri(INST));
-            assertTrue(shapes.isLst(), law + "'s ?decq states [inst => lst(shape uris)], got " + declaration);
-            assertEquals(law.shapes().stream().map(fURI::toString).toList(),
-                    shapes.lstValue().stream().map(shape -> shape.uriValue().toString()).toList(),
-                    law + "'s ?decq shapes are exactly Law.shapes()");
+            final Obj structures = declaration.asRec().atDirect(uri(INST));
+            assertTrue(structures.isLst(), law + "'s ?decq states [inst => lst(structure uris)], got " + declaration);
+            assertEquals(law.structures().stream().map(fURI::toString).toList(),
+                    structures.lstValue().stream().map(structure -> structure.uriValue().toString()).toList(),
+                    law + "'s ?decq structures are exactly Law.structures()");
         }
     }
 

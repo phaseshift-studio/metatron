@@ -209,14 +209,14 @@ public class BasicSwarmComputer extends AbstractComputer {
     public BasicSwarmComputer resolve(final Obj lhs) {
         final Obj resolveLhs = lhs.isMonad() ? lhs.asMonad().obj() : lhs;
         final Code resolvedCode = this.code().resolve(resolveLhs);
-        // boolean-switch: if any inst reads the walked path (?monad_in=state/path), tag the code
+        // boolean-switch: if any inst reads the traversed path (?monad_in=state/path), tag the code
         // with ?path so the monads it mints accrue the path (looked up via the shared code, not
         // copied into each monad's state).
         final Code code = Code.Helper.computesPath(resolvedCode) ? resolvedCode.tid(resolvedCode.tid().addQ(PATH)) : resolvedCode;
         final BasicSwarmComputer mach = this.code(code);
         // STATEMENTS RUN IN ORDER (Marko, 2026-12-04: "that lines running threaded is not good ... we have a threading
         // instruction in mtron virtual::[code=> ]"; "keep start(), but only seed the first start()"): a start after an
-        // end() that gathers is not seeded. That end() gathers its whole statement and answers noobj, which walks as a
+        // end() that gathers is not seeded. That end() gathers its whole statement and answers noobj, which traversals as a
         // zombie into the start (runMonads, past the barrier), so the next statement begins once the previous one has
         // drained. The order holds only behind that end(): after a statement typed {0} (noobj; 7), end() resolves to
         // code's end(), which is no gather and which no zero reaches, so its start is seeded.
@@ -275,7 +275,7 @@ public class BasicSwarmComputer extends AbstractComputer {
                 LOG.trace("   {{g}}=>{{/g}} processing monad %s [%s]", m, m.inst().isInitial() ? "initial" : "midway");
                 final StatefulMonad x = split(this, m);
                 // A READ THE PROCESSOR TAKES AS IT COMES (Space.Helper#streamed): a from() it runs hands a stream on as
-                // a stream, so what follows reads only what it takes. A walk that keeps its path reads whole, as its
+                // a stream, so what follows reads only what it takes. A traversal that keeps its path reads whole, as its
                 // path keeps what each step answered, which a stream, consumed as it is taken, cannot be
                 final Obj next;
                 if (null != emitted) {
@@ -290,7 +290,7 @@ public class BasicSwarmComputer extends AbstractComputer {
                     LOG.trace(" {{g}}===>{{/g}} post-processing monad %s", n);
                     if (n.obj().isFail()) {
                         this.failCount.incrementAndGet();
-                        // a fail walks on step by step, each step counted, so the answer keeps it once
+                        // a fail traversals on step by step, each step counted, so the answer keeps it once
                         if (counted.size() <= failHalt && seen.add(n.obj()))
                             counted.add(n.obj());
                     }
@@ -335,7 +335,7 @@ public class BasicSwarmComputer extends AbstractComputer {
                             });
                         }
                     } else if (n.zombie() && n.inst().dom().c().isZeroable()) {
-                        LOG.trace("{{c}}====>{{/c}} walking undead zombie monad %s", n);
+                        LOG.trace("{{c}}====>{{/c}} traversing undead zombie monad %s", n);
                         this.running().append(n);
                     } else {
                         LOG.trace("{{r}}====>{{/r}} killing monad %s", n);
@@ -366,7 +366,7 @@ public class BasicSwarmComputer extends AbstractComputer {
                     final List<Obj> failed =
                             ends ? barrier.obj().stream().filter(Obj::isUncaughtFail).toList() : List.of();
                     failed.forEach(fail -> this.halt(fail, statistics));
-                    // through the inst's own apply: a spanned reducer waits here too, and walks its runs
+                    // through the inst's own apply: a spanned reducer waits here too, and traversals its runs
                     final Obj result = barrier.inst().apply(failed.isEmpty() ? barrier.obj() :
                             objs(barrier.obj().stream().filter(o -> !o.isUncaughtFail()).toList()));
                     // a gather emits one result monad carrying its coefficient — record its
@@ -382,10 +382,10 @@ public class BasicSwarmComputer extends AbstractComputer {
                             throw MTronException.of("barrier should exist: %s", nextInst);
                         nextBarrier.obj().append(result);
                     } else if (ends && nextInst.dom().c().isZeroable()) {
-                        // the zombie rule, past end() alone: its noobj walks into the next statement's start, carrying
+                        // the zombie rule, past end() alone: its noobj traversals into the next statement's start, carrying
                         // the state the start was once seeded with (a loop's, a path's); any other gather that answers
                         // noobj still scatters nothing
-                        LOG.trace("{{c}}====>{{/c}} walking undead zombie end() obj to %s", nextInst);
+                        LOG.trace("{{c}}====>{{/c}} traversing undead zombie end() obj to %s", nextInst);
                         this.running().append(statefulMonad(result, nextInst, barrier.state(), code));
                     } else if (nextInst.isBatching()) {
                         // a monad born past a barrier starts with an empty state, like every fresh monad above

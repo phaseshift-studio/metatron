@@ -42,9 +42,9 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
- * PARTITION ROUTES EACH OBJ DOWN THE FIRST ROUTE ITS KEY ADMITS (Marko, 2026-11-27): the walk join of the rec algebra,
- * [# => p(x)] * [k => v, …], with the first walk kept, and p evaluated once per obj. These rows are the local half; a
- * walk that passes a place runs its code there (AbstractDistributedComputingTest).
+ * PARTITION ROUTES EACH OBJ DOWN THE FIRST ROUTE ITS KEY ADMITS (Marko, 2026-11-27): the traversal join of the rec algebra,
+ * [# => p(x)] * [k => v, …], with the first traversal kept, and p evaluated once per obj. These rows are the local half; a
+ * traversal that passes a place runs its code there (AbstractDistributedComputingTest).
  */
 public class PartitionTest extends AbstractMetatronTest {
 

@@ -121,7 +121,7 @@ public class RepeatInstTest extends AbstractMetatronTest {
      * REPEAT OVER THE WHOLE FRONTIER ({@code repeat?<=A{*}}, Marko 2026-11-22), the BSP form: the barrier hands repeat
      * everything that reached it, and each pass applies the code to the whole frontier at once (a superstep).
      * {@code loop()} counts passes and is shared by every member, while until and emit are still judged per member,
-     * so it answers what the per-monad form answers. The first row is the live per-monad result of the same walk
+     * so it answers what the per-monad form answers. The first row is the live per-monad result of the same traversal
      * ({@code {4,{4}3,{6}2,{4}1,0}}): the binomial counts of four passes of "add one, or don't". The gathering
      * branch row runs a barrier inside a barrier: the code itself gathers each pass's frontier.
      */
@@ -135,7 +135,7 @@ public class RepeatInstTest extends AbstractMetatronTest {
             "1.repeat?<=int{*}(code=>plus(1),until=>loop().is(eq(5)),emit=>true)            % {1,2,3,4,5,6}",
             // THE SUPERSTEP: a fold in the code meets the whole frontier, 1+2+3, where per monad it meets one member
             "{1,2,3}.repeat?<=int{*}(code=>sum(),until=>loop()?>0)                          % 6",
-            // no until: the loop ends when the frontier empties (5 leaves the filter at once, 1 walks to 3)
+            // no until: the loop ends when the frontier empties (5 leaves the filter at once, 1 traversals to 3)
             "{1,5}.repeat?<=int{*}(code=>plus(1).is(lt(4)),emit=>true)                     % {1,2,3,5}",
             "{1,5}.repeat?<=int{*}(code=>plus(1),esc=>is(gt(3)),until=>loop()?>2)          % {4,5}",
     }, delimiter = '%')

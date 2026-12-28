@@ -58,7 +58,7 @@ public class ObjCloneTest extends AbstractObjTest {
         if (null == text)
             return;    // a complete read is also fine — no overflow either way
         assertTrue(text.contains("clone depth limit"),
-                "the runaway clone must surface as the named depth limit, got: " + text);
+                "the runaway clone must report as the named depth limit, got: " + text);
     }
 
     private static String deepReadFailureText() {
@@ -111,7 +111,7 @@ public class ObjCloneTest extends AbstractObjTest {
             throw new AssertionError("deepClone must name the runaway, not overflow the stack", e);
         } catch (final MTronException e) {
             assertTrue(e.getMessage().contains("deep clone depth limit"),
-                    "the runaway must surface as the named depth limit, got: " + e.getMessage());
+                    "the runaway must report as the named depth limit, got: " + e.getMessage());
         }
     }
 

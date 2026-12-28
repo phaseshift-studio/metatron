@@ -118,7 +118,7 @@ public final class CommonUtil {
 
     /**
      * Quantifier-over-quantified-group (eg "(a+)+") is the classic
-     * catastrophic shape — the backtracking java regex engine then
+     * catastrophic structure — the backtracking java regex engine then
      * recurses without bound against long text, and the resulting
      * StackOverflowError is an Error, so it blows through Exception
      * handling and takes the worker thread (and, before the ws server
@@ -138,7 +138,7 @@ public final class CommonUtil {
 
     /**
      * Run a matcher body with a StackOverflowError net — a pathological
-     * pattern (or pathologically long text) that slips the shape check
+     * pattern (or pathologically long text) that slips the structure check
      * must become a named failure, never a raw SOR on the worker thread.
      */
     public static <R> R withMatcher(final Pattern pattern, final String text, final Function<Matcher, R> body) {
@@ -521,8 +521,8 @@ public final class CommonUtil {
     }
 
     public static void copyDirectory(final Path from, final Path to) {
-        try (final Stream<Path> fileWalk = Files.walk(from)) {
-            fileWalk.forEach(sourcePath -> {
+        try (final Stream<Path> fileTraversal = Files.walk(from)) {
+            fileTraversal.forEach(sourcePath -> {
                 try {
                     // Resolve the relative path in the destination
                     Path targetPath = to.resolve(from.relativize(sourcePath));
@@ -545,8 +545,8 @@ public final class CommonUtil {
      * Recursively delete a directory and all its contents.
      */
     public static void deleteDirectory(final Path dir) {
-        try (final Stream<Path> fileWalk = Files.walk(dir)) {
-            fileWalk.sorted(java.util.Comparator.reverseOrder())
+        try (final Stream<Path> fileTraversal = Files.walk(dir)) {
+            fileTraversal.sorted(java.util.Comparator.reverseOrder())
                     .forEach(path -> {
                         try {
                             Files.delete(path);
@@ -895,11 +895,11 @@ public final class CommonUtil {
     }
 
     /* ================================================================
-     * Tree walking
+     * Tree traversing
      * ================================================================ */
 
     /**
-     * A node visited during a {@link #treeConsumer} walk.
+     * A node visited during a {@link #treeConsumer} traversal.
      *
      * @param uri        the full URI of this node
      * @param name       the last segment of the URI (display name)
@@ -927,7 +927,7 @@ public final class CommonUtil {
     }
 
     /**
-     * Walk a metatron space tree depth-first.
+     * Traversal a metatron space tree depth-first.
      * <p>
      * Starting from {@code root}, each node's children are discovered by reading
      * the branch URI {@code uri.extend("+/")}, which returns {@link Rel Rel}
@@ -947,7 +947,7 @@ public final class CommonUtil {
     }
 
     /**
-     * Walk a metatron space tree depth-first with per-branch expansion.
+     * Traversal a metatron space tree depth-first with per-branch expansion.
      * <p>
      * Nodes in {@code forceExpand} have their children read even when
      * {@code depth >= maxDepth}, enabling selective deepening of specific
@@ -961,10 +961,10 @@ public final class CommonUtil {
     public static void treeConsumer(final fURI root, final int maxDepth,
                                     final Set<fURI> forceExpand,
                                     final Consumer<TreeEntry> consumer) {
-        _treeWalk(root, maxDepth, forceExpand, 0, true, null, consumer);
+        _treeTraversal(root, maxDepth, forceExpand, 0, true, null, consumer);
     }
 
-    private static void _treeWalk(final fURI uri, final int maxDepth,
+    private static void _treeTraversal(final fURI uri, final int maxDepth,
                                   final Set<fURI> forceExpand,
                                   final int depth, final boolean isLast,
                                   final fURI xref, final Consumer<TreeEntry> consumer) {
@@ -994,7 +994,7 @@ public final class CommonUtil {
         consumer.accept(new TreeEntry(uri, name, obj, depth, isLast, childUris.size(), xref));
 
         for (int i = 0; i < childUris.size(); i++) {
-            _treeWalk(childUris.get(i), maxDepth, forceExpand, depth + 1,
+            _treeTraversal(childUris.get(i), maxDepth, forceExpand, depth + 1,
                     i == childUris.size() - 1, childXrefs.get(childUris.get(i)), consumer);
         }
     }

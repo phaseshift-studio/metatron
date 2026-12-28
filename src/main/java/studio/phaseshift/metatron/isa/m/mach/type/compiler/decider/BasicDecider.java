@@ -90,7 +90,7 @@ public class BasicDecider extends Compiler.Branch.Base implements Decider {
             }
         }
         if (!choice.isNoObj()) {
-            final Rec selection = rec("choice", choice, REASON, str("fewest subtree reads per scan among layouts preserving the required walks"));
+            final Rec selection = rec("choice", choice, REASON, str("fewest subtree reads per scan among layouts preserving the required traversals"));
             final Obj references = winner.atDirect(REFERENCES);
             final Obj partition = winner.atDirect("partition");
             if (!partition.isNoObj()) selection.jvm().put(uri("partition"), partition);

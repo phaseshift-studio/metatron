@@ -109,7 +109,7 @@ public class StoreRec extends MRec {
     }
 
     /**
-     * A single-segment, already-resolved uri is a direct map read — the whole point of the class. Every other shape
+     * A single-segment, already-resolved uri is a direct map read — the whole point of the class. Every other structure
      * (a branch, a wildcard, {@code ..}, a q-carrying key, a non-uri key) goes to the ordinary rec read, which knows
      * what those mean.
      */

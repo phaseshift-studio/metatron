@@ -77,7 +77,7 @@ public final class MatrixProduct {
         // The two complete vectors can be consumed there without another transport read.
         if (reads == 2 &&
                 uri(DOT_TID).equals(row.atDirect("operation")) && uri(DOT_TID).equals(column.atDirect("operation"))) {
-            final UnaryOperator<fURI> resolve = StructureCompiler.Helper.executableOwner(Env.snapshot(), Placement.Shape.TREE.inst());
+            final UnaryOperator<fURI> resolve = StructureCompiler.Helper.executableOwner(Env.snapshot(), Placement.Structure.TREE.inst());
             final fURI owner = resolve.apply(left.origin());
             if (owner != null && owner.hasHost() && owner.equals(resolve.apply(right.origin()))) {
                 final Code body = dot(left.localize(), right.localize());

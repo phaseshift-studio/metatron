@@ -108,8 +108,8 @@ public class mtron_wsHandler extends WebSocketRec {
     }
 
     /**
-     * The mtron protocol surface, installed onto a {@link WebSocketRec} as GUARDED defaults — the same callbacks
-     * the server handler wears, so a client that dials an mtron endpoint ({@code protocol => mtron_ws}) can answer
+     * The mtron protocol API, installed onto a {@link WebSocketRec} as GUARDED defaults — the same callbacks
+     * the server handler wears, so a client that connects an mtron endpoint ({@code protocol => mtron_ws}) can answer
      * a server-initiated request. Explicit fields already on the rec win: the guards fill only what is absent.
      */
     public static void install(final WebSocketRec rec) {

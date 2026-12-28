@@ -198,11 +198,11 @@ public class InstTest extends AbstractObjTest {
     }
 
     /**
-     * A DECLARED RANGE IS A RUN OF ARGS (Marko, 2026-11-08: args unfold). A declaration is read at the call's shape, one
+     * A DECLARED RANGE IS A RUN OF ARGS (Marko, 2026-11-08: args unfold). A declaration is read at the call's structure, one
      * declared arg for each arg the call holds, and a call that no runs of the declared args claim is refused (null).
      * An exact span is no run: an argument list is an axis, so the parser lays it (Marko, 2026-11-18), and
      * {@code abc({3}int::T)} is the positional {@code abc(int::T,int::T,int::T)}, whose arity the resolver's gate
-     * judges. Each row: the declaration % the call % the declared args at the call's shape, or null.
+     * judges. Each row: the declaration % the call % the declared args at the call's structure, or null.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -222,16 +222,16 @@ public class InstTest extends AbstractObjTest {
             // a declaration that spans nothing is the declaration itself
             "abc(int::T,int::T)          % abc(3,4)                % abc(int::T,int::T)",
     })
-    public void testADeclaredSpanIsReadAtTheCallsShape(final String declaration, final String call, final String expected) {
+    public void testADeclaredSpanIsReadAtTheCallsStructure(final String declaration, final String call, final String expected) {
         final Inst callInst = ObjmtronSerializer.parse(call.trim());
         final Inst unfolded = Inst.Helper.unfold(ObjmtronSerializer.parse(declaration.trim()), callInst);
         if ("null".equals(expected.trim()))
-            assertNull(unfolded, () -> String.format("%s was read at the shape of %s: %s", declaration, call, unfolded));
+            assertNull(unfolded, () -> String.format("%s was read at the structure of %s: %s", declaration, call, unfolded));
         else {
             assertNotNull(unfolded, () -> String.format("%s refused %s", declaration, call));
             assertEquals(ObjmtronSerializer.<Inst>parse(expected.trim()).args().lstValue().stream().map(Obj::tid).toList(),
                          unfolded.args().lstValue().stream().map(Obj::tid).toList());
-            // the tid's declared args agree with the shape, so the resolution gate reads it as the call's
+            // the tid's declared args agree with the structure, so the resolution gate reads it as the call's
             assertTrue(Inst.Helper.admitsArgs(unfolded, callInst), () -> String.format("%s does not admit %s", unfolded, call));
         }
     }
@@ -828,7 +828,7 @@ public class InstTest extends AbstractObjTest {
      * reports {@link Inst.Form#typer}. It is neither floatable nor blocked: a coefficient cannot float through a
      * retyping ({@code ca.as(B) ≠ a.as(B)·c}, because {@code as} decides what the value IS), and a typer neither
      * drains a stream into one value nor anchors a coefficient where it sits. The membership cannot be derived from
-     * the n-tid coefficient shape — {@code as?dom=A&rng=B} is shaped like any mapper — so it is DECLARED through
+     * the n-tid coefficient structure — {@code as?dom=A&rng=B} is structured like any mapper — so it is DECLARED through
      * {@link InstBuilder#declareForm} at the very registration site that builds these ops.
      */
     @Training.SkipTraining(reason = "asserts the declared Inst.Form facet and its floatable/blocked/subring flags for an instruction; the code is inspected, not evaluated to a value")
@@ -869,7 +869,7 @@ public class InstTest extends AbstractObjTest {
      * THE FACET IS STAGED AND DRAINED — a builder declaration is answerable the moment the instruction is created
      * (before any store write), and the first read of its {@code ?decq} publishes it beside the other
      * declaration facets, so the durable record carries the form as well as the laws and relations. An instruction
-     * that declares no form still derives its shape.
+     * that declares no form still derives its structure.
      */
     @Test
     public void testTyperFacetIsStagedAndDrained() {
@@ -893,7 +893,7 @@ public class InstTest extends AbstractObjTest {
                 .argLst()
                 .body((lhs, inst) -> lhs)
                 .create();
-        assertEquals(Inst.Form.mapper, plain.form(), "an undeclared form is still derived from the n-tid shape");
+        assertEquals(Inst.Form.mapper, plain.form(), "an undeclared form is still derived from the n-tid structure");
     }
 
     /**
@@ -1068,7 +1068,7 @@ public class InstTest extends AbstractObjTest {
         assertFalse(MInst.instLambda((lhs, inst) -> lhs).isPure(), "an undeclared Java body is opaque");
         assertTrue(plus_(composed).tryToInst().asInst().isPure(), "plus handed the pure composition stays pure");
         assertFalse(plus_(noisy).tryToInst().asInst().isPure(), "plus handed the noisy one does not");
-        // the body is walked as deep as it nests: an effect in an argument of an argument of a body instruction counts
+        // the body is traversed as deep as it nests: an effect in an argument of an argument of a body instruction counts
         final Inst deepPure = instC(f("deep_pure").dom(Tokens.INT_TID).rng(Tokens.INT_TID), lst(), "plus(plus(mult(0)))");
         assertTrue(deepPure.isPure(), "a body pure all the way down is pure: " + deepPure);
         final Inst deepNoisy = instC(f("deep_noisy").dom(Tokens.INT_TID).rng(Tokens.INT_TID), lst(), "plus(plus(print(_).mult(0)))");

@@ -134,7 +134,7 @@ public class MType extends MObj implements Type {
         if (!type.vid().hasPoly() && !type.tid().hasPoly())
             return type;
         // A LABEL CANNOT BE ASKED FOR ITS BASE. an ephemeral type (tid == vid: the label this method's caller builds
-        // for a name the registry did not answer) is a REFERENCE, not a definition. Walking its base type resolves
+        // for a name the registry did not answer) is a REFERENCE, not a definition. Traversing its base type resolves
         // the name it IS, which is the very resolution asking the question: T(person[ninja]) finds no declaration,
         // builds this label, and baseTypeID() -> type() -> T(person[ninja]) starts over -- an unbounded regress that
         // ends in a StackOverflowError (the parser reports it as recursive grammar, which it never was). The bracket
@@ -172,8 +172,8 @@ public class MType extends MObj implements Type {
         if (checkID.isGeneric())
             return checkPolyPoly(new MType(parts(null, null, insts), null == tid || null == vid ? checkID : bigTID, checkID));
         // THE IN-FLIGHT BRAKE. the registry read below can re-enter this very resolution: a space read
-        // walks its q-proc list, which constructs objs whose type checks resolve this same name, which
-        // reads the registry, which walks the q-proc list... the memoized first lap broke that cycle BY
+        // traversals its q-proc list, which constructs objs whose type checks resolve this same name, which
+        // reads the registry, which traversals the q-proc list... the memoized first lap broke that cycle BY
         // ACCIDENT (the second lap hit the cache); this is the same brake made deliberate and scoped: a
         // re-entered name answers the label immediately and nothing is stored, so the brake holds even
         // when a racing write keeps the first lap out of the cache.

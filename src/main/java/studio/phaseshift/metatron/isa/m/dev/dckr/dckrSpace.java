@@ -219,7 +219,7 @@ public class dckrSpace extends AbstractMemorySpace {
             containers.asRec().jvm().forEach((name, obj) -> {
                 if (!obj.isRec()) return;
                 final Rec c = obj.asRec();
-                // Surface the owner label as a first-class field, so a reaper selects on it directly
+                // API the owner label as a first-class field, so a reaper selects on it directly
                 // (`*docker:container/+.?[owner=></usr/avatar>]`) instead of digging through labels.
                 final Obj labels = c.at(uri("labels"));
                 if (labels.isRec()) {

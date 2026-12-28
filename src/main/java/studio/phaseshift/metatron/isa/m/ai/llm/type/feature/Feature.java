@@ -100,7 +100,7 @@ public interface Feature extends Rec {
     }
 
     /**
-     * Shape the thought as it streams — the cascading half of the thinking stage.
+     * Structure the thought as it streams — the cascading half of the thinking stage.
      *
      * <p>Unlike the other streaming hooks this one is a fold, and it is not dispatched
      * by {@link Agent}: {@link ThinkFeature} owns the stage.  It seeds the thought with
@@ -154,7 +154,7 @@ public interface Feature extends Rec {
     }
 
     /**
-     * Shape the tool result the model is about to see — the inbound mirror of a
+     * Structure the tool result the model is about to see — the inbound mirror of a
      * watermark.  A watermark is the model addressing a feature; this is a feature
      * addressing the model, riding inside the result of the call it answered.
      *
@@ -162,7 +162,7 @@ public interface Feature extends Rec {
      * Every other hook observes a turn that has already happened and is dispatched
      * from {@link Agent}; its result is dropped.  This one runs inside
      * {@code mToolExecutor}, between the tool and the model, and is the <em>only</em>
-     * place a tool result can still be shaped: {@code onToolExecuted} is an
+     * place a tool result can still be structured: {@code onToolExecuted} is an
      * observational LC4j listener that cannot alter the payload, and
      * {@code beforeToolExecution} runs before the result exists.  So the value
      * returned here is what the model is handed, and the features attached to the
@@ -258,4 +258,3 @@ public interface Feature extends Rec {
         }
     }
 }
-    

@@ -56,7 +56,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * </ul>
  * <p>
  * A PROBE IS A PATH: {@code wire/recv}, {@code resolve/inst_resolve}, {@code per_inst/0/time}. The analysis nests a
- * probe as deep as its path, so a read walks it ({@code *~::net/analyzer/analysis/wire}).
+ * probe as deep as its path, so a read traversals it ({@code *~::net/analyzer/analysis/wire}).
  * <p>
  * An analyzer sits at its owner's address (Marko, 2026-11-22/23): a component's at {@code ~::<component>/analyzer}, in
  * the machine's space; a processor's profile at the uri its {@code profile} names, which {@link #claim}s it; a

@@ -158,7 +158,7 @@ public class HighlighterTest extends AbstractMetatronTest {
      * here would drop the tag or leave its end tag with nothing to close.
      */
     /**
-     * A {@code {{syntax:…}}} block in the shape the serializer's string output takes — a
+     * A {@code {{syntax:…}}} block in the structure the serializer's string output takes — a
      * tagged, quoted multi-line value in a markup context — must be colorized by its own
      * nanorc and NOBODY ELSE'S.  The old path colored the code with the line's syntax
      * first and the block's language second, and a second {@code toAnsi()} pass over text

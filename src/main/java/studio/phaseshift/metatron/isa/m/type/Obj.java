@@ -311,7 +311,7 @@ public interface Obj
         // (rec ⇝ bad_person::T is a re-tag), but NOT with a constructed/predicated subtype
         // (uri ⇝ file::T is a parse). testNominally strips coefficients.
         if (lhsType.isBaseType()) return (rhsType.isBaseType() || rhsType.isNominal())
-                // identity, not a claim: erasure is explicit here. A lst's bracket is read by the one run walk
+                // identity, not a claim: erasure is explicit here. A lst's bracket is read by the one run traversal
                 // (testTypePoly, Type.Helper.testTensor) and never by the fURI bracket rule, which reads a bracket
                 // entry's coefficients the other way round (Marko, 2026-11-18: {4}int is a point coefficient, int{4} a span)
                 && Type.Helper.testByIdentity(
@@ -376,7 +376,7 @@ public interface Obj
         else if (this.isNoObj()) return NOOBJ_TID.c(this.c());
         else if (this.isFail()) return FAIL_TID.c(this.c());
         else if (this.isType()) {
-            // a base type is its own base; without this the walk reaches root `#` (which reports
+            // a base type is its own base; without this the traversal reaches root `#` (which reports
             // isBaseType() == true) and returns `#` instead of the concrete base tid
             if (this.asType().isBaseType()) return this.tid();
             final Type parent = this.asType().parentType();
@@ -645,7 +645,7 @@ public interface Obj
     }
 
     default Rec asRec() {
-        // a cast onto a fail would surface as a bare ClassCastException with the
+        // a cast onto a fail would report as a bare ClassCastException with the
         // original failure reason lost — name it
         if (this instanceof Fail fail) throw MTronException.of("asRec onto a fail: %s", fail.message());
         try {
@@ -1192,7 +1192,7 @@ public interface Obj
                     if (obj.isPoly()) {
                         // THE VERDICT EXECUTES, THE DIFF COMPARES. the test path runs the type's predicate call
                         // through the processor (Type.apply -> obj.test(predicate().apply(obj))), while the
-                        // recursion diff below only matches shapes -- so when predicate EXECUTION is what failed
+                        // recursion diff below only matches structures -- so when predicate EXECUTION is what failed
                         // (an unresolved isa inst, a deref the resolver cannot reach), the diff shows
                         // every field matching and the real reason lives in the apply result: a fail carries the
                         // resolver's own exception, which the boolean verdict swallows. re-run the apply here,
@@ -1212,7 +1212,7 @@ public interface Obj
                         } catch (final RuntimeException whyless) {
                             applyNote = "\n" + indent("predicate apply failed on re-run: " + whyless.getMessage(), 2);
                         }
-                        // the type and the walk that failed are the whole content of this message, and both are
+                        // the type and the traversal that failed are the whole content of this message, and both are
                         // deep structures.  Rendered through toString() each collapsed onto ONE line — the type
                         // ran to ~600 columns and its diff to a run-on of nested parens — so the console showed a
                         // wall that wrapped into something no reader could follow.  toString() is the PLAIN
@@ -1355,7 +1355,7 @@ public interface Obj
                             final O constructedObj = type.asType().constructor().apply(protoObj).as();
                             if (constructedObj.isFail())
                                 // a failed constructor must not slip past the generic return
-                                // cast (it would surface as a bare CCE with the cause
+                                // cast (it would report as a bare CCE with the cause
                                 // lost) — always name the reason, type_ctor or not (the
                                 // objClone sibling does exactly this)
                                 throw MTronException.of("unable to construct %s::T: %s", tid, constructedObj);

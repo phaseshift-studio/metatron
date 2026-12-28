@@ -44,7 +44,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
- * Validate placed read addresses and compare the logical walks through two views.
+ * Validate placed read addresses and compare the logical traversals through two views.
  */
 public final class AddressValidator extends Component.Base implements Validator {
 
@@ -66,25 +66,25 @@ public final class AddressValidator extends Component.Base implements Validator 
     }
 
     @Override
-    public Rec sample(final Lst walks, final Rec reference, final Rec view) {
-        return this.atDirect("sample").asInst().args(lst(walks, reference, view)).apply(noobj()).asRec();
+    public Rec sample(final Lst traversals, final Rec reference, final Rec view) {
+        return this.atDirect("sample").asInst().args(lst(traversals, reference, view)).apply(noobj()).asRec();
     }
 
-    private static Rec compare(final Lst walks, final Rec reference, final Rec view) {
+    private static Rec compare(final Lst traversals, final Rec reference, final Rec view) {
         final Map<Obj, Obj> mismatches = new LinkedHashMap<>();
-        for (final Obj walk : walks.lstValue()) {
-            final Obj expected = answer(reference, walk);
-            final Obj actual = answer(view, walk);
+        for (final Obj traversal : traversals.lstValue()) {
+            final Obj expected = answer(reference, traversal);
+            final Obj actual = answer(view, traversal);
             if (!expected.equals(actual))
-                mismatches.put(walk, rec("expected", expected, "actual", actual));
+                mismatches.put(traversal, rec("expected", expected, "actual", actual));
         }
-        return rec("walks", walks, "mismatches", rec(mismatches));
+        return rec("traversals", traversals, "mismatches", rec(mismatches));
     }
 
-    private static Obj answer(final Rec view, final Obj walk) {
-        final fURI path = walk.uriValue();
+    private static Obj answer(final Rec view, final Obj traversal) {
+        final fURI path = traversal.uriValue();
         final Obj answer = path.hasBranches() || path.firstTag() != null
-                ? Space.Helper.readPaths(path, term -> view.at(uri(term))) : view.at(walk);
+                ? Space.Helper.readPaths(path, term -> view.at(uri(term))) : view.at(traversal);
         return Space.Helper.strip(answer);
     }
 

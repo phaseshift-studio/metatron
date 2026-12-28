@@ -92,7 +92,7 @@ public interface LockQTest extends QProcTest {
         final String expire = mathInstSet.buildDatetimeUri(ZonedDateTime.now().plusSeconds(5)).uriValue().toString();
         final Obj registered = ObjmtronSerializer.parse(make("$$/xyz/abc?lockq -> lock::[usr=>/usr/agent1,expire=>datetime::<" + expire + ">]")).apply();
         // assert the REGISTRATION, not just the block: a silently failed registration leaves the region
-        // unguarded, and the failure then surfaces one assertion later claiming the guard is broken.
+        // unguarded, and the failure then APIs one assertion later claiming the guard is broken.
         assertFalse(registered.isFail(), "lock registration must succeed (expire=" + expire + "): " + registered);
         // while the lock is live, a write into it is blocked
         final Obj blocked = ObjmtronSerializer.parse(make("$$/xyz/abc -> 1")).apply();
@@ -141,6 +141,6 @@ public interface LockQTest extends QProcTest {
     default void testLockQReadListsMatchingLocks() {
         this.attachQ(LOCKQ_TID);
         final Obj result = ObjmtronSerializer.parse(make("*$$/xyz/#?lockq")).apply();
-        assertFalse(result.isNoObj(), "reading ?lockq must surface the held lock");
+        assertFalse(result.isNoObj(), "reading ?lockq must API the held lock");
     }
 }

@@ -83,11 +83,11 @@ public class NetworkConnectTest extends AbstractMetatronTest {
         final Network network = Machine.current().network();
         final Obj peer = Network.Helper.connect(network, SELF);
         assertEquals(PEER_TID, peer.tid().basePath(), "connect must answer a peer::T");
-        assertEquals(SELF, peer.asRec().<Obj>at(uri(ORIGIN)).uriValue(), "the peer keys on the dialed authority");
+        assertEquals(SELF, peer.asRec().<Obj>at(uri(ORIGIN)).uriValue(), "the peer keys on the connected authority");
         // THE CLIENT IS THE REACH: what the peer is talked to with is its client's inst, never a field of the peer's own
-        assertTrue(peer.asRec().<Obj>at(uri(CLIENT)).asRec().at(uri(INST)).isRec(), "the peer holds the client the dial constructed");
+        assertTrue(peer.asRec().<Obj>at(uri(CLIENT)).asRec().at(uri(INST)).isRec(), "the peer holds the client the connect constructed");
         assertTrue(peer.asRec().atDirect(uri("transport")).isNoObj(), "a peer::T carries no transport: " + peer);
-        assertEquals(1L, network.peers().elements().filter(kv -> kv.first().isUri()).count(), "the dial is a member of this level");
+        assertEquals(1L, network.peers().elements().filter(kv -> kv.first().isUri()).count(), "the connect is a member of this level");
     }
 
     @Test
@@ -309,7 +309,7 @@ public class NetworkConnectTest extends AbstractMetatronTest {
 
     @Test
     void testWriteDispatchesToANativeToOverride() {
-        // a WRITE-ONLY client: it overrides `to` (writes its lhs to the localized arg(0) — the native to's own shape)
+        // a WRITE-ONLY client: it overrides `to` (writes its lhs to the localized arg(0) — the native to's own structure)
         // and declares NO eval, hence no transport — the write ladder must reach it through its `to` override alone.
         final Obj toBody = Network.Helper.override(TO_INST_TID, (lhs, inst) -> Machine.write(inst.arg(0).uriValue().localize(), lhs));
         final Obj client = rec(uri(HOST), uri(f("loop://sink")),
@@ -343,14 +343,14 @@ public class NetworkConnectTest extends AbstractMetatronTest {
             // A READ NEVER DIALS: no client was constructed for the authority, so the network answers nothing and the
             // peer map is left as it was — membership is declared, never emergent
             final Network network = Machine.current().network();
-            assertEquals(noobj(), network.read(f(authority + "/hello")), "an undialed http authority is no peer's to answer");
+            assertEquals(noobj(), network.read(f(authority + "/hello")), "an unconnected http authority is no peer's to answer");
             assertTrue(network.peerOf(f(authority)).isNoObj(), "and addressing it made no peer");
-            // CONSTRUCTION IS CONNECTION: the dial constructs the http_client (inst => {from => GET, to => POST}),
+            // CONSTRUCTION IS CONNECTION: the connect constructs the http_client (inst => {from => GET, to => POST}),
             // which indexes itself, and a read now GETs the resource through its `from` override
             Network.Helper.connect(network, f(authority));
             assertEquals(str("world"), Machine.read(f(authority + "/hello")),
                     "a read through an http peer GETs the resource via its `from` override");
-            assertTrue(network.overrideOf(f(authority), FROM_INST_TID).isObjInst(), "the dial indexed the http_client as a peer");
+            assertTrue(network.overrideOf(f(authority), FROM_INST_TID).isObjInst(), "the connect indexed the http_client as a peer");
         } finally {
             server.stop(0);
             Machine.current().network().drop(f(authority));
@@ -427,8 +427,8 @@ public class NetworkConnectTest extends AbstractMetatronTest {
         final Network network = Machine.current().network();
         final Obj first = Network.Helper.connect(network, SELF);
         final Obj second = Network.Helper.connect(network, SELF);
-        assertEquals(first, second, "connect is ensure-peered: a dialed authority answers its existing peer, never a rebuild");
-        assertEquals(1L, network.peers().elements().count(), "a re-dial must not add a second member");
+        assertEquals(first, second, "connect is ensure-peered: a connected authority answers its existing peer, never a rebuild");
+        assertEquals(1L, network.peers().elements().count(), "a re-connect must not add a second member");
     }
 
     @Test
@@ -450,9 +450,9 @@ public class NetworkConnectTest extends AbstractMetatronTest {
     }
 
     @Test
-    void testUndialedAuthorityFallsThrough() {
+    void testUnconnectedAuthorityFallsThrough() {
         assertEquals(noobj(), Machine.read(f("loop://stranger/t/nothing")),
-                "an authority that is neither dialed nor declared is not a peer: the read falls through and misses");
+                "an authority that is neither connected nor declared is not a peer: the read falls through and misses");
     }
 
     @Test
@@ -460,10 +460,10 @@ public class NetworkConnectTest extends AbstractMetatronTest {
         final Network network = Machine.current().network();
         Network.Helper.connect(network, SELF);
         Machine.write(f("/t/loopback/z"), jnt(3));
-        assertEquals(jnt(3), Machine.read(f("loop://self/t/loopback/z")), "reachable while dialed");
+        assertEquals(jnt(3), Machine.read(f("loop://self/t/loopback/z")), "reachable while connected");
         network.drop(SELF);
         assertEquals(0L, network.peers().elements().count(), "drop removes the member");
         assertEquals(noobj(), Machine.read(f("loop://self/t/loopback/z")),
-                "an undialed authority stops answering: reach is a capability, retracted with the dial");
+                "an unconnected authority stops answering: reach is a capability, retracted with the connect");
     }
 }

@@ -186,7 +186,7 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
     }
 
     /**
-     * THE BINDING A NAME READS, UNFIRED (Marko, 2026-11-30): the read's own scope walk, the frames innermost first and
+     * THE BINDING A NAME READS, UNFIRED (Marko, 2026-11-30): the read's own scope traversal, the frames innermost first and
      * the machine's bindings last, each asked with atDirect, so an auto reference bound to the name comes back as bound
      * rather than fired. A planner reads what a name stands for here, never through a read of its value.
      */
@@ -232,7 +232,7 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
                 continue;
             if (!vid.isBranch())
                 return result;
-            // Keep the frame's own walk through references and streams. Quote only the key of a listed relation.
+            // Keep the frame's own traversal through references and streams. Quote only the key of a listed relation.
             return objs(result.stream().map(entry -> {
                 if (!entry.isRel() || !entry.asRel().jvm().get0().isUri())
                     return entry;
