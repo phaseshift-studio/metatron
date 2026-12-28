@@ -376,9 +376,10 @@ public final class PendingWrites {
 
     /**
      * RESET THE WHOLE STAGING PIPELINE — the log, its address index, the insertion order, the snapshot and the
-     * revision. This is what a test (or a console {@code :reset}) calls to forget every staged write; the boot calls
-     * it through {@code BootLoader.resetCaches()} so a fresh VM never inherits another boot's queue. Unlike
-     * {@link #clear()} it also resets the revision and the snapshot, so a reader cannot see a stale view.
+     * revision. {@code BootLoader.resetCaches()} calls it when the JVM's class initialization will run again. A boot
+     * calls {@code BootLoader.resetMemos()} instead and keeps the log: class initialization stages it once per JVM,
+     * and every later VM's mounts replay it. Unlike {@link #clear()} it also resets the revision and the snapshot, so
+     * a reader cannot see a stale view.
      */
     public static void reset() {
         WRITES.clear();
