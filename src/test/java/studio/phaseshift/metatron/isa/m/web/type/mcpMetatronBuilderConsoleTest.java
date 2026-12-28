@@ -293,13 +293,18 @@ public class mcpMetatronBuilderConsoleTest extends AbstractMetatronTest {
     }
 
     @Test
-    public void aFatAnswerReadsClippedThroughTheDefaultMime() {
-        // the default (application/x-mtron-ui) render clips too: the submit's answer is a bounded string, never the obj
+    public void aFatAnswerReadsWholeThroughTheDefaultMimeAndClippedThroughTheConsoleMarkup() {
+        // the default (application/x-mtron) render is the whole answer; the console's markup (application/x-mtron-ui)
+        // is asked for when a bounded string is wanted
         final Map<Obj, Obj> args = new LinkedHashMap<>();
         args.put(uri(CODE), str("\"" + "y".repeat(30_000) + "\""));
-        final Obj rendered = mTool.applyArguments(this.submitInst, rec(args));
-        assertTrue(rendered.isStr(), "the default mime renders a str: " + rendered.tid());
-        assertTrue(rendered.strValue().length() < 10_000, "and the answer is bounded: " + rendered.strValue().length());
+        final Obj whole = mTool.applyArguments(this.submitInst, rec(args));
+        assertTrue(whole.isStr(), "the default mime renders a str: " + whole.tid());
+        assertTrue(whole.strValue().contains("y".repeat(30_000)), "and the answer is whole: " + whole.strValue().length());
+        args.put(uri(mcpMetatronBuilder.MIME_ARG), uri(MIME.MIMEType.APPLICATION_MTRON_UI.value));
+        final Obj clipped = mTool.applyArguments(this.submitInst, rec(args));
+        assertTrue(clipped.isStr(), "the console's markup renders a str: " + clipped.tid());
+        assertTrue(clipped.strValue().length() < 10_000, "and the answer is bounded: " + clipped.strValue().length());
     }
 
     @Test

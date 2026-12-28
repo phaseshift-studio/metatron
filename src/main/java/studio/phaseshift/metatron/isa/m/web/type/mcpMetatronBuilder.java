@@ -204,15 +204,16 @@ public final class mcpMetatronBuilder {
     }
 
     /**
-     * Render a tool's answer through the caller's {@code mime} — a JSON mime answers the value
+     * Render a tool's answer through the caller's {@code mime} — a JSON mime returns the value
      * itself, anything else renders through its own serializer as a str. The shared-console tools
-     * default to {@code application/x-mtron}, the console's own markup.
+     * default to {@code application/x-mtron}, the wire form, so an answer comes back whole.
      * <p>
-     * THE DEFAULT RENDER IS CLIPPED (Marko, 2026-12-03). MIME's mtron-ui serializer is the
-     * pretty-print instance, which is {@code noClip} — so a job that answered a fat obj (a whole
-     * transcript, a big doc) came back as the whole obj and burned the reader's budget. The
-     * diagnostic instance is the same structure minus color/pager, with the console's own clip limits
-     * (rec/lst capped, nested str/bytes/fail capped), so a fat answer is a bounded string.
+     * THE CLIPPED RENDER IS ASKED FOR (Marko, 2026-12-28; the default from 2026-12-03 until then):
+     * {@code application/x-mtron-ui}, the console's own markup, renders through the mtron-ui
+     * serializer's diagnostic instance, the same structure minus color/pager with the console's clip
+     * limits (rec/lst capped, nested str/bytes/fail capped), so a fat answer (a whole transcript, a big
+     * doc) is a bounded string. MIME's own mtron-ui serializer is the pretty-print instance, which is
+     * {@code noClip}.
      */
     private static Obj mimeRender(final Obj result, final Obj mimeArg) {
         final MIME.MIMEType mime = MIME.MIMEType.of(
