@@ -2036,7 +2036,7 @@ public final class AlgebraTool {
         }
         if (null == supplied || !sampled(supplied.vertexCarrier(), supplied.vertices())
                 || !sampled(supplied.edgeCarrier(), supplied.edges()))
-            return claims.stream().map(law -> Result.uncheckable(law, "graph", "no vertex and edge samples")).toList();
+            return claims.stream().map(law -> Result.uncheckable(law, "graph", "each sort needs samples, each one value of its carrier")).toList();
         final Rec stated = TheoryHelper.rules(instance.tid());
         final boolean labeled = stated.has(Law.labeled_incidence.name());
         if (labeled && !sampled(supplied.labelCarrier(), supplied.labels()))

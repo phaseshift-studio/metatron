@@ -1267,8 +1267,9 @@ public class AlgebraToolTest extends AbstractMetatronTest {
             new AlgebraTester().register(type, samples).verify();
             if (theory.equals(DIRECTED_GRAPH_THEORY_TID)) {
                 final Rec instance = TheoryHelper.instance(type, GRAPH_FORM);
-                assertTrue(AlgebraTool.verify(instance, List.of(vertexType, edgeType), List.of(samples.vertices(), samples.edges())),
-                           "the directed theory holds over its vertex and edge sorts");
+                // the directed theory holds over its vertex and edge sorts
+                checkEquality(LOG, bool(true), bool(AlgebraTool.verify(instance, List.of(vertexType, edgeType),
+                                                                       List.of(samples.vertices(), samples.edges()))), true);
                 assertThrows(MTronException.class, () -> AlgebraTool.verify(instance, List.of(vertexType), List.of(samples.vertices())));
                 // a graph's elements are no values of its type, so a graph given no samples is checked on none
                 final AlgebraTool.Report unsampled = AlgebraTool.analyzeType(type, claims);

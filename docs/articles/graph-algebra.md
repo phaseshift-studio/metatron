@@ -141,7 +141,7 @@ theories in metatron today, and the expression after it reads the same hierarchy
 ```
 
 ```mtron_pre
-import(/m/strct,strct)
+[NO_OUTPUT] import(/m/strct,strct)
 */m/theory/+.-<[tid().name() => vid().name()].sum().as(strct:adj_rec::T).as(strct:pipe_str::T)
 ```
 

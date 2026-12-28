@@ -169,6 +169,7 @@ public class PGraphTest extends AbstractObjTest {
         final AlgebraTool.Report report = AlgebraTool.analyzeType(wrong, GRAPH_LAWS, samples());
         assertEquals(List.of(Law.directed_incidence.name(), Law.labeled_incidence.name()), laws(report.failed()),
                      () -> report.toRec().toString());
+        assertEquals(List.of(Law.incidence.name()), laws(report.holds()), () -> report.toRec().toString());
     }
 
     /**
@@ -201,28 +202,31 @@ public class PGraphTest extends AbstractObjTest {
     }
 
     /**
-     * SAMPLES A GRAPH LAW CANNOT READ LEAVE IT UNCHECKABLE, never failed: a labeled theory given no label, a vertex
-     * sample that is no value of the vertex carrier (an edge), and a vertex sample counted twice. Each case: the reason
-     * every law gives, and the samples.
+     * SAMPLES A GRAPH LAW CANNOT READ LEAVE IT UNCHECKABLE, never failed. Each row: the samples, the modern graph's but
+     * for one change (no label; an edge, no value of the vertex carrier, as the vertex sample; a vertex sample counted
+     * twice) % the reason every law gives.
      */
-    @Test
-    public void testSamplesTheLawsCannotReadLeaveThemUncheckable() {
-        final AlgebraTool.GraphSamples samples = samples();
-        final List<Map.Entry<String, AlgebraTool.GraphSamples>> unreadable = List.of(
-                Map.entry("the labeled graph requires a label carrier and samples", new AlgebraTool.GraphSamples(
-                        samples.vertexCarrier(), samples.vertices(), samples.edgeCarrier(), samples.edges(), samples.labelCarrier(), List.of())),
-                Map.entry("no vertex and edge samples", new AlgebraTool.GraphSamples(
-                        samples.vertexCarrier(), List.of(samples.edges().getFirst()), samples.edgeCarrier(), samples.edges(),
-                        samples.labelCarrier(), samples.labels())),
-                Map.entry("no vertex and edge samples", new AlgebraTool.GraphSamples(
-                        samples.vertexCarrier(), List.of(samples.vertices().getFirst().c(2L)), samples.edgeCarrier(), samples.edges(),
-                        samples.labelCarrier(), samples.labels())));
-        for (final Map.Entry<String, AlgebraTool.GraphSamples> unread : unreadable) {
-            final AlgebraTool.Report report = AlgebraTool.analyzeType(grphTypes.PGRPH_TYPE, GRAPH_LAWS, unread.getValue());
-            assertEquals(GRAPH_LAWS.stream().map(Enum::name).toList(), laws(report.uncheckable()), () -> report.toRec().toString());
-            for (final Obj entry : report.uncheckable().lstValue())
-                assertEquals(unread.getKey(), entry.asRec().atDirect(uri(REASON)).strValue(), () -> report.toRec().toString());
-        }
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "no_labels            % the labeled graph requires a label carrier and samples",
+            "edge_among_vertices  % each sort needs samples, each one value of its carrier",
+            "vertex_counted_twice % each sort needs samples, each one value of its carrier",
+    })
+    public void testSamplesTheLawsCannotReadLeaveThemUncheckable(final String change, final String reason) {
+        final AlgebraTool.GraphSamples given = samples();
+        final AlgebraTool.GraphSamples unreadable = switch (change) {
+            case "no_labels" -> new AlgebraTool.GraphSamples(given.vertexCarrier(), given.vertices(), given.edgeCarrier(),
+                                                             given.edges(), given.labelCarrier(), List.of());
+            case "edge_among_vertices" -> new AlgebraTool.GraphSamples(given.vertexCarrier(), List.of(given.edges().getFirst()),
+                                                                       given.edgeCarrier(), given.edges(), given.labelCarrier(), given.labels());
+            case "vertex_counted_twice" -> new AlgebraTool.GraphSamples(given.vertexCarrier(), List.of(given.vertices().getFirst().c(2L)),
+                                                                        given.edgeCarrier(), given.edges(), given.labelCarrier(), given.labels());
+            default -> throw MTronException.of("%s is no change to the modern graph's samples", change);
+        };
+        final AlgebraTool.Report report = AlgebraTool.analyzeType(grphTypes.PGRPH_TYPE, GRAPH_LAWS, unreadable);
+        assertEquals(GRAPH_LAWS.stream().map(Enum::name).toList(), laws(report.uncheckable()), () -> report.toRec().toString());
+        for (final Obj entry : report.uncheckable().lstValue())
+            assertEquals(reason, entry.asRec().atDirect(uri(REASON)).strValue(), () -> report.toRec().toString());
     }
 
     /** the laws pgrph::T states, as directed_labeled_graph_theory refines directed_graph_theory, which refines graph_theory */

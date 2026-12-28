@@ -628,6 +628,9 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "*/g/V/1.outE(knows).inV()>>name                       % {'vadas','josh'}",
                     // a label computed as the step runs is the step's, never left out of a pushed-down run
                     "*/g/V/1.outE(*/g/E/7.label()).inV()>>name             % {'vadas','josh'}",
+                    // ... and the steps before it are still Gremlin's: the run ends at the computed label, which the processor
+                    // runs with its label computed (fused whole, out('knows').outE() counted josh's two created edges)
+                    "*/g/V/1.out(knows).outE(*/g/E/7.label()).count()      % 0",
                     "*/g/V/1.outE(created).inV()>>name                     % \"lop\"",
                     "*/g/V/1.outE(created).outV()>>name                    % \"marko\"",
                     "*/g/V/1.outE(created).prop()>>weight.sum?real<=real{*}() % 0.4",
