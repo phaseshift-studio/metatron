@@ -558,11 +558,12 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
                     // two,
                     // and {?}plus(1) the lhs and one more. A step whose type changes between runs is resolved once per
                     // run
-                    // type, until the runs' common type stops changing. A CALL KEPT AS WRITTEN IS COUNTED AS WRITTEN
-                    // (2026-12-27): one the compiler resolves to noobj, as a bundle's hurt?human<=(2) whose fiber takes
-                    // the call when it runs, counted the noobj's zero, so the step after it met a type of no obj, which
-                    // every domain admits, and bound its most specific overload on a guess (rshift's uri contract for a
-                    // human)
+                    // type, until the runs' common type stops changing. A CALL RESOLVED TO NOOBJ IS COUNTED AS WRITTEN
+                    // (2026-12-27): the compiler keeps such a call as written (a bundle's hurt?human<=(2), whose fiber
+                    // takes the call when it runs), and counted by noobj's zero point, the step after it met a type of no
+                    // obj, which every domain admits, and bound an overload on a guess: an rshift bound uri's contract for
+                    // a human, and the argument of is(test(uri::T)) after a uri step left as written took int's test,
+                    // which failed when it ran. The run's span and point are the written call's
                     final Inst counted = resolvedInst.isNoObj() ? inst : resolvedInst;
                     final cInt span = counted.tid().s();
                     if (span.isOne() || null == span.min()) token = token.c(c -> c.mult(counted.c()));

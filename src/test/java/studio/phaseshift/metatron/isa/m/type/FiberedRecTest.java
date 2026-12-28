@@ -675,6 +675,10 @@ public class FiberedRecTest extends AbstractMetatronTest {
             // ... and types the step after it, so the argument of that step binds by the range written, never by a guess
             "*kai.hurt?human<=(2).is(test(rec::T))>>role>>hp           % 98",
             "*kai.hurt?human<=(2).is(test(int::T))>>role>>hp           % noobj",
+            // ... in a run of it as written too, so the step after the run meets the run's count, not noobj's zero
+            "*kai.{2}hurt?human<=(2).is(test(rec::T))>>role>>hp        % 96",
+            "*kai.{2}hurt?human<=(2).is(test(int::T))>>role>>hp        % noobj",
+            "*kai.{0,2}hurt?human<=(2).is(test(rec::T))>>role>>hp      % {100,98,96}",
     }, delimiter = '%', quoteCharacter = '~')
     public void testAWrittenRangeDecides(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
