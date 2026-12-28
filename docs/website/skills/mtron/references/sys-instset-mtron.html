@@ -236,9 +236,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="math"/>/m/math</a>
                         <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/math-instset-mtron.html">doc</a></span>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_struct.html"><img
-                            src="../../../images/icons/space/struct-icon.svg" class="isa-row icon-color me-2"
-                            alt="struct"/>/m/struct</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_strct.html"><img
+                            src="../../../images/icons/space/strct-icon.svg" class="isa-row icon-color me-2"
+                            alt="strct"/>/m/strct</a></li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../../../instset/m_sys.html"><img
                                 src="../../../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
@@ -620,15 +620,15 @@ bare int, which is seconds; the default is <code>second::20.0</code>.</p>
     'conf',
     'config',
     'CONTRIBUTING.md',
-    ...(20 more)]
+    ...(21 more)]
 mtron&gt; bash(cmd=&gt;'whoami')
 ==&gt;['killswitch']
 mtron&gt; bash('df -h')
 ==&gt;['Filesystem             Size  Used Avail Use% Mounted on',
-    'tmpfs                  6.1G  6.9M  6.1G   1% /run',
+    'tmpfs                  6.1G  6.7M  6.1G   1% /run',
     'efivarfs               128K   42K   82K  34% /sys/firmware/...',
-    '/dev/nvme1n1p2         916G  680G  190G  79% /',
-    'tmpfs                   31G  274M   31G   1% /dev/shm',
+    '/dev/nvme1n1p2         916G  683G  187G  79% /',
+    'tmpfs                   31G  300M   31G   1% /dev/shm',
     'tmpfs                  5.0M   20K  5.0M   1% /run/lock',
     'tmpfs                   31G     0   31G   0% /run/qemu',
     '/dev/nvme1n1p1         511M  6.2M  505M   2% /boot/efi',
@@ -662,7 +662,7 @@ the same <code>==</code> projection:</p>
            'conf',
            'config',
            'CONTRIBUTING.md',
-           ...(20 more)]]
+           ...(21 more)]]
 ==&gt;['whoami'=&gt;['killswitch']]
 mtron&gt; [&quot;ls&quot;, &quot;whoami&quot;]==[_ =&gt; bash(_)]&gt;&gt;.sum()       [-- lst of cmds =&gt; one flat lst --]
 ==&gt;[{['abc.c.mtron',
@@ -675,7 +675,7 @@ mtron&gt; [&quot;ls&quot;, &quot;whoami&quot;]==[_ =&gt; bash(_)]&gt;&gt;.sum() 
       'conf',
       'config',
       'CONTRIBUTING.md',
-      ...(20 more)],'killswitch'}]
+      ...(21 more)],'killswitch'}]
 </code></pre>
 <p><code>==</code> is a <strong>select</strong> — one branch per slot of the poly, the rec's value the projection
 applied to each. The glyphs are the actions, and the sugar says so in plain sight:</p>
@@ -714,13 +714,13 @@ The projection can do the work: first stat line of each entry, nothing else:</p>
     '  File: conf',
     '  File: config',
     '  File: CONTRIBUTING.md',
-    ...(20 more)]
+    ...(21 more)]
 mtron&gt; bash('ls').&gt;&gt;.bash(&quot;stat ${_}&quot;)    [-- drain: the full stat per entry --]
 ==&gt;['  File: abc.c.mtron',
     '  Size: 2932      	Blocks: 8          IO Block: 4096   regu...',
     'Device: 259,5	Inode: 22892128    Links: 1',
     'Access: (0664/-rw-rw-r--)  Uid: ( 1000/killswitch)   Gid: (...',
-    'Access: 2026-12-27 05:00:29.358113098 -0700',
+    'Access: 2026-12-28 05:00:31.278923315 -0700',
    ...
 </code></pre>
 <h4>a shape of its own</h4>
@@ -738,7 +738,7 @@ converts against itself, so no <code>awk</code>, <code>grep</code>, or <code>du<
     bB::4096.0,
     bB::4096.0,
     bB::7166.0,
-    ...(20 more)]
+    ...(21 more)]
 </code></pre>
 <p>Unit values test against each other's units:</p>
 <pre><code class="language-mtron">mtron&gt; bB::34192.0.gt(kB::30.0)
@@ -801,16 +801,16 @@ no input to take, so it is shown rather than run:</p>
 mtron&gt; */sys/thread/+.count()
 ==&gt;267
 mtron&gt; sys_stat()
-==&gt;[total_mem_jvm=&gt;mB::328.0,
-    free_mem_jvm=&gt;mB::91.5967,
+==&gt;[total_mem_jvm=&gt;mB::272.0,
+    free_mem_jvm=&gt;mB::197.9710,
     max_mem_mach=&gt;gB::15.1562,
-    used_mem_jvm=&gt;mB::236.4032,
+    used_mem_jvm=&gt;mB::74.0289,
     jvm=&gt;'Java HotSpot(TM) 64-Bit Server VM 25.0.4.1.1',
     os=&gt;'Linux 7.0.0-44-generic',
     arch=&gt;'amd64',
     processor=&gt;16,
-    free_jvm=&gt;percent::27,
-    free_mach=&gt;percent::98,
+    free_jvm=&gt;percent::72,
+    free_mach=&gt;percent::99,
     ...(9 more)]
 </code></pre>
 <h2>file system space (<code>fsspace::T</code>)</h2>

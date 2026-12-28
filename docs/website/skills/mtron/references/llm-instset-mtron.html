@@ -236,9 +236,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="math"/>/m/math</a>
                         <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/math-instset-mtron.html">doc</a></span>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_struct.html"><img
-                            src="../../../images/icons/space/struct-icon.svg" class="isa-row icon-color me-2"
-                            alt="struct"/>/m/struct</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_strct.html"><img
+                            src="../../../images/icons/space/strct-icon.svg" class="isa-row icon-color me-2"
+                            alt="strct"/>/m/strct</a></li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../../../instset/m_sys.html"><img
                                 src="../../../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
@@ -586,14 +586,45 @@ mtron&gt; model::[provider=&gt; ollama,
            protocol=&gt;ollama,
            host=&gt;http://localhost:11434,
            llm=&gt;&lt;qwen3.5:4b&gt;]@qwen3
+mtron&gt; agent::[name    =&gt; 'chatter',
+               root    =&gt; /usr/chatter,
+               feature =&gt; [
+                 chat_feature::[model=&gt;!*qwen3]]]@chatter
+==&gt;agent::[name=&gt;'chatter',
+           root=&gt;/usr/chatter,
+           feature=&gt;[chat_feature::[model=&gt;!*qwen3,
+                                    on_before_chat=&gt;λ(){&lt;j&gt;},
+                                    on_partial_response=&gt;λ?{0}&lt;=(){&lt;j&gt;},
+                                    on_complete_response=&gt;λ?{0}&lt;=(){&lt;j&gt;}]]]@chatter
 </code></pre>
 <p>Create a workspace for the agent. Create a model for the agent to use for chatting. Create the agent by composing
 the workspace and a chat feature. Then:</p>
 <pre><code class="language-mtron">mtron&gt; @chatter.chat('what is the meaning of nothing?')
+==&gt;chat_result::[runtime=&gt;second::51.921,
+                 time=&gt;datetime::&lt;//2026.12:28/06/09/42/526?tz=-0700&gt;,
+                 prompt=&gt;'what is the meaning of nothing?',
+                 chat=&gt;'The meaning of &quot;nothing&quot; is surprisingly complex because it...',
+                 user=&gt;'what is the meaning of nothing?']@/usr/chatter/chat_result/1
 </code></pre>
-<p>The <code>/usr/chatter/#</code> space serves a the default location for features to store their various constructions.</p>
+<p>The <code>/usr/chatter/#</code> space serves as the default location for features to store their various constructions.</p>
 <pre><code class="language-mtron">mtron&gt; */usr/chatter/chat_result/+
+==&gt;chat_result::[runtime=&gt;second::51.921,
+                 time=&gt;datetime::&lt;//2026.12:28/06/09/42/526?tz=-0700&gt;,
+                 prompt=&gt;'what is the meaning of nothing?',
+                 chat=&gt;'The meaning of &quot;nothing&quot; is surprisingly complex because it...',
+                 user=&gt;'what is the meaning of nothing?']
 mtron&gt; */usr/chatter/chat_result/1/chat
+==&gt;&quot;&quot;&quot;The meaning of &quot;nothing&quot; is surprisingly complex because it can refer to almost everything from a mathematical concept to a profound philosophical idea. Its definition shifts entirely depending on how you look at it:
+   
+   ### 1. As an Absence (The Common Understanding)
+   In everyday life, &quot;nothing&quot; simply means **the absence of something**. It is the lack of quantity, presence, or value.
+   *   **&quot;Nothing but luck&quot;:** Implies there were no other contributing factors; everything was due to chance.
+   *   **&quot;It's nothing&quot;:** A phrase used to downplay the importance or significance of an event (e.g., &quot;Don't worry about that little mistake&quot;).
+   *   **Physical Void:** In physics, it can represent empty space, a vacuum where no matter or energy exists in a specific area.
+   
+   ### 2. As a Mathematical Concept
+   Mathematics provides one of the most precise definitions of nothing: **zero**.
+   ...
 </code></pre>
 <p><strong>A tool is an instruction.</strong> There is no tool registry to populate: anything callable <em>is</em> a tool, and <code>mTool</code>
 derives both the JSON schema and the name from the instruction's tid. That one rule is why a <code>tool_feature</code> can

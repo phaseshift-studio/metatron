@@ -236,9 +236,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="math"/>/m/math</a>
                         <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/math-instset-mtron.html">doc</a></span>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_struct.html"><img
-                            src="../../../images/icons/space/struct-icon.svg" class="isa-row icon-color me-2"
-                            alt="struct"/>/m/struct</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_strct.html"><img
+                            src="../../../images/icons/space/strct-icon.svg" class="isa-row icon-color me-2"
+                            alt="strct"/>/m/strct</a></li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../../../instset/m_sys.html"><img
                                 src="../../../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
@@ -634,7 +634,7 @@ under <code>/m/math/+</code> and available via the standard type resolution syst
 </table>
 <h5>construction</h5>
 <pre><code class="language-mtron">mtron&gt; datetime_now()
-==&gt;datetime::&lt;//2026.12:28/00/12/26/633?tz=-0700&gt;
+==&gt;datetime::&lt;//2026.12:28/06/09/50/789?tz=-0700&gt;
 mtron&gt; [host=&gt;&lt;2024.12&gt;,port=&gt;25,path=&gt;[&lt;&gt;,&lt;09&gt;,&lt;00&gt;,&lt;00&gt;,&lt;000&gt;],
         c=&gt;[min=&gt;1,max=&gt;1],q=&gt;[tz=&gt;'-0500']].as(uri::T).as(datetime::T)
 ==&gt;datetime::&lt;//2024.12:25/09/00/00/000?tz=-0500&gt;

@@ -83,11 +83,9 @@ installation. Component configuration is readable from mtron, for example throug
 **The component version.** Every component answers `version()`, a number that moves when something big happens to the
 component and never while it is only used: an instset table written, a member referred or a name bound or unbound, a
 space mounted or a write under `~::mem`, a prefix written or a listener or named peer joining or leaving, a write under
-`~::compiler`, and a write of the processor's tracer or analyzer (its computers and fails are what it ran). A change
-calls `changed()`, which
+`~::compiler`, and a write of the processor's tracer or analyzer (its computers and fails are what it ran). A change calls `changed()`, which
 takes the next number of one JVM-wide counter (`Component.Helper.next()`) and keeps it only when it is larger than the
-number the component holds (`Component.Helper.advance`), so a component's version only grows. A component that holds its
-enclosing
+number the component holds (`Component.Helper.advance`), so a component's version only grows. A component that holds its enclosing
 machine's answers the larger of its own and that one: a frame's instset (the largest of its members' levels), its
 `MemoryUnion`, and its network's prefix table, which a child inherits while its peers stay the parent's. So a change
 above moves a frame's version, and a change in a frame moves nothing above. A frame's compiler and processor are its
@@ -168,25 +166,23 @@ tied with the best, where `instset()` answers every contract the dom admits.
 
 ## Peer supervision — the network's index kept true
 
-A failed link stays indexed while the supervisor redials it in place. Reaching the configured `retry` limit (five
-consecutive failed redials by default) withdraws the
-endpoint from the peer map, its local prefix bindings, and the shared roster. The owner's hang-up retracts it
-immediately.
+A failed link stays indexed while the supervisor redials it in place. Reaching the configured `retry` limit (five consecutive failed redials by default) withdraws the
+endpoint from the peer map, its local prefix bindings, and the shared roster. The owner's hang-up retracts it immediately.
 The close code cannot carry that distinction anyway: a metatron server shutting down closes its session cache before
 it stops, so its clients see `1000` whether it is restarting or gone.
 
 | piece                                   | what it does                                                                                                                                                                                                                                                                                                                                   |
 |-----------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `Network.Link`                          | the protocol-neutral contract a client holding a live connection implements: `connected()` (local, no trip), `hungUp()` (its owner closed it — final), `redial()` (in place, bounded)                                                                                                                                                          |
-| `NetworkSupervisor`                     | one per network level, in a static identity registry. `watch` comes from `Network.index` of a link; `release` from `Network.close()`, BEFORE the members are retracted. Every 500 ms, AS the level's machine: hung up → drop; connected → clear the schedule; down → redial on a virtual thread, 0.5 s doubling to 10 s, one attempt in flight |
+| `NetworkSupervisor`                        | one per network level, in a static identity registry. `watch` comes from `Network.index` of a link; `release` from `Network.close()`, BEFORE the members are retracted. Every 500 ms, AS the level's machine: hung up → drop; connected → clear the schedule; down → redial on a virtual thread, 0.5 s doubling to 10 s, one attempt in flight |
 | `Network.Helper.retract`                | the dual of `Helper.index`: the owner's `close()` drops the member whose client IS that object (identity, under the level's lock) from every supervised level and from the closing thread's current level, at once — the second for a client that is no link (`mcp_client`), which no supervisor watches                                       |
 | `WebSocketRecClient`                    | the first `Link`: `reconnect()` + a bounded wait (`CONNECT_TIMEOUT_MS`, which also bounds the TCP connect). `reset()`'s own `closeBlocking()` lands in `close()` — recognized by the redialer thread, so it is not a hang-up. A redial that never opens does not replay `on_close`/`on_error`                                                  |
 | `WebSocketRec.onClose` / `WebSocketObj` | a failed link `abandon`s its in-flight round trips (each answered with a fail at once) and keeps `ROUTED`, so the redialed connection does not wrap a second router; `awaitOpen` redials on demand                                                                                                                                             |
 
 **Members are addresses (2026-10-21).** A member's key is the dial's own address as a path, one per surface
 (`fURI.pathEncoding`: `ws://peer.local:8555/mtron?name=me` → `ws/peer/local/8555/mtron` — a legal path, every host
-label its own segment and no dot in any, no `?q`, loopback aliases denoted `localhost`; it is `fURI.toPath()` of the
-dial, the loopback alias first), and the service it reaches is the `origin` field — wire dispatch
+label its own segment and no dot in any, no `?q`, loopback aliases spelled `localhost`; it is `fURI.toPath()` of the
+dial, the loopback alias spelled first), and the service it reaches is the `origin` field — wire dispatch
 (`Network.Helper.isPeer`, `peerOf`) and `law_shard`'s routes match on that, never on the key. The network is its own
 space, in the `dckrSpace` pattern: `BasicNetwork` extends `AbstractSpace<memSpace>` and keeps everything the level
 knows in its store, an unregistered `memSpace` (its `sjvm`), at addresses RELATIVE to the level (`peer`, `listener`,
@@ -233,8 +229,7 @@ read-modify-write on the level, and `drop` clears under the lock but closes outs
 hang-up, and a hang-up comes back through `retract`. And `AbstractMachine.close()` now closes the network level the
 machine OWNS (`network.machine() == this`): before, a pop discarded the child's listing and left its sockets open,
 because `AbstractMachine.close()` overrides the `Machine.close()` that closed it. And `BootLoader.close()` runs
-`NetworkSupervisor.closeAll()` after the root's close, so a frame that dialed and was never popped cannot keep a
-supervisor
+`NetworkSupervisor.closeAll()` after the root's close, so a frame that dialed and was never popped cannot keep a supervisor
 ticking into whatever boots next in the JVM.
 
 ## How one evaluation flows
@@ -276,8 +271,7 @@ re-enter), which is what makes `/` the root with no space mounted inside itself.
 
 ## The process and structure compilers
 
-`Compiler.apply` delegates to its process compiler, whose default schedule is `parse → rewrite → resolve → type` over
-four overridable stage components:
+`Compiler.apply` delegates to its process compiler, whose default schedule is `parse → rewrite → resolve → type` over four overridable stage components:
 
 - **parse** — `Parser` (default `mtronParser`, `mtron_parser::T`; the language seam — see below).
 - **rewrite** — `Rewriter` (default `FixPointRewriter`, fixpoint over the rewrite rules). The rules' applied order —
@@ -299,10 +293,9 @@ that receives a program's text hands the compiler that text, never a parse of it
 ws frame, an mqtt `$eval` request, `eval_mtron` and `console_submit`. A compile is kept only when it touched no state
 outside its text (`Cache.touch`: a space's read, a frame's variable, a peer's answer, a write, a type's constructor, and
 a rewrite guard that asks its store, as a graph's labels, a table space's tables and a document store's collections
-are). The codes hold while one `Cache.Stamp` holds: the same machine and stages by identity, the typer's check points,
-the type graph's generation (its level's graph and every graph above it, `TypeGraph.previous`), and the versions of the
-machine's instset, memory, network and compiler (`Component.version()`). A `?typeq` declaration moves the version of the
-memory level that holds its space. A frame's
+are). The codes hold while one `Cache.Version` holds: the same machine and stages by identity, the typer's check points,
+the type graph's generation (its level's graph and every graph above it, `TypeGraph.previous`), and the versions of the machine's instset, memory, network and compiler
+(`Component.version()`). A `?typeq` declaration moves the version of the memory level that holds its space. A frame's
 change to its instruction set, memory, network or compiler leaves its parent's codes kept, but a write where a type is
 resolved takes back the codes of every level that resolved it, as the levels' type graphs are one cache. A report
 bound to the compile (`Report.current()`) and a reply read (`Obj.Helper.SELF_VID` bound) bypass it, and a sum is never
@@ -327,12 +320,10 @@ preserve every sampled answer, the decision selects the fewest reads, keeping th
 A failed subtree read is recorded under the candidate's `validation/errors` by address. A candidate with
 a read error or a mismatch is ineligible. If all candidates are ineligible, the decision has no selection.
 
-Write a stage directly to its slot, for example
-`route_assigner::[router=>hash(<//0>)].to(~::compiler/structure/assigner)`.
+Write a stage directly to its slot, for example `route_assigner::[router=>hash(<//0>)].to(~::compiler/structure/assigner)`.
 The installed compiler keeps its analyzer across that replacement. For private stages construct a separate
 `structure::[assigner=>route_assigner::[router=>hash(<//0>)]]`. Configure `projection` on the partitioner,
-`router` on the assigner, and `rewrite` on the referencer. The default projection reads the last segment of the value's
-vid.
+`router` on the assigner, and `rewrite` on the referencer. The default projection reads the last segment of the value's vid.
 The router receives the key anchored at the logical write address so it can use the space's matching route.
 The rewrite receives the placed part and returns write code. `lower` applies these hooks to one value and
 returns the program in a `code` field so callers can inspect it before execution. Supply a projection and a
@@ -341,8 +332,7 @@ destination root for a value with no vid. The processor executes the program thr
 `Parser` is where a **language is hosted**. Its contract is `Code apply(Obj source)`: read source text, emit
 `code::T`. Because the three stages after it, the processor and the distributed runtime all take code, a parser that
 emits mtron code *is* another language on metatron — no new instruction set, no new evaluator, no new type system;
-wire it as `compiler::[process=>process::[parser=>my_parser::T]]`. mtron is a deliberate substrate for this (Turing
-complete, rich type
+wire it as `compiler::[process=>process::[parser=>my_parser::T]]`. mtron is a deliberate substrate for this (Turing complete, rich type
 system, object-oriented and functional), so a new surface syntax lowers into a language worth lowering into rather
 than into an IR. A language whose syntax is elaborate but whose semantics are mtron's is a parser and nothing else:
 the default rewriter already runs on the code it produced. The stage is total over objs — an obj that is not a `str`
@@ -457,7 +447,7 @@ asked, at a cycle boundary or in the rest between cycles. `await(millis)` waits 
 the `rhs`, the rec's one result field (projected as `thread>>rhs`; no Java accessor). `AbstractThread` runs the one
 task loop (`createTask`, final) over an overridable `cycle()` and hands async work to `ThreadExecutor`;
 `VirtualThread` and `CoreThread` are the two concrete platform strategies. A worker publishes where it ended via
-`landedPerspective()`.
+`receivedPerspective()`.
 
 `ComputerPlan` reads resolved instruction forms, domain and range coefficients, and monad access.
 `RawComputer` passes objs directly through a stateless scalar chain. `SingleComputer` advances one monad at a time
@@ -466,8 +456,7 @@ and reductions. A profiled evaluation keeps the computer its plan names: every c
 and per-instruction probes through `Processor.Helper`, and a raw run, which moves to its next step by index, records no
 `apply/next`. While `BasicSwarmProcessor`'s analyzer's `profile` names a uri, it mints each evaluation under the one
 analyzer kept there: the first mint after the setting is written reads the uri, writes a new analyzer there when it
-holds nothing, and lets the address claim it, so no computer holds it. Prepared nested arguments can run inside the
-calling computer. Within one
+holds nothing, and lets the address claim it, so no computer holds it. Prepared nested arguments can run inside the calling computer. Within one
 evaluation, a call the compiler left unresolved reuses its runtime selection for later inputs of the same type ID
 when only that ID decides it: a mono or a rel of two monos, and candidates whose domains are base types or generics
 without a predicate, constructor or structural ID.
@@ -481,7 +470,8 @@ deleted at its vid, and so is its doc, which holds the thread (`QCollection.docD
 `monad_processor::T`, `swarm_processor::T`, `compiler::T` (with its `BasicCompiler` constructor, so
 `compiler::[process=>process::[=>],structure=>structure::[=>]]` mints one), the parser family (`parser::T`,
 `mtron_parser::T`), the rewriter/resolver/typer families,
-`memory::T`, `network::T`, and `machine::T` (whose shape is `instset`/`compiler`/`memory`/`network`/`processor`). The
+`memory::T`, `network::T`, and `machine::T` (its five components and the optional integer `parent`, the
+spawning process ID on a peer root). The
 default machine lives at `/sys/mach/default` (a `const` built by `BasicMachine.of`). `sum_gather` — the rewrite that
 turns a monoidic reducer into a distributed gather over `/usr/compute` peers — lives here too.
 
@@ -518,8 +508,7 @@ turns a monoidic reducer into a distributed gather over `/usr/compute` peers —
   re-reads an obj at its own vid reads `Machine.current().memory()` directly: `Machine.read` would ask the network and
   scan instruction memory on a miss. The space hands a write below the network to it and folds writes to the memory,
   the compiler and the processor into those components; the instset takes its table doors, and reaches a member
-  instruction set's analyzer at that set's path (`~::instset/m/math/analyzer`, `MachineSpace.holder`). A part is read
-  and written
+  instruction set's analyzer at that set's path (`~::instset/m/math/analyzer`, `MachineSpace.holder`). A part is read and written
   where it is mounted, never in the store, which holds the machine's data alone. The machine itself answers live at its
   vid: a stored copy goes stale (a pushed child's kept its parent's processor). `push` routes each child in its parent's
   space: the `route`
@@ -530,7 +519,10 @@ turns a monoidic reducer into a distributed gather over `/usr/compute` peers —
   before anything is minted. Where no
   machine stands, a write fails without being filed (a popped frame's own fails would come straight back) and a read
   answers `noobj`. An address with a scheme or a host is no machine's part (`ws://peer/sys/…` is the peer's), and a
-  query on the machine or a component (`~::proc?docq`) is answered by the space's q-procs. `~/sys` is a holding
+  query on the machine or a component (`~::proc?docq`) goes through the space's q-procs. When a field has no
+  documentation at its address, `MachineSpace` looks up the field in the enclosing type's `?docq` args.
+  For example, `*::parent?docq` uses the description declared by `TypeBuilder.DocArg` in `*machine?docq`.
+  `~/sys` is a holding
   area: its parts are expected to move into the components.
 - **Fails are filed in the processor** (Marko, 2026-11-04), through the machine's space's `incrq`: a fail raised outside
   any

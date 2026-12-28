@@ -236,9 +236,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="math"/>/m/math</a>
                         <span class="article-formats"><a class="article-format" href="../skills/mtron/references/math-instset-mtron.html">doc</a></span>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_struct.html"><img
-                            src="../images/icons/space/struct-icon.svg" class="isa-row icon-color me-2"
-                            alt="struct"/>/m/struct</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_strct.html"><img
+                            src="../images/icons/space/strct-icon.svg" class="isa-row icon-color me-2"
+                            alt="strct"/>/m/strct</a></li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../instset/m_sys.html"><img
                                 src="../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
@@ -982,7 +982,7 @@ These navigation primitives hide the graph encoding specifics, enabling the same
 <td class="tableblock halign-left valign-middle"><div class="content"><div class="paragraph">
 <p><code>prop?rec{?}&lt;=#()</code></p>
 </div></div></td>
-<td class="tableblock halign-left valign-middle"><p class="tableblock">return the lhs element&#8217;s properties: an edge&#8217;s, below it at its <code>prop</code>, and a vertex&#8217;s, its record</p></td>
+<td class="tableblock halign-left valign-middle"><p class="tableblock">return the lhs element&#8217;s properties: an edge&#8217;s, below it at its <code>prop</code>, and a vertex&#8217;s, its record; an edge read with <code>*</code> is a value at no address, and has none</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-middle"><div class="content"><div class="paragraph">
@@ -992,21 +992,21 @@ These navigation primitives hide the graph encoding specifics, enabling the same
 </tr>
 <tr>
 <td class="tableblock halign-left valign-middle"><div class="content"><div class="paragraph">
-<p><code>values?&lt;=rec(uri{*}::T)</code></p>
+<p><code>values?&lt;=#(uri{*}::T)</code></p>
 </div></div></td>
-<td class="tableblock halign-left valign-middle"><p class="tableblock">return the values of the lhs element&#8217;s arg-labeled properties</p></td>
+<td class="tableblock halign-left valign-middle"><p class="tableblock">return the values of the lhs vertex&#8217;s or edge&#8217;s arg-keyed properties, an edge&#8217;s below it at its <code>prop</code></p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-middle"><div class="content"><div class="paragraph">
-<p><code>label?uri&lt;=rec()</code></p>
+<p><code>label?uri&lt;=#()</code></p>
 </div></div></td>
-<td class="tableblock halign-left valign-middle"><p class="tableblock">return the label of the lhs element</p></td>
+<td class="tableblock halign-left valign-middle"><p class="tableblock">return the label of the lhs vertex or edge</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-middle"><div class="content"><div class="paragraph">
-<p><code>gremlin?&lt;=rec(str::T)</code></p>
+<p><code>gremlin?&lt;=#(str::T)</code></p>
 </div></div></td>
-<td class="tableblock halign-left valign-middle"><p class="tableblock">execute a gremlin expression: a full script on a graph space, or a traversal suffix from the lhs element</p></td>
+<td class="tableblock halign-left valign-middle"><p class="tableblock">execute a gremlin expression: a full script on a graph space, or a traversal suffix from the lhs vertex or edge</p></td>
 </tr>
 </tbody>
 </table>

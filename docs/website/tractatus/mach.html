@@ -236,9 +236,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="math"/>/m/math</a>
                         <span class="article-formats"><a class="article-format" href="../skills/mtron/references/math-instset-mtron.html">doc</a></span>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_struct.html"><img
-                            src="../images/icons/space/struct-icon.svg" class="isa-row icon-color me-2"
-                            alt="struct"/>/m/struct</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_strct.html"><img
+                            src="../images/icons/space/strct-icon.svg" class="isa-row icon-color me-2"
+                            alt="strct"/>/m/strct</a></li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../instset/m_sys.html"><img
                                 src="../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
@@ -576,7 +576,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *virtual
 ==&gt;/m/mach/thread::T[][ctor?virtual&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/thread/virtual
 mtron&gt; *machine
-==&gt;rec::T[?[{?}instset=&gt;/m/instset::T,
+==&gt;rec::T[?[{?}parent=&gt;int::T,
+            {?}instset=&gt;/m/instset::T,
             {?}compiler=&gt;compiler::T,
             {?}mem=&gt;memory::T,
             {?}net=&gt;network::T,
@@ -609,7 +610,7 @@ mtron&gt; *machine
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; {1,2,3}-&lt;[+1,+2,+3]&gt;-.sum()
-==&gt;fail::[inst apply failure: Output closed (at /m/inst/eval) [TransportImpl$SendTask&lt;619&gt;]][Output closed [TransportImpl$SendTask&lt;619&gt;]][Output closed][Output closed]</code></pre>
+==&gt;36</code></pre>
 </div>
 </div></main>
 <footer class="container-fluid fixed-bottom text-light footer">

@@ -117,6 +117,10 @@ The writes above land because the first example mounted a `memspace` at `/a/#`. 
 indexes its path, and so does a write to a uri with a scheme or a host (`mydb:people/1`). A plain relative write
 (`a -> 5`) lands on the variable stack, while `~/a` first resolves to an absolute uri under the machine's own vid.
 
+Name variables in lowercase (`a`, `g`). A relative uri in capitals (`A`, `B`) is read as a generic, a type variable a
+contract binds per call, never as a variable; the rules are in [type-system-mtron.md](references/type-system-mtron.md),
+under "names". A path binding's label (`:A`, below) is a tag, so capitals are fine there.
+
 ### path bindings
 
 A **path binding** names an arm of a uri read. The key matched by the shared wildcard heads a relation.

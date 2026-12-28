@@ -236,9 +236,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="math"/>/m/math</a>
                         <span class="article-formats"><a class="article-format" href="../skills/mtron/references/math-instset-mtron.html">doc</a></span>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_struct.html"><img
-                            src="../images/icons/space/struct-icon.svg" class="isa-row icon-color me-2"
-                            alt="struct"/>/m/struct</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_strct.html"><img
+                            src="../images/icons/space/strct-icon.svg" class="isa-row icon-color me-2"
+                            alt="strct"/>/m/strct</a></li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../instset/m_sys.html"><img
                                 src="../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
@@ -630,20 +630,58 @@ Much like WebSockets, the distinction between client and server is thin; it&#821
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; mqtt_server::[origin =&gt; &lt;mqtt://0.0.0.0:1885&gt;,
-==&gt;fail::[error at line 1, col 47:
-     ...erver::[origin =&gt; &lt;mqtt://0.0.0.0:1885&gt;,
-                                                ^
-     ']' to close the lst]
-mtron&gt; q      =&gt;[analq::[=&gt;],
-==&gt;fail::[error at line 1, col 8:
-     q      =&gt;[analq::[=&gt;],
-            ^
-     unexpected '=']
-mtron&gt; route  =&gt; [_ =&gt; _]]@~/net/listener/mqtt;
-==&gt;fail::[error at line 1, col 19:
-     route  =&gt; [_ =&gt; _]]@~/net/listener/mqtt;
-                       ^
-     unexpected ']']</code></pre>
+                     q      =&gt; [analq::[=&gt;]]]@~::net/listener/mqtt
+==&gt;mqtt_server::[origin=&gt;&lt;mqtt://0.0.0.0:1885&gt;,
+                 status=&gt;!λstatus?bool&lt;=(){&lt;j&gt;},
+                 q=&gt;[analq::[pattern=&gt;analq,
+                             pre_read=&gt;inst(uri::T){&lt;j&gt;},
+                             pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                             qless_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                             qless_read=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                             obj=&gt;analyzer::[
+                              state=&gt;!λ(#{*}::T){&lt;j&gt;},
+                              format=&gt;!λ(#{*}::T){&lt;j&gt;},
+                              analysis=&gt;!λ(#{*}::T){&lt;j&gt;},
+                              mute=&gt;!λ(#{*}::T){&lt;j&gt;},
+                              cap=&gt;[=&gt;],
+                              reading=&gt;!λ(#{*}::T){&lt;j&gt;}]]],
+                 SYS=&gt;[broker=&gt;[version=&gt;'mqtt 3.1.1 / metatron',
+                                uptime=&gt;!λmqtt_uptime?int&lt;=(){&lt;j&gt;},
+                                load=&gt;[clients=&gt;!λmqtt_clients?int&lt;=(){&lt;j&gt;}],
+                                store=&gt;[
+                                 messages=&gt;!λmqtt_pending?int&lt;=(){&lt;j&gt;},
+                                 queue=&gt;[,]],
+                                packets=&gt;[
+                                 received=&gt;!λmqtt_packets_received?int{?}&lt;=(){&lt;j&gt;},
+                                 sent=&gt;!λmqtt_packets_sent?int{?}&lt;=(){&lt;j&gt;}],
+                                messages=&gt;[
+                                 received=&gt;!λmqtt_messages_received?int{?}&lt;=(){&lt;j&gt;},
+                                 sent=&gt;!λmqtt_messages_sent?int{?}&lt;=(){&lt;j&gt;}]]],
+                 machine=&gt;[::net=&gt;[$SYS/broker=&gt;[
+                  version=&gt;'mqtt 3.1.1 / metatron',
+                  uptime=&gt;!λmqtt_uptime?int&lt;=(){&lt;j&gt;},
+                  load=&gt;[clients=&gt;!λmqtt_clients?int&lt;=(){&lt;j&gt;}],
+                  store=&gt;[
+                   messages=&gt;!λmqtt_pending?int&lt;=(){&lt;j&gt;},
+                   queue=&gt;[,]],
+                  packets=&gt;[
+                   received=&gt;!λmqtt_packets_received?int{?}&lt;=(){&lt;j&gt;},
+                   sent=&gt;!λmqtt_packets_sent?int{?}&lt;=(){&lt;j&gt;}],
+                  messages=&gt;[
+                   received=&gt;!λmqtt_messages_received?int{?}&lt;=(){&lt;j&gt;},
+                   sent=&gt;!λmqtt_messages_sent?int{?}&lt;=(){&lt;j&gt;}]]]],
+                 route=&gt;[$SYS/broker=&gt;[version=&gt;'mqtt 3.1.1 / metatron',
+                                       uptime=&gt;!λmqtt_uptime?int&lt;=(){&lt;j&gt;},
+                                       load=&gt;[clients=&gt;!λmqtt_clients?int&lt;=(){&lt;j&gt;}],
+                                       store=&gt;[
+                                        messages=&gt;!λmqtt_pending?int&lt;=(){&lt;j&gt;},
+                                        queue=&gt;[,]],
+                                       packets=&gt;[
+                                        received=&gt;!λmqtt_packets_received?int{?}&lt;=(){&lt;j&gt;},
+                                        sent=&gt;!λmqtt_packets_sent?int{?}&lt;=(){&lt;j&gt;}],
+                                       messages=&gt;[
+                                        received=&gt;!λmqtt_messages_received?int{?}&lt;=(){&lt;j&gt;},
+                                        sent=&gt;!λmqtt_messages_sent?int{?}&lt;=(){&lt;j&gt;}]]]]@::net/listener/mqtt</code></pre>
 </div>
 </div></main>
 <footer class="container-fluid fixed-bottom text-light footer">

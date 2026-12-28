@@ -962,11 +962,11 @@ create();
 
 6. **Choose the right state model**:
 
-   | If your widget…                                                    | Use                                                                                                                    |
-   |--------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------|
-   | Has simple key/value fields, built from mtron or Java              | **Model A** (JVM-as-source-of-truth).  Mutators call `jvmWrite()`, `format()` calls `jvmRead()`.  See AccordionWidget. |
-   | Has list/table data populated via Java builders (`addRow()`, etc.) | **Model B** (Java-fields-as-storage) with the `javaPopulated` tracking flag.  See TableWidget.                         |
-   | Is a pure display widget with no mutable state                     | Either — Model A is simpler.                                                                                           |
+   | If your widget… | Use |
+                           |---|---|
+   | Has simple key/value fields, built from mtron or Java | **Model A** (JVM-as-source-of-truth).  Mutators call `jvmWrite()`, `format()` calls `jvmRead()`.  See AccordionWidget. |
+   | Has list/table data populated via Java builders (`addRow()`, etc.) | **Model B** (Java-fields-as-storage) with the `javaPopulated` tracking flag.  See TableWidget. |
+   | Is a pure display widget with no mutable state | Either — Model A is simpler. |
 
 ## 7. Key patterns
 
@@ -1257,7 +1257,7 @@ followed by underline (`\033[4m`), pushing both rules in left-to-right order.
 
 A `{{syntax:lang}}` block is the exception: it is matched **by name**, not by position, and never joins that stack. So
 markup inside the block pushes and pops above whatever encloses it, the rule the stack leads with is what resumes after
-the block, and only the exactly written `{{/syntax:lang}}` closes it.
+the block, and only the exactly-spelled `{{/syntax:lang}}` closes it.
 
 ```java
 // Stack example — closing restores the previous colour:

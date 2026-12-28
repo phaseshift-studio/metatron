@@ -236,9 +236,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="math"/>/m/math</a>
                         <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/math-instset-mtron.html">doc</a></span>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_struct.html"><img
-                            src="../../../images/icons/space/struct-icon.svg" class="isa-row icon-color me-2"
-                            alt="struct"/>/m/struct</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_strct.html"><img
+                            src="../../../images/icons/space/strct-icon.svg" class="isa-row icon-color me-2"
+                            alt="strct"/>/m/strct</a></li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../../../instset/m_sys.html"><img
                                 src="../../../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
@@ -747,24 +747,27 @@ reads it again and draws it, so no per-cell repaint machinery is involved:</p>
      '.',
      '.',
    ...
-mtron&gt; matrix_widget::[grid=&gt;!*/usr/uidoc/g10, style=&gt;[anchor=&gt;top_right,border=&gt;continuous]]@/usr/uidoc/board
-==&gt;fail::[error at line 1, col 1: unable to construct matrix_widget::T: fail::[&quot;&quot;&quot;inst apply failure: obj does not match /m/sys/ui/widget/matrix_widget::T
-     [[grid=&gt;!*/usr/uidoc/g10,
-      style=&gt;[anchor=&gt;top_right,border=&gt;continuous]]@/usr/uidoc/board
-         X=&gt;
-     widget::T[?[{?}grid=&gt;lst::T,{?}title=&gt;str::T]][ctor?matrix_widget&lt;=(#{*}::T){&lt;j&gt;}]@/m/sys/ui/widget/matrix_widget
-     ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-     [[grid=&gt;[==&gt;{?}grid]]=&gt;[!*/usr/uidoc/g10=&gt;[==&gt;lst::T]],
-      [noobj=&gt;[==&gt;{?}title]]=&gt;[noobj=&gt;[/=&gt;str::T]],
-      [style=&gt;[/=&gt;{?}style]]=&gt;[[anchor=&gt;top_right,border=&gt;continuous]=&gt;[X=&gt;style::T]]]]
-     predicate apply failed on execution (at /m/inst/ctor)&quot;&quot;&quot;]
-   	while constructing: matrix_widget::[grid=&gt;!*/usr/uidoc/g10,style=&gt;[anchor=&gt;top_right,border=&gt;continuous]]@/usr/uidoc/board]
-mtron&gt; @/usr/uidoc/board.display()             [-- pin it once              --]
-==&gt;fail::[lhs range does not match inst domain: rec::T =&gt; rec::T[?[{?}style=&gt;rec::T[?[{?}border=&gt;str::T,{?}background=&gt;str::T,{?}foreground=&gt;str::T,{?}divider=&gt;str::T,{?}headerDivider=&gt;str::T,{?}pointer=&gt;str::T,{?}leftMargin=&gt;int::T,{?}rightMargin=&gt;int::T,{?}topMargin=&gt;int::T,{?}bottomMargin=&gt;int::T,{?}anchor=&gt;uri::T[?/m/inst/union(top_left,top_middle,top_right,middle,bottom_left,bottom_middle,bottom_right)]@anchor,{?}width=&gt;int::T,{?}height=&gt;int::T,{?}top=&gt;int::T,{?}left=&gt;int::T,{?}zIndex=&gt;int::T,{?}scroll=&gt;&lt;#&gt;::T,{?}scrollX=&gt;int::T,{?}scrollY=&gt;int::T,{?}wordWrap=&gt;bool::T]][/m/inst/ctor?/m/sys/ui/style&lt;=(&lt;#{*}&gt;::T)]@style]]@widget [/m/sys/ui/inst/display?{0}&lt;=/m/sys/ui/widget()@&lt;1&gt;]]
+mtron&gt; matrix_widget::[grid=&gt;!*/usr/uidoc/g10, style=&gt;[anchor=&gt;top_right,border=&gt;'continuous']]@/usr/uidoc/board
+==&gt;matrix_widget::[grid=&gt;!*/usr/uidoc/g10,
+                   style=&gt;[anchor=&gt;top_right,border=&gt;'continuous']]@/usr/uidoc/board
 mtron&gt; @/usr/uidoc/g10/1/0 &gt;&gt;= '@'             [-- one cell of the REFERENT --]
 ==&gt;'@'
 mtron&gt; @/usr/uidoc/g10/+/0 &gt;&gt;= '%'             [-- every row's column 0     --]
 ==&gt;{10}'%'
+mtron&gt; @/usr/uidoc/board&gt;&gt;grid&gt;&gt;1
+==&gt;['%',
+    '.',
+    '.',
+    '.',
+    '.',
+    '.',
+    '.',
+    '.',
+    '.',
+    '.']
+</code></pre>
+<p>On a live terminal, display the board once before editing the grid:</p>
+<pre><code class="language-mtron">@/usr/uidoc/board.display()
 </code></pre>
 <p>The referent must be an <strong>absolute</strong> uri. A relative uri is a variable frame on the thread that wrote
 it, and a render pass runs on the surface's render thread — a relative referent does not resolve there,
@@ -783,7 +786,7 @@ the key would hold the code — build the grid at its own vid (or <code>.to(...)
 <tr><th>key</th><th>type</th><th>meaning</th></tr>
 </thead>
 <tbody>
-<tr><td><code>border</code></td><td><code>uri::T</code></td><td><code>border::continuous</code>, <code>border::rounded</code>, <code>border::none</code>, …</td></tr>
+<tr><td><code>border</code></td><td><code>str::T</code></td><td><code>'continuous'</code>, <code>'rounded'</code>, <code>'none'</code>, …</td></tr>
 <tr><td><code>foreground</code></td><td><code>str::T</code></td><td>a graphitty color, e.g. <code>'{{c}}'</code>; <code>background</code> likewise, plus <code>divider</code>, <code>headerDivider</code>, <code>pointer</code></td></tr>
 <tr><td><code>width</code></td><td><code>int::T</code></td><td>the column width: a panel wraps its body to it</td></tr>
 <tr><td><code>height</code></td><td><code>int::T</code></td><td>the row <strong>cap</strong>: the surface clips the viewport to it (see the caveat below)</td></tr>

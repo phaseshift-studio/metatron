@@ -12,7 +12,7 @@
     align-items: center;
     gap: .75rem;
 }
-.module-title { margin: 0 0 1rem; }
+.module-title { flex-wrap: wrap; row-gap: .25rem; margin: 0 0 .65rem; }
 .module-title h1 { margin: 0; overflow-wrap: anywhere; }
 .markdown-body .module-title a.module-home,
 .markdown-body .module-title a.module-home:hover {
@@ -32,7 +32,8 @@
 .module-home:focus-visible { outline: 2px solid currentColor; }
 .module-reference {
     --accent: #df856c;
-    --rule: #8886;
+    --rule: #d4c6bd30;
+    background: transparent;
     float: none;
     display: block;
     max-width: none;
@@ -42,30 +43,106 @@
     margin: 0 0 1.6rem;
     padding: 0 1rem;
 }
+.module-reference:hover { background: rgb(255 255 255 / 2%); box-shadow: none; }
 .module-reference summary {
     cursor: pointer;
     list-style: none;
     font-size: 1rem;
     font-weight: 600;
-    padding-block: .9rem;
+    padding-block: .68rem;
     flex-wrap: wrap;
 }
-.module-reference summary::-webkit-details-marker { display: none; }
-.module-reference summary::before {
-    content: "";
+.module-title .module-resources {
+    order: 1;
+    flex-basis: 100%;
+    max-width: none;
+    position: relative;
+    float: none;
     margin: 0;
-    color: var(--accent);
-    width: .5rem;
-    height: .5rem;
-    border: solid currentColor;
-    border-width: 0 2px 2px 0;
-    transform: rotate(-45deg);
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    cursor: auto;
 }
-.module-reference[open] summary::before { content: ""; transform: translateY(-.12rem) rotate(45deg); }
+.module-resources > summary, .module-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: .55rem;
+    padding: .32rem .62rem;
+    border: 1px solid #d4c6bd42;
+    border-radius: .35rem;
+    background: #ebded50a;
+    color: #d6cbc6;
+    font: 500 .84rem/1.35 system-ui, sans-serif;
+    cursor: pointer;
+    list-style: none;
+}
+.module-resources > summary {
+    padding: .2rem .1rem;
+    border: 0;
+    background: transparent;
+    color: #c2b5af;
+    font-weight: 400;
+}
+.module-toggle { font-size: .92rem; }
+.module-resources > summary:hover, .module-resources[open] > summary { color: #fff; }
+.module-reference summary:hover .module-toggle, .module-reference[open] .module-toggle {
+    border-color: #d4c6bd75;
+    background: #ebded514;
+    color: #f3ece9;
+}
+.module-resources > summary::-webkit-details-marker, .module-reference summary::-webkit-details-marker { display: none; }
+.module-title .module-resources > summary::before, details.module-reference > summary::before { content: none; }
+.module-resources > summary::after, .module-toggle::before {
+    content: "";
+    width: .44rem;
+    height: .44rem;
+    border: solid #c6a599;
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-.1rem) rotate(45deg);
+}
+.module-resources[open] > summary::after { transform: translateY(.1rem) rotate(225deg); }
+.module-toggle::before { transform: rotate(-45deg); }
+.module-reference[open] .module-toggle::before { transform: translateY(-.1rem) rotate(45deg); }
+.module-resources summary:focus-visible, .module-resources a:focus-visible {
+    outline: 2px solid #df856c;
+    outline-offset: 2px;
+}
+.module-resources > ul {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + .35rem);
+    left: 0;
+    width: max-content;
+    max-width: min(22rem, 85vw);
+    max-height: 65vh;
+    overflow: auto;
+    padding: .45rem;
+    margin: 0;
+    background: #1d1a1a;
+    border: 1px solid #d4c6bd38;
+    border-radius: .5rem;
+    box-shadow: 0 .6rem 1.5rem #0006;
+    font: .84rem/1.55 ui-monospace, monospace;
+    overflow-wrap: anywhere;
+}
+.module-resources li { list-style: none; color: #af9e97; padding: .1rem .35rem; }
+.module-resources li ul { border-left: 1px solid #d4c6bd38; margin: .2rem 0 0 .3rem; padding-left: .65rem; }
+.markdown-body .module-title .module-resources li a {
+    display: block;
+    padding: .12rem .35rem;
+    margin-inline: -.35rem;
+    border-radius: .25rem;
+    color: #ddd6d2;
+    text-decoration: none;
+}
+.markdown-body .module-title .module-resources li a:hover { background: #ffffff0f; color: white; }
 .module-reference[open] summary { margin-bottom: 1rem; border-bottom: 1px solid var(--rule); }
 .module-counts {
     margin-left: auto;
     flex-wrap: wrap;
+    color: #c6bfbc;
     gap: .45rem 1.2rem;
     font: 400 .87rem/1.5 ui-monospace, monospace;
 }
@@ -74,7 +151,7 @@
     width: 1.15em;
     height: 1.15em;
     fill: none;
-    stroke: var(--accent);
+    stroke: #bf988b;
     stroke-width: 2;
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -120,8 +197,8 @@
 </head>
 <body>
 <main class="container markdown-body py-4">
-<header class="module-title"><img width="42" height="42" alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZWY5NjdhIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICA8Y2lyY2xlIGN4PSIyNCIgY3k9IjI0IiByPSIxOSIvPjxlbGxpcHNlIGN4PSIyNCIgY3k9IjI0IiByeD0iOSIgcnk9IjE5Ii8+CiAgPHBhdGggZD0iTTUgMjRoMzhNOSAxMnExNSA4IDMwIDBNOSAzNnExNS04IDMwIDAiLz4KPC9zdmc+Cg=="><h1>geo</h1><a class="module-home" href="http://metatron.phaseshift.studio"><img width="36" height="33" src="https://metatron.phaseshift.studio/images/metatron-character-mini.png" alt="">metatron</a></header>
-<details class="module-reference"><summary><span>Instruction set reference</span><span class="module-counts"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4H3v16h5M16 4h5v16h-5M9 12h6"/></svg>type: <b>7</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9-1h7"/></svg>inst: <b>53</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4q0 7-7 8 7 1 7 8 1-7 8-8-7-1-8-8M19 2v6m-3-3h6"/></svg>sugar: <b>0</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg>rewrite: <b>0</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3h8m-4 0v11m-5 7 5-7 5 7M4 9h16"/></svg>const: <b>0</b></span></span></summary>
+<header class="module-title"><img width="42" height="42" alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZWY5NjdhIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICA8Y2lyY2xlIGN4PSIyNCIgY3k9IjI0IiByPSIxOSIvPjxlbGxpcHNlIGN4PSIyNCIgY3k9IjI0IiByeD0iOSIgcnk9IjE5Ii8+CiAgPHBhdGggZD0iTTUgMjRoMzhNOSAxMnExNSA4IDMwIDBNOSAzNnExNS04IDMwIDAiLz4KPC9zdmc+Cg=="><h1>geo</h1><details class="module-resources"><summary>module resources</summary><ul><li><a target="_blank" rel="noopener" href="../geo.instset.mtron">geo.instset.mtron</a></li><li><a target="_blank" rel="noopener" href="../geo.svg">geo.svg</a></li><li>doc<ul><li><a target="_blank" rel="noopener" href="geo.doc.html">geo.doc.html</a></li><li><a target="_blank" rel="noopener" href="geo.doc.md">geo.doc.md</a></li></ul></li><li>test<ul><li><a target="_blank" rel="noopener" href="../test/geo.test.mtron">geo.test.mtron</a></li><li><a target="_blank" rel="noopener" href="../test/invalid.test.mtron">invalid.test.mtron</a></li></ul></li></ul></details><a class="module-home" href="http://metatron.phaseshift.studio"><img width="36" height="33" src="https://metatron.phaseshift.studio/images/metatron-character-mini.png" alt="">metatron</a></header>
+<details class="module-reference"><summary><span class="module-toggle">instruction set reference</span><span class="module-counts"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4H3v16h5M16 4h5v16h-5M9 12h6"/></svg>type: <b>7</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9-1h7"/></svg>inst: <b>53</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4q0 7-7 8 7 1 7 8 1-7 8-8-7-1-8-8M19 2v6m-3-3h6"/></svg>sugar: <b>0</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg>rewrite: <b>0</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3h8m-4 0v11m-5 7 5-7 5 7M4 9h16"/></svg>const: <b>0</b></span></span></summary>
 <p>Instruction set <code>/phaseshift/geo</code></p>
 <p>GeoJSON geometries and bounding boxes, distance, length, area, containment and WKT.</p>
 <p>Prefix <code>geo:</code></p>
@@ -1070,9 +1147,19 @@ mtron&gt; geo:point::[1.0,2.0,15.0]
 <p>Keep the worked session alongside the module tests so the examples follow the public instructions. To inspect the generated declaration reference, point <code>mdoc</code> at a separate output directory. To refresh this HTML edition, set the output directory to <code>&lt;fs:lib/phaseshift/geo/doc/&gt;</code>.</p>
 <pre><code class="language-mtron">mdoc::[module=&gt;&lt;fs:lib/phaseshift/geo/geo.instset.mtron&gt;,output=&gt;&lt;fs:/tmp/geo-reference/&gt;].run()
 </code></pre>
-<details><summary>Test sources (2)</summary><ul><li><code>test/geo.test.mtron</code></li><li><code>test/invalid.test.mtron</code></li></ul></details>
 </main>
 <script>(() => {
+    const resources = document.querySelector(".module-resources");
+    document.addEventListener("click", event => {
+        if (!resources.contains(event.target) || event.target.closest("a")) resources.open = false;
+    });
+    resources.addEventListener("keydown", event => {
+        if (event.key === "Escape" && resources.open) {
+            resources.open = false;
+            resources.querySelector("summary").focus();
+        }
+    });
+
     const reference = document.querySelector("main > details.module-reference");
     const groups = reference.querySelector(".module-groups");
     if (!groups) return;

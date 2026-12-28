@@ -87,7 +87,25 @@ maven build commands are attached to the `project::T` for each of access.
 
 ```mtron
 mtron> <fs:src/test/resources/scratch>@</dev/scratch>.as(project::T).to(/dev/scratch)
-==>fail::[inst apply failure: unable to convert mfluent to map (at /m/inst/as@1) [Project<82>]][unable to convert mfluent to map [Project<82>]]
+==>project::[root=>fs:src/test/resources/scratch,
+             src=>[
+              Operation=>λ(){<j>},
+              Echo=>λ(){<j>},
+              Calculator=>λ(){<j>},
+              EchoTest=>λ(){<j>}],
+             code=>[,],
+             idx=>[=>],
+             sub=>[auto_save=>sub::[code=>rshift(0).as(rec::T).rshift(path).select([
+           id(),
+           id(),
+           id(),
+           id(),
+           id()]).as?uri<=lst(uri::T).to(x).*id().update([location=>none]).as(java::T).to(**x.rshift(location).side(split([
+          location=>id(),
+          user=>/usr/marko,
+          status=>saved,
+          time=>!datetime_now()]).print('saved ',id(),'
+   ')))]]]@/dev/scratch
 ```
 Now that the project is stored in space, build commands can be added and the project can be built.
 
@@ -95,17 +113,28 @@ Now that the project is stored in space, build commands can be added and the pro
 mtron> @/dev/scratch >>= +[command => [mvn_build => !ide:command('mvn -f src/test/resources/scratch compile'),
                                        mvn_clean => !ide:command('mvn -f src/test/resources/scratch clean'),
                                        mvn_exec  => !ide:command('mvn -f src/test/resources/scratch compile exec:java')]]
-==>[root=>fs:src/test/resources/scratch,
-    src=>[
-     Operation=>λ(){<j>},
-     Echo=>λ(){<j>},
-     Calculator=>λ(){<j>},
-     EchoTest=>λ(){<j>}],
-    code=>[,],
-    command=>[
-     mvn_build=>!command('mvn -f src/test/resources/scratch compile'),
-     mvn_clean=>!command('mvn -f src/test/resources/scratch clean'),
-     mvn_exec=>!command('mvn -f src/test/resources/scratch compile exec:java')]]
+==>project::[root=>fs:src/test/resources/scratch,
+             src=>[
+              Operation=>λ(){<j>},
+              Echo=>λ(){<j>},
+              Calculator=>λ(){<j>},
+              EchoTest=>λ(){<j>}],
+             code=>[,],
+             sub=>[auto_save=>sub::[code=>rshift(0).as(rec::T).rshift(path).select([
+           id(),
+           id(),
+           id(),
+           id(),
+           id()]).as?uri<=lst(uri::T).to(x).*id().update([location=>none]).as(java::T).to(**x.rshift(location).side(split([
+          location=>id(),
+          user=>/usr/marko,
+          status=>saved,
+          time=>!datetime_now()]).print('saved ',id(),'
+   ')))]],
+             command=>[
+              mvn_build=>!command('mvn -f src/test/resources/scratch compile'),
+              mvn_clean=>!command('mvn -f src/test/resources/scratch clean'),
+              mvn_exec=>!command('mvn -f src/test/resources/scratch compile exec:java')]]
 mtron> */dev/scratch/command/mvn_clean
 ==>/m/dev/ide/inst/command/runner?result<=(to=>#?dom=str::T){<j>}
 mtron> */dev/scratch/command/mvn_build>>output
@@ -389,7 +418,8 @@ The dwe `sub::T` is:
 
 ```mtron
 mtron> */dev/scratch/code/#?subq
-==>[,]
+==>[sub::[target=>/dev/scratch/code/#,
+          code=>!*/dev/scratch/sub/auto_save/code]]
 mtron> */dev/scratch/code/#?subq>>0>>code
 ```
 ## gotchas (learned the hard way)

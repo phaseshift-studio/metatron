@@ -192,6 +192,28 @@ mtron> [a=>b,b=>a].cycle()             [-- no walk comes back to its key --]
 mtron> [a=>b,b=>a]{2}.cycle()          [-- two hops: a=>b=>a and b=>a=>b each come back once --]
 ==>2
 ```
+A span after a read binds to its address: `*hops{-1}` reads `*(hops{-1})`, the stored rec unchanged. To raise a
+stored rec to a power, put the span on multiplication. A range there emits each power as its own rec, where a range
+on a literal sums the powers into one.
+
+```mtron
+mtron> hops -> [a=>b,b=>c]
+==>[a=>b,b=>c]
+mtron> *hops{-1}                       [-- the stored rec, unchanged: the span binds to the address hops --]
+==>[a=>b,b=>c]
+mtron> (*hops){-1}             [-- does not parse: put the span on the instruction --]
+==>fail::[error at line 1, col 8:
+     (*hops){-1}             [-- does not parse: put...
+            ^
+     expected an obj]
+mtron> [#=>a].{2}mult(*hops)           [-- two hops from a --]
+==>[<#>=>[a=>[b=>c]]]
+mtron> [#=>a].{1,2}mult(*hops)         [-- one rec per power --]
+==>[<#>=>[a=>b]]
+==>[<#>=>[a=>[b=>c]]]
+mtron> [a=>b,b=>c]{1,2}                [-- a literal's range: the powers summed in one rec --]
+==>[a=>{b,[b=>c]},b=>c]
+```
 ### fibered rec::T (`rec[a,b]::T` — a bundle and its fibers)
 
 A declaration's bracket names the slots that may be **fibers**, and a value's bracket the ones that are: written
@@ -303,7 +325,18 @@ mtron> {3,1,2,3}.isa?int{*}<=int{*}({1,{2}3,2}) [-- coefficients accounted for -
 
 ## 3. coefficients (count/multiplicity)
 
-Every obj has a coefficient. Shorthand is `{n}obj` -- standing for `type{n}::obj`:
+Every obj has a coefficient. An omitted span or point is 1. The table shows every placement with span 2 and point 3:
+
+| Written on              | Neither       | Span only        | Point only       | Both                |
+|-------------------------|---------------|------------------|------------------|---------------------|
+| Instruction             | `plus(1)`     | `{2}plus(1)`     | `plus{3}(1)`     | `{2}plus{3}(1)`     |
+| Type as a predicate     | `int::T`      | `{2}int::T`      | `int{3}::T`      | `{2}int{3}::T`      |
+| Value                   | `5`           | `5{2}`           | `{3}5`           | `{3}5{2}`           |
+| Entry in a bracket type | `lst[int]::T` | `lst[int{2}]::T` | `lst[{3}int]::T` | `lst[{3}int{2}]::T` |
+
+An instruction span repeats the step in sequence, and its point counts copies of the entire run. A type used as a
+predicate follows instruction placement. On a value or a bracket entry, the prefix counts copies at one slot and the
+suffix gives the extent in slots. A value's point is shorthand: `{n}obj` stands for `type{n}::obj`.
 
 ```mtron
 mtron> 3                                        [-- coefficient {1} (default) --]
@@ -317,6 +350,12 @@ mtron> {1,2,3}.sum{2}()                         [-- two parallel sums yields {2}
 ==>{2}6
 mtron> {1,2,3}.sum{2}().sum()                   [-- {2}6 merged by sum is 12 --]
 ==>12
+mtron> 1.{2}plus{3}(1)                          [-- {3}3: the span runs plus twice, the point copies the run --]
+==>{3}3
+mtron> [{3}5{2}]                                [-- the prefix copies at one slot, the suffix lays two slots --]
+==>[{3}5,{3}5]
+mtron> [5,5].isa(lst[int{2}]::T)                [-- a span on a bracket entry lays two slots --]
+==>[5,5]
 ```
 Coefficients propagate through arithmetic and affect count, sum, repeat:
 
@@ -342,17 +381,17 @@ mtron> 1.plus(_)                      [-- 2  (underscore is the identity functio
 mtron> 1 + 2                          [-- sugar sytnax for previous --]
 ==>3
 mtron> {1,2,3}.plus(2)                [-- {3,4,5} (applied to each obj in the stream) --]
-==>4
 ==>5
 ==>3
+==>4
 mtron> {1,2,3}.mult(10)               [-- {10,20,30} --]
-==>20
 ==>30
 ==>10
+==>20
 mtron> {1,2,3} * 10                   [-- sugar syntax for previous --]
-==>20
 ==>30
 ==>10
+==>20
 mtron> 1.plus(1.plus(1))              [-- 3 (nested) --]
 ==>3
 mtron> {1,2,3,4}.prod()               [-- 24 --]
@@ -373,9 +412,9 @@ mtron> {1,2,3,4,5}.reduce(|plus(0))   [-- 15 (| necessary to block evaluation) -
 mtron> 1.plus(_)                   [-- 2 --]
 ==>2
 mtron> {1,2,3}.map(_).plus(2)      [-- {3,4,5} --]
-==>4
 ==>5
 ==>3
+==>4
 ```
 **compound ops:** `inst?rng<=dom(args){body}` for inline insts (lambdas):
 
@@ -397,7 +436,9 @@ A call that names every argument with `@name` keys the body's argument frame by 
 as `(a=>plus(2))` does. The instruction's own arguments stay positional.
 
 A body reads its call by two names: `*lhs` is the obj it applies to, and `*args` its arguments as computed, a lst for
-an ordered call and a rec for a keyed one. A positional argument is read by its index, `*0`.
+an ordered call and a rec for a keyed one. A positional argument is read by its index, `*0`. Any obj can key a keyed
+call's arguments. Parenthesize a relation to make the whole relation the key: unwrapped, `a=>b=>c` is the key `a`
+with the value `b=>c`.
 
 ```mtron
 mtron> 5.inst(x=>3){ *lhs + *x }            [-- 8 --]
@@ -408,6 +449,10 @@ mtron> 5.inst(x=>3){ *args }                [-- [x=>3]   (keyed arguments a rec)
 ==>[x=>3]
 mtron> 5.inst({2}int::T){ *0 + *1 }         [-- 10       (a span lays two positions, each bound to the lhs) --]
 ==>10
+mtron> 5.inst((a=>b)=>c){ *args>>(a=>b) }   [-- c        (a parenthesized relation keys as a whole) --]
+==>c
+mtron> 5.inst(a=>b=>c){ *args>>a }          [-- b=>c     (unwrapped, the key is a) --]
+==>b=>c
 ```
 An instruction stored at an address is defined the same way, `inst(args){body}@name` or `(args){body}@name`: its tid is
 `inst` and its vid the name. Its signature is a contract. A bare type admits what it admits and refuses the rest with a
@@ -433,6 +478,10 @@ code cannot state are written on its tid, `inst?law=[involution](…){…}`.
 
 ### Boolean logic
 
+With a code argument, `isa` keeps its input when the code answers on that input: `5.?(plus(1))` gives `5`. A rec
+argument matches the entries it names: `[a=>1,b=>2].?([a=>int::T])` keeps the whole record. Use `eq` to compare
+computed values.
+
 ```mtron
 mtron> 3.is(gt(2))                        [-- 3  (filters: passes lhs through if true, noobj if false) --]
 ==>3
@@ -456,6 +505,12 @@ mtron> {1,2,3,4,5}.?>2.?<5                [-- {3,4} (using sugar'd syntax)--]
 ==>4
 mtron> 1.and(gt(2),lt(5))                 [-- false --]
 ==>false
+mtron> 5.?(plus(1))                       [-- 5  (a code argument: plus(1) answers on 5) --]
+==>5
+mtron> [a=>1,b=>2].?([a=>int::T])         [-- [a=>1,b=>2]  (a rec argument matches the entries it names) --]
+==>[a=>1,b=>2]
+mtron> 5.is(eq(4.plus(1)))                [-- 5  (eq compares computed values) --]
+==>5
 ```
 ### Derivative by a prefix
 
@@ -557,9 +612,9 @@ mtron> 'a b c'.split(' ')                            [-- ["a", "b", "c"] --]
 mtron> 'a b c'-<' '                                  [-- sugar syntax for previous --]
 ==>['a','b','c']
 mtron> {'a','b','c'}>-'-'                            [-- 'a-b-c'  (merge with separator) --]
-==>'a'
 ==>'b'
 ==>'c'
+==>'a'
 mtron> 'ab3cd'.select('\d+')                         [-- ['3'] --]
 ==>['3']
 mtron> 'ab3cd'.select('\d{2}')                       [-- [,]  (no match — empty pair) --]
@@ -702,23 +757,23 @@ mtron> posint::-1           [-- refused: a predicate-only type has no constructo
 
 ```mtron
 mtron> {1,2,3,4}.map(+2)                [-- {3,4,5,6} --]
-==>4
 ==>5
 ==>3
+==>4
 ==>6
 mtron> {1,2,3,4}.map(_).plus(2)         [-- same --]
-==>4
 ==>5
 ==>3
+==>4
 ==>6
 mtron> {1,2,3,4}.map(map(+2))           [-- nested --]
-==>4
 ==>5
 ==>3
+==>4
 ==>6
 mtron> {1,2,3}.is(gt(1))                [-- {2,3}  (filter: keep the members the predicate admits) --]
-==>2
 ==>3
+==>2
 ```
 ### select (structural projection)
 
@@ -787,8 +842,8 @@ mtron> {[a=>1],[a=>2],[a=>3]}?[a=>is(gt(1))]   [-- {[a=>2],[a=>3]}  (the rec pre
 ==>[a=>3]
 ==>[a=>2]
 mtron> {[a=>1],[a=>2],[a=>3]}?[a=>is(lt(3))]   [-- {[a=>1],[a=>2]}  (the same shape admits the low fields) --]
-==>[a=>1]
 ==>[a=>2]
+==>[a=>1]
 ```
 **`isa()` is for uris, not values.** Its live row is `where?uri<=uri(rec)`: the arg is a profile over the uri's
 fields, the uri is projected against it, and the uri passes through only when the projection agrees with the
@@ -823,13 +878,13 @@ mtron> {1,2,3}>-                            [-- {1,2,3}  (the bare members, unba
 ==>2
 ==>3
 mtron> {<x/a>,<x/b>}>-                      [-- <x/{a,b}>  (uris collect into their sum) --]
-==>x/a
-==>x/b
+==><x/{a,b}>
 mtron> {(1=>2),(1=>3),(2=>4)}>-             [-- {1=>{2,3},2=>4}  (rels collect into their sum, one rel per head) --]
-==>2=>4
 ==>1=>{2,3}
+==>2=>4
 mtron> {[a=>1],[a=>2]}>-                    [-- [a=>{1,2}]  (recs collect into one rec) --]
-==>[a=>{1,2}]
+==>[a=>1]
+==>[a=>2]
 mtron> {1,2}>-[3,4]                         [-- [1,2,3,4]  (the barrier joins into the existing lst) --]
 ==>[1,2,3,4]
 mtron> {1,2,3}>-1                           [-- {1,1,2,3}  (1 is added to the stream) --]
@@ -837,8 +892,7 @@ mtron> {1,2,3}>-1                           [-- {1,1,2,3}  (1 is added to the st
 ==>2
 ==>3
 mtron> {(a=>1),(b=>2)}>-[b=>2]             [-- [a=>1, b=>{2}2]  (the incoming 2 stacks under the existing 2 as a coefficient) --]
-==>[a=>1,b=>2]
-==>[b=>{2}2]
+==>[a=>1,b=>{2}2]
 mtron> {(a=>c),(a=>d),(b=>c)}>-[=>]        [-- [a=>{c,d}, b=>c]  (a rec of rels gathers a domain's ranges: rec's own sum, [a=>c] + [a=>d] + [b=>c]) --]
 ==>[a=>d]
 ==>[a=>c,b=>c]
@@ -889,20 +943,20 @@ menu entry X of the [distributed computing reference](distributed-computing-mtro
 
 ```mtron
 mtron> {1,2,3,4}.partition(mod(2) => {?0 => plus(10), ?1 => plus(20)})   [-- the evens down ?0, the odds down ?1 --]
-==>21
 ==>23
-==>12
+==>21
 ==>14
+==>12
 mtron> {1,2,3,4}.partition(mod(2) => {?0 => sum(), ?1 => sum()})         [-- {6,4}  (each route folds its whole share) --]
 ==>4
 ==>6
 mtron> {1,2,3}.partition(mod(3) => {?0 => id(), _ => plus(100)})         [-- 3 keys 0, and _ takes 1 and 2 --]
-==>102
 ==>101
+==>102
 ==>3
 mtron> {1,2,3,4}.partition(?>2 => plus(10), _ => plus(20))               [-- a guard, then the else --]
-==>22
 ==>21
+==>22
 ==>13
 ==>14
 mtron> {1,2,7}.partition(1 => plus(10), 2 => plus(20), _ => plus(100))   [-- a value admits its equal --]
@@ -1123,9 +1177,9 @@ mtron> 10.to(a).plus(10).to(b).math('a+b')   [-- 30.0  --]
 mtron> a/b/c.split(/)                     [-- [a,b,c] --]
 ==>[a,b,c]
 mtron> {a,b,c}>-/                         [-- a/b/c --]
-==>a
 ==>b
 ==>c
+==>a
 mtron> a/b/c.split(/).merge(/)            [-- a/b/c --]
 ==>a/b/c
 mtron> a/b/c.split(/).merge(/).mult(<.>)  [-- a/b/c  (identity) --]
@@ -1364,9 +1418,9 @@ A nested path retains its brackets and the type of each arrow. The lattice has n
 
 ```mtron
 mtron> {a=>b,b=>c}.join({b=>c,c=>d})   [-- the common arrow occurs once --]
+==>a=>b
 ==>{2}(b=>c)
 ==>{2}(c=>d)
-==>a=>b
 mtron> {a=>b,b=>c}.meet({b=>c,c=>d})   [-- the common arrow --]
 ==>b=>c
 mtron> {a=>b}.meet({c=>d})              [-- the zero --]
@@ -1375,7 +1429,7 @@ mtron> {{-1}(a=>b)}.join({a=>b})        [-- the greater of minus one and one --]
 mtron> {a=>b,a=>c}.mult({b=>d}.join({c=>d}))                  [-- two paths give point two --]
 ==>{2}(a=>d)
 mtron> {a=>b,a=>c}.mult({b=>d}).join({a=>b,a=>c}.mult({c=>d})) [-- the greater of one and one --]
-==>a=>d
+==>{2}(a=>d)
 ```
 ---
 
@@ -1414,9 +1468,9 @@ Collections distribute operations:
 
 ```mtron
 mtron> {1,2,3}.plus(2)                [-- {3,4,5} --]
-==>4
 ==>5
 ==>3
+==>4
 mtron> {1,2,3}>-                      [-- unmerge — flattens barriers --]
 ==>1
 ==>2
@@ -1613,6 +1667,40 @@ A brace glued to a prefix sugar is that sugar's leading brace, as `{2}` is in `{
 `{1,2}is(gt(5))` with no lhs, while `{1,2}.?>5` filters the literal `{1,2}`. The stream sugars `-<`, `>-` and `-<|`
 are the exception: they read a glued brace as their lhs.
 
+A program with zero instructions is the identity, written `id()`, and its coefficient is its point. A program with
+point zero is `noobj`.
+
+A blocked argument or key is applied once: `64.|mod(2)` answers the code `mod(2)`, and the receiving instruction keeps
+that result.
+
+After a group or a bag, postfix `@x` calls `at(x)`. `(a=>b)@x` applies it to the whole relation, which anchors the
+relation at `x`, and `{a,b}@x` reads as `map({a,b}).at(x)`, applying it to each member. In `a=>b@x` the address
+belongs to `b`. Two numbers in a glued brace are a coefficient, as above: `{1,2}@x` is `{1,2}at(x)`, a span range on
+`at` with no lhs.
+
+```mtron
+mtron> 7.id()                    [-- 7       (no instructions: the identity) --]
+==>7
+mtron> 7.{0}plus(1)              [-- 7       (a span of zero runs no step) --]
+==>7
+mtron> 7.id{3}()                 [-- {3}7    (the identity's point) --]
+==>{3}7
+mtron> 7.id{0}()                 [-- noobj   (point zero) --]
+mtron> 64.|mod(2)                [-- mod(2)  (the block answers the code it holds) --]
+==>mod(2)
+mtron> 64.map(|mod(2))           [-- mod(2)  (the receiving instruction keeps it) --]
+==>mod(2)
+mtron> (a=>b)@pin                [-- at(pin) on the whole relation --]
+==>(a=>b)@pin
+mtron> *pin                      [-- a=>b    (anchored at pin) --]
+==>a=>b
+mtron> (a=>b@pin).rng()          [-- b@pin   (in a=>b@pin the address is b's) --]
+==>b@pin
+mtron> |({a,b}@pin)              [-- map({a,b}).at(pin): at on each member --]
+==>map({a,b}).at(pin)
+mtron> |({1,2}@pin)              [-- {1,2}at(pin): a span range on at, with no lhs --]
+==>{1,2}at(pin)
+```
 ---
 
 ## 24. expression evaluation model
@@ -1636,10 +1724,10 @@ mtron> {1,2,3,4}-<[plus(1), plus(10)]>-    [-- 2, 11, 3, 12, 4, 13, 5, 14  (dist
 ==>11
 ==>3
 ==>12
-==>4
-==>13
 ==>5
 ==>14
+==>4
+==>13
 mtron> {1,2,3,4}.skip(1).take(2)           [-- {2,3}  (window: drop the first, keep two) --]
 ==>2
 ==>3

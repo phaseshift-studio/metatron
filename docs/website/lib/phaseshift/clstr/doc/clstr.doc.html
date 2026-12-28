@@ -12,7 +12,7 @@
     align-items: center;
     gap: .75rem;
 }
-.module-title { margin: 0 0 1rem; }
+.module-title { flex-wrap: wrap; row-gap: .25rem; margin: 0 0 .65rem; }
 .module-title h1 { margin: 0; overflow-wrap: anywhere; }
 .markdown-body .module-title a.module-home,
 .markdown-body .module-title a.module-home:hover {
@@ -32,7 +32,8 @@
 .module-home:focus-visible { outline: 2px solid currentColor; }
 .module-reference {
     --accent: #df856c;
-    --rule: #8886;
+    --rule: #d4c6bd30;
+    background: transparent;
     float: none;
     display: block;
     max-width: none;
@@ -42,30 +43,106 @@
     margin: 0 0 1.6rem;
     padding: 0 1rem;
 }
+.module-reference:hover { background: rgb(255 255 255 / 2%); box-shadow: none; }
 .module-reference summary {
     cursor: pointer;
     list-style: none;
     font-size: 1rem;
     font-weight: 600;
-    padding-block: .9rem;
+    padding-block: .68rem;
     flex-wrap: wrap;
 }
-.module-reference summary::-webkit-details-marker { display: none; }
-.module-reference summary::before {
-    content: "";
+.module-title .module-resources {
+    order: 1;
+    flex-basis: 100%;
+    max-width: none;
+    position: relative;
+    float: none;
     margin: 0;
-    color: var(--accent);
-    width: .5rem;
-    height: .5rem;
-    border: solid currentColor;
-    border-width: 0 2px 2px 0;
-    transform: rotate(-45deg);
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    cursor: auto;
 }
-.module-reference[open] summary::before { content: ""; transform: translateY(-.12rem) rotate(45deg); }
+.module-resources > summary, .module-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: .55rem;
+    padding: .32rem .62rem;
+    border: 1px solid #d4c6bd42;
+    border-radius: .35rem;
+    background: #ebded50a;
+    color: #d6cbc6;
+    font: 500 .84rem/1.35 system-ui, sans-serif;
+    cursor: pointer;
+    list-style: none;
+}
+.module-resources > summary {
+    padding: .2rem .1rem;
+    border: 0;
+    background: transparent;
+    color: #c2b5af;
+    font-weight: 400;
+}
+.module-toggle { font-size: .92rem; }
+.module-resources > summary:hover, .module-resources[open] > summary { color: #fff; }
+.module-reference summary:hover .module-toggle, .module-reference[open] .module-toggle {
+    border-color: #d4c6bd75;
+    background: #ebded514;
+    color: #f3ece9;
+}
+.module-resources > summary::-webkit-details-marker, .module-reference summary::-webkit-details-marker { display: none; }
+.module-title .module-resources > summary::before, details.module-reference > summary::before { content: none; }
+.module-resources > summary::after, .module-toggle::before {
+    content: "";
+    width: .44rem;
+    height: .44rem;
+    border: solid #c6a599;
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-.1rem) rotate(45deg);
+}
+.module-resources[open] > summary::after { transform: translateY(.1rem) rotate(225deg); }
+.module-toggle::before { transform: rotate(-45deg); }
+.module-reference[open] .module-toggle::before { transform: translateY(-.1rem) rotate(45deg); }
+.module-resources summary:focus-visible, .module-resources a:focus-visible {
+    outline: 2px solid #df856c;
+    outline-offset: 2px;
+}
+.module-resources > ul {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + .35rem);
+    left: 0;
+    width: max-content;
+    max-width: min(22rem, 85vw);
+    max-height: 65vh;
+    overflow: auto;
+    padding: .45rem;
+    margin: 0;
+    background: #1d1a1a;
+    border: 1px solid #d4c6bd38;
+    border-radius: .5rem;
+    box-shadow: 0 .6rem 1.5rem #0006;
+    font: .84rem/1.55 ui-monospace, monospace;
+    overflow-wrap: anywhere;
+}
+.module-resources li { list-style: none; color: #af9e97; padding: .1rem .35rem; }
+.module-resources li ul { border-left: 1px solid #d4c6bd38; margin: .2rem 0 0 .3rem; padding-left: .65rem; }
+.markdown-body .module-title .module-resources li a {
+    display: block;
+    padding: .12rem .35rem;
+    margin-inline: -.35rem;
+    border-radius: .25rem;
+    color: #ddd6d2;
+    text-decoration: none;
+}
+.markdown-body .module-title .module-resources li a:hover { background: #ffffff0f; color: white; }
 .module-reference[open] summary { margin-bottom: 1rem; border-bottom: 1px solid var(--rule); }
 .module-counts {
     margin-left: auto;
     flex-wrap: wrap;
+    color: #c6bfbc;
     gap: .45rem 1.2rem;
     font: 400 .87rem/1.5 ui-monospace, monospace;
 }
@@ -74,7 +151,7 @@
     width: 1.15em;
     height: 1.15em;
     fill: none;
-    stroke: var(--accent);
+    stroke: #bf988b;
     stroke-width: 2;
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -119,8 +196,8 @@
 </head>
 <body>
 <main class="container markdown-body py-4">
-<header class="module-title"><img width="42" height="42" alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZWY5NjdhIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICA8cGF0aCBkPSJNMjEgMTQgMTEgMzJtMTYtMTggMTAgMThNMTQgMzdoMjBNMjQgMTV2OW0tMTAgOSAxMC05IDEwIDkiLz4KICA8Y2lyY2xlIGN4PSIyNCIgY3k9IjkiIHI9IjYiLz48Y2lyY2xlIGN4PSI5IiBjeT0iMzciIHI9IjYiLz48Y2lyY2xlIGN4PSIzOSIgY3k9IjM3IiByPSI2Ii8+PGNpcmNsZSBjeD0iMjQiIGN5PSIyNCIgcj0iMyIgZmlsbD0iI2VmOTY3YSIvPgo8L3N2Zz4K"><h1>clstr</h1><a class="module-home" href="http://metatron.phaseshift.studio"><img width="36" height="33" src="https://metatron.phaseshift.studio/images/metatron-character-mini.png" alt="">metatron</a></header>
-<details class="module-reference"><summary><span>Instruction set reference</span><span class="module-counts"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4H3v16h5M16 4h5v16h-5M9 12h6"/></svg>type: <b>2</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9-1h7"/></svg>inst: <b>13</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4q0 7-7 8 7 1 7 8 1-7 8-8-7-1-8-8M19 2v6m-3-3h6"/></svg>sugar: <b>0</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg>rewrite: <b>0</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3h8m-4 0v11m-5 7 5-7 5 7M4 9h16"/></svg>const: <b>0</b></span></span></summary>
+<header class="module-title"><img width="42" height="42" alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZWY5NjdhIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICA8cGF0aCBkPSJNMjEgMTQgMTEgMzJtMTYtMTggMTAgMThNMTQgMzdoMjBNMjQgMTV2OW0tMTAgOSAxMC05IDEwIDkiLz4KICA8Y2lyY2xlIGN4PSIyNCIgY3k9IjkiIHI9IjYiLz48Y2lyY2xlIGN4PSI5IiBjeT0iMzciIHI9IjYiLz48Y2lyY2xlIGN4PSIzOSIgY3k9IjM3IiByPSI2Ii8+PGNpcmNsZSBjeD0iMjQiIGN5PSIyNCIgcj0iMyIgZmlsbD0iI2VmOTY3YSIvPgo8L3N2Zz4K"><h1>clstr</h1><details class="module-resources"><summary>module resources</summary><ul><li><a target="_blank" rel="noopener" href="../clstr.instset.mtron">clstr.instset.mtron</a></li><li><a target="_blank" rel="noopener" href="../clstr.svg">clstr.svg</a></li><li>doc<ul><li><a target="_blank" rel="noopener" href="clstr.doc.html">clstr.doc.html</a></li><li><a target="_blank" rel="noopener" href="clstr.doc.md">clstr.doc.md</a></li></ul></li><li>test<ul><li><a target="_blank" rel="noopener" href="../test/clstr.test.mtron">clstr.test.mtron</a></li></ul></li></ul></details><a class="module-home" href="http://metatron.phaseshift.studio"><img width="36" height="33" src="https://metatron.phaseshift.studio/images/metatron-character-mini.png" alt="">metatron</a></header>
+<details class="module-reference"><summary><span class="module-toggle">instruction set reference</span><span class="module-counts"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4H3v16h5M16 4h5v16h-5M9 12h6"/></svg>type: <b>2</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9-1h7"/></svg>inst: <b>13</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4q0 7-7 8 7 1 7 8 1-7 8-8-7-1-8-8M19 2v6m-3-3h6"/></svg>sugar: <b>0</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg>rewrite: <b>0</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3h8m-4 0v11m-5 7 5-7 5 7M4 9h16"/></svg>const: <b>0</b></span></span></summary>
 <p>Instruction set <code>/phaseshift/clstr</code></p>
 <p>construct cluster topologies, spread code across them, and publish peer prefixes.</p>
 <p>Prefix <code>clstr:</code></p>
@@ -153,7 +230,7 @@
 </code></pre>
 </div>
 <h3><code>/m/lst</code></h3>
-<div data-name="clique" data-dom="/m/lst" data-rng="/m/struct/adj_rec">
+<div data-name="clique" data-dom="/m/lst" data-rng="/m/strct/adj_rec">
 <pre><code class="language-mtron">clique?adj_rec&lt;=lst()
 </code></pre>
 <p>Connect each peer to every other peer.</p>
@@ -162,14 +239,14 @@
 <pre><code class="language-mtron">[//a,//b,//c].clstr:topo/clique()
 </code></pre>
 </div>
-<div data-name="empty" data-dom="/m/lst" data-rng="/m/struct/adj_rec">
+<div data-name="empty" data-dom="/m/lst" data-rng="/m/strct/adj_rec">
 <pre><code class="language-mtron">empty?adj_rec&lt;=lst()
 </code></pre>
 <p>Keep the peer graph disconnected. With harvest, peers still receive the prefix table.</p>
 <p><strong>dom</strong>  The peers to keep isolated from one another.</p>
 <p><strong>rng</strong>  An empty adjacency record.</p>
 </div>
-<div data-name="line" data-dom="/m/lst" data-rng="/m/struct/adj_rec">
+<div data-name="line" data-dom="/m/lst" data-rng="/m/strct/adj_rec">
 <pre><code class="language-mtron">line?adj_rec&lt;=lst()
 </code></pre>
 <p>Connect each peer to the next in list order.</p>
@@ -178,7 +255,7 @@
 <pre><code class="language-mtron">[//c,//a,//b].clstr:topo/line()
 </code></pre>
 </div>
-<div data-name="ring" data-dom="/m/lst" data-rng="/m/struct/adj_rec">
+<div data-name="ring" data-dom="/m/lst" data-rng="/m/strct/adj_rec">
 <pre><code class="language-mtron">ring?adj_rec&lt;=lst()
 </code></pre>
 <p>Close the directed path by connecting the last peer to the first.</p>
@@ -187,7 +264,7 @@
 <pre><code class="language-mtron">[//c,//a,//b].clstr:topo/ring()
 </code></pre>
 </div>
-<div data-name="tree" data-dom="/m/lst" data-rng="/m/struct/adj_rec">
+<div data-name="tree" data-dom="/m/lst" data-rng="/m/strct/adj_rec">
 <pre><code class="language-mtron">tree?adj_rec&lt;=lst()
 </code></pre>
 <p>Build a binary tree in breadth-first order.</p>
@@ -636,22 +713,22 @@
 <p>The spawn tree has six parent–child edges. To build the clique on the right, give <strong>every machine, including the coordinator</strong>, a reachable listener and bindings for the other six machines, then have each dial those listeners. Each line represents dials in both directions: 21 pairs, or 42 directed connections. For example, <code>//a//x</code> can send work directly to its cousin <code>//b//y</code> while its own parent <code>//a</code> continues to govern its lifetime.</p>
 <h2>A two-peer session</h2>
 <p>Run these examples in order on one machine with WebSocket support and the module library mounted at <code>lib:</code>.</p>
-<pre><code class="language-mtron">mtron&gt; import(/m/struct,struct)
+<pre><code class="language-mtron">mtron&gt; import(/m/strct,strct)
 mtron&gt; import(*&lt;lib:phaseshift/clstr/clstr.instset.mtron&gt;,clstr)
 </code></pre>
 <p>Harvest the two children together. Send the module to both children so each source can execute <code>clstr:dial()</code>, publish their names, then dial the edges of a two-member ring.</p>
 <pre><code class="language-mtron">mtron&gt; [//a,//b].clstr:harvest(&quot;[== | [jvm=&gt;[options=&gt;'-Xms16m -Xmx128m']] | ==] memspace::[pattern=&gt;/probe/#]@~::mem/space/probe;&quot;)
-==&gt;[//a=&gt;ws://localhost:35907/mtron,
-    //b=&gt;ws://localhost:42047/mtron]
+==&gt;[//a=&gt;ws://localhost:45165/mtron,
+    //b=&gt;ws://localhost:44375/mtron]
 mtron&gt; *clstr:.cut(&lt;//{a,b}&gt;,import(_,clstr))
 mtron&gt; &lt;//{a,b}&gt;.clstr:spread(clstr:prefix())
-==&gt;[//b=&gt;ws://localhost:42047/mtron,
+==&gt;[//b=&gt;ws://localhost:44375/mtron,
     //a=&gt;//local]
-==&gt;[//a=&gt;ws://localhost:35907/mtron,
+==&gt;[//a=&gt;ws://localhost:45165/mtron,
     //b=&gt;//local]
 mtron&gt; [//a,//b].push_pop(clstr:topo/ring()).clstr:spread(clstr:dial()).clstr:spread()
-==&gt;[//a=&gt;[//b=&gt;ws://localhost:42047/mtron],
-    //b=&gt;[//a=&gt;ws://localhost:35907/mtron]]
+==&gt;[//a=&gt;[//b=&gt;ws://localhost:44375/mtron],
+    //b=&gt;[//a=&gt;ws://localhost:45165/mtron]]
 </code></pre>
 <table>
 <thead>
@@ -672,8 +749,8 @@ mtron&gt; *&lt;//b/probe/forward&gt;
 <p>The spawned JVM starts a WebSocket listener after its boot runs. It serves mtron at <code>/mtron</code> and MCP at <code>/mcp</code>. At each source, <code>dial()</code> resolves the target in <code>*~::net/prefix</code> and checks the resulting listener against <code>*~::net/peer</code>. Two aliases for the same listener reuse one client. The source returns the listener for either alias. Its own <code>//local</code> binding yields no result.</p>
 <p>The spawn route determines <strong>where an action runs</strong>. A prefix row determines <strong>what a name means there</strong>. For example, this gives <code>//a</code> the name <code>//next</code> for the endpoint the coordinator calls <code>//b</code>.</p>
 <pre><code class="language-mtron">mtron&gt; //a.spread(|prefix(-&lt;[//next=&gt;*~::net/prefix.split().is(dom().eq(//b)).rng()]))
-==&gt;[//next=&gt;ws://localhost:42047/mtron,
-    //b=&gt;ws://localhost:42047/mtron,
+==&gt;[//next=&gt;ws://localhost:44375/mtron,
+    //b=&gt;ws://localhost:44375/mtron,
     //a=&gt;//local]
 </code></pre>
 <p>Use explicit rows when different generations reuse a name for different endpoints. A prefix table maps one name to one endpoint. Several names may map to the same endpoint.</p>
@@ -709,7 +786,7 @@ mtron&gt; *&lt;//b/probe/forward&gt;
 <tr><td><code>harvest()</code>, <code>harvest(boot)</code>, <code>harvest(topology,boot)</code></td><td>Nonempty list of child URIs → prefix record</td><td>Starts missing children in parallel and dials the returned listeners.</td></tr>
 <tr><td><code>adjacency(children)</code></td><td>Nested record → adjacency record</td><td>At each node the supplied instruction selects its child table.</td></tr>
 <tr><td><code>row(destinations)</code></td><td>Source URI → adjacency row</td><td>Applies the supplied rule to the source and collects its outgoing edges.</td></tr>
-<tr><td><code>clstr:topo/{line,ring,tree,clique,empty}</code></td><td>Ordered peer list → <code>/m/struct/adj_rec::T</code></td><td>Constructs the outgoing neighbors for each source; <code>empty</code> has none.</td></tr>
+<tr><td><code>clstr:topo/{line,ring,tree,clique,empty}</code></td><td>Ordered peer list → <code>/m/strct/adj_rec::T</code></td><td>Constructs the outgoing neighbors for each source; <code>empty</code> has none.</td></tr>
 <tr><td><code>spread(c)</code></td><td>Adjacency record → <code>clstr:spread_program</code></td><td>Turns each edge <code>a =&gt; b</code> into <code>a =&gt; [b =&gt; c]</code>. The instruction remains unevaluated.</td></tr>
 <tr><td><code>spread()</code></td><td>Code graph → result record</td><td>At each reachable source, apply the edge instruction to its target. Return <code>source =&gt; [target =&gt; result]</code> for each edge.</td></tr>
 <tr><td><code>spread(action)</code></td><td>Route URI → stream of action results from terminal hops</td><td>Runs the action once per first-hop group at each level.</td></tr>
@@ -724,9 +801,19 @@ mtron&gt; *&lt;//b/probe/forward&gt;
 <p>Keep the worked session alongside the module tests so the examples follow the public instructions. To inspect the generated declaration reference, point <code>mdoc</code> at a separate output directory. Its default destination is the directory containing this authored guide and its HTML edition.</p>
 <pre><code class="language-mtron">mdoc::[module=&gt;&lt;fs:lib/phaseshift/clstr/clstr.instset.mtron&gt;,output=&gt;&lt;fs:/tmp/clstr-reference/&gt;].run()
 </code></pre>
-<details><summary>Test sources (1)</summary><ul><li><code>test/clstr.test.mtron</code></li></ul></details>
 </main>
 <script>(() => {
+    const resources = document.querySelector(".module-resources");
+    document.addEventListener("click", event => {
+        if (!resources.contains(event.target) || event.target.closest("a")) resources.open = false;
+    });
+    resources.addEventListener("keydown", event => {
+        if (event.key === "Escape" && resources.open) {
+            resources.open = false;
+            resources.querySelector("summary").focus();
+        }
+    });
+
     const reference = document.querySelector("main > details.module-reference");
     const groups = reference.querySelector(".module-groups");
     if (!groups) return;

@@ -236,9 +236,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="math"/>/m/math</a>
                         <span class="article-formats"><a class="article-format" href="../skills/mtron/references/math-instset-mtron.html">doc</a></span>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_struct.html"><img
-                            src="../images/icons/space/struct-icon.svg" class="isa-row icon-color me-2"
-                            alt="struct"/>/m/struct</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_strct.html"><img
+                            src="../images/icons/space/strct-icon.svg" class="isa-row icon-color me-2"
+                            alt="strct"/>/m/strct</a></li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../instset/m_sys.html"><img
                                 src="../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
@@ -608,9 +608,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
               /m/space::T[?[{?}schema=&gt;uri::T,{?}config=&gt;rec::T]][ctor?grphspace&lt;=(rec::T){&lt;j&gt;}]@/m/db/grph/space/grphspace,
               rec::T[?[V=&gt;rec{*}::T,E=&gt;rel{*}::T]]@/m/db/grph/pgrph],
              inst=&gt;[
-              gremlin?&lt;=rec(str::T){&lt;j&gt;},
-              label?uri&lt;=rec(){&lt;j&gt;},
-              values?&lt;=rec(uri{*}::T){&lt;j&gt;},
+              gremlin?&lt;=#(str::T){&lt;j&gt;},
+              label?uri&lt;=#(){&lt;j&gt;},
+              values?&lt;=#(uri{*}::T){&lt;j&gt;},
               inV?rec{?}&lt;=#(uri{*}::T){&lt;j&gt;},
               outV?rec{?}&lt;=#(uri{*}::T){&lt;j&gt;},
               bothV?rec{*}&lt;=#(uri{*}::T){&lt;j&gt;},
@@ -747,7 +747,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     <div class="card-header d-flex justify-content-between align-items-center py-2">
         <span>
             <span class="code text-primary fw-bold">pgrph::T</span>
-            <span class="ms-2">refines <a href="m.html#__m__rec" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">/m/rec::T</code></pre></a></span><span class="theory-chip theory-commutative_monoid">commutative_monoid<span class="chip-tip"><span class="chip-tip-name">commutative_monoid</span><span class="chip-tip-desc">the theory of commutative monoids \(\langle M, \cdot, 1 \rangle\): a monoid whose operation commutes, \(m \cdot n = n \cdot m\)</span><span class="chip-tip-roles">op = plus, id = [=&gt;]</span></span></span><span class="theory-chip theory-group">group<span class="chip-tip"><span class="chip-tip-name">group</span><span class="chip-tip-desc">the theory of groups \(\langle G, \cdot, 1, {}^{-1} \rangle\): \(g \cdot g^{-1} = g^{-1} \cdot g = 1\)</span><span class="chip-tip-roles">op = plus, id = [=&gt;], inv = neg</span></span></span><span class="theory-chip theory-lattice">lattice<span class="chip-tip"><span class="chip-tip-name">lattice</span><span class="chip-tip-desc">a lattice has a meet and a join, each associative, commutative and idempotent, with both absorption identities</span><span class="chip-tip-roles">meet = meet, join = join, bottom = [=&gt;]</span></span></span><span class="theory-chip theory-monoid">monoid<span class="chip-tip"><span class="chip-tip-name">monoid</span><span class="chip-tip-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span><span class="chip-tip-roles">op = plus, id = [=&gt;]</span></span></span><span class="theory-chip theory-polynomial">polynomial<span class="chip-tip"><span class="chip-tip-name">polynomial</span><span class="chip-tip-desc">the theory of polynomials \(\langle P, +, \cdot, 0, 1, \mathrm{expand}, \mathrm{factor} \rangle\): a ring whose summands are orthogonal, expand multiplying a polynomial out into its monomials and factor, its inverse, gathering them into one polynomial, common factors pulled out: \(\mathrm{factor}(\mathrm{expand}(p)) = p\), a monomial is its own one summand, and the summands of \(p + q\) are those of \(p\) and of \(q\), like terms adding</span><span class="chip-tip-roles">add = plus, mul = mult, zero = [=&gt;], one = [id()=&gt;id()], expand = split, factor = merge</span></span></span><span class="theory-chip theory-ring">ring<span class="chip-tip"><span class="chip-tip-name">ring</span><span class="chip-tip-desc">the theory of rings \(\langle R, +, \cdot, 0, 1 \rangle\): \(+\) an abelian group, \(\cdot\) a monoid, distributive on both sides: \(a \cdot (b + c) = a \cdot b + a \cdot c\) and \((a + b) \cdot c = a \cdot c + b \cdot c\)</span><span class="chip-tip-roles">add = plus, mul = mult, zero = [=&gt;], one = [id()=&gt;id()]</span></span></span><span class="theory-chip theory-tensor">tensor<span class="chip-tip"><span class="chip-tip-name">tensor</span><span class="chip-tip-desc">the theory of walk tensors \(\langle T, +, \cdot, 0, 1, {}^{\top} \rangle\): an involutive rig whose product keeps the walks it composes, the join vertex staying in the walk, \([a \Rightarrow b] \cdot [b \Rightarrow c] = [a \Rightarrow b \Rightarrow c]\), where a relation&#39;s keeps only their ends; \(+\) the union, \(1\) the diagonal, and \({}^{\top}\) the converse, which reverses every walk, \(T^{\top\top} = T\) and \((S \cdot T)^{\top} = T^{\top} \cdot S^{\top}\)</span><span class="chip-tip-roles">add = plus, mul = mult, zero = [=&gt;], one = [id()=&gt;id()], converse = conv</span></span></span>
+            <span class="ms-2">refines <a href="m.html#__m__rec" class="text-decoration-none text-reset"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">/m/rec::T</code></pre></a></span><span class="theory-chip theory-labeled_binary_graph">labeled_binary_graph<span class="chip-tip"><span class="chip-tip-name">labeled_binary_graph</span><span class="chip-tip-desc">A binary graph with incidence and adjacency restricted to a supplied edge label. From an edge, adjacency filters the next edge.</span><span class="chip-tip-roles">outI = outI, inI = inI, outA = outA, inA = inA, isa_edge = isa_edge, outIL = outIL, inIL = inIL, outAL = outAL, inAL = inAL</span></span></span>
         </span>
         <small class="text-muted code">/m/db/grph/pgrph</small>
     </div>
@@ -770,52 +770,18 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         </li>
     </ul>
     <div class="tab-content">
-        <div class="tab-pane fade show active" id="algebra-__m__db__grph__pgrph-theories" role="tabpanel" aria-labelledby="algebra-__m__db__grph__pgrph-theories-tab"><div class="algebra-theories"><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__ring_theory"><span class="theory-chip theory-ring">ring</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__ring_theory">ring_theory</a><span class="algebra-theory-desc">the theory of rings \(\langle R, +, \cdot, 0, 1 \rangle\): \(+\) an abelian group, \(\cdot\) a monoid, distributive on both sides: \(a \cdot (b + c) = a \cdot b + a \cdot c\) and \((a + b) \cdot c = a \cdot c + b \cdot c\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">add</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">mul</th><td><a class="text-decoration-none" href="m.html#__m__inst__mult"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">mult()</code></pre></a></td></tr><tr><th class="algebra-role">zero</th><td><span class="algebra-value">[=&gt;]</span></td></tr><tr><th class="algebra-role">one</th><td><span class="algebra-value">[id()=&gt;id()]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__group_theory"><span class="theory-chip theory-add_group">add_group</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__group_theory">group_theory</a><span class="algebra-theory-desc">the theory of groups \(\langle G, \cdot, 1, {}^{-1} \rangle\): \(g \cdot g^{-1} = g^{-1} \cdot g = 1\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[=&gt;]</span></td></tr><tr><th class="algebra-role">inv</th><td><a class="text-decoration-none" href="m.html#__m__inst__neg"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">neg()</code></pre></a></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__monoid_theory"><span class="theory-chip theory-add_monoid">add_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__monoid_theory">monoid_theory</a><span class="algebra-theory-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[=&gt;]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__commutative_monoid_theory"><span class="theory-chip theory-add_commutative_monoid">add_commutative_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__commutative_monoid_theory">commutative_monoid_theory</a><span class="algebra-theory-desc">the theory of commutative monoids \(\langle M, \cdot, 1 \rangle\): a monoid whose operation commutes, \(m \cdot n = n \cdot m\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[=&gt;]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__monoid_theory"><span class="theory-chip theory-mul_monoid">mul_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__monoid_theory">monoid_theory</a><span class="algebra-theory-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__mult"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">mult()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[id()=&gt;id()]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__lattice_theory"><span class="theory-chip theory-lattice">lattice</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__lattice_theory">lattice_theory</a><span class="algebra-theory-desc">a lattice has a meet and a join, each associative, commutative and idempotent, with both absorption identities</span></div><table class="algebra-roles"><tr><th class="algebra-role">meet</th><td><a class="text-decoration-none" href="m.html#__m__inst__meet"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">meet()</code></pre></a></td></tr><tr><th class="algebra-role">join</th><td><a class="text-decoration-none" href="m.html#__m__inst__join"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">join()</code></pre></a></td></tr><tr><th class="algebra-role">bottom</th><td><span class="algebra-value">[=&gt;]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__tensor_theory"><span class="theory-chip theory-tensor">tensor</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__tensor_theory">tensor_theory</a><span class="algebra-theory-desc">the theory of walk tensors \(\langle T, +, \cdot, 0, 1, {}^{\top} \rangle\): an involutive rig whose product keeps the walks it composes, the join vertex staying in the walk, \([a \Rightarrow b] \cdot [b \Rightarrow c] = [a \Rightarrow b \Rightarrow c]\), where a relation&#39;s keeps only their ends; \(+\) the union, \(1\) the diagonal, and \({}^{\top}\) the converse, which reverses every walk, \(T^{\top\top} = T\) and \((S \cdot T)^{\top} = T^{\top} \cdot S^{\top}\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">add</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">mul</th><td><a class="text-decoration-none" href="m.html#__m__inst__mult"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">mult()</code></pre></a></td></tr><tr><th class="algebra-role">zero</th><td><span class="algebra-value">[=&gt;]</span></td></tr><tr><th class="algebra-role">one</th><td><span class="algebra-value">[id()=&gt;id()]</span></td></tr><tr><th class="algebra-role">converse</th><td><a class="text-decoration-none" href="m.html#__m__inst__conv"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">conv()</code></pre></a></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__polynomial_theory"><span class="theory-chip theory-polynomial">polynomial</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__polynomial_theory">polynomial_theory</a><span class="algebra-theory-desc">the theory of polynomials \(\langle P, +, \cdot, 0, 1, \mathrm{expand}, \mathrm{factor} \rangle\): a ring whose summands are orthogonal, expand multiplying a polynomial out into its monomials and factor, its inverse, gathering them into one polynomial, common factors pulled out: \(\mathrm{factor}(\mathrm{expand}(p)) = p\), a monomial is its own one summand, and the summands of \(p + q\) are those of \(p\) and of \(q\), like terms adding</span></div><table class="algebra-roles"><tr><th class="algebra-role">add</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">mul</th><td><a class="text-decoration-none" href="m.html#__m__inst__mult"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">mult()</code></pre></a></td></tr><tr><th class="algebra-role">zero</th><td><span class="algebra-value">[=&gt;]</span></td></tr><tr><th class="algebra-role">one</th><td><span class="algebra-value">[id()=&gt;id()]</span></td></tr><tr><th class="algebra-role">expand</th><td><a class="text-decoration-none" href="m.html#__m__inst__split"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">split()</code></pre></a></td></tr><tr><th class="algebra-role">factor</th><td><a class="text-decoration-none" href="m.html#__m__inst__merge"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">merge()</code></pre></a></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__ring_theory"><span class="theory-chip theory-hadamard_ring">hadamard_ring</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__ring_theory">ring_theory</a><span class="algebra-theory-desc">the theory of rings \(\langle R, +, \cdot, 0, 1 \rangle\): \(+\) an abelian group, \(\cdot\) a monoid, distributive on both sides: \(a \cdot (b + c) = a \cdot b + a \cdot c\) and \((a + b) \cdot c = a \cdot c + b \cdot c\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">add</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">mul</th><td><a class="text-decoration-none" href="m.html#__m__inst__hmult"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">hmult()</code></pre></a></td></tr><tr><th class="algebra-role">zero</th><td><span class="algebra-value">[=&gt;]</span></td></tr><tr><th class="algebra-role">one</th><td><span class="algebra-value">[id()=&gt;id()]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__commutative_monoid_theory"><span class="theory-chip theory-hadamard_commutative_monoid">hadamard_commutative_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__commutative_monoid_theory">commutative_monoid_theory</a><span class="algebra-theory-desc">the theory of commutative monoids \(\langle M, \cdot, 1 \rangle\): a monoid whose operation commutes, \(m \cdot n = n \cdot m\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__hmult"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">hmult()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[id()=&gt;id()]</span></td></tr></table></div></div></div>
+        <div class="tab-pane fade show active" id="algebra-__m__db__grph__pgrph-theories" role="tabpanel" aria-labelledby="algebra-__m__db__grph__pgrph-theories-tab"><div class="algebra-theories"><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__labeled_binary_graph_theory"><span class="theory-chip theory-graph">graph</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__labeled_binary_graph_theory">labeled_binary_graph_theory</a><span class="algebra-theory-desc">A binary graph with incidence and adjacency restricted to a supplied edge label. From an edge, adjacency filters the next edge.</span></div><table class="algebra-roles"><tr><th class="algebra-role">outI</th><td><a class="text-decoration-none" href="m_db_grph.html#__m__db__grph__pgrph__outI"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">outI()</code></pre></a></td></tr><tr><th class="algebra-role">inI</th><td><a class="text-decoration-none" href="m_db_grph.html#__m__db__grph__pgrph__inI"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">inI()</code></pre></a></td></tr><tr><th class="algebra-role">outA</th><td><a class="text-decoration-none" href="m_db_grph.html#__m__db__grph__pgrph__outA"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">outA()</code></pre></a></td></tr><tr><th class="algebra-role">inA</th><td><a class="text-decoration-none" href="m_db_grph.html#__m__db__grph__pgrph__inA"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">inA()</code></pre></a></td></tr><tr><th class="algebra-role">isa_edge</th><td><a class="text-decoration-none" href="m_db_grph.html#__m__db__grph__pgrph__isa_edge"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">isa_edge()</code></pre></a></td></tr><tr><th class="algebra-role">outIL</th><td><a class="text-decoration-none" href="m_db_grph.html#__m__db__grph__pgrph__outIL"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">outIL()</code></pre></a></td></tr><tr><th class="algebra-role">inIL</th><td><a class="text-decoration-none" href="m_db_grph.html#__m__db__grph__pgrph__inIL"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">inIL()</code></pre></a></td></tr><tr><th class="algebra-role">outAL</th><td><a class="text-decoration-none" href="m_db_grph.html#__m__db__grph__pgrph__outAL"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">outAL()</code></pre></a></td></tr><tr><th class="algebra-role">inAL</th><td><a class="text-decoration-none" href="m_db_grph.html#__m__db__grph__pgrph__inAL"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">inAL()</code></pre></a></td></tr></table></div></div></div>
         <div class="tab-pane fade" id="algebra-__m__db__grph__pgrph-mtron" role="tabpanel" aria-labelledby="algebra-__m__db__grph__pgrph-mtron-tab"><pre class="algebra-mtron"><code class="language-mtron">object[pgrph]::[obj=&gt;pgrph::T,
-                theory=&gt;[
-                 ring=&gt;ring_theory::[
-                  add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
-                  mul=&gt;!*&lt;/m/inst/mult?rng=/m/rec&amp;dom=/m/rec&gt;,
-                  zero=&gt;[=&gt;],
-                  one=&gt;[id()=&gt;id()]],
-                 add_group=&gt;group_theory::[
-                  op=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
-                  id=&gt;[=&gt;],
-                  inv=&gt;!*&lt;/m/inst/neg?rng=/m/rec&amp;dom=/m/rec&gt;],
-                 add_monoid=&gt;monoid_theory::[
-                  op=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
-                  id=&gt;[=&gt;]],
-                 add_commutative_monoid=&gt;commutative_monoid_theory::[
-                  op=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
-                  id=&gt;[=&gt;]],
-                 mul_monoid=&gt;monoid_theory::[
-                  op=&gt;!*&lt;/m/inst/mult?rng=/m/rec&amp;dom=/m/rec&gt;,
-                  id=&gt;[id()=&gt;id()]],
-                 lattice=&gt;lattice_theory::[
-                  meet=&gt;!*&lt;/m/inst/meet?rng=/m/rec&amp;dom=/m/rec&gt;,
-                  join=&gt;!*&lt;/m/inst/join?rng=/m/rec&amp;dom=/m/rec&gt;,
-                  bottom=&gt;[=&gt;]],
-                 tensor=&gt;tensor_theory::[
-                  add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
-                  mul=&gt;!*&lt;/m/inst/mult?rng=/m/rec&amp;dom=/m/rec&gt;,
-                  zero=&gt;[=&gt;],
-                  one=&gt;[id()=&gt;id()],
-                  converse=&gt;!*&lt;/m/inst/conv?rng=/m/rec&amp;dom=/m/rec&gt;],
-                 polynomial=&gt;polynomial_theory::[
-                  add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
-                  mul=&gt;!*&lt;/m/inst/mult?rng=/m/rec&amp;dom=/m/rec&gt;,
-                  zero=&gt;[=&gt;],
-                  one=&gt;[id()=&gt;id()],
-                  expand=&gt;!*&lt;/m/inst/split?rng=/m/rec{*}&amp;dom=/m/rec&gt;,
-                  factor=&gt;!*&lt;/m/inst/merge?rng=/m/rec&amp;dom=/m/rec{*}&gt;],
-                 hadamard_ring=&gt;ring_theory::[
-                  add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
-                  mul=&gt;!*&lt;/m/inst/hmult?rng=/m/rec&amp;dom=/m/rec&gt;,
-                  zero=&gt;[=&gt;],
-                  one=&gt;[id()=&gt;id()]],
-                 hadamard_commutative_monoid=&gt;commutative_monoid_theory::[
-                  op=&gt;!*&lt;/m/inst/hmult?rng=/m/rec&amp;dom=/m/rec&gt;,
-                  id=&gt;[id()=&gt;id()]]],
+                theory=&gt;[graph=&gt;labeled_binary_graph_theory::[
+                 outI=&gt;/m/db/grph/pgrph/outI?&lt;=#(){&lt;j&gt;},
+                 inI=&gt;/m/db/grph/pgrph/inI?&lt;=#(){&lt;j&gt;},
+                 outA=&gt;/m/db/grph/pgrph/outA?&lt;=#(){&lt;j&gt;},
+                 inA=&gt;/m/db/grph/pgrph/inA?&lt;=#(){&lt;j&gt;},
+                 isa_edge=&gt;/m/db/grph/pgrph/isa_edge?bool&lt;=#(){&lt;j&gt;},
+                 outIL=&gt;/m/db/grph/pgrph/outIL?&lt;=#(uri::T){&lt;j&gt;},
+                 inIL=&gt;/m/db/grph/pgrph/inIL?&lt;=#(uri::T){&lt;j&gt;},
+                 outAL=&gt;/m/db/grph/pgrph/outAL?&lt;=#(uri::T){&lt;j&gt;},
+                 inAL=&gt;/m/db/grph/pgrph/inAL?&lt;=#(uri::T){&lt;j&gt;}]],
                 morphed_to=&gt;!λ(){&lt;j&gt;},
                 morphed_from=&gt;!λ(){&lt;j&gt;}]</code></pre></div>
     </div>
@@ -946,21 +912,21 @@ maps an obj to objs (rng_c = {0,})</p>
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
         <span>
             <span class="code text-primary fw-bold">gremlin</span>
-            <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__rec" data-bs-toggle="tooltip" title="domain" class="code text-info">rec</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><span class="code text-success">#{*}</span></span></span>
+            <span class="ms-1"><span class="instset-doc-small-code"><span class="code text-info">#</span></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><span class="code text-success">#{*}</span></span></span>
         </span>
         <small class="text-muted code">/m/db/grph/inst/gremlin</small>
     </div>
     <div class="card-body p-2"><div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__db__grph__inst__gremlin-doc-0-tab').click();document.getElementById('__m__db__grph__inst__gremlin-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">gremlin?&lt;=rec(str::T){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__db__grph__inst__gremlin-doc-0-tab').click();document.getElementById('__m__db__grph__inst__gremlin-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">gremlin?&lt;=#(str::T){&lt;j&gt;}</code></pre>
 
 </div>
 </div>
     
     <div class="card-body border-top py-2">
-    <p class="mb-0 text-light"><span class="spec-chip spec-scatter">scatter</span> executes a gremlin expression: a full script (&quot;g.V().count()&quot;) on a graph space, or a traversal suffix (&quot;out(&#39;knows&#39;).values(&#39;name&#39;)&quot;) walked from the lhs element — the form a fused run compiles to
+    <p class="mb-0 text-light"><span class="spec-chip spec-scatter">scatter</span> executes a gremlin expression: a full script (&quot;g.V().count()&quot;) on a graph space, or a traversal suffix (&quot;out(&#39;knows&#39;).values(&#39;name&#39;)&quot;) traversed from the lhs vertex or edge, g.V(&lt;id&gt;) or g.E(&lt;id&gt;) — the form a fused run compiles to
 maps an obj to objs (rng_c = {0,})</p>
 </div><div class="card-body py-2">
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a graph space or element" class="text-info">a graph space or element</a> <span class="text-light">=&gt;</span> <a href="#the gremlin result" class="text-success">the gremlin result</a></pre>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a graph space, a vertex or an edge" class="text-info">a graph space, a vertex or an edge</a> <span class="text-light">=&gt;</span> <a href="#the gremlin result" class="text-success">the gremlin result</a></pre>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__db__grph__inst__in">
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
@@ -1023,21 +989,21 @@ maps an obj to objs (rng_c = {0,})</p>
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
         <span>
             <span class="code text-primary fw-bold">label</span>
-            <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__rec" data-bs-toggle="tooltip" title="domain" class="code text-info">rec</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__uri" data-bs-toggle="tooltip" title="range" class="code text-success">uri</a></span></span>
+            <span class="ms-1"><span class="instset-doc-small-code"><span class="code text-info">#</span></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__uri" data-bs-toggle="tooltip" title="range" class="code text-success">uri</a></span></span>
         </span>
         <small class="text-muted code">/m/db/grph/inst/label</small>
     </div>
     <div class="card-body p-2"><div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__db__grph__inst__label-doc-0-tab').click();document.getElementById('__m__db__grph__inst__label-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">label?uri&lt;=rec(){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__db__grph__inst__label-doc-0-tab').click();document.getElementById('__m__db__grph__inst__label-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">label?uri&lt;=#(){&lt;j&gt;}</code></pre>
 
 </div>
 </div>
     
     <div class="card-body border-top py-2">
-    <p class="mb-0 text-light"><span class="spec-chip spec-mapper">mapper</span> returns the lhs element label (the tid)
+    <p class="mb-0 text-light"><span class="spec-chip spec-mapper">mapper</span> returns the label of the lhs vertex or edge: an edge&#39;s, its relation&#39;s type&#39;s name, and a vertex&#39;s, the label its record&#39;s type names
 one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
 </div><div class="card-body py-2">
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#an element" class="text-info">an element</a> <span class="text-light">=&gt;</span> <a href="#the element label" class="text-success">the element label</a></pre>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a vertex or an edge" class="text-info">a vertex or an edge</a> <span class="text-light">=&gt;</span> <a href="#its label" class="text-success">its label</a></pre>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__db__grph__inst__out">
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
@@ -1119,23 +1085,23 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
         <span>
             <span class="code text-primary fw-bold">values</span>
-            <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__rec" data-bs-toggle="tooltip" title="domain" class="code text-info">rec</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><span class="code text-success">#{*}</span></span></span>
+            <span class="ms-1"><span class="instset-doc-small-code"><span class="code text-info">#</span></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><span class="code text-success">#{*}</span></span></span>
         </span>
         <small class="text-muted code">/m/db/grph/inst/values</small>
     </div>
     <div class="card-body p-2"><div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__db__grph__inst__values-doc-0-tab').click();document.getElementById('__m__db__grph__inst__values-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">values?&lt;=rec(uri{*}::T){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__db__grph__inst__values-doc-0-tab').click();document.getElementById('__m__db__grph__inst__values-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">values?&lt;=#(uri{*}::T){&lt;j&gt;}</code></pre>
 
 </div>
 </div>
     
     <div class="card-body border-top py-2">
-    <p class="mb-0 text-light"><span class="spec-chip spec-scatter">scatter</span> returns the lhs element arg-labeled values
+    <p class="mb-0 text-light"><span class="spec-chip spec-scatter">scatter</span> returns the values of the lhs vertex&#39;s or edge&#39;s arg-keyed properties, all of them when no key is named: an edge&#39;s, below it at its prop, as prop() reads them
 maps an obj to objs (rng_c = {0,})</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">sig:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#an element" class="text-info">an element</a> <span class="text-light">=&gt;</span> <a href="#the element values" class="text-success">the element values</a></pre><small class="text-muted fw-bold mt-2 d-block">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <span class="text-light">0</span> <span class="text-light">=&gt;</span> <a href="#'zero or more element property labels'" class="text-info">&#39;zero or more element property labels&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a vertex or an edge" class="text-info">a vertex or an edge</a> <span class="text-light">=&gt;</span> <a href="#the property values" class="text-success">the property values</a></pre><small class="text-muted fw-bold mt-2 d-block">args:</small>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <span class="text-light">0</span> <span class="text-light">=&gt;</span> <a href="#'zero or more property keys'" class="text-info">&#39;zero or more property keys&#39;</a>
 </pre>
 </div>
 </div>

@@ -236,9 +236,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="math"/>/m/math</a>
                         <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/math-instset-mtron.html">doc</a></span>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_struct.html"><img
-                            src="../../../images/icons/space/struct-icon.svg" class="isa-row icon-color me-2"
-                            alt="struct"/>/m/struct</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_strct.html"><img
+                            src="../../../images/icons/space/strct-icon.svg" class="isa-row icon-color me-2"
+                            alt="strct"/>/m/strct</a></li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../../../instset/m_sys.html"><img
                                 src="../../../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
@@ -627,7 +627,8 @@ documentation at its address before you use it:</p>
 <p>Name your own types and variables in lowercase. <code>A</code>, <code>B</code> and every other relative uri in capitals is read as a
 generic, so it names no value.</p>
 <h3>defining, reading and redefining a type</h3>
-<p>A definition is a statement, <code>tid::T[predicate][constructor][dom-insts]@vid</code>, in which every part after the tid is optional. It
+<p>A definition is a statement, <code>tid::T[predicate][constructor][dom-insts]@vid</code>, in which every part after the tid is
+optional. It
 prints nothing. Here is a human: an int age, a name of two words, and any number of friends, each a human in turn.</p>
 <pre><code class="language-mtron">mtron&gt; rec::T[?[age=&gt;int::T,name=&gt;str::T[has('[a-z]+\s[a-z]+')],friend=&gt;human{*}::T]]@human
 mtron&gt; *human.vid()                [-- human: a relative name, so a one-off type of this frame --]
@@ -1021,30 +1022,37 @@ itself).</p>
 <p>The theories are mtron's own types under <code>/m/theory</code>: <code>ring_theory</code>, <code>field_theory</code>, <code>rig_theory</code>, <code>group_theory</code>,
 <code>monoid_theory</code>, <code>commutative_monoid_theory</code>, <code>boolean_theory</code>, <code>lattice_theory</code>, <code>semilattice_theory</code>,
 <code>near_ring_theory</code>, <code>poset_theory</code>, the graph theories
-<code>graph_theory</code> with its incidence and adjacency roles, <code>binary_graph_theory</code> (<code>isa_edge</code> classifies objects, with one tail and head per edge),
-and <code>boolean_graph_theory</code> (at most one edge per ordered vertex pair), <code>tensor_theory</code> (a refinement of <code>rig_theory</code> whose walks keep their paths),
+<code>graph_theory</code> with its incidence and adjacency roles, <code>binary_graph_theory</code> (<code>isa_edge</code> classifies objects, with one
+tail and head per edge),
+and <code>boolean_graph_theory</code> (at most one edge per ordered vertex pair), <code>tensor_theory</code> (a refinement of <code>rig_theory</code>
+whose walks keep their paths),
 <code>polynomial_theory</code> (a refinement of <code>ring_theory</code> whose summands are orthogonal: <code>expand</code> multiplies a polynomial out
-into its monomials and <code>factor</code>, its inverse, gathers them back, the <code>split</code> and <code>merge</code> instructions, for uri, rel and rec), <code>action_theory</code>
+into its monomials and <code>factor</code>, its inverse, gathers them back, the <code>split</code> and <code>merge</code> instructions, for uri, rel and
+rec), <code>action_theory</code>
 (two-sorted: scalars with a sum of their own acting on a carrier, as a semiring acts on a semimodule, uri's masks on
 its data), and <code>monoid_action_theory</code> (a monoid acting, with no sum of scalars: the integers rotating uri's data).
 Their roles and laws are tabled in the <a href="cat-instset-mtron.html">category graph</a> (<em>the algebraic theories</em>). A theory with
 several operations is keyed by its own name (<code>ring</code>), a theory with one by the family its operation binds (<code>add_monoid</code>
 for <code>plus</code>, <code>mul_group</code> for <code>mult</code>), a graph theory by <code>graph</code>, the tensor theory by <code>tensor</code>, the polynomial theory by
 <code>polynomial</code>, the action theory by
-<code>action</code>, uri rotation and derivative by <code>monoid_action_a</code> and <code>monoid_action_b</code>, uri concatenation and link by <code>ring_theory_a</code> and <code>ring_theory_b</code>, and a second structure over one sum by its operation's family and
+<code>action</code>, uri rotation and derivative by <code>monoid_action_a</code> and <code>monoid_action_b</code>, uri concatenation and link by
+<code>ring_theory_a</code> and <code>ring_theory_b</code>, and a second structure over one sum by its operation's family and
 its theory's name (<code>shuffle_ring</code>, <code>shuffle_commutative_monoid</code>), but the Hadamard product of lsts, rels, uris and recs
-(<code>hmult</code>, <code>=o=</code>) by the product's name (<code>hadamard_ring</code>, <code>hadamard_commutative_monoid</code>). A declaration keyed by anything else is refused.</p>
+(<code>hmult</code>, <code>=o=</code>) by the product's name (<code>hadamard_ring</code>, <code>hadamard_commutative_monoid</code>). A declaration keyed by anything
+else is refused.</p>
 <p>Reading <code>*monoid_theory</code> shows its <code>rule</code> record. The <code>unit</code> entry holds two mtron code objects,
 <code>*$a.$op(*$id).eq(*$a)</code> and <code>*$id.$op(*$a).eq(*$a)</code>. Each returns a boolean for the sample bound to <code>$a</code>.
 The selected monoid instance supplies the instruction bound to <code>$op</code> and the value bound to <code>$id</code>.</p>
-<p>Verify a selected instance by passing the named lists <code>carrier</code> and <code>sample</code>. Each carrier has one nonempty sample pool at the same index.
+<p>Verify a selected instance by passing the named lists <code>carrier</code> and <code>sample</code>. Each carrier has one nonempty sample pool
+at the same index.
 For example, <code>*int?decq.&gt;&gt;theory/mul_monoid.verify(carrier=&gt;[int::T],sample=&gt;[[2,3]])</code> returns <code>true</code>.
 Each stored motif runs over all assignments of its sample slots, including repeated values.
 A single-sort theory defaults to <code>[[A,a,b,c]]</code>. A theory can declare <code>sort=&gt;[[A,a,b,c],[S,s,t]]</code>
 to bind <code>$A</code> and <code>$S</code> to the two carrier types and draw each named sample from its corresponding pool.
 For example, <code>carrier=&gt;[int::T,real::T],sample=&gt;[[1,2],[2.3]]</code> supplies two integers and one real.
 The magma closure rule gathers the operation's whole result and tests it against the declared carrier.
-For <code>int::T</code> that requires one integer. For <code>rel{*}::T</code> the empty bag and a bag containing multiple arrows both satisfy closure.</p>
+For <code>int::T</code> that requires one integer. For <code>rel{*}::T</code> the empty bag and a bag containing multiple arrows both satisfy
+closure.</p>
 <p>A counterexample returns <code>false</code>. A sample outside the carrier, a missing witness, or a theory without
 stored rules returns <code>fail::</code>. Binary graph samples are classified by the instance's <code>isa_edge</code> instruction.</p>
 <p>A declaration is not documentation, and mtron acts on it:</p>
@@ -1149,9 +1157,9 @@ mtron&gt; {datetime::&lt;//2026.12:2/8/00/00/000?tz=+0000&gt;,'punky'}.order()  
 <a href="cat-instset-mtron.html">category graph</a>.</p>
 <h3>rewrites</h3>
 <p>The rewriter is the compiler stage that rewrites a chain before it runs, and most of its rules are declared laws read
-as equations. A monoid's unit drops out
-(\(\mathrm{op}(\mathrm{id}) \leadsto \varepsilon\)), a group's inverse pair cancels
-(\(\mathrm{op}(a) \cdot \mathrm{op}(\mathrm{inv}(a)) \leadsto \varepsilon\)), an involution cancels its square, and an
+as equations. A monoid's unit drops out (\(\mathrm{op}(\mathrm{id}) \leadsto \varepsilon\)), a group's inverse pair
+cancels (\(\mathrm{op}(a) \cdot \mathrm{op}(\mathrm{inv}(a)) \leadsto \varepsilon\)), an involution cancels its square,
+and an
 idempotent operation absorbs its repeat. <code>explain()&gt;&gt;format</code> prints the compiled chain, so a rewrite shows as an
 instruction that is no longer there:</p>
 <pre><code class="language-mtron">mtron&gt; 5.plus(0).explain()&gt;&gt;format                         [-- the start alone: plus(0) is int's additive unit --]
@@ -1252,8 +1260,8 @@ ints is not an int). A bracket's types are written the way values are, <code>{ma
 holding four ints, and <code>int{4}</code> a run of four positions, the same as <code>lst[int,int,int,int]</code>. Mass never spreads over
 extent, so <code>[{4}1]</code> satisfies <code>lst[{4}int]</code> and <code>[1,2,3,4]</code> satisfies <code>lst[int{4}]</code>, never the other way round. A lst
 tested against a lst <em>value</em> reads index by index too: a point there is mass at its index, and a token's span lays
-indices, since a token has no axis of its own. A value's does (<code>[3{2}]</code> is <code>[3,3]</code>), and a type's does
-(<code>[{2}int::T]</code> is <code>[int::T,int::T]</code>, a type obj writing <code>{span}type{point}</code>). An instruction's axis is code, so its
+indices, since a token has no axis of its own. A value's does (<code>[3{2}]</code> is <code>[3,3]</code>), and a type's does (<code>[{2}int::T]</code> is
+<code>[int::T,int::T]</code>, a type obj writing <code>{span}type{point}</code>). An instruction's axis is code, so its
 span is its own power wherever it is written (<code>[{2}plus(1)]</code> is <code>[plus(1).plus(1)]</code>, one slot, and <code>1-&lt;[{2}plus(1)]</code>
 is <code>[3]</code>), and the lst's own span lays slots (<code>1-&lt;[plus(1)]{2}</code> is <code>[2,2]</code>). So <code>[{2}3]</code> is an
 <code>[int{2}::T]</code> while <code>[3{2}]</code> is not, and a range such as <code>[str::T,{?}int::T]</code> stays a run, read as <code>lst[str,int{?}]</code>
@@ -1349,7 +1357,7 @@ it.</p>
 the rec's other fields, so an instruction can reach it as if it stood alone (<code>role</code> holding the ninja).</li>
 <li><strong>field</strong> — any <code>key=&gt;value</code> pair of a <code>rec::T</code>. Every fiber is a field; most fields are not fibers.</li>
 </ul>
-<p>A fibered type is spelled twice, and both brackets name slots, never types (Marko, 2026-12-15: &quot;a type definition
+<p>A fibered type is denoted twice, and both brackets name slots, never types (Marko, 2026-12-15: &quot;a type definition
 specifies which slots of a rec can be fibers. value creation specifies which slots will be fibered&quot;):</p>
 <pre><code>rec[role,position]::T[?[name=&gt;str::T, role=&gt;ninja::T, position=&gt;position::T]]@person
     ^^^^^^^^^^^^^^ the DECLARATION's bracket names the slots that MAY be fibers
@@ -1679,7 +1687,7 @@ constructors, algebras and their inheritance.</li>
 <li><a href="math-instset-mtron.html">math instruction set</a> — the unit types and their constructors, and <code>datetime</code>'s declared
 order.</li>
 </ul>
-<div class="modal fade asciinema-modal" id="cast-mini-tensors" style="--cols: 100" tabindex="-1" aria-labelledby="cast-mini-tensors-title" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="cast-mini-tensors-title">tensors: rank and magnitude lst with coefficient polynomials</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="close"></button></div><div class="modal-body"><div class="asciinema-cast" data-cast="../../../asciinema/mini-tensors.cast" data-cols="100" data-rows="35" data-speed-rates="0.5,1,1.5,2" data-speed-default="1" data-autoplay></div><div class="asciinema-caption" aria-live="polite"></div></div></div></div></div></div><div class="modal fade asciinema-modal" id="cast-mini-fiber-bundle" style="--cols: 116" tabindex="-1" aria-labelledby="cast-mini-fiber-bundle-title" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="cast-mini-fiber-bundle-title">fiber bundles: typing recs with polynomial URIs</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="close"></button></div><div class="modal-body"><div class="asciinema-cast" data-cast="../../../asciinema/mini-fiber-bundle.cast" data-cols="116" data-rows="35" data-speed-rates="0.5,1,1.5,2" data-speed-default="1" data-autoplay></div><div class="asciinema-caption" aria-live="polite"></div></div></div></div></div></div>
+<div class="modal fade asciinema-modal" id="cast-mini-tensors" style="--cols: 100" tabindex="-1" aria-labelledby="cast-mini-tensors-title" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="cast-mini-tensors-title">tensors: rank and magnitude lst with coefficient polynomials</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="close"></button></div><div class="modal-body"><div class="asciinema-cast" data-cast="../../../asciinema/mini-tensors.cast" data-cols="100" data-rows="35" data-speed-rates="0.5,1,1.5,2" data-speed-default="1" data-autoplay></div><div class="asciinema-caption" aria-live="polite"></div></div></div></div></div></div><div class="modal fade asciinema-modal" id="cast-mini-fiber-bundle" style="--cols: 100" tabindex="-1" aria-labelledby="cast-mini-fiber-bundle-title" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="cast-mini-fiber-bundle-title">fiber bundles: typing recs with polynomial URIs</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="close"></button></div><div class="modal-body"><div class="asciinema-cast" data-cast="../../../asciinema/mini-fiber-bundle.cast" data-cols="100" data-rows="35" data-speed-rates="0.5,1,1.5,2" data-speed-default="1" data-autoplay></div><div class="asciinema-caption" aria-live="polite"></div></div></div></div></div></div>
     </div>
     <script src="../../../js/asciinema.js" defer></script>
 </main>

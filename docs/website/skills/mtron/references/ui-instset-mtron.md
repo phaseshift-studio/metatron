@@ -214,25 +214,31 @@ mtron> [,].repeat(code=>_ * ['.'],until=>loop()?>9)-<[_].repeat(code=>_ * (>>0.-
      '.',
      '.',
    ...
-mtron> matrix_widget::[grid=>!*/usr/uidoc/g10, style=>[anchor=>top_right,border=>continuous]]@/usr/uidoc/board
-==>fail::[error at line 1, col 1: unable to construct matrix_widget::T: fail::["""inst apply failure: obj does not match /m/sys/ui/widget/matrix_widget::T
-     [[grid=>!*/usr/uidoc/g10,
-      style=>[anchor=>top_right,border=>continuous]]@/usr/uidoc/board
-         X=>
-     widget::T[?[{?}grid=>lst::T,{?}title=>str::T]][ctor?matrix_widget<=(#{*}::T){<j>}]@/m/sys/ui/widget/matrix_widget
-     ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-     [[grid=>[==>{?}grid]]=>[!*/usr/uidoc/g10=>[==>lst::T]],
-      [noobj=>[==>{?}title]]=>[noobj=>[/=>str::T]],
-      [style=>[/=>{?}style]]=>[[anchor=>top_right,border=>continuous]=>[X=>style::T]]]]
-     predicate apply failed on execution (at /m/inst/ctor)"""]
-   	while constructing: matrix_widget::[grid=>!*/usr/uidoc/g10,style=>[anchor=>top_right,border=>continuous]]@/usr/uidoc/board]
-mtron> @/usr/uidoc/board.display()             [-- pin it once              --]
-==>fail::[lhs range does not match inst domain: rec::T => rec::T[?[{?}style=>rec::T[?[{?}border=>str::T,{?}background=>str::T,{?}foreground=>str::T,{?}divider=>str::T,{?}headerDivider=>str::T,{?}pointer=>str::T,{?}leftMargin=>int::T,{?}rightMargin=>int::T,{?}topMargin=>int::T,{?}bottomMargin=>int::T,{?}anchor=>uri::T[?/m/inst/union(top_left,top_middle,top_right,middle,bottom_left,bottom_middle,bottom_right)]@anchor,{?}width=>int::T,{?}height=>int::T,{?}top=>int::T,{?}left=>int::T,{?}zIndex=>int::T,{?}scroll=><#>::T,{?}scrollX=>int::T,{?}scrollY=>int::T,{?}wordWrap=>bool::T]][/m/inst/ctor?/m/sys/ui/style<=(<#{*}>::T)]@style]]@widget [/m/sys/ui/inst/display?{0}<=/m/sys/ui/widget()@<1>]]
+mtron> matrix_widget::[grid=>!*/usr/uidoc/g10, style=>[anchor=>top_right,border=>'continuous']]@/usr/uidoc/board
+==>matrix_widget::[grid=>!*/usr/uidoc/g10,
+                   style=>[anchor=>top_right,border=>'continuous']]@/usr/uidoc/board
 mtron> @/usr/uidoc/g10/1/0 >>= '@'             [-- one cell of the REFERENT --]
 ==>'@'
 mtron> @/usr/uidoc/g10/+/0 >>= '%'             [-- every row's column 0     --]
 ==>{10}'%'
+mtron> @/usr/uidoc/board>>grid>>1
+==>['%',
+    '.',
+    '.',
+    '.',
+    '.',
+    '.',
+    '.',
+    '.',
+    '.',
+    '.']
 ```
+On a live terminal, display the board once before editing the grid:
+
+```mtron
+@/usr/uidoc/board.display()
+```
+
 The referent must be an **absolute** uri. A relative uri is a variable frame on the thread that wrote
 it, and a render pass runs on the surface's render thread — a relative referent does not resolve there,
 so the board would draw nothing until something forces the grid (`1-<…`).
@@ -252,7 +258,7 @@ the key would hold the code — build the grid at its own vid (or `.to(...)` the
 
 | key                            | type     | meaning                                                                                              |
 |--------------------------------|----------|------------------------------------------------------------------------------------------------------|
-| `border`                       | `uri::T` | `border::continuous`, `border::rounded`, `border::none`, …                                           |
+| `border`                       | `str::T` | `'continuous'`, `'rounded'`, `'none'`, …                                                             |
 | `foreground`                   | `str::T` | a graphitty color, e.g. `'{{c}}'`; `background` likewise, plus `divider`, `headerDivider`, `pointer` |
 | `width`                        | `int::T` | the column width: a panel wraps its body to it                                                       |
 | `height`                       | `int::T` | the row **cap**: the surface clips the viewport to it (see the caveat below)                         |

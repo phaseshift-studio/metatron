@@ -236,9 +236,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="math"/>/m/math</a>
                         <span class="article-formats"><a class="article-format" href="../skills/mtron/references/math-instset-mtron.html">doc</a></span>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_struct.html"><img
-                            src="../images/icons/space/struct-icon.svg" class="isa-row icon-color me-2"
-                            alt="struct"/>/m/struct</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_strct.html"><img
+                            src="../images/icons/space/strct-icon.svg" class="isa-row icon-color me-2"
+                            alt="strct"/>/m/strct</a></li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../instset/m_sys.html"><img
                                 src="../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
@@ -3610,7 +3610,7 @@ within the time, and a catchable fail::T otherwise. Every future the code waits 
 trip to a peer or a lane of a branch or a partition, waits until the time runs out, longer or
 shorter than the tracer&#39;s timeout/future, and a timeout inside another keeps the earlier time.
 The time runs out by interrupting the evaluating thread, so the code stops where it next looks:
-a span walk once a run, a sleep or a wait at once. The alarm that keeps the time is a thread
+a span traversal once a run, a sleep or a wait at once. The alarm that keeps the time is a thread
 listed under /sys/thread/executor, and a stop on it runs the time out at once. A dom that
 gathers (timeout?&lt;=int{*}) hands the code the whole stream, which it takes member by member.</p>
 </div><div class="card-body py-2">
@@ -3618,7 +3618,7 @@ gathers (timeout?&lt;=int{*}) hands the code the whole stream, which it takes me
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">1.timeout(plus(1),second::1.0)               [-- 2 --]
-1.timeout({*}neg(),millis::100.0).catch(0) [-- 0: the endless walk, 1 and -1 forever, is cut off --]</code></pre>
+1.timeout({*}neg(),millis::100.0).catch(0) [-- 0: the endless traversal, 1 and -1 forever, is cut off --]</code></pre>
 </div>
 </div><div class="tab-pane fade " id="__m__math__timeout-doc-1" role="tabpanel" aria-labelledby="__m__math__timeout-doc-1-tab">
     <div class="card-body border-top py-2">

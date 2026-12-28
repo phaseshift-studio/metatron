@@ -236,9 +236,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="math"/>/m/math</a>
                         <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/math-instset-mtron.html">doc</a></span>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_struct.html"><img
-                            src="../../../images/icons/space/struct-icon.svg" class="isa-row icon-color me-2"
-                            alt="struct"/>/m/struct</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_strct.html"><img
+                            src="../../../images/icons/space/strct-icon.svg" class="isa-row icon-color me-2"
+                            alt="strct"/>/m/strct</a></li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../../../instset/m_sys.html"><img
                                 src="../../../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
@@ -828,7 +828,7 @@ that receives a program's text hands the compiler that text, never a parse of it
 ws frame, an mqtt <code>$eval</code> request, <code>eval_mtron</code> and <code>console_submit</code>. A compile is kept only when it touched no state
 outside its text (<code>Cache.touch</code>: a space's read, a frame's variable, a peer's answer, a write, a type's constructor, and
 a rewrite guard that asks its store, as a graph's labels, a table space's tables and a document store's collections
-are). The codes hold while one <code>Cache.Stamp</code> holds: the same machine and stages by identity, the typer's check points,
+are). The codes hold while one <code>Cache.Version</code> holds: the same machine and stages by identity, the typer's check points,
 the type graph's generation (its level's graph and every graph above it, <code>TypeGraph.previous</code>), and the versions of the machine's instset, memory, network and compiler
 (<code>Component.version()</code>). A <code>?typeq</code> declaration moves the version of the memory level that holds its space. A frame's
 change to its instruction set, memory, network or compiler leaves its parent's codes kept, but a write where a type is
@@ -969,7 +969,7 @@ asked, at a cycle boundary or in the rest between cycles. <code>await(millis)</c
 the <code>rhs</code>, the rec's one result field (projected as <code>thread&gt;&gt;rhs</code>; no Java accessor). <code>AbstractThread</code> runs the one
 task loop (<code>createTask</code>, final) over an overridable <code>cycle()</code> and hands async work to <code>ThreadExecutor</code>;
 <code>VirtualThread</code> and <code>CoreThread</code> are the two concrete platform strategies. A worker publishes where it ended via
-<code>landedPerspective()</code>.</p>
+<code>receivedPerspective()</code>.</p>
 <p><code>ComputerPlan</code> reads resolved instruction forms, domain and range coefficients, and monad access.
 <code>RawComputer</code> passes objs directly through a stateless scalar chain. <code>SingleComputer</code> advances one monad at a time
 and keeps local scatter continuations in encounter order. <code>BasicSwarmComputer</code> schedules monads together for gathers
@@ -989,7 +989,8 @@ deleted at its vid, and so is its doc, which holds the thread (<code>QCollection
 <code>monad_processor::T</code>, <code>swarm_processor::T</code>, <code>compiler::T</code> (with its <code>BasicCompiler</code> constructor, so
 <code>compiler::[process=&gt;process::[=&gt;],structure=&gt;structure::[=&gt;]]</code> mints one), the parser family (<code>parser::T</code>,
 <code>mtron_parser::T</code>), the rewriter/resolver/typer families,
-<code>memory::T</code>, <code>network::T</code>, and <code>machine::T</code> (whose shape is <code>instset</code>/<code>compiler</code>/<code>memory</code>/<code>network</code>/<code>processor</code>). The
+<code>memory::T</code>, <code>network::T</code>, and <code>machine::T</code> (its five components and the optional integer <code>parent</code>, the
+spawning process ID on a peer root). The
 default machine lives at <code>/sys/mach/default</code> (a <code>const</code> built by <code>BasicMachine.of</code>). <code>sum_gather</code> — the rewrite that
 turns a monoidic reducer into a distributed gather over <code>/usr/compute</code> peers — lives here too.</p>
 <h3>Load-bearing invariants (keep these if you simplify)</h3>
@@ -1036,7 +1037,10 @@ own (<code>unroute</code>: a location pushed again routes the newer machine). A 
 before anything is minted. Where no
 machine stands, a write fails without being filed (a popped frame's own fails would come straight back) and a read
 answers <code>noobj</code>. An address with a scheme or a host is no machine's part (<code>ws://peer/sys/…</code> is the peer's), and a
-query on the machine or a component (<code>~::proc?docq</code>) is answered by the space's q-procs. <code>~/sys</code> is a holding
+query on the machine or a component (<code>~::proc?docq</code>) goes through the space's q-procs. When a field has no
+documentation at its address, <code>MachineSpace</code> looks up the field in the enclosing type's <code>?docq</code> args.
+For example, <code>*::parent?docq</code> uses the description declared by <code>TypeBuilder.DocArg</code> in <code>*machine?docq</code>.
+<code>~/sys</code> is a holding
 area: its parts are expected to move into the components.</li>
 <li><strong>Fails are filed in the processor</strong> (Marko, 2026-11-04), through the machine's space's <code>incrq</code>: a fail raised outside
 any

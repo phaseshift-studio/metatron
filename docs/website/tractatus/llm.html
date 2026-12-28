@@ -236,9 +236,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="math"/>/m/math</a>
                         <span class="article-formats"><a class="article-format" href="../skills/mtron/references/math-instset-mtron.html">doc</a></span>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_struct.html"><img
-                            src="../images/icons/space/struct-icon.svg" class="isa-row icon-color me-2"
-                            alt="struct"/>/m/struct</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_strct.html"><img
+                            src="../images/icons/space/strct-icon.svg" class="isa-row icon-color me-2"
+                            alt="strct"/>/m/strct</a></li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../instset/m_sys.html"><img
                                 src="../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
@@ -566,7 +566,6 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <ul>
 <li class="legend-lvl-2"><a href="#sec-models">Models</a></li>
 <li class="legend-lvl-2"><a href="#sec-agents">Agents</a></li>
-<li class="legend-lvl-3"><a href="#sec-features">Features</a></li>
 </ul>
 </details>
 </nav>
@@ -580,23 +579,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 mtron&gt; import(/m/ai/llm)
 ...
 mtron&gt; import(/m/math)
-...
-mtron&gt; http_server::[origin     =&gt; http://localhost:8777,
-                     q        =&gt; [mimeq::[=&gt;]],
-                     pattern  =&gt; &lt;http://#&gt;,
-                     route    =&gt; [/mcp     =&gt; mcp_mtron_http,
-                                   /       =&gt; &lt;&gt;]]
-==&gt;fail::[error at line 1, col 1: unable to construct http_server::T: fail::['inst apply failure: unable to bind http://localhost:8777: Address already in use [Net&lt;-2&gt;] (at /m/inst/ctor) [Net&lt;-2&gt;]']
-   	while constructing: http_server::[origin=&gt;http://localhost:8777,q=&gt;[mimeq::[=&gt;]],pattern=&gt;http://#,route=&gt;[/mcp=&gt;mcp_mtron_http,/=&gt;&lt;&gt;]]]
-mtron&gt; ws_server::[origin   =&gt; ws://localhost:8555,
-                   pattern  =&gt; &lt;ws://#&gt;,
-                   q        =&gt; [docq::[=&gt;],subq::[=&gt;]],
-                   route    =&gt; [/mtron  =&gt; mtron_ws,
-                              /mcp    =&gt; mcp_mtron_ws]]
-==&gt;fail::[error at line 1, col 1: unable to construct ws_server::T: fail::['inst apply failure: unable to bind localhost/127.0.0.1:8555: Address already in use [Net&lt;-2&gt;] (at /m/inst/ctor) [Net&lt;-2&gt;]']
-   	while constructing: ws_server::[origin=&gt;ws://localhost:8555,pattern=&gt;ws://#,q=&gt;[docq::[=&gt;],subq::[=&gt;]],route=&gt;[/mtron=&gt;mtron_ws,/mcp=&gt;mcp_mtron_ws]]]
-mtron&gt; fsspace::[pattern  =&gt; fs:#,
-                 route    =&gt; [fs:=&gt;&lt;.metatron&gt;]]@/sys/space/fs</code></pre>
+...</code></pre>
 </div>
 </div>
 </div>
@@ -657,7 +640,7 @@ MCP servers and their tools offer numerous ways by which LLMs can interact with 
 </div>
 <h3 id="sec-models" class="discrete">Models</h3>
 <div class="paragraph">
-<p>A <code>model::T</code> references a LLM endpoint.</p>
+<p>A <code>model::T</code> references an LLM endpoint.</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -677,33 +660,46 @@ MCP servers and their tools offer numerous ways by which LLMs can interact with 
 </div>
 </div>
 <div class="paragraph">
-<p>Models can be either cloud-based AI LLMs or local LLMs.
-Two example models are provided below.</p>
+<p>A model can run locally or at a cloud provider. The examples below use Ollama on the local machine with <code>qwen3.5:4b</code> installed.
+Read Ollama&#8217;s model list, convert the JSON to a <code>rec::T</code> and select the entry by name.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *&lt;http://localhost:11434/api/tags&gt;.as(rec::T)&gt;&gt;models/+.
+         filter(&gt;&gt;name.?=&lt;qwen3.5:4b&gt;)
+==&gt;[name=&gt;&lt;qwen3.5:4b&gt;,
+    model=&gt;&lt;qwen3.5:4b&gt;,
+    modified_at=&gt;&lt;2026-10-02T01:56:52.3384474-06:00&gt;,
+    size=&gt;3389983735,
+    digest=&gt;&lt;2a654d98e6fba55d452b7043684e9b57a947e393bbffa62485a7aac05ee4eefd&gt;,
+    details=&gt;[
+     format=&gt;gguf,
+     family=&gt;qwen35,
+     families=&gt;[qwen35],
+     parameter_size=&gt;&lt;4.7B&gt;,
+     quantization_level=&gt;Q4_K_M,
+     context_length=&gt;262144,
+     embedding_length=&gt;2560],
+    capabilities=&gt;[vision,completion,tools,thinking]]</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The entry gives the model&#8217;s size in bytes. Construct a <code>model::T</code> from its name and the address of the Ollama server.
+Compare the <code>size</code>, <code>context</code> and <code>skill</code> fields with the entry above.</p>
 </div>
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; model::[provider =&gt; ollama,
                protocol =&gt; ollama,
-               host     =&gt; http://localhost:11434,
-               llm      =&gt; &lt;qwen3.5:4b&gt;]
+               host     =&gt; &lt;http://localhost:11434&gt;,
+               llm      =&gt; &lt;qwen3.5:4b&gt;]@qwen3
 ==&gt;model::[skill=&gt;[completion,vision,tools,thinking],
            size=&gt;gB::3.1571,
            context=&gt;262144,
            provider=&gt;ollama,
            protocol=&gt;ollama,
            host=&gt;http://localhost:11434,
-           llm=&gt;&lt;qwen3.5:4b&gt;]
-mtron&gt; model::[host     =&gt; &lt;https://api.deepseek.com/v1&gt;,
-               api_key  =&gt; !*&lt;/sys/env/DEEPSEEK_API_KEY&gt;,
-               provider =&gt; deepseek,
-               protocol =&gt; openai,
-               llm      =&gt; &lt;deepseek-v4-pro&gt;]
-==&gt;model::[name=&gt;deepseek-v4-pro,
-           host=&gt;&lt;https://api.deepseek.com/v1&gt;,
-           api_key=&gt;!*/sys/env/DEEPSEEK_API_KEY,
-           provider=&gt;deepseek,
-           protocol=&gt;openai,
-           llm=&gt;deepseek-v4-pro]</code></pre>
+           llm=&gt;&lt;qwen3.5:4b&gt;]@qwen3</code></pre>
 </div>
 </div>
 <!--
@@ -718,182 +714,20 @@ pattern      => <openai:#>,                           /
 name         => <openai>,                             /
 route        => [<openai:>=><>]]@/sys/space/openai
 -->
-<div class="paragraph">
-<p>The majority of cloud and local LLM providers expose HTTP/REST endpoints.
-These endpoints can be programmatically inspected using mtron in order to locate a model that meets a particular use case requirement.
-For example, the expression belows is used to find a suitable model for the examples in this documentation.
-This expression makes two Ollama API calls:</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p>get all models that are larger than 1 gig and smaller than 5 gigs.</p>
-</li>
-<li>
-<p>filter down to those models that have <code>thinking</code> and <code>tool</code> capabilities.</p>
-</li>
-</ul>
-</div>
-<div class="paragraph">
-<p>The resultant Ollama <code>rec::T</code> is then morphed into a <code>model::T</code>.</p>
-</div>
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
-There are two expressions in the example below that are bound by an intermediate
-<code>ollama_model</code> stack reference.
-The purpose of breaking up the example into two expression is to highlight the Ollama representation of a model before morphing it into a <code>model::T</code> ready for use in the <code>/m/ai/llm</code> instruction set.
-</td>
-</tr>
-</table>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *http://localhost:11434/v1/models/+.&gt;&gt;.
-         =?=[size=&gt;as(real::T).as(bB::T).
-                   ?&gt;gB::1.0.
-                   ?&lt;gB::5.0].
-         -&lt;[_=&gt;-&lt;[name=&gt;&gt;&gt;name.as(str::T)].
-               to(http://localhost:11434/api/show).
-               =?=[capabilities=&gt;has(thinking).has(tools)]].dom().
-         order(&gt;&gt;size * -1).
-         take(1).to(ollama_model)
-==&gt;fail::[error at line 1, col 39:
-     *http://localhost:11434/v1/models/+.&gt;&gt;.
-            =?=[size=&gt;as(real::T).as(bB::...
-                                           ^
-     expected an obj]</code></pre>
-</div>
-</div>
-<div class="colist arabic">
-<table>
-<tr>
-<td><i class="conum" data-value="1"></i><b>1</b></td>
-<td>stream all the models currently available on the local ollama server.</td>
-</tr>
-<tr>
-<td><i class="conum" data-value="2"></i><b>2</b></td>
-<td>filter out models too small (for ollama, the cloud models) and models too big.</td>
-</tr>
-<tr>
-<td><i class="conum" data-value="3"></i><b>3</b></td>
-<td>create <code>rec::T</code> with domain the ollama model and range further details about the model.</td>
-</tr>
-<tr>
-<td><i class="conum" data-value="4"></i><b>4</b></td>
-<td>an <code>http</code> POST is made and only those details that have <code>thinking</code> and <code>tools</code> capabilites remain.</td>
-</tr>
-<tr>
-<td><i class="conum" data-value="5"></i><b>5</b></td>
-<td>the domain of the intermediate <code>rec::T</code> is projected out.</td>
-</tr>
-<tr>
-<td><i class="conum" data-value="6"></i><b>6</b></td>
-<td>reverse sort the ollama models by their size.</td>
-</tr>
-<tr>
-<td><i class="conum" data-value="7"></i><b>7</b></td>
-<td>select the smallest ollama model of those remaining.</td>
-</tr>
-<tr>
-<td><i class="conum" data-value="8"></i><b>8</b></td>
-<td>store the result in an intermediate stack variable called <code>ollama_model</code>.</td>
-</tr>
-</table>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *ollama_model.&gt;&gt;name.
-         -&lt;[host     =&gt; http://localhost:11434,
-            provider =&gt; ollama,
-            protocol =&gt; ollama,
-            llm      =&gt; as(uri::T)].as(model::T).
-         to(metatron_model)</code></pre>
-</div>
-</div>
 <div class="openblock card">
 <div class="content">
 <h4 id="_a_note_on_unit_conversions" class="discrete">a note on unit conversions</h4>
 <div class="paragraph">
-<p>The <code>size</code> relation maps to a <code>bB::T</code> (bytes) while the <code>where()</code> clause filtered on <code>gB::T</code> (gigabytes).
-The conversion between the different data size units is handled automatically by the type constructors of those data size types.
-These types are distributed in the <code>/m/math</code> instruction set and imported via <code>import(/m/math)</code> (or <code>import(/m/math,math:)</code> if naming conflicts may emerge).</p>
+<p>Ollama reports bytes. The model expresses its size in gigabytes (<code>gB::T</code>).
+Read the size from the model and convert it to megabytes and kilobytes with the types defined in <code>/m/math</code>.</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; */m/math.&gt;&gt;type.&gt;&gt;     ​1​
-==&gt;uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/math/datetime
-==&gt;int::T[?is(and(gte(0),lte(100)))][ctor?percent&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/percent
-==&gt;currency::T@/m/math/currency/usd
-==&gt;currency::T@/m/math/currency/euro
-==&gt;real::T@/m/math/metric
-==&gt;metric::T[][ctor?mm&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/metric/mm
-==&gt;metric::T[][ctor?cm&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/metric/cm
-==&gt;metric::T[][ctor?dm&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/metric/dm
-==&gt;metric::T[][ctor?meter&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/metric/meter
-==&gt;metric::T[][ctor?km&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/metric/km
-==&gt;real::T@/m/math/imperial
-==&gt;imperial::T[][ctor?inch&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/imperial/inch
-==&gt;imperial::T[][ctor?foot&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/imperial/foot
-==&gt;imperial::T[][ctor?yard&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/imperial/yard
-==&gt;imperial::T[][ctor?mile&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/imperial/mile
-==&gt;int::T[/m/inst/is(/m/inst/gt(0))]@/m/math/nat
-==&gt;lst[real,real]::T[?[real::T,real::T]]@/m/math/cmplx
-==&gt;real::T@/m/math/datasize
-==&gt;datasize::T[][ctor?bB&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/datasize/bB
-==&gt;datasize::T[][ctor?kB&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/datasize/kB
-==&gt;datasize::T[][ctor?mB&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/datasize/mB
-==&gt;datasize::T[][ctor?gB&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/datasize/gB
-==&gt;datasize::T[][ctor?tB&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/datasize/tB
-==&gt;datasize::T[][ctor?pB&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/datasize/pB
-==&gt;real::T@/m/math/currency
-==&gt;real::T@/m/math/time
-==&gt;time::T[][ctor?nanos&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/time/nanos
-==&gt;time::T[][ctor?micros&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/time/micros
-==&gt;time::T[][ctor?millis&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/time/millis
-==&gt;time::T[][ctor?second&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/time/second
-==&gt;time::T[][ctor?minute&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/time/minute
-==&gt;time::T[][ctor?hour&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/time/hour
-==&gt;time::T[][ctor?day&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/time/day</code></pre>
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *qwen3&gt;&gt;size.as(mB::T)
+==&gt;mB::3232.9404
+mtron&gt; *qwen3&gt;&gt;size.as(kB::T)
+==&gt;kB::3310530.9912</code></pre>
 </div>
-</div>
-<div class="colist arabic">
-<table>
-<tr>
-<td><i class="conum" data-value="1"></i><b>1</b></td>
-<td>get the types defined in <code>/m/math</code> <code>instset</code> and then drain that <code>lst</code> to a stream to see a more detailed string representation.</td>
-</tr>
-</table>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; gB::500.0.as(mB::T)     ​1​
-==&gt;mB::512000.0
-mtron&gt; gB::500.0.as(kB::T)     ​2​
-==&gt;kB::5.2428E8
-mtron&gt; tB::1.0.as(mB::T)     ​3​
-==&gt;mB::1048576.0</code></pre>
-</div>
-</div>
-<div class="colist arabic">
-<table>
-<tr>
-<td><i class="conum" data-value="1"></i><b>1</b></td>
-<td>convert gigabytes to megabytes</td>
-</tr>
-<tr>
-<td><i class="conum" data-value="2"></i><b>2</b></td>
-<td>convert gigabytes to kilobytes</td>
-</tr>
-<tr>
-<td><i class="conum" data-value="3"></i><b>3</b></td>
-<td>convert terabytes to megabytes</td>
-</tr>
-</table>
 </div>
 </div>
 </div>
@@ -907,8 +741,8 @@ mtron&gt; tB::1.0.as(mB::T)     ​3​
    to(*a) }@doc_model
 [source,mtron]
 ----
-mtron> *<fs:agent.mtron>     ​1​
-mtron> *<fs:agent.mtron/feature>     ​2​
+*<fs:agent.mtron>           [-- <1> --]
+*<fs:agent.mtron/feature>   [-- <2> --]
 ----
 
 <1> if a file contains mtron source, the mtron source is the obj referred to by the file uri.
@@ -916,12 +750,41 @@ mtron> *<fs:agent.mtron/feature>     ​2​
 -->
 <h3 id="sec-agents" class="discrete">Agents</h3>
 <div class="paragraph">
-<p>The most important type in <code>/m/ai/llm</code> is <code>agent::T</code>.
-While a <code>model::T</code> represents the gateway to a particular data structure and inferencing engine, an <code>agent::T</code> subsumes one or more <code>model::T</code> in its functioning.
-Along with models, and agent can be equipped with other data structures and processes that provide a richer, more intelligent entity within metatron.
-These supplemental structures and processes are collectively known as <strong>features</strong>.
-The metatron encoding of an example agent distributed with metatron named Dr.Stynx is provided below.
-Over the remainder of this documentation, each of the components of Dr.Stynx&#8217;s representation will be made clear.</p>
+<p>An <code>agent::T</code> uses a <code>chat_feature::T</code> to send a prompt to a model. The feature refers to the model at <code>qwen3</code>.
+The agent stores each <code>chat_result::T</code> under its root. The <code>incrq</code> query processor numbers the results.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; memspace::[pattern =&gt; /usr/chatter/#,
+                  q       =&gt; [incrq::[=&gt;]]]@~::mem/space/chatter
+mtron&gt; agent::[name    =&gt; 'chatter',
+               root    =&gt; /usr/chatter,
+               feature =&gt; [chat_feature::[model=&gt;!*qwen3]]]@chatter
+==&gt;agent::[name=&gt;'chatter',
+           root=&gt;/usr/chatter,
+           feature=&gt;[chat_feature::[model=&gt;!*qwen3,
+                                    on_before_chat=&gt;λ(){&lt;j&gt;},
+                                    on_partial_response=&gt;λ?{0}&lt;=(){&lt;j&gt;},
+                                    on_complete_response=&gt;λ?{0}&lt;=(){&lt;j&gt;}]]]@chatter</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Ask the agent a question, then read the reply from its first result. The read makes no further request to Ollama.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; @chatter.chat('What is 6 times 7? Reply with only the number.')
+==&gt;chat_result::[runtime=&gt;millis::986.0,
+                 time=&gt;datetime::&lt;//2026.12:28/06/06/34/464?tz=-0700&gt;,
+                 prompt=&gt;'What is 6 times 7? Reply with only the number.',
+                 chat=&gt;'42',
+                 user=&gt;'What is 6 times 7? Reply with only the number.']@/usr/chatter/chat_result/1
+mtron&gt; */usr/chatter/chat_result/1/chat
+==&gt;'42'</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The metatron encoding of an example agent distributed with metatron named Dr.Stynx is provided below.</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -1019,10 +882,6 @@ agent::[
   system_feature:::::[              =&gt; ]]]@&lt;dr&gt;;</code></pre>
 </div>
 </div>
-<h4 id="sec-features" class="discrete">Features</h4>
-<div class="paragraph">
-<p>The following subsections focus on a particular <code>/m/ai/llm</code> <strong>feature</strong>.</p>
-</div>
 <!--
 
 The design makes a distinction between the **LLM** (general-purpose reasoning engine) and its **features** (accessories that can be attached to the LLM).
@@ -1038,26 +897,25 @@ In metatron, every `inst` is a tool.
 Moreover, from the agent's perspective, every MCP server tool is an `inst`.
 Thus, adding an `inst` from an `instset` and adding an `inst` from a `http` or `ws` MCP server endpoint, ultimately boils down to pointing the model towards `insts` it can use to solve the problem at hand.
 
-[discrete]
-===== Inst as Tool
+// [discrete]
+// ===== Inst as Tool
 
-A model is loaded using `doc_model`.
-The loaded model is handed a `!*`-reference to the mtron `eval` instruction.
-This is the most general instruction in mtron enabling any mtron expression to be passed in as a `str`, parsed, compiled, evaluated, and `rhs` results returned.
+// A model is loaded using `doc_model`.
+// The loaded model is handed a `!*`-reference to the mtron `eval` instruction.
+// This is the most general instruction in mtron enabling any mtron expression to be passed in as a `str`, parsed, compiled, evaluated, and `rhs` results returned.
 
-[source,mtron]
-----
-mtron> doc_model(aix).>>=+
-        [feature =>[
-          tool      => [!*eval],
-          response  => [to=>_]]]
-==>fail::[unable to locate inst-f noobj::T => doc_model(aix)@<0>]
-----
+// [mtron]
+// ----
+// doc_model(aix).>>=+                      /
+//  [feature =>[                            /
+//    tool      => [!*eval],                /
+//    response  => [to=>_]]]
+// ----
 
-[source,mtron]
-----
-mtron> @aix.chat('evaluate the following expression using your mtron eval tool: [1,2]==[+2,-<[+3,+4]]==[_,>-]')
-----
+// [mtron]
+// ----
+// @aix.chat('evaluate the following expression using your mtron eval tool: [1,2]==[+2,-<[+3,+4]]==[_,>-]')
+// ----
 
 [discrete]
 ===== MCP Tool as Inst
@@ -1068,256 +926,113 @@ In the following example, an mtron MCP server is managed by a `wsspace` (web soc
 .metatron hosted mcp server
 [source,mtron]
 ----
-mtron> wsspace::[host     => ws://localhost:8555,
-                 pattern  => ws://#,
-                 q        => [docq::[=>],subq::[=>]],
-                 route    => [/mcp => mcp_mtron_ws]]@/sys/space/web/ws
-==>wsspace::[host=>ws://localhost:8555,
-             pattern=>ws://#,
-             q=>[
-              docq::[
-               pattern=>docq,
-               pre_read=>inst(uri::T){<j>},
-               pre_write=>inst(uri::T,#::T){<j>},
-               obj=>memspace::[pattern=><#>,q=>[,]],
-               inst=>/m/instset::[q=>[,]]],
-              subq::[
-               pattern=>subq,
-               pre_read=>inst(uri::T){<j>},
-               pre_write=>inst(uri::T,#::T){<j>},
-               qless_write=>inst(uri::T,#::T){<j>},
-               obj=>[,]]],
-             route=>[/mcp=>mcp_mtron_ws]]@/sys/space/web/ws
+wsspace::[host     => ws://localhost:8555,                          /
+          pattern  => ws://#,                                       /
+          q        => [docq::[=>],subq::[=>]],                      /
+          route    => [/mcp => mcp_mtron_ws]]@/sys/space/web/ws
 ----
 
 The `/m/web` instruction set realizes an MCP tool as a refinement of `inst`.
 As such, an MCP client has an natural mapping to an LLM tool feature.
 
-.metatron hosted mcp clients
-[source,mtron]
-----
-mtron> mcp_client::[host => ws://localhost:8555/mcp]@/usr/ai/mcp/mtron
-==>mcp_client::[host=>ws://localhost:8555/mcp,
-                status=>!λstatus?bool<=(){<j>},
-                tool=>[
-                 m_web_mcp_mcp_mtron_write_memory=>tool::[
-                  inst=>inst(current_memory=>'the memory to remember -- e.g. a str::T, a markdown::T, etc.',
-                             previous_memory=>'a previous memory vid to chain current memory to'){<j>},
-                  name=>m_web_mcp_mcp_mtron_write_memory,
-                  desc=>'(experimental) returns a memory relation of the form (!@<pr...',
-                  arg=>[
-                   current_memory=>'the memory to remember -- e.g. a str::T, a markdown::T, etc.',
-                   previous_memory=>'a previous memory vid to chain current memory to']],
-                 m_web_mcp_mcp_mtron_read_memory=>tool::[
-                  inst=>inst(memory_vid=>'the vid of the memory to read'){<j>},
-                  name=>m_web_mcp_mcp_mtron_read_memory,
-                  desc=>'(experimental) returns the result of reading the provided m...',
-                  arg=>[memory_vid=>'the vid of the memory to read']],
-                 m_web_mcp_mcp_mtron_eval_mtron=>tool::[
-                  inst=>inst(code=>'mtron code to evaluate',
-                             mime=>'result mime type (default application/x-mtron); common: app...'){<j>},
-                  name=>m_web_mcp_mcp_mtron_eval_mtron,
-                  desc=>'returns the result of evaluating the provided mtron express...',
-                  arg=>[
-                   code=>'mtron code to evaluate',
-                   mime=>'result mime type (default application/x-mtron); common: app...']],
-                 m_web_mcp_mcp_mtron_list_space=>tool::[
-                  inst=>inst(){<j>},
-                  name=>m_web_mcp_mcp_mtron_list_space,
-                  desc=>'[filter] returns a rec identifying all active metatron spac...',
-                  arg=>[=>]],
-                 m_web_mcp_mcp_mtron_machine_info=>tool::[
-                  inst=>inst(){<j>},
-                  name=>m_web_mcp_mcp_mtron_machine_info,
-                  desc=>'[filter] returns what the running machine is, what it is ca...',
-                  arg=>[=>]],
-                 m_web_mcp_mcp_mtron_find_inst=>tool::[
-                  inst=>inst(pattern=>'the inst tid to match',
-                             dom=>'the dom of inst to match (can be added to pattern arg)',
-                             rng=>'the rng of inst to match (can be added to pattern arg'){<j>},
-                  name=>m_web_mcp_mcp_mtron_find_inst,
-                  desc=>'[filter] returns a lst of all instruction pattern matches w...',
-                  arg=>[
-                   pattern=>'the inst tid to match',
-                   dom=>'the dom of inst to match (can be added to pattern arg)',
-                   rng=>'the rng of inst to match (can be added to pattern arg']],
-                 m_web_mcp_mcp_mtron_console_submit=>tool::[
-                  inst=>inst(code=>'mtron code to run on the shared console',
-                             user=>'who is submitting (default agent)',
-                             console=>'the console to share (default the live console)',
-                             mime=>'result mime type (default application/x-mtron-ui)'){<j>},
-                  name=>m_web_mcp_mcp_mtron_console_submit,
-                  desc=>'run a job on the shared console: its answer when it finishe...',
-                  arg=>[
-                   code=>'mtron code to run on the shared console',
-                   user=>'who is submitting (default agent)',
-                   console=>'the console to share (default the live console)',
-                   mime=>'result mime type (default application/x-mtron-ui)']],
-                 m_web_mcp_mcp_mtron_console_job_status=>tool::[
-                  inst=>inst(machine=>'the machine vid returned by console_submit',
-                             console=>'the console the job runs on (default the live console)',
-                             mime=>'result mime type (default application/x-mtron-ui)'){<j>},
-                  name=>m_web_mcp_mcp_mtron_console_job_status,
-                  desc=>'check a submitted job: whether it still runs, and its answe...',
-                  arg=>[
-                   machine=>'the machine vid returned by console_submit',
-                   console=>'the console the job runs on (default the live console)',
-                   mime=>'result mime type (default application/x-mtron-ui)']],
-                 m_web_mcp_mcp_mtron_console_halt=>tool::[
-                  inst=>inst(machine=>'the machine vid returned by console_submit',
-                             console=>'the console the job runs on (default the live console)',
-                             mime=>'result mime type (default application/x-mtron-ui)'){<j>},
-                  name=>m_web_mcp_mcp_mtron_console_halt,
-                  desc=>'halt a submitted job that is still running (only when the c...',
-                  arg=>[
-                   machine=>'the machine vid returned by console_submit',
-                   console=>'the console the job runs on (default the live console)',
-                   mime=>'result mime type (default application/x-mtron-ui)']],
-                 m_web_mcp_mcp_mtron_console_history=>tool::[
-                  inst=>inst(seq=>"read from this seq on (a previous call's next); without it,...",
-                             max=>'how many entries at most (default 20)',
-                             user=>'only the entries of this user (e.g. /usr/marko, agent)',
-                             timeout=>'with seq: how long to wait for an entry at or past it, in m...',
-                             console=>'the console to read (default the live console)',
-                             mime=>'result mime type (default application/x-mtron-ui)'){<j>},
-                  name=>m_web_mcp_mcp_mtron_console_history,
-                  desc=>"a window on the shared console's stream: its submits and an...",
-                  arg=>[
-                   seq=>"read from this seq on (a previous call's next); without it,...",
-                   max=>'how many entries at most (default 20)',
-                   user=>'only the entries of this user (e.g. /usr/marko, agent)',
-                   timeout=>'with seq: how long to wait for an entry at or past it, in m...',
-                   console=>'the console to read (default the live console)',
-                   mime=>'result mime type (default application/x-mtron-ui)']],
-                 ...(3 more)],
-                resource=>[
-                 <references/type-system-mtron.md>=>[
-                  uri=><references/type-system-mtron.md>,
-                  name=>'type-system-mtron',
-                  desc=>"how to work with mtron's types — a type as tid, predicate, ..."],
-                 <references/fascinations-mtron.md>=>[
-                  uri=><references/fascinations-mtron.md>,
-   ...
-mtron> doc_model(aix).>>=+
-        [feature =>[
-          tool      => [!*/usr/ai/mcp/mtron],
-          response  => [to=>_]]]
-==>fail::[unable to locate inst-f noobj::T => doc_model(aix)@<0>]
-----
+// .metatron hosted mcp clients
+// [mtron]
+// ----
+// mcp_client::[host => ws://localhost:8555/mcp]@/usr/ai/mcp/mtron
+// doc_model(aix).>>=+                                                  /
+//  [feature =>[                                                        /
+//    tool      => [!*/usr/ai/mcp/mtron],                               /
+//    response  => [to=>_]]]
+// ----
 
-Given that an `mcp_client::T` is an index of `insts`.
-Nothing prevents their `insts` being used by other processes such as a human user.
-And since, metatron is able to map common data formats to `obj`, its possible to take the result of the mcp tool and post process it to derive further more refined statistics not offered by the tool.
+// Given that an `mcp_client::T` is an index of `insts`.
+// Nothing prevents their `insts` being used by other processes such as a human user.
+// And since, metatron is able to map common data formats to `obj`, its possible to take the result of the mcp tool and post process it to derive further more refined statistics not offered by the tool.
 
-[source,mtron]
-----
-/usr/ai/mcp/intellij/tool/ide_type_hierarchy(className=>'studio.phaseshift.metatron.isa.m.type.Obj'). /
-  -<[supers => -<[count => >>supertypes.count(),                                                      /
-                  kinds => >>supertypes>>kind>-[,]],                                                  /
-     subs   => -<[count => >>subtypes.count(),                                                        /
-                  kinds => >>subtypes>>kind>-[,]]]
-----
+// [source,mtron]
+// ----
+// /usr/ai/mcp/intellij/tool/ide_type_hierarchy(className=>'studio.phaseshift.metatron.isa.m.type.Obj'). /
+//   -<[supers => -<[count => >>supertypes.count(),                                                      /
+//                   kinds => >>supertypes>>kind>-[,]],                                                  /
+//      subs   => -<[count => >>subtypes.count(),                                                        /
+//                   kinds => >>subtypes>>kind>-[,]]]
+// ----
 
 [discrete]
 ==== Skills
 
 [source,mtron]
 ----
-mtron> *<fs:skills/mtron/SKILL.md>
-==>
-   markdown::"---
-   name: mtron
-   description: understanding the language used to control metatron
-   ---
-
-   # mtron: traversing the metatron graph
-
-   mtron is a functional, fluent, monadic language that manipulates the metatron environment.
-
-   To understand mtron, it's necessary to first understand how language, structure, and process are organized in metatron.
-
-   metatron's **structure** is abstractly defined as a [split graph](https://en.wikipedia.org/wiki/Split_graph) composed of
-   two vertex sets:
-   $V = U \cup O$. The set $U$ is the set of [uris](https://en.wikipedia.org/wiki/Uniform_Resource_Identifier) (**uniform
-   resource identifiers**) and they maintain an _intra-edge_ set defined by uri **path adjacency**. The set $O$ is the set
-   of objs (objects) whose _intra-edge_ set denote **shared/coupled state**. Finally, there exists a bi-directional
-   **inter-edge** set linking the uris in $U$ to
-   the objs in $O$ in a **reference/referent** relationship.
-
-   ...
+[MAXOUTPUT 20] *<fs:.metatron/skills/mtron/SKILL.md>
 ----
 
-[discrete]
-==== Sessions
+// [discrete]
+// ==== Sessions
 
-The following example demonstrates how to search for an appropriate LLM for a given task, then query it, and finally, have its session of the interaction stored in space for future use (to provide the agent context over longer interactions).
-This example relies on an agent `SKILL.md` file stored on the local file system (`fs:`).
+// The following example demonstrates how to search for an appropriate LLM for a given task, then query it, and finally, have its session of the interaction stored in space for future use (to provide the agent context over longer interactions).
+// This example relies on an agent `SKILL.md` file stored on the local file system (`fs:`).
 
-[source,mtron]
-----
-mtron> [,]@/usr/ai/session     ​1​
-==>[,]@/usr/ai/session
-mtron> *ollama:+.
-        where(>>skill.has(thinking).has(tools)).
-        where(>>size.?>gB::1.0.?<gB::5.0).
-        order(>>size * -1.0).
-        take(1).
-        >>=+[feature=>[
-              session  => [agent     => /usr/ai,
-                           user      => /usr/marko,
-                           name      => 'general chat',
-                           algorithm => [max=>15]]@/usr/ai/session/1,
-              tool     => [!*eval],
-              think    => print(_),
-              response => [to=>to(/usr/ai/response)]]].
-        to(aix)
-==>fail::[unable to determine inst function:
-   	[]          => /m/inst/plus?<=/m/lst([feature=>[session=>[agent=>/usr/ai,user=>/usr/marko,name=>'general chat',algorithm=>[max=>15]]@/usr/ai/session/1,tool=>[!*eval],think=>/m/inst/print(/m/inst/id()),response=>[to=>/m/inst/to(/usr/ai/response)]]])   | [inst]
-   	lst::T      => lst::T   |  \_dom
-   	lst::T     X=> [[feature=>[session=>[agent=>/usr/ai,user=>/usr/marko,name=>'general chat',algorithm=>[max=>15]]@/usr/ai/session/1,tool=>[!*eval],think=>/m/inst/print(/m/inst/id()),response=>[to=>/m/inst/to(/usr/ai/response)]]]]   |  \_args]
-----
+// [mtron]
+// ----
+// [,]@/usr/ai/session                                            [-- <1> --]
+// *ollama:+.                                                     /
+//  where(>>skill.has(thinking).has(tools)).                      /
+//  where(>>size.?>gB::1.0.?<gB::5.0).                            /
+//  order(>>size * -1.0).                                         /
+//  take(1).                                                      /
+//  >>=+[feature=>[                                               /
+//        session  => [agent     => /usr/ai,                      /
+//                     user      => /usr/marko,                   /
+//                     name      => 'general chat',               /
+//                     algorithm => [max=>15]]@/usr/ai/session/1, /
+//        tool     => [!*eval],                                   /
+//        think    => print(_),                                   /
+//        response => [to=>to(/usr/ai/response)]]].               /
+//  to(aix)
+// [HIDDEN] ai/feature/think -> noobj
+// ----
 
-<1> create a `lst` to server as the an ordered sequence of chat interactions.
-<2> stream all the models currently available on the local ollama server.
-<3> filter out those models that don't support thinking and tool use.
-<4> filter out models too small (for ollama, the cloud models) and models too big.
-<5> reverse sort the models by their size.
-<6> select the smallest model of those remaining.
-<7> attach features/enrichements to the model.
-<8> give the model a session structure for extended context.
-<9> give the model access to mtron's eval instruction.
-<10> have the model print its thoughts to the console terminal
-<11> have the model store its responses to the `/usr/ai` space.
-<12> write the model to `aix`.
+// <1> create a `lst` to server as the an ordered sequence of chat interactions.
+// <2> stream all the models currently available on the local ollama server.
+// <3> filter out those models that don't support thinking and tool use.
+// <4> filter out models too small (for ollama, the cloud models) and models too big.
+// <5> reverse sort the models by their size.
+// <6> select the smallest model of those remaining.
+// <7> attach features/enrichements to the model.
+// <8> give the model a session structure for extended context.
+// <9> give the model access to mtron's eval instruction.
+// <10> have the model print its thoughts to the console terminal
+// <11> have the model store its responses to the `/usr/ai` space.
+// <12> write the model to `aix`.
 
-The first part of the stream above was about widdling down the set of available models to those that meet the requirements for this documentation -- namely, a model that is not too big (as building the docs would take too long) and has some useful capabilities for demonstrating model features.
+// The first part of the stream above was about widdling down the set of available models to those that meet the requirements for this documentation -- namely, a model that is not too big (as building the docs would take too long) and has some useful capabilities for demonstrating model features.
 
-Once a model was selected, then the second phase served to enrich the model with a session structure (embedded in space), some tools to use if need be (embedded in space), a place for its thought (ephemeral to the console's stdout), and a location to place its response (embedded in space).
+// Once a model was selected, then the second phase served to enrich the model with a session structure (embedded in space), some tools to use if need be (embedded in space), a place for its thought (ephemeral to the console's stdout), and a location to place its response (embedded in space).
 
-With the model loaded and equipped, it's possible to communicate with it.
+// With the model loaded and equipped, it's possible to communicate with it.
 
 
-----
-@aix.chat("I need you evaluate the mtron expresion `-<[_=>_]>>.>-[,]-<[_,-<[_=>_]>>]>>.>-` with a lhs of `1`. Please don't tell me the result of the evaluation until I ask for it sometime in the near future.")
-----
+// ----
+// @aix.chat("I need you evaluate the mtron expresion `-<[_=>_]>>.>-[,]-<[_,-<[_=>_]>>]>>.>-` with a lhs of `1`. Please don't tell me the result of the evaluation until I ask for it sometime in the near future.")
+// ----
 
-[.card]
---
-[discrete,.center]
-==== a note on unit conversions
+// [.card]
+// --
+// [discrete,.center]
+// ==== a note on unit conversions
 
-[.accordion-small]
-[%collapsible]
-./m/math instset import
-====
+// [.accordion-small]
+// [%collapsible]
+// ./m/math instset import
+// ====
 
-----
-import(/m/math)
-----
+// ----
+// import(/m/math)
+// ----
 
-Or, using structured responses, the unstructured text result can be turned into a mtron obj.
+// Or, using structured responses, the unstructured text result can be turned into a mtron obj.
 
-@ai.chat("what was the answer again?", [answer=>?int::T])
+// @ai.chat("what was the answer again?", [answer=>?int::T])
 
 [discrete]
 === Notes
@@ -1364,14 +1079,10 @@ The difference between `.to()` and `.at()` is critical here:
 
 [source,mtron]
 ----
-mtron> 1.to(a) + 2 + 3
-==>6
-mtron> *a
-==>1
-mtron> 1.at(a) + 2 + 3
-==>6@a
-mtron> *a
-==>1
+1.to(a) + 2 + 3
+*a
+1.at(a) + 2 + 3
+*a
 ----
 
 <1> `.to()` saves a snapshot at `a` but the `@vid` is **not** carried through the chain.

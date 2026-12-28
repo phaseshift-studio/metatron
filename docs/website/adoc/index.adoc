@@ -174,7 +174,7 @@
                   <th style="text-align: center;">*instset?docq</th>
                 </tr>
                 <td>
-                <pre><code>
+                <pre><code class="language-mtron hljs">
 rec::T[?[
  {?}constq =>[#::T],
  {?}type   =>[T::T],
@@ -183,7 +183,7 @@ rec::T[?[
  {?}sugar  =>[lst::T]]]@instset
                 </code></pre>
                 </td><td>
-<pre><code>                                                                                                                                                   
+<pre><code class="language-mtron hljs">
 docs::[
  obj    =>instset::T,
  args   =>[
@@ -266,7 +266,7 @@ docs::[
                 <table>
                 <tr>
                 <td>
-                <pre><code>
+                <pre><code class="language-mtron hljs">
 rec::T[?[
      host         =>uri::T,
      pattern      =>uri::T,

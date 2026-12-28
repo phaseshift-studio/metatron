@@ -236,9 +236,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="math"/>/m/math</a>
                         <span class="article-formats"><a class="article-format" href="../skills/mtron/references/math-instset-mtron.html">doc</a></span>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_struct.html"><img
-                            src="../images/icons/space/struct-icon.svg" class="isa-row icon-color me-2"
-                            alt="struct"/>/m/struct</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_strct.html"><img
+                            src="../images/icons/space/strct-icon.svg" class="isa-row icon-color me-2"
+                            alt="strct"/>/m/strct</a></li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../instset/m_sys.html"><img
                                 src="../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
@@ -1851,14 +1851,14 @@ mtron&gt; {1,2,3}.isa?int{*}&lt;=int{*}(int{2,5}::T)
 ==&gt;1
 ==&gt;2
 mtron&gt; {1,2,3,4}.isa?int{*}&lt;=int{*}(int{2,5}::T)
-==&gt;1
-==&gt;2
 ==&gt;3
 ==&gt;4
-mtron&gt; {1,2,3}.isa?int{*}&lt;=int{*}(int{1,5}::T)
 ==&gt;1
 ==&gt;2
+mtron&gt; {1,2,3}.isa?int{*}&lt;=int{*}(int{1,5}::T)
 ==&gt;3
+==&gt;1
+==&gt;2
 </code></pre>
 <p><code>isa</code> reads one object at a time unless a barrier, <code>{*}</code> on the dom, says the stream is one object:
 <code>{1,2}.isa?int{*}&lt;=int{*}(int{2}::T)</code> tests the stream's mass, so the dom coefficient is what a type measures — a stream

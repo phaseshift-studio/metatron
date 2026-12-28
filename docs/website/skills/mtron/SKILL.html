@@ -236,9 +236,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="math"/>/m/math</a>
                         <span class="article-formats"><a class="article-format" href="../../skills/mtron/references/math-instset-mtron.html">doc</a></span>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../instset/m_struct.html"><img
-                            src="../../images/icons/space/struct-icon.svg" class="isa-row icon-color me-2"
-                            alt="struct"/>/m/struct</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../instset/m_strct.html"><img
+                            src="../../images/icons/space/strct-icon.svg" class="isa-row icon-color me-2"
+                            alt="strct"/>/m/strct</a></li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../../instset/m_sys.html"><img
                                 src="../../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
@@ -663,6 +663,9 @@ mtron.</p>
 <p>The writes above land because the first example mounted a <code>memspace</code> at <code>/a/#</code>. An absolute write needs a space that
 indexes its path, and so does a write to a uri with a scheme or a host (<code>mydb:people/1</code>). A plain relative write
 (<code>a -&gt; 5</code>) lands on the variable stack, while <code>~/a</code> first resolves to an absolute uri under the machine's own vid.</p>
+<p>Name variables in lowercase (<code>a</code>, <code>g</code>). A relative uri in capitals (<code>A</code>, <code>B</code>) is read as a generic, a type variable a
+contract binds per call, never as a variable; the rules are in <a href="references/type-system-mtron.html">type-system-mtron.md</a>,
+under &quot;names&quot;. A path binding's label (<code>:A</code>, below) is a tag, so capitals are fine there.</p>
 <h4>path bindings</h4>
 <p>A <strong>path binding</strong> names an arm of a uri read. The key matched by the shared wildcard heads a relation.
 Its range is a rec of the labelled walks below that key, each step a rec of one key. Both arms here end in <code>name</code>.

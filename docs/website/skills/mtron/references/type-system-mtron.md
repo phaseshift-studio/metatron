@@ -56,7 +56,6 @@ mtron> */m/math/nat?docq
 ==>docs::[obj=>nat::T,
           desc=>'[structural] a positive integer greater than 0 \(\mathbb{N}...']
 ```
-
 ### names
 
 A type's name is a uri, and the form of the uri decides what kind of name it is:
@@ -84,7 +83,6 @@ mtron> *human.vid()                [-- human: a relative name, so a one-off type
 mtron> *human.tid()                [-- /m/rec: the type it refines --]
 ==>/m/rec
 ```
-
 The third bracket lists instructions declared with this type. An omitted domain takes the type's own name.
 For example, `int::T[?>0][][twice?int<=(){mult(2)}]@positive` has a predicate, an empty constructor slot,
 and one instruction on `positive`. Importing its instruction set indexes `twice` for ordinary dispatch and
@@ -133,7 +131,6 @@ mtron> human::[name=>'dr sir',age=>35,friend=>!*mam]@sir
            age=>35,
            friend=>!*mam]@sir
 ```
-
 The refusal is a table with one row per field the predicate names: the field's path, the value found there, and the
 type it must satisfy, with `X` on each row that fails. `age` is absent (`noobj`) where an `int::T` is required, and
 `'marko'` is one word where the name asks for two. `friend` is absent too, which `human{*}::T` admits. A run or a tail
@@ -155,7 +152,6 @@ mtron> @mam >>= [age=>31]          [-- a birthday, written to mam itself --]
 mtron> *sir>>friend>>age           [-- 31: the reference reads mam's current value --]
 ==>31
 ```
-
 ### filtering
 
 Most filtering in mtron is filtering by type. `x?T` passes `x` on when `T` admits it and answers `noobj` when it does
@@ -168,7 +164,6 @@ mtron> [name=>'a b']?human::T                [-- nothing: an age is required --]
 mtron> [name=>'a b',age=>-100]?human::T      [-- admitted: an int age and a two-word name --]
 ==>[name=>'a b',age=>-100]
 ```
-
 An age of -100 passes because `human` asks only for an `int`. Redefine the age as a `nat`, clearing the name first,
 and the same rec is refused:
 
@@ -179,7 +174,6 @@ mtron> [name=>'a b',age=>-100]?human::T      [-- nothing: -100 is no nat --]
 mtron> [name=>'a b',age=>100]?human::T       [-- admitted --]
 ==>[name=>'a b',age=>100]
 ```
-
 Filters chain, each narrowing what the last admitted. A rec after `?` is a type too: a **pattern**, matched
 open-world. It requires the fields it names, each satisfying its value, and it says nothing of the fields it does not
 name unless a tail speaks for them (below). A coefficient on a key makes the key optional:
@@ -190,7 +184,6 @@ mtron> [name=>'a b',age=>150]?human::T?[a=>_]         [-- nothing: the pattern r
 mtron> [name=>'a b',age=>150]?human::T?[{?}a=>_]      [-- admitted: {?}a is a field a that may be absent --]
 ==>[name=>'a b',age=>150]
 ```
-
 An unbounded span on a key's type makes the key a tail, which speaks for the fields no other key takes:
 `{*}uri::T=>int::T` lays a run of slots along them, as a lst lays a span along its indices, so every field no other key
 takes must fill one, a uri holding an int. A typed key with a bounded span takes as many fields as its span. The keys
@@ -203,7 +196,6 @@ mtron> [name=>'a b',age=>150,height=>180]?[name=>str::T,{*}uri::T=>int::T]   [--
 ==>[name=>'a b',age=>150,height=>180]
 mtron> [name=>'a b',age=>150,nick=>'ab']?[name=>str::T,{*}uri::T=>int::T]     [-- nothing: nick holds no int --]
 ```
-
 Built through a type, the same pattern refuses the field no key takes, and the refusal marks it against the tail:
 `nick` is a uri, so its key fits (`/`), but `'ab'` is no int (`X`).
 
@@ -221,7 +213,6 @@ mtron> vitals::[name=>'a b',age=>150,nick=>'ab']
      predicate apply failed on execution
    	while constructing: vitals::[name=>'a b',age=>150,nick=>'ab']]
 ```
-
 On a mono literal, write the filter with a dot. `5.?int::T` filters 5, while the glued `5?int::T` answers nothing.
 
 ```mtron
@@ -230,7 +221,6 @@ mtron> 5.?int::T                   [-- 5 --]
 mtron> 'a'.?int::T                 [-- nothing --]
 mtron> -5.?nat::T                  [-- nothing: nat is int::T[?>=0] --]
 ```
-
 ### the readings of `isa`
 
 `isa` (sugar `?`) takes its argument unevaluated, and the kind of argument decides what is asked of the lhs:
@@ -249,7 +239,6 @@ mtron> [a=>1,b=>2].?([a=>int::T])  [-- admitted: the pattern names a, and b is f
 ==>[a=>1,b=>2]
 mtron> [a=>1,b=>2].?([c=>int::T])  [-- nothing: there is no c --]
 ```
-
 So a computed argument is never an equality test. `x.?(f)` asks whether `f` answers on `x`, not whether `x` equals
 what `f` computes; compare two computed values with `eq`.
 
@@ -269,7 +258,6 @@ mtron> /farm/hen::[name=>'fuzzy feet',age=>2].as(human::T)          [-- restampe
 mtron> /farm/hen::[name=>'snowbutt',age=>7].as(human::T)    [-- refused: a one-word name --]
 ==>fail::[inst apply failure: /farm/hen::[name=>'snowbutt',age=>7] is not a rec::T[?[age=>int::T[/m/inst/is(/m/inst/gte(0))]@nat,name=>str::T[/m/inst/has('[a-z]+\s[a-z]+')],friend=>human{*}::T]]@human [structural] (at /m/inst/as@1)]
 ```
-
 A **nominal** type admits by name. An unnamed value of its base is stamped, and a value named by a type off its path
 is refused, however well its structure fits:
 
@@ -282,7 +270,6 @@ mtron> [name=>'punky',age=>3].as(chicken::T)                        [-- stamped:
 mtron> farmer::[name=>'marko',age=>29].as(chicken::T)       [-- refused: farmer and chicken are siblings --]
 ==>fail::[inst apply failure: farmer::[name=>'marko',age=>29] is not a being::T@chicken [nominal] (at /m/inst/as@1)]
 ```
-
 This is the distinction the article draws between experiential knowledge, which a predicate observes, and
 authoritative knowledge, which a name declares. Give a type a predicate when its values can be told apart by what they
 hold, and a name when they cannot.
@@ -313,7 +300,6 @@ mtron> outlier::50                 [-- neither branch admits it --]
 ==>fail::[error at line 1, col 1: 50 is not a int::T[/m/inst/branch(/m/inst/is(/m/inst/lt(0)),/m/inst/is(/m/inst/gt(100)))]@outlier
    	while constructing: outlier::50]
 ```
-
 Keep the branches disjoint. A value that two branches admit is answered twice, and construction refuses that
 multiplicity: under `int::T[branch(is(gt(0)),is(gt(100)))]`, 5 constructs and 150 does not.
 
@@ -343,7 +329,6 @@ mtron> /farm/age::121              [-- refused by age's own --]
 ==>fail::[error at line 1, col 1: 121 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age
    	while constructing: /farm/age::121]
 ```
-
 ### coefficients
 
 A coefficient states a multiplicity, how many values a type stands for. A type with none written is one value.
@@ -370,7 +355,6 @@ mtron> [=>]?[n=>int{?}::T]                             [-- admitted: an absent f
 mtron> [=>]?[n=>int{+}::T]                             [-- nothing: some is at least one --]
 mtron> {1,2}.isa(int{2}::T)                            [-- nothing: each int arrives alone --]
 ```
-
 Coefficients can be negative as well, and they compose under the stream ring's arithmetic; the
 [language reference](m-instset-mtron.md) (*coefficients*) covers that algebra.
 
@@ -388,7 +372,6 @@ mtron> hundreds::T.type().type().vid()     [-- /m/int --]
 mtron> lcd(posint::T,hundreds::T).vid()    [-- posint: the most specific type both refine --]
 ==>posint
 ```
-
 A refinement is **structural** when it has a predicate, and **nominal** when it has neither a predicate nor a
 constructor. A type with a constructor and no predicate is neither: it normalizes the values it is given. The kinds
 admit differently, at a cast and at an instruction's dom alike:
@@ -415,7 +398,6 @@ mtron> -2.as(natc::T)              [-- refused: the predicate gates before the c
 ==>fail::[inst apply failure: -2 is not a int::T[/m/inst/is(/m/inst/gt(0))][/m/inst/choose([/m/inst/is(/m/inst/lt(0))=>/m/inst/mult(-1),/m/inst/id()=>/m/inst/id()])./m/inst/rshift()]@natc [structural] (at /m/inst/as@1)]
 mtron> -2.isa(natc::T)                     [-- nothing: a filter never constructs --]
 ```
-
 The predicate judges the value the constructor built, never the input, so a constructor cannot build a value out of
 its own type. Under `?>10` with a successor constructor, 10 is kept (it builds 11) and 2 is refused (it builds 3):
 
@@ -427,7 +409,6 @@ mtron> cnat::2                     [-- refused: 2 builds 3, and 3 is not ?>10 --
 ==>fail::[error at line 1, col 1: 3 is not a int::T[/m/inst/is(/m/inst/gt(10))][/m/inst/plus(1)]@cnat
    	while constructing: cnat::2]
 ```
-
 A constructor is a **normalization** when it maps every value to a normal form and leaves a normal form as it is. The
 units of time are the stock case: each unit's constructor turns a value of any other unit into its own.
 
@@ -435,7 +416,6 @@ units of time are the stock case: each unit's constructor turns a value of any o
 mtron> minute::90.0.as(hour::T)            [-- an hour and a half --]
 ==>hour::1.5
 ```
-
 ## instructions over types
 
 An instruction is typed by a **contract**, `op?rng<=dom(args)`: the type of the obj it applies to (`dom`), the type
@@ -450,7 +430,6 @@ mtron> *reduce?docq
           args=>['the inst to apply to each obj'],
           desc=>'a reduce function \(f(X) \mapsto x\)']
 ```
-
 `reduce?A<=A{*}(#{?}::T)` reads: from maybe some of a type `A`, one `A`. `A` is a **generic**, bound per call to the
 type of what arrives, and the `{*}` on the dom is a barrier that gathers the stream before the instruction runs. A
 contract that states a one-obj form over such a dom is no barrier: rec's `plus?rec<=rec{*}` takes each rec whole, its
@@ -479,7 +458,6 @@ mtron> {1,2,3}.inst?<={*}(){ count() }      [-- 3     (a barrier: the body meets
 mtron> {1,2,3}.inst?{*}(){ count() }        [-- 3     (a coefficient alone is the dom) --]
 ==>3
 ```
-
 An instruction you declare on your own type dispatches by that type's admission rule. `elder` is declared on
 `/farm/hen`, which is structural, so any rec that fits a hen runs it, a human included. `heavy` is declared on
 `/farm/grams`, which is nominal, so an unnamed real runs it and a minute does not:
@@ -503,7 +481,6 @@ mtron> 61.5.heavy()                                        [-- true: an unnamed 
 mtron> minute::90.0.heavy()                        [-- no heavy for a minute: grams is nominal --]
 ==>fail::[unable to locate inst-f minute::T => heavy()@<1>]
 ```
-
 Resolution walks a type's path, as admission does: `*plus?nat<=nat` answers int's `plus`, and the value it computes
 is then judged against `nat`. A refinement therefore runs its ancestors' instructions without declaring them, and
 learns at run time whether a result has left it.
@@ -535,7 +512,6 @@ mtron> */m/math/nat?decq
             id=>1],
            poset=>poset_theory::[order=>id()]]]
 ```
-
 A declaration is a `decs::[obj=>…, theory=>[…]]`: the type it is about, and a rec of **theory instances**, each keyed
 by its form. `nat` models a `rig` (a ring without additive inverses: counts add and multiply, and never go negative),
 the additive and multiplicative monoids within it, and a `poset`. Each instance fills its theory's roles. An operation
@@ -607,7 +583,6 @@ mtron> /farm/grams::61.5 + /farm/grams::57.25              [-- by real's plus --
 mtron> /farm/grams::57.25.zero()                           [-- real's additive identity --]
 ==>0.0
 ```
-
 The walk passes predicates, so a structural type inherits too. How far the inherited algebra holds depends on what
 the refinement does:
 
@@ -625,7 +600,6 @@ mtron> {/farm/age::29,/farm/age::7}.order()                [-- by nat's order --
 mtron> /farm/age::100 + 30                         [-- 130 is no age: the result is judged against the type --]
 ==>fail::[inst apply failure: 130 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
 ```
-
 A **one-off type**, bound by a relative name, inherits the same way: its `order()`, its rewrites and its audit read
 its parent's declaration. Its own `?decq` cannot be read, though, because the frame answers a relative name with its
 binding, so `*grams?decq` is the type `grams` itself. Declare an algebra worth keeping at an absolute address. An
@@ -657,7 +631,6 @@ mtron> /farm/eggs?decq -> decs::[obj=>/farm/eggs::T,theory=>[rig=>rig_theory::[a
 mtron> ~::compiler/process/typer/audit(/farm/eggs::T)>>theory       [-- the declaration replaced int's ring --]
 ==>[rig,add_monoid,mul_monoid,poset]
 ```
-
 A declaration replaces the inherited one whole; it does not merge with it. Writing back a declaration identical to the
 inherited one stores nothing, and the type keeps following its path.
 
@@ -677,7 +650,6 @@ mtron> {/farm/hen::[name=>'punky',age=>3],/farm/hen::[name=>'snowbutt',age=>7],/
 mtron> /farm/hen::[name=>'punky',age=>3].lt(/farm/hen::[name=>'snowbutt',age=>7])      [-- true --]
 ==>true
 ```
-
 The projection is code that the comparator applies to each value (`>>age` is stored as `rshift(age)`), so write it
 unblocked. A blocked `|>>age` would hand the comparator the code itself, which nothing can compare.
 
@@ -696,7 +668,6 @@ mtron> hour::26.0.gt(minute::90.0)                         [-- true: 26 hours is
 mtron> {datetime::<//2026.12:2/8/00/00/000?tz=+0000>,'punky'}.order()   [-- a datetime and a str share no order --]
 ==>fail::[inst apply failure: str::T and uri::T[/m/inst/pred?#{?}<=(<#{*}>::T)]@datetime share no order (at /m/inst/order@1)]@::proc/fail/33
 ```
-
 Which casts exist between two types, and the families they form, is read from the as-graph in the
 [category graph](cat-instset-mtron.md).
 
@@ -721,7 +692,6 @@ mtron> /farm/age::29.plus(3).minus(3).explain()>>format    [-- the start alone: 
     start  noobj{0}::T  /farm/age::T  [/farm/age::29]  <j>  initial  {0}    {1}    {1}   
    """
 ```
-
 A rule fires where the contract a call dispatches to declares the law. An age's algebra is nat's rig, which has no
 additive inverse, but an age's `plus` and `minus` dispatch to int's, and int's `add_group` licenses the cancellation.
 A rewrite runs at compile time, before any value is judged, so it can remove a step whose result would have left the
@@ -733,7 +703,6 @@ mtron> /farm/age::118.plus(3)                      [-- 121 is no age --]
 mtron> /farm/age::118.plus(3).minus(3)                     [-- 118: the pair was rewritten away, so 121 never arose --]
 ==>/farm/age::118
 ```
-
 The rewrite pool is `~::instset/rewrite`, one rule per entry, and a rule is switched off for a machine by writing its
 inactive shadow there. Do it in a frame of your own, as here; `pop()` returns to the machine you came from, where the
 rule still runs.
@@ -746,7 +715,6 @@ mtron> /farm/age::118.plus(3).minus(3)             [-- without the rule, the cha
 ==>fail::[inst apply failure: 121 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
 mtron> pop()
 ```
-
 The full rule table is in the [category graph](cat-instset-mtron.md) (*the declared rewrites*), with the process laws
 an instruction can declare beside itself (`involution`, `idempotent`, `absorbing`, `monoidic`, `poset`, ...), the
 derivations that `derivation_contraction` reads, and the rewrites that distribute a fold across peers.
@@ -772,7 +740,6 @@ mtron> ~::compiler/process/typer/audit(/farm/grams::T)
 mtron> ~::compiler/process/typer/audit(/farm/age::T)>>structural     [-- true: a predicate stands between age and nat's declaration --]
 ==>true
 ```
-
 | key          | answers                                                                                                                                  |
 |--------------|------------------------------------------------------------------------------------------------------------------------------------------|
 | `type`       | the type audited                                                                                                                         |
@@ -790,7 +757,6 @@ mtron> *int?decq.>>theory/mul_monoid.verify(carrier=>[int::T],sample=>[[2,3]])
 mtron> commutative_monoid_theory::[op=>!*</m/inst/plus?rng=/m/str&dom=/m/str>,id=>''].verify(carrier=>[str::T],sample=>[['a','b']])
 ==>false
 ```
-
 ## poly types: three readings of the bracket
 
 A type's bracket — the `[...]` after its name — has exactly one meaning per base type. The general category is **poly
@@ -887,7 +853,6 @@ mtron> rel[int,{2}wayfarer]::(1=>wayfarer::[name=>'bob'])   [-- one wayfarer is 
      predicate apply failed on poly
    	while parsing: rel[int,{2}wayfarer]::(1=>wayfarer::[name=>'bob'])]
 ```
-
 The coefficient forms say how many values that position admits, exactly as they do anywhere else in a type:
 
 | entry        | value at that position                                   |
@@ -989,7 +954,6 @@ mtron> box::[a=>1,fiber=>nest::[a=>2,fiber2=>[a=>3]]]>>{a,fiber2/a}   [-- depth 
 ==>2
 ==>3
 ```
-
 ### a slot's coefficients
 
 A slot is a bracket entry, so it writes `{point}slot{span}`, as a value does (see the span and point coefficient
@@ -1062,7 +1026,6 @@ mtron> patrol::[name=>'p',next=>scout::[hp=>100,next=>scout::[hp=>50]]].wound(2)
 ==>patrol::[name=>'p',
             next=>scout::[hp=>98,next=>scout::[hp=>48]]]
 ```
-
 ### lifting (dispatch into a fiber)
 
 An instruction declared on a fiber's type applies to the fiber's VALUE as if it were top-level. When every fiber it
@@ -1176,7 +1139,6 @@ mtron> skald -> kestrel[role]::[role=>[name=>7]]@skald
 ==>kestrel[role]::[role=>[name=>7]]@skald
 mtron> *skald.isa(falconer::T)
 ```
-
 At the uri layer a bracket is a claim on names, `fURI.test`:
 
 | lhs            | rhs             | test  |
@@ -1219,7 +1181,6 @@ mtron> *marko>>name
 mtron> *marko>>title
 mtron> *marko>>age
 ```
-
 The fibers a value names are carried by its own type, so `*marko.type()` reports the DECLARATION with the value's
 bracket — `rec[role,position]::T[?[…]]@person[role,position]` — while `*marko` still prints the value under that
 type.
@@ -1237,7 +1198,6 @@ mtron> *marko.aim()                    [-- dom=position: the position fiber's ti
 mtron> *marko.aim?<=position()         [-- the same call with its type named at the call site --]
 mtron> *marko.shadow()                 [-- dom=ninja: the role fiber's own name, never the position's title --]
 ```
-
 An untyped call is about every subject, so an instruction both fibers declare answers twice; `?<=T` narrows it, and
 a typer stays on the bundle alone:
 
@@ -1251,7 +1211,6 @@ mtron> *marko.describe()               [-- both fibers declare a body: an unorde
 mtron> *marko.describe?<=position()    [-- one fiber, one answer --]
 mtron> *marko.as(person[role]::T)      [-- a typer retypes the bundle alone: now only the role is a fiber --]
 ```
-
 ## working rules
 
 - A type prints as nothing where results are shown applied, as in these transcripts; ask it for `vid()` or `tid()`.

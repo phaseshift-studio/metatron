@@ -236,9 +236,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="math"/>/m/math</a>
                         <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/math-instset-mtron.html">doc</a></span>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_struct.html"><img
-                            src="../../../images/icons/space/struct-icon.svg" class="isa-row icon-color me-2"
-                            alt="struct"/>/m/struct</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_strct.html"><img
+                            src="../../../images/icons/space/strct-icon.svg" class="isa-row icon-color me-2"
+                            alt="strct"/>/m/strct</a></li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../../../instset/m_sys.html"><img
                                 src="../../../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
@@ -748,6 +748,26 @@ mtron&gt; [a=&gt;b,b=&gt;a].cycle()             [-- no walk comes back to its ke
 mtron&gt; [a=&gt;b,b=&gt;a]{2}.cycle()          [-- two hops: a=&gt;b=&gt;a and b=&gt;a=&gt;b each come back once --]
 ==&gt;2
 </code></pre>
+<p>A span after a read binds to its address: <code>*hops{-1}</code> reads <code>*(hops{-1})</code>, the stored rec unchanged. To raise a
+stored rec to a power, put the span on multiplication. A range there emits each power as its own rec, where a range
+on a literal sums the powers into one.</p>
+<pre><code class="language-mtron">mtron&gt; hops -&gt; [a=&gt;b,b=&gt;c]
+==&gt;[a=&gt;b,b=&gt;c]
+mtron&gt; *hops{-1}                       [-- the stored rec, unchanged: the span binds to the address hops --]
+==&gt;[a=&gt;b,b=&gt;c]
+mtron&gt; (*hops){-1}             [-- does not parse: put the span on the instruction --]
+==&gt;fail::[error at line 1, col 8:
+     (*hops){-1}             [-- does not parse: put...
+            ^
+     expected an obj]
+mtron&gt; [#=&gt;a].{2}mult(*hops)           [-- two hops from a --]
+==&gt;[&lt;#&gt;=&gt;[a=&gt;[b=&gt;c]]]
+mtron&gt; [#=&gt;a].{1,2}mult(*hops)         [-- one rec per power --]
+==&gt;[&lt;#&gt;=&gt;[a=&gt;b]]
+==&gt;[&lt;#&gt;=&gt;[a=&gt;[b=&gt;c]]]
+mtron&gt; [a=&gt;b,b=&gt;c]{1,2}                [-- a literal's range: the powers summed in one rec --]
+==&gt;[a=&gt;{b,[b=&gt;c]},b=&gt;c]
+</code></pre>
 <h4>fibered rec::T (<code>rec[a,b]::T</code> — a bundle and its fibers)</h4>
 <p>A declaration's bracket names the slots that may be <strong>fibers</strong>, and a value's bracket the ones that are: written
 without one, a value fibers every slot its declaration names, and with <code>[,]</code> none. A fiber's type is the one the
@@ -849,7 +869,21 @@ mtron&gt; {3,1,2,3}.isa?int{*}&lt;=int{*}({1,{2}3,2}) [-- coefficients accounted
 </code></pre>
 <hr />
 <h3>3. coefficients (count/multiplicity)</h3>
-<p>Every obj has a coefficient. Shorthand is <code>{n}obj</code> -- standing for <code>type{n}::obj</code>:</p>
+<p>Every obj has a coefficient. An omitted span or point is 1. The table shows every placement with span 2 and point 3:</p>
+<table>
+<thead>
+<tr><th>Written on</th><th>Neither</th><th>Span only</th><th>Point only</th><th>Both</th></tr>
+</thead>
+<tbody>
+<tr><td>Instruction</td><td><code>plus(1)</code></td><td><code>{2}plus(1)</code></td><td><code>plus{3}(1)</code></td><td><code>{2}plus{3}(1)</code></td></tr>
+<tr><td>Type as a predicate</td><td><code>int::T</code></td><td><code>{2}int::T</code></td><td><code>int{3}::T</code></td><td><code>{2}int{3}::T</code></td></tr>
+<tr><td>Value</td><td><code>5</code></td><td><code>5{2}</code></td><td><code>{3}5</code></td><td><code>{3}5{2}</code></td></tr>
+<tr><td>Entry in a bracket type</td><td><code>lst[int]::T</code></td><td><code>lst[int{2}]::T</code></td><td><code>lst[{3}int]::T</code></td><td><code>lst[{3}int{2}]::T</code></td></tr>
+</tbody>
+</table>
+<p>An instruction span repeats the step in sequence, and its point counts copies of the entire run. A type used as a
+predicate follows instruction placement. On a value or a bracket entry, the prefix counts copies at one slot and the
+suffix gives the extent in slots. A value's point is shorthand: <code>{n}obj</code> stands for <code>type{n}::obj</code>.</p>
 <pre><code class="language-mtron">mtron&gt; 3                                        [-- coefficient {1} (default) --]
 ==&gt;3
 mtron&gt; {0}3                                     [-- equivalent to noobj (0 3s) --]
@@ -861,6 +895,12 @@ mtron&gt; {1,2,3}.sum{2}()                         [-- two parallel sums yields 
 ==&gt;{2}6
 mtron&gt; {1,2,3}.sum{2}().sum()                   [-- {2}6 merged by sum is 12 --]
 ==&gt;12
+mtron&gt; 1.{2}plus{3}(1)                          [-- {3}3: the span runs plus twice, the point copies the run --]
+==&gt;{3}3
+mtron&gt; [{3}5{2}]                                [-- the prefix copies at one slot, the suffix lays two slots --]
+==&gt;[{3}5,{3}5]
+mtron&gt; [5,5].isa(lst[int{2}]::T)                [-- a span on a bracket entry lays two slots --]
+==&gt;[5,5]
 </code></pre>
 <p>Coefficients propagate through arithmetic and affect count, sum, repeat:</p>
 <pre><code class="language-mtron">mtron&gt; {1,2,3}.count()               [-- 3  (sum of coefficients) --]
@@ -881,17 +921,17 @@ mtron&gt; 1.plus(_)                      [-- 2  (underscore is the identity func
 mtron&gt; 1 + 2                          [-- sugar sytnax for previous --]
 ==&gt;3
 mtron&gt; {1,2,3}.plus(2)                [-- {3,4,5} (applied to each obj in the stream) --]
-==&gt;4
 ==&gt;5
 ==&gt;3
+==&gt;4
 mtron&gt; {1,2,3}.mult(10)               [-- {10,20,30} --]
-==&gt;20
 ==&gt;30
 ==&gt;10
+==&gt;20
 mtron&gt; {1,2,3} * 10                   [-- sugar syntax for previous --]
-==&gt;20
 ==&gt;30
 ==&gt;10
+==&gt;20
 mtron&gt; 1.plus(1.plus(1))              [-- 3 (nested) --]
 ==&gt;3
 mtron&gt; {1,2,3,4}.prod()               [-- 24 --]
@@ -910,9 +950,9 @@ mtron&gt; {1,2,3,4,5}.reduce(|plus(0))   [-- 15 (| necessary to block evaluation
 <pre><code class="language-mtron">mtron&gt; 1.plus(_)                   [-- 2 --]
 ==&gt;2
 mtron&gt; {1,2,3}.map(_).plus(2)      [-- {3,4,5} --]
-==&gt;4
 ==&gt;5
 ==&gt;3
+==&gt;4
 </code></pre>
 <p><strong>compound ops:</strong> <code>inst?rng&lt;=dom(args){body}</code> for inline insts (lambdas):</p>
 <pre><code class="language-mtron">mtron&gt; {1,2,3}.inst?int&lt;=int(a=&gt;plus(2)){ plus(*a) }      [-- {4,8,18} --]
@@ -931,7 +971,9 @@ mtron&gt; {1,2,3}.inst?int&lt;=int(plus(2)@a){ plus(*a) }       [-- an argument 
 <p>A call that names every argument with <code>@name</code> keys the body's argument frame by those names, so <code>(plus(2)@a)</code> reads
 as <code>(a=&gt;plus(2))</code> does. The instruction's own arguments stay positional.</p>
 <p>A body reads its call by two names: <code>*lhs</code> is the obj it applies to, and <code>*args</code> its arguments as computed, a lst for
-an ordered call and a rec for a keyed one. A positional argument is read by its index, <code>*0</code>.</p>
+an ordered call and a rec for a keyed one. A positional argument is read by its index, <code>*0</code>. Any obj can key a keyed
+call's arguments. Parenthesize a relation to make the whole relation the key: unwrapped, <code>a=&gt;b=&gt;c</code> is the key <code>a</code>
+with the value <code>b=&gt;c</code>.</p>
 <pre><code class="language-mtron">mtron&gt; 5.inst(x=&gt;3){ *lhs + *x }            [-- 8 --]
 ==&gt;8
 mtron&gt; 5.inst(10,20){ *args }               [-- [10,20]  (ordered arguments are a lst) --]
@@ -940,6 +982,10 @@ mtron&gt; 5.inst(x=&gt;3){ *args }                [-- [x=&gt;3]   (keyed argumen
 ==&gt;[x=&gt;3]
 mtron&gt; 5.inst({2}int::T){ *0 + *1 }         [-- 10       (a span lays two positions, each bound to the lhs) --]
 ==&gt;10
+mtron&gt; 5.inst((a=&gt;b)=&gt;c){ *args&gt;&gt;(a=&gt;b) }   [-- c        (a parenthesized relation keys as a whole) --]
+==&gt;c
+mtron&gt; 5.inst(a=&gt;b=&gt;c){ *args&gt;&gt;a }          [-- b=&gt;c     (unwrapped, the key is a) --]
+==&gt;b=&gt;c
 </code></pre>
 <p>An instruction stored at an address is defined the same way, <code>inst(args){body}@name</code> or <code>(args){body}@name</code>: its tid is
 <code>inst</code> and its vid the name. Its signature is a contract. A bare type admits what it admits and refuses the rest with a
@@ -961,6 +1007,9 @@ mtron&gt; inst({0,2}int::T){ *args }@pair; 5.pair(1,2,3)  [-- an arity error: at
 <p>An instruction made of instructions is pure when they all are, so its purity is deduced, never declared. The laws its
 code cannot state are written on its tid, <code>inst?law=[involution](…){…}</code>.</p>
 <h4>Boolean logic</h4>
+<p>With a code argument, <code>isa</code> keeps its input when the code answers on that input: <code>5.?(plus(1))</code> gives <code>5</code>. A rec
+argument matches the entries it names: <code>[a=&gt;1,b=&gt;2].?([a=&gt;int::T])</code> keeps the whole record. Use <code>eq</code> to compare
+computed values.</p>
 <pre><code class="language-mtron">mtron&gt; 3.is(gt(2))                        [-- 3  (filters: passes lhs through if true, noobj if false) --]
 ==&gt;3
 mtron&gt; 3.is(eq(3))                        [-- 3  (filter based on equality) --]
@@ -983,6 +1032,12 @@ mtron&gt; {1,2,3,4,5}.?&gt;2.?&lt;5                [-- {3,4} (using sugar'd synt
 ==&gt;4
 mtron&gt; 1.and(gt(2),lt(5))                 [-- false --]
 ==&gt;false
+mtron&gt; 5.?(plus(1))                       [-- 5  (a code argument: plus(1) answers on 5) --]
+==&gt;5
+mtron&gt; [a=&gt;1,b=&gt;2].?([a=&gt;int::T])         [-- [a=&gt;1,b=&gt;2]  (a rec argument matches the entries it names) --]
+==&gt;[a=&gt;1,b=&gt;2]
+mtron&gt; 5.is(eq(4.plus(1)))                [-- 5  (eq compares computed values) --]
+==&gt;5
 </code></pre>
 <h4>Derivative by a prefix</h4>
 <p><code>P ∂ v</code> reads as “the remainder of P after v.” For a word, remove v at the beginning.
@@ -1072,9 +1127,9 @@ mtron&gt; 'a b c'.split(' ')                            [-- [&quot;a&quot;, &quo
 mtron&gt; 'a b c'-&lt;' '                                  [-- sugar syntax for previous --]
 ==&gt;['a','b','c']
 mtron&gt; {'a','b','c'}&gt;-'-'                            [-- 'a-b-c'  (merge with separator) --]
-==&gt;'a'
 ==&gt;'b'
 ==&gt;'c'
+==&gt;'a'
 mtron&gt; 'ab3cd'.select('\d+')                         [-- ['3'] --]
 ==&gt;['3']
 mtron&gt; 'ab3cd'.select('\d{2}')                       [-- [,]  (no match — empty pair) --]
@@ -1189,23 +1244,23 @@ mtron&gt; posint::-1           [-- refused: a predicate-only type has no constru
 <hr />
 <h3>8. mapping &amp; filtering</h3>
 <pre><code class="language-mtron">mtron&gt; {1,2,3,4}.map(+2)                [-- {3,4,5,6} --]
-==&gt;4
 ==&gt;5
 ==&gt;3
+==&gt;4
 ==&gt;6
 mtron&gt; {1,2,3,4}.map(_).plus(2)         [-- same --]
-==&gt;4
 ==&gt;5
 ==&gt;3
+==&gt;4
 ==&gt;6
 mtron&gt; {1,2,3,4}.map(map(+2))           [-- nested --]
-==&gt;4
 ==&gt;5
 ==&gt;3
+==&gt;4
 ==&gt;6
 mtron&gt; {1,2,3}.is(gt(1))                [-- {2,3}  (filter: keep the members the predicate admits) --]
-==&gt;2
 ==&gt;3
+==&gt;2
 </code></pre>
 <h4>select (structural projection)</h4>
 <pre><code class="language-mtron">mtron&gt; [a=&gt;1,b=&gt;2,c=&gt;3].select([_=&gt;_])                            [-- [a=&gt;1,b=&gt;2,c=&gt;3] --]
@@ -1265,8 +1320,8 @@ not. A rec predicate matches structurally — the value's field is checked again
 ==&gt;[a=&gt;3]
 ==&gt;[a=&gt;2]
 mtron&gt; {[a=&gt;1],[a=&gt;2],[a=&gt;3]}?[a=&gt;is(lt(3))]   [-- {[a=&gt;1],[a=&gt;2]}  (the same shape admits the low fields) --]
-==&gt;[a=&gt;1]
 ==&gt;[a=&gt;2]
+==&gt;[a=&gt;1]
 </code></pre>
 <p><strong><code>isa()</code> is for uris, not values.</strong> Its live row is <code>where?uri&lt;=uri(rec)</code>: the arg is a profile over the uri's
 fields, the uri is projected against it, and the uri passes through only when the projection agrees with the
@@ -1291,13 +1346,13 @@ stream of uris, rels or recs into one polynomial, their sum, which split (<code>
 ==&gt;2
 ==&gt;3
 mtron&gt; {&lt;x/a&gt;,&lt;x/b&gt;}&gt;-                      [-- &lt;x/{a,b}&gt;  (uris collect into their sum) --]
-==&gt;x/a
-==&gt;x/b
+==&gt;&lt;x/{a,b}&gt;
 mtron&gt; {(1=&gt;2),(1=&gt;3),(2=&gt;4)}&gt;-             [-- {1=&gt;{2,3},2=&gt;4}  (rels collect into their sum, one rel per head) --]
-==&gt;2=&gt;4
 ==&gt;1=&gt;{2,3}
+==&gt;2=&gt;4
 mtron&gt; {[a=&gt;1],[a=&gt;2]}&gt;-                    [-- [a=&gt;{1,2}]  (recs collect into one rec) --]
-==&gt;[a=&gt;{1,2}]
+==&gt;[a=&gt;1]
+==&gt;[a=&gt;2]
 mtron&gt; {1,2}&gt;-[3,4]                         [-- [1,2,3,4]  (the barrier joins into the existing lst) --]
 ==&gt;[1,2,3,4]
 mtron&gt; {1,2,3}&gt;-1                           [-- {1,1,2,3}  (1 is added to the stream) --]
@@ -1305,8 +1360,7 @@ mtron&gt; {1,2,3}&gt;-1                           [-- {1,1,2,3}  (1 is added to 
 ==&gt;2
 ==&gt;3
 mtron&gt; {(a=&gt;1),(b=&gt;2)}&gt;-[b=&gt;2]             [-- [a=&gt;1, b=&gt;{2}2]  (the incoming 2 stacks under the existing 2 as a coefficient) --]
-==&gt;[a=&gt;1,b=&gt;2]
-==&gt;[b=&gt;{2}2]
+==&gt;[a=&gt;1,b=&gt;{2}2]
 mtron&gt; {(a=&gt;c),(a=&gt;d),(b=&gt;c)}&gt;-[=&gt;]        [-- [a=&gt;{c,d}, b=&gt;c]  (a rec of rels gathers a domain's ranges: rec's own sum, [a=&gt;c] + [a=&gt;d] + [b=&gt;c]) --]
 ==&gt;[a=&gt;d]
 ==&gt;[a=&gt;c,b=&gt;c]
@@ -1351,20 +1405,20 @@ barrier (<code>?&lt;=int{2}</code> a page, <code>?&lt;=int{?}</code> one member 
 see
 menu entry X of the <a href="distributed-computing-mtron.html">distributed computing reference</a>.</p>
 <pre><code class="language-mtron">mtron&gt; {1,2,3,4}.partition(mod(2) =&gt; {?0 =&gt; plus(10), ?1 =&gt; plus(20)})   [-- the evens down ?0, the odds down ?1 --]
-==&gt;21
 ==&gt;23
-==&gt;12
+==&gt;21
 ==&gt;14
+==&gt;12
 mtron&gt; {1,2,3,4}.partition(mod(2) =&gt; {?0 =&gt; sum(), ?1 =&gt; sum()})         [-- {6,4}  (each route folds its whole share) --]
 ==&gt;4
 ==&gt;6
 mtron&gt; {1,2,3}.partition(mod(3) =&gt; {?0 =&gt; id(), _ =&gt; plus(100)})         [-- 3 keys 0, and _ takes 1 and 2 --]
-==&gt;102
 ==&gt;101
+==&gt;102
 ==&gt;3
 mtron&gt; {1,2,3,4}.partition(?&gt;2 =&gt; plus(10), _ =&gt; plus(20))               [-- a guard, then the else --]
-==&gt;22
 ==&gt;21
+==&gt;22
 ==&gt;13
 ==&gt;14
 mtron&gt; {1,2,7}.partition(1 =&gt; plus(10), 2 =&gt; plus(20), _ =&gt; plus(100))   [-- a value admits its equal --]
@@ -1539,9 +1593,9 @@ mtron&gt; 10.to(a).plus(10).to(b).math('a+b')   [-- 30.0  --]
 <pre><code class="language-mtron">mtron&gt; a/b/c.split(/)                     [-- [a,b,c] --]
 ==&gt;[a,b,c]
 mtron&gt; {a,b,c}&gt;-/                         [-- a/b/c --]
-==&gt;a
 ==&gt;b
 ==&gt;c
+==&gt;a
 mtron&gt; a/b/c.split(/).merge(/)            [-- a/b/c --]
 ==&gt;a/b/c
 mtron&gt; a/b/c.split(/).merge(/).mult(&lt;.&gt;)  [-- a/b/c  (identity) --]
@@ -1751,9 +1805,9 @@ zero.
 Meet takes the lesser point and join takes the greater. A stream end contributes each of its terms.
 A nested path retains its brackets and the type of each arrow. The lattice has no bottom or top.</p>
 <pre><code class="language-mtron">mtron&gt; {a=&gt;b,b=&gt;c}.join({b=&gt;c,c=&gt;d})   [-- the common arrow occurs once --]
+==&gt;a=&gt;b
 ==&gt;{2}(b=&gt;c)
 ==&gt;{2}(c=&gt;d)
-==&gt;a=&gt;b
 mtron&gt; {a=&gt;b,b=&gt;c}.meet({b=&gt;c,c=&gt;d})   [-- the common arrow --]
 ==&gt;b=&gt;c
 mtron&gt; {a=&gt;b}.meet({c=&gt;d})              [-- the zero --]
@@ -1762,7 +1816,7 @@ mtron&gt; {{-1}(a=&gt;b)}.join({a=&gt;b})        [-- the greater of minus one an
 mtron&gt; {a=&gt;b,a=&gt;c}.mult({b=&gt;d}.join({c=&gt;d}))                  [-- two paths give point two --]
 ==&gt;{2}(a=&gt;d)
 mtron&gt; {a=&gt;b,a=&gt;c}.mult({b=&gt;d}).join({a=&gt;b,a=&gt;c}.mult({c=&gt;d})) [-- the greater of one and one --]
-==&gt;a=&gt;d
+==&gt;{2}(a=&gt;d)
 </code></pre>
 <hr />
 <h3>18. failure &amp; error handling</h3>
@@ -1790,9 +1844,9 @@ mtron&gt; &gt;-.sum()                       [-- sum flattens the coefficient bar
 </code></pre>
 <p>Collections distribute operations:</p>
 <pre><code class="language-mtron">mtron&gt; {1,2,3}.plus(2)                [-- {3,4,5} --]
-==&gt;4
 ==&gt;5
 ==&gt;3
+==&gt;4
 mtron&gt; {1,2,3}&gt;-                      [-- unmerge — flattens barriers --]
 ==&gt;1
 ==&gt;2
@@ -1965,6 +2019,36 @@ mtron&gt; 3.? ?hop=0(int::T)        [-- 3 --]
 <p>A brace glued to a prefix sugar is that sugar's leading brace, as <code>{2}</code> is in <code>{2}plus(1)</code>: <code>{1,2}?&gt;5</code> is
 <code>{1,2}is(gt(5))</code> with no lhs, while <code>{1,2}.?&gt;5</code> filters the literal <code>{1,2}</code>. The stream sugars <code>-&lt;</code>, <code>&gt;-</code> and <code>-&lt;|</code>
 are the exception: they read a glued brace as their lhs.</p>
+<p>A program with zero instructions is the identity, written <code>id()</code>, and its coefficient is its point. A program with
+point zero is <code>noobj</code>.</p>
+<p>A blocked argument or key is applied once: <code>64.|mod(2)</code> answers the code <code>mod(2)</code>, and the receiving instruction keeps
+that result.</p>
+<p>After a group or a bag, postfix <code>@x</code> calls <code>at(x)</code>. <code>(a=&gt;b)@x</code> applies it to the whole relation, which anchors the
+relation at <code>x</code>, and <code>{a,b}@x</code> reads as <code>map({a,b}).at(x)</code>, applying it to each member. In <code>a=&gt;b@x</code> the address
+belongs to <code>b</code>. Two numbers in a glued brace are a coefficient, as above: <code>{1,2}@x</code> is <code>{1,2}at(x)</code>, a span range on
+<code>at</code> with no lhs.</p>
+<pre><code class="language-mtron">mtron&gt; 7.id()                    [-- 7       (no instructions: the identity) --]
+==&gt;7
+mtron&gt; 7.{0}plus(1)              [-- 7       (a span of zero runs no step) --]
+==&gt;7
+mtron&gt; 7.id{3}()                 [-- {3}7    (the identity's point) --]
+==&gt;{3}7
+mtron&gt; 7.id{0}()                 [-- noobj   (point zero) --]
+mtron&gt; 64.|mod(2)                [-- mod(2)  (the block answers the code it holds) --]
+==&gt;mod(2)
+mtron&gt; 64.map(|mod(2))           [-- mod(2)  (the receiving instruction keeps it) --]
+==&gt;mod(2)
+mtron&gt; (a=&gt;b)@pin                [-- at(pin) on the whole relation --]
+==&gt;(a=&gt;b)@pin
+mtron&gt; *pin                      [-- a=&gt;b    (anchored at pin) --]
+==&gt;a=&gt;b
+mtron&gt; (a=&gt;b@pin).rng()          [-- b@pin   (in a=&gt;b@pin the address is b's) --]
+==&gt;b@pin
+mtron&gt; |({a,b}@pin)              [-- map({a,b}).at(pin): at on each member --]
+==&gt;map({a,b}).at(pin)
+mtron&gt; |({1,2}@pin)              [-- {1,2}at(pin): a span range on at, with no lhs --]
+==&gt;{1,2}at(pin)
+</code></pre>
 <hr />
 <h3>24. expression evaluation model</h3>
 <ol>
@@ -1986,10 +2070,10 @@ mtron&gt; {1,2,3,4}-&lt;[plus(1), plus(10)]&gt;-    [-- 2, 11, 3, 12, 4, 13, 5, 
 ==&gt;11
 ==&gt;3
 ==&gt;12
-==&gt;4
-==&gt;13
 ==&gt;5
 ==&gt;14
+==&gt;4
+==&gt;13
 mtron&gt; {1,2,3,4}.skip(1).take(2)           [-- {2,3}  (window: drop the first, keep two) --]
 ==&gt;2
 ==&gt;3

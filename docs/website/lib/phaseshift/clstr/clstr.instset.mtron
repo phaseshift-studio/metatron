@@ -24,7 +24,7 @@
         *peers.rshift().is(neq(*member))
       }).sum?rec<=rec{*}().as(/m/strct/adj_rec::T)
     } },
-    [== No member points to another: the empty graph, the clique's complement. Peers harvested with it dial nobody. ==]
+    [== No member points to another: the empty graph, the clique's complement. Peers harvested have no peers. ==]
     clstr:topo/empty?/m/strct/adj_rec<=lst(){ (peers=>lst::T){
       [=>].as(/m/strct/adj_rec::T)
     } },
@@ -48,7 +48,7 @@
         })
       }.sum?rec<=rec{*}().as(/m/strct/adj_rec::T)
     } },
-    [== Child names are local to their parent. Spawn the missing peers together, then dial their listeners. ==]
+    [== Child names are local to their parent. Spawn the missing peers together, then connect to their listeners. ==]
     clstr:inst/harvest?rec<=lst[uri{+}]({?}topology=>#::T,{?}boot=>#::T){
       -<[members=>_,topology=>*args>>topology,boot=>*args>>boot].(request=>rec::T){
         -<[peers=>*request/members,edges=>*request/topology.choose([isa(inst::T)=>*request/topology.apply(*request/members)]) >>,
@@ -61,7 +61,7 @@
               *job/edges.(edges=>rec::T){
                 *</phaseshift/clstr>.cut(*listeners.dom().sum(),import(_,clstr));
                 *listeners.dom()./phaseshift/clstr/inst/prefix(*listeners).count();
-                *edges./phaseshift/clstr/inst/spread(/phaseshift/clstr/inst/dial())./phaseshift/clstr/inst/spread()
+                *edges./phaseshift/clstr/inst/spread(/phaseshift/clstr/inst/peer())./phaseshift/clstr/inst/spread()
               };
               *listeners
             }
@@ -122,7 +122,7 @@
       }
     },
     [== Resolve one target at this source and open its WebSocket client if the listener is missing. ==]
-    clstr:inst/dial?uri{?}<=uri(){ inst?uri{?}<=uri(target=>uri::T){
+    clstr:inst/peer?uri{?}<=uri(){ inst?uri{?}<=uri(target=>uri::T){
       *~::net/prefix.rshift(*target).is(neq(//local)).-<[_=>1].
         side(minus(meet(*~::net/peer.>>.>>host.-<[_=>1].sum?rec<=rec{*}())).dom().
           -<[host=>_].as(ws_client::T).barrier()).dom()
@@ -227,7 +227,7 @@ docs::[
   desc=>'Resolve a peer prefix and open a WebSocket client if its listener is not already connected.',
   dom=>'A target name in the current network prefix table.',
   rng=>'The remote listener URI, or no result for a local or unknown target.'
-]@<clstr:inst/dial?uri{?}<=uri&docq>;
+]@<clstr:inst/peer?uri{?}<=uri&docq>;
 
 docs::[
   desc=>'Set up a shared machine stack across a group of peers.',

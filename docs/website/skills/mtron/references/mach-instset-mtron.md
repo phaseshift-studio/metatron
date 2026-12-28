@@ -21,14 +21,19 @@ is the processor of the machine at `::a::`):
 | `net`      | `network::T`   | reach (peers), presence (listeners) and names (prefixes)              |
 | `proc`     | `processor::T` | the runtime that executes `code::T`                                   |
 
+A spawned peer's root machine also holds `{?}parent => int::T`. Read `*::parent` for the process ID of the JVM
+that spawned the peer. An independently started root and a pushed frame have no PID of their own in this slot.
+Use `<~..>` to reach the enclosing machine in the tree. The data address `::/parent` remains independently writable.
+
 ## components
 
-Each slot holds a `component::T` (`/m/mach/component`), a `rec::T`. A component is reached by its accessor, by the
+Each component slot holds a `component::T` (`/m/mach/component`), a `rec::T`. A component is reached by its accessor, by the
 machine rec's slot, by `~::<slot>` and by `<location><slot>` (`::a::proc`); the four views answer one object.
 
 A machine's parts are its **mounts**, each naming a resource as an authority names a host. The machine mounts its
-components and its pattern itself, and push and pop write its route table (`~::route`). A write at any other label
-mounts its obj in the machine's space, `noobj` unmounts it, and a write below the label goes into what is mounted there:
+components and its pattern itself, and push and pop write its route table (`~::route`). The machine reserves the read-only
+label `parent` even when the PID is absent. A write at any other label mounts its obj in the machine's space.
+`noobj` unmounts it, and a write below the label goes into what is mounted there:
 a rec takes a path (a rec written at a branch below the label, `~::notes/meta/`, merges into it), a lst its cells, a
 space its own write. Below a label where nothing is mounted a write fails
 (`machine ::a:: has nothing mounted at ::a::notes`), while data, past the `/`, is pure address and a write creates it. A
@@ -48,7 +53,6 @@ mtron> *~::notes
     meta=>[year=>1859,month=>11]]
 mtron> pop()
 ```
-
 `push` gives each component its own semantics, and a child starts with none of its parent's other mounts:
 
 | slot             | in a pushed child                                                                           |
@@ -72,7 +76,6 @@ compiled under hold ([compiler](compiler-mtron.md)).
 mtron> *~::instset.version().gt(0)
 ==>true
 ```
-
 Three components are **prefixed**: each keeps a table of names, and the three tables resolve by one rule, the nearest
 declaration wins.
 
@@ -105,7 +108,6 @@ mtron> */m/instset?docq
            {?}prefix=>'short scheme => the vid it denotes, as import(/m/math, math...'],
           desc=>'an aggregate of consts, types, insts, rewrites, and sugars ...']
 ```
-
 `instset` is a frame's visible vocabulary, the union of
 
 1. the frame's own `type`, `inst`, `rewrite` and `sugar` entries;
@@ -129,7 +131,6 @@ schema's: an instruction or a rewrite by its tid, a type or a const by its vid.
 mtron> *~::instset/type/int.vid()
 ==>/m/int
 ```
-
 A literal instruction is written blocked, `addr -> |inst`; one an expression computes is written with `to()`, which
 writes the obj flowing in. A rewrite is thereby switched off in one frame:
 
@@ -172,7 +173,6 @@ mtron> */m/mach/component/compiler?docq
            'compiler::[=>]',
            'compiler::[process=>process::[rewriter=>identity_rewriter::...']]
 ```
-
 `compiler::T` holds a `process::T` and a `structure::T`. The process compiler composes four optional stages, each a rec
 entry with a default, each handed the whole output of the last:
 
@@ -197,7 +197,6 @@ mtron> compiler::[process=>process::[parser=>mtron_parser::[=>]]]
 mtron> compiler::[process=>process::[rewriter=>fixpoint_rewriter::[max=>3]]]
 ==>noobj
 ```
-
 The typer also answers two questions about a type's algebra, as calls to its entries.
 `~::compiler/process/typer/verify(T,[laws])` judges the laws `T` claims over its elements, and
 `~::compiler/process/typer/audit(T)`
@@ -213,7 +212,6 @@ mtron> ~::compiler/process/typer/audit(int::T)>>structural
 mtron> ~::compiler/process/typer/audit(int::T)>>order
 ==>true
 ```
-
 ### a machine's compiler
 
 Every machine owns its compiler, and both compile-time and run-time resolution use the current machine's resolver. A
@@ -305,7 +303,6 @@ mtron> fixpoint_rewriter::[=>]
 mtron> fixpoint_rewriter::[max=>3]
 ==>noobj
 ```
-
 ### resolve
 
 Resolution threads each instruction's range into the next instruction's domain and, per instruction, consults two
@@ -327,7 +324,6 @@ mtron> scoring_resolver::[selector=>firstfind_selector::[=>]]
 mtron> identity_resolver::[=>]
 ==>noobj
 ```
-
 | strategy                  | rule                                                                      |
 |---------------------------|---------------------------------------------------------------------------|
 | `specificity_selector::T` | rank candidates by signature specificity; take the first the binder binds |
@@ -364,7 +360,6 @@ mtron> *~::compiler/process/typer/check
     obj_write=>true]
 mtron> pop()
 ```
-
 The stages query the state through `Typer.Helper`: the processor before invoking (`instDom`, `instRng`), a space before
 a
 write (`objWrite`), a predicate test (`typePred`), and the selector before a dynamic resolution (`codeResolve`).
@@ -398,7 +393,6 @@ mtron> [5{3}]
 mtron> [a=>b,b=>c]{+}
 ==>[a=>{b,[b=>c]},b=>c]
 ```
-
 ## processor
 
 ```mtron
@@ -411,7 +405,6 @@ mtron> */m/mach/component/processor?docq
            {?}fail=>"the machine's fail stack: an uncaught fail raised outside a..."],
           desc=>"the processor contract of machine::T — a machine's executio..."]
 ```
-
 The processor executes what the compiler produces; the two are siblings, since what a program means and how it runs are
 separate axes of a machine.
 
@@ -541,7 +534,6 @@ analysis, pulled on demand (the mtron form of a recording rule):
 mtron> ~::net/analyzer/total -> !*~::net/analyzer/analysis/wire/sent.plus(*~::net/analyzer/analysis/wire/recv)
 ...
 ```
-
 `*~::net/analyzer/total` then answers the sum, re-derived each read, and stays a sibling of the mergeable
 `analysis` — never inside it.
 
@@ -558,7 +550,6 @@ mtron> */m/mach/thread?docq
            {?}source=>'what spawned the thread, pointed to by its vid: the thread ...'],
           desc=>'the thread base type']
 ```
-
 | key    | value                                                            |
 |--------|------------------------------------------------------------------|
 | `code` | the code executed                                                |
@@ -588,7 +579,6 @@ mtron> */m/mach/component/memory?docq
            redirect_version=>"the redirect table's version counter, an int every write to..."],
           desc=>"the memory contract of machine::T — a machine's data memory..."]
 ```
-
 `memory::T` is the address space of instances. Its relative bindings are the rec itself, and the index of absolute
 spaces is its `space` entry. A child reads through to its parent's memory. Its name table is the redirect table, which
 maps a short name to its home path; the table is per level, and a relative home is not a row. Beside the table, a
@@ -617,7 +607,7 @@ mtron> */m/mach/component/network?docq
            {?}host=>'the host this machine runs on, its canonical hostname by de...',
            {?}analyzer=>"the network's statistics (analyzer::T): wire/sent and wire/...",
            {?}roster=>'what the system knows, connectionless, one listing at the r...',
-           {?}peer=>"machine's own connections, one per surface: <dial as a path...",
+           {?}peer=>"machine's own connections, one per API: <connect as a path>...",
            {?}listener=>'the sockets this machine serves through, one per authority:...',
            {?}supervisor=>"the network_supervisor::T that keeps this level's index tru...",
            {?}prefix=>'what this machine calls a peer: <label> => <full origin>, a...',
@@ -629,7 +619,6 @@ mtron> */m/mach/component/network?docq
            'network::[roster=>[machine=>[lab=>[mtron=>[ws=><ws://192.16...',
            'network::[peer=>[<ws/localhost/39111/worker>=>[origin=><ws:...']]
 ```
-
 | index      | holds                                                                                    | scope                                          |
 |------------|------------------------------------------------------------------------------------------|------------------------------------------------|
 | `peer`     | the members this level reaches, keyed by the dial's path encoding                        | reach: never inherited                         |
@@ -710,7 +699,6 @@ Dialing a surface already held closes the old connection, and the new one takes 
 mtron> <::net/peer/ws/localhost/8555/mtron> -> noobj      [-- hang up one member --]
 mtron> <::net/peer/#> -> noobj                            [-- hang up every member --]
 ```
-
 ### presence
 
 A machine's authorities are its listening surfaces (`ws_server::T`, `http_server::T`). What mDNS announces, and a
@@ -762,7 +750,6 @@ mtron> ws_client::[pattern=><ws://localhost:8555/mtron>]
                close=>λ(){<j>},
                on_message=>print('received ${_}')]
 ```
-
 A client's `inst` is a mini-instset of overrides with the native signatures: `from(<uri>)` reads, `obj.to(<uri>)` writes
 its lhs, and `eval(code)` ships a program for the far side to run. A `ws_client` declares all three, and so does an
 `mcp_client` of a metatron server (`mcp_mtron`), each a program sent to its `eval_mtron` tool. An `http_client`
@@ -789,14 +776,13 @@ while its dispatch answers a ping, a server while its socket is bound. `*~::net/
 mtron> */m/mach/network_supervisor?docq
 ==>docs::[obj=>network_supervisor::T,
           args=>[
-           {?}retrying=>'active redials by peer key: failures completed, status wait...',
            status=>"the supervisor thread's state: run, pause, or stop",
-           retry=>'maximum consecutive failed redials per peer (default 5, zer...',
-           last=>'check: time the latest check began; failure: peer and time ...'],
+           retry=>'maximum consecutive failed reconnects per peer (default 5, ...',
+           last=>'check: time the latest check began; failure: peer and time ...',
+           {?}retrying=>'active reconnects by peer key: failures completed, status w...'],
           desc=>"the per-level reconciler that keeps a network's index true:...",
           example=>['network_supervisor::[=>] [-- start supervising the current ...']]
 ```
-
 The network supervises each peer whose client holds a live connection (a link: `ws_client`):
 
 | event                                                    | response                                                                                                                                        |
@@ -895,7 +881,6 @@ mtron> <::..::..>
 mtron> <::a::{b,c}::..>
 ==><::a::{2}>
 ```
-
 And `.` is no place: it is kept for switching dimensions, so `move(<.>)` is refused and here is `~`:
 
 | instruction   | effect                                                                                                                                                            |
@@ -946,7 +931,6 @@ mtron> *~.vid()
 ==>::
 mtron> *<::route>.dom()
 ```
-
 A pushed frame is its own scope (*components*): what it writes, imports and dials, and the fails its evaluations file,
 are its own, and a `pop` retracts them, the frame's address included. A frame holds no peers until it dials one. A frame
 lives in this process:
@@ -959,8 +943,8 @@ reference.
 compiles `c` with its own memory, instruction set and network levels, and applies it to the lhs. The child runs `c` to
 its end before it is popped, and the results keep their types and coefficients. What `c` writes, imports and dials in
 the child is retracted with it. The caller stands where it stood, also when `c` moves the thread, pops the child itself
-or fails; a `c` that pops the caller's own machine leaves the thread where that pop landed, and a machine `c` pushes
-and leaves standing is `c`'s to pop.
+or fails; a `c` that pops the caller's own machine leaves the thread in the machine that pop returns to, and a machine
+`c` pushes and leaves standing is `c`'s to pop.
 
 ```mtron
 mtron> 41.push_pop(plus(1))
@@ -976,7 +960,6 @@ mtron> *~.vid()
 mtron> *<~::route>.dom()
 mtron> pop()
 ```
-
 ## distribution
 
 Distribution ships code over a client (`ws`, `http`, `mcp`) and returns values. `law_shard`
@@ -998,7 +981,6 @@ mtron> [db=>{4,5,6},code=>|(*workload/db.plus(2))](workload=>_){ !*workload/code
 ==>7
 ==>8
 ```
-
 `(workload=>_)` binds the rec on the evaluating frame's stack, and `|(…)` keeps the code inert until
 `!*workload/code.apply()` runs it in that scope. A uri template reads the workload when the read runs, so one code
 serves every peer:
@@ -1020,7 +1002,6 @@ mtron> */usr/walk/total/+
 mtron> */usr/walk/total/+.sum()
 ==>26
 ```
-
 The configuration may carry a space. Constructing a space connects it, so a workload whose `db` is a `tblespace::T`
 connects the receiving peer to the same backend:
 
@@ -1057,7 +1038,6 @@ mtron> {34,34,34}
 mtron> {34,34,34}.count()
 ==>3
 ```
-
 A fail in the gather is a failed run, and `count()` counts a fail like any obj, so the gather is checked for fails
 before it is counted. A peer that catches its own failure answers the recovery:
 
@@ -1065,7 +1045,6 @@ before it is counted. A peer that catches its own failure answers the recovery:
 mtron> 1.plus(a).catch(34)
 ==>34
 ```
-
 **Not yet**: an uncaught failure does not arrive as itself; the master waits out its $2\,\mathrm{s}$ await of the lane
 and
 holds a timeout fail (`await timed out after 2000 ms`) in that peer's place.
@@ -1077,7 +1056,6 @@ service authority.
 mtron> *~::net/host
 ==>booger
 ```
-
 ## appendix — registered types
 
 | under               | types (`::T`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |

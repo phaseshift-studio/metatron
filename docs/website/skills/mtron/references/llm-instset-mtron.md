@@ -34,18 +34,49 @@ mtron> model::[provider=> ollama,
            protocol=>ollama,
            host=>http://localhost:11434,
            llm=><qwen3.5:4b>]@qwen3
+mtron> agent::[name    => 'chatter',
+               root    => /usr/chatter,
+               feature => [
+                 chat_feature::[model=>!*qwen3]]]@chatter
+==>agent::[name=>'chatter',
+           root=>/usr/chatter,
+           feature=>[chat_feature::[model=>!*qwen3,
+                                    on_before_chat=>λ(){<j>},
+                                    on_partial_response=>λ?{0}<=(){<j>},
+                                    on_complete_response=>λ?{0}<=(){<j>}]]]@chatter
 ```
 Create a workspace for the agent. Create a model for the agent to use for chatting. Create the agent by composing
 the workspace and a chat feature. Then:
 
 ```mtron
 mtron> @chatter.chat('what is the meaning of nothing?')
+==>chat_result::[runtime=>second::51.921,
+                 time=>datetime::<//2026.12:28/06/09/42/526?tz=-0700>,
+                 prompt=>'what is the meaning of nothing?',
+                 chat=>'The meaning of "nothing" is surprisingly complex because it...',
+                 user=>'what is the meaning of nothing?']@/usr/chatter/chat_result/1
 ```
-The `/usr/chatter/#` space serves a the default location for features to store their various constructions.
+The `/usr/chatter/#` space serves as the default location for features to store their various constructions.
 
 ```mtron
 mtron> */usr/chatter/chat_result/+
+==>chat_result::[runtime=>second::51.921,
+                 time=>datetime::<//2026.12:28/06/09/42/526?tz=-0700>,
+                 prompt=>'what is the meaning of nothing?',
+                 chat=>'The meaning of "nothing" is surprisingly complex because it...',
+                 user=>'what is the meaning of nothing?']
 mtron> */usr/chatter/chat_result/1/chat
+==>"""The meaning of "nothing" is surprisingly complex because it can refer to almost everything from a mathematical concept to a profound philosophical idea. Its definition shifts entirely depending on how you look at it:
+   
+   ### 1. As an Absence (The Common Understanding)
+   In everyday life, "nothing" simply means **the absence of something**. It is the lack of quantity, presence, or value.
+   *   **"Nothing but luck":** Implies there were no other contributing factors; everything was due to chance.
+   *   **"It's nothing":** A phrase used to downplay the importance or significance of an event (e.g., "Don't worry about that little mistake").
+   *   **Physical Void:** In physics, it can represent empty space, a vacuum where no matter or energy exists in a specific area.
+   
+   ### 2. As a Mathematical Concept
+   Mathematics provides one of the most precise definitions of nothing: **zero**.
+   ...
 ```
 **A tool is an instruction.** There is no tool registry to populate: anything callable *is* a tool, and `mTool`
 derives both the JSON schema and the name from the instruction's tid. That one rule is why a `tool_feature` can

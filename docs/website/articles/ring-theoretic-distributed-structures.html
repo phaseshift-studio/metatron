@@ -236,9 +236,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="math"/>/m/math</a>
                         <span class="article-formats"><a class="article-format" href="../skills/mtron/references/math-instset-mtron.html">doc</a></span>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_struct.html"><img
-                            src="../images/icons/space/struct-icon.svg" class="isa-row icon-color me-2"
-                            alt="struct"/>/m/struct</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_strct.html"><img
+                            src="../images/icons/space/strct-icon.svg" class="isa-row icon-color me-2"
+                            alt="strct"/>/m/strct</a></li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../instset/m_sys.html"><img
                                 src="../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
@@ -719,24 +719,24 @@ The <code>clstr:harvest?rec&lt;=lst[uri{+}]()</code> instruction gathers peers a
 machine (the coordinator).</p>
 <pre><code class="language-mtron">mtron&gt; import(*&lt;lib:phaseshift/clstr/clstr.instset.mtron&gt;,clstr)
 mtron&gt; [//0,//1].clstr:harvest()
-==&gt;[//0=&gt;ws://localhost:37945/mtron,
-    //1=&gt;ws://localhost:41277/mtron]
+==&gt;[//0=&gt;ws://localhost:39615/mtron,
+    //1=&gt;ws://localhost:34221/mtron]
 </code></pre>
 <p>The coordinator is aware of the other two nodes as identified by its respective network prefix table.
 The peers acknowledge no peers.</p>
 <pre><code class="language-mtron">mtron&gt; *::net/prefix
-==&gt;[//0=&gt;ws://localhost:37945/mtron,
-    //1=&gt;ws://localhost:41277/mtron]
+==&gt;[//0=&gt;ws://localhost:39615/mtron,
+    //1=&gt;ws://localhost:34221/mtron]
 mtron&gt; *//0::net/prefix
-==&gt;[//1=&gt;ws://localhost:41277/mtron,
+==&gt;[//1=&gt;ws://localhost:34221/mtron,
     //0=&gt;//local,
-    //2=&gt;ws://localhost:38615/mtron,
-    //3=&gt;ws://localhost:36077/mtron]
+    //2=&gt;ws://localhost:42731/mtron,
+    //3=&gt;ws://localhost:46839/mtron]
 mtron&gt; *//1::net/prefix
-==&gt;[//0=&gt;ws://localhost:37945/mtron,
+==&gt;[//0=&gt;ws://localhost:39615/mtron,
     //1=&gt;//local,
-    //4=&gt;ws://localhost:44851/mtron,
-    //5=&gt;ws://localhost:40113/mtron]
+    //4=&gt;ws://localhost:44893/mtron,
+    //5=&gt;ws://localhost:43471/mtron]
 </code></pre>
 <p>Both peer tables are empty, written as <code>[=&gt;]</code>. To each peer, the coordinator is simply a client that connects to read
 and write data.</p>
@@ -837,16 +837,16 @@ The network prefix table resolves <code>//1</code> to its WebSocket address. A r
 records takes both branches of <code>//{0,1}/data/weather</code>. Each peer serves its local partition,
 and the coordinator combines the two replies.</p>
 <pre><code class="language-mtron">mtron&gt; {0,10}random(10000)-&lt;[_,hash(&lt;//{0,1}/data/weather&gt;)]
-==&gt;[6591,//0/data/weather]
-==&gt;[1427,//1/data/weather]
-==&gt;[1305,//0/data/weather]
-==&gt;[7249,//0/data/weather]
-==&gt;[9066,//1/data/weather]
-==&gt;[9401,//0/data/weather]
-==&gt;[413,//0/data/weather]
-==&gt;[8139,//0/data/weather]
-==&gt;[5482,//1/data/weather]
-==&gt;[7097,//0/data/weather]
+==&gt;[8310,//0/data/weather]
+==&gt;[9764,//1/data/weather]
+==&gt;[4588,//0/data/weather]
+==&gt;[9214,//0/data/weather]
+==&gt;[2034,//0/data/weather]
+==&gt;[6835,//0/data/weather]
+==&gt;[1282,//0/data/weather]
+==&gt;[2506,//0/data/weather]
+==&gt;[9960,//1/data/weather]
+==&gt;[1346,//0/data/weather]
 </code></pre>
 </aside>
 <h3 id="sec-path-bindings">Path bindings</h3>
@@ -995,21 +995,21 @@ while it emits one arrow per reading. The one-row name table continues from <cod
          rng()&gt;&gt;readings.map(-&lt;[_=&gt;*station.dom()])
        }.sum?rec&lt;=rec{*}().to(by_reading)
 ==&gt;[16=&gt;{mesa_ridge,santa_fe},
-    18=&gt;{mesa_ridge,santa_fe},
+    17=&gt;mesa_ridge,
     21=&gt;taos,
+    22=&gt;taos,
     23=&gt;taos,
     15=&gt;santa_fe,
+    18=&gt;{santa_fe,mesa_ridge},
     30=&gt;nvidia_blackwell,
-    17=&gt;mesa_ridge,
-    22=&gt;taos,
     31=&gt;nvidia_blackwell,
     32=&gt;nvidia_blackwell]
 mtron&gt; [santa_fe=&gt;'Santa Fe'].to(by_station)
 ==&gt;[santa_fe=&gt;'Santa Fe']
 mtron&gt; *by_reading.mult(*by_station).to(named_readings)
 ==&gt;[16=&gt;[santa_fe=&gt;'Santa Fe'],
-    18=&gt;[santa_fe=&gt;'Santa Fe'],
-    15=&gt;[santa_fe=&gt;'Santa Fe']]
+    15=&gt;[santa_fe=&gt;'Santa Fe'],
+    18=&gt;[santa_fe=&gt;'Santa Fe']]
 </code></pre>
 <p>The product keeps the station key in each walk, as in <code>15=&gt;santa_fe=&gt;'Santa Fe'</code>. The three reading arrows
 share the same name lookup \(n\). Distributivity gives \((a+b+c)\,n=an+bn+cn\), so <code>*named_readings</code> can
@@ -1263,12 +1263,12 @@ Read the join again, then read the product stored before the rename.</p>
 ==&gt;'Santa Fe Central'
 mtron&gt; *by_reading * *by_station
 ==&gt;[16=&gt;[santa_fe=&gt;'Santa Fe Central'],
-    18=&gt;[santa_fe=&gt;'Santa Fe Central'],
-    15=&gt;[santa_fe=&gt;'Santa Fe Central']]
+    15=&gt;[santa_fe=&gt;'Santa Fe Central'],
+    18=&gt;[santa_fe=&gt;'Santa Fe Central']]
 mtron&gt; *named_readings
 ==&gt;[16=&gt;[santa_fe=&gt;'Santa Fe'],
-    18=&gt;[santa_fe=&gt;'Santa Fe'],
-    15=&gt;[santa_fe=&gt;'Santa Fe']]
+    15=&gt;[santa_fe=&gt;'Santa Fe'],
+    18=&gt;[santa_fe=&gt;'Santa Fe']]
 </code></pre>
 <p>Let \(R\) take a reading to its station key and \(N\) take that key to a name. The stored walks are
 the product \(R\cdot N\). If \(w\) renames the station and \(\widehat w\) updates the stored walks,
@@ -1486,13 +1486,13 @@ each step's converse. Reversing the list alone suffices when the steps are self-
 <pre><code class="language-mtron">mtron&gt; [1,plus(2),plus(3)]&gt;|
 ==&gt;6
 mtron&gt; {[1,plus(2),plus(3)],[1,mult(2),plus(5)]}&gt;|
-==&gt;6
 ==&gt;7
+==&gt;6
 mtron&gt; [1,{plus(2),mult(2)},{plus(3),plus(5)}]&gt;|
-==&gt;5
 ==&gt;6
-==&gt;7
+==&gt;5
 ==&gt;8
+==&gt;7
 </code></pre>
 <p>These answer <code>6</code>; <code>{6,7}</code>, two timelines run as two programs; and <code>{6,5,8,7}</code>. The third has a branch at each step
 instead of two whole timelines, and its fold crosses them: \(1 + 2 + 5\) and \(1 \cdot 2 + 3\) are timelines neither list
@@ -1593,12 +1593,12 @@ with one that reads the index and passes it into the join.</p>
 ==&gt;[santa_fe=&gt;'Santa Fe Central']
 mtron&gt; [*by_reading,mult(*by_station)]&gt;|
 ==&gt;[16=&gt;[santa_fe=&gt;'Santa Fe Central'],
-    18=&gt;[santa_fe=&gt;'Santa Fe Central'],
-    15=&gt;[santa_fe=&gt;'Santa Fe Central']]
+    15=&gt;[santa_fe=&gt;'Santa Fe Central'],
+    18=&gt;[santa_fe=&gt;'Santa Fe Central']]
 mtron&gt; *named_readings
 ==&gt;[16=&gt;[santa_fe=&gt;'Santa Fe'],
-    18=&gt;[santa_fe=&gt;'Santa Fe'],
-    15=&gt;[santa_fe=&gt;'Santa Fe']]
+    15=&gt;[santa_fe=&gt;'Santa Fe'],
+    18=&gt;[santa_fe=&gt;'Santa Fe']]
 </code></pre>
 <p>The first program ends with the name table. The second carries the readings through the station key.
 Follow the walk starting at \(15\). The join now reaches <code>'Santa Fe Central'</code>. The product stored before

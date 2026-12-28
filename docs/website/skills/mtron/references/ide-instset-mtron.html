@@ -236,9 +236,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="math"/>/m/math</a>
                         <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/math-instset-mtron.html">doc</a></span>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_struct.html"><img
-                            src="../../../images/icons/space/struct-icon.svg" class="isa-row icon-color me-2"
-                            alt="struct"/>/m/struct</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_strct.html"><img
+                            src="../../../images/icons/space/strct-icon.svg" class="isa-row icon-color me-2"
+                            alt="strct"/>/m/strct</a></li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../../../instset/m_sys.html"><img
                                 src="../../../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
@@ -640,23 +640,52 @@ artifact ID, and version. Read those fields by parsing the XML and selecting the
 an <code>as()</code>-mapping from <code>uri::T</code> to <code>project::T</code>. The resultant <code>project::T</code> is saved to the user home graph. Finally.
 maven build commands are attached to the <code>project::T</code> for each of access.</p>
 <pre><code class="language-mtron">mtron&gt; &lt;fs:src/test/resources/scratch&gt;@&lt;/dev/scratch&gt;.as(project::T).to(/dev/scratch)
-==&gt;fail::[inst apply failure: unable to convert mfluent to map (at /m/inst/as@1) [Project&lt;82&gt;]][unable to convert mfluent to map [Project&lt;82&gt;]]
+==&gt;project::[root=&gt;fs:src/test/resources/scratch,
+             src=&gt;[
+              Operation=&gt;λ(){&lt;j&gt;},
+              Echo=&gt;λ(){&lt;j&gt;},
+              Calculator=&gt;λ(){&lt;j&gt;},
+              EchoTest=&gt;λ(){&lt;j&gt;}],
+             code=&gt;[,],
+             idx=&gt;[=&gt;],
+             sub=&gt;[auto_save=&gt;sub::[code=&gt;rshift(0).as(rec::T).rshift(path).select([
+           id(),
+           id(),
+           id(),
+           id(),
+           id()]).as?uri&lt;=lst(uri::T).to(x).*id().update([location=&gt;none]).as(java::T).to(**x.rshift(location).side(split([
+          location=&gt;id(),
+          user=&gt;/usr/marko,
+          status=&gt;saved,
+          time=&gt;!datetime_now()]).print('saved ',id(),'
+   ')))]]]@/dev/scratch
 </code></pre>
 <p>Now that the project is stored in space, build commands can be added and the project can be built.</p>
 <pre><code class="language-mtron">mtron&gt; @/dev/scratch &gt;&gt;= +[command =&gt; [mvn_build =&gt; !ide:command('mvn -f src/test/resources/scratch compile'),
                                        mvn_clean =&gt; !ide:command('mvn -f src/test/resources/scratch clean'),
                                        mvn_exec  =&gt; !ide:command('mvn -f src/test/resources/scratch compile exec:java')]]
-==&gt;[root=&gt;fs:src/test/resources/scratch,
-    src=&gt;[
-     Operation=&gt;λ(){&lt;j&gt;},
-     Echo=&gt;λ(){&lt;j&gt;},
-     Calculator=&gt;λ(){&lt;j&gt;},
-     EchoTest=&gt;λ(){&lt;j&gt;}],
-    code=&gt;[,],
-    command=&gt;[
-     mvn_build=&gt;!command('mvn -f src/test/resources/scratch compile'),
-     mvn_clean=&gt;!command('mvn -f src/test/resources/scratch clean'),
-     mvn_exec=&gt;!command('mvn -f src/test/resources/scratch compile exec:java')]]
+==&gt;project::[root=&gt;fs:src/test/resources/scratch,
+             src=&gt;[
+              Operation=&gt;λ(){&lt;j&gt;},
+              Echo=&gt;λ(){&lt;j&gt;},
+              Calculator=&gt;λ(){&lt;j&gt;},
+              EchoTest=&gt;λ(){&lt;j&gt;}],
+             code=&gt;[,],
+             sub=&gt;[auto_save=&gt;sub::[code=&gt;rshift(0).as(rec::T).rshift(path).select([
+           id(),
+           id(),
+           id(),
+           id(),
+           id()]).as?uri&lt;=lst(uri::T).to(x).*id().update([location=&gt;none]).as(java::T).to(**x.rshift(location).side(split([
+          location=&gt;id(),
+          user=&gt;/usr/marko,
+          status=&gt;saved,
+          time=&gt;!datetime_now()]).print('saved ',id(),'
+   ')))]],
+             command=&gt;[
+              mvn_build=&gt;!command('mvn -f src/test/resources/scratch compile'),
+              mvn_clean=&gt;!command('mvn -f src/test/resources/scratch clean'),
+              mvn_exec=&gt;!command('mvn -f src/test/resources/scratch compile exec:java')]]
 mtron&gt; */dev/scratch/command/mvn_clean
 ==&gt;/m/dev/ide/inst/command/runner?result&lt;=(to=&gt;#?dom=str::T){&lt;j&gt;}
 mtron&gt; */dev/scratch/command/mvn_build&gt;&gt;output
@@ -919,7 +948,8 @@ Different subscriptions can be defined to provide any number of useful reactions
 </ol>
 <p>The dwe <code>sub::T</code> is:</p>
 <pre><code class="language-mtron">mtron&gt; */dev/scratch/code/#?subq
-==&gt;[,]
+==&gt;[sub::[target=&gt;/dev/scratch/code/#,
+          code=&gt;!*/dev/scratch/sub/auto_save/code]]
 mtron&gt; */dev/scratch/code/#?subq&gt;&gt;0&gt;&gt;code
 </code></pre>
 <h3>gotchas (learned the hard way)</h3>

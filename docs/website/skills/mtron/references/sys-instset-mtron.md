@@ -72,15 +72,15 @@ mtron> bash('ls')
     'conf',
     'config',
     'CONTRIBUTING.md',
-    ...(20 more)]
+    ...(21 more)]
 mtron> bash(cmd=>'whoami')
 ==>['killswitch']
 mtron> bash('df -h')
 ==>['Filesystem             Size  Used Avail Use% Mounted on',
-    'tmpfs                  6.1G  6.9M  6.1G   1% /run',
+    'tmpfs                  6.1G  6.7M  6.1G   1% /run',
     'efivarfs               128K   42K   82K  34% /sys/firmware/...',
-    '/dev/nvme1n1p2         916G  680G  190G  79% /',
-    'tmpfs                   31G  274M   31G   1% /dev/shm',
+    '/dev/nvme1n1p2         916G  683G  187G  79% /',
+    'tmpfs                   31G  300M   31G   1% /dev/shm',
     'tmpfs                  5.0M   20K  5.0M   1% /run/lock',
     'tmpfs                   31G     0   31G   0% /run/qemu',
     '/dev/nvme1n1p1         511M  6.2M  505M   2% /boot/efi',
@@ -119,7 +119,7 @@ mtron> {"ls", "whoami"}.-<[_ => _]==[_ => bash(_)]   [-- rec of cmds => rec of r
            'conf',
            'config',
            'CONTRIBUTING.md',
-           ...(20 more)]]
+           ...(21 more)]]
 ==>['whoami'=>['killswitch']]
 mtron> ["ls", "whoami"]==[_ => bash(_)]>>.sum()       [-- lst of cmds => one flat lst --]
 ==>[{['abc.c.mtron',
@@ -132,7 +132,7 @@ mtron> ["ls", "whoami"]==[_ => bash(_)]>>.sum()       [-- lst of cmds => one fla
       'conf',
       'config',
       'CONTRIBUTING.md',
-      ...(20 more)],'killswitch'}]
+      ...(21 more)],'killswitch'}]
 ```
 `==` is a **select** — one branch per slot of the poly, the rec's value the projection
 applied to each. The glyphs are the actions, and the sugar says so in plain sight:
@@ -176,13 +176,13 @@ mtron> bash('ls')==[_ => bash("stat ${_}")>>0]          [-- each entry => its `F
     '  File: conf',
     '  File: config',
     '  File: CONTRIBUTING.md',
-    ...(20 more)]
+    ...(21 more)]
 mtron> bash('ls').>>.bash("stat ${_}")    [-- drain: the full stat per entry --]
 ==>['  File: abc.c.mtron',
     '  Size: 2932      	Blocks: 8          IO Block: 4096   regu...',
     'Device: 259,5	Inode: 22892128    Links: 1',
     'Access: (0664/-rw-rw-r--)  Uid: ( 1000/killswitch)   Gid: (...',
-    'Access: 2026-12-27 05:00:29.358113098 -0700',
+    'Access: 2026-12-28 05:00:31.278923315 -0700',
    ...
 ```
 ### a shape of its own
@@ -203,7 +203,7 @@ mtron> bash('ls')==[_ => bash('stat ${_} | sed -n "s/.*Size: \([0-9]*\).*/\1/p"'
     bB::4096.0,
     bB::4096.0,
     bB::7166.0,
-    ...(20 more)]
+    ...(21 more)]
 ```
 Unit values test against each other's units:
 
@@ -281,16 +281,16 @@ mtron> */sys/env/HOME
 mtron> */sys/thread/+.count()
 ==>267
 mtron> sys_stat()
-==>[total_mem_jvm=>mB::328.0,
-    free_mem_jvm=>mB::91.5967,
+==>[total_mem_jvm=>mB::272.0,
+    free_mem_jvm=>mB::197.9710,
     max_mem_mach=>gB::15.1562,
-    used_mem_jvm=>mB::236.4032,
+    used_mem_jvm=>mB::74.0289,
     jvm=>'Java HotSpot(TM) 64-Bit Server VM 25.0.4.1.1',
     os=>'Linux 7.0.0-44-generic',
     arch=>'amd64',
     processor=>16,
-    free_jvm=>percent::27,
-    free_mach=>percent::98,
+    free_jvm=>percent::72,
+    free_mach=>percent::99,
     ...(9 more)]
 ```
 # file system space (`fsspace::T`)

@@ -920,7 +920,6 @@
                                 <argument>/m/sys/ui</argument>
                                 <argument>/m/web</argument>
                                 <argument>/m/iot</argument>
-                                <argument>/m/dev/dckr</argument>
                                 <argument>/m/ai/llm</argument>
                                 <argument>/m/db/tble</argument>
                                 <argument>/m/db/dcmnt</argument>

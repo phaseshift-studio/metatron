@@ -236,9 +236,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="math"/>/m/math</a>
                         <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/math-instset-mtron.html">doc</a></span>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_struct.html"><img
-                            src="../../../images/icons/space/struct-icon.svg" class="isa-row icon-color me-2"
-                            alt="struct"/>/m/struct</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_strct.html"><img
+                            src="../../../images/icons/space/strct-icon.svg" class="isa-row icon-color me-2"
+                            alt="strct"/>/m/strct</a></li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../../../instset/m_sys.html"><img
                                 src="../../../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
@@ -931,7 +931,7 @@ the table's address. The name reads as the table's rows, so the type is reached 
 *tbledoc:award?typeq         [-- a foreign key is its column's type --]
 </code></pre>
 <p>A branch read of the space's <code>?typeq</code> lists every table's type at once, each keyed by its table, and infers the tables
-the space has not read yet: on a scheme like <code>tbledoc:</code> it is spelled <code>+/</code>, and on a space mounted at a path,
+the space has not read yet: on a scheme like <code>tbledoc:</code> it is denoted <code>+/</code>, and on a space mounted at a path,
 <code>*/usr/dr/?typeq</code>. A pattern without the trailing <code>/</code>, <code>*tbledoc:+?typeq</code>, asks what is declared for the tables as a
 level, which is nothing here:</p>
 <pre><code class="language-mtron">mtron&gt; *tbledoc:+/?typeq            [-- every table's type, by table --]
@@ -991,9 +991,9 @@ mtron&gt; *tbledoc:person/5
 database says <em>what its key is</em>. Two things have to be true for it to work: the space must declare the <code>incrq</code> query
 processor (<code>q =&gt; [incrq::[=&gt;]]</code>, in the setup block above), and the write must ask for it with <code>?incrq</code>:</p>
 <pre><code class="language-mtron">mtron&gt; tbledoc:note/_?incrq -&gt; [body=&gt;'a note with a database-assigned key']
-==&gt;[body=&gt;'a note with a database-assigned key']@tbledoc:note/15
+==&gt;[body=&gt;'a note with a database-assigned key']@tbledoc:note/23
 mtron&gt; tbledoc:note/_?incrq -&gt; [body=&gt;'another one']
-==&gt;[body=&gt;'another one']@tbledoc:note/16
+==&gt;[body=&gt;'another one']@tbledoc:note/24
 mtron&gt; *tbledoc:note/+/id                                    [-- the keys the backend picked --]
 ==&gt;1
 ==&gt;2
@@ -1011,6 +1011,14 @@ mtron&gt; *tbledoc:note/+/id                                    [-- the keys the
 ==&gt;14
 ==&gt;15
 ==&gt;16
+==&gt;17
+==&gt;18
+==&gt;19
+==&gt;20
+==&gt;21
+==&gt;22
+==&gt;23
+==&gt;24
 </code></pre>
 <h3>taking the space down</h3>
 <p>A space is a <strong>mount</strong>, not a copy. Writing <code>noobj</code> to its vid takes it down: the pattern stops routing, the JDBC
