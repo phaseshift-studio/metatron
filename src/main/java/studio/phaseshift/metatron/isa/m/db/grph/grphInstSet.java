@@ -61,6 +61,7 @@ import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.docWrap;
 import static studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace.*;
 import static studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace.SERIALIZER;
@@ -108,7 +109,6 @@ public class grphInstSet extends AbstractInstSet {
     public static final fURI OUTE_INST_TID = GRPH_INST_TID.extend("outE");
     public static final fURI IN_INST_TID = GRPH_INST_TID.extend("in");
     public static final fURI OUT_INST_TID = GRPH_INST_TID.extend("out");
-    public static final fURI PROP_INST_TID = GRPH_INST_TID.extend(PROP);
     public static final String AUTO_ROUTE_STRING = "!route";
     public static final Uri LABEL = uri("LABEL");
     public static final Uri IN = uri(Direction.IN.name());
@@ -305,16 +305,25 @@ public class grphInstSet extends AbstractInstSet {
     }
 
     /**
-     * AN ELEMENT'S PROPERTIES (Marko, 2026-12-27: "go with prop()"): an edge is its relation, a tail's id to a head's,
-     * and nothing in it links to its properties, so they are read below the edge's address, at its prop
-     * ({@link grphSpace#properties}), as {@code *} reads them ({@link Space.Helper#detach}); a vertex's record is its
-     * properties. Either returns its steps as values, so a traversal's {@code >>weight} writes nothing into the graph it
-     * traverses, as {@code >>name} does not. A relation at no address has none.
+     * AN ELEMENT'S PROPERTIES (Marko, 2026-12-27: "edge properties have the id/prop pattern like vertices. g:E/9/prop"):
+     * an edge is its relation, a tail's id to a head's, and nothing in it links to its properties, so they are read below
+     * the edge's address, at its prop ({@link grphSpace#properties}), as {@code *} reads them ({@link Space.Helper#detach});
+     * a vertex's record is its properties. Either returns its steps as values, so an edge's {@code >>weight} writes
+     * nothing into the graph it traverses, as a vertex's {@code >>name} does not. A relation at no address has none.
      */
     private static Obj properties(final Obj element) {
         if (element.isRel())
             return null == element.vid() ? noobj() : Space.Helper.detach(Machine.read(element.vid().extend(PROP)));
         return element.isRec() ? element : noobj();
+    }
+
+    /**
+     * WHETHER AN OBJ IS AN EDGE OF A GRAPH ({@link grphTypes#PGRPH_E_TYPE}): a relation the graph holds at an address,
+     * its E/&lt;id&gt; as a traversal returns it and {@code @} reads it, or below a vertex at the edge's direction and
+     * label ({@code g:V/1/OUT/knows/7}) as a step into the vertex reaches it. A graph holds no relation but its edges.
+     */
+    static boolean isEdge(final Obj obj) {
+        return obj.isRel() && null != obj.vid() && null != elementPath(obj.vid());
     }
 
     /**
@@ -448,9 +457,9 @@ public class grphInstSet extends AbstractInstSet {
             Map.entry("inV", new StepLevel(Set.of(Level.EDGE), Level.VERTEX)),
             Map.entry("outV", new StepLevel(Set.of(Level.EDGE), Level.VERTEX)),
             Map.entry("bothV", new StepLevel(Set.of(Level.EDGE), Level.VERTEX)),
-            // A FIELD READ IS A VERTEX'S PROPERTY ONLY: an edge is its relation (Marko, 2026-12-27), whose >> reads its domain,
-            // and whose properties are at its prop, so values() below an edge would return what the traversal does not
-            Map.entry("values", new StepLevel(Set.of(Level.VERTEX), Level.VALUE)),
+            // A FIELD READ IS A PROPERTY OF THE ELEMENT IT STEPS INTO: a vertex's, its record's, and an edge's, at its prop,
+            // which an edge's >> reads (pgrph:E, Marko 2026-12-28), as values() does below an edge
+            Map.entry("values", new StepLevel(Set.of(Level.VERTEX, Level.EDGE), Level.VALUE)),
             Map.entry("constant", new StepLevel(Set.of(Level.VERTEX, Level.EDGE), Level.VALUE)),
             Map.entry("count", new StepLevel(Set.of(Level.VERTEX, Level.EDGE, Level.VALUE), Level.VALUE)));
 
@@ -986,6 +995,9 @@ public class grphInstSet extends AbstractInstSet {
         // a property graph's algebra, staged every set up as the /m algebras are (mInstSet.setup): its roles are this
         // boot's instructions
         grphTypes.declareAlgebras();
+        // pgrph:V and pgrph:E name a graph's elements in every machine that imports grph (Marko, 2026-12-28), as an import's
+        // prefix names its instruction set
+        Machine.current().instset().registerPrefix(f(grphTypes.PGRPH_TID.name()), grphTypes.PGRPH_TID);
         PendingWrites.write(GREMLIN_STEPS_VID, GREMLIN_STEPS);
         // A PLAN READS ELEMENTS (2026-11-25), so it declines a source the space reads flat: kv_store, and a collection no
         // element carries. After two flat writes, */g/kv_scratch/+.count() traversals 2 and its label count answered 0
@@ -1006,7 +1018,7 @@ public class grphInstSet extends AbstractInstSet {
         this.jvm().putAll(mutableMap(
                 uri(CONSTQ), lst(ObjTP3Serializer.single()),
                 uri(TYPE), lst(docWrap(GRPH_SPACE_TYPE, "a space for graph traversal"),
-                        grphTypes.PGRPH_TYPE),
+                        grphTypes.PGRPH_TYPE, grphTypes.PGRPH_E_TYPE),
                 uri(INST), lst(docWrap(instC(GREMLIN_INST_TID.dom(ALL).rng(ALL.maybeSome()), lst(STR_TYPE),
                                         (lhs, inst) -> gremlin(lhs, inst.arg(0).strValue())),
                                 "a graph space, a vertex or an edge", "the gremlin result", Map.of(),
@@ -1016,7 +1028,7 @@ public class grphInstSet extends AbstractInstSet {
                                 "returns the label of the lhs vertex or edge: an edge's, its relation's type's name, and a vertex's, the label its record's type names"),
                         docWrap(instC(VALUES_INST_TID.dom(ALL).rng(ALL.maybeSome()), lst(T(URI_TID.maybeSome())), grphInstSet::propertyValues),
                                 "a vertex or an edge", "the property values", mutableMap(jnt(0), "zero or more property keys"),
-                                "returns the values of the lhs vertex's or edge's arg-keyed properties, all of them when no key is named: an edge's, below it at its prop, as prop() reads them"),
+                                "returns the values of the lhs vertex's or edge's arg-keyed properties, all of them when no key is named: an edge's, below it at its prop, as its >> reads them"),
                         InstBuilder.build()
                                 .tid(INV_INST_TID)
                                 .dom(ALL, "an edge: its relation, or the record a label naming another space reads")
@@ -1109,13 +1121,19 @@ public class grphInstSet extends AbstractInstSet {
                                 .converse(BOTHV_INST_TID.dom(ALL).rng(REC_TID.maybeSome()).args(URI_TID.maybeSome()))
                                 .law(Law.pure)
                                 .create(),
+                        // >> ON AN EDGE READS ITS PROPERTIES (Marko, 2026-12-28: "If >> works. I would get rid of prop(), but keep
+                        // V/+/prop and E/+/prop as the references for properties", and then: "its the <type>/prop that is the
+                        // type. which means its g:V/<id> that is the address"): an edge is its relation, whose generic >> reads
+                        // its domain, and its properties are below its address, at its prop, read as values, as a vertex's
+                        // >>name reads its record, whose address, g:V/<id>, is its properties' reference. A step into a value the stream carries, its properties behind its
+                        // address, is pure as a step into a rec field is: it reads them where it runs
                         InstBuilder.build()
-                                .tid(PROP_INST_TID)
-                                .dom(ALL, "an element: an edge's relation, or a vertex's record")
-                                .rng(REC_TID.maybe(), "the element's properties")
-                                .argLst()
-                                .desc("returns the lhs element's properties: an edge's, at its prop, and a vertex's, its record")
-                                .body((lhs, _) -> properties(lhs))
+                                .tid(RSHIFT_INST_TID, "the properties of the lhs edge")
+                                .dom(grphTypes.PGRPH_E_TID, "an edge of a graph: its relation, anchored in the graph")
+                                .rng(ALL.maybeSome(), "the property values the arg selects")
+                                .argLst(T(C.maybeSome()), "the property key, or the path to descend by")
+                                .desc("descends into the lhs edge's properties, at its prop (sugar'd >>): @g:E/7>>weight is the weight of the edge at g:E/7, and outE(knows)>>weight the weights of the knows edges")
+                                .body((lhs, inst) -> Rec.Helper.rshiftRec(properties(lhs).orElse(rec0()).asRec(), inst.arg(0)))
                                 .law(Law.pure)
                                 .create(),
                         docWrap(instC(ADDE_INST_TID.dom(ALL).rng(REL_TID.maybeSome()),

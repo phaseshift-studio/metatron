@@ -1773,16 +1773,20 @@ public interface Obj
                 return Rec.Helper.rshiftRec(lhs.asRec(), inst.arg(0));
             else if (lhs.isLst())
                 return Lst.Helper.rshiftLst(lhs.asLst(), inst.arg(0));
-            else if (lhs.isRel())
+            else if (lhs.isRel() && null == lhs.vid())
                 return Rel.Helper.rshiftRel(lhs.asRel(), inst.arg(0));
             else if (lhs.isObjs())
                 return objs(lhs.asObjs().stream().flatMap(o -> inst.apply(o).stream()));
             // A CALL BOUND ON A GUESS RUNS THE CONTRACT ITS OBJ'S TYPE DECLARES: after a step it could not bind, the
             // compiler binds this contract against #, and run time does not dispatch the call again, so an obj that is no
-            // rec, lst, rel or stream (each stepped into above, whatever its type) and whose type declares an rshift of
-            // its own (a uri's traversal, a datetime's field selection) is handed to that contract
+            // rec, lst, relation at no address or stream (each stepped into above, whatever its type) and whose type
+            // declares an rshift of its own (a uri's traversal, a datetime's field selection, an edge of a graph's
+            // property read, pgrph:E's) is handed to that contract. A relation at an address that declares none steps
+            // into its domain, as one at no address does
             final Inst own = instB(RSHIFT_INST_TID, inst.args()).resolve(lhs);
-            return own.hasf() && !own.f().equals(inst.f()) ? own.apply(lhs) : noobj();
+            if (own.hasf() && !own.f().equals(inst.f()))
+                return own.apply(lhs);
+            return lhs.isRel() ? Rel.Helper.rshiftRel(lhs.asRel(), inst.arg(0)) : noobj();
         };
 
         /** The built-in take body returns the selected objs. Window rewrites recognize it by identity. */

@@ -161,7 +161,7 @@ The same traversals expressed using both forms:
 *g:V/1.out(knows)>>name         [-- <5> --]
 *g:V/1.out(knows).count()       [-- <6> --]
 *g:E/7.inV()>>name              [-- <7> --]
-*g:V/1.outE(knows).prop()>>weight [-- <8> --]
+*g:V/1.outE(knows)>>weight      [-- <8> --]
 ----
 |===
 
@@ -172,7 +172,7 @@ The same traversals expressed using both forms:
 <5> The name of the people that vertex `1` knows.
 <6> Count of the people that vertex `1` knows.
 <7> Edge 7's incoming vertex name.
-<8> The weights of vertex `1`'s `knows` edges. An edge is its relation, its tail's id to its head's, typed by its label (`knows::(person::g:V/1=>person::g:V/2)`), and its properties are below it, at its `prop`.
+<8> The weights of vertex `1`'s `knows` edges. An edge is its relation, its tail's id to its head's, typed by its label (`knows::(person::g:V/1=>person::g:V/2)`), and its properties are below it, at its `prop`, where its `>>` reads them.
 
 [.card]
 --

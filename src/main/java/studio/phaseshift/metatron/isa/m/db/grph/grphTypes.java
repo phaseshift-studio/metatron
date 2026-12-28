@@ -27,6 +27,7 @@ import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -59,6 +60,21 @@ public final class grphTypes {
             .tid(REC_TID)
             .vid(PGRPH_TID, "a property graph: its vertices V and its edges E, as a graph's root reads")
             .isaPredicate(rec(uri("V"), T(REC_TID.maybeSome()), uri("E"), T(REL_TID.maybeSome())))
+            .create();
+
+    public static final fURI PGRPH_E_TID = PGRPH_TID.extend("E");
+
+    /**
+     * AN EDGE OF A GRAPH (Marko, 2026-12-28: "pgrph:E"): its relation, a tail's id to a head's, anchored in the graph, at
+     * its E/&lt;id&gt; as a traversal returns it and {@code @} reads it, or below a vertex at its direction and label as a
+     * step into the vertex reaches it ({@code g:V/1/OUT/knows/7}). Its properties are below that address, at its prop, so
+     * its {@code >>} reads them there ({@link grphInstSet}). {@code *} strips the address, so {@code *g:E/7} is a relation
+     * and no edge of a graph.
+     */
+    public static final Type PGRPH_E_TYPE = TypeBuilder.build()
+            .tid(REL_TID)
+            .vid(PGRPH_E_TID, "an edge of a graph: its relation, anchored in the graph")
+            .predicate((lhs, inst) -> grphInstSet.isEdge(inst.arg(0)) ? lhs : noobj())
             .create();
 
     /**

@@ -35,7 +35,8 @@ coefficients: from ℤ on the points to S on the values.
 
 Since `748cf2064`, an edge is its relation: its tail's id to its head's, typed by its label. Edge 7 of the modern graph
 is `knows::(person::g:V/1=>person::g:V/2)` at `g:E/7`. Its properties are below it, at `g:E/7/prop`
-(`knows/prop::[weight=>0.5]`), and `prop()` reads them: `*g:V/1.outE(knows).prop()>>weight` returns `{0.5,1.0}`.
+(`knows/prop::[weight=>0.5]`), and an edge's `>>` reads them there (Marko, 2026-12-28): `*g:V/1.outE(knows)>>weight`
+returns `{0.5,1.0}`.
 
 So relation algebra applies to graph data as read:
 
@@ -239,19 +240,19 @@ One carrier admits several rigs, each with its own meaning. Only real's ring and
 ### 5.3 The weighting
 
 Often a third pointer is needed: what weighs each edge. For a graph the weight isn't in the relation but at the edge's
-`prop`, so the weighting is `prop()>>weight`. For rel, the weight is the point and the rig is ℤ, which is why rel `mult`
+`prop`, so the weighting is `>>weight`. For rel, the weight is the point and the rig is ℤ, which is why rel `mult`
 is already a matrix product without an argument.
 
 ### 5.4 Values are not vertices
 
 In a nested-rec matrix `[i=>[j=>0.5]]`, rec's join reads `0.5` as the path's next vertex, so a product would try to
 match it against B's row keys. Weights have to ride on the edges. For graphs that is now the case: an edge is a
-relation with an identity (`@g:E/7`), and a path of edges evaluates through `prop()>>weight`.
+relation with an identity (`@g:E/7`), and a path of edges evaluates through `>>weight`.
 
 *(observed, 2026-12-28)* Parallel edges stay apart while they are anchored: two `knows` edges from one tail to one
 head are two relations at two addresses, values at different addresses are unequal, and each reads its own weight
 below its own address. A detached copy loses that: `*` strips the address, so the two are one value counted twice
-(`{2}knows::(..)`), and `prop()` of it reads no weight. *(proposed, not built)* Marko's identity ruling (2026-12-27:
+(`{2}knows::(..)`), and its `>>` reads no weight. *(proposed, not built)* Marko's identity ruling (2026-12-27:
 two values that both carry an identity meet only when the identities are equal) is not in rel's join, which tests
 values.
 
@@ -367,7 +368,7 @@ not a field: the emitted record declares `ring_theory`, and `AlgebraTool`'s `ver
 1. Keep `mult` free, as ruled.
 2. Add one augmentation instruction. It takes a rig record, or a map from sort to rig, by pointer, and a product, and it
    returns the product evaluated in that rig: an instruction. It reads `add`, `mul`, `zero` and `one` by role address.
-3. Take an optional weighting, for values that are not the entries themselves (`prop()>>weight`).
+3. Take an optional weighting, for values that are not the entries themselves (`>>weight`).
 4. Emit the result's theory record (§6.5), so augmentations cascade.
 5. Declare the homomorphism law (§5.6), so the rewriter can evaluate during the product.
 
@@ -386,8 +387,8 @@ Whether a query value can hold a pointer is unchecked.
 3. Is the weighting a third argument, or part of the rig record?
 4. The per-value argument of §2.2: fix it in the processor, or in grph?
 5. `edge_arrows`' dropped types (§2.2): return the typed relations, or retire the split now that edges are relations?
-6. `*g:E/7.prop()` returns nothing, because `*` removes the relation's address (the 2026-12-05 rule) and `prop()` needs
-   it. `*g:E/7/prop` works, and so do edges reached with `outE`, `inE` or `bothE`. Should an edge read with `*` keep its
+6. `*g:E/7>>weight` returns nothing, because `*` removes the relation's address (the 2026-12-05 rule) and an edge's `>>`
+   needs it. `*g:E/7/prop` works, and so do edges reached with `outE`, `inE` or `bothE`. Should an edge read with `*` keep its
    address, as a vertex's record stays bound to its vertex?
 7. `tmult` (§4).
 8. The graph half of the `@` anchoring fix: the values a graph traversal reaches are not yet anchored at their own

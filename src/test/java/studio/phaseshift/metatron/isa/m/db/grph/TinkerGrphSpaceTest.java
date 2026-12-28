@@ -624,7 +624,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "*/g/V/1.out()>>name                                   % {'vadas','josh','lop'}",
                     "*/g/V/1.out(knows)>>name                              % {'vadas','josh'}",
                     "*/g/V/1.out().count()                                 % 3",
-                    "*/g/V/1.outE(knows).prop()>>weight                    % {1.0,0.5}",
+                    "*/g/V/1.outE(knows)>>weight                           % {1.0,0.5}",
                     "*/g/V/1.outE(knows).inV()>>name                       % {'vadas','josh'}",
                     // a label computed as the step runs is the step's, never left out of a pushed-down run
                     "*/g/V/1.outE(*/g/E/7.label()).inV()>>name             % {'vadas','josh'}",
@@ -633,7 +633,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "*/g/V/1.out(knows).outE(*/g/E/7.label()).count()      % 0",
                     "*/g/V/1.outE(created).inV()>>name                     % \"lop\"",
                     "*/g/V/1.outE(created).outV()>>name                    % \"marko\"",
-                    "*/g/V/1.outE(created).prop()>>weight.sum?real<=real{*}() % 0.4",
+                    "*/g/V/1.outE(created)>>weight.sum?real<=real{*}()        % 0.4",
                     "*/g/V/2.in()>>name                                    % \"marko\"",
                     "*/g/V/2.inE().count()                                 % 1",
                     "*/g/V/4.both()>>name                                  % {'marko','ripple','lop'}",
@@ -708,9 +708,9 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "*/g/E/7.bothV()>>name                                 % {'marko','vadas'}",
                     "*/g/E/7.{-1}bothE()>>name                             % {'marko','vadas'}",
                     // josh has edges both ways (in: e8; out: e10, e11), so a wrong converse would answer other edges
-                    "*/g/V/4.{-1}outV().prop()>>weight                     % {1.0,0.4}",
-                    "*/g/V/4.{-1}inV().prop()>>weight                      % 1.0",
-                    "*/g/V/4.{-1}bothV().prop()>>weight                    % {{2}1.0,0.4}",
+                    "*/g/V/4.{-1}outV()>>weight                            % {1.0,0.4}",
+                    "*/g/V/4.{-1}inV()>>weight                             % 1.0",
+                    "*/g/V/4.{-1}bothV()>>weight                           % {{2}1.0,0.4}",
                     // THE LABEL CARRIES THROUGH (Marko, 2026-11-22): outE(L) inverts to outV(L), the edge's tail only if
                     // its
                     // label is in L: e7 is a knows edge, so nothing reaches it by outE(created); e9 is marko created lop
@@ -724,7 +724,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     // filters
                     "*/g/E/9.{-1}outE(knows,created)>>name                 % \"marko\"",
                     "*/g/E/7.{-1}bothE(created,knows)>>name                % {'marko','vadas'}",
-                    "*/g/V/4.{-1}outV(knows,created).prop()>>weight        % {1.0,0.4}",
+                    "*/g/V/4.{-1}outV(knows,created)>>weight               % {1.0,0.4}",
                     "*/g/V/4.{-1}outV(knows)                               % noobj",
                     "*/g/V/1.out(knows,created)>>name                      % {'vadas','josh','lop'}",
                     "*/g/E/7.outV(knows)>>name                             % \"marko\"",
@@ -738,7 +738,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     // the escape hatch, in the same suffix form a fused run compiles to
                     "*/g/V/1.gremlin('out(\"knows\").values(\"name\")')    % {'vadas','josh'}",
                     // LABEL, VALUES AND GREMLIN TAKE A VERTEX OR AN EDGE: an edge is its relation (Marko, 2026-12-27), so
-                    // its label is its type's name, its values are its properties at its prop, as prop() reads them, and
+                    // its label is its type's name, its values are its properties at its prop, as its >> reads them, and
                     // its gremlin suffix runs from g.E(<its id>), the edge its address names
                     "*/g/V/1.outE().label()                                % {{2}knows,created}",
                     "*/g/V/1.outE(created).values(weight)                  % 0.4",
@@ -753,9 +753,13 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "*/g/V/1.values()                                      % {'marko',29}",
                     "*/g/V/1.gremlin('label()')                            % \"person\"",
                     // AN EDGE READ WITH * IS A VALUE (Marko, 2026-12-05: * strips the address), so it has no prop below it
-                    // and no properties, where @ keeps the address that names them
-                    "*/g/E/7.prop()                                        % noobj",
-                    "@/g/E/7.prop()                                        % knows/prop::[weight=>0.5]",
+                    // and no properties, where @ keeps the address that names them, and its >> reads them there (pgrph:E,
+                    // Marko 2026-12-28); the edge's prop is their reference
+                    "*/g/E/7>>weight                                       % noobj",
+                    "@/g/E/7>>weight                                       % 0.5",
+                    "@/g/E/7>>+                                            % 0.5",
+                    "*/g/E/7/prop                                          % knows/prop::[weight=>0.5]",
+                    "*/g/E/7/prop>>weight                                  % 0.5",
                     "*/g/E/7.values(weight)                                % noobj",
             },
             delimiter = '%')
@@ -1384,11 +1388,11 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
     @ParameterizedTest
     @CsvSource(
             value = {
-                    "*/g/V/2.inE().prop()>>weight                % 0.5",
-                    "*/g/V/2.inE(knows).prop()>>weight           % 0.5",
+                    "*/g/V/2.inE()>>weight                       % 0.5",
+                    "*/g/V/2.inE(knows)>>weight                  % 0.5",
                     "*/g/V/2.inE(created)                        % noobj",
-                    "*/g/V/2.inE(created,knows).prop()>>weight   % 0.5",
-                    "*/g/V/1.outE(created).prop()>>weight        % 0.4",
+                    "*/g/V/2.inE(created,knows)>>weight          % 0.5",
+                    "*/g/V/1.outE(created)>>weight               % 0.4",
                     "*/g/V/1.out(knows,created)>>name            % {'vadas','josh','lop'}",
                     "*/g/V/1.outE().inV(knows)>>name             % {'vadas','josh'}",
                     "*/g/V/1.outE().inV(knows,created)>>name     % {'vadas','josh','lop'}",
@@ -1421,7 +1425,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "*/g/V/+/OUT.count()                                                              % 6",
                     "*/g/V/+.outE().count()                                                        % 6",
                     "*/g/V/+>>OUT/+.count()                                                          % 6",
-                    "*/g/V/+>>OUT/+.prop()>>+.count()                                                % 6",
+                    "*/g/V/+>>OUT/+>>+.count()                                                       % 6",
                     // A + BELOW AN ELEMENT LISTS ITS PROPERTIES, each at its own address (Marko, 2026-12-27): marko's name and
                     // age, every vertex's two, and e7's prop and its relation's one pair (the relation maps its tail to its
                     // head), never one more entry keyed by the pattern itself (<1/+>)

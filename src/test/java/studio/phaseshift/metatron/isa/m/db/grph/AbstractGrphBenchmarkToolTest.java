@@ -148,7 +148,7 @@ public abstract class AbstractGrphBenchmarkToolTest extends AbstractMetatronTest
             "*g:V/1.out()                              % g.V(1).out()                                               % {g:V/2,g:V/3,g:V/4} % gremlin",
             "*g:V/1.outE(knows)                        % g.V(1).outE('knows')                                       % {g:E/7,g:E/8} % gremlin",
             "*g:V/4.inE(knows)                         % g.V(4).inE('knows')                                        % g:E/8 % gremlin",
-            "*g:V/1.outE(knows).prop()>>weight         % g.V(1).outE('knows').values('weight')                      % {0.5,1.0} % gremlin",
+            "*g:V/1.outE(knows)>>weight                % g.V(1).outE('knows').values('weight')                      % {0.5,1.0} % gremlin",
             "*g:E/9.inV()>>name                        % g.E(9).inV().values('name')                                % 'lop' % gremlin",
             "*g:V/1.out(knows).out(created)>>name      % g.V(1).out('knows').out('created').values('name')          % {'ripple','lop'} % gremlin",
             "*g:V/+.out(created)>>name                 % g.V().out('created').values('name')                        % {'lop','lop','lop','ripple'} % gremlin",

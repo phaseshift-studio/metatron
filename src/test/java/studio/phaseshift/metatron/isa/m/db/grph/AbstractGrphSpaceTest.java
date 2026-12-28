@@ -671,16 +671,16 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             "*/g/V/+.isa([name=>'marko']).both().count?int<=#{*}()                       % 3",
             "*/g/V/+.isa([name=>'marko']).both(knows).count?int<=#{*}()                  % 2",
             // ── inV / outV (vertex → edge → endpoint vertex) ──
-            // an edge is its relation, so a filter on its properties reads them through prop() and keeps the edge
-            "*/g/V/+.isa([name=>'marko']).outE(knows).filter(prop().isa([weight=>0.5])).inV()>>name   % \"vadas\"",
-            "*/g/V/+.isa([name=>'marko']).outE(knows).filter(prop().isa([weight=>0.5])).outV()>>name  % \"marko\"",
-            "*/g/V/+.isa([name=>'marko']).outE(knows).filter(prop().?[weight=>0.5]).inV()>>age        % 27",
+            // an edge is its relation, so a filter on its properties reads them with its >> (pgrph:E) and keeps the edge
+            "*/g/V/+.isa([name=>'marko']).outE(knows).filter(rshift(weight).is(eq(0.5))).inV()>>name  % \"vadas\"",
+            "*/g/V/+.isa([name=>'marko']).outE(knows).filter(rshift(weight).is(eq(0.5))).outV()>>name % \"marko\"",
+            "*/g/V/+.isa([name=>'marko']).outE(knows).filter(rshift(weight).is(gt(0.6))).inV()>>age   % 32",
             "*/g/V/+.isa([name=>'marko']).outE(knows).isa([weight=>0.5]).count()                      % 0",
             // ── edge property access via instruction chain ──
-            "*/g/V/+.isa([name=>'marko']).outE(created).prop()>>weight                  % 0.4000",
-            "*/g/V/+.isa([name=>'marko']).outE(knows).prop()>>weight                    % {0.5000,1.0000}",
-            "*/g/V/+.isa([name=>'marko']).outE(created).prop().tid()                    % /tp3/modern/created/prop",
-            "*/g/V/+.isa([name=>'marko']).prop()>>name                                  % \"marko\"",
+            "*/g/V/+.isa([name=>'marko']).outE(created)>>weight                         % 0.4000",
+            "*/g/V/+.isa([name=>'marko']).outE(knows)>>weight                           % {0.5000,1.0000}",
+            "*/g/created/+/prop.tid().dedup()                                           % /tp3/modern/created/prop",
+            "*/g/V/+.isa([name=>'marko'])>>name                                         % \"marko\"",
             "*/g/created/+/prop.isa([weight=>?>0.5]).count()                            % 1",
             "*/g/created/+.isa([weight=>?>0.5]).count()                                 % 0",
             // ── instruction-call chain (outE → inV) ──
@@ -695,11 +695,11 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             // ── double traversal (vertex → vertices → vertices) ──
             "*/g/V/+.isa([name=>'marko']).out(knows).out(created)>>name                                                 % {\"ripple\",\"lop\"}",
             "*/g/V/+.isa([name=>'marko']).outE(knows).inV().outE(created).inV()>>name                                   % {\"ripple\",\"lop\"}",
-            "*/g/V/+.isa([name=>'marko']).outE(knows).filter(prop().has(weight)).inV().outE(created).filter(prop().has(weight)).inV()>>name % {\"ripple\",\"lop\"}",
+            "*/g/V/+.isa([name=>'marko']).outE(knows).filter(rshift(weight)).inV().outE(created).filter(rshift(weight)).inV()>>name % {\"ripple\",\"lop\"}",
             // ── from testBasicTraversals (instruction-call equivalents) ──
             "*/g/V/+.isa([name=>'josh']).inE().count()                                                % 1",
             "*/g/V/+.isa([name=>'marko']).out(created)>>lang                                           % \"java\"",
-            "*/g/V/+.isa([name=>'marko']).outE(created).prop()>>weight.sum?real<=real{*}()             % 0.4000",
+            "*/g/V/+.isa([name=>'marko']).outE(created)>>weight.sum?real<=real{*}()                    % 0.4000",
             "*/g/V/+.isa([name=>'marko']).out()>>name                                                  % {\"lop\",\"vadas\",\"josh\"}",
     }, delimiter = '%')
     public void testInstructionCallTraversals(final String code, final String expected) {
@@ -731,26 +731,26 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         try {
             // ── int property ──
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                                                     "*/g/V/" + aliceId + ".outE(testEdge).prop().isa([rank=>42]).count()", "1");
+                                                     "*/g/V/" + aliceId + ".outE(testEdge)>>rank.is(eq(42)).count()", "1");
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                                                     "*/g/V/" + aliceId + ".outE(testEdge).prop().isa([rank=>99]).count()", "0");
+                                                     "*/g/V/" + aliceId + ".outE(testEdge)>>rank.is(eq(99)).count()", "0");
             // ── real property ──
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                                                     "*/g/V/" + aliceId + ".outE(testEdge).prop().isa([rating=>0.75]).count()", "1");
+                                                     "*/g/V/" + aliceId + ".outE(testEdge)>>rating.is(eq(0.75)).count()", "1");
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                                                     "*/g/V/" + aliceId + ".outE(testEdge).prop().isa([rating=>?>0.5]).count()", "1");
+                                                     "*/g/V/" + aliceId + ".outE(testEdge)>>rating.is(gt(0.5)).count()", "1");
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                                                     "*/g/V/" + aliceId + ".outE(testEdge).prop().isa([rating=>?>0.9]).count()", "0");
+                                                     "*/g/V/" + aliceId + ".outE(testEdge)>>rating.is(gt(0.9)).count()", "0");
             // ── string property ──
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                                                     "*/g/V/" + aliceId + ".outE(testEdge).prop().isa([tag=>'trusted']).count()", "1");
+                                                     "*/g/V/" + aliceId + ".outE(testEdge)>>tag.is(eq('trusted')).count()", "1");
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                                                     "*/g/V/" + aliceId + ".outE(testEdge).prop().isa([tag=>'wrong']).count()", "0");
+                                                     "*/g/V/" + aliceId + ".outE(testEdge)>>tag.is(eq('wrong')).count()", "0");
             // ── bool property ──
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                                                     "*/g/V/" + aliceId + ".outE(testEdge).prop().isa([active=>true]).count()", "1");
+                                                     "*/g/V/" + aliceId + ".outE(testEdge)>>active.is(eq(true)).count()", "1");
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                                                     "*/g/V/" + aliceId + ".outE(testEdge).prop().isa([active=>false]).count()", "0");
+                                                     "*/g/V/" + aliceId + ".outE(testEdge)>>active.is(eq(false)).count()", "0");
         } finally {
             assertFalse(gs.sjvm().E(edge.id()).drop().hasNext());
             assertFalse(gs.sjvm().V(alice.id()).drop().hasNext());
@@ -1247,7 +1247,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             // ── edge with property ──
             "addE with property then read property                                               % " +
                     "@$$/V/+.?[name=>'marko'].addE(rated,*$$/V/+.?[name=>'lop'],[score=>5])      % " +
-                    "*$$/V/+.?[name=>'marko'].outE(rated).prop()>>score.count?int<=int{*}()      % 1",
+                    "*$$/V/+.?[name=>'marko'].outE(rated)>>score.count?int<=int{*}()             % 1",
 
             "addE with property then count edge                                                  % " +
                     "@$$/V/+.?[name=>'marko'].addE(rated,*$$/V/+.?[name=>'lop'],[score=>5])      % " +
@@ -1285,7 +1285,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
                 // add a second likes edge to a different vertex
                 "@$$/V/+.?[name=>'marko'].addE(likes,*$$/V/+.?[name=>'josh']) % *$$/V/+.?[name=>'marko'].outE(likes).count()  % 2",
                 // add edge with property
-                "@$$/V/+.?[name=>'marko'].addE(trusts,*$$/V/+.?[name=>'vadas'], [weight=>10]) % *$$/V/+.?[name=>'marko'].outE(trusts).prop().isa([weight=>10]).count()      % 1",
+                "@$$/V/+.?[name=>'marko'].addE(trusts,*$$/V/+.?[name=>'vadas'], [weight=>10]) % *$$/V/+.?[name=>'marko'].outE(trusts)>>weight.is(eq(10)).count()            % 1",
                 // total outE for marko: 2 (knows) + 1 (created) + 2 (likes) + 1 (trusts) = 6
                 ".  %  *$$/V/+.?[name=>'marko'].outE(+).count()                               % 6",
         };
