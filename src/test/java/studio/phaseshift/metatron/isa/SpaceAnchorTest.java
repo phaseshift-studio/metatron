@@ -57,7 +57,7 @@ import java.util.concurrent.TimeUnit;
  * of its own, so its vid is the vid stored inside. An ANCHORED traversal anchors each step at its own address
  * ({@link Space.Helper#anchor(Obj, Obj, Obj)}): {@code @x>>a} is {@code @x/a}.
  */
-public class SpaceStampTest extends AbstractMetatronTest {
+public class SpaceAnchorTest extends AbstractMetatronTest {
 
     @ParameterizedTest
     @CsvSource(
@@ -296,7 +296,7 @@ public class SpaceStampTest extends AbstractMetatronTest {
         "@~/w.vid()                                   % <::anchorf::/w>",
         "@~/w.plus(1); *~/w                           % 7",
         // a component's field is anchored at its absolute address too, never at the store's key below the component
-        "~::net/host -> <ws://stamp.example:8555>; @~::net/host.vid()   % <::anchorf::net/host>",
+        "~::net/host -> <ws://anchor.example:8555>; @~::net/host.vid()  % <::anchorf::net/host>",
         // a bag stored at one address keeps no member's vid, and carries no anchor: no member writes itself back
         // over the bag (an anchored bag's mutation is open). One statement a row: a ; chain after a bag ends in noobj
         "[STATE] ~/bag -> {5@/anchor/bagm,6}",
