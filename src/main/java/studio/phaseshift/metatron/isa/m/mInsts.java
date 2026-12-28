@@ -1020,6 +1020,19 @@ public final class mInsts {
                         })
                         .example("</m/theory/+>.components()")
                         .create(),
+                // >> ON A URI IS AN INSTRUCTION OF ITS OWN (Marko, 2026-12-27): "uri's >> should be a different
+                // instruction, not part of the big rshift switch-style method so that it can have different laws applied
+                // to it and evolve separate from the other 'data selection' uses of >>". It reads the uri graph and writes
+                // none of it, so it is pure: "purity is about mutation of state, not the reading of state"
+                InstBuilder.build()
+                        .tid(RSHIFT_INST_TID, "the uris below the lhs uri in the uri graph")
+                        .dom(URI_TID, "the uri to descend from")
+                        .rng(URI_TID.maybeSome(), "the uris below the lhs uri")
+                        .argLst(T(C.maybeSome()), "the levels to descend (default 1), a pattern of the uris below, or the path to one uri below")
+                        .body((lhs, inst) -> Uri.Helper.rshiftUri(lhs.asUri(), inst.arg(0)))
+                        .desc("a traversal of the uri graph (sugar'd >>): with no argument the child uris of the lhs, with an int the uris that many levels below it, with a pattern the uris below it that the pattern matches, and with a path the uri at that path below it when data is stored there")
+                        .law(Law.pure)
+                        .create(),
                 InstBuilder.build()
                         .tid(AS_INST_TID)
                         .dom(URI_TID)

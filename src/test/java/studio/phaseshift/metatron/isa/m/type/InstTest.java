@@ -1076,6 +1076,10 @@ public class InstTest extends AbstractObjTest {
             "5        % plus(pure_from(<ws://localhost:1111/a>))    % true",
             "5        % plus(*a)                                    % false",
             "5        % plus(*/a)                                   % false",
+            // RSHIFT IS PURE, AND SO IS URI'S TRAVERSAL OF THE URI GRAPH, its own contract (Marko, 2026-12-27: "purity is
+            // about mutation of state, not the reading of state")
+            "<a/b>    % rshift()               % true",
+            "<a/b>    % rshift(2)              % true",
     }, delimiter = '%')
     public void testAnInstructionIsPureWhenDeclaredOrComposedOfPureInstructions(final String lhs, final String code, final boolean pure) {
         final Call parsed = ObjmtronSerializer.parse(code.trim()).as();

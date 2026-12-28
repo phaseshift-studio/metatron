@@ -52,7 +52,6 @@ import static studio.phaseshift.metatron.furi.q.QCollection.SUBQ_PATTERN;
 import static studio.phaseshift.metatron.furi.q.QCollection.SUBQ_SUB_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_MONAD_TYPE;
-import static studio.phaseshift.metatron.isa.m.math.mathInstSet.DATETIME_TYPE;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.*;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
@@ -61,6 +60,7 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.Type.TYPE_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -1729,22 +1729,22 @@ public interface Obj
     }
 
     final class ObjType {
+        // A URI'S >> IS ITS OWN CONTRACT (Marko, 2026-12-27): the traversal of the uri graph is uri's rshift
+        // (mInsts.uri_insts) and a datetime's field selection is datetime's (mathInstSet), so each has laws of its own
         private static final BiFunction<Obj, Inst, Obj> RSHIFT = (lhs, inst) -> {
-            // DATETIME_TYPE is registry-driven (set during math instset setup)
-            // and is null in a VM where the math set is not registered
-            if (null != DATETIME_TYPE && lhs.isUri() && lhs.asUri().testNominally(DATETIME_TYPE))
-                return datetimeRshift(lhs.asUri(), inst.arg(0));
-            else if (lhs.isRec())
+            if (lhs.isRec())
                 return Rec.Helper.rshiftRec(lhs.asRec(), inst.arg(0));
             else if (lhs.isLst())
                 return Lst.Helper.rshiftLst(lhs.asLst(), inst.arg(0));
-            else if (lhs.isUri())
-                return Uri.Helper.rshiftUri(lhs.asUri(), inst.arg(0));
             else if (lhs.isRel())
                 return Rel.Helper.rshiftRel(lhs.asRel(), inst.arg(0));
             else if (lhs.isObjs())
                 return objs(lhs.asObjs().stream().flatMap(o -> inst.apply(o).stream()));
-            else return noobj();
+            // A CALL BOUND ON A GUESS RUNS THE CONTRACT ITS OBJ'S TYPE DECLARES: after a step it could not bind, the
+            // compiler binds this contract against #, and run time does not dispatch the call again, so an obj whose type
+            // declares an rshift of its own (a uri's traversal, a datetime's field selection) is handed to that contract
+            final Inst own = instB(RSHIFT_INST_TID, inst.args()).resolve(lhs);
+            return own.hasf() && !own.f().equals(inst.f()) ? own.apply(lhs) : noobj();
         };
 
         private static final BiFunction<Obj, Inst, Obj> TAKE = (lhs, inst) -> lhs.take(cInt.of(inst.arg(0).intValue())).get0();
@@ -2237,30 +2237,5 @@ public interface Obj
                                                            return noobj();
                                                        }).create()));
         }
-    }
-
-    private static Obj datetimeRshift(final Uri lhs, final Obj arg) {
-        if (arg.isNoObj()) return objs(jnt(Integer.parseInt(lhs.uriValue().host().split("\\.")[0])), // year
-                                       jnt(Integer.parseInt(lhs.uriValue().host().split("\\.")[1])), // month
-                                       jnt(lhs.uriValue().port()), // day
-                                       jnt(Integer.parseInt(lhs.uriValue().path().get(lhs.uriValue().path().size() - 4))), // hour
-                                       jnt(Integer.parseInt(lhs.uriValue().path().get(lhs.uriValue().path().size() - 3))), // minute
-                                       jnt(Integer.parseInt(lhs.uriValue().path().get(lhs.uriValue().path().size() - 2))), // second
-                                       jnt(Integer.parseInt(lhs.uriValue().path().get(lhs.uriValue().path().size() - 1))), // millis
-                                       str(lhs.uriValue().qMap().get("tz"))); // tz
-        return objs(arg.stream().map(k -> {
-            final String key = k.asUri().uriValue().toString();
-            return switch (key) {
-                case "year" -> jnt(Integer.parseInt(lhs.uriValue().host().split("\\.")[0]));
-                case "month" -> jnt(Integer.parseInt(lhs.uriValue().host().split("\\.")[1]));
-                case "day" -> jnt(lhs.uriValue().port());
-                case "hour" -> jnt(Integer.parseInt(lhs.uriValue().path().get(lhs.uriValue().path().size() - 4)));
-                case "minute" -> jnt(Integer.parseInt(lhs.uriValue().path().get(lhs.uriValue().path().size() - 3)));
-                case "second" -> jnt(Integer.parseInt(lhs.uriValue().path().get(lhs.uriValue().path().size() - 2)));
-                case "millis" -> jnt(Integer.parseInt(lhs.uriValue().path().get(lhs.uriValue().path().size() - 1)));
-                case "tz" -> str(lhs.uriValue().qMap().get("tz"));
-                default -> Uri.Helper.rshiftUri(lhs, lst(k)).elements().findFirst().orElse(noobj());
-            };
-        }));
     }
 }

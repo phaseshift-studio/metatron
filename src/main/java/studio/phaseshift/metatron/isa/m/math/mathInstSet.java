@@ -469,6 +469,34 @@ public class mathInstSet extends AbstractInstSet {
     }
 
     /**
+     * The fields of a {@code datetime::T} that its {@code >>} selects: every field when no key is given, else each key's.
+     */
+    private static Obj datetimeRshift(final Uri lhs, final Obj arg) {
+        if (arg.isNoObj()) return objs(jnt(Integer.parseInt(lhs.uriValue().host().split("\\.")[0])), // year
+                                       jnt(Integer.parseInt(lhs.uriValue().host().split("\\.")[1])), // month
+                                       jnt(lhs.uriValue().port()), // day
+                                       jnt(Integer.parseInt(lhs.uriValue().path().get(lhs.uriValue().path().size() - 4))), // hour
+                                       jnt(Integer.parseInt(lhs.uriValue().path().get(lhs.uriValue().path().size() - 3))), // minute
+                                       jnt(Integer.parseInt(lhs.uriValue().path().get(lhs.uriValue().path().size() - 2))), // second
+                                       jnt(Integer.parseInt(lhs.uriValue().path().get(lhs.uriValue().path().size() - 1))), // millis
+                                       str(lhs.uriValue().qMap().get("tz"))); // tz
+        return objs(arg.stream().map(k -> {
+            final String key = k.asUri().uriValue().toString();
+            return switch (key) {
+                case "year" -> jnt(Integer.parseInt(lhs.uriValue().host().split("\\.")[0]));
+                case "month" -> jnt(Integer.parseInt(lhs.uriValue().host().split("\\.")[1]));
+                case "day" -> jnt(lhs.uriValue().port());
+                case "hour" -> jnt(Integer.parseInt(lhs.uriValue().path().get(lhs.uriValue().path().size() - 4)));
+                case "minute" -> jnt(Integer.parseInt(lhs.uriValue().path().get(lhs.uriValue().path().size() - 3)));
+                case "second" -> jnt(Integer.parseInt(lhs.uriValue().path().get(lhs.uriValue().path().size() - 2)));
+                case "millis" -> jnt(Integer.parseInt(lhs.uriValue().path().get(lhs.uriValue().path().size() - 1)));
+                case "tz" -> str(lhs.uriValue().qMap().get("tz"));
+                default -> Uri.Helper.rshiftUri(lhs, lst(k)).elements().findFirst().orElse(noobj());
+            };
+        }));
+    }
+
+    /**
      * Convert a {@code time::T} (nanos/micros/millis/second/minute/hour/day) to milliseconds.
      * Time units require real-backed values — an int-backed time is a type
      * violation and {@code asReal()} rejects it.
@@ -1391,6 +1419,20 @@ public class mathInstSet extends AbstractInstSet {
                         docWrap(instC(AS_INST_TID.dom(MATH_DATETIME_TID).rng(STR_TID), lst(STR_TYPE), (lhs, inst) -> str(humanReadableDatetime(lhs.asUri()))), "a datetime to a human readable str", "datetime::<//2026.08:7/19/48/02/251?tz=+0000>.as(str::T)   [-- 'Friday, August 7, 2026 07:48:02 PM +00:00' --]"),
                         // str -> datetime (parse ISO-8601 / Docker timestamps)
                         docWrap(instC(AS_INST_TID.dom(STR_TID).rng(MATH_DATETIME_TID), lst(DATETIME_TYPE), (lhs, inst) -> parseDatetime(lhs.strValue())), "parse an ISO-8601 or docker-style timestamp str into a datetime", "'2026-08-07T19:48:02Z'.as(datetime::T)   [-- datetime::<//2026.08:7/19/48/02/000?tz=+0000> --]"),
+                        // A DATETIME'S >> SELECTS ITS FIELDS, its own contract of rshift (Marko, 2026-12-27): a datetime is a
+                        // uri, and uri's rshift traverses the uri graph, so datetime's field selection is declared here. A
+                        // value is a datetime by its type, never by its shape: a bare uri its predicate admits is
+                        // selected here when it runs, and it is traversed as the uri it is
+                        InstBuilder.build().tid(RSHIFT_INST_TID, "the fields of the lhs datetime")
+                                .dom(MATH_DATETIME_TID, "a datetime")
+                                .rng(ALL.maybeSome(), "the fields selected: an int from year to millis, the tz a str")
+                                .argLst(T(C.maybeSome()), "the fields to select (default every field): year, month, day, hour, minute, second, millis or tz")
+                                .body((lhs, inst) -> lhs.asUri().testNominally(DATETIME_TYPE)
+                                        ? datetimeRshift(lhs.asUri(), inst.arg(0))
+                                        : Uri.Helper.rshiftUri(lhs.asUri(), inst.arg(0)))
+                                .example("datetime::<//2024.12:25/09/00/00/000?tz=-0500>>>year   [-- 2024 --]")
+                                .law(Law.pure)
+                                .create(),
                         /*instC(MATH_NOW_INST_TID.dom(ALL.maybe()).rng(MATH_TIME_TID), lst(), (lhs, inst) -> real((double) System.currentTimeMillis(), MATH_TIME_TID, null)),
                         instC(AS_INST_TID.dom(MATH_TIME_TID).rng(STR_TID), lst(TIME_TYPE), (lhs, inst) -> {
                             Date date = new Date(lhs.realValue().intValue());

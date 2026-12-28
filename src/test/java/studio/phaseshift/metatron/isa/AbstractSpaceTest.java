@@ -1005,6 +1005,8 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
     @CsvSource(value = {
             "$$/a.>>                        % {$$/a/b}",
             "$$/a.>>.>>                     % {$$/a/b/c}",
+            // the third step follows one the compiler leaves to run time, so it is bound to the generic rshift on a guess,
+            // which hands each uri to uri's own contract
             "$$/a.>>.>>.>>                  % {$$/a/b/c/d,$$/a/b/c/e}",
             "$$/a.>>.>>.>>.*_               % {42,54}",
             "$$/a/.>>                       % {$$/a/b/}",
@@ -1015,7 +1017,11 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
             "$$/x/y.>>                      % {$$/x/y/z,$$/x/y/zz}",
             "$$/x/y.>>.*_                   % {1,[2,3]}",
             "$$/x/y.>>.>>                   % {$$/x/y/zz/0,$$/x/y/zz/1}",
-            "$$/x/y.>>.>>.*_                % {2,3}"
+            "$$/x/y.>>.>>.*_                % {2,3}",
+            // >> ON A URI IS URI'S OWN CONTRACT OF RSHIFT (Marko, 2026-12-27): a uri a rec's field selects, which the
+            // compiler cannot type, takes it when it runs, and in a stream beside a rec each takes its own
+            "[k=>$$/x/y]>>k.>>              % {$$/x/y/z,$$/x/y/zz}",
+            "{$$/x/y,[z=>2]}.>>z            % {$$/x/y/z,2}"
     }, delimiter = '%')
     public void testRshiftUriGraphSpine(final String lookupExpression, final String expectedExpression) {
         final String lookupExpr = make(lookupExpression);

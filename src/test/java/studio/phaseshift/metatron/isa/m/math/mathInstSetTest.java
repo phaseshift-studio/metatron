@@ -867,6 +867,10 @@ public class mathInstSetTest extends AbstractInstSetTest {
                     "datetime::<//2024.12:25/09/00/00/000?tz=-0500>>>tz                   % '-0500'",
                     // Poly projection and dt_now
                     "datetime::<//2024.12:25/09/00/00/000?tz=-0500>>>{year,month,day}     % {2024,12,25}",
+                    // through a step bound on a guess (rshift's generic hands the value on): a typed datetime takes its own
+                    // contract, and a bare uri that only looks like one is traversed, as the uri literal is
+                    "[d=>datetime::<//2024.12:25/09/00/00/000?tz=-0500>]>>d.>>year        % 2024",
+                    "[d=><//2024.12:25/09/00/00/000?tz=-0500>]>>d.>>year                  % noobj",
                     // Select (==) mutation — host takes uri, not str
                     "<//2024.12:25/09/00/00/000?tz=-0500>.as(rec::T)==[port=>_]>>port                 % 25",
                     "<//2024.12:25/09/00/00/000?tz=-0500>.as(rec::T)==[host=><2025.01>]>>host         % <2025.01>",

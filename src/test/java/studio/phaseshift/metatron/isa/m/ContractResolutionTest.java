@@ -77,6 +77,11 @@ public class ContractResolutionTest extends AbstractObjTest {
     @CsvSource(value = {
             "*as?datetime<=uri % /m/uri % /m/math/datetime % the exact rng outranks uri's own cast, which datetime's path admits",
             "*gt?bool<=int     % /m/int % /m/bool          % int's own comparison outranks the generic one",
+            // >> ON A URI IS ITS OWN INSTRUCTION (Marko, 2026-12-27: "uri's >> should be a different instruction, not part
+            // of the big rshift switch-style method so that it can have different laws applied to it"): the traversal of
+            // the uri graph is uri's contract of rshift, and datetime's field selection is datetime's
+            "*rshift?uri{*}<=uri % /m/uri          % /m/uri{*} % the uri graph's traversal is uri's own rshift, which outranks the generic one",
+            "*rshift?<=datetime  % /m/math/datetime % #{*}     % datetime's field selection is its own rshift, which outranks uri's traversal on datetime's path",
     }, delimiter = '%')
     void testAReadAnswersOnlyTheWinningContract(final String read, final String dom, final String rng, final String why) {
         final List<Obj> resolved = parse(read).apply().stream().toList();

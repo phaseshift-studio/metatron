@@ -1710,6 +1710,9 @@ public class mInstSetTest extends AbstractInstSetTest {
             "b -> [a=>1,b=>[c=>2,d=>!*a]]"
     })
     @CsvSource(value = {
+            // >> ON A URI IS URI'S OWN CONTRACT OF RSHIFT (Marko, 2026-12-27): in a stream beside a rec, the uri steps to
+            // its child and the rec selects its field
+            "{<a/b>,[c=>3]}.>>c                                  % {a/b/c,3}",
             "*b                                                  % [a=>1,b=>[c=>2,d=>!*a]]",
             "*b/b                                                % [c=>2,d=>!*a]",
             "*b>>b                                               % [c=>2,d=>!*a]",
@@ -1954,6 +1957,9 @@ public class mInstSetTest extends AbstractInstSetTest {
             //"{1,2,3}.dedup(map?int<=int(0))            % 0",
             "{[a=>1,b=>2],[a=>1,b=>3]}.dedup()         % {[a=>1,b=>2],[a=>1,b=>3]}",
             //"{[a=>1,b=>2],[a=>1,b=>3]}.dedup(>>a)      % {[a=>1,b=>2]}",
+            // dedup takes no argument, and one given is run on the whole stream when the call runs: of rshift's
+            // contracts only the generic admits strs, and it is bound (Inst.resolve's fallback)
+            "{'a','b'}.dedup(>>active).count()          % 2",
     }, delimiter = '%')
     public void testDedup(final String code, final String expected) throws Exception {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
