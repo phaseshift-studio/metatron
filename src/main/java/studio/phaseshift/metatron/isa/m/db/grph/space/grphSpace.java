@@ -597,8 +597,22 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                  .filter(element -> !carrying || label.equals(element.label()))
                  .map(element -> IdObj.of(this.elementVID(element), element instanceof Vertex vertex
                          ? (Obj) new VertexRec(vertex, this) : new EdgeRec((Edge) element, this)))
-                 .map(idobj -> null == field ? idobj : IdObj.of(idobj.furi().extend(field), idobj.obj().asRec().at(field)))
+                 .flatMap(idobj -> reached(idobj, dp, field))
                  .iterator();
+     }
+
+     /**
+      * WHAT A READ REACHES AT A FIELD BELOW AN ELEMENT, at the element's address extended by the field: a wildcard field
+      * ({@code V/1/+}) lists the element's properties, each at its own address, as a table's and a document store's
+      * readers list a row's fields (Space.Helper.unrollPoly), and any other field names its property. Read as a property,
+      * g:V/1/+ returned one entry keyed by the pattern itself, {@code <1/+>} holding every value (Marko, 2026-12-27).
+      */
+     private static Stream<IdObj> reached(final IdObj element, final DataPath dp, final fURI field) {
+         if (null == field)
+             return Stream.of(element);
+         final fURI at = element.furi().extend(field);
+         return dp.fieldIsWildcard() ? Space.Helper.unrollPoly(element.furi(), element.obj().as(), at).stream()
+                 : Stream.of(IdObj.of(at, element.obj().asRec().at(field)));
      }
 
      private Iterator<IdObj> readCollection(final DataPath dp) {
@@ -697,29 +711,16 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                      final Iterator<Vertex> iterator = dp.entryIsWildcard() ? this.sjvm.V() : this.vertices(dp.entry());
                      return IteratorUtil.stream(iterator)
                              .map(v -> IdObj.of(this.elementVID(v), new VertexRec(v, this)))
-                             .map(idobj -> {
-                                 if (dp.hasField()) {
-                                     return IdObj.of(idobj.furi().extend(field), idobj.obj().asRec().at(field));
-                                 } else {
-                                     return idobj;
-                                 }
-                             }).iterator();
+                             .flatMap(idobj -> reached(idobj, dp, field)).iterator();
                  } else if ("E".equals(dp.collection())) {
                      // ── OUT/IN traversal on edge — route to endpoint vertex ──
                      if (dp.hasField() && ("OUT".equalsIgnoreCase(dp.field()) || "IN".equalsIgnoreCase(dp.field()))) {
                          return readEdgeTraversal(dp);
                      }
                      final Iterator<Edge> iterator = dp.entryIsWildcard() ? this.sjvm.E() : this.edges(dp.entry());
-                     return (Iterator) IteratorUtil.stream(iterator)
-                             .map(e -> IdObj.of(this.elementVID(e), new EdgeRec(e, this)))
-                             .map(idobj -> {
-                                 if (dp.hasField()) {
-                                     return IdObj.of(idobj.furi().extend(field), idobj.obj().asRec().at(field));
-                                 } else {
-                                     return idobj;
-                                 }
-                             })
-                             .iterator();
+                     return IteratorUtil.stream(iterator)
+                             .map(e -> IdObj.of(this.elementVID(e), (Obj) new EdgeRec(e, this)))
+                             .flatMap(idobj -> reached(idobj, dp, field)).iterator();
                  } else {
                      // ── label-level collection (e.g. g:person, g:knows): the schema says whose label it is, and a label it
                      // names no kind of, whose data the elements carry (isStructuredCollection), is read as both kinds ──

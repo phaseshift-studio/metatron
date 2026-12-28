@@ -1026,18 +1026,19 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
     }
 
     /**
-     * THE GRAPH SWEEP'S REC ROW HOLDS THE SPEC BUT FOR ITS LISTING (2026-12-02): a vertex is written, read whole and by a
-     * key, has a property rewritten and one added, is replaced and is deleted as memspace's rec is; its # listing names
-     * # keys beside the properties (open)
+     * THE GRAPH SWEEP'S REC ROW HOLDS THE SPEC (2026-12-02): a vertex is written, read whole and by a key, has a property
+     * rewritten and one added, is replaced and is deleted as memspace's rec is, and its # listing lists its properties,
+     * each at its own address. It named # keys beside them until a wildcard field listed the element's properties
+     * (Marko, 2026-12-27: <1/+> beside <1/name>), so *x/#/ and the two rows that list after a write were off the spec.
      */
     @Test
-    void testTheSweepsRecRowHoldsTheSpecButForItsListing() {
+    void testTheSweepsRecRowHoldsTheSpec() {
         final List<SpaceSweeper.Cell> cells = SpaceSweeper.sweep(f("/g/V"), List.of(SpaceSweeper.SHAPES.getFirst()), 0);
         final List<String> off = SpaceSweeper.offSpec(cells).stream()
                 .map(SpaceSweeper.Cell::column)
                 .toList();
         SpaceSweeper.clean(cells);
-        assertEquals(List.of("*x/#/", "x/k -> 9, *x/#/", "x/y -> 7, *x/#/"), off);
+        assertEquals(List.of(), off);
     }
 
     /**
@@ -1351,6 +1352,11 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "*/g/V/+.outE().count()                                                        % 6",
                     "*/g/V/+>>OUT/+.count()                                                          % 6",
                     "*/g/V/+>>OUT/+>>+.count()                                                       % 6",
+                    // A + BELOW AN ELEMENT LISTS ITS PROPERTIES, each at its own address (Marko, 2026-12-27): marko's name and
+                    // age, every vertex's two, and e7's weight, never one more entry keyed by the pattern itself (<1/+>)
+                    "*</g/V/1/+/>.count()                                                           % 2",
+                    "*</g/V/+/+/>.count()                                                           % 12",
+                    "*</g/E/7/+/>.count()                                                           % 1",
                     "/g.-<[mult(V/+).*(_).count(),mult(E/+).*(_).count()]                           % [6,6]",
             },
             delimiter = '%')
