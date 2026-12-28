@@ -36,5 +36,6 @@ menu regions of `includes/header.html`.
 * Create or rewrite `.md` docs only when asked, or when the change is mechanical (a new class in a package map).
 
 Which reference to update for which class, and how: [docs/agents/skill-docs.md](agents/skill-docs.md).
+How to write a theory article: [docs/articles/AGENTS.md](articles/AGENTS.md).
 
 Edit the WebSocket client in `bin/wsplus`. The bundled copies under the website are generated.

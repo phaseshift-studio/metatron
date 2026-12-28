@@ -409,19 +409,25 @@ public class MarkdownRunnerTest extends AbstractMetatronTest {
     @Test
     public void testArticleTreeCollectsEveryArticle(@TempDir final Path tmp) throws IOException {
         // The theory-articles source tree (docs/articles): every .md is an article, though
-        // none is a SKILL.md or under references/, and nothing but a .md is one
+        // none is a SKILL.md or under references/, and nothing but a .md is one. An agent
+        // instructions file (AGENTS.md, and the CLAUDE.md importing it) is no article.
         final Path articles = tmp.resolve("articles");
         Files.createDirectories(articles.resolve("drafts"));
         Files.writeString(articles.resolve("stream-ring-theory.md"),
                 "---\nname: Stream Ring Theory\ndescription: d\n---\n\nbody\n");
         Files.writeString(articles.resolve("drafts/span-and-point.md"), "---\nname: Span and Point\n---\n");
         Files.writeString(articles.resolve("geometry.tex"), "\\section{geometry}\n");
+        Files.writeString(articles.resolve("AGENTS.md"), "# Articles\n");
+        Files.writeString(articles.resolve("CLAUDE.md"), "@AGENTS.md\n");
+        Files.writeString(articles.resolve("drafts/AGENTS.md"), "# Drafts\n");
         assertEquals(List.of(articles.resolve("drafts/span-and-point.md"), articles.resolve("stream-ring-theory.md")),
                 MarkdownRunner.collectMarkdownFiles(articles),
-                "every .md of an articles tree enters the markdown pass, sorted");
-        // one article given alone is that article
+                "every .md of an articles tree but an agent instructions file enters the markdown pass, sorted");
+        // one article given alone is that article, and an instructions file given alone is nothing
         assertEquals(List.of(articles.resolve("stream-ring-theory.md")),
                 MarkdownRunner.collectMarkdownFiles(articles.resolve("stream-ring-theory.md")));
+        assertEquals(List.of(), MarkdownRunner.collectMarkdownFiles(articles.resolve("AGENTS.md")),
+                "a glob such as docs/articles/*.md hands the instructions file over alone");
 
         // ...while a skill tree takes SKILL.md and references/*.md only: a stray .md stays
         // out, even under a directory of the skill that happens to be named articles

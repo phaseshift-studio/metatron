@@ -1026,7 +1026,8 @@
                     </execution>
                     <execution>
                         <!-- The theory articles, same runner, compiled as the skills are:
-                             the sources are docs/articles, where every .md is an article,
+                             the sources are docs/articles, where every .md but the agent
+                             instructions files (AGENTS.md, CLAUDE.md) is an article,
                              and their mtron_pre blocks are evaluated into docs/website/
                              articles. The article-html pass then renders every frontmatter
                              .md there to a sibling .html: frontmatter title and subtitle,

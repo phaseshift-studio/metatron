@@ -35,6 +35,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -74,7 +75,8 @@ import java.util.regex.Pattern;
  * skip the html pass with a note.</p>
  *
  * <p>The theory <em>articles</em> are compiled the way the skills are: their
- * sources live in {@code docs/articles}, where every {@code .md} is an article, and
+ * sources live in {@code docs/articles}, where every {@code .md} but the agent instructions
+ * files ({@code AGENTS.md}, {@code CLAUDE.md}) is an article, and
  * {@code -o docs/website/articles} receives the processed copies. The same pass then
  * renders the {@code articles} container {@code -o} resolves into: every {@code .md}
  * carrying YAML frontmatter becomes a sibling {@code .html} — frontmatter title and
@@ -88,6 +90,8 @@ public class MarkdownRunner {
 
     private static final String VERSION = "0.1-SNAPSHOT";
     private static final GraphittyLogger LOG = Graphitty.log(MarkdownRunner.class);
+    /** A tree's agent instructions: no article and no cast, wherever they sit. */
+    private static final Set<String> INSTRUCTION_FILES = Set.of("AGENTS.md", "CLAUDE.md");
 
     public static void main(final String[] args) throws IOException {
         // ── Parse CLI arguments ──────────────────────────────────────────
@@ -239,7 +243,8 @@ public class MarkdownRunner {
 
     /**
      * The markdown files the pass processes: the single probe file, every {@code .md}
-     * of an articles tree ({@code docs/articles}, where each one is an article), or
+     * of an articles tree ({@code docs/articles}, where each one but the agent instructions
+     * files is an article), or
      * every skill doc under a directory ({@code SKILL.md}, or anything under a
      * {@code references/} directory).
      */
@@ -258,15 +263,17 @@ public class MarkdownRunner {
     }
 
     /**
-     * Every {@code .md} under the tree — the CAST-ONLY sources ({@code docs/asciinema/})
-     * are cast definitions, not skill docs, so none of the skill-doc rules apply.
+     * Every {@code .md} under the tree, or the one given, but an agent instructions file
+     * ({@code AGENTS.md}, {@code CLAUDE.md}) — the CAST-ONLY sources ({@code docs/asciinema/})
+     * are cast definitions, not skill docs, so none of the skill-doc rules apply. A walk of a
+     * file is that file, so a glob such as {@code docs/articles/*.md} meets the same filter.
      */
     static List<Path> collectAnyMarkdown(final Path dir) throws IOException {
-        if (Files.isRegularFile(dir)) return List.of(dir);
         final List<Path> files = new ArrayList<>();
         try (var stream = Files.walk(dir)) {
             stream.filter(Files::isRegularFile)
                     .filter(p -> p.getFileName().toString().endsWith(".md"))
+                    .filter(p -> !INSTRUCTION_FILES.contains(p.getFileName().toString()))
                     .sorted()
                     .forEach(files::add);
         }
