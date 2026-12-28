@@ -64,7 +64,8 @@
         <skipHeaderMenu>false</skipHeaderMenu>
         <skipApps>false</skipApps>
         <skipSiteScripts>false</skipSiteScripts>
-        <!-- doc-generation experiment toggles: fresh VM per file by default -->
+        <!-- doc-generation experiment toggles: one VM per runner (the skills, the casts, the adoc book), where the
+             articles always render a fresh VM per page: run-article-runner sets it (Marko, 2026-12-27) -->
         <mtron.singleBoot>true</mtron.singleBoot>
         <mtron.reverse>false</mtron.reverse>
         <buildNumber>0</buildNumber>
@@ -1066,7 +1067,9 @@
                                 <argument>java.base/sun.nio.cs=ALL-UNNAMED</argument>
                                 <argument>-classpath</argument>
                                 <classpath/>
-                                <argument>-Dmtron.singleBoot=${mtron.singleBoot}</argument>
+                                <!-- every article is a fresh VM (Marko, 2026-12-27): no article shares state with
+                                     another, and the runner closes each one's VM after it -->
+                                <argument>-Dmtron.singleBoot=false</argument>
                                 <argument>-Dmtron.reverse=${mtron.reverse}</argument>
                                 <argument>studio.phaseshift.metatron.docs.MarkdownRunner</argument>
                                 <argument>--html</argument>

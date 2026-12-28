@@ -100,7 +100,8 @@ public class MarkdownRunner {
         Path outDir = Path.of(".metatron/skills");
         // --single-boot: boot the VM once for all files instead of once per file
         //   (or -Dmtron.singleBoot=true). Toggle to measure how much state bleeds
-        //   between files when the VM is reused instead of rebuilt per file.
+        //   between files when the VM is reused instead of rebuilt per file. Per file
+        //   (the site build's articles), each file's VM is closed after it.
         // --reverse: process files in reverse sorted order — an order-dependence
         //   probe for state bleed (or -Dmtron.reverse=true).
         // --html: after the markdown pass, render the site html over the
@@ -223,6 +224,12 @@ public class MarkdownRunner {
             // (even when the markdown copy did not change: the cast is a separate
             // artifact with its own freshness rule).
             writeCasts(compiled, out, rel, castTags, castOut);
+            // A FILE BOOTED PER PAGE IS ITS OWN VM (Marko, 2026-12-27: each article a fresh metatron VM, so they don't
+            // share state): closing it reaps what its root frame spawned (RemotePeerNode.reap), so such a peer does not
+            // outlive the page into the next one, where a harvest of the same names adopted it. A frame the page pushed
+            // and never popped keeps its forked nodes until the runner exits
+            if (!singleBoot)
+                BootLoader.close();
             ThreadExecutor.instance().shutdownNow();
         }
 
@@ -237,7 +244,9 @@ public class MarkdownRunner {
 
         LOG.info("done — " + files.size() + " files, " + DocsUtil.elapsedMs(buildStart) + "ms total (singleBoot="
                 + singleBoot + ", reverse=" + reverse + ", html=" + html + ")");
-        BootLoader.close();
+        // per file, each file's VM is closed already
+        if (singleBoot)
+            BootLoader.close();
         System.exit(0);
     }
 

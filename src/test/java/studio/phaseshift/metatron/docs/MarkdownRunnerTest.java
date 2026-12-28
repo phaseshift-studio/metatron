@@ -82,6 +82,13 @@ public class MarkdownRunnerTest extends AbstractMetatronTest {
         final List<String> initial = distributed ? List.of("==>distributed", "==>17") : List.of("==>17");
         assertEquals(initial, results(output.resolve("a.md")));
         assertEquals(singleBoot ? List.of("==>marker", "==>17") : initial, results(output.resolve("b.md")));
+        // A PAGE IS ITS OWN VM (Marko, 2026-12-27): booted per page, each page's VM closes after it, where a single boot
+        // closes its one VM at the end. The runner closes on the thread a boot names metatron-main; each boot's shutdown
+        // hook closes once more at exit, on a thread of its own
+        final List<String> shutdowns = Files.readString(tmp.resolve("runner.log")).lines().filter(line -> line.contains("shutdown")).toList();
+        assertEquals(singleBoot ? 1L : 2L, shutdowns.stream().filter(line -> line.contains("metatron-main") && line.contains("successfully")
+                && !line.contains("unsuccessfully")).count(), String.join("\n", shutdowns));
+        assertTrue(shutdowns.stream().noneMatch(line -> line.contains("unsuccessfully")), String.join("\n", shutdowns));
     }
 
     private static List<String> results(final Path page) throws IOException {
