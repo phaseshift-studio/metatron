@@ -41,7 +41,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
  * The JSON-LD serializer: one {@link JsonObject} per line, each line a rec read and written through
  * {@link ObjJSONSerializer#single()}. A stream of lines reads as an objs of the recs they carry (one line reads
  * as its rec, no line as noobj, as `MObjs.objs` collapses them), and an objs of recs — or a single rec —
- * writes back as a stream of lines. Anything that is not a rec is not a valid JSONLD object.
+ * writes back as a stream of lines. Anything that is not a rec is not a valid json+ld object.
  */
 public class ObjJSONLDSerializer extends AbstractObjSerializer<Stream<JsonObject>> {
 

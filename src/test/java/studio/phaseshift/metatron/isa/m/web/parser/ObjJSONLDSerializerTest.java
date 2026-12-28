@@ -103,7 +103,7 @@ public class ObjJSONLDSerializerTest extends AbstractMetatronTest {
     void testReadNullJsonObjectThrows() {
         final MTronException thrown = assertThrows(MTronException.class,
                 () -> ObjJSONLDSerializer.single().read(Stream.of((JsonObject) null)));
-        assertTrue(thrown.getMessage().contains("not a valid JSONLD object"), thrown.getMessage());
+        assertTrue(thrown.getMessage().contains("not a valid json+ld object"), thrown.getMessage());
     }
 
     @Test
@@ -111,7 +111,7 @@ public class ObjJSONLDSerializerTest extends AbstractMetatronTest {
         final JsonObject json = jsonObject("{\"_bid\":\"/m/int\",\"_tid\":{\"uri\":\"/m/int\"},\"_value\":5}");
         final MTronException thrown = assertThrows(MTronException.class,
                 () -> ObjJSONLDSerializer.single().read(Stream.of(json)));
-        assertTrue(thrown.getMessage().contains("not a valid JSONLD object"), thrown.getMessage());
+        assertTrue(thrown.getMessage().contains("not a valid json+ld object"), thrown.getMessage());
     }
 
     @Test
@@ -155,21 +155,21 @@ public class ObjJSONLDSerializerTest extends AbstractMetatronTest {
         final Obj obj = ObjmtronSerializer.parse(mtron).apply();
         final MTronException thrown = assertThrows(MTronException.class,
                 () -> ObjJSONLDSerializer.single().write(obj));
-        assertTrue(thrown.getMessage().contains("not a valid JSONLD object"), thrown.getMessage());
+        assertTrue(thrown.getMessage().contains("not a valid json+ld object"), thrown.getMessage());
     }
 
     @Test
     void testWriteLstOfRecsThrows() {
         final MTronException thrown = assertThrows(MTronException.class,
                 () -> ObjJSONLDSerializer.single().write(lst(marko(), alma())));
-        assertTrue(thrown.getMessage().contains("not a valid JSONLD object"), thrown.getMessage());
+        assertTrue(thrown.getMessage().contains("not a valid json+ld object"), thrown.getMessage());
     }
 
     @Test
     void testWriteObjsHoldingANonRecThrows() {
         final MTronException thrown = assertThrows(MTronException.class,
                 () -> ObjJSONLDSerializer.single().write(objs(marko(), jnt(1))));
-        assertTrue(thrown.getMessage().contains("not a valid JSONLD object"), thrown.getMessage());
+        assertTrue(thrown.getMessage().contains("not a valid json+ld object"), thrown.getMessage());
     }
 
     @Test
@@ -192,7 +192,7 @@ public class ObjJSONLDSerializerTest extends AbstractMetatronTest {
     void testInputBytesNonObjectLineThrows() {
         final MTronException thrown = assertThrows(MTronException.class,
                 () -> ObjJSONLDSerializer.single().inputBytes(ByteBuffer.wrap("[1,2]\n".getBytes(StandardCharsets.UTF_8))));
-        assertTrue(thrown.getMessage().contains("not a valid JSONLD object"), thrown.getMessage());
+        assertTrue(thrown.getMessage().contains("not a valid json+ld object"), thrown.getMessage());
     }
 
     @Test
