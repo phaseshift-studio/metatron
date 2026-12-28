@@ -579,8 +579,8 @@ public enum Law {
          * the body it runs. The answer's {@code obj} is that contract, so its tid is the address a rewrite retypes an
          * unresolved chain instruction with (its coefficient structure made legible). The INVERSE is the OPERAND's algebra, as
          * its {@code ?decq} answers it ({@link #algebraFor}): nat's rig subtracts int's add_group, and a type that declares
-         * nothing answers with the first declaration on its path. When dispatch names no contract, the op's generic claim
-         * answers; {@code noobjRec} when nothing declares the op, and when the specialization dispatch names declares
+         * nothing answers with the first declaration on its path. When dispatch names no contract, the result is the op's
+         * generic claim; {@code noobjRec} when nothing declares the op, or when the specialization dispatch names declares
          * nothing.
          */
         public static Rec declared(final fURI op, final Type operand) {

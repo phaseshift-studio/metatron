@@ -1208,7 +1208,7 @@ public class InstTest extends AbstractObjTest {
             "value_admits_both  % A,int    % false   % {1,2}",      // the generic and the int overload both admit them: each int takes int's
             "value_admits_none  % str,uri  % false   % <ERROR>",
     }, delimiter = '%')
-    public void testAValueTakesTheOneDefinitionThatAdmitsIt(final String name, final String doms, final boolean bound, final String answer) {
+    public void testAValueTakesTheOneDefinitionThatAdmitsIt(final String name, final String doms, final boolean bound, final String result) {
         for (final String dom : doms.split(",")) {
             final fURI kind = "uri".equals(dom.trim()) ? Tokens.URI_TID : "str".equals(dom.trim()) ? Tokens.STR_TID
                     : "int".equals(dom.trim()) ? Tokens.INT_TID : f(dom.trim());
@@ -1221,7 +1221,7 @@ public class InstTest extends AbstractObjTest {
         }
         final Obj resolved = ObjmtronSerializer.<Obj>parse(name + "(1)").asInst().resolve(ObjmtronSerializer.<Obj>parse("{1,2}"));
         assertEquals(bound, resolved.isInst() && resolved.asInst().hasf(), () -> doms + " over {1,2}: " + resolved);
-        checkCodeParseApply(LOG, "{1,2}." + name.trim() + "(1)", answer.trim());
+        checkCodeParseApply(LOG, "{1,2}." + name.trim() + "(1)", result.trim());
     }
 
     /**
