@@ -378,7 +378,12 @@ public class MObjs implements Objs, AutoCloseable {
 
     @Override
     public Obj clone(final Object jvm, final fURI tid, final fURI vid) {
-        return objs(this.jvm).vid(vid);
+        // A BAG OF ONE IS ITS MEMBER, AND THE MEMBER KEEPS ITS OWN ADDRESS: objs() collapses the bag to its member, so a
+        // clone that names no vid (resolve() hands on the bag's own, and a gathered bag has none) leaves the member's
+        // vid where it is, as vid(null) does. Given the bag's absent vid, a counted vertex a cut gathered alone was
+        // received at its peer with no address, and both() traversed nothing from it
+        final Obj bag = objs(this.jvm);
+        return null == vid ? bag : bag.vid(vid);
     }
 
     @Override

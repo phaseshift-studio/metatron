@@ -1404,6 +1404,10 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "{1,1,2,2,3,3}.plus(1).mean?hop=2()                              % start?hop=0({1,1,2,2,3,3}).plus(1).mean()",
             "{1,1,2}.repeat?<=int{*}(code=>plus(1),until=>loop()?>3)         % {1,1,2}.repeat?<=int{*}&hop=0(code=>plus(1),until=>loop()?>3)",
             "{1,1,2}.repeat?<=int{*}&hop=2(code=>plus(1),until=>loop()?>3)   % {1,1,2}.repeat?<=int{*}&hop=0(code=>plus(1),until=>loop()?>3)",
+            // a counted member dealt alone keeps its address at the peer it is received at: the lane's cut gathers it as a bag
+            // of one, and resolving the start of its tail cloned the bag onto the member with the bag's absent vid, so a
+            // vertex a superstep dealt alone was no vertex there (SuperstepTraversalTest)
+            "start({3}[a=>1]@h:V/5).repeat?<=rec{*}(code=>is(true),until=>loop()?>0) % start({3}[a=>1]@h:V/5).repeat?<=rec{*}&hop=0(code=>is(true),until=>loop()?>0)",
     }, delimiter = '%')
     void test_conservation_a_bulked_seed_answers_as_at_home(final String program, final String home) {
         conserved(program, home);

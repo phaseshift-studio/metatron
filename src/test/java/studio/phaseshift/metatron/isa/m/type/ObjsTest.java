@@ -319,6 +319,33 @@ public class ObjsTest extends AbstractObjTest {
                 "a copy at the same address bulks");
     }
 
+    /**
+     * A BAG OF ONE IS ITS MEMBER, AT THE MEMBER'S OWN ADDRESS: a gather hands on a lone counted copy as a bag of one,
+     * whose vid is absent, and a clone that names no vid (resolve() hands on the bag's own) collapses the bag to its
+     * member and leaves the member's address where it is. A vid the clone names still addresses the member, and a bag
+     * of several stays a bag, each member at its own address. Given the bag's absent vid, a counted vertex that law_bsp
+     * dealt alone to a lane was received at its peer with no address, and both() traversed nothing from it
+     * (SuperstepTraversalTest).
+     */
+    @Test
+    public void testABagOfOneKeepsItsMembersAddress() {
+        final Obj counted = rec(uri("a"), jnt(1)).selfVID(f("/x").extend(0)).c(cInt.of(3));
+        final Objs alone = MObjs.objs0();
+        alone.append(counted);
+        assertEquals(counted, alone.resolve(noobj()), "a lone counted copy keeps its address and its count");
+        assertEquals(counted, alone.clone(alone.jvm(), alone.tid(), null), "a clone that names no vid keeps the member's");
+        assertEquals(f("/y"), alone.clone(alone.jvm(), alone.tid(), f("/y")).vid(), "a vid the clone names addresses it");
+        final Objs several = MObjs.objs0();
+        several.append(counted);
+        several.append(rec(uri("a"), jnt(2)).selfVID(f("/x").extend(1)));
+        assertEquals(
+                List.of(f("/x").extend(0), f("/x").extend(1)),
+                several.resolve(noobj()).stream().map(Obj::vid).toList(),
+                "a bag of several stays a bag, each member at its own address");
+        // the path a cut takes: it gathers its lhs whole, a lone counted copy as a bag of one, and starts its tail from it
+        AbstractMetatronTest.checkCodeParseApply(LOG, "start({3}[a=>1]@h:V/5).cut(<~>,id())", "{3}[a=>1]@h:V/5");
+    }
+
     @ParameterizedTest
     @CsvSource(
             value = {
