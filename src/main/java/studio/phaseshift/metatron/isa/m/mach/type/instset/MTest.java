@@ -37,9 +37,14 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
 import java.util.stream.Stream;
+import studio.phaseshift.metatron.docs.InstSetDocGenerator;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Processor;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Call;
 import studio.phaseshift.metatron.isa.m.type.Inst;
@@ -63,6 +68,9 @@ public final class MTest {
     private static final String PASSED = "passed";
     private static final String FAILED = "failed";
     private static final String FRIENDLY = "friendly";
+    private static final String COVERAGE = "coverage";
+    private static final String COVERED = "covered";
+    private static final String UNTESTED = "untested";
     private static final String WARNINGS = "warnings";
     private static final String EXAMPLES = "examples";
     private static final String FILES = "files";
@@ -112,7 +120,7 @@ public final class MTest {
                 return ModuleSource.inFrame(() -> run(module, module.mount(), environment));
             });
         } catch (final RuntimeException failure) {
-            return report(address, address, List.of(), rec(), new MDoc.Checks(), List.of(),
+            return report(address, address, List.of(), rec(), rec(), new MDoc.Checks(), List.of(),
                     List.of(address + ": " + failure.getMessage()));
         }
     }
@@ -136,7 +144,8 @@ public final class MTest {
     // A package build validates the guide when it publishes it. Running it here too
     // would repeat side effects and require the HTML before its first publication.
     static Rec runCases(final ModuleSource module, final InstSet isa, final Machine parent) {
-        return report(module.address(), isa.vid(), testCases(module, parent), wireReport(isa, parent),
+        final Coverage coverage = new Coverage(isa);
+        return report(module.address(), isa.vid(), testCases(module, parent, coverage), coverage.report(), wireReport(isa, parent),
                 new MDoc.Checks(), List.of(), List.of());
     }
 
@@ -147,9 +156,10 @@ public final class MTest {
         if (packaged)
             for (final String field : List.of(PREFIX, "author", TEST))
                 if (module.metadata().atDirect(uri(field)).isNoObj()) warnings.add("missing header field " + field);
+        final Coverage coverage = new Coverage(isa);
         final List<Rec> cases = new ArrayList<>();
         try {
-            cases.addAll(testCases(module, parent));
+            cases.addAll(testCases(module, parent, coverage));
             if (cases.isEmpty() && packaged) {
                 final fURI tests = module.address().retract(1).extend(TEST);
                 if (Machine.Helper.evalAt(parent, () -> ModuleSource.missingDirectory(tests)))
@@ -161,7 +171,9 @@ public final class MTest {
         }
         final MDoc.Checks docs = new MDoc.Checks();
         try {
-            docs.reference(MDoc.reference(module, isa).markdown());
+            final MDoc.Reference reference = MDoc.reference(module, isa);
+            warnings.addAll(reference.warnings());
+            docs.reference(reference.markdown());
             Machine.Helper.evalAt(parent, () -> {
                 docs.guides(module, packaged, warnings);
                 return noobj();
@@ -169,7 +181,7 @@ public final class MTest {
         } catch (final RuntimeException e) {
             docs.failures.add(module.address() + ": " + e);
         }
-        return report(module.address(), isa.vid(), cases, wireReport(isa, parent), docs, warnings, failures);
+        return report(module.address(), isa.vid(), cases, coverage.report(), wireReport(isa, parent), docs, warnings, failures);
     }
 
     static Rec readSuite(final fURI address) {
@@ -183,22 +195,23 @@ public final class MTest {
 
     static Rec run(final fURI address, final InstSet isa, final Rec suite, final Machine parent) {
         final fURI source = address.extend(TEST);
+        final Coverage coverage = new Coverage(isa);
         final List<Rec> cases = suite.jvm().entrySet().stream()
-                .map(entry -> runCase(entry.getKey(), source, entry.getValue()))
+                .map(entry -> runCase(entry.getKey(), source, entry.getValue(), coverage))
                 .toList();
         final MDoc.Checks docs = new MDoc.Checks();
         final fURI sourceDoc = address.extend(DOC);
         Machine.Helper.evalAt(parent, () -> Machine.read(sourceDoc)).stream()
                 .filter(value -> value.isStr() && value.tid().basePath().equals(MARKDOWN_TID))
                 .forEach(value -> docs.guide(sourceDoc, value.strValue()));
-        return report(address, isa.vid(), cases, wireReport(isa, parent), docs, new ArrayList<>(), List.of());
+        return report(address, isa.vid(), cases, coverage.report(), wireReport(isa, parent), docs, new ArrayList<>(), List.of());
     }
 
     private static Obj messages(final List<String> messages) {
         return lst(messages.stream().map(message -> (Obj) str(message)));
     }
 
-    private static Rec report(final fURI address, final fURI instset, final List<Rec> cases, final Rec wire,
+    private static Rec report(final fURI address, final fURI instset, final List<Rec> cases, final Rec coverage, final Rec wire,
                               final MDoc.Checks docs, final List<String> warnings, final List<String> failures) {
         final long passed = cases.stream().filter(result -> result.atDirect(uri(PASSED)).boolValue()).count();
         final List<String> issues = new ArrayList<>(failures);
@@ -215,6 +228,7 @@ public final class MTest {
                 uri(TOTAL), jnt(cases.size()), uri(PASSED), jnt(passed), uri(FAILED), jnt(cases.size() - passed),
                 uri(WIRE), wire, uri(DOC), doc, uri(WARNINGS), messages(notices), uri(FAILURES), messages(issues),
                 uri(SUCCESS), bool(issues.isEmpty() && passed == cases.size()));
+        fields.put(uri(COVERAGE), coverage);
         fields.put(uri(FORMAT), str(format(rec(fields))));
         return rec(fields);
     }
@@ -243,7 +257,7 @@ public final class MTest {
                 .toList();
     }
 
-    private static List<Rec> testCases(final ModuleSource module, final Machine parent) {
+    private static List<Rec> testCases(final ModuleSource module, final Machine parent, final Coverage coverage) {
         final List<Rec> cases = new ArrayList<>();
         for (final fURI path : testSources(module, parent)) {
             final Obj value = Machine.Helper.evalAt(parent, () -> Machine.read(ModuleSource.asBytes(path)));
@@ -267,9 +281,9 @@ public final class MTest {
                 } else if (parsed.asRec().jvm().isEmpty()) {
                     cases.add(result(fileName, path, false, noobj(), parsed, "empty test suite"));
                 } else if (parsed.asRec().jvm().containsKey(uri(RUN))) {
-                    cases.add(runCase(fileName, path, parsed));
+                    cases.add(runCase(fileName, path, parsed, coverage));
                 } else {
-                    parsed.asRec().jvm().forEach((name, test) -> cases.add(runCase(name, path, test)));
+                    parsed.asRec().jvm().forEach((name, test) -> cases.add(runCase(name, path, test, coverage)));
                 }
                 return noobj();
             });
@@ -279,7 +293,7 @@ public final class MTest {
         return cases;
     }
 
-    private static Rec runCase(final Obj name, final fURI file, final Obj test) {
+    private static Rec runCase(final Obj name, final fURI file, final Obj test, final Coverage coverage) {
         return ModuleSource.inFrame(() -> {
             if (!name.isUri() || !test.isRec())
                 return result(name, file, false, noobj(), test, "expected a URI key and a test record");
@@ -292,7 +306,9 @@ public final class MTest {
                 return result(name, file, false, expect, noobj(), "expected a quoted call or source string and an expect field");
             try {
                 // Defer construction of invalid typed values until this case runs.
-                final Obj actual = code.isStr() ? Machine.evaluate(code.strValue()) : code.apply(noobj());
+                final Obj actual = Processor.Helper.observe(coverage,
+                        () -> code.isStr() ? Machine.evaluate(code.strValue()) : code.apply(noobj()));
+                coverage.value(actual);
                 final boolean passed = expect.isType() && FAIL_TID.equals(expect.tid().basePath())
                         ? actual.isFail() : expect.equals(actual);
                 return result(name, file, passed, expect, actual, passed ? "" : "run       " + code);
@@ -300,6 +316,53 @@ public final class MTest {
                 return result(name, file, false, expect, noobj(), "run       " + code + "\n        " + e);
             }
         });
+    }
+
+    // Observe only the run expression. Parsing expectations, evaluating guides and checking the
+    // wire representation must never give a declaration credit for a test.
+    private static final class Coverage implements Processor.Observation {
+        private final Set<String> instructions = new LinkedHashSet<>();
+        private final Set<String> types = new LinkedHashSet<>();
+        private final Set<String> invoked = ConcurrentHashMap.newKeySet();
+        private final Set<String> seen = ConcurrentHashMap.newKeySet();
+
+        Coverage(final InstSet isa) {
+            for (final Inst inst : InstSetDocGenerator.declaredInsts(isa))
+                this.instructions.add(inst.tid().toString());
+            for (final Obj type : MDoc.declarations(isa, TYPE))
+                if (type.vid() != null) this.types.add(type.vid().toString());
+        }
+
+        @Override
+        public void applied(final Obj lhs, final Inst inst, final Obj rhs) {
+            final String key = inst.tid().toString();
+            if (this.instructions.contains(key)) this.invoked.add(key);
+            if (this.seen.size() == this.types.size()) return;
+            this.value(lhs);
+            this.value(rhs);
+            if (inst.args().isLst())
+                for (final Obj arg : inst.args().lstValue()) this.value(arg);
+            else if (inst.args().isRec())
+                for (final Obj arg : inst.args().asRec().jvm().values()) this.value(arg);
+        }
+
+        private void value(final Obj value) {
+            if (this.types.isEmpty() || value == null) return;
+            final fURI type = value.isType() ? value.vid() : value.tid();
+            if (type == null) return;
+            final String key = type.basePath().toString();
+            if (this.types.contains(key)) this.seen.add(key);
+        }
+
+        Rec report() {
+            return rec(uri(INST), counts(this.instructions, this.invoked),
+                    uri(TYPE), counts(this.types, this.seen));
+        }
+
+        private static Rec counts(final Set<String> declared, final Set<String> covered) {
+            return rec(uri(TOTAL), jnt(declared.size()), uri(COVERED), jnt(covered.size()),
+                    uri(UNTESTED), messages(declared.stream().filter(key -> !covered.contains(key)).toList()));
+        }
     }
 
     private static Rec result(
@@ -422,6 +485,15 @@ public final class MTest {
                 .append(")\n")
                 .append(table(report.atDirect(uri(TOTAL)).intValue(), report.atDirect(uri(PASSED)).intValue(),
                         doc.atDirect(uri(EXAMPLES)).intValue(), doc.atDirect(uri(PASSED)).intValue()));
+        final Rec coverage = report.atDirect(uri(COVERAGE));
+        for (final String field : List.of(INST, TYPE)) {
+            final Obj row = coverage.atDirect(uri(field));
+            if (!row.isRec()) continue;
+            text.append("  ").append(field).append(" coverage  ").append(row.asRec().atDirect(uri(COVERED)).intValue())
+                    .append('/').append(row.asRec().atDirect(uri(TOTAL)).intValue()).append('\n');
+            for (final Obj missing : row.asRec().atDirect(uri(UNTESTED)).lstValue())
+                text.append("    untested ").append(field).append("  ").append(missing.strValue()).append('\n');
+        }
         for (final String field : List.of(FAILURES, WARNINGS))
             report.atDirect(uri(field)).asLst().lstValue().forEach(message ->
                     text.append(field.equals(FAILURES) ? "  FAIL  " : "  WARN  ").append(message.strValue()).append('\n'));

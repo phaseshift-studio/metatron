@@ -24,6 +24,7 @@ import static studio.phaseshift.metatron.isa.m.mTypes.REC_TYPE;
 import static studio.phaseshift.metatron.isa.m.mTypes.URI_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBytes.bytes;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
@@ -48,6 +49,7 @@ import studio.phaseshift.metatron.docs.InstSetDocGenerator;
 import studio.phaseshift.metatron.docs.MtronPreprocessor;
 import studio.phaseshift.metatron.docs.TikzPreprocessor;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Inst;
@@ -107,7 +109,9 @@ public final class MDoc {
     }
 
     static Obj render(final InstSet isa) {
-        final Obj markdown = str(reference(isa.vid().name(), rec(), isa).markdown(), MARKDOWN_TID, null);
+        final Reference reference = reference(isa.vid().name(), rec(), isa);
+        reference.warn(isa);
+        final Obj markdown = str(reference.markdown(), MARKDOWN_TID, null);
         final Obj html = toHtml(markdown);
         return html.isFail() ? html : objs(markdown, html);
     }
@@ -211,6 +215,7 @@ public final class MDoc {
     }
 
     static Obj publishFile(final Rec config, final ModuleSource module, final Reference reference) {
+        reference.warn(config);
         final String markdown = reference.markdown();
         final fURI address = module.address();
         final String name = moduleName(module);
@@ -381,13 +386,18 @@ public final class MDoc {
         return address.qLess().path(path);
     }
 
-    record Reference(String markdown, String counts, String html) {}
+    record Reference(String markdown, String counts, String html, List<String> warnings) {
+        void warn(final Obj owner) {
+            for (final String warning : this.warnings) owner.logger().warn("%s", warning);
+        }
+    }
 
     static Reference reference(final ModuleSource module, final InstSet isa) {
         return reference(moduleName(module), module.metadata(), isa);
     }
 
     private static Reference reference(final String name, final Rec metadata, final InstSet isa) {
+        final List<String> warnings = new ArrayList<>();
         final var serializer = ObjmtronUISerializer.prettyPrint();
         final StringBuilder page = new StringBuilder("# ")
                 .append(DocsUtil.esc(name))
@@ -434,8 +444,9 @@ public final class MDoc {
                 html.append("<h3><code>").append(DocsUtil.esc(domain)).append("</code></h3>\n");
                 for (final Inst inst : rows) {
                     final int start = page.length();
-                    appendCode(page, serializer.write(instB(inst.tid(), inst.args())));
-                    appendDescription(page, declarationDoc(inst, true));
+                    final String signature = serializer.write(instB(inst.tid(), inst.args()));
+                    appendCode(page, signature);
+                    instructionDocs(page, inst, signature, warnings);
                     html.append("<div data-name=\"").append(DocsUtil.esc(inst.tid().name()))
                             .append("\" data-dom=\"").append(DocsUtil.esc(domain))
                             .append("\" data-rng=\"").append(DocsUtil.esc(typeName(inst.rng()))).append("\">\n")
@@ -449,7 +460,7 @@ public final class MDoc {
         appendDeclarations(page, isa, SUGAR, "Sugars", serializer);
         appendDeclarations(page, isa, CONST, "Constants", serializer);
         html.append(HTMLMarkdownSerializer.toHTML(page.substring(remaining)));
-        return new Reference(page.toString().stripTrailing() + "\n", counts(counts), html.toString());
+        return new Reference(page.toString().stripTrailing() + "\n", counts(counts), html.toString(), List.copyOf(warnings));
     }
 
     private static String typeName(final Type type) {
@@ -473,7 +484,7 @@ public final class MDoc {
         return html.append("</span>").toString();
     }
 
-    private static List<Obj> declarations(final InstSet isa, final String field) {
+    static List<Obj> declarations(final InstSet isa, final String field) {
         final Obj declaration = isa.jvm().get(uri(field));
         return declaration != null && declaration.isLst() ? declaration.lstValue() : List.of();
     }
@@ -490,7 +501,59 @@ public final class MDoc {
         for (final Obj value : values) {
             appendCode(page, serializer.write(value));
             appendDescription(page, declarationDoc(value, false));
+            if (value.isType() && value.vid() != null) appendClaims(page, value.vid());
         }
+    }
+
+    private static void instructionDocs(final StringBuilder page, final Inst inst, final String signature,
+                                        final List<String> warnings) {
+        final Rec doc = declarationDoc(inst, true);
+        final String label = signature.replaceAll("\\s+", " ");
+        if (doc == null || description(doc).isBlank()) warnings.add("no description provided for " + label);
+        appendDescription(page, doc);
+        final Rec fields = doc == null ? rec() : doc;
+        if (!inst.dom().c().isZero()) component(page, DOM, fields.atDirect(uri(DOM)), label, warnings);
+        if (!inst.rng().c().isZero()) component(page, RNG, fields.atDirect(uri(RNG)), label, warnings);
+        final Obj args = fields.atDirect(uri(ARGS));
+        final List<Obj> keys = inst.args().isRec() ? List.copyOf(inst.args().asRec().jvm().keySet()) : List.of();
+        for (int i = 0; i < inst.args().count(); i++) {
+            final fURI name = keys.isEmpty() ? Inst.Helper.name(inst.arg(i)) : keys.get(i).uriValue();
+            final String slot = name == null ? Integer.toString(i) : name.name();
+            Obj text = args;
+            if (args.isRec()) {
+                text = args.asRec().atDirect(uri(slot));
+                if (text.isNoObj()) text = args.asRec().atDirect(jnt(i));
+            } else if (args.isLst() && i < args.lstValue().size()) text = args.lstValue().get(i);
+            component(page, "argument " + slot, text, label, warnings);
+        }
+        final Obj examples = fields.atDirect(uri(EXAMPLE));
+        if (examples.isLst())
+            for (final Obj example : examples.lstValue())
+                if (example.isStr() || example.isRec()) appendCode(page, QCollection.Docs.renderExample(example));
+        appendClaims(page, inst.tid());
+    }
+
+    private static void component(final StringBuilder page, final String field, final Obj text, final String signature,
+                                  final List<String> warnings) {
+        if (!text.isStr() || text.strValue().isBlank())
+            warnings.add("no " + field + " description provided for " + signature);
+        else page.append("**").append(DocsUtil.esc(field)).append("**  ")
+                .append(DocsUtil.esc(text.strValue())).append("\n\n");
+    }
+
+    private static void appendClaims(final StringBuilder page, final fURI address) {
+        Machine.read(address.addQ(QCollection.DECQ)).stream().filter(Obj::isRec).forEach(value -> {
+            final Rec declaration = value.asRec();
+            final Obj subject = declaration.atDirect(uri(OBJ));
+            if (subject.isInst() ? !address.equals(subject.tid()) :
+                    !subject.isType() || !address.equals(subject.vid())) return;
+            for (final String key : List.of(THEORY, LAW, INVERSE, CONVERSE, DERIVATION, FORM)) {
+                final Obj claim = declaration.atDirect(uri(key));
+                if (claim.isNoObj()) continue;
+                page.append("**").append(key).append("**\n\n");
+                appendCode(page, ObjmtronUISerializer.prettyPrint().write(claim));
+            }
+        });
     }
 
     private static Rec declarationDoc(final Obj value, final boolean signature) {
@@ -500,19 +563,17 @@ public final class MDoc {
         if (!signature) return docs.isEmpty() ? null : docs.getFirst();
         if (docs.isEmpty() && !address.equals(address.basePath())) {
             final List<Rec> operationDocs = descriptions(address.basePath()).stream()
-                    .filter(doc -> doc.atDirect(uri("obj")).isNoObj())
+                    .filter(doc -> describes(doc, address))
                     .toList();
             return operationDocs.size() == 1 ? operationDocs.getFirst() : null;
         }
-        // Use the exact contract when an overloaded address returns several documents.
-        return docs.stream()
-                .filter(doc -> {
-                    final Obj described = doc.atDirect(uri("obj"));
-                    return described.isInst()
-                            && address.toString().equals(described.tid().toString());
-                })
-                .findFirst()
-                .orElse(docs.size() == 1 ? docs.getFirst() : null);
+        return docs.stream().filter(doc -> describes(doc, address)).findFirst().orElse(null);
+    }
+
+    // A single answer may still describe a sibling with different argument types.
+    private static boolean describes(final Rec doc, final fURI address) {
+        final Obj subject = doc.atDirect(uri(OBJ));
+        return subject.isNoObj() || subject.isInst() && address.toString().equals(subject.tid().toString());
     }
 
     private static List<Rec> descriptions(final fURI address) {

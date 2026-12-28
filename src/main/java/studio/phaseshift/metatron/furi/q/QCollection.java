@@ -217,6 +217,24 @@ public final class QCollection {
             .vid(DECQ_TID)
             .constructor(rec -> rec.isNoObj() || rec.asRec().isEmpty() ? QCollection.decQ() : QCollection.decQ(rec))
             .create();
+    // Construction precedes the type check and the write. Keep every part of the signature except the
+    // query being constructed. An unqualified operation can have a shared description across overloads.
+    private static Map<Obj, Obj> addressedFields(final Obj input, final String query) {
+        final Map<Obj, Obj> fields = input.recValue();
+        final fURI address = input.vid();
+        if (address == null || !address.hasQ(query) || fields.containsKey(uri(OBJ))) return fields;
+        final fURI target = address.removeQ(query);
+        final Obj value = Machine.read(target);
+        if (value.isFail()) throw value.asFail().asException();
+        if (value.isNoObj() || value.isObjs()) {
+            if (query.equals(DOCQ) && !target.hasRng() && !target.hasDom()) return fields;
+            throw MTronException.of("expected one object for %s, found %s", address, value.isNoObj() ? "none" : "multiple matches");
+        }
+        final Map<Obj, Obj> completed = new LinkedHashMap<>(fields);
+        completed.put(uri(OBJ), value);
+        return completed;
+    }
+
     public static final fURI DOCS_TID = DOCQ_TID.extend("docs");
     public static final Type DOCS_TYPE = TypeBuilder.build()
             .tid(REC_TID)
@@ -230,7 +248,7 @@ public final class QCollection {
                     uri(DESC), STR_TYPE,
                     uri(DOC_BUILD).maybe(), STR_TYPE,
                     uri(EXAMPLE).maybe(), LST_TYPE))
-            .constructor(arg0 -> new Docs(arg0.recValue(), DOCS_TID, null))
+            .constructor(input -> new Docs(addressedFields(input, DOCQ), DOCS_TID, null))
             .inst(AS_INST_TID.dom(DOCS_TID).rng(STR_TID), lst(STR_TYPE), (lhs, inst) -> str(lhs.toString()))
             .create();
 
@@ -1589,6 +1607,7 @@ public final class QCollection {
                     uri(DERIVATION).maybe(), ALL_TYPE,
                     uri(FORM).maybe(), ALL_TYPE,
                     uri(INST).maybe(), ALL_TYPE))
+            .constructor(input -> new MRec(addressedFields(input, DECQ), DECS_TID, null))
             .create();
     /**
      * the sub-space KEY the declarations live under, inside the q-proc (docq's {@code inst}/{@code obj}).

@@ -157,7 +157,17 @@ public interface Processor extends Component {
 
     // ======================== runtime (computeArgs + apply) ========================
 
+    /** Observe local instruction applications only for the dynamic extent of a test case. */
+    interface Observation {
+        void applied(Obj lhs, Inst inst, Obj rhs);
+    }
+
     class Helper {
+        private static final ScopedValue<Observation> OBSERVATION = ScopedValue.newInstance();
+
+        public static Obj observe(final Observation observation, final Supplier<Obj> run) {
+            return ScopedValue.where(OBSERVATION, observation).call(run::get);
+        }
 
         // ======================== a profiled step (the probes above, into a non-null profile) ========================
 
@@ -857,6 +867,7 @@ public interface Processor extends Component {
                             return Objs.trySingleton(FutureObj.resolveFuture(result));
                         });
                         rhs = null == rhs ? noobj() : rhs;
+                        if (OBSERVATION.isBound()) OBSERVATION.get().applied(clhs, cinst, rhs);
                         if (rhs.isUncaughtFail())
                             return rhs;
                     } catch (final Exception e) {

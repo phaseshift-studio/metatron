@@ -41,6 +41,27 @@ class ModuleDocumentationTest extends AbstractMetatronTest {
     Path directory;
 
     @Test
+    void distinguishesOverloadsAndRendersTheirArgumentDescriptions() throws IOException {
+        Files.writeString(this.directory.resolve("sample.instset.mtron"), """
+                [== | [instset=>/sample,prefix=>s,desc=>'sample'] | ==]
+                /m/instset::[pattern=>s:#,inst=>[
+                  s:inst/step?int<=int(){plus(1)},
+                  s:inst/step?int<=int(n=>int::T){plus(*n)}
+                ]]@s:;
+                docs::[desc=>'Advance.',dom=>'Initial value.',rng=>'Final value.',
+                       args=>[n=>'Step size.'],example=>['2.s:step(3)']]@<s:inst/step?int<=int&args=[/m/int]&docq>
+                """);
+        Machine.evaluate("fsspace::[pattern=>fixture:#,q=>[mimeq::[=>]],route=>[fixture:=><" + this.directory
+                + ">]]@~::mem/space/fixture");
+        final var result = Machine.evaluate("mdoc::[module=><fixture:sample.instset.mtron>,output=><fixture:doc/>].run()");
+        assertTrue(result.isRec(), result::toString);
+        final String page = Files.readString(this.directory.resolve("doc/sample.doc.html"));
+        for (final String text : java.util.List.of("Advance.", "Initial value.", "Final value.", "Step size.", "2.s:step(3)"))
+            assertTrue(page.contains(text), () -> "missing " + text + " in " + page);
+        assertEquals(page.indexOf("Advance."), page.lastIndexOf("Advance."), "one overload has documentation");
+    }
+
+    @Test
     void rendersAuthoredMarkdownWithSiteChromeAndInlineTikz() throws IOException {
         final Path packageDirectory = Files.createDirectories(this.directory.resolve("mtrx"));
         Files.copy(Path.of("lib/phaseshift/mtrx/mtrx.instset.mtron"),

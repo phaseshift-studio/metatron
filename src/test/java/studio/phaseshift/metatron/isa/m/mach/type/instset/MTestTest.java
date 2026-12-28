@@ -83,6 +83,37 @@ class MTestTest extends AbstractMetatronTest {
         }
     }
 
+    @Test
+    void observesOnlyExecutedContractsAndReportsMissingDescriptions() throws IOException {
+        final Path sample = Files.createDirectory(this.directory.resolve("sample"));
+        Files.writeString(sample.resolve("sample.instset.mtron"), """
+                [== | [instset=>/sample,prefix=>s,desc=>'sample'] | ==]
+                /m/instset::[pattern=>s:#,type=>[int::T@s:used,int::T@s:unused],
+                  inst=>[s:inst/plusone?int<=int(){plus(1)},s:inst/plusone?str<=str(){_},
+                         s:inst/echo?int<=int(amount=>int::T){*amount}]]@s:;
+                docs::[desc=>'Increment.',rng=>'The successor.']@<s:inst/plusone?int<=int&docq>;
+                decs::[=>]@<s:inst/plusone?int<=int&decq>
+                """);
+        Files.writeString(Files.createDirectory(sample.resolve("test")).resolve("cases.test.mtron"), """
+                [inc=>[run=>[start(2)./sample/inst/plusone()],expect=>3],
+                 literal=>[run=>"/sample/used::2",expect=>/sample/used::2],
+                 mention=>[run=>[start('/sample/inst/echo')],expect=>'/sample/inst/echo'],
+                 doc=>[run=>"*</sample/inst/plusone?int<=int&docq>.>>desc",expect=>'Increment.'],
+                 claim=>[run=>"*</sample/inst/plusone?int<=int&decq>.>>obj.count()",expect=>1]]
+                """);
+        final Rec report = verify();
+        final String table = report.atDirect(uri("format")).strValue();
+        assertTrue(report.atDirect(uri("success")).boolValue(), table);
+        final Rec coverage = report.atDirect(uri("coverage"));
+        assertEquals(1, coverage.atDirect(uri("inst")).asRec().atDirect(uri("covered")).intValue(), table);
+        assertEquals(1, coverage.atDirect(uri("type")).asRec().atDirect(uri("covered")).intValue(), table);
+        assertTrue(table.contains("/sample/unused"), table);
+        assertTrue(table.contains("no dom description provided for plusone?int<=int"), table);
+        assertFalse(table.contains("no rng description provided for plusone?int<=int"), table);
+        assertTrue(table.contains("no argument amount description provided for echo"), table);
+        assertTrue(table.contains("no description provided for plusone?str<=str"), table);
+    }
+
     private String failure() {
         final Rec report = verify();
         final String table = report.atDirect(uri("format")).strValue();
