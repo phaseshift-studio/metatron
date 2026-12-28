@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.web.space;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -35,6 +36,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
@@ -85,13 +87,21 @@ public class mcp_stdioHandlerTest extends AbstractMcpHandlerTest implements mIns
     }
 
     private static Rec call(final String name, final String arg) {
+        return call(name, rec(uri(LHS), str(arg)));
+    }
+
+    private static Rec call(final String name, final Rec arguments) {
         return rec(uri(JSONRPC), str("2.0"), uri(ID), str("1"), uri("method"), str("tools/call"),
-                uri("params"), rec(uri(NAME), str(name), uri("arguments"), rec(uri(LHS), str(arg))));
+                uri("params"), rec(uri(NAME), str(name), uri("arguments"), arguments));
     }
 
     private mcp_stdioHandler carrier(final ByteArrayOutputStream sink) {
+        return carrier(this.mcp, sink);
+    }
+
+    private static mcp_stdioHandler carrier(final mcpServer server, final ByteArrayOutputStream sink) {
         return (mcp_stdioHandler) mcp_stdioHandler.of(
-                rec(mutableMap(uri(HOST), this.mcp)),
+                rec(mutableMap(uri(HOST), server)),
                 new ByteArrayInputStream(new byte[0]),
                 new PrintStream(sink, true, StandardCharsets.UTF_8), false);
     }
@@ -178,10 +188,23 @@ public class mcp_stdioHandlerTest extends AbstractMcpHandlerTest implements mIns
 
     @Override
     public void checkExpression(final String code, final String expected) {
+        checkStdio(this.mcp, "m_inst_eval", rec(uri(LHS), str(code)), code, expected, value -> {
+            // Plain JSON flattens streams and drops coefficients. Compare its value directly, except that
+            // URI equality resolves path segments (a/b/c/.. and a/b name the same address).
+            final Obj answer = idem(expected);
+            if (answer.isUri())
+                checkEquality(LOG, answer, ObjJSONSerializer.simple().read(value), true);
+            else
+                assertEquals(ObjJSONSerializer.simple().write(answer), value, code);
+        });
+    }
+
+    static void checkStdio(final mcpServer server, final String tool, final Rec arguments,
+                           final String code, final String expected, final Consumer<JsonElement> check) {
         final ByteArrayOutputStream sink = new ByteArrayOutputStream();
-        final mcp_stdioHandler carrier = carrier(sink);
+        final mcp_stdioHandler carrier = carrier(server, sink);
         try {
-            carrier.send(carrier.handle(json(call("m_inst_eval", code))));
+            carrier.send(carrier.handle(json(call(tool, arguments))));
             final var reply = JsonParser.parseString(sink.toString(StandardCharsets.UTF_8)).getAsJsonObject();
             if ("<ERROR>".equals(expected)) {
                 final var error = reply.getAsJsonObject("error");
@@ -190,7 +213,7 @@ public class mcp_stdioHandlerTest extends AbstractMcpHandlerTest implements mIns
             } else {
                 final String text = reply.getAsJsonObject("result").getAsJsonArray("content").get(0)
                         .getAsJsonObject().get("text").getAsString();
-                mInstSetCases.checkCodeResult(LOG, code, expected, ObjJSONSerializer.simple().inputBytes(text));
+                check.accept(JsonParser.parseString(text));
             }
         } finally {
             carrier.close();

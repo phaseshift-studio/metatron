@@ -827,6 +827,12 @@ public class mcp_mtronTest extends AbstractMcpMtronHandlerTest implements mInstS
     @Override
     public void checkExpression(final String code, final String expected) {
         assertAll(code,
+                () -> mcp_stdioHandlerTest.checkStdio(this.mcp, mTool.toolName(EVAL_MTRON_TID),
+                        rec(uri(CODE), str(code)), code, expected,
+                        value -> {
+                            assertTrue(value.isJsonPrimitive() && value.getAsJsonPrimitive().isString(), code);
+                            mInstSetCases.checkCodeResult(LOG, "stdio " + code, expected, idem(value.getAsString()));
+                        }),
                 () -> mInstSetCases.checkCodeResult(LOG, "http " + code, expected, evalMtron(this.httpEval, code)),
                 () -> mInstSetCases.checkCodeResult(LOG, "ws " + code, expected, evalMtron(this.wsEval, code)));
     }
