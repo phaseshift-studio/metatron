@@ -135,7 +135,7 @@ final class TbleDataset {
                         assertEquals(jnt(size), result, () -> "Loading " + type + " returned " + result);
                         id += size;
                         if (id % 5000 == 0 || id == end)
-                            System.out.printf("Loaded %,d of %,d rows through peer %d%n", id, rows, i + 1);
+                            System.out.printf("Loaded %,d of %,d rows, partition %d%n", id, rows, i + 1);
                     }
                     space.sjvm().commit();
                     assertEquals(type, Machine.read(collection.extend("1").addQ("typeq")).vid());

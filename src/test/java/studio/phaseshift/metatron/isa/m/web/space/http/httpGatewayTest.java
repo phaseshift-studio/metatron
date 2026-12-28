@@ -98,6 +98,15 @@ public class httpGatewayTest extends AbstractMetatronTest {
                 uri(KEYSTORE), uri(TlsTestKeys.keystore().toAbsolutePath().toString()),
                 uri(PASS), str(TlsTestKeys.PASS)))));
         far.createContext("/lines.json", exchange -> respond(exchange, MIME.MIMEType.TEXT_PLAIN.value, LINES));
+        far.createContext("/large", exchange -> {
+            final byte[] block = new byte[65536];
+            try (exchange) {
+                exchange.sendResponseHeaders(200, 0);
+                for (int i = 0; i < 1024; i++)
+                    exchange.getResponseBody().write(block);
+                exchange.getResponseBody().write(1);
+            }
+        });
         far.createContext("/motto", exchange -> respond(exchange, MIME.MIMEType.TEXT_PLAIN.value, MOTTO));
         far.createContext("/decide", exchange -> {
             POSTED.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
@@ -208,6 +217,35 @@ public class httpGatewayTest extends AbstractMetatronTest {
         final String text = read("/lines.json?mimeq=text/plain");
         assertEquals(LINES.length(), text.length());
         assertEquals(LINES, text);
+    }
+
+    @Test
+    void oversizedTextFailsInsteadOfReturningAPrefix() {
+        final Obj result = httpClient.get(f(far() + "/large?mimeq=text/plain"), rec());
+        assertTrue(result.isFail() && result.toString().contains("exceeds 67108864"), "oversized text must fail");
+    }
+
+    @Test
+    void retryTextDownloadAfterAnUnavailableResponse() {
+        Network.Helper.connect(network(), f(GATEWAY));
+        final var unavailable = new java.util.concurrent.atomic.AtomicBoolean(true);
+        far.createContext("/retry.json", exchange -> {
+            if (unavailable.getAndSet(false)) {
+                try (exchange) {
+                    exchange.sendResponseHeaders(503, 4);
+                    exchange.getResponseBody().write("busy".getBytes(StandardCharsets.UTF_8));
+                }
+            } else respond(exchange, MIME.MIMEType.TEXT_PLAIN.value, MOTTO);
+        });
+        try {
+            final String cache = "from(download).else(*<" + far() + "/retry.json?mimeq=text/plain>.to(download)).count()";
+            checkCodeParseApply(LOG, cache, "0");
+            checkEquality(LOG, Machine.read("download"), noobj(), true);
+            checkCodeParseApply(LOG, cache, "1");
+            checkEquality(LOG, Machine.read("download"), str(MOTTO), true);
+        } finally {
+            far.removeContext("/retry.json");
+        }
     }
 
     @Test

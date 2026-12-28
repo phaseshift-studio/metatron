@@ -157,9 +157,14 @@ public final class httpClient {
                 }
                 // An explicit text read may hold a sequence of documents even when the file ends in .json.
                 // Read one byte past the limit so a truncated file is never returned as a successful download.
-                if (plain && 0 == steps && response.statusCode() / 100 == 2) {
-                    if (response.bodyAsBytes().length > MAX_TEXT_BYTES)
+                if (plain && 0 == steps) {
+                    if (200 != response.statusCode()) return noobj();
+                    final int length = response.bodyAsBytes().length;
+                    if (length > MAX_TEXT_BYTES)
                         throw new IOException("text response exceeds " + MAX_TEXT_BYTES + " bytes");
+                    final String advertised = response.header("Content-Length");
+                    if (null != advertised && !response.hasHeader("Content-Encoding") && length != Long.parseLong(advertised))
+                        throw new IOException("incomplete text response");
                     return str(response.body());
                 }
                 // a text/plain body takes its file extension's type: a .json file served without its content type
