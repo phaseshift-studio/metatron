@@ -160,12 +160,18 @@ public abstract class AbstractMetatronTest {
     }
 
     // The VM is a process-wide singleton: BootLoader.load()/close() and the router they install are global to the
-    // JVM. surefire reuses two forks and runs several test CLASSES at once in each (parallel=classesAndMethods), so
-    // a class that finishes must not tear the VM down while the classes still running in the same fork are using it.
-    // The inherited @BeforeAll/@AfterAll below therefore reference-count the VM: the first class to arrive boots it,
-    // and only the last to leave closes it. begin()/end() stay public idempotent helpers for the few classes that call
-    // them directly — end() forces a teardown and is only used by the one test that shuts the VM down mid-run (which
-    // is @Isolated, so nothing else is holding the VM when it runs).
+    // JVM. Each surefire fork (forks are reused) runs its test classes, and their methods, one at a time: nothing
+    // enables Jupiter's parallel execution (junit.jupiter.execution.parallel.enabled), and the pom's
+    // <parallel>classesAndMethods</parallel> does not reach Jupiter. So @Isolated and @Execution change nothing today;
+    // they stay to mark the classes that need isolation if parallel execution is enabled (Marko, 2026-12-28). The
+    // inherited @BeforeAll/@AfterAll below reference-count the VM. The count goes 0 -> 1 -> 0, so every class boots
+    // and closes its own VM (unless it calls BootLoader.load() itself, as ObjSQLSerializerTest does, which boots a
+    // second root over the first), and the count matters only where holders overlap, which parallel execution would
+    // cause. A class therefore inherits from the classes before it in its fork only the JVM-wide state that
+    // BootLoader.close() leaves behind: statics (an instruction-set import changes them) and threads still running.
+    // The methods of one class share its root machine. begin()/end() stay public idempotent helpers for the few
+    // classes that call them directly — end() forces a teardown and is only used by the one test that shuts the VM
+    // down mid-run.
     private static final AtomicInteger VM_HOLDERS = new AtomicInteger(0);
     private static final Object VM_LOCK = new Object();
     private static volatile boolean BOOTED = false;
@@ -189,7 +195,8 @@ public abstract class AbstractMetatronTest {
 
     /**
      * force the process VM down now. only {@code NetworkSupervisorShutdownTest} calls this — mid-test, to prove that
-     * shutdown releases every supervised level — and it is @Isolated, so no other class is mid-flight when it runs.
+     * shutdown releases every supervised level — and no other class is mid-flight when it runs, since a fork runs its
+     * classes one at a time.
      * every other class's teardown goes through the reference-counted {@link #endVm()}.
      */
     public static void end() {
