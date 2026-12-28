@@ -135,6 +135,23 @@ class MTestTest extends AbstractMetatronTest {
         assertTrue(table.contains("expected one object") && table.contains(reason), table);
     }
 
+    @Test
+    void countsASpecializedCallAgainstItsDeclaration() throws IOException {
+        final Path sample = Files.createDirectory(this.directory.resolve("sample"));
+        Files.writeString(sample.resolve("sample.instset.mtron"), """
+                [== | [instset=>/sample,prefix=>s,desc=>'sample'] | ==]
+                /m/instset::[pattern=>s:#,inst=>[s:inst/dimension?int<=#{?}(n=>nat::T){*n}]]@s:
+                """);
+        Files.writeString(Files.createDirectory(sample.resolve("test")).resolve("cases.test.mtron"), """
+                [size=>[run=>[dimension(3)],expect=>3]]
+                """);
+        final Rec report = verify();
+        final String table = report.atDirect(uri("format")).strValue();
+        assertTrue(report.atDirect(uri("success")).boolValue(), table);
+        final Rec coverage = report.atDirect(uri("coverage"));
+        assertEquals(1, coverage.atDirect(uri("inst")).asRec().atDirect(uri("covered")).intValue(), table);
+    }
+
     private String failure() {
         final Rec report = verify();
         final String table = report.atDirect(uri("format")).strValue();

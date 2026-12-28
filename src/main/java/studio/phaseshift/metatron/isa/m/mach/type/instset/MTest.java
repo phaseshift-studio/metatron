@@ -35,6 +35,7 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.MARKDOWN_TID;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.LinkedHashSet;
@@ -321,22 +322,28 @@ public final class MTest {
     // Observe only the run expression. Parsing expectations, evaluating guides and checking the
     // wire representation must never give a declaration credit for a test.
     private static final class Coverage implements Processor.Observation {
+        // Binding can specialize the signature. A body shared by two declarations cannot identify either one alone.
+        private final Map<Inst.f, String> bodies = new IdentityHashMap<>();
         private final Set<String> instructions = new LinkedHashSet<>();
         private final Set<String> types = new LinkedHashSet<>();
         private final Set<String> invoked = ConcurrentHashMap.newKeySet();
         private final Set<String> seen = ConcurrentHashMap.newKeySet();
 
         Coverage(final InstSet isa) {
-            for (final Inst inst : InstSetDocGenerator.declaredInsts(isa))
-                this.instructions.add(inst.tid().toString());
+            for (final Inst inst : InstSetDocGenerator.declaredInsts(isa)) {
+                final String key = inst.tid().toString();
+                this.instructions.add(key);
+                if (inst.hasf()) this.bodies.merge(inst.f(), key, (previous, current) -> "");
+            }
             for (final Obj type : MDoc.declarations(isa, TYPE))
                 if (type.vid() != null) this.types.add(type.vid().toString());
         }
 
         @Override
         public void applying(final Obj lhs, final Inst inst) {
-            final String key = inst.tid().toString();
-            if (this.instructions.contains(key)) this.invoked.add(key);
+            final String body = this.bodies.get(inst.f());
+            if (body != null && !body.isEmpty()) this.invoked.add(body);
+            else if (this.instructions.contains(inst.tid().toString())) this.invoked.add(inst.tid().toString());
             if (this.seen.size() == this.types.size()) return;
             this.value(lhs);
             if (inst.args().isLst())
