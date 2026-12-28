@@ -504,4 +504,294 @@ public interface mInstSetCases {
     default void testAndOr(final String code, final String expected) {
         checkExpression(code, expected);
     }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "[plus(2).plus(2)]==[tid()]                                       % [/m/code]",
+            "[|(plus(2).plus(2))]==[tid()]                                    % [/m/inst/block?args=[/m/code]]",
+            "[plus(2)]==[tid()]                                               % [/m/inst/plus?args=[/m/int]]",
+            "[plus(2).plus(2)]==[as(lst::T)]                                  % [[plus(2),plus(2)]]",
+            "[plus(2).plus(2)]==[as(lst::T)]==[as(code::T)]                   % [plus(2).plus(2)]",
+            // an instruction's span is laid along code, so the cast lays its run out as the steps it compresses: the
+            // point once, a negative span as converse steps, and a range, a sum of runs, as one slot (Marko, 2026-12-03)
+            "[mult(3).{2}plus(1)]==[as(lst::T)]                               % [[mult(3),plus(1),plus(1)]]",
+            "[{2}plus(1).mult(3)]==[as(lst::T)]                               % [[plus(1),plus(1),mult(3)]]",
+            "[mult(3).{2}plus{5}(1)]==[as(lst::T)]                            % [[mult(3),plus{5}(1),plus(1)]]",
+            "[mult(3).{-2}plus(1)]==[as(lst::T)]                              % [[mult(3),{-1}plus(1),{-1}plus(1)]]",
+            "[mult(3).{0,2}plus(1)]==[as(lst::T)]                             % [[mult(3),{0,2}plus(1)]]",
+            "[plus(2)]==[as(lst::T)]                                          % [[plus(2)]]",
+            // a pointed inst flowing as data is copies: the cast meets one, and the point rides on its answer, once.
+            // Inside a code the point is the step's own, and stays on it
+            "[plus{3}(2)]==[as(lst::T)]                                       % [{3}[plus(2)]]",
+            "[mult{2}(3).{2}plus(1)]==[as(lst::T)]                            % [[mult{2}(3),plus(1),plus(1)]]",
+            // a span lays up to the typer's unfold bound for a lst (past it the slot answers a caught fail)
+            "[mult(3).{99}plus(1)]==[as(lst::T)].merge().merge().count()      % 100",
+            "[mult(3).{2}plus(1)]==[as(inst::T)]>-.swap(1)                    % 5",
+            "[mult(3).{2}plus(1)]==[as(lst::T)]==[as(code::T)]==[as(inst::T)]>-.swap(1)  % 5",
+            "[mult(3).{-2}plus(1)]==[as(lst::T)]==[as(code::T)]==[as(inst::T)]>-.swap(1) % 1",
+            "[plus(2).plus(2)]==[as(inst::T)]                                 % [/m/inst?rng=#&dom=#(){/m/inst/plus(2)./m/inst/plus(2)}]",
+            "[plus(2).plus(2)]==[as(inst::T)]==[swap(4)]                      % [8]",
+            "[*</usr/data/${*workload/xyz}/+>.count()]==[as(lst::T)]          % [[*</usr/data/${*workload/xyz}/+>,count()]]",
+            "[db=>4,code=>|(*workload/db.plus(2))](workload=>_){ !*workload/code.apply() }         % 6",
+    }, delimiter = '%')
+    default void testCodeAsData(final String code, final String expected) {
+        checkExpression(code, expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            // a one-inst pattern changes every inst it matches
+            "[plus(1).mult(2).plus(3)]==[update([plus(int::T)=>mult(5)])]                              % [mult(5).mult(2).mult(5)]",
+            // a run of insts matches as a whole
+            "[plus(1).plus(2).mult(3)]==[update([plus(int::T).plus(int::T)=>plus(3)])]                 % [plus(3).mult(3)]",
+            // nested pattern matching
+            "[plus(1).mult(plus(mult(3)))]==[update([plus(?>0).mult(#(mult(_)))=>plus(+5)])]           % [plus(plus(5))]",
+            "[plus(1).mult(plus(mult(3)))]==[update([plus(?>10).mult(#(mult(_)))=>plus(+5)])]          % [plus(1).mult(plus(mult(3)))]",
+            // left to right and never overlapping, and the change is not matched again
+            "[plus(1).plus(1).plus(1)]==[update([plus(int::T).plus(int::T)=>plus(2)])]                 % [plus(2).plus(1)]",
+            // the name is a uri pattern
+            "[plus(1).mult(2).plus(3)]==[update([</m/inst/{plus,mult}>(int::T)=>id()])]                % [id().id().id()]",
+            // the arg is the type it must be: a bag is no int, and int{*} takes a bag
+            "[start({1,2}).plus(1)]==[update([start(int::T)=>start(0)])]                               % [start({1,2}).plus(1)]",
+            "[start({1,2}).plus(1)]==[update([start(int{*}::T)=>start(0)])]                            % [start(0).plus(1)]",
+            // a value is itself
+            "[plus(1).plus(2)]==[update([plus(2)=>mult(2)])]                                           % [plus(1).mult(2)]",
+            // the rules run in order, each over what the last one left
+            "[plus(1).mult(2)]==[update([plus(int::T)=>mult(3),mult(int::T)=>plus(4)])]                % [plus(4).plus(4)]",
+            // a rec changes the matched run by its own rules: only a mult that follows a plus
+            "[mult(1).plus(2).mult(3)]==[update([plus(int::T).mult(int::T)=>[mult(int::T)=>mult(7)]])] % [mult(1).plus(2).mult(7)]",
+            // a key that is no code pattern is refused
+            "[plus(1).mult(2)]==[update(['plus'=>mult(3)])]>-                                          % <ERROR>",
+    }, delimiter = '%')
+    default void testCodeUpdate(final String code, final String expected) {
+        checkExpression(code, expected);
+    }
+
+    /**
+     * AN OBJ IS A FUNCTION: a non-inst obj in a chain has no inst to run, so it is applied by map — {@code x..a} is
+     * {@code x.map(a)} — and a chain of them applies left to right, a constant ending at the last one (Marko,
+     * 2026-11-29). The double dot is also what keeps a value after a dot from reading as a decimal.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "1..2                            % 2",
+            "1..2..3                         % 3",
+            "1..2..3..4                      % 4",
+            "1..7..8..9..10                  % 10",
+            "..7..8..9                       % 9",
+            "1..7.plus(1)                    % 8",
+            "1.map(7).map(8).map(9).map(10)  % 10",
+    }, delimiter = '%')
+    default void testObjAsFunction(final String code, final String expected) {
+        checkExpression(code, expected);
+    }
+
+    @Training(instruction = "what does the mtron expression {{{code}}} evaluate to?", input = "{{{code}}}", output = "{{{expected}}}")
+    @ParameterizedTest
+    @TestData(value = {
+            "a -> [a=>1,b=>[c=>2,d=>[e,f,[g,h]]]]",
+            "b -> [a=>1,b=>[c=>2,d=>!*a]]"
+    })
+    @CsvSource(value = {
+            // >> ON A URI IS URI'S OWN CONTRACT OF RSHIFT (Marko, 2026-12-27): in a stream beside a rec, the uri steps to
+            // its child and the rec selects its field
+            "{<a/b>,[c=>3]}.>>c                                  % {a/b/c,3}",
+            "*b                                                  % [a=>1,b=>[c=>2,d=>!*a]]",
+            "*b/b                                                % [c=>2,d=>!*a]",
+            "*b>>b                                               % [c=>2,d=>!*a]",
+            "*b/b/d                                              % *a",
+            "*b>>b>>d                                            % *a",
+            "*b>>b>>d>>                                          % *a>>",
+            "*a>>b/d/0                                           % e",
+            "*a.>>.>>.>>.>>                                      % {g,h}",
+            "*a.>>{a,b/c}                                        % {1,2}",
+            "*a.>>{a,b/c}.sum()                                  % 3",
+            "*a.-<{>>a,>>b/c}                                    % {1,2}",
+            //  "*a.-<{>>a,>>b/c}.as(int::T).sum?int<=int{*}().sum()            % 3",
+            "*b.>>b>>d>>b/c                                      % 2",
+            "*b.>>b>>d>>b>>c                                     % 2",
+            "*b.>>b>>d>>b>>c.<<.rshift(<..>)                     % noobj",
+            "*b.>>b>>d>>b>>c.<<.rshift(<..>).rshift(<..>).rshift(<..>) % noobj",
+            "*b.>>b>>d                                           % *a",
+            "*a.>>b>>d>>2                                        % [g,h]",
+            "*a.>>b>>d>>2>>1                                     % h",
+            "*a.>>b>>d>><2/1>                                    % h",
+            "*a.>><b/d/2/1>                                      % h",
+            // uri << is pure uri arithmetic now — h (a uri leaf) retracts to the empty root.
+            "*a.>><b/d/2/1>.<<                                   % <>",
+            "*a.>>b>>d>>2.<<.<<.rshift(<..>)                     % noobj",
+            "*a.>>b>>d>>2>>{0,1}                                 % {g,h}",
+            "*a.>>b>>d>>{1,2}                                    % {f,[g,h]}",
+            "*a.>>b>>d.-<[>>1,>>2]                               % [f,[g,h]]",
+            "*a.>>b>>d.-<{>>1,>>2}                               % {f,[g,h]}",
+    }, delimiter = '%', quoteCharacter = '~')
+    default void testLShiftRShift(final String code, final String expected) {
+        checkExpression(code, expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+            // mono — no children, no parent: << and >> are noobj
+            "12<<                                                                                                      % noobj",
+            "12>>                                                                                                      % noobj",
+            "'abc'<<                                                                                                   % noobj",
+            "'abc'>>                                                                                                   % noobj",
+            "[[1]]>>0.<<                                                                                              % noobj",
+            "[[1]]>>0.<< <../0>                                                                                       % noobj",
+            "[a=>[b=>1]]>>a>><..>                                                                                    % noobj",
+            "true<<4                                                                                                   % noobj",
+            "false>>4                                                                                                  % noobj",
+            /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+            // rec — forward by key and backward by value. The empty selector and # enumerate the range or domain.
+            "[a=>1,b=>2,c=>[d=>3,e=>[f=>4]]]>>                    % {1,2,[d=>3,e=>[f=>4]]}",
+            "[a=>1,b=>2,c=>[d=>3,e=>[f=>4]]]>>#                   % {1,2,[d=>3,e=>[f=>4]]}",
+            "[a=>1,b=>2,c=>[d=>3,e=>[f=>4]]]<<                    % {a,b,c}",
+            "[a=>1,b=>2,c=>[d=>3,e=>[f=>4]]]<<#                   % {a,b,c}",
+            "[a=>1,b=>2]<<1                                       % a",
+            "[a=>1,b=>2]<<3                                       % noobj",
+            "[a=>1,b=>2]<<{1,2}                                   % {a,b}",
+            "[a=>{1,2},b=>2]<<2                                   % {a,b}",
+            "[a=>{1,2},b=>2]<<{1,2}                               % {{2}a,b}",
+            // a key carries its row's point coefficient: it is as many as the monomials it heads (Marko, 2026-12-18)
+            "[a=>{1,2},b=>2]<<#                                   % {{2}a,b}",
+            "[a=>{1,2,3,4}]<<                                     % {4}a",
+            "[a=>{2}1]<<                                          % {2}a",
+            "{3}[a=>1]<<                                          % {3}a",
+            "[{2}b=>c]<<                                          % {2}b",
+            "[a=>{1,2},b=>2].dom()                                % {{2}a,b}",
+            "[a=>{1,2},b=>2].rng()                                % {1,{2}2}",
+            "[a=>{2}1,b=>1]<<1                                    % {{2}a,b}",
+            "[a=>1,b=>2]<<{1,1}                                   % {2}a",
+            "[1=>a,2=>b]>>{1,1}                                   % {2}a",
+            "[{2}1=>a,1=>b]>>{1,1}                                % a",
+            "[outer=>[a=>1,b=>2]]>>outer.<<                       % {a,b}",
+            // a uri selects the values it bimatches, never an address: a home is the name of one place, and a pattern
+            // selects the homes below it (Marko, 2026-12-15)
+            "[plus=></m/inst/plus>]<</m/inst/plus                 % plus",
+            "[inst=></m/inst>,plus=></m/inst/plus>,count=></m/inst/count>]<</m/inst      % inst",
+            "[inst=></m/inst>,plus=></m/inst/plus>,count=></m/inst/count>]<</m/inst/+    % {plus,count}",
+            "[inst=></m/inst>,plus=></m/inst/plus>,count=></m/inst/count>]<</m/inst/#    % {inst,plus,count}",
+            "[plus=></m/inst/plus>]<</m                           % noobj",
+            "[plus=>{</m/inst/plus>,</m/x/plus>},x=></m/x/plus>]<</m/x/plus  % {plus,x}",
+            "[plus=></m/inst/plus>]<<{2}</m/inst/plus>            % {2}plus",
+            "*<::mem/redirect>.<</m/inst/plus                     % plus",
+            "*<::mem/redirect>.<</m/inst                          % inst",
+            "*<::mem/redirect>.<</m/inst/uri:c                    % uri:c",
+            // a bare + or # reads every value, and a trailing / the relation of the read, by address as >> reads the
+            // converse; a selector's dot segments fold first
+            "[a=>1,b=>2]<<+                                       % {a,b}",
+            "[a=>1]>>{2}#                                         % {2}1",
+            "[a=>1]>>{3}+                                         % {3}1",
+            "[a=>1]<<{2}#                                         % {2}a",
+            "[a=>b].lshift(<b/>)                                  % (b=>a)",
+            "[a=>b].lshift(<./b>)                                 % a",
+            // a relative path traversals back reversed, as uri's own converse reverses it, and a selector meets the end as
+            // it is written, a pattern by what it matches
+            "[a=>b/c]<<b/c                                        % a",
+            "[a=>b/c,d=>c/b]<<b/c                                 % a",
+            "[a=>b/c,d=>c/b]<<c/b                                 % d",
+            "[a=>b/c]<<b/+                                        % a",
+            "[a=>b/c,d=>x/y]<<b/#                                 % a",
+            "[a=>b/c]<<b                                          % noobj",
+            "[a=>(x=>b/c)]<<b/c                                   % [x=>a]",
+            "[a=><x/./y>].lshift(<x/./y>)                         % a",
+            "[a=><x/./y>]<<x/y                                    % a",
+            // the domain lists a key as written, while the converse traversals it back reversed
+            "[a/b=>c]<<                                           % a/b",
+            "[a/b=>c]<<c                                          % b/a",
+            "[a=>b/c,d=>1]<<1                                     % d",
+            "[,]<<                                               % noobj",
+            "[,]>>#                                              % noobj",
+            /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+            // uri — pure uri arithmetic: << retracts (the parent); no obj parent links
+            "a/b/c <<                                                                                                  % a/b",
+            "a/b/c << 2                                                                                                % a",
+            "a/b/c << 3                                                                                                % <>",
+            "a/b/c/d << c/d                                                                                            % a/b",
+    }, delimiter = '%', quoteCharacter = '~')
+    default void testShift(final String code, final String expected) {
+        checkExpression(code, expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "20.map(30)                                   % 30",
+            "20.swap(30)                                  % 20",
+            "|(plus(30)).map(20)                          % 20",
+            "|(plus(30)).swap(20)                         % 50",
+            "a.swap(|mult(x))                             % x/a",
+            "{a,b,c}.swap(|mult(x))                       % {x/a,x/b,x/c}",
+            "{a,b,c}.swap(|swap(mult(x)))                 % {a/x,b/x,c/x}",
+            //"{a,b,c}.swap(|swap(swap(mult(x))))         % {x/a,x/b,x/c}",
+            "[plus(2)]>-.swap(8)                                                       % 10",
+            "[plus(2).plus(2)]==[as(inst::T)]>-.swap(8)                                % 12",
+            "[plus(2).plus(2)]==[as(lst::T)]==[as(code::T)]==[as(inst::T)]>-.swap(1)   % 5",
+            // ^ IS swap OF THE BLOCKED NEXT INST: x.^f(y) is y.f(x), the opposite product (Marko, 2026-12-03). The expected
+            // side of a row is evaluated, so most rows state the transposition itself
+            "\"a\".^plus(\"b\")                             % \"b\".plus(\"a\")",
+            "\"a\".^plus(\"b\")                             % \"ba\"",
+            "a.^mult(x)                                   % x.mult(a)",
+            "a/b.^mult(c)                                 % c/a/b",
+            "{a,b,c}.^mult(x)                             % {x/a,x/b,x/c}",
+            "1.^plus(2).mult(3)                           % 9",
+            "a.^^mult(x)                                  % a.mult(x)",
+            // an inst with no arg has nothing to trade places with, so its opposite is itself
+            "1.^_                                         % 1",
+            "{1,2}.^_                                     % {1,2}",
+            "a.^_.^mult(x)                                % x/a",
+            // as an arg, ^ runs against the lhs like any arg: the arg of 1.plus(^plus(2)) is 2.plus(1)
+            "1.plus(^plus(2))                             % 1.plus(2.plus(1))",
+            "a.mult(^mult(x))                             % a/x/a",
+            // under ^, an inst arg is still evaluated against the lhs, and the operands f would have seen trade places
+            "a.^mult(^mult(b))                            % a.^mult(b).mult(a)",
+            "a.^mult(^mult(b))                            % b/a/a",
+            "a.^mult(mult(b))                             % a.mult(b).mult(a)",
+            "[a].^mult({[b],[c],[d]})                     % {[b],[c],[d]}.mult([a])",
+            // a named arg trades its value and keeps its name: 10.^inst(x=>3){…} is 3.inst(x=>10){…}
+            "10.^inst(x=>3){ minus(*x) }                  % 3.inst(x=>10){ minus(*x) }",
+            "10.^inst(x=>3){ minus(*x) }                  % -7",
+            "10.^inst(x=>int::T){ *x + 5 }                % 15",
+            // only the first named arg trades: y=>str::T still binds the lhs, which is no str, a type error
+            "10.^inst(x=>int::T,y=>str::T){ *x.as(str::T) + *y.as(str::T) }   % <ERROR>",
+            "10.^inst(x=>3,y=>'a'){ *x.as(str::T) + *y.as(str::T) }           % 3.inst(x=>10,y=>'a'){ *x.as(str::T) + *y.as(str::T) }",
+            // the swapped-in lhs is emitted as each inst's dom asks: per member, or whole for a stream dom
+            "1.^plus({10,20})                             % {10,20}.plus(1)",
+            "{1,2}.^plus({10,20})                         % {11,21,12,22}",
+            "1.^minus({10,20})                            % {9,19}",
+            "1.^plus({10,20}).count()                     % 2",
+            "1.swap(|(plus({10,20}).count()))             % 2",
+            // the lhs takes the first arg's place, and the args and insts after it stay
+            "1.^range({5,6,7,8},2)                        % {5,6,7,8}.range(1,2)",
+            "a.swap(|(mult(x).mult(y)))                   % x/a/y",
+            // a first arg that computes nothing leaves the swap nothing to run on, as noobj.plus(1) is nothing, and a
+            // named arg's type that rejects the swapped-in lhs binds nothing
+            "1.^plus(*/absent/value)                      % noobj",
+            "\"a\".^inst(x=>int::T){ *x + 5 }               % noobj",
+    }, delimiter = '%')
+    default void testSwap(final String code, final String expected) {
+        checkExpression(code, expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            ">|[1,+2,+3]                                  % 6",
+            "[1,+2,+3].>|                                 % 6",
+            "1.>|[+2,+3]                                  % 6",
+            "10.>|[+3,+2,+3]                              % 18",
+            "1.>|[+2,10,+3]                               % 13",
+            "1.>|[plus(2).plus(2)]                        % 5",
+            "1>-[+2,+3]                                   % [1,plus(2),plus(3)]",
+            "1>-[+2,+3]>|                                 % 6",
+            "1>-[plus(2),plus(2)]>|                       % 5",
+            // the empty list folds to the unit, fold([,]) = 1 (ring-theoretic-distributed-structures.md, Claim 22), which
+            // passes its obj on: the obj before the fold, the list itself when the fold is its postfix, and nothing alone
+            "5.>|[,]                                      % 5",
+            "{1,2}.>|[,]                                  % {1,2}",
+            "[,]>|                                        % [,]",
+            ">|[,]                                        % noobj",
+    }, delimiter = '%')
+    default void testCascade(final String code, final String expected) {
+        checkExpression(code, expected);
+    }
 }

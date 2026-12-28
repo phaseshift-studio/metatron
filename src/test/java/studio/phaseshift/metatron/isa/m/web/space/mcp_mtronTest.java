@@ -81,6 +81,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.block_;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.type.mcpMetatronBuilder.EVAL_MTRON_TID;
@@ -821,7 +822,8 @@ public class mcp_mtronTest extends AbstractMcpMtronHandlerTest implements mInstS
     private static Obj evalMtron(final mcpClient client, final String code) {
         final Rec tools = client.at(uri(TOOL)).asRec();
         final Inst evalInst = tools.at(uri(mTool.toolName(EVAL_MTRON_TID))).asRec().at(uri(INST)).asInst();
-        return evalInst.args(rec(uri(CODE), str(code))).apply(noobj());
+        // Pass source literally so applying the tool arguments leaves templates for the server.
+        return evalInst.args(rec(uri(CODE), block_(str(code)).tryToInst())).apply(noobj());
     }
 
     @Override

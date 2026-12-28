@@ -175,6 +175,7 @@ public class mcp_stdioHandlerTest extends AbstractMcpHandlerTest implements mIns
             "[1,2,3]>-.sum()           % 6",
             "10.as(real::T).mult(2.5)  % 25.0",
             "1.take(0)                 % null",
+            "[a=>{1,2,3,4}]<<          % \"<a>\"",
             "{3}1.take(2)              % 1",
             "{1,2,3,4}.map(+2)         % [3,4,5,6]",
     }, delimiter = '%')
@@ -195,7 +196,7 @@ public class mcp_stdioHandlerTest extends AbstractMcpHandlerTest implements mIns
             }
             final var value = JsonParser.parseString(text);
             if (answer.isUri())
-                checkEquality(LOG, answer, ObjJSONSerializer.simple().read(value), true);
+                checkEquality(LOG, uri(answer.uriValue()), ObjJSONSerializer.simple().read(value), true);
             else
                 assertEquals(ObjJSONSerializer.simple().write(answer), value, code);
         });

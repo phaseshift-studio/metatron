@@ -1185,7 +1185,8 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                 }
                 /// ///////////////////////////////////////////////////////////////////////////////////////////////////////
                 if (singleSegment) {
-                    return result.c(c -> c.mult(cKey)).as();
+                    // Each wildcard match already carries the selector coefficient.
+                    return result.as();
                 } else {
                     final fURI nextKey = isBranch ? keyF.pretract(1).asBranch() : keyF.pretract(1);
                     // the raw toggle runs the whole path: atDirect stays raw past the first hop, as on a flat key
