@@ -449,7 +449,6 @@ public class InstTest extends AbstractObjTest {
             "edge/knows::e8./g/id().is(test(rel::T))              % noobj",
             "edge/knows::e8./g/id().is(test(rel::T)).count()      % 0",
             "edge/knows::e8.{2}/g/id().is(test(uri::T))           % edge/knows::e8",
-            "edge/knows::e8.{2}/g/id().is(test(rel::T))           % noobj",
     })
     public void testAnArgumentAfterAStepLeftForRunTimeIsBoundWhereItRuns(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);

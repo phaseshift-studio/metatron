@@ -101,8 +101,9 @@ public class variableStackTest extends AbstractMetatronTest {
      * later write or delete at that path replaces or removes that binding. A read adds the value and what is below it, as
      * Rec.at reads {@code [pa=>5,pa/x=>6]>>pa}, and rebinding or deleting the name leaves the bindings beside it. Merged,
      * the value was replaced by the nesting ({@code *pa} read {@code [x=>6]}). A path below a rec still goes into the rec,
-     * and goes with it when the name is rebound. Each row binds names of its own, as the bindings persist. Each row: the
-     * expression % its result.
+     * and goes with it when the name is rebound, as does a path below a deleted name, which holds nothing. A pattern path
+     * is a path, kept beside a value as a pattern key, and the nesting is read no further than a pattern segment. Each
+     * row binds names of its own, as the bindings persist. Each row: the expression % its result.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -121,6 +122,13 @@ public class variableStackTest extends AbstractMetatronTest {
             "pm/m/r -> 1; pm/m/r/s -> 2; *pm/m                       % [r=>{1,[s=>2]}]",
             "pl -> 5; <pl/b/..> -> 22; *pl                           % 22",
             "pn -> [a=>1]; pn/b -> 2; pn -> 7; *pn                   % 7",
+            // the path is resolved before the nesting is read below it: po/x/../b is po/b, merged into the rec
+            "po -> [x=>1]; <po/x/../b> -> 6; po -> 7; *po            % 7",
+            "pq -> 5; pq/x -> noobj; *pq                             % 5",
+            "pr -> 5; pr -> noobj; pr/y -> 1; pr -> 7; *pr           % 7",
+            "pp -> 5; <pp/+> -> 6; *pp                               % 5",
+            "pt -> 5; <pt/+> -> 6; *pt/x                             % 6",
+            "pu -> [a=>[q=>1],b=>[r=>2]]; <pu/+/c> -> 6; pu -> 7; *pu/a/c  % noobj",
     }, delimiter = '%')
     void testAPathBelowAValueIsWrittenBesideIt(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);

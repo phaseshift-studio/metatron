@@ -286,8 +286,9 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
             // it, and a later write or delete at that path replaces or removes that binding. A read adds the value and
             // what is below it, as Rec.at reads [a=>5,a/x=>6]>>a as {5,[x=>6]}, and rebinding or deleting the name
             // leaves the bindings beside it. Merged, the value was replaced by the nesting (Rec.at), so par::T@par/kid
-            // erased the type uri::T@par and T(par) turned ephemeral. A pattern names no one path: it is merged, as before
-            if (rootFrame.jvm().containsKey(at) || (!path.hasPattern() && belowAValue(rootFrame.jvm().get(uri(path.path().getFirst())), path))) {
+            // erased the type uri::T@par and T(par) turned ephemeral. A pattern path is a path: pp -> 5; pp/+ -> 6 keeps
+            // the 5 beside the pattern key
+            if (rootFrame.jvm().containsKey(at) || belowAValue(rootFrame.jvm().get(uri(path.path().getFirst())), path)) {
                 if (value.isNoObj())
                     rootFrame.jvm().remove(at);
                 else
@@ -308,7 +309,9 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
 
     /**
      * whether a path meets a value that is no poly above its end: the binding at its first segment, and below it each
-     * poly the nesting holds, read down to the segment before the last. An unbound or deleted segment holds nothing
+     * poly the nesting holds, read down to the segment before the last. An unbound or deleted segment holds nothing,
+     * and the nesting is read no further than a pattern segment, which names no one path: the path is merged there, so
+     * how many entries the pattern would match never decides where it is written
      */
     private static boolean belowAValue(final Obj head, final fURI path) {
         final List<String> segments = path.segments();
@@ -316,7 +319,7 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
         for (int i = 1; null != above && !above.isNoObj(); i++) {
             if (!above.isPoly())
                 return true;
-            if (i >= segments.size() - 1)
+            if (i >= segments.size() - 1 || fURI.isPattern(segments.get(i)))
                 return false;
             above = above.<Poly<?, ?>>as().atDirect(segments.get(i));
         }
