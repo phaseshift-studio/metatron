@@ -116,9 +116,9 @@ public final class LocationResolver {
      * @param authority where the share travels, or {@code null} for {@code local}
      * @param demand    the shares this location is asked for
      */
-    public record ResolvedPlace(fURI authority, cInt demand) {
+    public record ResolvedLocation(fURI authority, cInt demand) {
 
-        public ResolvedPlace {
+        public ResolvedLocation {
             Objects.requireNonNull(demand, "a resolved place states a demand");
         }
 
@@ -146,7 +146,7 @@ public final class LocationResolver {
      * Resolve {@code places} against {@code env} for a shipped route — the demand being what a distributing structure
      * requires of its target ({@code eval}).
      */
-    public static List<ResolvedPlace> resolve(final PlaceSet places, final Env env) {
+    public static List<ResolvedLocation> resolve(final PlaceSet places, final Env env) {
         return resolve(places, env, SHIPPED_INST);
     }
 
@@ -163,7 +163,7 @@ public final class LocationResolver {
      * @param env    the frozen environment ({@code Env.snapshot()} or {@link Env#of})
      * @param inst   what a target must serve to take a share ({@link Placement#inst()})
      */
-    public static List<ResolvedPlace> resolve(final PlaceSet places, final Env env, final Set<fURI> inst) {
+    public static List<ResolvedLocation> resolve(final PlaceSet places, final Env env, final Set<fURI> inst) {
         if (null == places || places.isEmpty())
             return List.of();
         final Placement requires = requires(inst);
@@ -180,7 +180,7 @@ public final class LocationResolver {
         // `[//ginger,//ginger,//booger]` is ginger{2}, booger{1} — the brace-free written form of the weight a leading
         // coefficient states (`[{2}//ginger,//booger]`), which is the same 2:1 bias over three lanes.
         final Set<fURI> claimed = new LinkedHashSet<>();
-        final List<List<ResolvedPlace>> resolved = new ArrayList<>(designators.size());
+        final List<List<ResolvedLocation>> resolved = new ArrayList<>(designators.size());
         for (int i = 0; i < designators.size(); i++)
             resolved.add(new ArrayList<>());
         for (int pass = 0; 3 > pass; pass++) {
@@ -199,17 +199,17 @@ public final class LocationResolver {
                         continue;
                     final int[] at = received.get(authority);
                     if (null == at) {
-                        resolved.get(i).add(new ResolvedPlace(authority, designator.demand()));
+                        resolved.get(i).add(new ResolvedLocation(authority, designator.demand()));
                         received.put(authority, new int[]{i, resolved.get(i).size() - 1});
                     } else if (at[0] == i) {
                         // a REPEATED PLACE INSIDE ONE DESIGNATOR is two places, not one: two connects of one service are
                         // two lanes, exactly as they always were
-                        resolved.get(i).add(new ResolvedPlace(authority, designator.demand()));
+                        resolved.get(i).add(new ResolvedLocation(authority, designator.demand()));
                     } else {
                         // a DUPLICATE DESIGNATOR of the same form: one place, the demands summed on it
-                        final List<ResolvedPlace> owner = resolved.get(at[0]);
-                        final ResolvedPlace place = owner.get(at[1]);
-                        owner.set(at[1], new ResolvedPlace(authority, place.demand().plus(designator.demand())));
+                        final List<ResolvedLocation> owner = resolved.get(at[0]);
+                        final ResolvedLocation place = owner.get(at[1]);
+                        owner.set(at[1], new ResolvedLocation(authority, place.demand().plus(designator.demand())));
                     }
                 }
                 answered.addAll(named);
@@ -220,8 +220,8 @@ public final class LocationResolver {
         // here: step 1 expanded them and step 3 skipped their designators, so this is the concatenation in written
         // order and nothing else. The data clamp (min of Σ demands and the seed) belongs to the emitter, which holds
         // the seed.
-        final List<ResolvedPlace> answer = new ArrayList<>();
-        for (final List<ResolvedPlace> designator : resolved)
+        final List<ResolvedLocation> answer = new ArrayList<>();
+        for (final List<ResolvedLocation> designator : resolved)
             answer.addAll(designator);
         return List.copyOf(answer);
     }

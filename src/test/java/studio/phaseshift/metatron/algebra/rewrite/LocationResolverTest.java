@@ -440,7 +440,7 @@ public class LocationResolverTest extends AbstractMetatronTest {
             default -> throw new IllegalArgumentException(structure);
         };
         final PlaceSet places = placement.place();
-        final List<LocationResolver.ResolvedPlace> resolved =
+        final List<LocationResolver.ResolvedLocation> resolved =
                 LocationResolver.resolve(places, universe(), placement.inst());
         assertFalse(resolved.isEmpty(), "a distributing decision resolves over the synthetic connects: " + structure);
         assertEquals(laws(obligations), placement.obligations(), "obligations(" + structure + ")");
@@ -580,7 +580,7 @@ public class LocationResolverTest extends AbstractMetatronTest {
     private static List<fURI> targets(final Env env, final Placement route) {
         return LocationResolver.resolve(route.place(), env, route.inst()).stream()
                 .filter(place -> !place.isLocal())
-                .map(LocationResolver.ResolvedPlace::authority)
+                .map(LocationResolver.ResolvedLocation::authority)
                 .toList();
     }
 
@@ -591,8 +591,8 @@ public class LocationResolverTest extends AbstractMetatronTest {
     /**
      * A resolution as {@code place{demand}}, one per line of text — the form the CSV's expected column reads.
      */
-    private static String rendered(final List<LocationResolver.ResolvedPlace> places) {
-        return places.stream().map(LocationResolver.ResolvedPlace::toString).collect(Collectors.joining(", "));
+    private static String rendered(final List<LocationResolver.ResolvedLocation> places) {
+        return places.stream().map(LocationResolver.ResolvedLocation::toString).collect(Collectors.joining(", "));
     }
 
     private static Set<Law> laws(final String rendered) {

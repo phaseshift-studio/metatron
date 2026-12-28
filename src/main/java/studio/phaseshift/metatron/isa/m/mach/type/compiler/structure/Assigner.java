@@ -19,7 +19,7 @@
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure;
 
 import studio.phaseshift.metatron.algebra.rewrite.LocationResolver;
-import studio.phaseshift.metatron.algebra.rewrite.LocationResolver.ResolvedPlace;
+import studio.phaseshift.metatron.algebra.rewrite.LocationResolver.ResolvedLocation;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Env;
 import studio.phaseshift.metatron.algebra.rewrite.plan.PlaceSet;
 import studio.phaseshift.metatron.furi.c.cInt;
@@ -104,9 +104,9 @@ public interface Assigner extends Component, Compiler.Stage<Rec> {
             final Rec owners = addressed ? StructureCompiler.Helper.groupOwners(ownerParts) : rec();
             final boolean deals = !addressed && null == run && !copy;
             final int cap = (int) Math.min(members, Integer.MAX_VALUE);
-            final List<ResolvedPlace> shares = addressed ? List.of()
+            final List<ResolvedLocation> shares = addressed ? List.of()
                     : shares(resolve(env, required, candidates), cap, deals ? Math.min(fanout, cap) : fanout);
-            if (addressed ? owners.count() > fanout : shares.size() <= 1 && shares.stream().allMatch(ResolvedPlace::isLocal))
+            if (addressed ? owners.count() > fanout : shares.size() <= 1 && shares.stream().allMatch(ResolvedLocation::isLocal))
                 return rec();
 
             final Map<fURI, Integer> places = new LinkedHashMap<>();
@@ -213,7 +213,7 @@ public interface Assigner extends Component, Compiler.Stage<Rec> {
             return ranges;
         }
 
-        private static List<ResolvedPlace> resolve(final Env env, final Set<fURI> required, final PlaceSet places) {
+        private static List<ResolvedLocation> resolve(final Env env, final Set<fURI> required, final PlaceSet places) {
             try {
                 return LocationResolver.resolve(places, env, required);
             } catch (final Exception e) {
@@ -221,18 +221,19 @@ public interface Assigner extends Component, Compiler.Stage<Rec> {
             }
         }
 
-        private static List<ResolvedPlace> shares(final List<ResolvedPlace> resolved, final int cap, final int fanout) {
-            final List<ResolvedPlace> ordered = new ArrayList<>(resolved.size());
-            resolved.stream().filter(ResolvedPlace::isLocal).forEach(ordered::add);
+        private static List<ResolvedLocation> shares(final List<ResolvedLocation> resolved, final int cap,
+                                                     final int fanout) {
+            final List<ResolvedLocation> ordered = new ArrayList<>(resolved.size());
+            resolved.stream().filter(ResolvedLocation::isLocal).forEach(ordered::add);
             resolved.stream().filter(place -> !place.isLocal()).forEach(ordered::add);
-            final List<ResolvedPlace> shares = new ArrayList<>();
-            for (final ResolvedPlace place : ordered)
+            final List<ResolvedLocation> shares = new ArrayList<>();
+            for (final ResolvedLocation place : ordered)
                 for (int share = 0; share < asked(place, cap) && shares.size() < fanout; share++)
                     shares.add(place);
             return shares;
         }
 
-        private static int asked(final ResolvedPlace place, final int cap) {
+        private static int asked(final ResolvedLocation place, final int cap) {
             final cInt demand = place.demand();
             final Long asked = null == demand.max() ? demand.min() : demand.max();
             if (null == asked)

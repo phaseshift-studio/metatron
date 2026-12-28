@@ -154,7 +154,7 @@ public class BranchInst extends MInst {
                 // reachable place, as ?place resolves them (LocationResolver), one lane at each; any other key is the
                 // one place its path names (none at home), aligned as a move's target
                 final List<fURI> places = PEER.equals(key.qLess().toString()) || HASH_FURI.equals(key.qLess())
-                        ? LocationResolver.resolve(PlaceSet.of(uri(key.qLess())), Env.snapshot()).stream().map(LocationResolver.ResolvedPlace::authority).toList()
+                        ? LocationResolver.resolve(PlaceSet.of(uri(key.qLess())), Env.snapshot()).stream().map(LocationResolver.ResolvedLocation::authority).toList()
                         : Collections.singletonList(home(key) ? null : key.qLess());
                 // a home program whose head names another place would read as a lane there once its key is gone, so a cut
                 // that stays keeps it home; a head that names home or a computed place reads as home already, and stays
