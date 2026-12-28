@@ -425,13 +425,14 @@ public class InstTest extends AbstractObjTest {
 
     /**
      * AN ARGUMENT AFTER A STEP LEFT FOR RUN TIME IS BOUND WHERE IT RUNS (2026-12-28): {@code is(test(T))} keeps a value
-     * exactly when {@code test(T)} is true. A relative type's name reads as its subtree once a type is declared below it
-     * (edge/knows below edge), so no uri domain admits {@code edge/knows::e8} while it compiles, and the uri step /g/id,
-     * as a graph's role, is left for run time as written, once or in a run of two. The step after it was typed by the
-     * noobj that step's resolution returned, a type of no obj, which every domain admits, so the argument bound test's
-     * first registered overload, int's, which failed on the uri it was applied to ("lhs range does not match inst
-     * domain"), and a count after it returned that fail. Typed by the step as written (#), the argument binds no overload
-     * while it compiles. Each row: the code % its answer.
+     * exactly when {@code test(T)} is true. These rows found it with a value of a relative type after a uri step /g/id,
+     * as a graph's role, once or in a run of two: while a relative type's name read as its subtree once a type was
+     * declared below it (edge/knows below edge), no uri domain admitted {@code edge/knows::e8} while it compiled, /g/id
+     * was left for run time as written, and the argument after it bound test's first registered overload, int's, which
+     * failed on the uri it was applied to ("lhs range does not match inst domain"). A relative type now keeps its type
+     * when a type is declared below it, so /g/id binds while it compiles, and the rule is read where a call is kept as
+     * written by design, a bundle's written range (FiberedRecTest.testAWrittenRangeDecides). Each row: the code % its
+     * result.
      */
     @Training(
             instruction = "given the definitions in the test data, what does {{{code}}} evaluate to?",

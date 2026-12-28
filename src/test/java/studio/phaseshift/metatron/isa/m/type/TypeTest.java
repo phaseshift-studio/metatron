@@ -538,7 +538,11 @@ public class TypeTest extends AbstractMetatronTest {
             input = "|{{{type}}}.isa({{{baseType}}}).count().gt(0)",
             output = "{{{matches}}}")
     @ParameterizedTest
-    @TestData(value = {"nat -> int::T[is(gt(0))]@nat", "bignat -> nat::T[is(gt(100))]@bignat",})
+    @TestData(value = {"nat -> int::T[is(gt(0))]@nat", "bignat -> nat::T[is(gt(100))]@bignat",
+            "uri::T@par", "par::T@par/kid", "uri::T@dad", "dad::T@dad/kid", "uri::T@dad",
+            "uri::T@deep/par", "deep/par::T@deep/par/kid",
+            "uri::T@cr", "cr::T@cr/kid", "cr -> noobj", "cr/kid -> noobj", "str::T@cr/kid",
+            "uri::T@/m/type_test/par", "/m/type_test/par::T@/m/type_test/par/kid"})
     @CsvSource(value = {
             "/m/int::T | /m/int::T | true",
             "/m/int::T | nat::T    | false",
@@ -550,6 +554,20 @@ public class TypeTest extends AbstractMetatronTest {
             "/m/int::T | bignat::T | false",
             "nat::T    | bignat::T | false",
             "bignat::T | bignat::T | true",
+            // a relative type keeps its type once a type is declared below it, as an absolute one does, at any depth, and
+            // a type declared again keeps the one below it (dad is declared, then dad/kid, then dad again). A type
+            // deleted and then declared again is the one declared (cr and cr/kid deleted, cr/kid declared a str)
+            "par::T                  | uri::T              | true",
+            "par/kid::T              | uri::T              | true",
+            "par/kid::T              | par::T              | true",
+            "par/kid::T              | int::T              | false",
+            "dad/kid::T              | uri::T              | true",
+            "deep/par::T             | uri::T              | true",
+            "deep/par/kid::T         | uri::T              | true",
+            "cr/kid::T               | str::T              | true",
+            "/m/type_test/par::T     | uri::T              | true",
+            "/m/type_test/par/kid::T | uri::T              | true",
+            "/m/type_test/par/kid::T | /m/type_test/par::T | true",
     }, delimiter = '|')
     public void testBaseTypes(final String type, final String baseType, final boolean matches) throws Exception {
         Obj a = ObjmtronSerializer.parse(type);
@@ -821,8 +839,13 @@ public class TypeTest extends AbstractMetatronTest {
             "being::T@person",
             "being::T@chicken",
             "person::[name=>'marko',age=>29]@marko",
-            "chicken::[name=>'snowbutt',age=>7]@snowbutt"})
+            "chicken::[name=>'snowbutt',age=>7]@snowbutt",
+            "uri::T@par", "par::T@par/kid", "uri::T@/m/type_test/par", "/m/type_test/par::T@/m/type_test/par/kid"})
     @CsvSource(value = {
+            // a value of a relative type below a relative type is a uri while it compiles, as an absolute one is: plus
+            // binds uri's own, where it bound the parent's name as its domain and found no instruction when it ran
+            "par/kid::e1.plus(<x>)                                | par/kid::<{e1,x}>",
+            "/m/type_test/par/kid::e1.plus(<x>)                   | /m/type_test/par/kid::<{e1,x}>",
             "[name=>'bill',age=>10].as(person::T)                 | person::[name=>'bill',age=>10]",
             "[name=>'bill',age=>10].as(chicken::T)                | chicken::[name=>'bill',age=>10]",
             "[name=>'bill',age=>10].as(chicken::T).as(being::T)   | being::[name=>'bill',age=>10]",

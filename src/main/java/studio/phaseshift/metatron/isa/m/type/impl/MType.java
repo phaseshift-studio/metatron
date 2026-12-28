@@ -184,6 +184,13 @@ public class MType extends MObj implements Type {
                 // bracket erased -- exactly the erasure the bracket rule already defines for a type name.
                 if (!obj.isType() && checkID.hasPoly())
                     obj = Machine.read(checkID.polyLess().s(null));
+                // A NAME WITH TYPES BELOW IT READS AS THE SUM of its own type and what is below it (variableStack.write),
+                // so the type the name declares is the one type in that sum: par after par::T@par/kid
+                if (obj.isObjs()) {
+                    final List<Obj> types = obj.stream().filter(Obj::isType).toList();
+                    if (1 == types.size())
+                        obj = types.getFirst();
+                }
                 // clone before re-typing: self() mutates in place, and the obj just read is the SHARED
                 // registered type (often also referenced from another type's predicate). Re-typing it with
                 // this request's coefficient would rewrite that shared type -- e.g. resolving the two-being

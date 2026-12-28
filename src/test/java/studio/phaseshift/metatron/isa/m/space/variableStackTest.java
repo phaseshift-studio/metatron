@@ -78,7 +78,8 @@ public class variableStackTest extends AbstractMetatronTest {
     /**
      * A TRAILING / READS THE ARROWS BELOW A HEAD (Marko, 2026-12-05), a variable's as a space's: vs/ reads as vs/+/,
      * each arrow keyed by its path below the pattern's literal head, a dot segment no level of the tree, and a mono has
-     * nothing below it. Each row: the expression % its answer.
+     * nothing below it where a rec holds it (a path written below a bound mono is read by
+     * testAPathBelowAValueIsWrittenBesideIt). Each row: the expression % its result.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -91,6 +92,37 @@ public class variableStackTest extends AbstractMetatronTest {
             "vs -> [1,2]; *<vs/0/../+/>                  % {<0>=>1,<1>=>2}",
     }, delimiter = '%')
     void testATrailingSlashReadsBelowTheHead(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A PATH BELOW A VALUE IS WRITTEN BESIDE IT (Marko, 2026-12-28: "keep both, read the sum"): a path that meets a
+     * value that is no poly above its end, at any depth, is a binding of its own, as a store of flat keys keeps it, and a
+     * later write or delete at that path replaces or removes that binding. A read adds the value and what is below it, as
+     * Rec.at reads {@code [pa=>5,pa/x=>6]>>pa}, and rebinding or deleting the name leaves the bindings beside it. Merged,
+     * the value was replaced by the nesting ({@code *pa} read {@code [x=>6]}). A path below a rec still goes into the rec,
+     * and goes with it when the name is rebound. Each row binds names of its own, as the bindings persist. Each row: the
+     * expression % its result.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "pa -> 5; pa/x -> 6; *pa                                 % {5,[x=>6]}",
+            "pb -> 5; pb/x -> 6; *pb/x                               % 6",
+            "pc -> 5; pc/x -> 6; *pc/                                % x=>6",
+            "pd -> 5; pd/x -> 6; pd/x -> noobj; *pd                  % 5",
+            "pe -> 5; pe/x -> 6; pe -> noobj; *pe/x                  % 6",
+            "pf -> 5; pf/x -> 6; pf -> 7; *pf                        % {7,[x=>6]}",
+            "pg -> [a=>1]; pg/b -> 2; *pg                            % [a=>1,b=>2]",
+            "ph -> {int::1,int::2}; ph/b -> 3; *ph                   % {1,2,[b=>3]}",
+            "pi -> 5; pi/x -> 6; pi -> noobj; pi/x -> noobj; *pi/x   % noobj",
+            "pj -> 5; pj/x -> 6; pj -> [y=>1]; pj/x -> 7; *pj/x      % 7",
+            "pk/m/r -> 1; pk/m/r/s -> 2; *pk/m/r                     % {1,[s=>2]}",
+            // uri.adoc's example of a branch read: *n/m read [r=>[s=>2]] while the nesting replaced the 1
+            "pm/m/r -> 1; pm/m/r/s -> 2; *pm/m                       % [r=>{1,[s=>2]}]",
+            "pl -> 5; <pl/b/..> -> 22; *pl                           % 22",
+            "pn -> [a=>1]; pn/b -> 2; pn -> 7; *pn                   % 7",
+    }, delimiter = '%')
+    void testAPathBelowAValueIsWrittenBesideIt(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
     }
 

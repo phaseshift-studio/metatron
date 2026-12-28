@@ -34,6 +34,7 @@ import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Stack;
 import java.util.function.Supplier;
 
@@ -277,15 +278,49 @@ public class variableStack extends AbstractSpace<Stack<Poly<?, ?>>> {
         if (1 == vid.asNode().segmentLength())
             rootFrame.jvm().put(key.toUri(), value);
         else {
-            // THE FRAME IS SHARED ACROSS THREADS, so its concurrent map is only ever put into: the path is merged on a
-            // copy holding just the binding it starts at, and that binding is put back. Merging on the frame itself
-            // (Poly.MUTABLE) would swap in a plain copy, and the next put would break another thread's read.
-            final Uri head = uri(vid.resolve().path().getFirst());
-            final Obj bound = rootFrame.jvm().get(head);
-            rootFrame.jvm().putAll(rec(null == bound ? mutableMap() : mutableMap(head, bound))
-                    .at(key.toUri(), value, vid.hasQ(REPLACE) ? Poly.REPLACE_VALUE : Poly.MUTABLE).jvm());
+            // a path is resolved first, as a read resolves it, so its head and the segments read below it are the read's
+            final fURI path = key.resolve();
+            final Uri at = path.toUri();
+            // A PATH BELOW A VALUE IS WRITTEN BESIDE IT (Marko, 2026-12-28: "keep both, read the sum"): a path that meets
+            // a value that is no poly above its end, at any depth, is a binding of its own, as a store of flat keys keeps
+            // it, and a later write or delete at that path replaces or removes that binding. A read adds the value and
+            // what is below it, as Rec.at reads [a=>5,a/x=>6]>>a as {5,[x=>6]}, and rebinding or deleting the name
+            // leaves the bindings beside it. Merged, the value was replaced by the nesting (Rec.at), so par::T@par/kid
+            // erased the type uri::T@par and T(par) turned ephemeral. A pattern names no one path: it is merged, as before
+            if (rootFrame.jvm().containsKey(at) || (!path.hasPattern() && belowAValue(rootFrame.jvm().get(uri(path.path().getFirst())), path))) {
+                if (value.isNoObj())
+                    rootFrame.jvm().remove(at);
+                else
+                    rootFrame.jvm().put(at, value);
+            } else {
+                // THE FRAME IS SHARED ACROSS THREADS, so its concurrent map is only put into and removed from: the path
+                // is merged on a copy holding just the binding it starts at, and that binding is put back. Merging on the
+                // frame itself (Poly.MUTABLE) would swap in a plain copy, and the next put would break another thread's
+                // read. A path merged into a rec bound at the name goes with that rec when the name is rebound
+                final Uri head = uri(path.path().getFirst());
+                final Obj bound = rootFrame.jvm().get(head);
+                rootFrame.jvm().putAll(rec(null == bound ? mutableMap() : mutableMap(head, bound))
+                        .at(at, value, vid.hasQ(REPLACE) ? Poly.REPLACE_VALUE : Poly.MUTABLE).jvm());
+            }
         }
         return obj;
+    }
+
+    /**
+     * whether a path meets a value that is no poly above its end: the binding at its first segment, and below it each
+     * poly the nesting holds, read down to the segment before the last. An unbound or deleted segment holds nothing
+     */
+    private static boolean belowAValue(final Obj head, final fURI path) {
+        final List<String> segments = path.segments();
+        Obj above = head;
+        for (int i = 1; null != above && !above.isNoObj(); i++) {
+            if (!above.isPoly())
+                return true;
+            if (i >= segments.size() - 1)
+                return false;
+            above = above.<Poly<?, ?>>as().atDirect(segments.get(i));
+        }
+        return false;
     }
 
     /**
