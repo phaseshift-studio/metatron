@@ -319,6 +319,23 @@ public class BootLoaderCLITest extends AbstractMetatronTest {
         assertEquals(1L, stdout().lines().filter(expected::equals).count(), stdout());
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "-b % [== boot args ==] % [===============]",
+            "-f % [== | % | ==]"
+    })
+    void commandLineOverridesTheHeaderPolicy(final String flag, final String open, final String close,
+                                             @TempDir final Path directory) throws Exception {
+        final String read = "*::compiler/process/typer/refuse_redefinition";
+        final String override = "[typer/refuse_redefinition=>false]";
+        final Path file = Files.writeString(directory.resolve("policy.app.mtron"),
+                open + "\n[typer/refuse_redefinition=>true]\n" + close + "\n;\n" + read);
+        final int exit = "-f".equals(flag) ? again(flag, file.toString(), override)
+                : again(flag, file.toString(), override, "-e", read);
+        assertEquals(0, exit, stderr());
+        assertEquals("false\n", stdout());
+    }
+
     // ---- Compile (-c) and an -f file's header ----------------------------
 
     /**

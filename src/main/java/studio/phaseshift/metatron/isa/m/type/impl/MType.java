@@ -258,11 +258,12 @@ public class MType extends MObj implements Type {
                         // uri::T[/m/inst/pred?#{?}<=(<#{*}>::T)]@datetime" as soon as a peer handed the math set back
                         // over the socket. The rendering says it is the SAME declaration, so the REGISTERED predicate
                         // and constructor -- the ones that carry their functions -- are what the request resolves to.
-                        final Call keptPredicate = sameDeclaration ? obj.asType().predicate() : predicate;
-                        final Call keptConstructor = sameDeclaration ? obj.asType().constructor() : constructor;
+                        // A replacement supplies the entire declaration. Only references inherit omitted parts.
+                        final boolean keepPredicate = sameDeclaration || (!useRequested && (null == predicate || predicate.isNoObj()));
+                        final boolean keepConstructor = sameDeclaration || (!useRequested && (null == constructor || constructor.isNoObj()));
                         return checkPolyPoly(new MType(parts(
-                                null == keptPredicate || keptPredicate.isNoObj() ? obj.asType().predicate() : keptPredicate,
-                                null == keptConstructor || keptConstructor.isNoObj() ? obj.asType().constructor() : keptConstructor,
+                                keepPredicate ? obj.asType().predicate() : predicate,
+                                keepConstructor ? obj.asType().constructor() : constructor,
                                 useRequested || !insts.isEmpty() ? insts : obj.asType().insts()),
                                                        derivedTID, derivedVID, useRequested && null != derivedVID && !derivedTID.equals(derivedVID)).as());
                     }

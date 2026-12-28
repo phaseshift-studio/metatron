@@ -60,6 +60,15 @@ public class TypeRedefinitionTest extends AbstractMetatronTest {
     }
 
     @Test
+    void replacementDropsAnOmittedPredicateAndConstructor() {
+        ObjmtronSerializer.parse("int::T[?>0][plus(1)]@" + VID).apply();
+        assertEquals(2L, Machine.evaluate(VID + "::1").intValue());
+        Machine.evaluate(POLICY + " -> false");
+        ObjmtronSerializer.parse("int::T@" + VID).apply();
+        assertEquals(-2L, Machine.evaluate(VID + "::-2").intValue());
+    }
+
+    @Test
     void onlyARefusedChangeWarns() {
         final ListAppender<ILoggingEvent> messages = new ListAppender<>();
         final Logger root = (Logger) LoggerFactory.getLogger(Logger.ROOT_LOGGER_NAME);
@@ -88,6 +97,10 @@ public class TypeRedefinitionTest extends AbstractMetatronTest {
             checkCodeParseApply(LOG, "*" + POLICY, "false");
             Machine.evaluate(POLICY + " -> true");
             checkCodeParseApply(LOG, "*" + POLICY, "true");
+            define("a", INT_TID);
+            final String original = String.valueOf(T(VID));
+            define("b", STR_TID);
+            assertEquals(original, String.valueOf(T(VID)));
         } finally {
             child.pop();
         }
