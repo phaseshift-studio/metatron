@@ -206,7 +206,7 @@ public final class mcpMetatronBuilder {
     /**
      * Render a tool's answer through the caller's {@code mime} — a JSON mime answers the value
      * itself, anything else renders through its own serializer as a str. The shared-console tools
-     * default to {@code application/x-mtron-ui}, the console's own markup.
+     * default to {@code application/x-mtron}, the console's own markup.
      * <p>
      * THE DEFAULT RENDER IS CLIPPED (Marko, 2026-12-03). MIME's mtron-ui serializer is the
      * pretty-print instance, which is {@code noClip} — so a job that answered a fat obj (a whole
@@ -216,10 +216,10 @@ public final class mcpMetatronBuilder {
      */
     private static Obj mimeRender(final Obj result, final Obj mimeArg) {
         final MIME.MIMEType mime = MIME.MIMEType.of(
-                mimeArg.orElse(uri(MIME.MIMEType.APPLICATION_MTRON_UI.value))
+                mimeArg.orElse(uri(MIME.MIMEType.APPLICATION_MTRON.value))
                         .uriValue()
                         .toString(),
-                MIME.MIMEType.APPLICATION_MTRON_UI);
+                MIME.MIMEType.APPLICATION_MTRON);
         final Obj leaving = Network.Helper.networkNormalize(result, MCP_TRANSPORT);
         if (mime.isJson()) return leaving;
         final ObjSerializer<?> serializer = mime.isMtronUI() ? ObjmtronUISerializer.diagnostic() : mime.serializer();
@@ -276,7 +276,7 @@ public final class mcpMetatronBuilder {
                                             URI_TYPE),
                                     (lhs, inst) -> {
                                         final Obj previousMemory = Machine.read(inst.arg(f("previous_memory"), 1)
-                                                                                        .uriValue());
+                                                .uriValue());
                                         final fURI memoryBasePath =
                                                 previousMemory.vid().retract(1).basePath();
                                         final Obj currentMemory = inst.arg(f("current_memory"), 0)
@@ -418,7 +418,7 @@ public final class mcpMetatronBuilder {
                                         uri("spaces"),
                                         jnt(Memory.spaces(
                                                         machine.memory().spaces())
-                                                    .size()),
+                                                .size()),
                                         // the written forms the vocabulary answers to (math:cos, web:…), and their homes
                                         uri(PREFIX), isaPrefix.isRec() ? isaPrefix : rec(),
                                         // the peers this machine can NAME instead of connect (//ginger/a) — the WRITTEN FORM,
@@ -444,12 +444,12 @@ public final class mcpMetatronBuilder {
                                                                 .entrySet()
                                                                 .stream()
                                                                 .filter(e ->
-                                                                                e.getValue().stream()
-                                                                                        .count()
-                                                                                        > 1)
+                                                                        e.getValue().stream()
+                                                                                .count()
+                                                                                > 1)
                                                                 .map(e -> str(e.getKey()
-                                                                                      .uriValue()
-                                                                                      .name()))
+                                                                        .uriValue()
+                                                                        .name()))
                                                                 .toList()
                                                                 .toArray(Obj[]::new)
                                                                 : new Obj[0])),
@@ -459,10 +459,10 @@ public final class mcpMetatronBuilder {
                                         rec(
                                                 uri(NET),
                                                 Analyzer.Helper.analysis(machine.network()
-                                                                                 .analyzer()),
+                                                        .analyzer()),
                                                 uri(PROC),
                                                 Analyzer.Helper.analysis(machine.processor()
-                                                                                 .analyzer())));
+                                                        .analyzer())));
                             }),
                             "noobj lhs",
                             "the machine's vid and tid, its spaces, and the three naming tables it answers to",
@@ -498,9 +498,9 @@ public final class mcpMetatronBuilder {
                                             pattern = pattern.rng(
                                                     inst.arg(f(RNG), 2).uriValue());
                                         return lst(Machine.current().memory().read(pattern.addQ(DOCQ)).stream()
-                                                           .map(Obj::asRec)
-                                                           .filter(o -> o.at(OBJ).isInst())
-                                                           .map(o -> o));
+                                                .map(Obj::asRec)
+                                                .filter(o -> o.at(OBJ).isInst())
+                                                .map(o -> o));
                                     }),
                             "maybe an obj",
                             "lst of inst matching arg specification",
@@ -601,7 +601,7 @@ public final class mcpMetatronBuilder {
                                     uri(CONSOLE).maybe(),
                                     "the console to share (default the live console)",
                                     uri(MIME_ARG).maybe(),
-                                    "result mime type (default application/x-mtron-ui)"),
+                                    "result mime type (default application/x-mtron)"),
                             "run a job on the shared console: its answer when it finishes within 5 s, else its machine handle"),
                     MUTABLE);
 
@@ -673,7 +673,7 @@ public final class mcpMetatronBuilder {
                                     uri(CONSOLE).maybe(),
                                     "the console the job runs on (default the live console)",
                                     uri(MIME_ARG).maybe(),
-                                    "result mime type (default application/x-mtron-ui)"),
+                                    "result mime type (default application/x-mtron)"),
                             "check a submitted job: whether it still runs, and its answer once it halted"),
                     MUTABLE);
 
@@ -726,7 +726,7 @@ public final class mcpMetatronBuilder {
                                     uri(CONSOLE).maybe(),
                                     "the console the job runs on (default the live console)",
                                     uri(MIME_ARG).maybe(),
-                                    "result mime type (default application/x-mtron-ui)"),
+                                    "result mime type (default application/x-mtron)"),
                             "halt a submitted job that is still running (only when the console allows it: :collab +halt)"),
                     MUTABLE);
 
@@ -779,7 +779,7 @@ public final class mcpMetatronBuilder {
                                     uri(CONSOLE).maybe(),
                                     "the console to read (default the live console)",
                                     uri(MIME_ARG).maybe(),
-                                    "result mime type (default application/x-mtron-ui)"),
+                                    "result mime type (default application/x-mtron)"),
                             "a window on the shared console's stream: its submits and answers, in the order they happened"),
                     MUTABLE);
 
@@ -843,7 +843,7 @@ public final class mcpMetatronBuilder {
                                     uri(CONSOLE).maybe(),
                                     "the console to talk on (default the live console)",
                                     uri(MIME_ARG).maybe(),
-                                    "result mime type (default application/x-mtron-ui)"),
+                                    "result mime type (default application/x-mtron)"),
                             "talk on the shared console beside its work (a person types :collab> to answer): say text, read the chat"),
                     MUTABLE);
 
@@ -911,12 +911,12 @@ public final class mcpMetatronBuilder {
                                     uri(URI), uri(sr.relativePath()),
                                     uri(NAME),
                                     str(frontMatter
-                                                .getOrDefault(
-                                                        NAME,
-                                                        List.of(Path.of(sr.relativePath())
-                                                                        .getFileName()
-                                                                        .toString()))
-                                                .getFirst()),
+                                            .getOrDefault(
+                                                    NAME,
+                                                    List.of(Path.of(sr.relativePath())
+                                                            .getFileName()
+                                                            .toString()))
+                                            .getFirst()),
                                     uri(DESC),
                                     str(
                                             descriptionList.isEmpty()
@@ -927,8 +927,8 @@ public final class mcpMetatronBuilder {
                                 resource.at(
                                         uri(REFERENCE),
                                         str(skillDir.resolve(sr.relativePath())
-                                                    .toAbsolutePath()
-                                                    .toString()),
+                                                .toAbsolutePath()
+                                                .toString()),
                                         MUTABLE);
                             } else {
                                 resource.at(uri(TEXT), str(sr.content()), MUTABLE);
