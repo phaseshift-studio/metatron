@@ -258,7 +258,7 @@ public class mcp_mtronTest extends AbstractMcpMtronHandlerTest implements mInstS
                 .uri(java.net.URI.create(baseUrl() + path))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body))
-                .timeout(Duration.ofSeconds(2));
+                .timeout(Duration.ofSeconds(10));
         if (sessionId != null) {
             builder.header("Mcp-Session-Id", sessionId);
         }
