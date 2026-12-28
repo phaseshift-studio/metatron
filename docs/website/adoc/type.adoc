@@ -280,14 +280,21 @@ Theories (mtron types): `ring_theory`, `field_theory`, `rig_theory` (ring, no ad
 
 Theories **refine** theories. The machine draws its own hierarchy.
 
+[%collapsible]
+./m/strct instset import
+====
 [mtron]
 ----
-import(/m/strct,strct)                                                                           [-- <1> --]
-*/m/theory/+.-<[tid().name() => vid().name()].sum().as(strct:adj_rec::T).as(strct:pipe_str::T)   [-- <2> --]
+import(/m/strct,strct)
+----
+====
+
+[mtron]
+----
+*/m/theory/+.-<[tid().name() => vid().name()].sum().as(strct:adj_rec::T).as(strct:pipe_str::T)   [-- <1> --]
 ----
 
-<1> Import the structure instruction set as `strct`: it draws graphs as pipe diagrams.
-<2> Every theory and the theories that refine it, as a tree.
+<1> Every theory and the theories that refine it, as a tree: the structure instruction set (`strct`) draws a graph as a pipe diagram.
 
 Acted on:
 
