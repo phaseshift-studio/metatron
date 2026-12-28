@@ -51,7 +51,7 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
 public class PushPopInstTest extends AbstractMetatronTest {
 
     @BeforeAll
-    public static void importStructAndClstr() {
+    public static void importStrctAndClstr() {
         InstSet.importInstSet(STRCT_ISA_TID);
         InstSet.importInstSet(WEB_ISA_TID);
         Machine.evaluate("fsspace::[pattern=>modules:#,q=>[mimeq::[=>]],route=>[modules:=><lib/phaseshift/clstr>]]@::mem/space/modules");

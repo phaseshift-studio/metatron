@@ -31,6 +31,9 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.MARKDOWN_TID;
+import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
+import static studio.phaseshift.metatron.isa.m.strct.strctInstSet.STRCT_ISA_TID;
+import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -113,9 +116,9 @@ public final class MTest {
             if (!"lib".equals(address.scheme()))
                 return ModuleSource.inFrame(() -> run(module, module.mount(), parent));
             return ModuleSource.inFrame(() -> {
-                InstSet.importInstSet(f("/m/strct"));
-                InstSet.importInstSet(f("/m/web"));
-                InstSet.importInstSet(f("/m/math"));
+                InstSet.importInstSet(STRCT_ISA_TID);
+                InstSet.importInstSet(WEB_ISA_TID);
+                InstSet.importInstSet(MATH_ISA_TID);
                 Machine.evaluate("@<~::proc/tracer> >>= [timeout=>[future=>millis::120000.0]]");
                 final Machine environment = Machine.current();
                 return ModuleSource.inFrame(() -> run(module, module.mount(), environment));
