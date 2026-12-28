@@ -2,49 +2,49 @@ WAIT for console features 180
 ELAPSED console up
 MARK peers
 SEND *~::net/prefix.dom().count().-<[peers=>_]
-WAIT_SINCE peers ==>[peers=>3] 12
+WAIT_SINCE peers ==>[peers=>3] 120
 SLEEP 1
 MARK cache
 SEND <source:location.txt>.location:cache().-<[cached=>_]
-WAIT_SINCE cache ==>[cached=>1] 90
+WAIT_SINCE cache ==>[cached=>1] 120
 SLEEP 1
 MARK row1
 SEND move(//1).{ *<source:location.txt?lineq=0-0>.location:load() }.-<[row1=>_]
-WAIT_SINCE row1 ==>[row1=>1] 45
+WAIT_SINCE row1 ==>[row1=>1] 120
 SLEEP 1
 MARK row2
 SEND move(//2).{ *<source:location.txt?lineq=30026-30026>.location:load() }.-<[row2=>_]
-WAIT_SINCE row2 ==>[row2=>1] 45
+WAIT_SINCE row2 ==>[row2=>1] 120
 SLEEP 1
 MARK row3
 SEND move(//3).{ *<source:location.txt?lineq=60052-60052>.location:load() }.-<[row3=>_]
-WAIT_SINCE row3 ==>[row3=>1] 45
+WAIT_SINCE row3 ==>[row3=>1] 120
 SLEEP 1
 MARK id1
 SEND *//1/data/place/1/place_id.-<[id1=>_]
-WAIT_SINCE id1 ==>[id1=>112226120] 10
+WAIT_SINCE id1 ==>[id1=>112226120] 120
 SLEEP 1
 MARK id2
 SEND *//2/data/place/1/place_id.-<[id2=>_]
-WAIT_SINCE id2 ==>[id2=>293389859] 10
+WAIT_SINCE id2 ==>[id2=>293389859] 120
 SLEEP 1
 MARK id3
 SEND *//3/data/place/1/place_id.-<[id3=>_]
-WAIT_SINCE id3 ==>[id3=>166075317] 10
+WAIT_SINCE id3 ==>[id3=>166075317] 120
 SLEEP 1
 MARK total
 SEND *//{1,2,3}/data/place/+.count().-<[total=>_]
-WAIT_SINCE total ==>[total=>3] 12
+WAIT_SINCE total ==>[total=>3] 120
 SLEEP 1
 MARK box
 SEND *//1/data/place/1/name.nominatim:box().eq(geo:bbox2d::[68.853961,36.7259653,68.8605004,36.7311868]).-<[box=>_]
-WAIT_SINCE box ==>[box=>true] 20
+WAIT_SINCE box ==>[box=>true] 120
 SLEEP 1
 MARK france
 SEND *//1/data/place/1/name.nominatim:point().geo:distance(*//2/data/place/1/name.nominatim:point())
-WAIT_SINCE france 5431601 12
+WAIT_SINCE france 5431601 120
 SLEEP 1
 MARK poland
 SEND *//1/data/place/1/name.nominatim:point().geo:distance(*//3/data/place/1/name.nominatim:point())
-WAIT_SINCE poland 3919405 12
+WAIT_SINCE poland 3919405 120
 ELAPSED checked

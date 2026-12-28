@@ -8,12 +8,12 @@ import(/m/web);
 import(/m/sys/ui,ui);
 fsspace::[pattern=>lib:#,route=>[lib:=><lib/>]]@::mem/space/lib;
 import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr);
-[//1,//2,//3].harvest();
+[//1,//2,//3].harvest("[== | [jvm=>[options=>'-Xms32m -Xmx2g']] | ==] import(/m/math);");
 move(<//{local,1,2,3}>).{
   import(/m/math,math);
   import(/m/db/tble);
   import(/m/web,web);
-  @::proc/tracer/timeout >>= [future=>second::7200000.0];
+  @::proc/tracer/timeout >>= [future=>millis::7200000.0];
   ..fsspace::[pattern=>repo:#,route=>[repo:=><.>]]@::mem/space/repo;
   ..fsspace::[pattern=>source:#,q=>[lineq::[=>],mimeq::[=>]],route=>[source:=><.data>]]@::mem/space/source;
   import(*<repo:lib/phaseshift/location/location.instset.mtron>,location);
