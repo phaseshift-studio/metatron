@@ -5,7 +5,18 @@
 }
 .module-title { margin: 0 0 1rem; }
 .module-title h1 { margin: 0; overflow-wrap: anywhere; }
-.module-home { margin-left: auto; flex: none; display: flex; padding: .25rem; }
+.module-home {
+    margin-left: auto;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .25rem;
+    font: 500 1rem/1.2 ui-monospace, monospace;
+    color: #df856c;
+    text-decoration: none;
+}
+.module-home:hover { color: #ffb098; }
 .module-home:focus-visible { outline: 2px solid currentColor; }
 .module-reference {
     --accent: #df856c;

@@ -14,7 +14,18 @@
 }
 .module-title { margin: 0 0 1rem; }
 .module-title h1 { margin: 0; overflow-wrap: anywhere; }
-.module-home { margin-left: auto; flex: none; display: flex; padding: .25rem; }
+.module-home {
+    margin-left: auto;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .25rem;
+    font: 500 1rem/1.2 ui-monospace, monospace;
+    color: #df856c;
+    text-decoration: none;
+}
+.module-home:hover { color: #ffb098; }
 .module-home:focus-visible { outline: 2px solid currentColor; }
 .module-reference {
     --accent: #df856c;
@@ -105,7 +116,7 @@
 </head>
 <body>
 <main class="container markdown-body py-4">
-<header class="module-title"><img width="42" height="42" alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZWY5NjdhIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICA8cGF0aCBkPSJNMTEgNUg1djM4aDZNMzcgNWg2djM4aC02Ii8+CiAgPHBhdGggc3Ryb2tlLXdpZHRoPSI0IiBkPSJNMTQgMTNoMW05IDBoMW05IDBoMU0xNCAyNGgxbTkgMGgxbTkgMGgxTTE0IDM1aDFtOSAwaDFtOSAwaDEiLz4KPC9zdmc+Cg=="><h1>mtrx</h1><a class="module-home" href="http://metatron.phaseshift.studio"><img width="36" height="33" src="https://metatron.phaseshift.studio/images/metatron-character-mini.png" alt="metatron home"></a></header>
+<header class="module-title"><img width="42" height="42" alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZWY5NjdhIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICA8cGF0aCBkPSJNMTEgNUg1djM4aDZNMzcgNWg2djM4aC02Ii8+CiAgPHBhdGggc3Ryb2tlLXdpZHRoPSI0IiBkPSJNMTQgMTNoMW05IDBoMW05IDBoMU0xNCAyNGgxbTkgMGgxbTkgMGgxTTE0IDM1aDFtOSAwaDFtOSAwaDEiLz4KPC9zdmc+Cg=="><h1>mtrx</h1><a class="module-home" href="http://metatron.phaseshift.studio"><img width="36" height="33" src="https://metatron.phaseshift.studio/images/metatron-character-mini.png" alt="">metatron</a></header>
 <details class="module-reference" open><summary><span>Instruction set reference</span><span class="module-counts"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4H3v16h5M16 4h5v16h-5M9 12h6"/></svg>type: <b>2</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9-1h7"/></svg>inst: <b>3</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4q0 7-7 8 7 1 7 8 1-7 8-8-7-1-8-8M19 2v6m-3-3h6"/></svg>sugar: <b>1</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg>rewrite: <b>1</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3h8m-4 0v11m-5 7 5-7 5 7M4 9h16"/></svg>const: <b>0</b></span></span></summary>
 <p>Instruction set <code>/phaseshift/mtrx</code></p>
 <p>Author drstynx</p>

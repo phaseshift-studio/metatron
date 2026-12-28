@@ -275,7 +275,7 @@ public final class MDoc {
             final String guideBody = !guide ? "" : titled ? content.substring(end + 5) : content;
             final String html = page(name, "<header class=\"module-title\">" + icon(module) + title
                     + "<a class=\"module-home\" href=\"http://metatron.phaseshift.studio\"><img width=\"36\" height=\"33\""
-                    + " src=\"" + SITE + "/images/metatron-character-mini.png\" alt=\"metatron home\"></a></header>\n"
+                    + " src=\"" + SITE + "/images/metatron-character-mini.png\" alt=\"\">metatron</a></header>\n"
                     + "<details class=\"module-reference\"" + (guide ? "" : " open") + ">"
                     + "<summary><span>Instruction set reference</span>" + reference.counts() + "</summary>\n"
                     + reference.html() + "</details>\n" + guideBody + testSources(module) + verification);
