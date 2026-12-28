@@ -227,14 +227,16 @@ rec::T[?[name=>str::T,age=>int::T]]@/farm/hen
 [ERROR] /farm/hen::[name=>'snowbutt',age=>7].as(human::T)    [-- refused: a one-word name --]
 ```
 
-A **nominal** type admits by name. An unnamed value of its base is named, and a value named by a type off its path
-is refused, however well its structure fits:
+A **nominal** type admits by name, and by the predicates on its path: a chicken is still a being. An unnamed value of
+its base is named when it passes them, and a value named by a type off its path is refused, however well its structure
+fits:
 
 ```mtron_pre
 rec::T[?[name=>str::T,age=>int::T]]@being
 being::T@farmer
 being::T@chicken
 [name=>'punky',age=>3].as(chicken::T)                        [-- named: an unnamed rec of the base --]
+[ERROR] [name=>'punky',age=>'three'].as(chicken::T)          [-- refused: no being, so no chicken --]
 [ERROR] farmer::[name=>'marko',age=>29].as(chicken::T)       [-- refused: farmer and chicken are siblings --]
 ```
 
@@ -333,11 +335,11 @@ A refinement is **structural** when it has a predicate, and **nominal** when it 
 constructor. A type with a constructor and no predicate is neither: it normalizes the values it is given. The kinds
 admit differently, at a cast and at an instruction's dom alike:
 
-| the type is | it admits                                                               |
-|-------------|-------------------------------------------------------------------------|
-| structural  | every value its predicate stack admits, whatever name the value carries |
-| nominal     | a value whose type is on its path, and an unnamed value of its base     |
-| base        | the values of that base                                                 |
+| the type is | it admits                                                                                               |
+|-------------|---------------------------------------------------------------------------------------------------------|
+| structural  | every value its predicate stack admits, whatever name the value carries                                 |
+| nominal     | a value whose type is on its path, or an unnamed value of its base, that passes the predicates above it |
+| base        | the values of that base                                                                                 |
 
 ## constructors
 
@@ -1016,7 +1018,8 @@ describe?dom=position -> |inst?<=position(){ 'sniper report' }
 - A filter that refuses prints nothing; it does not answer `false`. Use what the filter passes, or `count()` it.
 - Filter a mono literal with a dot: `5.?int::T`.
 - A structural type admits by structure at a cast and at dispatch, whatever the value is named; a nominal type admits
-  by name. Give a type a predicate when its values can be told apart by what they hold, and a name when they cannot.
+  by name, and by the predicates of the types above it. Give a type a predicate when its values can be told apart by
+  what they hold, and a name when they cannot.
 - Name types and variables in lowercase: a relative uri in capitals is a generic.
 - Declare algebras at absolute addresses; a relative name's `?decq` answers its binding.
 - Compare values of different types only after casting them into one type with `as()`.
