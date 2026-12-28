@@ -1420,13 +1420,19 @@ public interface Type extends Obj {
          * This exists because a type's constraints are the conjunction of its whole stack, so the leaf
          * alone does not explain a rejection: young::-3 fails nat's ?>=0 while young's own ?<25 accepts
          * it, and a message that prints only the leaf names the predicate that passed.
+         * <p>
+         * It is also the verdict for a value of a nominal type (Obj.Helper.testObjs), which is asked of every
+         * construction, cast and test of one, so the value is copied as its base only once a level has a predicate
+         * to ask, and the traversal is bounded as {@link Type#predicateStack()}'s is.
          */
         public static Type rejectedBy(final Obj obj, final Type type) {
-            final Obj lhs = obj.clone().selfTID(obj.baseTypeID());
+            Obj lhs = null;
             Type level = type;
-            while (!level.isRootType()) {
+            for (int hops = 0; !level.isRootType() && hops < 256; hops++) {
                 if (level.hasPredicate()) {
                     final Call predicate = level.predicate();
+                    if (null == lhs)
+                        lhs = obj.clone().selfTID(obj.baseTypeID());
                     if (null != predicate && !predicate.isNoObj() && predicate.apply(lhs).isNothing())
                         return level;
                 }

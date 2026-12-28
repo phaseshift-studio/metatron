@@ -30,6 +30,7 @@ import studio.phaseshift.metatron.Training;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.parser.mParser;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
@@ -836,9 +837,11 @@ public class TypeTest extends AbstractMetatronTest {
             "person -> noobj",
             "chicken -> noobj",
             "being -> noobj",
+            "student -> noobj",
             "rec::T[?[name=>str::T,age=>int::T]]@being",
             "being::T@person",
             "being::T@chicken",
+            "person::T@student",
             "person::[name=>'marko',age=>29]@marko",
             "chicken::[name=>'snowbutt',age=>7]@snowbutt",
             "uri::T@par", "par::T@par/kid", "uri::T@/m/type_test/par", "/m/type_test/par::T@/m/type_test/par/kid"})
@@ -856,6 +859,17 @@ public class TypeTest extends AbstractMetatronTest {
             "being::[name=>'bill',age=>10].as(chicken::T)         | <ERROR>",
             "person::[name=>'bob',age=>55].as(chicken::T)         | <ERROR>",
             "being::[name=>'bob',age=>55].as(chicken::T)          | <ERROR>",
+            // A VALUE OF A NOMINAL TYPE PASSES THE PREDICATES OF THE TYPES ABOVE IT (Marko, 2026-12-28), as type.adoc
+            // states for any type ("a value is an age when it passes the whole predicate stack on its path"): person is
+            // being::T@person, and bill's age is no int, so bill is no being and no person, whether he is constructed,
+            // cast, tested or filtered, and no student, two names above being
+            "being::[name=>'bill',age=>'ten']                     | <ERROR>",
+            "person::[name=>'bill',age=>'ten']                    | <ERROR>",
+            "[name=>'bill',age=>'ten'].as(person::T)              | <ERROR>",
+            "[name=>'bill',age=>'ten'].?person::T                 | noobj",
+            "[name=>'bill',age=>'ten'].map(person::T)             | noobj",
+            "student::[name=>'bill',age=>'ten']                   | <ERROR>",
+            "student::[name=>'bill',age=>10]                      | student::[name=>'bill',age=>10]",
             "*marko.?rec::T                                       | person::[name=>'marko',age=>29]",
             "*marko.?being::T                                     | person::[name=>'marko',age=>29]",
             "*marko.?person::T                                    | person::[name=>'marko',age=>29]",
@@ -878,6 +892,10 @@ public class TypeTest extends AbstractMetatronTest {
             "*marko.as(rec::T).as(something::T).as(chicken::T)    | <ERROR>",
     }, delimiter = '|')
     public void testNominalTyping(final String code, final String expected) {
+        // full typing save code_resolve, stated here rather than left to the boot's default
+        Typer.CHECKS.forEach(flag -> Typer.Helper.set(flag, Typer.defaultsOn(flag)));
+        assertEquals(List.of(Typer.INST_RNG, Typer.INST_DOM, Typer.TYPE_PRED, Typer.OBJ_WRITE),
+                     List.copyOf(Typer.Helper.enabled()));
         assertTrue(T(f("person")).isNominal());
         assertTrue(T(f("chicken")).isNominal());
         assertFalse(T(f("being")).isNominal());
@@ -1361,8 +1379,12 @@ public class TypeTest extends AbstractMetatronTest {
      * filter P, P(a+b) = a+b exactly when P(a) = a and P(b) = b.
      */
     @ParameterizedTest
-    @TestData(value = {"being -> noobj", "being -> rec::T[?[age=>int::T]]@being"})
+    @TestData(value = {"being -> noobj", "being -> rec::T[?[age=>int::T]]@being", "person -> noobj",
+            "person -> being::T@person"})
     @CsvSource(value = {
+            // a stream of a nominal type: every obj in it passes the predicates above the name (being's, for a person)
+            "{person::[age=>29],[age=>'ten']}        % person{+}::T      % false",
+            "{person::[age=>29],[age=>34]}           % person{+}::T      % true",
             "{being::[age=>29],[blah=>'stuff']}      % being{+}::T       % false",
             "{[blah=>'stuff'],[blah=>'x']}           % being{+}::T       % false",
             "{being::[age=>29],being::[age=>34]}     % being{+}::T       % true",

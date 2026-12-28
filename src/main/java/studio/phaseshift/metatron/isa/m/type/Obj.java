@@ -989,9 +989,19 @@ public interface Obj
                     return true;
             }
             // testNominally compares names, and a nominal type's coefficient is on its tid (T(person{2}) is
-            // person::T with tid rec{2}), so the coefficient is judged here
+            // person::T with tid rec{2}), so the coefficient is checked here.
+            // A VALUE OF A NOMINAL TYPE PASSES THE PREDICATES OF THE TYPES ABOVE IT (Marko, 2026-12-28): person is
+            // being::T@person, and a person is still a being, so a value is a person when its name is and no level of
+            // person's predicate stack rejects it, each obj of a stream (Type.Helper.rejectedBy, the level a refused
+            // construction names). The predicates alone: a graph's vertex record has its label's type
+            // (/tp3/modern/person, a name over V over uri), and no predicate on that path asks it to be a uri. A name
+            // over a base type has no predicate above it, and an instruction is compared by name alone
             if (rhs.isType() && rhs.asType().isNominal()) {
-                return countsWithin(lhs, rhs) && lhs.testNominally(rhs);
+                final Type type = rhs.asType();
+                return countsWithin(lhs, rhs) && lhs.testNominally(rhs) && (lhs.isCall()
+                        || BASE_TYPES.contains(rhs.tid().basePath()) || (lhs.isObjs() ?
+                        lhs.stream().allMatch(one -> null == Type.Helper.rejectedBy(one, type)) :
+                        null == Type.Helper.rejectedBy(lhs, type)));
             }
             // if (!lhs.baseTypeID().test(rhs.baseTypeID()))
             //    return false;
