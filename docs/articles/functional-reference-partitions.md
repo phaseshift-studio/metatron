@@ -273,26 +273,72 @@ JSON objects. In metatron this is the line-delimited representation read by the 
 The first line identifies Chahil Dukhtaran in Kunduz. Line 30,027 identifies Guyancourt in France. Why these
 two lines? They start the first two thirds of the file by record count.
 
-In mtron, import the same instruction sets as the application. Keep just the fields of those two lines needed
-to identify the locations and compute their distance. The `location:row()` instruction constructs a
-`location:place` whose `name` field retains the source rec.
+## One Obj or Four References?
+
+Take the first two lines of each third, in order. The six lines in `docs/articles/data/places.jsonld` are
+copied byte for byte from the extract. In mtron, mount their directory, read the file, and ask for its type.
+Then ask for the representation explicitly and finally ask for four parts of that representation.
+
+```mtron_pre
+fsspace::[pattern=>sample:#,q=>[mimeq::[=>],partq::[=>]],route=>[sample:=><docs/articles/data>]]@::mem/space/sample;
+*<sample:places.jsonld>.type()
+*<sample:places.jsonld?mimeq=application/ld+json>.type()
+*<sample:places.jsonld?mimeq=application/ld+json&partq=4>
+```
+
+The first read answers one obj of type `rec{6}`. The extension selects the serializer. The second read asks
+`mimeq` for a representation and on this space answers six strings. In the third read `mimeq` specifies the
+representation that `partq` is to divide. The answer has four fields. Each field carries the information
+required to read its part, including the MIME type. A client can hand the second address to a child that
+never saw the question.
+
+In mtron, select the whole of one part out of one, then read just the second address of the four above.
+Which two records did the second reader get?
+
+```mtron_pre
+*<sample:places.jsonld?mimeq=application/ld+json&partq=1/1>.type()
+*<sample:places.jsonld?mimeq=application/ld+json&partq=1073-2289>.rshift(place_id)
+```
+
+The first expression is back to `rec{6}`. The second yields two identifiers. The six lines take 3,644 bytes,
+so the first quarter ends at byte 911, inside the second line. Its reader finishes that line. The second
+reader starts at 1,073, with the first of two records for Guyancourt. The four parts have 2, 2, 1 and 1
+members respectively.
+
+## From a Line to a Point
+
+In mtron, import the instruction sets used by the location application. Read the first member of each of the
+first two parts. The serializer has already constructed the recs, so `nominatim:point()` can read their
+longitude and latitude directly.
 
 ```mtron_pre
 import(*<lib:phaseshift/geo/geo.instset.mtron>,geo);
 import(*<lib:phaseshift/location/location.instset.mtron>,location);
 import(*<fs:docs/apps/location/location.instset.mtron>,nominatim);
-'{"place_id":112226120,"display_name":"Chahil Dukhtaran","address":{"country_code":"af"},"lon":"68.85690874499235","lat":"36.730237029134294"}'.location:row().to(kunduz)
-'{"place_id":293389859,"display_name":"Guyancourt","address":{"country_code":"fr"},"lon":"2.0801988712421204","lat":"48.77092852334839"}'.location:row().to(guyancourt)
-*kunduz/name.nominatim:point()
-*guyancourt/name.nominatim:point()
-*kunduz/name.nominatim:point().geo:distance(*guyancourt/name.nominatim:point())
+*<sample:places.jsonld?mimeq=application/ld+json&partq=0-1073>.take(1).nominatim:point().to(kunduz)
+*<sample:places.jsonld?mimeq=application/ld+json&partq=1073-2289>.take(1).nominatim:point().to(guyancourt)
+*kunduz.geo:distance(*guyancourt)
 ```
 
 The coordinates in the source are strings. The two `geo:point` objs put longitude first, latitude second.
 The distance between them, 5,431,601.5208 meters, gives us a test of the data we received. An interchange of the two coordinates
 can survive a count of every row.
 
-**The experiment.** Give `//gazetteer` a different client on each of four runs. On every run ask for
+What would the WebSocket server hold? Construct a `location:place` for each rec, as the location application
+does when it loads a line. Keep the rec in `name`. Compute the type of the resulting obj and read the first
+point through the field the server has kept.
+
+```mtron_pre
+*<sample:places.jsonld>.-<[place_id=>rshift(place_id),country_code=>rshift(address).rshift(country_code).as(str::T),display_name=>rshift(display_name),name=>_].as(location:place::T).type()
+*<sample:places.jsonld>.take(1).-<[place_id=>rshift(place_id),country_code=>rshift(address).rshift(country_code).as(str::T),display_name=>rshift(display_name),name=>_].as(location:place::T).rshift(name).nominatim:point()
+```
+
+The coefficient counts locations. The point still identifies Chahil Dukhtaran. The server can now count in
+members of this obj where the file reader counts in bytes.
+
+## Four Bindings of One Name
+
+Give `//gazetteer` a different client on each of four runs. On every run ask for
 `*<//gazetteer/places?partq=1>`. Give the resulting hot reference to a child. Have it acquire the first
 place of each of the first two thirds and repeat the distance computation. Here is what each client would
 have to do to make the experiment work.
@@ -353,7 +399,7 @@ Guyancourt is at position $30026-18015=12011$ in that part. If child 2 gives the
 to another machine, the new reference starts at $18015+9008=27023$. Guyancourt goes with it, at position
 $30026-27023=3003$. The server still knows Guyancourt as the record at position 30,026.
 
-For the gazetteer, a line of text first goes through `location:row()`. A WebSocket peer that already supplies
+For the gazetteer, a line of text first goes through `location:row()`, which constructs a `location:place` and keeps the source rec in its `name` field. A WebSocket peer that already supplies
 a `location:place` saves that construction. Either way, the test of the load is the same. Count the rows,
 then find the two places by their source identifiers and measure their distance again. The order in which
 five writers acquire local identifiers is of no use in locating Guyancourt.
