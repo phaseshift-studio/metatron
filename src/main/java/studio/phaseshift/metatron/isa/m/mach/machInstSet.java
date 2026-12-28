@@ -1313,7 +1313,7 @@ public class machInstSet extends AbstractInstSet {
                                 .desc("""
                                         destructive — the one machine instruction that closes what it leaves, where move leaves
                                         it standing and reachable by address. It discards the machine the code is running in
-                                        and is received at that machine's \\(..\\). A machine is discarded by the one that holds it,
+                                        and returns to that machine's \\(..\\). A machine is discarded by the one that holds it,
                                         so an address that does not resolve to the current machine is refused rather than
                                         silently ignored, and the root has no \\(..\\) to return to: it owns the address space,
                                         so closing it is the shutdown path and a reset is the correct instruction. Because
@@ -2412,7 +2412,7 @@ public class machInstSet extends AbstractInstSet {
          * THE MACHINE A PLACE NAMES in a server's tree, as a cut is received there: its machine part, or {@code otherwise} when it
          * names none, a peer's root for a peer's cut and here for a self-loop's. A place's path is data (rulings 6 and 10),
          * so a cut never is received at it: the legacy route reading, {@code //0/a//1/b}, that took its segments for a machine's
-         * labels is retired (phase 3 (b)), and an address that names data is refused rather than received somewhere else. A
+         * labels is retired (phase 3 (b)), and a {@code place} that names data is refused rather than received somewhere else. A
          * place whose hops lead on past its machine is a route, never data, and a cut is received in one machine: it is refused
          * as a route, where a move takes one hop by hop (the nomadic extractor splits it).
          */

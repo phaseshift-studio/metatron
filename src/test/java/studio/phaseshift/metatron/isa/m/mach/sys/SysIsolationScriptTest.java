@@ -166,7 +166,7 @@ public class SysIsolationScriptTest extends AbstractMetatronTest {
 
     /**
      * A fail is received in the machine's processor — an evaluation's under the computer that ran it — and the addresses it
-     * used to write to stay empty.
+     * used to be written to stay empty.
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({

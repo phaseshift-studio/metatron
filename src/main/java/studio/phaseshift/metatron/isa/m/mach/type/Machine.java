@@ -1125,7 +1125,7 @@ public interface Machine extends Rec, AutoCloseable {
          * writeIfEmpty, writeIfNotEmpty, writeOnCompare"). Each term of the value is a condition on the slot: min (max)
          * holds where the value is less (greater) than the slot's, or the slot is empty, and any other term's point
          * coefficient is the count of values the slot may hold, {@code noobj} ({0}) an empty slot and {@code {1,}_} a held
-         * one. A write that holds replaces the slot and answers its obj; one that does not writes nothing and answers
+         * one. A write that holds replaces the slot and returns its obj; one that does not writes nothing and returns
          * noobj, so what streams on from a run of them is the writes that held. A keyed value at a branch holds key by
          * key and returns the keys written, and a route ships it to its owners. A plain ?replace is the space's own.
          */

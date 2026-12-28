@@ -186,7 +186,7 @@ public abstract class AbstractMachine extends MRec implements Machine {
         Machine.Helper.mountExecutor(this);
         // DO NOT mount the machine's own ISA overlay into the memory index. A BasicInstSet claims `/m/#` -- the SAME
         // pattern the library space claims -- so mounting it creates a same-pattern collision and `mostSpecific`
-        // breaks the tie arbitrarily: writes are received in the empty overlay while the library is what should answer.
+        // breaks the tie arbitrarily: writes are received in the empty overlay while the library is what should respond.
         // Measured: mInstSetTest went red with writes that did not read back. This is the collision
         // AbstractMachine.addSpace's NOTE says should become an overlap check with a loud conflict.
         // The facade reaches the ISA through the overlay's REFERENCES (which are spaces in their own right), not by

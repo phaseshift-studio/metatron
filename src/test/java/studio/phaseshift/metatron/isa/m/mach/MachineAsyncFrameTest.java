@@ -76,7 +76,7 @@ public class MachineAsyncFrameTest extends AbstractMetatronTest {
     @Test
     void testAsyncPushPushPopPopReturnsToTheRoot() throws Exception {
         executeLine("push(~::async-a::)");
-        assertEquals(f("::async-a::"), Machine.current().vid(), "push(~::a::) must move the session to <::async-a::>");
+        assertEquals(f("::async-a::"), Machine.current().vid(), "push(~::a::) must leave the session in <::async-a::>");
 
         executeLine("push(~::async-b::)");
         assertEquals(f("::async-a::async-b::"), Machine.current().vid(),

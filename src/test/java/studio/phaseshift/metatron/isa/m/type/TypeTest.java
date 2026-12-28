@@ -2013,7 +2013,7 @@ public class TypeTest extends AbstractMetatronTest {
      * construction, which throws out of the parser where no in-language handler can see it). catch() then
      * performs a legal update, +5, on the untouched subject — so the value ends at age=>15, still a
      * young_person. The last assertion is what distinguishes recovery from silent success: +50 would have
-     * ended at 60, and +5 on 15.
+     * ended at 60, and +5 at 15.
      */
     @Test
     @TestData(value = {
