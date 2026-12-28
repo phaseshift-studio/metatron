@@ -145,7 +145,7 @@ public final class Executor extends MRec {
 
     /**
      * The console's address space, {@code <console>/#}: an answer whose vid lies in it is received as a pointer to that vid,
-     * never a copy (see {@link #is received}). The executor itself lives below the machine's processor
+     * never a copy (see {@link #receive}). The executor itself lives below the machine's processor
      * ({@code ~/proc/executor}); this space is the console it serves. Null without a console.
      */
     private fURI console;
@@ -231,7 +231,7 @@ public final class Executor extends MRec {
 
     /**
      * An access point's copy, carrying the access point's address as its vid: stamped, never written (a write would file the copy at
-     * the access point), so a job that answers an access point read is received as a pointer to the access point (see {@link #is received}).
+     * the access point), so a job that answers an access point read is received as a pointer to the access point (see {@link #receive}).
      */
     private Lst access(final String key, final Stream<Obj> entries) {
         final Lst copy = lst(entries.toArray(Obj[]::new));
@@ -554,7 +554,7 @@ public final class Executor extends MRec {
     /**
      * How large an answer may serialize before the stream keeps a clipped preview instead of the obj: a job that
      * answered a fat obj (a whole transcript, a big doc) is a bounded preview on the ledger, never the obj itself.
-     * The submitter is still handed the answer whole ({@link #is received} returns it); the stream — history, chat, the
+     * The submitter is still handed the answer whole ({@link #receive} returns it); the stream — history, chat, the
      * shared panel, an agent's window — reads the clipped form.
      */
     private static final int LANDED_CLIP = 4096;

@@ -43,7 +43,7 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
  * {@code SwarmProcessor.applyAsync()}, i.e. on a fresh worker thread, so the frame of reference is lost at the
  * thread boundary unless the worker carries it both ways:
  * {@link studio.phaseshift.metatron.isa.m.sys.type.ThreadExecutor} seeds the worker with the caller's machine and
- * the worker publishes where it was received ({@link AbstractThread#landedPerspective()}), which the session then
+ * the worker publishes where it was received ({@link AbstractThread#receivedPerspective()}), which the session then
  * adopts. These tests assert that boundary.
  * <p>
  * Each line is driven exactly the way {@code console.Executor.execute} does — parse, compile, run on a worker, adopt
@@ -64,7 +64,7 @@ public class MachineAsyncFrameTest extends AbstractMetatronTest {
         final Computer mach = machine.processor().apply(compiled);
         final Obj result = mach.applyAsync().get();
         // the worker records its arrival BEFORE the future completes (AbstractThread.complete), so get() returning
-        // guarantees landedPerspective() is already published — a direct read, no polling, no race window.
+        // guarantees receivedPerspective() is already published — a direct read, no polling, no race window.
         if (mach instanceof AbstractThread worker) {
             final Machine received = worker.receivedPerspective();
             if (null != received)

@@ -113,7 +113,7 @@ public abstract class AbstractThread extends MRec implements mThread, Closeable,
     /**
      * Complete this thread's future with {@code result}, recording where the worker was received FIRST. The arrival is
      * captured on the worker thread before the future is done, so a caller blocked in {@link FutureObj#get()} that
-     * then reads {@link #landedPerspective()} observes the arrival and never null — there is no race window. This
+     * then reads {@link #receivedPerspective()} observes the arrival and never null — there is no race window. This
      * is the single completion point: a future this thread hands back is only ever done through here.
      */
     protected final void complete(final Obj result) {

@@ -244,7 +244,7 @@ public class mtron_wsHandler extends WebSocketRec {
         // WHERE THE SESSION STANDS (Marko, 2026-12-15: "if a session is persisted ... move() is persisted on the server
         // side"): its record on the socket that served it holds the machine its last frame ended in. A frame runs on
         // whichever pooled thread takes it, so the session, not a thread, holds its place, as the console's prompt
-        // holds a worker's arrival (AbstractThread#landedPerspective). A session no server adopted keeps no place.
+        // holds a worker's arrival (AbstractThread#receivedPerspective). A session no server adopted keeps no location.
         final Machine route = Machine.current();
         final wsServer server = this.listener() instanceof wsServer adopted ? adopted : null;
         final fURI location = null == server ? null : server.standing(this.getWebSocket());

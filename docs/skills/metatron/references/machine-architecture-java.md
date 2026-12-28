@@ -447,7 +447,7 @@ asked, at a cycle boundary or in the rest between cycles. `await(millis)` waits 
 the `rhs`, the rec's one result field (projected as `thread>>rhs`; no Java accessor). `AbstractThread` runs the one
 task loop (`createTask`, final) over an overridable `cycle()` and hands async work to `ThreadExecutor`;
 `VirtualThread` and `CoreThread` are the two concrete platform strategies. A worker publishes where it ended via
-`landedPerspective()`.
+`receivedPerspective()`.
 
 `ComputerPlan` reads resolved instruction forms, domain and range coefficients, and monad access.
 `RawComputer` passes objs directly through a stateless scalar chain. `SingleComputer` advances one monad at a time
