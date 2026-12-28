@@ -1420,21 +1420,24 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     /**
      * A URI'S >> READS THE MACHINE IT RUNS IN, so it is not pure and stays home (Marko, 2026-12-28: pure reads and writes
      * no state outside the stream): the uris below /rs/a and /rs/b are home's, the count after the traversal is dealt over
-     * the peers, and its lanes count the traversal's uris, never the peers' own uri graphs, which hold none, whether the
-     * traversal's uris are typed or are what a rec's field holds.
+     * the peers, and its lanes count the traversal's uris, never the peers' own uri graphs, which hold none. A step whose
+     * carrier the planner cannot see, the uris a rec's field holds (#) or a stream of a uri and a rec (a sum), floats only
+     * where every contract of its op is pure, so the traversal stays home there too (review, 2026-12-28). The data is
+     * written on this machine, where the peers are connected: a {@code @TestData} frame connects none. Each row: the
+     * program % its home twin % what both return.
      */
-    @Test
-    void test_conservation_a_uri_traversal_reads_at_home() {
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "{</rs/a>,</rs/b>}.rshift().count()                       % start?hop=0({</rs/a>,</rs/b>}).rshift().count()                       % 3",
+            "{[k=></rs/a>],[k=></rs/b>]}.rshift(k).rshift().count()   % start?hop=0({[k=></rs/a>],[k=></rs/b>]}).rshift(k).rshift().count()   % 3",
+            "{</rs/a>,[k=>1]}.rshift().count()                        % start?hop=0({</rs/a>,[k=>1]}).rshift().count()                        % 3",
+    })
+    void test_conservation_a_uri_traversal_reads_at_home(final String program, final String home, final String result) {
         ObjmtronSerializer.parse("/rs/a/x -> 1").apply();
         ObjmtronSerializer.parse("/rs/a/y -> 2").apply();
         ObjmtronSerializer.parse("/rs/b/z -> 3").apply();
-        conserved("{</rs/a>,</rs/b>}.rshift().count()", "start?hop=0({</rs/a>,</rs/b>}).rshift().count()");
-        checkCodeParseApply(LOG, "{</rs/a>,</rs/b>}.rshift().count()", "3");
-        // a step whose carrier the planner cannot see (the uris a rec's field holds, #) floats only where every contract
-        // of its op is pure, so the traversal stays home here too (review, 2026-12-28)
-        conserved("{[k=></rs/a>],[k=></rs/b>]}.rshift(k).rshift().count()",
-                  "start?hop=0({[k=></rs/a>],[k=></rs/b>]}).rshift(k).rshift().count()");
-        checkCodeParseApply(LOG, "{[k=></rs/a>],[k=></rs/b>]}.rshift(k).rshift().count()", "3");
+        conserved(program, home);
+        checkCodeParseApply(LOG, program, result);
     }
 
     /**
@@ -1520,12 +1523,14 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     }
 
     /**
-     * Whether a chain fans out: a branch or a partition, or one inside a repeat's code (law_bsp's superstep).
+     * Whether a chain fans out: a branch or a partition, or one inside a repeat's code (law_bsp's superstep) or an
+     * argument.
      */
     private static boolean distributes(final List<Inst> insts) {
         return insts.stream().anyMatch(inst -> BRANCH_INST_TID.equals(inst.tid().basePath()) || PARTITION_INST_TID.equals(inst.tid().basePath())
                 || (REPEAT_INST_TID.equals(inst.tid().basePath()) && inst.arg(f(CODE), 1).isCall()
-                && distributes(inst.arg(f(CODE), 1).asCall().insts())));
+                && distributes(inst.arg(f(CODE), 1).asCall().insts()))
+                || inst.args().elements().anyMatch(arg -> arg.isCall() && distributes(arg.asCall().insts())));
     }
 
     /**
@@ -2016,41 +2021,19 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     }
 
     /**
-     * THE RETURN HOME WINS, ITS LANES SHOWN (Marko, 2026-12-28): a capped run that starts before explain() stops there,
-     * so the statement returns nothing where each peer's explain() failed, and explain() reports the chain before it as
-     * planned, plus(1) dealt over the peers.
-     */
-    @Test
-    void test_M_a_capped_explain_stops_at_the_return_home() {
-        named(NUMBERS, () -> {
-            checkCodeParseApply(LOG, "{1,2,3,4}.plus(1).explain();", "noobj");
-            checkCodeParseApply(LOG, "{1,2,3,4}.plus(1).explain()>>format.has('branch').count()", "1");
-        });
-    }
-
-    /**
-     * ... and profile(), which runs what it times: the lanes run plus(1), a branch the plan holds before profile(), and
-     * profile() runs at home with the cap after it.
+     * THE RETURN HOME WINS FOR profile() TOO (Marko, 2026-12-28): the capped run stops at profile(), so the cap runs at
+     * home after the analysis that nests the lanes' reports, each lane profiling its own plus(1). Carried whole into the
+     * lanes, the cap was the lanes' and the plan ended in the branch.
      */
     @Test
     void test_M_a_capped_profile_stops_at_the_return_home() {
         named(NUMBERS, () -> {
             final String code = "{1,2,3,4}.plus(1).profile();";
             final Code planned = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code)).asCode();
-            assertTrue(fansOut(planned), () -> "the lanes run plus(1): " + planned);
+            assertTrue(distributes(planned.insts()), () -> "the lanes run plus(1): " + planned);
+            assertEquals(END_INST_TID, planned.insts().getLast().tid().basePath(), () -> "the cap runs at home: " + planned);
             checkCodeParseApply(LOG, code, "noobj");
         });
-    }
-
-    /** whether a plan holds a branch or a partition anywhere, an argument's included */
-    private static boolean fansOut(final Obj plan) {
-        if (plan.isCode())
-            return plan.asCode().insts().stream().anyMatch(AbstractDistributedComputingTest::fansOut);
-        if (!plan.isInst())
-            return false;
-        final Inst inst = plan.asInst();
-        return BRANCH_INST_TID.equals(inst.tid().basePath()) || PARTITION_INST_TID.equals(inst.tid().basePath())
-                || inst.args().elements().anyMatch(AbstractDistributedComputingTest::fansOut);
     }
 
     /**

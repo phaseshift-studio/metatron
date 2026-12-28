@@ -165,6 +165,10 @@ public class BspRuleTest extends AbstractMetatronTest {
             // a Java body the wire does not carry
             "{1,2,3}.explain().repeat?<=A{*}(code=>rshift(format),until=>loop()?>0)",
             "{1,2,3}.profile().repeat?<=A{*}(code=>rshift(format),until=>loop()?>0)",
+            // a step whose carrier the planner cannot see (the generic range B{*} the rec step returns) floats only where
+            // every contract of its op is pure (Shard.floats): rshift's uri contract reads the uri graph, so dealt, each lane
+            // traversed its own peer's (review, 2026-12-28)
+            "{[k=><a>],[k=><b>]}.repeat?<=A{*}(code=>rshift(k).rshift(),until=>loop()?>0)",
     })
     public void testWhatIsNotDealtIsLeftAsWritten(final String mtron) {
         final Code before = program(mtron);
