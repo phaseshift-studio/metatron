@@ -342,6 +342,24 @@ public class MachineSpaceTest extends AbstractMetatronTest {
         assertNotSame(Machine.root().memory(), doc, "not by the component");
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "*::parent?docq % the process id of the JVM that spawned this peer",
+            "*::compiler/process/typer/check?docq % the type-check points"
+    })
+    public void testMachineFieldDocumentation(final String expression, final String description) {
+        final Obj doc = Machine.evaluate(expression);
+        assertTrue(doc.asRec().at(DESC).strValue().startsWith(description), doc::toString);
+    }
+
+    @Test
+    public void testParentDocumentationMatchesMachineDeclaration() {
+        final Obj fields = Machine.evaluate("*machine?docq").asRec().at(ARGS);
+        final Obj parent = fields.asRec().atDirect(uri(PARENT).maybe().asUri());
+        assertTrue(parent.isStr(), fields::toString);
+        assertEquals(parent, Machine.evaluate("*::parent?docq").asRec().at(DESC));
+    }
+
     @Test
     public void testACopyOfAMachineReachesItsSpace() {
         final Machine child = Machine.current().push(f("~::space_copy::"));

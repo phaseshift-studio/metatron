@@ -231,13 +231,15 @@ public class RemotePeerNodeTest extends AbstractMetatronTest {
         final fURI authority = f("").scheme(WS).host("localhost").port(generatePort()).extend(f("/reaped"));
         final Path log = Files.createTempFile("metatron-node-reap-", ".log");
         final Path boot = Files.writeString(directory.resolve("parent.boot.mtron"),
-                "*::parent.print('machine parent=',_); *::/parent.count().print('data parents=',_)");
+                "*::parent.print('machine parent=',_); *::/parent.count().print('data parents=',_); "
+                        + "*::parent?docq.println(_)");
         final Process node = RemotePeerNode.fork(authority, log, boot.toString(), Rec.rec_noobj(), parent.pid(), null);
         try {
             RemotePeerNode.awaitReady(node, log, authority);
             final String output = Files.readString(log);
             assertTrue(output.contains("machine parent=" + parent.pid()), output);
             assertTrue(output.contains("data parents=0"), output);
+            assertTrue(output.contains("the process id of the JVM that spawned this peer"), output);
             parent.destroy();
             assertTrue(node.waitFor(30, TimeUnit.SECONDS), "the node outlived its parent:\n" + Files.readString(log));
             assertEquals(0, node.exitValue(), "the watch exits cleanly:\n" + Files.readString(log));

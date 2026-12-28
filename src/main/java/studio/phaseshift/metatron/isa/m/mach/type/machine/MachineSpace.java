@@ -421,7 +421,23 @@ public final class MachineSpace extends memSpace {
         // where it is mounted and never from the store (directReader): a component is no doc of its own, a mount reads
         // as data does (a typed read ignoring what no store keys by), and a component is never listed, so a call that
         // names one (~::mem()) finds no definition there
-        if (vid.hasQ()) return super.read(vid);
+        if (vid.hasQ()) {
+            final Obj doc = super.read(vid);
+            if (part == null || !vid.hasQ(QCollection.DOCQ) || vid.qMap().size() != 1
+                    || !MOUNTS_OF_THE_MACHINE.contains(part) || !QCollection.isNoDocs(doc)) return doc;
+            // TypeBuilder publishes field descriptions under args on the enclosing type.
+            final Obj holder = branch.isEmpty() ? this.owner : this.holder(part, branch.subList(0, branch.size() - 1));
+            if (!holder.isRec() || holder.tid().hasMachine()) return doc;
+            final Obj typeDoc = Machine.read(holder.tid().qLess().addQ(QCollection.DOCQ));
+            if (!typeDoc.isRec() || !doc.isRec()) return doc;
+            final Obj args = typeDoc.asRec().at(ARGS);
+            if (!args.isRec()) return doc;
+            final Obj key = uri(branch.isEmpty() ? part : branch.getLast());
+            final Obj description = args.asRec().atDirect(key).orElse(args.asRec().atDirect(key.maybe().asUri()));
+            return description.isStr()
+                    ? QCollection.Docs.doc(doc.asRec().at(OBJ), null, null, null, description.strValue())
+                    : doc;
+        }
         if (null == part) return this.owner;
         // AN ANALYZER IS READ WHERE ITS HOLDER IS: the holder's own (~::net/analyzer, a profiled computer's), else the
         // one its ?analq holds (~::mem/analyzer, ~::mem/space/<s>/analyzer, ~::instset/m/math/analyzer), the path below
