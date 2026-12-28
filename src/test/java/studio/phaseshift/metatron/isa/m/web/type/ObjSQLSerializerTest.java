@@ -22,24 +22,16 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
-import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.isa.m.db.tble.space.ExistingTableSchema.ColumnMetadata;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
-import studio.phaseshift.metatron.isa.m.space.memSpace;
-import studio.phaseshift.metatron.isa.m.sys.LogObj;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Lst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static studio.phaseshift.metatron.Tokens.LOGG;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_DATETIME_TID;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * Tests for {@link ObjSQLSerializer} JSON detection and {@link ColumnMetadata} default probing.
@@ -50,18 +42,6 @@ public class ObjSQLSerializerTest extends AbstractMetatronTest {
     @BeforeAll
     static void beforeAll() {
         InstSet.importInstSet(MATH_ISA_TID);
-        memSpace.of(f("/sys/#"), null);
-        Typer.Helper.enableAll();
-        Typer.CHECKS.forEach(flag -> Typer.Helper.set(flag, false));
-        BootLoader.BOOTING = true;
-        BootLoader.TESTING = true;
-        BootLoader.load(rec(uri(LOGG), uri(LogObj.getSLF4J().toString().toLowerCase())));
-
-    }
-
-    @AfterAll
-    static void afterAll() {
-        BootLoader.close();
     }
 
     ///////////////////////////////////////////////////////////////////////////

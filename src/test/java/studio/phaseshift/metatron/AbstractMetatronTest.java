@@ -165,9 +165,9 @@ public abstract class AbstractMetatronTest {
     // <parallel>classesAndMethods</parallel> does not reach Jupiter. So @Isolated and @Execution change nothing today;
     // they stay to mark the classes that need isolation if parallel execution is enabled (Marko, 2026-12-28). The
     // inherited @BeforeAll/@AfterAll below reference-count the VM. The count goes 0 -> 1 -> 0, so every class boots
-    // and closes its own VM (unless it calls BootLoader.load() itself, as ObjSQLSerializerTest does, which boots a
-    // second root over the first), and the count matters only where holders overlap, which parallel execution would
-    // cause. A class therefore inherits from the classes before it in its fork only the JVM-wide state that
+    // and closes its own VM (a class must not call BootLoader.load() itself: that boots a second root over the first,
+    // and the first is never closed), and the count matters only where holders overlap, which parallel execution
+    // would cause. A class therefore inherits from the classes before it in its fork only the JVM-wide state that
     // BootLoader.close() leaves behind: statics (an instruction-set import changes them) and threads still running.
     // The methods of one class share its root machine. begin()/end() stay public idempotent helpers for the few
     // classes that call them directly — end() forces a teardown and is only used by the one test that shuts the VM
