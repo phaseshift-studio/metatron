@@ -1,0 +1,6 @@
+[
+  valid_dimension => [run => "iden(1)", expect => /phaseshift/mtrx/mtrx::[<0>=>[<0>=>1]]],
+  negative_dimension => [run => "iden(-1)", expect => fail::T],
+  invalid_vector => [run => "/phaseshift/mtrx/vec::[<0>=>[<0>=>1,<1>=>2]]", expect => fail::T],
+  invalid_matrix => [run => "/phaseshift/mtrx/mtrx::[<0>=>[<0>=>leaf]]", expect => fail::T]
+]
