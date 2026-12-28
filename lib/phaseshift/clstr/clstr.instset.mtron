@@ -19,34 +19,34 @@
       *destinations.apply(*src).is(neq(<noobj>)).-<[*src=>_].sum?rec<=rec{*}()
     } },
     [== Each member points to every other member. ==]
-    clstr:topo/clique?/m/struct/adj_rec<=lst(){ (peers=>lst::T){
+    clstr:topo/clique?/m/strct/adj_rec<=lst(){ (peers=>lst::T){
       *peers.rshift()./phaseshift/clstr/inst/row(inst?uri{*}<=uri(member=>uri::T){
         *peers.rshift().is(neq(*member))
-      }).sum?rec<=rec{*}().as(/m/struct/adj_rec::T)
+      }).sum?rec<=rec{*}().as(/m/strct/adj_rec::T)
     } },
     [== No member points to another: the empty graph, the clique's complement. Peers harvested with it dial nobody. ==]
-    clstr:topo/empty?/m/struct/adj_rec<=lst(){ (peers=>lst::T){
-      [=>].as(/m/struct/adj_rec::T)
+    clstr:topo/empty?/m/strct/adj_rec<=lst(){ (peers=>lst::T){
+      [=>].as(/m/strct/adj_rec::T)
     } },
     [== Follow list order to the last member. ==]
-    clstr:topo/line?/m/struct/adj_rec<=lst(){ (peers=>lst::T){
+    clstr:topo/line?/m/strct/adj_rec<=lst(){ (peers=>lst::T){
       *peers.as(rec::T).split().(edge=>rec::T){
         *edge.rng()./phaseshift/clstr/inst/row(inst?uri{?}<=uri(){ *peers.rshift(*edge.dom().plus(1)) })
-      }.sum?rec<=rec{*}().as(/m/struct/adj_rec::T)
+      }.sum?rec<=rec{*}().as(/m/strct/adj_rec::T)
     } },
     [== Follow list order and close the ring at its first member. ==]
-    clstr:topo/ring?/m/struct/adj_rec<=lst(){ (peers=>lst::T){
+    clstr:topo/ring?/m/strct/adj_rec<=lst(){ (peers=>lst::T){
       *peers.as(rec::T).split().(edge=>rec::T){
         *edge.rng()./phaseshift/clstr/inst/row(inst(){ *peers.rshift(*edge.dom().plus(1)).else(*peers.rshift(0)) })
-      }.sum?rec<=rec{*}().as(/m/struct/adj_rec::T)
+      }.sum?rec<=rec{*}().as(/m/strct/adj_rec::T)
     } },
     [== Read the list as a binary tree in breadth-first order. ==]
-    clstr:topo/tree?/m/struct/adj_rec<=lst(){ (peers=>lst::T){
+    clstr:topo/tree?/m/strct/adj_rec<=lst(){ (peers=>lst::T){
       *peers.as(rec::T).split().(edge=>rec::T){
         *edge.rng()./phaseshift/clstr/inst/row(inst?uri{*}<=uri(){
           {1,2}.plus(*edge.dom().mult(2)).inst?uri{?}<=int(i=>int::T){ *peers.rshift(*i) }
         })
-      }.sum?rec<=rec{*}().as(/m/struct/adj_rec::T)
+      }.sum?rec<=rec{*}().as(/m/strct/adj_rec::T)
     } },
     [== Child names are local to their parent. Spawn the missing peers together, then dial their listeners. ==]
     clstr:inst/harvest?rec<=lst[uri{+}]({?}topology=>#::T,{?}boot=>#::T){
@@ -154,34 +154,34 @@ docs::[
   dom=>'A list of peer URIs.',
   rng=>'An adjacency record with both directions of every connection and no self-loops.',
   example=>['[//a,//b,//c].clstr:topo/clique()']
-]@<clstr:topo/clique?/m/struct/adj_rec<=lst&docq>;
+]@<clstr:topo/clique?/m/strct/adj_rec<=lst&docq>;
 
 docs::[
   desc=>'Keep the peer graph disconnected. With harvest, peers still receive the prefix table.',
   dom=>'The peers to keep isolated from one another.',
   rng=>'An empty adjacency record.'
-]@<clstr:topo/empty?/m/struct/adj_rec<=lst&docq>;
+]@<clstr:topo/empty?/m/strct/adj_rec<=lst&docq>;
 
 docs::[
   desc=>'Connect each peer to the next in list order.',
   dom=>'The peer URIs in traversal order.',
   rng=>'A directed path. The last peer has no outgoing edge.',
   example=>['[//c,//a,//b].clstr:topo/line()']
-]@<clstr:topo/line?/m/struct/adj_rec<=lst&docq>;
+]@<clstr:topo/line?/m/strct/adj_rec<=lst&docq>;
 
 docs::[
   desc=>'Close the directed path by connecting the last peer to the first.',
   dom=>'The peer URIs in ring order.',
   rng=>'An adjacency record mapping each peer to its successor.',
   example=>['[//c,//a,//b].clstr:topo/ring()']
-]@<clstr:topo/ring?/m/struct/adj_rec<=lst&docq>;
+]@<clstr:topo/ring?/m/strct/adj_rec<=lst&docq>;
 
 docs::[
   desc=>'Build a binary tree in breadth-first order.',
   dom=>'The root followed by the remaining peers, level by level.',
   rng=>'Each parent mapped to its children. The children of index i occupy indices 2i+1 and 2i+2 when present.',
   example=>['[//a,//b,//c,//d].clstr:topo/tree()']
-]@<clstr:topo/tree?/m/struct/adj_rec<=lst&docq>;
+]@<clstr:topo/tree?/m/strct/adj_rec<=lst&docq>;
 
 [== Peer creation and distributed execution ==]
 

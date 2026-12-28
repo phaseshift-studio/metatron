@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package studio.phaseshift.metatron.isa.m.struct;
+package studio.phaseshift.metatron.isa.m.strct;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -26,10 +26,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.isa.AbstractInstSetTest;
 
-class structInstSetTest extends AbstractInstSetTest {
+class strctInstSetTest extends AbstractInstSetTest {
 
-    structInstSetTest() {
-        super(structInstSet::new);
+    strctInstSetTest() {
+        super(strctInstSet::new);
     }
 
     @ParameterizedTest
@@ -42,8 +42,8 @@ class structInstSetTest extends AbstractInstSetTest {
             "[c=>{a,b},a=>{b,c},b=>{a,c}] % |   a  b  c|a  ·  1  1|b  1  ·  1|c  1  1  ·|"
     })
     void rendersMatrix(final String graph, final String expected) {
-        final Obj matrix = Machine.evaluate(graph + ".as(/m/struct/adj_rec::T).as(/m/struct/mtrx_str::T)");
-        assertEquals(structInstSet.MTRX_STR_TID, matrix.tid());
+        final Obj matrix = Machine.evaluate(graph + ".as(/m/strct/adj_rec::T).as(/m/strct/mtrx_str::T)");
+        assertEquals(strctInstSet.MTRX_STR_TID, matrix.tid());
         assertEquals(expected.equals("<empty>") ? "" : expected.replace('|', '\n'), matrix.strValue());
     }
 
@@ -61,31 +61,31 @@ class structInstSetTest extends AbstractInstSetTest {
             "[//1=>{//2,//3},//2=>{//4,//5,//6}] % //1|├─► //2|│   ├─► //4|│   ├─► //5|│   └─► //6|└─► //3"
     })
     void rendersAdjacency(final String graph, final String expected) {
-        final Obj diagram = Machine.evaluate(graph + ".as(/m/struct/adj_rec::T).as(/m/struct/pipe_str::T)");
-        assertEquals(structInstSet.PIPE_STR_TID, diagram.tid());
+        final Obj diagram = Machine.evaluate(graph + ".as(/m/strct/adj_rec::T).as(/m/strct/pipe_str::T)");
+        assertEquals(strctInstSet.PIPE_STR_TID, diagram.tid());
         final String drawing = expected.equals("<empty>") ? "" : expected.replace('·', ' ').replace('|', '\n');
         assertEquals(drawing.contains("\n") ? "\n" + drawing + "\n" : drawing, diagram.strValue());
     }
 
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "/m/struct/adj_rec::[a=>[b=>[d=>[=>]],c=>[=>]]].as(rec::T) % [a=>{b,c},b=>d]",
-            "[a=>[b=>[=>]]].as(/m/struct/adj_rec::T).as(rec::T) % [a=>b]",
-            "[//local=>[//1=>[//4=>[=>]],//2=>[=>]]].as(/m/struct/adj_rec::T).as(rec::T) % [//local=>{//1,//2},//1=>//4]",
-            "[a=>{b,c},b=>d].as(/m/struct/tree_rec::T).as(/m/struct/adj_rec::T).as(rec::T) % [a=>{b,c},b=>d]",
-            "/m/struct/adj_rec::[1=>{2,3}].as(rec::T) % [1=>{2,3}]",
-            "/m/struct/adj_rec::[a=>[=>]].as(rec::T) % [=>]",
-            "/m/struct/tree_rec::[a=>{b,c},b=>d].as(rec::T) % [a=>[b=>[d=>[=>]],c=>[=>]]]",
-            "/m/struct/tree_rec::[=>].as(rec::T) % [=>]",
-            "/m/struct/binary_rec::[=>].as(rec::T) % [=>]",
-            "/m/struct/tree_rec::[a=>[b=>1]] % <ERROR>",
-            "/m/struct/adj_rec::[a=>[b=>1]] % <ERROR>",
-            "/m/struct/tree_rec::[a=>b,b=>a] % <ERROR>",
-            "/m/struct/tree_rec::[a=>b,c=>b] % <ERROR>",
-            "/m/struct/tree_rec::[a=>b,c=>d] % <ERROR>",
-            "/m/struct/tree_rec::[a=>b,c=>d,d=>c] % <ERROR>",
-            "/m/struct/binary_rec::[a=>{north,south}].as(rec::T) % [a=>[north=>[=>],south=>[=>]]]",
-            "/m/struct/binary_rec::[r=>[s=>[a=>[=>],b=>[=>],c=>[=>]]]] % <ERROR>"
+            "/m/strct/adj_rec::[a=>[b=>[d=>[=>]],c=>[=>]]].as(rec::T) % [a=>{b,c},b=>d]",
+            "[a=>[b=>[=>]]].as(/m/strct/adj_rec::T).as(rec::T) % [a=>b]",
+            "[//local=>[//1=>[//4=>[=>]],//2=>[=>]]].as(/m/strct/adj_rec::T).as(rec::T) % [//local=>{//1,//2},//1=>//4]",
+            "[a=>{b,c},b=>d].as(/m/strct/tree_rec::T).as(/m/strct/adj_rec::T).as(rec::T) % [a=>{b,c},b=>d]",
+            "/m/strct/adj_rec::[1=>{2,3}].as(rec::T) % [1=>{2,3}]",
+            "/m/strct/adj_rec::[a=>[=>]].as(rec::T) % [=>]",
+            "/m/strct/tree_rec::[a=>{b,c},b=>d].as(rec::T) % [a=>[b=>[d=>[=>]],c=>[=>]]]",
+            "/m/strct/tree_rec::[=>].as(rec::T) % [=>]",
+            "/m/strct/binary_rec::[=>].as(rec::T) % [=>]",
+            "/m/strct/tree_rec::[a=>[b=>1]] % <ERROR>",
+            "/m/strct/adj_rec::[a=>[b=>1]] % <ERROR>",
+            "/m/strct/tree_rec::[a=>b,b=>a] % <ERROR>",
+            "/m/strct/tree_rec::[a=>b,c=>b] % <ERROR>",
+            "/m/strct/tree_rec::[a=>b,c=>d] % <ERROR>",
+            "/m/strct/tree_rec::[a=>b,c=>d,d=>c] % <ERROR>",
+            "/m/strct/binary_rec::[a=>{north,south}].as(rec::T) % [a=>[north=>[=>],south=>[=>]]]",
+            "/m/strct/binary_rec::[r=>[s=>[a=>[=>],b=>[=>],c=>[=>]]]] % <ERROR>"
     })
     void constructsRecords(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
@@ -99,14 +99,14 @@ class structInstSetTest extends AbstractInstSetTest {
             "binary_rec % [a=>[child=>[d=>[=>]]],b=>[child=>[e=>[=>]]]] % {[d=>[=>]],[e=>[=>]]}"
     })
     void readsChildThroughPlainKeys(final String type, final String tree, final String expected) {
-        checkCodeParseApply(LOG, "/m/struct/" + type + "::" + tree + ">>child", expected);
+        checkCodeParseApply(LOG, "/m/strct/" + type + "::" + tree + ">>child", expected);
     }
 
     @ParameterizedTest
     @CsvSource({"tree_rec", "binary_rec"})
     void readsBothAuthorityFibers(final String type) {
         final String siblings = "[//1=>[child=>[//4=>[=>]]],//2=>[child=>[//5=>[=>]]]]";
-        checkCodeParseApply(LOG, "/m/struct/" + type + "[<//+>]::" + siblings + ">>child",
+        checkCodeParseApply(LOG, "/m/strct/" + type + "[<//+>]::" + siblings + ">>child",
                             "{[//4=>[=>]],[//5=>[=>]]}");
     }
 
@@ -118,6 +118,6 @@ class structInstSetTest extends AbstractInstSetTest {
     })
     void projectsSelectedChildKeys(final String selector, final String expected) {
         final String tree = "[a=>[child=>[d=>[=>]]],//b=>[child=>[e=>[=>]]]]";
-        checkCodeParseApply(LOG, "/m/struct/tree_rec" + selector + "::" + tree + ">>child", expected);
+        checkCodeParseApply(LOG, "/m/strct/tree_rec" + selector + "::" + tree + ">>child", expected);
     }
 }

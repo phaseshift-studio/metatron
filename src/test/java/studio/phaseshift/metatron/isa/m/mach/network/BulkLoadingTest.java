@@ -57,7 +57,7 @@ public class BulkLoadingTest extends AbstractMetatronTest {
         final String code = """
                 [== a server boots with fs: and the clstr module, which a test VM lacks ==]
                 fsspace::[pattern=>fs:#,q=>[mimeq::[=>]],route=>[fs:=><.>]]@::mem/space/fs;
-                import(/m/struct,struct);
+                import(/m/strct,strct);
                 import(<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr);
                 @::proc/tracer/timeout >>= [future=>second::120.0];
                 [== four local peers that boot the clstr module ==]

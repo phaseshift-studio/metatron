@@ -21,7 +21,7 @@ package studio.phaseshift.metatron.isa.m.mach.type.network;
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.WS;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.struct.structInstSet.STRUCT_ISA_TID;
+import static studio.phaseshift.metatron.isa.m.strct.strctInstSet.STRCT_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
@@ -455,7 +455,7 @@ public class RemotePeerNodeTest extends AbstractMetatronTest {
         Files.writeString(directory.resolve("peer"), "memspace::[pattern=>/abc]@::mem/space/cluster_test;\n");
         final Machine frame = Machine.current().push(f("~::network_test::"));
         try {
-            InstSet.importInstSet(STRUCT_ISA_TID);
+            InstSet.importInstSet(STRCT_ISA_TID);
             InstSet.importInstSet(f("/m/math"));
             final int futureTimeout = frame.processor().tracer().futureTimeoutMillis();
             Machine.evaluate("@<~::proc/tracer> >>= [timeout=>[future=>millis::" + futureTimeout + ".0]]");

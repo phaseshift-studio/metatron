@@ -230,7 +230,7 @@
 </code></pre>
 </div>
 <h3><code>/m/lst</code></h3>
-<div data-name="clique" data-dom="/m/lst" data-rng="/m/struct/adj_rec">
+<div data-name="clique" data-dom="/m/lst" data-rng="/m/strct/adj_rec">
 <pre><code class="language-mtron">clique?adj_rec&lt;=lst()
 </code></pre>
 <p>Connect each peer to every other peer.</p>
@@ -239,14 +239,14 @@
 <pre><code class="language-mtron">[//a,//b,//c].clstr:topo/clique()
 </code></pre>
 </div>
-<div data-name="empty" data-dom="/m/lst" data-rng="/m/struct/adj_rec">
+<div data-name="empty" data-dom="/m/lst" data-rng="/m/strct/adj_rec">
 <pre><code class="language-mtron">empty?adj_rec&lt;=lst()
 </code></pre>
 <p>Keep the peer graph disconnected. With harvest, peers still receive the prefix table.</p>
 <p><strong>dom</strong>  The peers to keep isolated from one another.</p>
 <p><strong>rng</strong>  An empty adjacency record.</p>
 </div>
-<div data-name="line" data-dom="/m/lst" data-rng="/m/struct/adj_rec">
+<div data-name="line" data-dom="/m/lst" data-rng="/m/strct/adj_rec">
 <pre><code class="language-mtron">line?adj_rec&lt;=lst()
 </code></pre>
 <p>Connect each peer to the next in list order.</p>
@@ -255,7 +255,7 @@
 <pre><code class="language-mtron">[//c,//a,//b].clstr:topo/line()
 </code></pre>
 </div>
-<div data-name="ring" data-dom="/m/lst" data-rng="/m/struct/adj_rec">
+<div data-name="ring" data-dom="/m/lst" data-rng="/m/strct/adj_rec">
 <pre><code class="language-mtron">ring?adj_rec&lt;=lst()
 </code></pre>
 <p>Close the directed path by connecting the last peer to the first.</p>
@@ -264,7 +264,7 @@
 <pre><code class="language-mtron">[//c,//a,//b].clstr:topo/ring()
 </code></pre>
 </div>
-<div data-name="tree" data-dom="/m/lst" data-rng="/m/struct/adj_rec">
+<div data-name="tree" data-dom="/m/lst" data-rng="/m/strct/adj_rec">
 <pre><code class="language-mtron">tree?adj_rec&lt;=lst()
 </code></pre>
 <p>Build a binary tree in breadth-first order.</p>
@@ -713,7 +713,7 @@
 <p>The spawn tree has six parent–child edges. To build the clique on the right, give <strong>every machine, including the coordinator</strong>, a reachable listener and bindings for the other six machines, then have each dial those listeners. Each line represents dials in both directions: 21 pairs, or 42 directed connections. For example, <code>//a//x</code> can send work directly to its cousin <code>//b//y</code> while its own parent <code>//a</code> continues to govern its lifetime.</p>
 <h2>A two-peer session</h2>
 <p>Run these examples in order on one machine with WebSocket support and the module library mounted at <code>lib:</code>.</p>
-<pre><code class="language-mtron">mtron&gt; import(/m/struct,struct)
+<pre><code class="language-mtron">mtron&gt; import(/m/strct,strct)
 mtron&gt; import(*&lt;lib:phaseshift/clstr/clstr.instset.mtron&gt;,clstr)
 </code></pre>
 <p>Harvest the two children together. Send the module to both children so each source can execute <code>clstr:dial()</code>, publish their names, then dial the edges of a two-member ring.</p>
@@ -786,7 +786,7 @@ mtron&gt; *&lt;//b/probe/forward&gt;
 <tr><td><code>harvest()</code>, <code>harvest(boot)</code>, <code>harvest(topology,boot)</code></td><td>Nonempty list of child URIs → prefix record</td><td>Starts missing children in parallel and dials the returned listeners.</td></tr>
 <tr><td><code>adjacency(children)</code></td><td>Nested record → adjacency record</td><td>At each node the supplied instruction selects its child table.</td></tr>
 <tr><td><code>row(destinations)</code></td><td>Source URI → adjacency row</td><td>Applies the supplied rule to the source and collects its outgoing edges.</td></tr>
-<tr><td><code>clstr:topo/{line,ring,tree,clique,empty}</code></td><td>Ordered peer list → <code>/m/struct/adj_rec::T</code></td><td>Constructs the outgoing neighbors for each source; <code>empty</code> has none.</td></tr>
+<tr><td><code>clstr:topo/{line,ring,tree,clique,empty}</code></td><td>Ordered peer list → <code>/m/strct/adj_rec::T</code></td><td>Constructs the outgoing neighbors for each source; <code>empty</code> has none.</td></tr>
 <tr><td><code>spread(c)</code></td><td>Adjacency record → <code>clstr:spread_program</code></td><td>Turns each edge <code>a =&gt; b</code> into <code>a =&gt; [b =&gt; c]</code>. The instruction remains unevaluated.</td></tr>
 <tr><td><code>spread()</code></td><td>Code graph → result record</td><td>At each reachable source, apply the edge instruction to its target. Return <code>source =&gt; [target =&gt; result]</code> for each edge.</td></tr>
 <tr><td><code>spread(action)</code></td><td>Route URI → stream of action results from terminal hops</td><td>Runs the action once per first-hop group at each level.</td></tr>

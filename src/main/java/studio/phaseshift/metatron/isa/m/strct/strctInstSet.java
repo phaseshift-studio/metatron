@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package studio.phaseshift.metatron.isa.m.struct;
+package studio.phaseshift.metatron.isa.m.strct;
 
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
@@ -48,28 +48,28 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
-@InstSet.JREService(vid = "/m/struct")
-public class structInstSet extends AbstractInstSet {
+@InstSet.JREService(vid = "/m/strct")
+public class strctInstSet extends AbstractInstSet {
 
-    public static final fURI STRUCT_ISA_TID = M_ISA_TID.extend("struct");
-    public static final fURI ADJ_REC_TID = STRUCT_ISA_TID.extend("adj_rec");
-    public static final fURI PIPE_STR_TID = STRUCT_ISA_TID.extend("pipe_str");
-    public static final fURI MTRX_STR_TID = STRUCT_ISA_TID.extend("mtrx_str");
-    public static final fURI TREE_REC_TID = STRUCT_ISA_TID.extend("tree_rec");
-    public static final fURI BINARY_REC_TID = STRUCT_ISA_TID.extend("binary_rec");
+    public static final fURI STRCT_ISA_TID = M_ISA_TID.extend("strct");
+    public static final fURI ADJ_REC_TID = STRCT_ISA_TID.extend("adj_rec");
+    public static final fURI PIPE_STR_TID = STRCT_ISA_TID.extend("pipe_str");
+    public static final fURI MTRX_STR_TID = STRCT_ISA_TID.extend("mtrx_str");
+    public static final fURI TREE_REC_TID = STRCT_ISA_TID.extend("tree_rec");
+    public static final fURI BINARY_REC_TID = STRCT_ISA_TID.extend("binary_rec");
 
-    public structInstSet() {
-        this(Map.of(), INSTSET_TID, STRUCT_ISA_TID);
+    public strctInstSet() {
+        this(Map.of(), INSTSET_TID, STRCT_ISA_TID);
     }
 
-    public structInstSet(final Map<Obj, Obj> jvm, final fURI tid, final fURI vid) {
-        super(mutableMap(Map.of(uri(PATTERN), uri(STRUCT_ISA_TID.extend("#")))), INSTSET_TID, STRUCT_ISA_TID);
+    public strctInstSet(final Map<Obj, Obj> jvm, final fURI tid, final fURI vid) {
+        super(mutableMap(Map.of(uri(PATTERN), uri(STRCT_ISA_TID.extend("#")))), INSTSET_TID, STRCT_ISA_TID);
     }
 
     @Override
     public void setup() {
         this.jvm().putAll(mutableMap(
-                uri(PATTERN), uri(STRUCT_ISA_TID.extend(ALL)),
+                uri(PATTERN), uri(STRCT_ISA_TID.extend(ALL)),
                 uri(TYPE), lst(
                         TypeBuilder.build().tid(STR_TID).vid(MTRX_STR_TID, "an adjacency matrix rendered as a string").create(),
                         TypeBuilder.build().tid(STR_TID).vid(PIPE_STR_TID, "a directed graph drawn with Unicode pipes").create(),
@@ -77,13 +77,13 @@ public class structInstSet extends AbstractInstSet {
                                 .tid(REC_TID)
                                 .vid(ADJ_REC_TID, "a record of outgoing neighbors keyed by source")
                                 .isaPredicate(rec(T(ALL_STAR), T(ALL.some())))
-                                .constructor(structInstSet::adjacency)
+                                .constructor(strctInstSet::adjacency)
                                 .create(),
                         TypeBuilder.build()
                                 .tid(REC_TID.poly(ALL.s(cInt.MAYBESOME())))
                                 .vid(TREE_REC_TID, "a tree of vertex-keyed child records")
                                 .isaPredicate(rec(T(ALL_STAR), T(TREE_REC_TID)))
-                                .constructor(structInstSet::tree)
+                                .constructor(strctInstSet::tree)
                                 .create(),
                         TypeBuilder.build()
                                 .tid(REC_TID.poly(ALL.s(cInt.MAYBESOME())))

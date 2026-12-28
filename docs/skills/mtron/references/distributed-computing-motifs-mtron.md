@@ -67,7 +67,7 @@ that make managing a cluster easier than what is provided through the more bareb
 instruction set of metatron).
 
 ```mtron_pre
-import(/m/struct,struct)
+import(/m/strct,strct)
 import(*<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr)
 ```
 
@@ -167,13 +167,13 @@ we can save it and inspect it.
 *motifs/ring
 ```
 
-The result is `[//1=>//2,//2=>//3,//3=>//1]` of type `/m/struct/adj_rec::T`.
+The result is `[//1=>//2,//2=>//3,//3=>//1]` of type `/m/strct/adj_rec::T`.
 Read each row as an instruction to its source: `//1` should dial `//2`, `//2` should dial `//3`,
 and `//3` should dial `//1`. Draw the proposed ring before dialing. Follow the arrows from left to right.
 The lower pipe carries the edge from `//3` back to `//1`.
 
 ```mtron_pre
-*motifs/ring.as(/m/struct/pipe_str::T)
+*motifs/ring.as(/m/strct/pipe_str::T)
 ```
 
 The matrix view shows who can dial whom in one lookup. Read across a source’s row to a
@@ -181,8 +181,8 @@ destination’s column. A dot means zero, and each other cell gives the edge coe
 The axes include destination-only vertices and use the same order by label in every view.
 
 ```mtron_pre
-*motifs/ring.as(/m/struct/mtrx_str::T)
-[//1,//2,//3,//4,//5,//6,//7].push_pop(clstr:topo/clique()).as(/m/struct/mtrx_str::T)
+*motifs/ring.as(/m/strct/mtrx_str::T)
+[//1,//2,//3,//4,//5,//6,//7].push_pop(clstr:topo/clique()).as(/m/strct/mtrx_str::T)
 ```
 
 ```mtron_pre

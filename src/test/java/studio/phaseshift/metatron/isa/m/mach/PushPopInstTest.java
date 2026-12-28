@@ -36,7 +36,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.struct.structInstSet.STRUCT_ISA_TID;
+import static studio.phaseshift.metatron.isa.m.strct.strctInstSet.STRCT_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -52,7 +52,7 @@ public class PushPopInstTest extends AbstractMetatronTest {
 
     @BeforeAll
     public static void importStructAndClstr() {
-        InstSet.importInstSet(STRUCT_ISA_TID);
+        InstSet.importInstSet(STRCT_ISA_TID);
         InstSet.importInstSet(WEB_ISA_TID);
         Machine.evaluate("fsspace::[pattern=>modules:#,q=>[mimeq::[=>]],route=>[modules:=><lib/phaseshift/clstr>]]@::mem/space/modules");
         Machine.evaluate("import(<modules:clstr.instset.mtron>,clstr)");
@@ -86,14 +86,14 @@ public class PushPopInstTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE RING OF A PEER LIST, built by clstr:topo/ring in a machine of its own: the adjacency record keeps its /m/struct
+     * THE RING OF A PEER LIST, built by clstr:topo/ring in a machine of its own: the adjacency record keeps its /m/strct
      * type across the pop, and it is the record push() and pop() written out give.
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "[//1,//2,//3,//67].push_pop(clstr:topo/ring())                       % /m/struct/adj_rec::[//1=>//2,//2=>//3,//3=>//67,//67=>//1]",
-            "[//1,//2,//3,//67].push_pop(clstr:topo/ring()).type()                % /m/struct/adj_rec::T",
-            "[//1,//2,//3,//67].push(::pp_temp::).clstr:topo/ring().pop()         % /m/struct/adj_rec::[//1=>//2,//2=>//3,//3=>//67,//67=>//1]",
+            "[//1,//2,//3,//67].push_pop(clstr:topo/ring())                       % /m/strct/adj_rec::[//1=>//2,//2=>//3,//3=>//67,//67=>//1]",
+            "[//1,//2,//3,//67].push_pop(clstr:topo/ring()).type()                % /m/strct/adj_rec::T",
+            "[//1,//2,//3,//67].push(::pp_temp::).clstr:topo/ring().pop()         % /m/strct/adj_rec::[//1=>//2,//2=>//3,//3=>//67,//67=>//1]",
     }, delimiter = '%')
     void testTheRingKeepsItsTypeAcrossThePop(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);

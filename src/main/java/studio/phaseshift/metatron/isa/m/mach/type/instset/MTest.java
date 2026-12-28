@@ -113,7 +113,7 @@ public final class MTest {
             if (!"lib".equals(address.scheme()))
                 return ModuleSource.inFrame(() -> run(module, module.mount(), parent));
             return ModuleSource.inFrame(() -> {
-                InstSet.importInstSet(f("/m/struct"));
+                InstSet.importInstSet(f("/m/strct"));
                 InstSet.importInstSet(f("/m/web"));
                 InstSet.importInstSet(f("/m/math"));
                 Machine.evaluate("@<~::proc/tracer> >>= [timeout=>[future=>millis::120000.0]]");

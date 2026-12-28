@@ -32,7 +32,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.util.PipeDiagramUtility;
 import static studio.phaseshift.metatron.Tokens.FORMAT;
-import static studio.phaseshift.metatron.isa.m.struct.structInstSet.PIPE_STR_TID;
+import static studio.phaseshift.metatron.isa.m.strct.strctInstSet.PIPE_STR_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 
 import java.util.ArrayList;

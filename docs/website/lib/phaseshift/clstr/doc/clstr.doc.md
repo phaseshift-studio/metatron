@@ -77,7 +77,7 @@ The spawn tree has six parent–child edges. To build the clique on the right, g
 Run these examples in order on one machine with WebSocket support and the module library mounted at `lib:`.
 
 ```mtron_pre
-import(/m/struct,struct)
+import(/m/strct,strct)
 import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr)
 ```
 
@@ -161,7 +161,7 @@ The machine that forks a local JVM owns its lifetime. Popping the owning frame o
 | `harvest()`, `harvest(boot)`, `harvest(topology,boot)` | Nonempty list of child URIs → prefix record | Starts missing children in parallel and dials the returned listeners. |
 | `adjacency(children)` | Nested record → adjacency record | At each node the supplied instruction selects its child table. |
 | `row(destinations)` | Source URI → adjacency row | Applies the supplied rule to the source and collects its outgoing edges. |
-| `clstr:topo/{line,ring,tree,clique,empty}` | Ordered peer list → `/m/struct/adj_rec::T` | Constructs the outgoing neighbors for each source; `empty` has none. |
+| `clstr:topo/{line,ring,tree,clique,empty}` | Ordered peer list → `/m/strct/adj_rec::T` | Constructs the outgoing neighbors for each source; `empty` has none. |
 | `spread(c)` | Adjacency record → `clstr:spread_program` | Turns each edge `a => b` into `a => [b => c]`. The instruction remains unevaluated. |
 | `spread()` | Code graph → result record | At each reachable source, apply the edge instruction to its target. Return `source => [target => result]` for each edge. |
 | `spread(action)` | Route URI → stream of action results from terminal hops | Runs the action once per first-hop group at each level. |
