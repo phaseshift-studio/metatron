@@ -349,11 +349,6 @@ move(<//{local,1,2,3}>).         /
 A space declaring `partq::[=>]` splits a stream into disjoint byte ranges. Each range starts at an mtron bag member
 or, for newline-delimited JSON, at the start of a line. Each part is an address. A file read seeks to its range.
 
-An HTTP read with `?partq=2` downloads the stream once to find the two ranges. Reading each address sends a Range
-request. If the server ignores Range, each read downloads the stream again and selects its own bytes. The HTTP
-client buffers up to 64 MiB per response. For a changing source or a single download, read the text once with
-`?mimeq=text/plain`, store it in a space at a `.jsonld` address, and apply `?partq=2` there.
-
 ```mtron_pre
 *<fs:src/test/resources/output.mtron?partq=3>
 ```
@@ -361,6 +356,16 @@ client buffers up to 64 MiB per response. For a changing source or a single down
 The partition map gives each data node an input address. Here all three peers run on one physical machine, so
 each peer's `fsspace::T` can open the same file. Peer `//2`, for example, dereferences the URI at key `2` and reads
 its byte range from disk.
+
+**NOTE**: For streaming directly from an `http:` endpoint, use `*<http://example.org/data.jsonld?partq=2>`.
+The node computing the partition map reads the stream once to find the byte following each newline. Give each
+peer one of the two addresses. When the peer dereferences its address, its `http_client` requests that byte range.
+The same applies to `https:` and to an mtron bag, where the ranges start at member boundaries.
+
+If the server ignores `Range`, each peer downloads the entire stream to read its part. To download it only once,
+use `*<http://example.org/data.jsonld?mimeq=text/plain>.to(</downloads/data.jsonld>)` and then
+`*</downloads/data.jsonld?partq=2>` on a `memspace` declaring `partq::[=>]`. This also gives both reads the same
+data if the endpoint changes. The HTTP client buffers up to 64 MiB per response.
 
 **IMPORTANT**: On separate physical machines with local disks, stage the input before the bulk load. Read each range
 from the source file and write its contents through the assigned peer's `fsspace::T` to a local file. Give each peer the
