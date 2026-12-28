@@ -72,6 +72,7 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -464,7 +465,7 @@ public interface Processor extends Component {
                 Inst step = written;
                 if (!step.hasf()) {
                     if (null == bound || !step.args().isLst() || !step.args().lstValue().stream().allMatch(Helper::plainLiteral)
-                            || !selectsByTypeId(step)) return Optional.empty();
+                            || !selectsByTypeId(step, bound.type().baseTypeID())) return Optional.empty();
                     step = step.resolve(bound.type()).clone().selfVID(written.vid()).asInst();
                 }
                 if (!step.hasf() || !step.f().isLambda() || step.isBatching() || step.isInitial() || step.isBranching()
@@ -585,9 +586,9 @@ public interface Processor extends Component {
                     || resolver.binder().getClass() != GenericBinder.class)
                 return Optional.empty();
             // This cache is for nominal dispatch on a unit value. A refinement, a structural
-            // domain, or a call supplied by an input object still selects against the value.
-            final List<Inst> family = Machine.read(call.tid().basePath()).stream()
-                    .filter(Obj::isObjInst).map(Obj::asInst).toList();
+            // domain, or a call supplied by an input object still selects against the value. Only the candidates a
+            // value of its base type can meet are asked (candidates)
+            final List<Inst> family = candidates(call.tid().basePath(), lhs.tid());
             if (family.isEmpty() || family.stream().anyMatch(candidate -> {
                 final Type dom = candidate.dom();
                 if ((!dom.isBaseType() && !(list && dom.isGeneric())) || dom.isRootType()
@@ -652,7 +653,7 @@ public interface Processor extends Component {
             prepared.selections.put(key, Optional.empty());
             final Inst selected = Selector.Helper.resolve(lhs, inst);
             if (prepared.selector.getClass() != SpecificitySelector.class || prepared.binder.getClass() != GenericBinder.class
-                    || !selectsByTypeId(inst))
+                    || !selectsByTypeId(inst, lhs.tid()))
                 prepared.selectsPerInput.add(inst);
             else if (selected.hasf())
                 prepared.selections.put(key, Optional.of(selected));
@@ -666,24 +667,41 @@ public interface Processor extends Component {
         }
 
         /**
-         * Whether a call's selection depends on its input only through the input's type id: every candidate domain is a
-         * base type or a generic, without a predicate, constructor or structural id, and no candidate resolves a default
-         * argument against the input. A call argument is resolved against the same input, so it meets the same test.
-         * Reads and writes also consult stored data or the network when they bind.
+         * THE CANDIDATES A VALUE OF ONE BASE TYPE CAN MEET (2026-12-27): an operation's definitions but the refinements of
+         * another base type, which never take such a value. Asked of every candidate, datetime's rshift, a refinement of
+         * uri with a predicate, stopped a list's >>1 from reusing its selection. A base type's, a generic's and a
+         * structural domain stay whatever their base, as do one over a sum or the root, where one of its terms may take
+         * the value.
          */
-        private static boolean selectsByTypeId(final Inst call) {
+        private static List<Inst> candidates(final fURI operation, final fURI base) {
+            return Machine.read(operation).stream().filter(Obj::isObjInst).map(Obj::asInst).filter(candidate -> {
+                final Type dom = candidate.dom();
+                final fURI kind = dom.baseTypeID().polyLess().basePath();
+                return dom.isBaseType() || dom.isGeneric() || dom.typeId().hasPoly()
+                        || ALL.basePath().equals(kind) || kind.equals(base.polyLess().basePath());
+            }).toList();
+        }
+
+        /**
+         * Whether a call's selection depends on an input of {@code base} only through the input's type id: every
+         * candidate such an input can meet ({@link #candidates}) has a base type or a generic domain, without a predicate,
+         * constructor or structural id, and no candidate resolves a default argument against the input. A call argument
+         * is resolved against the same input, so it meets the same test. Reads and writes also consult stored data or the
+         * network when they bind.
+         */
+        private static boolean selectsByTypeId(final Inst call, final fURI base) {
             if (call.hasf()) return true;
             final fURI operation = call.tid().basePath();
             if (FROM_INST_TID.equals(operation) || AT_INST_TID.equals(operation)
                     || TO_INST_TID.equals(operation) || EVAL_INST_TID.equals(operation))
                 return false;
-            final List<Inst> family = Machine.read(operation).stream().filter(Obj::isObjInst).map(Obj::asInst).toList();
+            final List<Inst> family = candidates(operation, base);
             return !family.isEmpty() && family.stream().allMatch(candidate -> {
                 final Type dom = candidate.dom();
                 return (dom.isBaseType() || dom.isGeneric()) && !dom.hasPredicate() && !dom.hasConstructor()
                         && !dom.typeId().hasPoly()
                         && (!candidate.args().isLst() || candidate.args().lstValue().stream().noneMatch(Obj::isObjCall));
-            }) && call.args().elements().filter(Obj::isObjInst).allMatch(arg -> selectsByTypeId(arg.asInst()));
+            }) && call.args().elements().filter(Obj::isObjInst).allMatch(arg -> selectsByTypeId(arg.asInst(), base));
         }
 
         /**
