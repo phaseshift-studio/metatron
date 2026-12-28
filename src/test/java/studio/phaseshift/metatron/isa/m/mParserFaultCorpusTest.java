@@ -89,6 +89,8 @@ public class mParserFaultCorpusTest extends AbstractMetatronTest {
             "{x,y}                                % an objs literal — a coefficient, not a branch",
             "<x://a?a&b>                          % a query key without '=' is legal",
             "int{4}::T                            % a type coefficient on its right",
+            "x -> 3{1,2}                          % a span range on an int",
+            "x -> 3{1,2}; *x                      % a span range on an int, before ';'",
     }, delimiter = '%', quoteCharacter = '~')
     void testMustParse(final String code, final String desc) {
         final Obj parsed = mParser.parse(code);
@@ -120,8 +122,6 @@ public class mParserFaultCorpusTest extends AbstractMetatronTest {
             "int::                                % type marker with no value",
             "int{}::T                             % an empty type coefficient",
             "x.<<()                               % an empty sugar argument",
-            "x -> 3{1,2}                          % a ranged brace after an int",
-            "x -> 3{1,2}; *x                      % a ranged brace after an int, before ';'",
             // ── quotes ───────────────────────────────────────────────
             "\"unterminated                       % unclosed double quote",
             "'unterminated                        % unclosed single quote",

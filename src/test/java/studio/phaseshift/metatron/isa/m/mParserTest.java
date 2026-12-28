@@ -445,6 +445,8 @@ public class mParserTest extends AbstractMetatronTest {
             // ... a one-number brace was a coefficient body too, and a brace that is none never was taken
             "sb_c -> {2}; *sb_c            % 2                             % [1:sb_c -> {2}, 1:*sb_c]",
             "sb_d -> {1,2,3}; *sb_d        % {1,2,3}                       % [1:sb_d -> {1,2,3}, 1:*sb_d]",
+            // ... and a brace after a value is the value's span, a range one too (Marko, 2026-12-28)
+            "sb_e -> 3{1,2}; *sb_e         % 3{1,2}                        % [1:sb_e -> 3{1,2}, 1:*sb_e]",
             // an empty statement is none
             "1;;2                          % 2                             % [1:1, 1:2]",
     }, delimiter = '%', quoteCharacter = '~')
@@ -529,6 +531,16 @@ public class mParserTest extends AbstractMetatronTest {
             "1.{0,3}>>a.plus(1)               % 1.{0,3}rshift(a).plus(1)",
             "{0,3}.>>a                        % {0,3}.rshift(a)",
             "{0,3}<<a                         % {0,3}lshift(a)",
+            // ... but a brace between a value and the instruction after it is the value's span, read left to right, a
+            // range as an exact one (Marko, 2026-12-28: 3{1,2} is the int 3 with the span {1,2}): the instruction's own
+            // span takes a dot, 1.{2,3}plus(1)
+            "1{2}plus(1)                      % 1{2}.plus(1)",
+            "1{2,3}plus(1)                    % 1{2,3}.plus(1)",
+            "1 {2,3}plus(1)                   % 1{2,3}.plus(1)",
+            "5{0,3}>>a                        % 5{0,3}.>>a",
+            "2{?}?>1                          % 2{?}.?>1",
+            // ... while a negative brace is no span of a value (it takes none), so it stays the instruction's
+            "3{-1}plus(1)                     % 3.{-1}plus(1)",
             // A PREFIX SUGAR'S PARENS GROUP ITS WHOLE ARGUMENT (Marko, 2026-12-12): a value head and the chain
             // after it are one argument, as an instruction call reads it; bare, the sugar still takes the one obj
             // and the chain after it is the caller's — a/b/d/c.<<c/d.conv() is lshift(c/d).conv()
@@ -556,20 +568,27 @@ public class mParserTest extends AbstractMetatronTest {
      * gives it an axis (Marko, 2026-11-11): {3}5{3} is one int with span 3 and point 3 that counts 9, not the lst of its
      * copies. The tid is checked, not the value alone: an evaluation that folded the span into the point would still
      * count 9, so only the span itself tells a kept span from a folded one, read, evaluated, and stored and read back.
+     * A ranged span is a range coefficient on the span (Marko, 2026-12-28), kept the same way. Each row: the value % its
+     * base type % its span % its point % its count, each coefficient as a brace's body.
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "2{3}            % /m/int   % 3 % 1 % 3",
-            "{2}2{3}         % /m/int   % 3 % 2 % 6",
-            "{3}5{3}         % /m/int   % 3 % 3 % 9",
-            "{3}5            % /m/int   % 1 % 3 % 3",
-            "2{1}            % /m/int   % 1 % 1 % 1",
-            "2.5{2}          % /m/real  % 2 % 1 % 2",
-            "true{2}         % /m/bool  % 2 % 1 % 2",
-            "\"abc\"{2}      % /m/str   % 2 % 1 % 2",
-            "0x0102{2}       % /m/bytes % 2 % 1 % 2",
+            "2{3}            % /m/int   % 3   % 1 % 3",
+            "{2}2{3}         % /m/int   % 3   % 2 % 6",
+            "{3}5{3}         % /m/int   % 3   % 3 % 9",
+            "{3}5            % /m/int   % 1   % 3 % 3",
+            "2{1}            % /m/int   % 1   % 1 % 1",
+            "2.5{2}          % /m/real  % 2   % 1 % 2",
+            "true{2}         % /m/bool  % 2   % 1 % 2",
+            "\"abc\"{2}      % /m/str   % 2   % 1 % 2",
+            "0x0102{2}       % /m/bytes % 2   % 1 % 2",
+            "2{2,3}          % /m/int   % 2,3 % 1 % 2,3",
+            "{3}5{2,3}       % /m/int   % 2,3 % 3 % 6,9",
+            "2{?}            % /m/int   % ?   % 1 % ?",
+            "2{*}            % /m/int   % *   % 1 % *",
+            "2.5{1,2}        % /m/real  % 1,2 % 1 % 1,2",
     }, delimiter = '%')
-    void testValueSpans(final String code, final String type, final long span, final long point, final long count) {
+    void testValueSpans(final String code, final String type, final String span, final String point, final String count) {
         final Obj value = mParser.m_obj().parse(code).<Obj>get();
         assertEquals(f(type), value.tid().s(cInt.ONE()).p(cInt.ONE()), code + ": a spanned value keeps its base type");
         assertEquals(cInt.of(span), value.tid().s(), code + ": the span is on the value's tid");
@@ -606,6 +625,7 @@ public class mParserTest extends AbstractMetatronTest {
             "1.xxx({0}int::T,3)              % 1 % 3",
             "1.xxx({2}plus(1))               % 1 % {2}plus(1)",
             "1.xxx({*}int::T)                % 1 % {*}int::T",
+            "1.xxx(2{1,2})                   % 1 % 2{1,2}",
             "1?{2}int::T                     % 2 % int::T",
             "1.branch(2{2})                  % 1 % 2{2}",
             "1.branch({2}plus(1),3)          % 2 % {2}plus(1)",
@@ -646,7 +666,8 @@ public class mParserTest extends AbstractMetatronTest {
             "1.445                                    % 1.445",
             "1.5                                      % 1.5",
             // a value's span stays on it, curled up (Marko, 2026-11-11): it counts its span times its point, and a
-            // zero span is no copy at all; a ranged or negative value span does not parse
+            // zero span is no copy at all. A ranged span is a range coefficient on the span (Marko, 2026-12-28), curled
+            // too, while a negative one does not parse: a value takes no negative span as a final value
             "2{3}.count()                             % 3",
             "{3}5{3}.count()                          % 9",
             "{3}5{3}.sum()                            % 45",
@@ -661,9 +682,11 @@ public class mParserTest extends AbstractMetatronTest {
             "{3}5{3}.plus(1).count()                  % 9",
             "{3}5{3}.plus(1).sum()                    % 54",
             "2{0}                                     % noobj",
-            "2{?}                                     % <ERROR>",
             "2{-1}                                    % <ERROR>",
-            "2{2,3}                                   % <ERROR>",
+            "2{1,}                                    % 2{+}",
+            "2{??}                                    % <ERROR>",
+            "2{,3}                                    % <ERROR>",
+            "2{2,3}.plus(1)                           % 3{2,3}",
             // ... but a quoted uri's span is its power (Marko, 2026-11-24), so it reads a range, the sum of its powers
             // (Marko, 2026-12-15), the zeroth the unit <>, while an open range has no finite sum and is refused, but on
             // the hole, whose every power but the unit is the hole
@@ -1413,16 +1436,20 @@ public class mParserTest extends AbstractMetatronTest {
      * a source that fails where a string could have started, but did not, is not explained as an unclosed string (the
      * triple quote, tried first, used to claim every such failure). The rows are a stray closer; a {@code <…>} uri
      * quote nested in a query value, which a query value cannot hold, since the query is part of the instruction's uri;
-     * and a ranged brace after an int before a {@code ;}, which an int does not read (it reads only an exact span) and
-     * the {@code ;} does not take, so the statement stops at the brace and the next one is refused. Each row: the
-     * source % the column % the explanation.
+     * a negative brace after an int before a {@code ;}, which the int does not read (a value takes no negative span)
+     * and the {@code ;} does not take, so the statement stops at the brace and the next one is refused; and a value's
+     * span body cInt refuses or cannot read, refused where its body stands: a range whose least value exceeds its
+     * greatest in cInt's words, and a bound past a long as the grammar's coefficient body (it escaped the parser as a
+     * NumberFormatException). Each row: the source % the column % the explanation.
      */
     @Training.SkipTraining(reason = "asserts the parser DIAGNOSTIC of deliberately malformed input; the last two columns are the expected column and explanation, not an evaluation")
     @ParameterizedTest
     @CsvSource(value = {
             "]                                                  % 1  % unexpected ']'",
             "0.plus{5}(1).sum?place=[<ws://localhost:1111>]()   % 23 % unexpected '='",
-            "x -> 3{1,2}; *x                                    % 7  % expected an obj",
+            "x -> 3{-1}; *x                                     % 7  % expected an obj",
+            "2{5,3}                                             % 3  % error at line 1, col 3: c min is greater than c max: 5 > 3",
+            "2{99999999999999999999}                            % 3  % error at line 1, col 3: a coefficient body — {int,int}, {,int}, {int,}, {int}, or a sugar encoding such as {*}, {**}, {?}, {??}, {+}",
     }, delimiter = '%', quoteCharacter = '~')
     void testAFailureWhereNoQuoteOpenedNamesNoQuote(final String code, final int column, final String explanation) {
         final Obj parsed = mParser.parse(code);

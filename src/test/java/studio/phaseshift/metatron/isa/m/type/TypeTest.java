@@ -804,14 +804,15 @@ public class TypeTest extends AbstractMetatronTest {
         }
     }
 
-    @Training.SkipTraining(reason = "rows such as 3{?} and 3{*} do not parse as expressions, and the claim is a Java-parsed tid")
+    @Training.SkipTraining(reason = "the claim is a Java-parsed tid, not what a row evaluates to")
     @ParameterizedTest
     @CsvSource(value = {
             "int{2}::T                  | /m/int{2}",
             "3                         | /m/int",
             "int{2,3}::T               | /m/int{2,3}",
-            "3{?}                      | /m/int",
-            "3{*}                      | /m/int",
+            // a ranged span after a value is the value's span, on its tid (Marko, 2026-12-28)
+            "3{?}                      | {?}/m/int",
+            "3{*}                      | {*}/m/int",
             "int{2}::3                 | /m/int{2}",
             "int{2,5}::3               | /m/int{2,5}",
             "int{0}::3                 | /m/int{0}",

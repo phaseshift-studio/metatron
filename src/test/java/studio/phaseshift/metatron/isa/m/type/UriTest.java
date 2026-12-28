@@ -1013,6 +1013,11 @@ public class UriTest extends AbstractObjTest {
             "\"ab\"{3}.as(uri::T)        % ab/ab/ab",
             "{2}\"ab\"{3}.as(uri::T)     % {2}ab/ab/ab",
             "5{3}.tid().eq(5.tid().pow(3)) % true",
+            // ... and a span range it takes from its lhs is the sum of its powers, as a quoted uri's range is, while an open
+            // one has no finite sum and is refused
+            "\"ab\"{1,2}.as(uri::T)      % <ab>{1,2}",
+            "{2}\"ab\"{0,1}.as(uri::T)   % {2}<ab>{0,1}",
+            "\"ab\"{+}.as(uri::T)        % <ERROR>",
     }, delimiter = '%')
     public void testASpanAfterTheBracketsIsAPower(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);

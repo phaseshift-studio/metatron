@@ -415,9 +415,10 @@ public class mParser {
             // bare-uri char, so without this the uri *a took the coefficient as its point. A coefficient glued to the
             // sugar (no dot) is the span; a dot separates two instructions, so {0,3}.>> writes the branch the sugar
             // follows. The stream ops -<, >- and -<| read their lhs AS that brace ({1,2}-<[...]), so they keep it. A
-            // ';' TAKES NO SPAN: it ends the statement before it, so the brace before it is that statement's value
-            // (x -> {1,2}; *x writes the stream {1,2}), and a brace no value reads (3{1,2}) faults as it does with no
-            // ';' after it. As the end()'s span, {1,2} lost the write (Marko, 2026-12-28: "it thinks {1,2} is a
+            // brace right after a value is the value's own span (m_value_span), read before any sugar, so 3{1,2}?>5 is
+            // 3{1,2}.is(gt(5)). A ';' TAKES NO SPAN: it ends the statement before it, so the brace before it is that
+            // statement's own: the stream x -> {1,2}; *x writes, or the span of the value it follows, x -> 3{1,2};
+            // being x.ref(3{1,2}). As the end()'s span, {1,2} lost the write (Marko, 2026-12-28: "it thinks {1,2} is a
             // coefficient range").
             final fURI head = sugar.getInstChain().getFirst();
             final boolean leadingSpan = sugar.getPosition() == Sugar.Position.PREFIX && !SPLIT_INST_TID.equals(head) &&
@@ -1268,8 +1269,7 @@ public class mParser {
                 // cInt's own refusal of a point it reads (min > max), in its words
                 return parseFail(prepared, prepared.toOriginal(coefficients.start(1)), e.getMessage());
             } catch (final Exception e) {
-                return parseFail(prepared, prepared.toOriginal(coefficients.start(1)),
-                                 "a coefficient body — {int,int}, {,int}, {int,}, {int}, or a sugar encoding such as {*}, {**}, {?}, {??}, {+}");
+                return parseFail(prepared, prepared.toOriginal(coefficients.start(1)), COEFFICIENT_BODY);
             }
         }
         return ScopedValue.where(READ, new Read(prepared, value)).call(() -> statements(prepared));
@@ -1720,16 +1720,39 @@ public class mParser {
     /**
      * A VALUE IS {point}value{span} (Marko, 2026-11-10): a trailing coefficient is the value's span, and it stays on the
      * value's tid, curled up, until a space gives it an axis (Marko, 2026-11-11): {3}5{3} is one int that counts 9, not the
-     * lst of its copies, and 5{3}@xyz is 5 at xyz/0, xyz/1 and xyz/2. A span is an exact count, {n}: a ranged or negative
-     * brace ({?}, {*}, {-1}) is no span, so the value parser leaves it unread: 3{?} reads as 3 and stops at the brace.
+     * lst of its copies, and 5{3}@xyz is 5 at xyz/0, xyz/1 and xyz/2. A ranged span is a range coefficient on the span
+     * (Marko, 2026-12-28), curled the same way: {n}, {m,n}, {m,}, {?}, {+} and {*} are spans, so x -> 3{1,2} writes the
+     * int 3 with the span {1,2}. A value takes no negative span as a final value (the span and point coefficient algebra
+     * article), so a brace whose least value is negative ({-1}, {??}, {**}, {,3}) is no span and the value parser leaves
+     * it unread: 3{-1} reads as 3 and stops at the brace. The body is a coefficient's (m_furi_coefficient), read as
+     * cInt reads it and refused where it stands, as a type's coefficient is (coefficientAt): a range whose least value
+     * exceeds its greatest ({5,3}) in cInt's words, and a bound past a long as the grammar's coefficient body.
      * A uri is the exception (Marko, 2026-11-24): its span is its power, realized when the uri is made (m_uri, MUri), so
      * it never stays curled, and a quoted uri reads a negative span as well, its converse ({@code <a/b/c>{-1}}), and a
      * span range, the sum of its powers ({@code <left>{3,5}}, Marko 2026-12-15; Uri.Helper.power). So is a rec, whose
      * span is its power under the traversal join ({@code [a=>b]{-1}}, {@code [a=>b,b=>c]{+}}; Rec.Helper.power).
      */
     private static Parser m_value_span() {
-        return seq(of('{'), digit().plus().flatten(), of('}')).map(
-                t -> cInt.of(Long.parseLong(mParser.<String>pick(t, 1))));
+        return new ValueSpanParser();
+    }
+
+    private static final class ValueSpanParser extends Parser {
+
+        private final Parser body = m_furi_coefficient();
+
+        @Override
+        public Result parseOn(final Context ctx) {
+            final Result read = this.body.parseOn(ctx);
+            if (read.isFailure()) return read;
+            final cInt span = coefficientAt(ctx, read.get(), ctx.getPosition() + 1);
+            return null == span.min() || span.min() < 0 ? ctx.failure("a value's span is not negative")
+                    : read.success(span);
+        }
+
+        @Override
+        public Parser copy() {
+            return new ValueSpanParser();
+        }
     }
 
     public static Parser m_furi_coefficient() {
@@ -1737,8 +1760,31 @@ public class mParser {
                                                opt(seq(opt(of('-'), ""), digit().plus()), "")).flatten(),
                                            seq(opt(of('-'), ""), digit().plus()).flatten().map(t -> t + "," + t), of(","), of("**"), of("-*"),
                                            of("-?"), of('*'), of('+'), of('-'), of("??"), of('?')),
-                                    "a coefficient body — {int,int}, {,int}, {int,}, {int}, or a sugar encoding such as {*}, {**}, {?}, {??}, {+}"),
+                                    COEFFICIENT_BODY),
                    of('}')).map(t -> pick(t, 1).toString());
+    }
+
+    /**
+     * What a coefficient's body may be: the label of the grammar's coefficient (m_furi_coefficient) and of the refusals
+     * of a body cInt reads (coefficientAt, TypeCoefficientParser and the type coefficient check in parse). A branch's
+     * body keeps its own label (m_furi_branch, m_furi_branch_literal).
+     */
+    private static final String COEFFICIENT_BODY =
+            "a coefficient body — {int,int}, {,int}, {int,}, {int}, or a sugar encoding such as {*}, {**}, {?}, {??}, {+}";
+
+    /**
+     * The coefficient a body the grammar read is, as cInt reads it, or a refusal no rule reads past, where the body
+     * stands: in cInt's words when cInt refuses the body ({5,3}: its least value exceeds its greatest), and as the
+     * grammar's coefficient body when cInt cannot read it at all (a bound past a long).
+     */
+    private static cInt coefficientAt(final Context ctx, final String body, final int position) {
+        try {
+            return cInt.of(body);
+        } catch (final MTronException e) {
+            throw new ParseError(ctx.failure(e.getMessage(), position));
+        } catch (final RuntimeException e) {
+            throw new ParseError(ctx.failure(COEFFICIENT_BODY, position));
+        }
     }
 
     /**
@@ -1956,16 +2002,8 @@ public class mParser {
                     }
                     final Result read = coefficient.parseOn(new Context(text, i));
                     if (read.isFailure()) continue;
-                    try {
-                        cInt.of(read.<String>get());
-                    } catch (final MTronException e) {
-                        // a point cInt refuses (min > max), refused in its words where it stands
-                        throw new ParseError(ctx.failure(e.getMessage(), ctx.getPosition() + i + 1));
-                    } catch (final Exception e) {
-                        throw new ParseError(ctx.failure(
-                                "a coefficient body — {int,int}, {,int}, {int,}, {int}, or a sugar encoding such as {*}, {**}, {?}, {??}, {+}",
-                                ctx.getPosition() + i + 1));
-                    }
+                    // a point cInt refuses (min > max), refused in its words where it stands
+                    coefficientAt(ctx, read.get(), ctx.getPosition() + i + 1);
                 }
             }
             // THE TRAILING BRACE ON A NAME IS THE TYPE'S POINT, whatever the grammar reads there: int{a,b,c}::T is a
@@ -2001,9 +2039,7 @@ public class mParser {
                 cInt.of(text.substring(open + 1, close));
             } catch (final Exception e) {
                 // a body cInt cannot read at all is refused at its body as the grammar's coefficient body
-                throw new ParseError(ctx.failure(
-                        "a coefficient body — {int,int}, {,int}, {int,}, {int}, or a sugar encoding such as {*}, {**}, {?}, {??}, {+}",
-                        ctx.getPosition() + open + 1));
+                throw new ParseError(ctx.failure(COEFFICIENT_BODY, ctx.getPosition() + open + 1));
             }
             return result;
         }

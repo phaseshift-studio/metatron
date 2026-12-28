@@ -472,6 +472,11 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
             "5{3}",
             "{2}5{3}",
             "{-1}5{4}",
+            // a span range on a value (Marko, 2026-12-28), as the writer writes it
+            "2{2,3}",
+            "2{?}",
+            "2{+}",
+            "{2}5{2,3}",
             "{3}'a'",
             "{2}a/b",
             // a location's point, written after its last host

@@ -20,7 +20,6 @@ package studio.phaseshift.metatron.isa.m.type.impl;
 
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Uri;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
@@ -126,17 +125,17 @@ public class MUri extends MObj implements Uri {
         final cInt span = clone.tid.s();
         if (clone.jvm().isZero())
             clone.tid = clone.tid.zero();
-        else if (span.isExact() && null != span.min() && 1L != span.min()) {
+        else if (!span.isExact() || (null != span.min() && 1L != span.min())) {
             // A SPAN ON A URI IS ITS POWER (Marko, 2026-11-24): a value carries its span on its tid ({point}value{span}),
-            // and a uri's product concatenates paths, so an exact span a uri is retyped onto is realized here, as its zero
-            // is: an answer that takes its lhs's span, 'a.b'{3}.as(uri::T) or 5{3}.tid(), is the path's power, written as
-            // it reads. Not in self(), which a clone calls twice with the same tid (objCheckAndSave, then selfTID), so the
+            // and a uri's product concatenates paths, so a span a uri is retyped onto is realized here, as its zero is: a
+            // result that takes its lhs's span, 'a.b'{3}.as(uri::T) or 5{3}.tid(), is the path's power, written as it
+            // reads. Not in self(), which a clone calls twice with the same tid (objCheckAndSave, then selfTID), so the
             // path would be raised twice; and not in the constructor, where a uri made with a span on its tid fails its
-            // type check first ({2}a/b is not a {2}uri::T). A range stays on the tid: a quoted uri's range is the sum of its
-            // powers, realized as it is parsed (Uri.Helper.power), and no value carries one onto a uri, a value's span
-            // being exact (mParser.m_value_span). The test reads the span's fields, as this runs on every uri cloned and
-            // isOne() would build a cInt each time
-            clone.jvm = fURI.Helper.power(clone.jvm(), Typer.Helper.unfolds(Typer.UNFOLD_URI, span.min()));
+            // type check first ({2}a/b is not a {2}uri::T). A value's span may be a range (Marko, 2026-12-28), and a
+            // range is the sum of its powers, as a quoted uri's range is where it is parsed (Uri.Helper.power):
+            // 'ab'{1,2}.as(uri::T) is ab + ab/ab, and an open range, which has no finite sum, is refused at the bound.
+            // The test reads the span's fields, as this runs on every uri cloned and isOne() would build a cInt each time
+            clone.jvm = Uri.Helper.power(clone.jvm(), span);
             clone.tid = clone.tid.s(cInt.ONE());
             clone.parsedTemplatesCache = null;
         }

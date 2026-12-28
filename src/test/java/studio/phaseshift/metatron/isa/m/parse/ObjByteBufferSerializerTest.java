@@ -167,6 +167,11 @@ public class ObjByteBufferSerializerTest extends AbstractSerializerTest<ByteBuff
             "'a'{3}",
             "true{2}",
             "0x0a0b{2}",
+            // ... a span range too (Marko, 2026-12-28), the form a peer's reply carries
+            "2{2,3}",
+            "2.5{?}",
+            "2{+}",
+            "2{*}",
             "2{3}@/a/b",
             "[a=>2{3},b=>'c'{2}]",
             "(a=>2{3})",
