@@ -39,10 +39,10 @@ is what makes a `_?incrq` write assign its own key (see *keys the database assig
 
 ## types
 
-| type           | vid                                      | tid        | meaning                                                             |
-|----------------|------------------------------------------|------------|---------------------------------------------------------------------|
-| `tblespace::T` | `/m/db/tble/space/tblespace`             | `space::T` | a JDBC database as a space; isa `rec[host=>uri::T,driver=>uri::T]`  |
-| table types    | `<table>?typeq`                          | `rec::T`   | one per discovered table, declared at the table's `?typeq`: `{2}T{*}` |
+| type           | vid                          | tid        | meaning                                                               |
+|----------------|------------------------------|------------|-----------------------------------------------------------------------|
+| `tblespace::T` | `/m/db/tble/space/tblespace` | `space::T` | a JDBC database as a space; isa `rec[host=>uri::T,driver=>uri::T]`    |
+| table types    | `<table>?typeq`              | `rec::T`   | one per discovered table, declared at the table's `?typeq`: `{2}T{*}` |
 
 ```mtron_pre
 *tblespace?docq      [-- the type, its ctor, and the space's own summary --]
@@ -241,7 +241,7 @@ the table's address. The name reads as the table's rows, so the type is reached 
 ```
 
 A branch read of the space's `?typeq` lists every table's type at once, each keyed by its table, and infers the tables
-the space has not read yet: on a scheme like `tbledoc:` it is spelled `+/`, and on a space mounted at a path,
+the space has not read yet: on a scheme like `tbledoc:` it is denoted `+/`, and on a space mounted at a path,
 `*/usr/dr/?typeq`. A pattern without the trailing `/`, `*tbledoc:+?typeq`, asks what is declared for the tables as a
 level, which is nothing here:
 

@@ -32,16 +32,17 @@ mtron> tblespace::[pattern => tbledoc:#,
                                  example => ["*tbledoc:person/+.count()"]]]],
                    route   => [tbledoc: => <>]]@~::mem/space/tbledoc
 ```
+
 The two `q` entries are the space's **query processors**, and both earn their place: `docq` is what lets *a space
 document its own tables* — so `?docq` on a table tells an agent what it is looking at before it queries it — and `incrq`
 is what makes a `_?incrq` write assign its own key (see *keys the database assigns* below).
 
 ## types
 
-| type           | vid                                      | tid        | meaning                                                             |
-|----------------|------------------------------------------|------------|---------------------------------------------------------------------|
-| `tblespace::T` | `/m/db/tble/space/tblespace`             | `space::T` | a JDBC database as a space; isa `rec[host=>uri::T,driver=>uri::T]`  |
-| table types    | `<table>?typeq`                          | `rec::T`   | one per discovered table, declared at the table's `?typeq`: `{2}T{*}` |
+| type           | vid                          | tid        | meaning                                                               |
+|----------------|------------------------------|------------|-----------------------------------------------------------------------|
+| `tblespace::T` | `/m/db/tble/space/tblespace` | `space::T` | a JDBC database as a space; isa `rec[host=>uri::T,driver=>uri::T]`    |
+| table types    | `<table>?typeq`              | `rec::T`   | one per discovered table, declared at the table's `?typeq`: `{2}T{*}` |
 
 ```mtron
 mtron> *tblespace?docq      [-- the type, its ctor, and the space's own summary --]
@@ -55,6 +56,7 @@ mtron> *tblespace?docq      [-- the type, its ctor, and the space's own summary 
 mtron> *</m/db/tble/helper>    [-- the instset's helper rec: the llm chat schema, as a str --]
 ==>[llm_chat_schema=>inst?<=#{*}(){<j>}]
 ```
+
 ## configuration
 
 | key          | type     | meaning                                                                                                                                                                               |
@@ -88,6 +90,7 @@ mtron> tbledoc:person/3 -> [name=>'metis',age=>41]
 mtron> tbledoc:person/4 -> [name=>'xilo',age=>33,skill=>'graph']    [-- a field the table has not seen --]
 ==>[name=>'xilo',age=>33,skill=>'graph']
 ```
+
 SQL column types follow the obj types, and the column catalog is readable as data — `_mtron_meta` is where metatron
 keeps what SQL cannot say:
 
@@ -131,6 +134,7 @@ mtron> *~::mem/space/tbledoc.sql('SELECT table_name, column_name, base_vid, obj_
     base_vid=>'/m/str',
     obj_tid=>'/m/str']
 ```
+
 A structural obj (`tags=>['a','b']`) rides in a `TEXT` column with its type preserved in `obj_tid`, so a read
 reconstructs the lst rather than a string that looks like one.
 
@@ -166,6 +170,7 @@ mtron> *tbledoc:person/+/id           [-- the keys: they live in the vid, not in
 ==>4
 ==>5
 ```
+
 Rows come back in whatever order the backend chose — say so in the expression (`.order(select(col))`) when position
 matters.
 
@@ -200,6 +205,7 @@ mtron> @tbledoc:person/+/+      [-- anchor: the same fields, each still addresse
 ==>'vela'@tbledoc:person/5/name
 ==>53@tbledoc:person/5/age
 ```
+
 The same holds for a rewrite's result: the SQL a `*` becomes hands its rows back as values, with no vid, and the SQL an
 `@` becomes keeps each whole row's address (a projection's SQL answers its columns as values), which is why the
 anchored form is the one to keep when the rows might be written back:
@@ -212,6 +218,7 @@ mtron> @tbledoc:person/+.take(2)     [-- anchor path --]
 ==>[name=>'marko',age=>29]@tbledoc:person/1
 ==>[name=>'grant',age=>25]@tbledoc:person/2
 ```
+
 ## the rewrites — reads that become SQL
 
 The interesting half of `/m/db/tble`: a read that matches a table is rewritten to SQL before it runs, so `count()` is
@@ -255,6 +262,7 @@ mtron> *tbledoc:person/+.skip(1)               [-- ... OFFSET 1 --]
 ==>[name=>'xilo',age=>33,skill=>'graph']
 ==>[name=>'vela',age=>53]
 ```
+
 | rewrite                  | mtron                                 | sql                                                 |
 |--------------------------|---------------------------------------|-----------------------------------------------------|
 | `sql_where`              | `*db:table/+/+.?[col=>pred]`          | `SELECT * ... WHERE`                                |
@@ -324,6 +332,7 @@ mtron> */m/db/tble?docq
                                     desc=>'a metatron realization of a relational database',
                                     example=>['*<http://metatron.phaseshift.studio/skills/mtron/references...']]]]
 ```
+
 ### when a read stays in mtron
 
 The match is structural and it DECLINES rather than guesses, so a read that names a table can still run in the VM. Each
@@ -356,6 +365,7 @@ mtron> *~::mem/space/tbledoc.sql('SELECT name, age FROM person WHERE age < 30')
 mtron> *~::mem/space/tbledoc.sql('SELECT name, age FROM person WHERE age < 30')>>age.sum()
 ==>54
 ```
+
 A `sql` str may carry several statements: all but the last run as updates, the last is the query whose result set comes
 back. Templates reach the graph, so a query can be parameterized by live state — the instruction's own example is
 `sql('SELECT * FROM movie WHERE runtime < ${*next_event} - time(now)')`.
@@ -381,6 +391,7 @@ mtron> *tbledoc:award/+                [-- the cell renders as an unresolved poi
 mtron> *tbledoc:award/1/recipient      [-- traversal resolves it to the row --]
 ==>[name=>'marko',age=>29]
 ```
+
 The SQL footprint is deliberately plain: the column is a bare `BIGINT` (`TEXT` for string keys), as an int is a long;
 there is no SQL `FOREIGN KEY` constraint, and the pointer metadata — including `ref_table` — lives in `_mtron_meta`. An
 intra-space pointer stores the bare table name; an inter-space pointer (`!*mem:venue/1` into a `memspace`, a
@@ -393,6 +404,7 @@ graph. Both kinds may sit in one row.
 mtron> *tbledoc:person/+.take(1)    [-- a row the sql reads: its table's type is at the table's ?typeq --]
 ==>[name=>'marko',age=>29]
 ```
+
 A type is applicable, so this page cannot print one as a result; read it at a console. `*tbledoc:person?typeq` answers
 `{2}rec{*}::T[?[name=>str::T,age=>int::T,{?}skill=>str::T,uri{?}::T=><#>::T]]@tbledoc:person`, the rows the level
 below the table, any number of them, and `*tbledoc:person/1?typeq` one row's type, `rec{*}::T[?[…]]` under that name,
@@ -405,7 +417,7 @@ the table's address. The name reads as the table's rows, so the type is reached 
 ```
 
 A branch read of the space's `?typeq` lists every table's type at once, each keyed by its table, and infers the tables
-the space has not read yet: on a scheme like `tbledoc:` it is spelled `+/`, and on a space mounted at a path,
+the space has not read yet: on a scheme like `tbledoc:` it is denotd `+/`, and on a space mounted at a path,
 `*/usr/dr/?typeq`. A pattern without the trailing `/`, `*tbledoc:+?typeq`, asks what is declared for the tables as a
 level, which is nothing here:
 
@@ -420,6 +432,7 @@ mtron> *tbledoc:+/?typeq            [-- every table's type, by table --]
                   {?}skill=>str::T,
                   uri{?}::T=>#::T]]@tbledoc:person
 ```
+
 Reading the schema is how you meet a table you have never seen: each entry is a refinement of `rec::T` naming every
 column, `name=>str::T` when every row holds a name and `{?}name=>str::T` when some row does not (a SQL NULL is an absent
 field), each typed by the LCD of the values its rows hold. A foreign-key column is typed by the pointer it holds, an
@@ -451,6 +464,7 @@ mtron> *tbledoc:kv/+/                  [-- key => value --]
 ==>greeting=>'salve, metatron'
 ==>session=>[<1>=>[user=>'marko',cart=>['fig','olive']]]
 ```
+
 ## patching a row (a write replaces it)
 
 A write to an existing key **replaces the row body** — fields left out of the rec are cleared:
@@ -463,6 +477,7 @@ mtron> tbledoc:person/5 -> [age=>53]        [-- a partial write: `name` is clear
 mtron> *tbledoc:person/5
 ==>[age=>53]
 ```
+
 To patch, anchor the row and update it in place. `>>= [k=>v]` overlays fields the row already has; `+[k=>v]` promotes a
 field it does not (creating the column, if the table has never had one):
 
@@ -472,6 +487,7 @@ mtron> @tbledoc:person/5 >>= +[name=>'vela']     [-- set promotion --]
 mtron> *tbledoc:person/5
 ==>[name=>'vela',age=>53]
 ```
+
 ## keys the database assigns
 
 `_` as the last path segment asks the backend for the key — the uri says *where the row lives in the table*, the
@@ -501,6 +517,7 @@ mtron> *tbledoc:note/+/id                                    [-- the keys the ba
 ==>15
 ==>16
 ```
+
 ## taking the space down
 
 A space is a **mount**, not a copy. Writing `noobj` to its vid takes it down: the pattern stops routing, the JDBC
@@ -521,6 +538,7 @@ mtron> *tbledoc:person/+.take(1)                   [-- and its type is inferred 
 ==>[name=>'marko',age=>29]
 mtron> ~::mem/space/tbledoc -> noobj                 [-- leave the graph as we found it --]
 ```
+
 Unmount before re-mounting the same scheme under a different configuration: while a space is mounted it owns its
 pattern, and reads of an unmounted scheme fall through to the router's catch-all rather than failing loudly.
 

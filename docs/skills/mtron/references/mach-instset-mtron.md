@@ -13,13 +13,13 @@ A **machine** is the unit of process: every evaluation runs in one, and `::` is 
 (`/m/mach/machine`, a `rec::T`) has five optional component slots, each a part of the machine's location (`::a::proc`
 is the processor of the machine at `::a::`):
 
-| slot   | type           | holds                                                                 |
-|--------|----------------|-----------------------------------------------------------------------|
+| slot       | type           | holds                                                                 |
+|------------|----------------|-----------------------------------------------------------------------|
 | `instset`  | `instset::T`   | the visible vocabulary: types, instructions, rewrites, sugars         |
 | `compiler` | `compiler::T`  | the map from source to `code::T`                                      |
-| `mem`  | `memory::T`    | the address space: relative bindings and the index of absolute spaces |
-| `net`  | `network::T`   | reach (peers), presence (listeners) and names (prefixes)              |
-| `proc` | `processor::T` | the runtime that executes `code::T`                                   |
+| `mem`      | `memory::T`    | the address space: relative bindings and the index of absolute spaces |
+| `net`      | `network::T`   | reach (peers), presence (listeners) and names (prefixes)              |
+| `proc`     | `processor::T` | the runtime that executes `code::T`                                   |
 
 ## components
 
@@ -46,16 +46,17 @@ pop()
 
 `push` gives each component its own semantics, and a child starts with none of its parent's other mounts:
 
-| slot          | in a pushed child                                                                           |
-|---------------|---------------------------------------------------------------------------------------------|
-| `mem`, `instset`  | a level over the parent's: the parent's later writes read through, the child's stay its own |
-| `net`         | a level of its own: peers and listeners are not inherited; names inherit by shadowing       |
-| `proc`        | a fresh processor of the parent's architecture, with its own computers and fail stacks      |
-| `compiler`        | a deep clone of the parent's at the push: a later write on either side stays on that side   |
+| slot             | in a pushed child                                                                           |
+|------------------|---------------------------------------------------------------------------------------------|
+| `mem`, `instset` | a level over the parent's: the parent's later writes read through, the child's stay its own |
+| `net`            | a level of its own: peers and listeners are not inherited; names inherit by shadowing       |
+| `proc`           | a fresh processor of the parent's architecture, with its own computers and fail stacks      |
+| `compiler`       | a deep clone of the parent's at the push: a later write on either side stays on that side   |
 
 Each component answers `version()`, a number that moves whenever the component changes what it is to its machine and
 never while it is only used: the instruction set when a type, instruction or rewrite is declared, a set is imported or a
-name is bound or unbound, the memory when a space is mounted or a `?typeq` declared, the network when a prefix is written or a
+name is bound or unbound, the memory when a space is mounted or a `?typeq` declared, the network when a prefix is
+written or a
 listener or a named peer joins or leaves, and the compiler when a stage or a check point is written. A pushed machine's
 instruction set and memory answer the larger of their own version and their parent's, and its network the larger of its
 own and its parent's prefix table's (its peers and listeners are its own), so a change above moves them and a change
@@ -69,11 +70,11 @@ compiled under hold ([compiler](compiler-mtron.md)).
 Three components are **prefixed**: each keeps a table of names, and the three tables resolve by one rule, the nearest
 declaration wins.
 
-| slot  | a name denotes                       | example                                   |
-|-------|--------------------------------------|-------------------------------------------|
+| slot      | a name denotes                       | example                                   |
+|-----------|--------------------------------------|-------------------------------------------|
 | `instset` | a scheme alias for a vocabulary root | `math:cos` → `/m/math/inst/cos`           |
-| `net` | an authority                         | `//ginger/a` → `ws://ginger.local:8555/a` |
-| `mem` | a path (the redirect table)          | `cos` → `/m/inst/cos`                     |
+| `net`     | an authority                         | `//ginger/a` → `ws://ginger.local:8555/a` |
+| `mem`     | a path (the redirect table)          | `cos` → `/m/inst/cos`                     |
 
 A table is an address (`~::net/prefix`, `~::mem/redirect`); declaring and withdrawing a name are writes to it, so
 what the table answers may be written back. A declaration shadows an enclosing one until `pop`. An address carrying a
@@ -142,7 +143,8 @@ reads every family, and a ranking is one family's, so it is answered whole. A sh
 */m/mach/component/compiler?docq
 ```
 
-`compiler::T` holds a `process::T` and a `structure::T`. The process compiler composes four optional stages, each a rec entry with a default, each handed the whole output of the last:
+`compiler::T` holds a `process::T` and a `structure::T`. The process compiler composes four optional stages, each a rec
+entry with a default, each handed the whole output of the last:
 
 $$\mathrm{compile} = \mathrm{type} \circ \mathrm{resolve} \circ \mathrm{rewrite} \circ \mathrm{parse}$$
 
@@ -151,8 +153,8 @@ $$\mathrm{compile} = \mathrm{type} \circ \mathrm{resolve} \circ \mathrm{rewrite}
 
 | stage   | key        | default                | settles                                         |
 |---------|------------|------------------------|-------------------------------------------------|
-| parse   | `parser`     | `mtron_parser::T`      | the obj the source denotes, hence the language  |
-| rewrite | `rewriter`     | `fixpoint_rewriter::T` | the instruction chain, before any type is known |
+| parse   | `parser`   | `mtron_parser::T`      | the obj the source denotes, hence the language  |
+| rewrite | `rewriter` | `fixpoint_rewriter::T` | the instruction chain, before any type is known |
 | resolve | `resolver` | `scoring_resolver::T`  | the concrete instruction each call becomes      |
 | type    | `typer`    | `typer::T`             | the type-check points in force                  |
 
@@ -165,7 +167,8 @@ compiler::[process=>process::[rewriter=>fixpoint_rewriter::[max=>3]]]
 ```
 
 The typer also answers two questions about a type's algebra, as calls to its entries.
-`~::compiler/process/typer/verify(T,[laws])` judges the laws `T` claims over its elements, and `~::compiler/process/typer/audit(T)`
+`~::compiler/process/typer/verify(T,[laws])` judges the laws `T` claims over its elements, and
+`~::compiler/process/typer/audit(T)`
 reports where `T`'s algebra comes from: `obj`, the type that declared the algebra `T` reads (`T` itself, an ancestor, or
 `noobj` when nothing on its path declares one; a one-off type, bound by a relative name, reads its parent's);
 `theory`, the names of that declaration's instances; `structural`, whether a predicate stands between `T` and that
@@ -191,7 +194,8 @@ pop()
 ```
 
 **Not yet**: a stage of the wrong kind is refused when written, with one exception. An instruction is admitted into a
-structural stage slot (`~::compiler/process/resolver -> |plus(1)`), because a call is tested against a structural type by its
+structural stage slot (`~::compiler/process/resolver -> |plus(1)`), because a call is tested against a structural type
+by its
 coefficient only; the nominal `rewriter::T` refuses it by name.
 
 ### compiler statistics
@@ -203,30 +207,31 @@ to pause both branches. The readings remain available. Write `~::compiler/analyz
 to resume from those values with the same subscriptions. Write `noobj` at the analyzer to detach it.
 Writing a settings record there installs it again.
 
-Read `*~::compiler/analyzer/format` for a Graphitty table of process and structure meters. Timer rows give count and total, minimum and maximum nanoseconds.
+Read `*~::compiler/analyzer/format` for a Graphitty table of process and structure meters. Timer rows give count and
+total, minimum and maximum nanoseconds.
 Read `*~::compiler/analyzer/analysis/process/code/count` for a snapshot. Subscribe at
 `~::compiler/analyzer/analysis?subq` to receive the complete analysis after a change. The analyzer
 coalesces changes over its `step` interval (250 ms by default).
 
-| Branch | Probe | Measurement |
-|--------|-------|-------------|
-| process | `code/count` | Number of programs that completed the rewrite stage |
-| process | `inst/count` | Total top-level instructions entering those rewrites |
-| process | `inst_per_code` | Mean number of input instructions per program |
-| process | `rewriter/<name>/count` | Programs whose instruction sequence the named rewriter changed |
-| process | `rewrite/rules/<rule>/count` | Individual fixpoint rule applications that changed the instruction sequence, including nested branches |
-| process | `rewrite/rules/<rule>/in`, `out` | Total instructions entering and leaving the rule across all applications |
-| process | `rewrite/rules/<rule>/time` | Timer for all completed applications of the rule |
-| process | `rewrite/passes` | Fixpoint passes entered, including nested code |
-| process | `parse/fail`, `rewrite/fail`, `resolve/fail`, `type/fail` | Exceptions or uncaught failures reported by each scheduled stage |
-| structure | `placement/owners` | Distinct owners in the latest validated arrangement, with local aliases counted together |
-| structure | `decide/candidates` | Layout candidates evaluated |
-| structure | `decide/requests` | Distinct subtree reads summed across candidates. Each decision retains the count per candidate |
-| structure | `validation/mismatches` | Sampled walk mismatches summed across candidates |
-| structure | `partition/keys` | Cumulative number of logical parts in validated read arrangements |
-| structure | `partition/parts` | Number of parts in the most recently validated arrangement |
-| structure | `lower/keys` | Number of projected keys for which the compiler produced write code |
-| structure | `lower/payload_bytes` | Cumulative UTF-8 size of literal mtron payloads in emitted `start(value).to(target)` pairs. Dynamic payload sizes are unknown at compile time |
+| Branch    | Probe                                                     | Measurement                                                                                                                                   |
+|-----------|-----------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
+| process   | `code/count`                                              | Number of programs that completed the rewrite stage                                                                                           |
+| process   | `inst/count`                                              | Total top-level instructions entering those rewrites                                                                                          |
+| process   | `inst_per_code`                                           | Mean number of input instructions per program                                                                                                 |
+| process   | `rewriter/<name>/count`                                   | Programs whose instruction sequence the named rewriter changed                                                                                |
+| process   | `rewrite/rules/<rule>/count`                              | Individual fixpoint rule applications that changed the instruction sequence, including nested branches                                        |
+| process   | `rewrite/rules/<rule>/in`, `out`                          | Total instructions entering and leaving the rule across all applications                                                                      |
+| process   | `rewrite/rules/<rule>/time`                               | Timer for all completed applications of the rule                                                                                              |
+| process   | `rewrite/passes`                                          | Fixpoint passes entered, including nested code                                                                                                |
+| process   | `parse/fail`, `rewrite/fail`, `resolve/fail`, `type/fail` | Exceptions or uncaught failures reported by each scheduled stage                                                                              |
+| structure | `placement/owners`                                        | Distinct owners in the latest validated arrangement, with local aliases counted together                                                      |
+| structure | `decide/candidates`                                       | Layout candidates evaluated                                                                                                                   |
+| structure | `decide/requests`                                         | Distinct subtree reads summed across candidates. Each decision retains the count per candidate                                                |
+| structure | `validation/mismatches`                                   | Sampled walk mismatches summed across candidates                                                                                              |
+| structure | `partition/keys`                                          | Cumulative number of logical parts in validated read arrangements                                                                             |
+| structure | `partition/parts`                                         | Number of parts in the most recently validated arrangement                                                                                    |
+| structure | `lower/keys`                                              | Number of projected keys for which the compiler produced write code                                                                           |
+| structure | `lower/payload_bytes`                                     | Cumulative UTF-8 size of literal mtron payloads in emitted `start(value).to(target)` pairs. Dynamic payload sizes are unknown at compile time |
 
 ### parse
 
@@ -253,10 +258,10 @@ A lone instruction receives no `start`: it is a fragment relative to its lhs (`p
 
 The rewrite stage precedes resolution, so a rule sees generic dom/rng.
 
-| rewriter               | rule                                                                                                                                                                             |
-|------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| rewriter               | rule                                                                                                                                                                |
+|------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `fixpoint_rewriter::T` | apply every rewrite of every instset over the code until `max` passes (default `1`) leave its instructions as they were, $c_{k+1} = c_k$; a rule must be idempotent |
-| `identity_rewriter::T` | return the code unchanged                                                                                                                                                        |
+| `identity_rewriter::T` | return the code unchanged                                                                                                                                           |
 
 A rewrite is switched off per frame through its door (*the table doors*).
 
@@ -272,8 +277,8 @@ collaborators:
 
 | collaborator | question                                 | default                   |
 |--------------|------------------------------------------|---------------------------|
-| `selector`      | which candidates, and in what order      | `specificity_selector::T` |
-| `binder`       | whether a candidate can be made concrete | `generic_binder::T`       |
+| `selector`   | which candidates, and in what order      | `specificity_selector::T` |
+| `binder`     | whether a candidate can be made concrete | `generic_binder::T`       |
 
 Binding gates selection (it runs inside the selector's candidate walk), so the pair are two entries of one stage, and
 any selector composes with any binder:
@@ -298,7 +303,8 @@ semi-resolved, not failed.
 
 ### type
 
-`typer::T` holds the frame's check points at `~::compiler/process/typer/check`, one `bool::T` each: `code_resolve`, `inst_rng`,
+`typer::T` holds the frame's check points at `~::compiler/process/typer/check`, one `bool::T` each: `code_resolve`,
+`inst_rng`,
 `inst_dom`, `type_pred`, `obj_write`. The boot default enables every point except `code_resolve`; a boot profile
 overrides points with `typer/check => [code_resolve => true]`. The state is changed by a nested write and, since each
 machine owns its compiler, the change is the frame's own:
@@ -320,14 +326,16 @@ type, and reads the data where nothing is declared.
 `~::compiler/process/typer/analyzer/analysis` counts whether a declaration answered each ask (`type/known`) or none did
 (`type/unknown`).
 
-Beside `check`, `~::compiler/process/typer/unfold` bounds how many copies a span may unfold into, one `int::T` each, 100 by
+Beside `check`, `~::compiler/process/typer/unfold` bounds how many copies a span may unfold into, one `int::T` each, 100
+by
 default: `uri` for a uri's path (`<a>{n}`, `pow(n)`, a span a uri takes from its lhs) and a range's powers, their
 farthest, their copies together and the words their sum expands into (`<{a,b}>{1,6}`; an open range is refused, but on
 the hole `<noobj>`, whose every power but the unit is the hole), `lst` for the copies laid
 along a lst axis (`[5{n}]`, an argument list), a lst's power (`[1,2]{n}`, `pow(n)`, `{n}[a].prod()`) and the
 copies of a lst's own letters it holds that the words a sum or `as(uri::T)` expands it into come to, a range's powers
 together (`[{a,b}]{1,6}`), and `rec` for the powers a rec's span joins and the copies of its walks
-a power, or a range's sum, holds (`[a=>b]{n}`, each power of a range, the closure `{+}`, which stops at the first power that holds no
+a power, or a range's sum, holds (`[a=>b]{n}`, each power of a range, the closure `{+}`, which stops at the first power
+that holds no
 walk). A span past its bound fails, so a cycle's closure does, and a boot profile overrides a bound with
 `typer/unfold => [uri => 1000]`:
 
@@ -347,16 +355,16 @@ walk). A span past its bound fails, so a cycle's closure does, and a boot profil
 The processor executes what the compiler produces; the two are siblings, since what a program means and how it runs are
 separate axes of a machine.
 
-| type                               | description                                                                                                                                                                                                                                                                                                                                           |
-|------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `processor::T`                     | the runtime contract: executes a `code::T`, each evaluation in a computer it mints                                                                                                                                                                                                                                                                    |
-| `swarm_processor::T`               | the default: independent monads scheduled across the instruction chain, synchronized at barriers; the objs of the halted monads are the result                                                                                                                                                                                                        |
-| `computer::T`                      | a `thread::T` for one evaluation, with its code, run state (`cache`) and result (`rhs`) |
-| `raw_computer::T`                  | applies a stateless scalar chain directly to its objs |
-| `single_computer::T`               | advances one monad at a time and keeps local scatter continuations in encounter order |
-| `swarm_computer::T`                | schedules monads together when evaluation needs gather, reduction or shared state |
-| `tracer::T`                        | the processor's diagnostics, in the typer's form: trace points at `~::proc/tracer/stack` (`mtron_stack`, `java_stack`), all off by default, overridden by a boot profile's `tracer/stack => […]`, and timeouts at `~::proc/tracer/timeout` (`future`, how many milliseconds a future waits for its result, 5000 by default; inside a `timeout(code, time)`, the time it has left), and at `~::proc/tracer/fail/halt` how many fails a run counts before the processor halts it (10 by default), the run then answering the fails it counted closed by `fail count forcing machine halt: <count> > <halt>`; a pushed machine's processor carries a copy of its parent's |
-| `analyzer::T`                      | any component's statistics at `~::<component>/analyzer`: a live `analysis::T` of `counter::T` (a `nat`, non-negative), `gauge::T` and `timer::T` meters, plus the settings `step`, `profile` and `peer`; `noobj` written at it switches it off, at `analysis/<probe>` mutes that probe; producers record in Java (`incr`/`record`/`set`); a derived `!` field (a custom aggregate) may be attached beside the analysis (see *analyzer*) |
+| type                 | description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+|----------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `processor::T`       | the runtime contract: executes a `code::T`, each evaluation in a computer it mints                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `swarm_processor::T` | the default: independent monads scheduled across the instruction chain, synchronized at barriers; the objs of the halted monads are the result                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `computer::T`        | a `thread::T` for one evaluation, with its code, run state (`cache`) and result (`rhs`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `raw_computer::T`    | applies a stateless scalar chain directly to its objs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `single_computer::T` | advances one monad at a time and keeps local scatter continuations in encounter order                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `swarm_computer::T`  | schedules monads together when evaluation needs gather, reduction or shared state                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `tracer::T`          | the processor's diagnostics, in the typer's form: trace points at `~::proc/tracer/stack` (`mtron_stack`, `java_stack`), all off by default, overridden by a boot profile's `tracer/stack => […]`, and timeouts at `~::proc/tracer/timeout` (`future`, how many milliseconds a future waits for its result, 5000 by default; inside a `timeout(code, time)`, the time it has left), and at `~::proc/tracer/fail/halt` how many fails a run counts before the processor halts it (10 by default), the run then answering the fails it counted closed by `fail count forcing machine halt: <count> > <halt>`; a pushed machine's processor carries a copy of its parent's |
+| `analyzer::T`        | any component's statistics at `~::<component>/analyzer`: a live `analysis::T` of `counter::T` (a `nat`, non-negative), `gauge::T` and `timer::T` meters, plus the settings `step`, `profile` and `peer`; `noobj` written at it switches it off, at `analysis/<probe>` mutes that probe; producers record in Java (`incr`/`record`/`set`); a derived `!` field (a custom aggregate) may be attached beside the analysis (see *analyzer*)                                                                                                                                                                                                                                |
 
 The process compiler selects the computer from the resolved instruction forms, domain and range coefficients,
 and monad access. A profiled evaluation keeps the computer its plan names: every computer records the monad flow and
@@ -365,7 +373,8 @@ Prepared nested arguments can execute inside their caller's computer.
 
 Each evaluation runs in a computer the processor mints at `~::proc/comp/<n>`; the processor keeps every running
 computer and the newest 100 of the rest (one minted and not yet started among them), so an older computer, its fails and
-profile with it, reads `noobj`. The processor holds the fail stacks: an evaluation's uncaught fail is filed at `~::proc/comp/<n>/fail/<k>`, a fail raised outside any
+profile with it, reads `noobj`. The processor holds the fail stacks: an evaluation's uncaught fail is filed at
+`~::proc/comp/<n>/fail/<k>`, a fail raised outside any
 evaluation at `~::proc/fail/<k>`. A fail read from a stack is still uncaught, so it is used as a value through
 `catch(_)`. A read with `@` keeps each fail's address, so catching it removes it; `*` returns a detached copy.
 
@@ -405,8 +414,8 @@ or a store that keeps a copy, profiles nothing and logs a warning. Each machine 
 profile is turned off. Collated, the peers' analyses are written at the home analyzer's `peer`, each under the name the
 home machine gives that peer:
 `*::net/prefix.<<.-<[_ => mult(</data/results/run_1/analysis>).*_].sum?rec<=rec{*}().to(/data/results/run_1/peer)`, and
-`*/data/results/run_1/format` prints one table: a row a probe, a column for the home machine
-(`//local`), one for each peer and one for the total. A `profile()`'s analyzer is held by the first computer its timed runs mint, at
+`*/data/results/run_1/format` prints one table: a row a probe, a column for the home machine (`//local`), one for each
+peer and one for the total. A `profile()`'s analyzer is held by the first computer its timed runs mint, at
 `*~::proc/comp/<n>/analyzer/analysis`, written as a component's analyzer is
 (`…/comp/<n>/analyzer/analysis/flow -> noobj`).
 
@@ -419,6 +428,7 @@ total, min, max]`). A space records when it declares the q-proc; nothing is reco
 An **address asks to be measured**: `/t/abc?analq -> analysis::[read=>counter::T]`, after which `*/t/abc?analq`
 answers `analysis::[read=>counter::12]`. The request is the type of its answer: the keys are events (`read`, `write`,
 `delete`, `miss`), and the values are meters.
+
 - **The declaration.** The space's `analq::[…]` states what it measures, of itself and at most of an address, e.g.
   `q => [analq::[read=>timer::T, max=>100]]` times the space's reads and measures nothing else. A request must fit
   inside it (counter <= timer); one that does not, or an address past `max`, gets a `fail::T`.
@@ -426,7 +436,8 @@ answers `analysis::[read=>counter::12]`. The request is the type of its answer: 
   `analysis::[=>]` asks for all of it.
 - **Withdrawing.** `noobj` withdraws a request and answers `noobj`; readings no standing request still covers are reset.
 - **Overlaps.** The most specific pattern governs an address (`+` before `#`, and one that constrains a signature
-  before one that does not), and a concrete request holds its `max` slot from the start. The declaration, the requests and each address's readings are read in the analyzer (`cap`,
+  before one that does not), and a concrete request holds its `max` slot from the start. The declaration, the requests
+  and each address's readings are read in the analyzer (`cap`,
   `request`, `reading`).
 - **Reads.** `*/t/abc?analq` answers the address's own readings, `analysis::[=>]` where it measured nothing.
   `*/t/+?analq` collates the children's readings by address (`[/t/abc => analysis::[…]]`), `*/t/#?analq` those of every
@@ -446,7 +457,9 @@ An **instruction set** is a member of the machine's instset rather than a space 
 (to see which of its instructions and types a run looks up) is held below the instset component, at the set's path:
 `*::instset/m/math/analyzer/analysis`. Its readings are read as any space's are, `*/m/math/#?analq`.
 
-A **server is an addressable source too**, and its metrics are its own `?analq` (one its config declares, `ws_server::[…, q=>[analq::[read=>counter::T]]]`, takes the built-in one's place on a socket the config binds). A listener is instrumented at
+A **server is an addressable source too**, and its metrics are its own `?analq` (one its config declares,
+`ws_server::[…, q=>[analq::[read=>counter::T]]]`, takes the built-in one's place on a socket the config binds). A
+listener is instrumented at
 construction, so its analyzer holds that socket's analysis, read by its registry key (below): a request or a received
 message is a `read` at its wire address, a sent message a `write` there, a hang-up a write of `noobj` (a `delete`),
 and `connections` a gauge beside them. `<scheme>://host:port/#?analq` collates the readings of the socket's addresses
@@ -490,7 +503,8 @@ waits for it to end and answers its `rhs`.
 
 `thread::T` is the base, and `core::T` (a platform thread) and `virtual::T` (a virtual thread) are its strategies, e.g.
 `core::[code=>…,loop=>second::1.0]@~/sys/thread/…`. Evaluation runs on virtual threads by default. The executor lists
-the running threads under `/sys/thread/executor/run` and the ended ones under `/sys/thread/executor/stop`, which keeps the
+the running threads under `/sys/thread/executor/run` and the ended ones under `/sys/thread/executor/stop`, which keeps
+the
 newest 100 whose vid was minted (`~/sys/thread/<id>`) and every thread made at an address of its own; a minted thread
 dropped from it is deleted at its vid, its doc with it.
 
@@ -536,10 +550,10 @@ reach and presence and restores a shadowed name.
 
 ### knowledge
 
-| `roster` field   | value                                                                                                                    |
-|----------------|--------------------------------------------------------------------------------------------------------------------------|
+| `roster` field | value                                                                                                                                                                          |
+|----------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `discover`     | where the discovery protocols are mounted (`mdns_discovery::T`, a `discovery::T`); `discover/+.?[status=>false]` is what is down, and deleting one at its own address stops it |
-| `machine`      | `<host> => [<protocol> => [<transport> => uri{+}]]`: the dialect a machine answers in, the client that carries it there |
+| `machine`      | `<host> => [<protocol> => [<transport> => uri{+}]]`: the dialect a machine answers in, the client that carries it there                                                        |
 
 A protocol is the wire dialect (`mtron`) and a transport the client that carries it (`ws`, `http`, `mcp`), so one box's
 mtron over websockets and over its mcp server are two lists of one row. A row is added with `+` and taken back with
@@ -553,8 +567,10 @@ stays until both take it back, and a read nets the terms.
 ```
 
 mDNS files each announcing instance's rows this way and takes them back by the instance's name, which is all a removal
-carries. A filer takes back only what it filed, and only while it is still listed, so a row taken back by hand stays gone
-until it is filed again. A row dials nothing. Reaching a machine is dialing one of its addresses with the client its transport names, and
+carries. A filer takes back only what it filed, and only while it is still listed, so a row taken back by hand stays
+gone
+until it is filed again. A row dials nothing. Reaching a machine is dialing one of its addresses with the client its
+transport names, and
 `*~::net/status` reports a ws or http address never dialed `known` (an mcp-carried one is read at its own address).
 
 ### reach
@@ -583,9 +599,9 @@ reachable. Status is derived on read, never stored.
 `index(m)` enters a thing into the jurisdiction, and `drop(address)` maps an address to `noobj`. No other operation
 writes the network's indexes. `index` dispatches on the handle — a listener mounts itself, anything else is a client:
 
-| handle                                                               | effect                                                                                                |
-|----------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------|
-| a protocol client (`ws_client::T`, `http_client::T`, `id_client::T`) | reads the claim from the client, mints a `peer::T` at the claim's path encoding, supervises a link    |
+| handle                                                               | effect                                                                                                 |
+|----------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------|
+| a protocol client (`ws_client::T`, `http_client::T`, `id_client::T`) | reads the claim from the client, mints a `peer::T` at the claim's path encoding, supervises a link     |
 | a `listener::T`                                                      | mounts the socket: refuses a route another level serves, shares the socket, writes this level's branch |
 
 | `drop` address                                   | retracted                                                           |
@@ -607,20 +623,24 @@ Dialing a surface already held closes the old connection, and the new one takes 
 
 A machine's authorities are its listening surfaces (`ws_server::T`, `http_server::T`). What mDNS announces, and a
 roster files, is each mtron endpoint on them: a listener's origin extended by a route whose handler speaks mtron — an
-`mtron::T`, filed under the socket's scheme (`ws://host:8555/mtron` at `mtron/ws`), or metatron's mcp server, filed under
+`mtron::T`, filed under the socket's scheme (`ws://host:8555/mtron` at `mtron/ws`), or metatron's mcp server, filed
+under
 `mcp` (`ws://host:8555/mcp` at `mtron/mcp`). The TXT record carries the route, `protocol` and `transport`, and `host`,
 the machine's `::net/host`. A hearer files each endpoint at the addresses it resolved and again at that name
-(`{<ws://192.168.1.37:8555/mtron>,<ws://booger:8555/mtron>}`), so a vid the machine sends, named by `::net/host`, reaches
-the peer dialed at its address. A place counts the endpoint once, at its address. A machine that announces this machine's own name is filed too, with a warning: two machines answer to one name, so nothing leaves this machine named by it (a fail is shipped instead) until one of them is given a distinct `::net/host`. A
+(`{<ws://192.168.1.37:8555/mtron>,<ws://booger:8555/mtron>}`), so a vid the machine sends, named by `::net/host`,
+reaches
+the peer dialed at its address. A place counts the endpoint once, at its address. A machine that announces this
+machine's own name is filed too, with a warning: two machines answer to one name, so nothing leaves this machine named
+by it (a fail is shipped instead) until one of them is given a distinct `::net/host`. A
 backend the machine dials (`tblespace`, `mqttspace`, `grphspace`, `vecspace`) is reach, not identity: its host and
 credentials never leave the machine, and an address carrying userinfo is refused.
 
-| `listener::T` field | value                                                                  |
-|---------------------|------------------------------------------------------------------------|
-| `origin`            | the socket's service uri                                               |
+| `listener::T` field | value                                                                                       |
+|---------------------|---------------------------------------------------------------------------------------------|
+| `origin`            | the socket's service uri                                                                    |
 | `route`             | the one flat table of every sharing machine's routes, `<path> => target`; absent when empty |
 | `machine`           | each serving level's own table, `<level> => <path> => target`; absent while no level serves |
-| `status`            | whether the socket is still served                                     |
+| `status`            | whether the socket is still served                                                          |
 
 ```mtron
 listener::[origin=><ws://0.0.0.0:8555>,route=>[/mtron=>mtron_ws,/mcp=>mcp_mtron],machine=>[::net=>[/mtron=>mtron_ws,/mcp=>mcp_mtron]]]
@@ -668,18 +688,22 @@ while its dispatch answers a ping, a server while its socket is bound. `*~::net/
 
 The network supervises each peer whose client holds a live connection (a link: `ws_client`):
 
-| event                                                    | response                                                                                                         |
-|----------------------------------------------------------|------------------------------------------------------------------------------------------------------------------|
-| the far side goes away                                   | the peer stays listed, offline, and is redialed in place, backoff $0.5\,\mathrm{s} \cdot 2^k \le 10\,\mathrm{s}$ |
-| consecutive failed redials reach `retry`                  | the connection closes, its peer entry leaves, and bindings to the failed endpoint are removed. A surviving dial keeps its shared roster address |
-| a request needs an offline peer                          | the request redials on demand within its $5\,\mathrm{s}$ open wait                                               |
-| the owner hangs up (`drop`, the client deleted, a `pop`) | the peer leaves the map and is not redialed                                                                      |
+| event                                                    | response                                                                                                                                        |
+|----------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
+| the far side goes away                                   | the peer stays listed, offline, and is redialed in place, backoff $0.5\,\mathrm{s} \cdot 2^k \le 10\,\mathrm{s}$                                |
+| consecutive failed redials reach `retry`                 | the connection closes, its peer entry leaves, and bindings to the failed endpoint are removed. A surviving dial keeps its shared roster address |
+| a request needs an offline peer                          | the request redials on demand within its $5\,\mathrm{s}$ open wait                                                                              |
+| the owner hangs up (`drop`, the client deleted, a `pop`) | the peer leaves the map and is not redialed                                                                                                     |
 
-Set the limit with `network_supervisor::[retry=>3]`. Each machine defaults to five attempts per peer. Zero drops a down peer on the next check. An explicit limit updates the running supervisor. Read the current limit at `~::net/supervisor/retry`.
+Set the limit with `network_supervisor::[retry=>3]`. Each machine defaults to five attempts per peer. Zero drops a down
+peer on the next check. An explicit limit updates the running supervisor. Read the current limit at
+`~::net/supervisor/retry`.
 
 Read `~::net/supervisor/status` for the thread state (`run`, `pause`, or `stop`).
-Under `last`, `check` is the datetime when the latest check began. `failure` records the peer URI and time of the most recent
-failed redial. `drop` records the peer URI, time, and number of failed attempts when the supervisor gives up. Each appears
+Under `last`, `check` is the datetime when the latest check began. `failure` records the peer URI and time of the most
+recent
+failed redial. `drop` records the peer URI, time, and number of failed attempts when the supervisor gives up. Each
+appears
 after its first event. Under `retrying`, the same path key as in `~::net/peer` names the active retry. Its row gives the
 completed `failures`, the `status` (`waiting` or `dialing`), and `next_retry` when another attempt is scheduled.
 The supervisor samples this table once per check. Recovery and removal clear the row on that check.
@@ -696,7 +720,8 @@ once, and `law_shard` plans over the peers that answer.
 
 ### prefix
 
-`roster` (the roster) is what the system knows, `peer` what this level dialed, `listener` what it serves on, and `prefix` what a peer
+`roster` (the roster) is what the system knows, `peer` what this level dialed, `listener` what it serves on, and
+`prefix` what a peer
 is called.
 
 ```mtron
@@ -706,11 +731,12 @@ is called.
 ::net/prefix -> noobj                                    [-- unbind every name at this level --]
 ```
 
-A name is spelled `//name` and stored `name`: the door reads and writes the spelling, and the table keeps the label,
+A name is denoted `//name` and stored `name`: the door reads and writes the spelling, and the table keeps the label,
 which is the key resolution queries. A key that is not a single dot-free label is refused. A row is addressed by its
 label (`<::net/prefix/ginger>`), since `//` is not a path segment. The spelling is the slot `//name/…`, with no port
 and no scheme: an explicit port is literal, a scheme is never rewritten, and a dotted host is a hostname. The tail is
-kept, `//ginger/a/b/c` ↦ `ws://ginger.local:8555/a/b/c`, so `move(<//ginger::a::>)` ships to the resolved origin. Binding a
+kept, `//ginger/a/b/c` ↦ `ws://ginger.local:8555/a/b/c`, so `move(<//ginger::a::>)` ships to the resolved origin.
+Binding a
 name and dialing a peer are separate acts:
 
 ```mtron
@@ -724,22 +750,26 @@ Each lookup uses the current frame. A cycle or a missing target fails when the a
 
 A node can bind its own cluster name to the current authority. With `[//1 => //local]` in its prefix table,
 a space route that places a vertex at `//1` on that node writes it locally. A sibling can bind the same name
-to the node's listener. The `local` key itself is reserved: `//local` is the current authority, read where it is used as `~` is. Bare, it
+to the node's listener. The `local` key itself is reserved: `//local` is the current authority, read where it is used as
+`~` is. Bare, it
 is this host and the machine the code stands in (`~`, so `::a::` after `push(::a::)`); `//local/x` is `~/x`, and
 `//local::b::` is this host's `::b::`. A sum may hold it beside peers: `move(<//{local,0,1}>)` runs a lane here and
 one at each peer. It is neither `localhost`, this physical box, nor `loop:`, the scheme of the identity client. An obj
 that leaves this host names its place by the network: a data obj's vid written from `~` or `//local`, or rooted with
 no host, is sent as `::net/host` over the transport it leaves by (`ws://<host>:8555/x`), so the far side's `@` keeps an
-anchor to where the obj lives and its `*` strips the vid. A data obj's vid spelled by a loopback host takes the name
-too, at its own scheme and port (`ws://localhost:1111/x` leaves as `ws://<host>:1111/x`). A type's, an instruction set's or
-a call's vid is its name and travels as written. On one box, `::net/host` at a port is the service the loopback reaches there, so
+anchor to where the obj lives and its `*` strips the vid. A data obj's vid that is a loopback host takes the name
+too, at its own scheme and port (`ws://localhost:1111/x` leaves as `ws://<host>:1111/x`). A type's, an instruction set's
+or
+a call's vid is its name and travels as written. On one box, `::net/host` at a port is the service the loopback reaches
+there, so
 `ws://<host>:1111` is the peer dialed at `ws://localhost:1111`, and a mutation through the anchor writes back. A name
 with no port names no process, as every JVM on a box shares the name.
 
 ## frames — `push`, `move`, `pop`
 
 Three instructions choose where code runs. They share one address dialect, a machine's LOCATION — `~` the current
-machine, `~::a::` its child, `~::..` its parent, `~::..::b::` a sibling, `::a::b::` a machine from the root — and differ in
+machine, `~::a::` its child, `~::..` its parent, `~::..::b::` a sibling, `::a::b::` a machine from the root — and differ
+in
 what they do with the address. A path (`/a`) names data and a label left unclosed (`::a::proc`) a part, so neither
 names a machine. A `..` past the root reaches the anti-machine, a machine that runs all its operations in reverse:
 the location's span -n after n steps (`::..` is `{-1}::`, `::..::..` is `{-2}::`). It exists in theory but not
@@ -754,18 +784,19 @@ distributes over the `..` that meets it: each term pops, so `::a::{b,c}::..` is 
 
 And `.` is no place: it is kept for switching dimensions, so `move(<.>)` is refused and here is `~`:
 
-| instruction | effect                                                                                                                                                            |
-|-------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `push(t)`   | mints the machine at `t` and makes it current; only the leaf is new: $\mathrm{push}(t) = \mathrm{move}(\mathrm{parent}(t)) \cdot \mathrm{push}(\mathrm{name}(t))$ |
-| `move(t)`   | walks to the machine at `t` and closes nothing; `move()` is `move(~::..)`                                                                                          |
-| `pop()`     | discards the current machine — its components, its address and its route — and lands on `..`; the root is not popped                                             |
-| `back()`    | closes the nearest open `move`: what follows it runs where that move was made, so `move(~::a::)…back()…move(~::b::)…back()` visits a, home, b, home                         |
-| `push_pop(c)` | pushes a fresh child, applies `c` to the lhs in it and pops that child: it returns `c`'s results, and the thread is back where it stood                        |
+| instruction   | effect                                                                                                                                                            |
+|---------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `push(t)`     | mints the machine at `t` and makes it current; only the leaf is new: $\mathrm{push}(t) = \mathrm{move}(\mathrm{parent}(t)) \cdot \mathrm{push}(\mathrm{name}(t))$ |
+| `move(t)`     | walks to the machine at `t` and closes nothing; `move()` is `move(~::..)`                                                                                         |
+| `pop()`       | discards the current machine — its components, its address and its route — and lands on `..`; the root is not popped                                              |
+| `back()`      | closes the nearest open `move`: what follows it runs where that move was made, so `move(~::a::)…back()…move(~::b::)…back()` visits a, home, b, home               |
+| `push_pop(c)` | pushes a fresh child, applies `c` to the lhs in it and pops that child: it returns `c`'s results, and the thread is back where it stood                           |
 
 A `move` relocates the rest of the whole chain, the statements after a `;` included, so a chain that should come home
 says so with `back()`. A `t` that spells a sum of places (`~::{a,b}::`, `//{0,1}`) is a lane at each of its terms, run
 at once and merged, `move(~::a::) + move(~::b::)`: the thread stays where it stands, each lane takes the rest of the
-chain where it lands, and what follows a `back()` runs at home. The pairs nest like parentheses: `move(~::a::).move(~::b::).back().move(~::c::).back().back()` walks a, b, a,
+chain where it lands, and what follows a `back()` runs at home. The pairs nest like parentheses:
+`move(~::a::).move(~::b::).back().move(~::c::).back().back()` walks a, b, a,
 c, a, home, with no nested scope, and a move left open runs to the end of the chain. A `back()` with no open move is
 refused where it runs.
 
@@ -889,7 +920,8 @@ before it is counted. A peer that catches its own failure answers the recovery:
 1.plus(a).catch(34)
 ```
 
-**Not yet**: an uncaught failure does not arrive as itself; the master waits out its $2\,\mathrm{s}$ await of the lane and
+**Not yet**: an uncaught failure does not arrive as itself; the master waits out its $2\,\mathrm{s}$ await of the lane
+and
 holds a timeout fail (`await timed out after 2000 ms`) in that peer's place.
 
 `*~::net/host` answers the host the current machine runs on; peers forked on one host are told apart by their
@@ -901,11 +933,11 @@ service authority.
 
 ## appendix — registered types
 
-| under               | types (`::T`)                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-|---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| under               | types (`::T`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+|---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `/m/mach/component` | `compiler`, `parser`, `mtron_parser`, `rewriter`, `fixpoint_rewriter`, `identity_rewriter`, `resolver`, `scoring_resolver`, `firstfind_resolver`, `identity_resolver`, `selector`, `specificity_selector`, `firstfind_selector`, `binder`, `generic_binder`, `typer`, `memory`, `network`, `network/discovery`, `processor`, `processor/swarm_processor`, `processor/computer`, `processor/computer/swarm_computer`, `processor/computer/single_computer`, `processor/computer/raw_computer`, `processor/tracer`, `analyzer` |
-| `/m/mach`           | `machine`, `component`, `thread`, `thread/core`, `thread/virtual`, `thread_executor`, `peer`, `listener`, `id_client`, `network_supervisor`, `monad`, `plan` (a rewrite rule as a value), `factory`, `analysis`, `analysis/counter`, `analysis/gauge`, `analysis/timer`                                                                                                                                                                             |
-| `/m/uri`            | `origin`, `path_encoding`, `authority`                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `/m/mach`           | `machine`, `component`, `thread`, `thread/core`, `thread/virtual`, `thread_executor`, `peer`, `listener`, `id_client`, `network_supervisor`, `monad`, `plan` (a rewrite rule as a value), `factory`, `analysis`, `analysis/counter`, `analysis/gauge`, `analysis/timer`                                                                                                                                                                                                                                                      |
+| `/m/uri`            | `origin`, `path_encoding`, `authority`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 
 `instset::T` is `/m/instset`, declared by the `m` instruction set.
 

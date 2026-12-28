@@ -354,7 +354,7 @@ revision, and this server never issues `roots/list`.
 
 * the **surface vocabulary** — `*dr.as(mcp::T)`, `person::T.as(rest::T)` — needs `as` rows projecting an obj to a
   protocol surface; today `*dr.as(mcp::T)` fails with *"agent … is not a protocol::T@/m/web/mcp"*, which is why the
-  projection chain above is spelled `.as(skill::T).as(mcp_server::T)`.
+  projection chain above is denoted `.as(skill::T).as(mcp_server::T)`.
 * **one route table for both servers** — waits on a resolver that checks a surface against the server it is
   mounted on, so http cannot mount a ws handler.
 

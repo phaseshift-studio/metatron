@@ -183,8 +183,8 @@ stripping **both** keys from copied instructions; the emitted slave states `hop`
 every test that spells the key. **Docs — sources only, `docs/website/**` is generated and must not be touched:** the
 reference's E section and route
 table, the menu doc's §E and §S, `cat-location.md`'s decision-rec field, and this design's "Today" paragraph.
-Every re-spelled example must pass `bin/metatron-docker build docs <file>` with no `fail::` line. **Acceptance:** every
-existing test green when the key is spelled `?hop` **and** when it is spelled `?hops` (one row
+Every re-written example must pass `bin/metatron-docker build docs <file>` with no `fail::` line. **Acceptance:** every
+existing test green when the key is denoted `?hop` **and** when it is `?hops` (one row
 each way, proving the alias); C0's layout pins unchanged (no behaviour change); `grep -rn "hops"` in `src`,
 `docs/skills` and `docs/design` returns only the alias's own sites and the docs that describe it. **Commit:**
 `refactor: singular distribution keys — ?hop (?hops aliased), ?place, ?split`

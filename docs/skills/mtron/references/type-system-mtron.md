@@ -71,7 +71,8 @@ generic, so it names no value.
 
 ## defining, reading and redefining a type
 
-A definition is a statement, `tid::T[predicate][constructor][dom-insts]@vid`, in which every part after the tid is optional. It
+A definition is a statement, `tid::T[predicate][constructor][dom-insts]@vid`, in which every part after the tid is
+optional. It
 prints nothing. Here is a human: an int age, a name of two words, and any number of friends, each a human in turn.
 
 ```mtron_pre
@@ -436,44 +437,51 @@ itself).
 The theories are mtron's own types under `/m/theory`: `ring_theory`, `field_theory`, `rig_theory`, `group_theory`,
 `monoid_theory`, `commutative_monoid_theory`, `boolean_theory`, `lattice_theory`, `semilattice_theory`,
 `near_ring_theory`, `poset_theory`, the graph theories
-`graph_theory` with its incidence and adjacency roles, `binary_graph_theory` (`isa_edge` classifies objects, with one tail and head per edge),
-and `boolean_graph_theory` (at most one edge per ordered vertex pair), `tensor_theory` (a refinement of `rig_theory` whose walks keep their paths),
+`graph_theory` with its incidence and adjacency roles, `binary_graph_theory` (`isa_edge` classifies objects, with one
+tail and head per edge),
+and `boolean_graph_theory` (at most one edge per ordered vertex pair), `tensor_theory` (a refinement of `rig_theory`
+whose walks keep their paths),
 `polynomial_theory` (a refinement of `ring_theory` whose summands are orthogonal: `expand` multiplies a polynomial out
-into its monomials and `factor`, its inverse, gathers them back, the `split` and `merge` instructions, for uri, rel and rec), `action_theory`
+into its monomials and `factor`, its inverse, gathers them back, the `split` and `merge` instructions, for uri, rel and
+rec), `action_theory`
 (two-sorted: scalars with a sum of their own acting on a carrier, as a semiring acts on a semimodule, uri's masks on
 its data), and `monoid_action_theory` (a monoid acting, with no sum of scalars: the integers rotating uri's data).
 Their roles and laws are tabled in the [category graph](cat-instset-mtron.md) (*the algebraic theories*). A theory with
 several operations is keyed by its own name (`ring`), a theory with one by the family its operation binds (`add_monoid`
 for `plus`, `mul_group` for `mult`), a graph theory by `graph`, the tensor theory by `tensor`, the polynomial theory by
 `polynomial`, the action theory by
-`action`, uri rotation and derivative by `monoid_action_a` and `monoid_action_b`, uri concatenation and link by `ring_theory_a` and `ring_theory_b`, and a second structure over one sum by its operation's family and
+`action`, uri rotation and derivative by `monoid_action_a` and `monoid_action_b`, uri concatenation and link by
+`ring_theory_a` and `ring_theory_b`, and a second structure over one sum by its operation's family and
 its theory's name (`shuffle_ring`, `shuffle_commutative_monoid`), but the Hadamard product of lsts, rels, uris and recs
-(`hmult`, `=o=`) by the product's name (`hadamard_ring`, `hadamard_commutative_monoid`). A declaration keyed by anything else is refused.
+(`hmult`, `=o=`) by the product's name (`hadamard_ring`, `hadamard_commutative_monoid`). A declaration keyed by anything
+else is refused.
 
 Reading `*monoid_theory` shows its `rule` record. The `unit` entry holds two mtron code objects,
 `*$a.$op(*$id).eq(*$a)` and `*$id.$op(*$a).eq(*$a)`. Each returns a boolean for the sample bound to `$a`.
 The selected monoid instance supplies the instruction bound to `$op` and the value bound to `$id`.
 
-Verify a selected instance by passing the named lists `carrier` and `sample`. Each carrier has one nonempty sample pool at the same index.
+Verify a selected instance by passing the named lists `carrier` and `sample`. Each carrier has one nonempty sample pool
+at the same index.
 For example, `*int?decq.>>theory/mul_monoid.verify(carrier=>[int::T],sample=>[[2,3]])` returns `true`.
 Each stored motif runs over all assignments of its sample slots, including repeated values.
 A single-sort theory defaults to `[[A,a,b,c]]`. A theory can declare `sort=>[[A,a,b,c],[S,s,t]]`
 to bind `$A` and `$S` to the two carrier types and draw each named sample from its corresponding pool.
 For example, `carrier=>[int::T,real::T],sample=>[[1,2],[2.3]]` supplies two integers and one real.
 The magma closure rule gathers the operation's whole result and tests it against the declared carrier.
-For `int::T` that requires one integer. For `rel{*}::T` the empty bag and a bag containing multiple arrows both satisfy closure.
+For `int::T` that requires one integer. For `rel{*}::T` the empty bag and a bag containing multiple arrows both satisfy
+closure.
 
 A counterexample returns `false`. A sample outside the carrier, a missing witness, or a theory without
 stored rules returns `fail::`. Binary graph samples are classified by the instance's `isa_edge` instruction.
 
 A declaration is not documentation, and mtron acts on it:
 
-| what mtron does | what it reads                           | example                                                     |
-|-----------------|-----------------------------------------|-------------------------------------------------------------|
-| identities      | the monoid ids, the ring's zero and one | `zero()`, `one()`                                           |
-| comparison      | the poset's projection                  | `gt`, `gte`, `lt`, `lte`, `order()`, `kmerge`, `sup`, `inf` |
-| rewriting       | every instance                          | `x + 0` and `x + 3 - 3` compile to `x` (see *rewrites*)     |
-| verification    | the laws you name                       | `~::compiler/process/typer/verify(T,[laws])` (see *the typer*)       |
+| what mtron does | what it reads                           | example                                                        |
+|-----------------|-----------------------------------------|----------------------------------------------------------------|
+| identities      | the monoid ids, the ring's zero and one | `zero()`, `one()`                                              |
+| comparison      | the poset's projection                  | `gt`, `gte`, `lt`, `lte`, `order()`, `kmerge`, `sup`, `inf`    |
+| rewriting       | every instance                          | `x + 0` and `x + 3 - 3` compile to `x` (see *rewrites*)        |
+| verification    | the laws you name                       | `~::compiler/process/typer/verify(T,[laws])` (see *the typer*) |
 
 ### inheritance
 
@@ -557,9 +565,9 @@ Which casts exist between two types, and the families they form, is read from th
 ## rewrites
 
 The rewriter is the compiler stage that rewrites a chain before it runs, and most of its rules are declared laws read
-as equations. A monoid's unit drops out
-($\mathrm{op}(\mathrm{id}) \leadsto \varepsilon$), a group's inverse pair cancels
-($\mathrm{op}(a) \cdot \mathrm{op}(\mathrm{inv}(a)) \leadsto \varepsilon$), an involution cancels its square, and an
+as equations. A monoid's unit drops out ($\mathrm{op}(\mathrm{id}) \leadsto \varepsilon$), a group's inverse pair
+cancels ($\mathrm{op}(a) \cdot \mathrm{op}(\mathrm{inv}(a)) \leadsto \varepsilon$), an involution cancels its square,
+and an
 idempotent operation absorbs its repeat. `explain()>>format` prints the compiled chain, so a rewrite shows as an
 instruction that is no longer there:
 
@@ -602,13 +610,13 @@ The typer's `audit(T)` reports where `T`'s algebra comes from:
 ~::compiler/process/typer/audit(/farm/age::T)>>structural     [-- true: a predicate stands between age and nat's declaration --]
 ```
 
-| key          | answers                                                                                                                |
-|--------------|------------------------------------------------------------------------------------------------------------------------|
-| `type`       | the type audited                                                                                                       |
-| `obj`        | the type whose declaration `T` reads: `T` itself, an ancestor, or `noobj` when nothing on its path declares one        |
-| `theory`     | the names of that declaration's instances                                                                              |
+| key          | answers                                                                                                                                  |
+|--------------|------------------------------------------------------------------------------------------------------------------------------------------|
+| `type`       | the type audited                                                                                                                         |
+| `obj`        | the type whose declaration `T` reads: `T` itself, an ancestor, or `noobj` when nothing on its path declares one                          |
+| `theory`     | the names of that declaration's instances                                                                                                |
 | `structural` | whether a predicate stands between `T` and that declaration, so that `T`'s operations can leave it while the rewrites still use its laws |
-| `order`      | whether `T` has an order slot, the projection the comparator reads                                                    |
+| `order`      | whether `T` has an order slot, the projection the comparator reads                                                                       |
 
 Select an instance from the declaration to verify its rules. For integers, multiplying by one preserves each sample.
 A commutative monoid declaration for string concatenation fails on the pair `'a'`, `'b'`.
@@ -648,8 +656,8 @@ ints is not an int). A bracket's types are written the way values are, `{mass}ty
 holding four ints, and `int{4}` a run of four positions, the same as `lst[int,int,int,int]`. Mass never spreads over
 extent, so `[{4}1]` satisfies `lst[{4}int]` and `[1,2,3,4]` satisfies `lst[int{4}]`, never the other way round. A lst
 tested against a lst *value* reads index by index too: a point there is mass at its index, and a token's span lays
-indices, since a token has no axis of its own. A value's does (`[3{2}]` is `[3,3]`), and a type's does
-(`[{2}int::T]` is `[int::T,int::T]`, a type obj writing `{span}type{point}`). An instruction's axis is code, so its
+indices, since a token has no axis of its own. A value's does (`[3{2}]` is `[3,3]`), and a type's does (`[{2}int::T]` is
+`[int::T,int::T]`, a type obj writing `{span}type{point}`). An instruction's axis is code, so its
 span is its own power wherever it is written (`[{2}plus(1)]` is `[plus(1).plus(1)]`, one slot, and `1-<[{2}plus(1)]`
 is `[3]`), and the lst's own span lays slots (`1-<[plus(1)]{2}` is `[2,2]`). So `[{2}3]` is an
 `[int{2}::T]` while `[3{2}]` is not, and a range such as `[str::T,{?}int::T]` stays a run, read as `lst[str,int{?}]`
@@ -688,14 +696,14 @@ rel[int,wayfarer{2}]::(1=>(wayfarer::[name=>'bob']=>wayfarer::[name=>'marko'])) 
 
 The coefficient forms say how many values that position admits, exactly as they do anywhere else in a type:
 
-| entry         | value at that position                                   |
-|---------------|----------------------------------------------------------|
-| `T` / `{1}T`  | exactly one                                              |
-| `{n}T`        | exactly n (`lst[{2}int,str]` ⇒ `[{1,2},'a']`)            |
-| `{n,m}T`      | an inclusive range — n, …, m                             |
-| `{+}T`        | at least one, so the position is REQUIRED                |
-| `{?}T`        | zero or one — ABSENT, or one that is still its type      |
-| `{*}T`        | zero or more — absent is legal, and so is a multiplicity |
+| entry        | value at that position                                   |
+|--------------|----------------------------------------------------------|
+| `T` / `{1}T` | exactly one                                              |
+| `{n}T`       | exactly n (`lst[{2}int,str]` ⇒ `[{1,2},'a']`)            |
+| `{n,m}T`     | an inclusive range — n, …, m                             |
+| `{+}T`       | at least one, so the position is REQUIRED                |
+| `{?}T`       | zero or one — ABSENT, or one that is still its type      |
+| `{*}T`       | zero or more — absent is legal, and so is a multiplicity |
 
 **Absence** is the zero end of the range, and it reads differently in the two readings. In a tensor the value is a
 list, so a zero-admitting TRAILING position is one the shorter list does not fill — `lst[str,{?}int]` accepts `['a']`.
@@ -723,7 +731,7 @@ Three words, used consistently from here on:
   the rec's other fields, so an instruction can reach it as if it stood alone (`role` holding the ninja).
 - **field** — any `key=>value` pair of a `rec::T`. Every fiber is a field; most fields are not fibers.
 
-A fibered type is spelled twice, and both brackets name slots, never types (Marko, 2026-12-15: "a type definition
+A fibered type is denoted twice, and both brackets name slots, never types (Marko, 2026-12-15: "a type definition
 specifies which slots of a rec can be fibers. value creation specifies which slots will be fibered"):
 
 ```

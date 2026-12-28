@@ -19,10 +19,12 @@ layout the processor runs:
 branch(p_1 => slave_1, …, p_k => slave_k).<combiner>.<tail>
 ```
 
-`branch` keys slave *i* by its place *i* (`<~>` home, a peer's authority); a remote lane ships its slave uncompiled to its
+`branch` keys slave *i* by its place *i* (`<~>` home, a peer's authority); a remote lane ships its slave uncompiled to
+its
 place's `eval`, bound at run time, and the peer evaluates it and replies. Every lane is a `virtual::T`, and the branch
 gathers the replies for the combiner. (2026-11-10: this replaces the `start([…]).select([to(…)]).merge()` layout the
-entries below were first written against; select/merge remains a legal program.) `clstrSpace` is dead code and `RemoteSpace` is going away;
+entries below were first written against; select/merge remains a legal program.) `clstrSpace` is dead code and
+`RemoteSpace` is going away;
 neither is part of this path. `RemoteMachine` and `RemoteProcessor` (a frame that stood in a peer and shipped every
 code application made in it) were relics and are removed (2026-10-21): the `branch` layout is the distribution
 architecture, and every entry here lowers to it. `PeerSpawn` (forking a peer JVM) stays, waiting for its instruction.
@@ -34,7 +36,7 @@ architecture, and every entry here lowers to it. `PeerSpawn` (forking a peer JVM
 | a stream is a **bag**, bulked by coefficient: `{1,2,1}` is `{2}1, 2`                                                                                                                                                                                                                                                                                                                                       | a fold over a stream must be commutative to exist at all; order lives in `lst`, so ship a `lst` when order matters                                                                                                                                     |
 | a `lst` is **slot-oriented, never a bag**: a coefficient on a `lst` goes into its slots (`{2}[1,2]` is `[{2}1,{2}2]`); only the expression bags a `lst`'s slots (`[1,2,3]>-`); inside a rec merge a `lst` is an **atom** — colliding `lst`s make a bag of `lst`s, each whole (`[a=>[1,2,3]]+[a=>[2,3]]` is `[a=>{[1,2,3],[2,3]}]`), and concatenating them is a select's `+` (`[a=>[1,2,3]]==[a=>+[2,3]]`) | the rec merge is commutative, so rec `sum` is a defined fold over a bag; `lst` partials (G's `group([k⇒order(s)])`) reach their combiner as a bag of runs                                                                                              |
 | a fold reads a coefficient through its monoid: `c·x = x ⊕ … ⊕ x`                                                                                                                                                                                                                                                                                                                                           | `merge()` bulks equal partials (`{2}6`), so a fold that misreads `c` makes the sharded answer differ from the local one                                                                                                                                |
-| the fan-out is **parallel** — one virtual thread per route, awaited at the gather                                                                                                                                                                                                                                                                                                                            | `select([virtual::[code=>eval(p)]])` submits every round trip at once and `select([>>rhs])` awaits them: latency is max RTT, not Σ (see D)                                                                                                            |
+| the fan-out is **parallel** — one virtual thread per route, awaited at the gather                                                                                                                                                                                                                                                                                                                          | `select([virtual::[code=>eval(p)]])` submits every round trip at once and `select([>>rhs])` awaits them: latency is max RTT, not Σ (see D)                                                                                                             |
 | targets are **dialed** peers only                                                                                                                                                                                                                                                                                                                                                                          | accepted twins (keyed by the dialer's ephemeral port, no `host`) never receive shards                                                                                                                                                                  |
 | `Route.peer`, `Route.space`, `Route.tree` have no lowering                                                                                                                                                                                                                                                                                                                                                 | each entry that needs one adds its emitter; a generic interpreter is entry I                                                                                                                                                                           |
 | the a-priori pruner fails open on bulk seeds                                                                                                                                                                                                                                                                                                                                                               | `path::T` lists every rule for `start({…})…` chains (fixed: a bulk seed's carrier is its member type); compilation is unaffected                                                                                                                       |
@@ -44,27 +46,27 @@ architecture, and every entry here lowers to it. `PeerSpawn` (forking a peer JVM
 
 ## 1. The menu at a glance
 
-|   | pattern                   | law                                                      | status                                               |
-|---|---------------------------|----------------------------------------------------------|------------------------------------------------------|
-| A | homomorphism shard        | `h(a ⊎ b) = h(a) ⊕ h(b)`                                 | **done**: `sum`, `prod`, `count`, `order`, rec `sum` |
-| B | data-local shard          | the store is the sum of its owners' stores               | needs a denotation decision                          |
-| C | authority push-down       | delegation (Thm 5 + a pure chain)                        | open                                                 |
+|   | pattern                   | law                                                      | status                                                  |
+|---|---------------------------|----------------------------------------------------------|---------------------------------------------------------|
+| A | homomorphism shard        | `h(a ⊎ b) = h(a) ⊕ h(b)`                                 | **done**: `sum`, `prod`, `count`, `order`, rec `sum`    |
+| B | data-local shard          | the store is the sum of its owners' stores               | needs a denotation decision                             |
+| C | authority push-down       | delegation (Thm 5 + a pure chain)                        | open                                                    |
 | D | parallel fan-out          | Thm 5                                                    | **done** (2026-10-26): virtual-threaded routes, max RTT |
-| E | tree reduction            | associativity + commutativity: any bracketing, any shape | **v1 done**: `?hop=n`                               |
-| F | ordered fold              | associativity alone                                      | struck for streams; `lst` only                       |
-| G | keyed reduce              | Thm 19 per key                                           | **v1 done**: pointwise, `lst` values too             |
-| H | redundant / hedged shards | idempotence                                              | open                                                 |
-| I | span/route interpreter    | —                                                        | infrastructure                                       |
-| J | algebraic aggregates      | a product monoid followed by a finalizer                 | open                                                 |
-| K | limit / top-k push-down   | `take(k)·⊕ = take(k)·⊕·take(k)`                          | open                                                 |
-| L | mergeable sketches        | approximate holistic aggregates as commutative monoids   | open                                                 |
-| M | matrix multiplication     | `·` distributes over a commutative `+`                   | note only                                            |
-| N | iterative / BSP           | `kleene`: iterate a sharded superstep                    | open; composes G, J, O                               |
-| O | broadcast constants       | a constant floats with the code                          | free today                                           |
-| P | computed seeds            | partition an index space, not data                       | open                                                 |
-| Q | monad migration           | ship the monad to the address's authority                | open                                                 |
-| R | durable results           | result identity in addressed mailboxes                   | open                                                 |
-| S | master-participates       | §7 re-association over `{master} ∪ peers`                | **done 2026-10-28** — `?place=[local,peer]`          |
+| E | tree reduction            | associativity + commutativity: any bracketing, any shape | **v1 done**: `?hop=n`                                   |
+| F | ordered fold              | associativity alone                                      | struck for streams; `lst` only                          |
+| G | keyed reduce              | Thm 19 per key                                           | **v1 done**: pointwise, `lst` values too                |
+| H | redundant / hedged shards | idempotence                                              | open                                                    |
+| I | span/route interpreter    | —                                                        | infrastructure                                          |
+| J | algebraic aggregates      | a product monoid followed by a finalizer                 | open                                                    |
+| K | limit / top-k push-down   | `take(k)·⊕ = take(k)·⊕·take(k)`                          | open                                                    |
+| L | mergeable sketches        | approximate holistic aggregates as commutative monoids   | open                                                    |
+| M | matrix multiplication     | `·` distributes over a commutative `+`                   | note only                                               |
+| N | iterative / BSP           | `kleene`: iterate a sharded superstep                    | open; composes G, J, O                                  |
+| O | broadcast constants       | a constant floats with the code                          | free today                                              |
+| P | computed seeds            | partition an index space, not data                       | open                                                    |
+| Q | monad migration           | ship the monad to the address's authority                | open                                                    |
+| R | durable results           | result identity in addressed mailboxes                   | open                                                    |
+| S | master-participates       | §7 re-association over `{master} ∪ peers`                | **done 2026-10-28** — `?place=[local,peer]`             |
 
 ---
 
@@ -403,7 +405,7 @@ Surfaced by `AbstractMultiServerSingleSpaceTest`: a master, three forked satelli
 - **`timeout(inst)`** is a wrapper, not a parameter of each instruction: `a.timeout(inst).catch(_).b.c`. It applies
   `inst` under a deadline, and on expiry emits a `fail::T` that the next instruction can `catch()`. That makes a
   deadline explicit and catchable. Today the only deadline is the hidden 2 s `FutureObj` wait, which turns any
-  workload longer than 2 s into a timeout fail. Open: how the duration is spelled (a `?ms` on `timeout`, per the
+  workload longer than 2 s into a timeout fail. Open: how the duration is keyed (a `?ms` on `timeout`, per the
   `?query` rule, or a time-typed argument).
 - **`>|`, fold-apply** — implemented (Marko, 2026-10-21): one instruction, written prefix (`>|[1,+2,+3]`), postfix
   (`[1,+2,+3].>|`) or infix (`1.>|[+2,+3]`) — all `6`, and `10.>|[+3,+2,+3]` is `18`. The seed is the lhs, or the
