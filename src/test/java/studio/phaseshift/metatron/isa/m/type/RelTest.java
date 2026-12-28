@@ -2095,9 +2095,12 @@ public class RelTest extends AbstractObjTest {
     }
 
     /**
-     * A NAMED PATH TYPE READS ITS TID'S BRACKET AS A PATH. {@code route -> rel[int,str]::T@route} is the path
-     * {@code int => str}: a route is a chain whose first vertex is an int and whose closing vertex is a str, and a
-     * chain of other vertices is rejected, exactly as for the base {@code rel[int,str]}.
+     * A NAMED PATH TYPE READS ITS TID'S BRACKET AS A PATH. {@code voyage -> rel[int,str]::T@voyage} is the path
+     * {@code int => str}: a voyage is a chain whose first vertex is an int and whose closing vertex is a str, and a
+     * chain of other vertices is rejected, exactly as for the base {@code rel[int,str]}. The name is one no instruction
+     * set holds. {@code route} is web's mount table ({@code /m/web/route}, a rec): the typer refuses a redefinition by
+     * default, and {@code route -> noobj} clears no imported name, so a declared {@code route} stayed web's rec
+     * (2026-12-28).
      */
     @Training(
             instruction = "given the definitions in the test data, what does {{{code}}} evaluate to?",
@@ -2105,26 +2108,26 @@ public class RelTest extends AbstractObjTest {
             output = "{{{expected}}}")
     @ParameterizedTest
     @TestData(value = {
-            "route -> rel[int,str]::T@route",
+            "voyage -> rel[int,str]::T@voyage",
             "detour -> rel[int,str{?},bool]::T@detour",
     }, oneTime = true)
     @CsvSource(value = {
-            "route::(1=>'tally')                    % route::(1=>'tally')",
-            "route::(1=>'tally').type()             % route::T",
-            "route::(1=>2)                          % <ERROR>",
-            "route::('tally'=>'tally')              % <ERROR>",
-            "route::(1=>('tally'=>true))            % <ERROR>",
+            "voyage::(1=>'tally')                   % voyage::(1=>'tally')",
+            "voyage::(1=>'tally').type()            % voyage::T",
+            "voyage::(1=>2)                         % <ERROR>",
+            "voyage::('tally'=>'tally')             % <ERROR>",
+            "voyage::(1=>('tally'=>true))           % <ERROR>",
             // an optional vertex of a named path is skipped as on a base one
             "detour::(1=>true)                      % detour::(1=>true)",
             // rels of one head and generic couple, typed by that generic, the tail's generic pointed by the tail's
-            // count (Marko, 2026-12-04: rel[int,{2}str]); a plain rel and a route refine no one generic, and a path
-            // type does not couple. A chain of named rel sums (route+route+route) does not resolve its second plus, on
-            // main too, so the bracketings wait on that
-            "route::(1=>'tally').plus(route::(2=>'mark'))           % {route::(1=>'tally'),route::(2=>'mark')}",
-            "route::(1=>'tally').plus(route::(1=>'mark')).plus((1=>'x'))                % {rel[int,{2}str]::(1=>{'tally','mark'}),(1=>'x')}",
-            "route::(1=>'tally').plus(route::(1=>'mark'))           % rel[int,{2}str]::(1=>{'tally','mark'})",
-            "route::(1=>'tally').plus(rel[int,str]::(1=>'mark'))   % rel[int,{2}str]::(1=>{'tally','mark'})",
-            "route::(1=>'tally').plus((1=>'mark'))                  % {route::(1=>'tally'),(1=>'mark')}",
+            // count (Marko, 2026-12-04: rel[int,{2}str]); a plain rel and a voyage refine no one generic, and a path
+            // type does not couple. A chain of named rel sums (voyage+voyage+voyage) does not resolve its second plus,
+            // on main too, so the bracketings wait on that
+            "voyage::(1=>'tally').plus(voyage::(2=>'mark'))         % {voyage::(1=>'tally'),voyage::(2=>'mark')}",
+            "voyage::(1=>'tally').plus(voyage::(1=>'mark')).plus((1=>'x'))              % {rel[int,{2}str]::(1=>{'tally','mark'}),(1=>'x')}",
+            "voyage::(1=>'tally').plus(voyage::(1=>'mark'))         % rel[int,{2}str]::(1=>{'tally','mark'})",
+            "voyage::(1=>'tally').plus(rel[int,str]::(1=>'mark'))  % rel[int,{2}str]::(1=>{'tally','mark'})",
+            "voyage::(1=>'tally').plus((1=>'mark'))                 % {voyage::(1=>'tally'),(1=>'mark')}",
             "detour::(1=>true).plus(detour::(1=>false))             % {detour::(1=>true),detour::(1=>false)}",
             "detour::(1=>('tally'=>true))           % detour::(1=>('tally'=>true))",
             "detour::(1=>('tally'=>2))              % <ERROR>",
