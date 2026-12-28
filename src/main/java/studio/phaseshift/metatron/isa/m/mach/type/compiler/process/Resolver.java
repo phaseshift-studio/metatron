@@ -275,15 +275,6 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
         }
 
         /**
-         * whether a bound step hands on the type it met: the contract dispatch selects for that type declares its range
-         * a type variable ({@code dedup}'s A{*}), or no contract is found (DECLARED)
-         */
-        private static boolean handsOn(final Inst bound, final Obj met) {
-            final Inst contract = met.isType() ? Typer.Helper.deduceTypeInst(met.asType(), bound.tid().basePath()) : null;
-            return null == contract || contract.rng().isGeneric();
-        }
-
-        /**
          * THE LCD'S BINDING STANDS WHERE EVERY MEMBER RESOLVES THE CALL TO IT (Marko, 2026-12-26: rule (i)). A bound call
          * is not dispatched again at run time, so the lcd's overload would stand in for one a member has of its own: a
          * stream of persons and softwares meets rec, and rec's describe would answer for a person, whose own describe is
@@ -378,7 +369,7 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
             // instruction"): the step after it binds the contract that element selects, once, where the uris a >> returned
             // each ran the selector again. A range a read states, typed by the data it holds now, is not one, nor is an
             // initial step's, its seed, nor a move's or a cut's: what follows a step that changes the machine compiles
-            // where it lands, where a name it reads may be another. A contract whose range is a type variable hands on the
+            // where it is received, where a name it reads may be another. A contract whose range is a type variable hands on the
             // type it met, so its range is declared only where that type was (*x.dedup() hands on what the read typed)
             // (DECLARED)
             boolean declared = false;
@@ -540,8 +531,13 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
                         final fURI operation = resolvedInst.tid().basePath();
                         declared = null == lifted && resolvedInst.hasf() && !resolvedInst.isInitial()
                                 && !FROM_INST_TID.equals(operation) && !AT_INST_TID.equals(operation)
-                                && !PURE_FROM_INST_TID.equals(operation) && !Law.Helper.declares(resolvedInst.tid(), Law.nomadic)
-                                && (declaredIn || !Helper.handsOn(resolvedInst, before));
+                                && !PURE_FROM_INST_TID.equals(operation) && !Law.Helper.declares(resolvedInst.tid(), Law.nomadic);
+                        if (declared && !declaredIn) {
+                            // the contract dispatch selects for the type the step met hands that type on where it declares
+                            // a type variable for its range (dedup's A{*}), as a step no contract is found for does
+                            final Inst contract = before.isType() ? Typer.Helper.deduceTypeInst(before.asType(), operation) : null;
+                            declared = null != contract && !contract.rng().isGeneric();
+                        }
                         if (resolvedInst.isInitial()
                                 && !resolvedInst.hasRng()
                                 && resolvedInst.tid().basePath().equals(START_INST_TID)) {
