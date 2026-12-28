@@ -213,7 +213,7 @@ what `f` computes; compare two computed values with `eq`.
 
 ### casting
 
-`.as(T)` admits, then constructs: the predicate stack judges the value, and only an admitted value is stamped with
+`.as(T)` admits, then constructs: the predicate stack type checks the value, and only an admitted value is given
 `T`'s name and run through `T`'s constructor, if it has one. What admits a value depends on the kind of type it is
 cast to.
 
@@ -222,18 +222,18 @@ is, by structure, a human:
 
 ```mtron_pre
 rec::T[?[name=>str::T,age=>int::T]]@/farm/hen
-/farm/hen::[name=>'fuzzy feet',age=>2].as(human::T)          [-- restamped: the hen fits human's predicate --]
+/farm/hen::[name=>'fuzzy feet',age=>2].as(human::T)          [-- renamed: the hen fits human's predicate --]
 [ERROR] /farm/hen::[name=>'snowbutt',age=>7].as(human::T)    [-- refused: a one-word name --]
 ```
 
-A **nominal** type admits by name. An unnamed value of its base is stamped, and a value named by a type off its path
+A **nominal** type admits by name. An unnamed value of its base is named, and a value named by a type off its path
 is refused, however well its structure fits:
 
 ```mtron_pre
 rec::T[?[name=>str::T,age=>int::T]]@being
 being::T@farmer
 being::T@chicken
-[name=>'punky',age=>3].as(chicken::T)                        [-- stamped: an unnamed rec of the base --]
+[name=>'punky',age=>3].as(chicken::T)                        [-- named: an unnamed rec of the base --]
 [ERROR] farmer::[name=>'marko',age=>29].as(chicken::T)       [-- refused: farmer and chicken are siblings --]
 ```
 

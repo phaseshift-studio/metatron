@@ -283,7 +283,7 @@ is it okay to do a linear scan of the database to derive types. The user creates
   the table, any number of them: `*db:<table>?typeq` reads `{2}T{*}`, `*db:<table>/<id>?typeq` a row's type, and the
   inferred type is named by the table's address (`db:<table>`, no query in it, Marko 2026-12-25). The name reads as the
   table's rows, never as its type, so the type is reached at the table's `?typeq` (`<db:<table>?typeq>::T`), and no row
-  carries it as its tid: the SQL plans stamp a row with its table's DECLARED type alone (`SchemaSpace.Helper.declared`,
+  carries it as its tid: the SQL plans name a row by its table's DECLARED type alone (`SchemaSpace.Helper.declared`,
   which infers nothing), so a row copied into another table never names this one. `*db:<table>` reads the table as
   data. The first read of a
   table's `?typeq` infers it (tbleSpace.read). A branch read of the space's `?typeq` (`*db:+/?typeq`, or

@@ -697,13 +697,13 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
      * <p>
      * Each document gets the vid the traversal gives it (space pattern, then collection, then id), so its {@code _id} is the
      * vid's name: the scheme-less {@code DataPath.spaceURI()} made one like {@code users/user1}, which routes to the root
-     * memSpace rather than back to this space. And each is stamped with its collection's declared type, the one its
+     * memSpace rather than back to this space. And each is named by its collection's declared type, the one its
      * schema or its ?typeq states, since a bare {@code rec::T} is no refinement of it, read with
      * {@link SchemaSpace.Helper#declared} as the SQL plans read theirs. A type named by the collection's address
      * describes the collection and is no document's tid: a document carrying it, copied into another collection, would
-     * be read by reading this one (2026-12-25). Only a document the type accepts is stamped: a value stored at an entry
+     * be read by reading this one (2026-12-25). Only a document the type accepts is named: a value stored at an entry
      * is no document, a projection holds part of one, and a document another client wrote need not fit the type, and
-     * stamping a non-instance would make the plans fail their result-type check.
+     * naming a non-instance would make the plans fail their result-type check.
      */
     public Obj documents(final String collection, final FindIterable<Document> found) {
         final Type collectionType = SchemaSpace.Helper.declared(this, collection);

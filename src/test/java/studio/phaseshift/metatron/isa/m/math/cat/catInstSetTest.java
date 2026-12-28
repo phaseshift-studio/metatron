@@ -440,7 +440,7 @@ public class catInstSetTest extends AbstractInstSetTest {
         assertEquals(
                 f("/m/inst/built_test").dom(INT_TID).rng(INT_TID),
                 Inst.Helper.operationTid(built.tid()),
-                "the builder stamps the declared contract");
+                "the builder sets the declared contract");
         final Obj laws = Machine.read(Inst.Helper.operationTid(built.tid()).addQ(QCollection.DECQ));
         assertTrue(laws.isRec() && laws.asRec().at(uri(LAW)).isLst(), "the builder's laws reach ?decq, got " + laws);
         assertEquals(2, laws.asRec().at(uri(LAW)).asLst().count(), "both laws are declared");

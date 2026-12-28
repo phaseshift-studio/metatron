@@ -197,7 +197,7 @@ public class mToolTest extends AbstractMetatronTest {
         // tool::T requires inst + name + desc
         final Rec r = rec(uri(INST), instLambda((lhs, i) -> noobj()), uri(NAME), uri("foo"), uri(DESC), str("d"));
         final mTool tool = mTool.tool(r);
-        assertEquals(LLM_TOOL_TID, tool.tid(), "tool factory stamps the tool tid");
+        assertEquals(LLM_TOOL_TID, tool.tid(), "tool factory sets the tool tid");
         assertEquals(r.vid(), tool.vid(), "rec vid is preserved");
     }
 

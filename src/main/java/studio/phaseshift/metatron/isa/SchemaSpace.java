@@ -274,8 +274,8 @@ public interface SchemaSpace extends Space {
          * and its type is the LCD of the types of its values; the rec's tid is the records' own type, when they agree.
          * <p>
          * WHAT IT ANSWERS IS A TYPE DESCRIPTION — each field keyed by its name and valued by the field's TYPE — not an
-         * instance of the records' type, so the records' tid is stamped with {@link Obj#selfTID(fURI)} rather than
-         * given to {@code rec(...)}: constructing the description WITH that tid made the type system test it as an
+         * instance of the records' type, so the records' tid names it through {@link Obj#selfTID(fURI)}, never
+         * through {@code rec(...)}: constructing the description WITH that tid made the type system test it as an
          * INSTANCE, so a typed record (an {@code ai::T} ledger row, whose type carries a predicate) ran its predicate
          * against the field types and refused the very first write to the collection. A serializer strips a tid it
          * cannot reconstruct on write and applies it with {@code selfTID} on read, for the same reason.

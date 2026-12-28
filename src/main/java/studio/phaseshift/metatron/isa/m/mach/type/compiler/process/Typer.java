@@ -263,7 +263,7 @@ public interface Typer extends Component, Compiler.Stage<Code> {
          * <p>
          * The returned instruction is the registered contract itself: its {@code tid} names the endpoints it was
          * registered over (the implementation's, not the query's) and its function is the implementation that
-         * runs. A caller keying on the address reads {@code returned.tid()}; one re-stamping a chain instruction
+         * runs. A caller keying on the address reads {@code returned.tid()}; one that sets a chain instruction's tid
          * writes {@code genericInst.tid(returned.tid())}.
          * <p>
          * {@code null} when nothing is admitted — never a guess: a family read and a resolver must both decline,
