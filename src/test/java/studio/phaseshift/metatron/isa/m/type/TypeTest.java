@@ -2472,6 +2472,9 @@ public class TypeTest extends AbstractMetatronTest {
             "oracle -> rec[role]::T[?[name=>str::T, role=>baker::T]]@oracle",
             "haunt -> rec[role]::T[?[role=>spectre::T]]@haunt",
             "wanderer -> rec[role]::T[?[role=>rec::T]]@wanderer",
+            "envoy -> rec::T[?[role=>ninja::T]]@envoy",
+            "courier -> rec[//1/role]::T[?[//1=>envoy::T]]@courier",
+            "decoy -> rec[role,//1/role]::T[?[role=>baker::T, //1=>envoy::T]]@decoy",
     })
     @CsvSource(value = {
             // instance            | expected   | matches
@@ -2491,6 +2494,12 @@ public class TypeTest extends AbstractMetatronTest {
             "haunt[role]           | ninja      | false",
             // ---- a slot typed loosely vouches for no type until its value is met ----
             "wanderer[role]        | ninja      | false",
+            // ---- a slot's authority is its first step (Marko, 2026-12-28): //1/role is //1's role, never a role of
+            // its own ----
+            "courier[//1/role]     | ninja      | true",
+            "decoy[//1/role]       | ninja      | true",
+            "decoy[//1/role]       | baker      | false",
+            "decoy[role]           | baker      | true",
     }, delimiter = '|')
     public void testWrapperDeclarationNeverVetoesAFiber(final String instance, final String expected, final boolean matches) {
         final Type instanceType = T(f(instance.trim()));

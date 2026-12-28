@@ -1042,9 +1042,16 @@ public interface Type extends Obj {
         public static Type fiberType(final Type fibered, final fURI fiber) {
             Type level = fibered;
             // AN AUTHORITY-ONLY SLOT IS ONE STEP (rec[//1,//2]): its uri has no path segments, so read segment by segment
-            // it denoted no field and returned the fibered type itself, whose test then asked its own fibers forever
-            final List<String> segments = fiber.basePath().segments();
-            for (final fURI step : segments.isEmpty() ? List.of(fiber.basePath()) : segments.stream().map(segment -> f(segment)).toList()) {
+            // it denoted no field and returned the fibered type itself, whose test then asked its own fibers forever.
+            // A SLOT'S AUTHORITY IS ITS FIRST STEP (Marko, 2026-12-28: "It also allows us to have fibers that are across
+            // the network"): //2/a walks //2 and then a, as role/weapon walks role and then weapon, where read by its
+            // segments alone it lost its authority and was typed as a slot named a
+            final fURI path = fiber.basePath();
+            final List<fURI> steps = new ArrayList<>();
+            if (null != path.host() && !path.segments().isEmpty())
+                steps.add(path.origin());
+            path.segments().forEach(segment -> steps.add(f(segment)));
+            for (final fURI step : steps.isEmpty() ? List.of(path) : steps) {
                 final Obj declared = step.hasPattern() || step.hasBranches() ? null : declaredField(level, step);
                 if (null == declared || !declared.isType())
                     return ALL_TYPE;
