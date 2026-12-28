@@ -189,7 +189,7 @@ public final class Bsp {
         if (env.peers().isEmpty())
             return List.of();
         return LocationResolver.resolve(PlaceSet.peer(), env).stream()
-                .filter(place -> !place.isLocal())
+                .filter(location -> !location.isLocal())
                 .map(ResolvedLocation::authority)
                 .distinct()
                 .toList();

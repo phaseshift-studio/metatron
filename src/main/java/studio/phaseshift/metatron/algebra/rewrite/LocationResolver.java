@@ -119,18 +119,18 @@ public final class LocationResolver {
     public record ResolvedLocation(fURI authority, cInt demand) {
 
         public ResolvedLocation {
-            Objects.requireNonNull(demand, "a resolved place states a demand");
+            Objects.requireNonNull(demand, "a resolved location states a demand");
         }
 
         /**
-         * Whether this is the place the code already stands on rather than a place it ships to.
+         * Whether this is the location the code already stands on rather than a location it ships to.
          */
         public boolean isLocal() {
             return null == this.authority;
         }
 
         /**
-         * The place as written for a lane: {@code local}, or the authority.
+         * The location as written for a lane: {@code local}, or the authority.
          */
         public String name() {
             return this.isLocal() ? LOCAL : this.authority.toString();
@@ -208,8 +208,8 @@ public final class LocationResolver {
                     } else {
                         // a DUPLICATE DESIGNATOR of the same form: one place, the demands summed on it
                         final List<ResolvedLocation> owner = resolved.get(at[0]);
-                        final ResolvedLocation place = owner.get(at[1]);
-                        owner.set(at[1], new ResolvedLocation(authority, place.demand().plus(designator.demand())));
+                        final ResolvedLocation location = owner.get(at[1]);
+                        owner.set(at[1], new ResolvedLocation(authority, location.demand().plus(designator.demand())));
                     }
                 }
                 answered.addAll(named);

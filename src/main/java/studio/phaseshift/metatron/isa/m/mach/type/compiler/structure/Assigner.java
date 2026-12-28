@@ -225,16 +225,16 @@ public interface Assigner extends Component, Compiler.Stage<Rec> {
                                                      final int fanout) {
             final List<ResolvedLocation> ordered = new ArrayList<>(resolved.size());
             resolved.stream().filter(ResolvedLocation::isLocal).forEach(ordered::add);
-            resolved.stream().filter(place -> !place.isLocal()).forEach(ordered::add);
+            resolved.stream().filter(location -> !location.isLocal()).forEach(ordered::add);
             final List<ResolvedLocation> shares = new ArrayList<>();
-            for (final ResolvedLocation place : ordered)
-                for (int share = 0; share < asked(place, cap) && shares.size() < fanout; share++)
-                    shares.add(place);
+            for (final ResolvedLocation location : ordered)
+                for (int share = 0; share < asked(location, cap) && shares.size() < fanout; share++)
+                    shares.add(location);
             return shares;
         }
 
-        private static int asked(final ResolvedLocation place, final int cap) {
-            final cInt demand = place.demand();
+        private static int asked(final ResolvedLocation location, final int cap) {
+            final cInt demand = location.demand();
             final Long asked = null == demand.max() ? demand.min() : demand.max();
             if (null == asked)
                 return Integer.MAX_VALUE == cap ? 1 : cap;
