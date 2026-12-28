@@ -1,9 +1,10 @@
 [== the TinkerPop Grateful Dead graph's schema. A vertex is its id, a uri typed by its label, song or artist, each a
      refinement of V, and the id resolves to its properties, a rec typed by its label's prop type, song/prop or
-     artist/prop; V/prop is the sum of those, and E the union of the edge labels' types, followedBy, sungBy and
-     writtenBy. A graph that loads the GRATEFUL dataset names it as its schema (schema => /tp3/gratefuldead), so
-     gd:schema/song reads /tp3/gratefuldead/song, and a read of a label is typed by its elements' type with nothing
-     read. A song's songType and performances are optional in its type. ==]
+     artist/prop; V/prop is the sum of those. An edge is a relation from its tail's id to its head's, typed by its
+     label, followedBy, sungBy or writtenBy, and its properties a rec typed by its label's prop type; E is the sum of
+     the edge labels' types, and E/prop of their prop types. A graph that loads the GRATEFUL dataset names it as its
+     schema (schema => /tp3/gratefuldead), so gd:schema/song reads /tp3/gratefuldead/song, and a read of a label is
+     typed by its elements' type with nothing read. A song's songType and performances are optional in its type. ==]
 [== |
   [instset => /tp3/gratefuldead,
    desc    => "the TinkerPop Grateful Dead graph's schema: song and artist vertices, followedBy, sungBy and writtenBy edges"]
@@ -17,9 +18,13 @@
     rec::T[?[name=>str::T,{?}songType=>str::T,{?}performances=>int::T]]@/tp3/gratefuldead/song/prop,
     rec::T[?[name=>str::T]]@/tp3/gratefuldead/artist/prop,
     </tp3/gratefuldead/{song,artist}/prop>::T@/tp3/gratefuldead/V/prop,
-    rec::T@/tp3/gratefuldead/followedBy,
-    rec::T@/tp3/gratefuldead/sungBy,
-    rec::T@/tp3/gratefuldead/writtenBy,
-    #::T[union(/tp3/gratefuldead/followedBy::T,/tp3/gratefuldead/sungBy::T,/tp3/gratefuldead/writtenBy::T)]@/tp3/gratefuldead/E
+    rel[/tp3/gratefuldead/song,/tp3/gratefuldead/song]::T@/tp3/gratefuldead/followedBy,
+    rel[/tp3/gratefuldead/song,/tp3/gratefuldead/artist]::T@/tp3/gratefuldead/sungBy,
+    rel[/tp3/gratefuldead/song,/tp3/gratefuldead/artist]::T@/tp3/gratefuldead/writtenBy,
+    rec::T[?[weight=>int::T]]@/tp3/gratefuldead/followedBy/prop,
+    rec::T@/tp3/gratefuldead/sungBy/prop,
+    rec::T@/tp3/gratefuldead/writtenBy/prop,
+    </tp3/gratefuldead/{followedBy,sungBy,writtenBy}>::T@/tp3/gratefuldead/E,
+    </tp3/gratefuldead/{followedBy,sungBy,writtenBy}/prop>::T@/tp3/gratefuldead/E/prop
   ]
 ]@/tp3/gratefuldead

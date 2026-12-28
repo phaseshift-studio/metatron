@@ -30,6 +30,8 @@
  import org.apache.tinkerpop.gremlin.structure.*;
  import org.apache.tinkerpop.gremlin.structure.io.binary.TypeSerializerRegistry;
  import org.apache.tinkerpop.gremlin.structure.util.GraphFactory;
+ import org.apache.tinkerpop.gremlin.structure.util.detached.DetachedVertex;
+ import org.apache.tinkerpop.gremlin.structure.util.reference.ReferenceVertex;
  import org.apache.tinkerpop.gremlin.tinkergraph.structure.AbstractTinkerGraph;
  import org.apache.tinkerpop.gremlin.tinkergraph.structure.TinkerGraph;
  import org.apache.tinkerpop.gremlin.util.ser.GraphBinaryMessageSerializerV1;
@@ -70,6 +72,8 @@
  import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
  import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
  import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+ import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+ import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
   import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
  import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
@@ -326,6 +330,188 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          return this.labelType(tid).name();
      }
 
+     /**
+      * AN EDGE IS A RELATION (Marko, 2026-12-27: "knows type's the edge: rel[person,person]::T@knows"): its tail's id to
+      * its head's, each typed by its vertex's label ({@link #vertexId}), the relation typed by the edge's label and
+      * addressed by the edge's id, so {@code *g:E/9} reads {@code knows::(person::g:V/1=>person::g:V/2)@g:E/9}. The edge
+      * stays in the graph, behind what a read of it puts in a stream (Marko, 2026-12-27: "making EdgeRec not an object we
+      * provide in the stream, but an object in the background that generates Obj's we put into the stream"): its relation,
+      * its properties ({@link #properties}) and what a traversal below it reaches ({@link #traverse}). The relation is
+      * anchored at its address with its type in place, as a construction at the address would write it there.
+      */
+     public Rel relation(final Edge edge) {
+         final Rel relation = rel(this.vertexId(edge.outVertex()), this.vertexId(edge.inVertex()));
+         return relation.self(relation.jvm(), this.elementTypeVid(edge.label()), this.elementVID(edge));
+     }
+
+     /**
+      * A VERTEX'S ID, TYPED BY ITS LABEL (Marko, 2026-12-27: "person::g:V/1"): its address as the space's routes write
+      * it, typed by its label's type, the one above the prop type its record carries ({@link #labelType}).
+      */
+     public Uri vertexId(final Vertex vertex) {
+         final Uri id = uri(this.vertexVID(vertex.id()));
+         return id.self(id.jvm(), labelType(this.elementTypeVid(vertex.label())), null);
+     }
+
+     /**
+      * AN EDGE'S PROPERTIES ARE BELOW IT, AT ITS PROP (Marko, 2026-12-27: "edge properties have the id/prop pattern like
+      * vertices. g:E/9/prop"): a rec of the edge's properties as the graph has them now, typed by its label's prop type
+      * where the schema declares one ({@code knows/prop}), else a rec, at the edge's address extended by prop.
+      */
+     public Rec properties(final Edge edge) {
+         final Rec properties = rec(new LinkedHashMap<>(new ElementMap<>(edge)));
+         return properties.self(properties.jvm(), this.propType(edge.label()), this.elementVID(edge).extend(PROP));
+     }
+
+     /** An edge label's prop type, as the schema declares it below the label's type, else rec; read once a read. */
+     private fURI propType(final String label) {
+         final String key = label + "/" + PROP;
+         if (TIDS.isBound() && this == TIDS.get().space() && TIDS.get().tids().containsKey(key))
+             return TIDS.get().tids().get(key);
+         final fURI schema = SchemaSpace.Helper.schema(this);
+         final Obj declared = null == schema ? noobj() : Machine.read(schema.extend(label).extend(PROP));
+         final fURI tid = declared.isType() ? declared.vid() : REC_TID;
+         if (TIDS.isBound() && this == TIDS.get().space())
+             TIDS.get().tids().put(key, tid);
+         return tid;
+     }
+
+     /** The direction a segment names, OUT, IN or BOTH whatever its case; null for any other segment. */
+     public static Direction direction(final String segment) {
+         return "OUT".equalsIgnoreCase(segment) ? Direction.OUT
+                 : "IN".equalsIgnoreCase(segment) ? Direction.IN
+                 : "BOTH".equalsIgnoreCase(segment) ? Direction.BOTH : null;
+     }
+
+     /** A vertex's edges in a direction, those of the labels named, else all: a remote vertex's are read by its id. */
+     public Stream<Edge> edges(final Vertex vertex, final Direction direction, final String... labels) {
+         final GraphTraversal<Vertex, Vertex> start = this.sjvm.V(vertex.id());
+         return IteratorUtil.stream(switch (direction) {
+             case OUT -> start.outE(labels);
+             case IN -> start.inE(labels);
+             case BOTH -> start.bothE(labels);
+         });
+     }
+
+     /**
+      * An edge's end as the graph has it: an edge read from a remote graph names its ends by bare references, whose
+      * properties are empty, so each is read again by its id.
+      */
+     private Vertex end(final Edge edge, final Direction direction) {
+         final Vertex bare = Direction.IN == direction ? edge.inVertex() : edge.outVertex();
+         return bare instanceof ReferenceVertex || bare instanceof DetachedVertex
+                 ? IteratorUtil.stream(this.sjvm.V(bare.id())).findFirst().orElse(bare) : bare;
+     }
+
+     /** An edge's ends in a direction, IN then OUT for BOTH. */
+     private Stream<Vertex> ends(final Edge edge, final Direction direction) {
+         return Direction.BOTH == direction ? Stream.of(this.end(edge, Direction.IN), this.end(edge, Direction.OUT))
+                 : Stream.of(this.end(edge, direction));
+     }
+
+     /** An edge's end as a step to it reaches it: the vertex, or what it points at ({@link #dereference}). */
+     public Obj vertex(final Edge edge, final Direction direction) {
+         return dereference(this, this.end(edge, direction));
+     }
+
+     /**
+      * THE VERTEX AT AN END OF AN EDGE'S RELATION, as a step from the edge reaches it (inV, outV): the vertex the id names,
+      * read again from its graph, or what it points at ({@link #dereference}), so the step needs no edge, the relation's
+      * address included. An end at no vertex of a graph is read where it is.
+      */
+     public static Obj vertexAt(final Obj id) {
+         if (!id.isUri())
+             return noobj();
+         final fURI address = id.uriValue();
+         if (!address.hasPattern() && Machine.current().memory().getSpaceFor(address) instanceof grphSpace space) {
+             final DataPath path = DataPath.withoutDB(Space.Helper.routeFromSpace(address, space.routes()));
+             if ("V".equals(path.collection()) && path.hasEntry() && !path.hasField())
+                 return objs(IteratorUtil.stream(space.vertices(path.entry())).map(vertex -> dereference(space, vertex)));
+         }
+         return Machine.read(address);
+     }
+
+     /**
+      * A TRAVERSAL BELOW AN ELEMENT GOES THROUGH THE ELEMENT, never through what a read put in a stream. Below an edge, prop is
+      * its properties ({@link #properties}) and OUT, IN and BOTH are its ends, a vertex that is a pointer what it points
+      * at ({@link #dereference}); below a vertex, OUT, IN and BOTH are its edges, a label after the direction naming
+      * theirs ({@code v/OUT/knows/IN}), and any other segment one of its properties. A traversal that leaves the graph, at a
+      * property or a pointer's target, goes on through what it reached. A {@code +} is skipped, a {@code #} ends the
+      * traversal, and the traversal returns where it ends: an edge's relation, a vertex's record, or what it reached.
+      */
+     public Stream<Obj> traverse(final Element element, final List<String> segments) {
+         int at = 0;
+         while (at < segments.size() && "+".equals(segments.get(at)))
+             at++;
+         if (at == segments.size() || "#".equals(segments.get(at)))
+             return Stream.of(element instanceof Edge edge ? this.relation(edge) : new VertexRec((Vertex) element, this));
+         final String segment = segments.get(at);
+         final List<String> rest = segments.subList(at + 1, segments.size());
+         final Direction direction = direction(segment);
+         if (element instanceof Edge edge) {
+             if (PROP.equals(segment))
+                 return cascade(this.properties(edge), rest);
+             return null == direction ? Stream.empty() : this.ends(edge, direction).flatMap(vertex -> {
+                 final Obj routed = routedOf(this, vertex);
+                 return routed.isNoObj() ? this.traverse(vertex, rest) : cascade(routed, rest);
+             });
+         }
+         final Vertex vertex = (Vertex) element;
+         if (null == direction)
+             return cascade(new VertexRec(vertex, this), segments.subList(at, segments.size()));
+         final String label = rest.isEmpty() ? null : rest.getFirst();
+         final boolean labeled = null != label && !"+".equals(label) && !"#".equals(label) && null == direction(label) && !isExternal(label);
+         return this.edges(vertex, direction, labeled ? new String[]{label} : new String[0])
+                 .flatMap(edge -> this.traverse(edge, labeled ? rest.subList(1, rest.size()) : rest));
+     }
+
+     /** A traversal past the graph: each segment read below what the last reached, a {@code +} skipped, a {@code #} its end. */
+     private static Stream<Obj> cascade(final Obj obj, final List<String> segments) {
+         Stream<Obj> stream = Stream.of(obj);
+         for (final String segment : segments) {
+             if ("+".equals(segment)) continue;
+             if ("#".equals(segment)) break;
+             stream = stream.flatMap(reached -> reached.isPoly() ? reached.<Poly<?, ?>>as().at(uri(segment)).stream() : Stream.empty());
+         }
+         return stream;
+     }
+
+     /**
+      * A vertex carrying {@code !route} is a POINTER to an object in another space: what it points at, else the vertex's
+      * record. Shared with the fused traversal, whose vertex terminals arrive without the endpoint re-fetch a mid-chain
+      * hop gets.
+      */
+     public static Obj dereference(final grphSpace space, final Vertex vertex) {
+         final Obj routed = routedOf(space, vertex);
+         return routed.isNoObj() ? new VertexRec(vertex, space) : routed;
+     }
+
+     /** What a vertex's {@code !route} reads ({@link #routed}), noobj when it carries none. */
+     private static Obj routedOf(final grphSpace space, final Vertex vertex) {
+         final VertexProperty<?> route = vertex.property(grphInstSet.AUTO_ROUTE_STRING);
+         return route.isPresent() ? routed(space, route.value().toString()) : noobj();
+     }
+
+     /**
+      * What a pointer vertex's {@code !route} reads: its mtron evaluated, or noobj when it does not parse or fails, which
+      * is reported, never thrown, so the vertex stands for itself.
+      */
+     public static Obj routed(final grphSpace space, final String route) {
+         space.logger().debug("auto resolution of %s", route);
+         final Obj parsed = ObjmtronSerializer.parse(route);
+         if (parsed.stream().anyMatch(Obj::isFail)) {
+             // an unparseable route is reported, not routed: a fallback, never a throw
+             space.logger().warn("an auto routing parse error occured: %s", parsed);
+             return noobj();
+         }
+         try {
+             return parsed.apply();
+         } catch (final Exception e) {
+             space.logger().warn("an auto routing error occured: %s", e);
+             return noobj();
+         }
+     }
+
      @Override
      public fURI recordType(final fURI schema, final String collection) {
          return this.recordType(schema, collection, "V".equals(collection) || this.isVertexLabel(collection) ? "V" : "E");
@@ -535,31 +721,16 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          final List<String> cascade = dp.extension() != null
                  ? dp.extension().segments().subList(hasLabel ? 1 : 0, dp.extension().segmentLength())
                  : List.of();
-         return IteratorUtil.stream(edges).flatMap(e -> {
-             Stream<Obj> stream = Stream.of(new EdgeRec(e, this));
-             for (final String seg : cascade) {
-                 if ("+".equals(seg)) continue;
-                 stream = stream.flatMap(o -> o.asRec().at(uri(seg)).stream());
-                 if ("#".equals(seg)) break;
-             }
-             return stream.map(o -> IdObj.of(this.elementVID(e), o));
-         });
+         return IteratorUtil.stream(edges).flatMap(e -> this.traverse(e, cascade).map(o -> IdObj.of(this.elementVID(e), o)));
      }
 
+     /** An edge's end at its OUT or IN, the vertex the edge's address names, and the traversal below it. */
      private Iterator<IdObj> readEdgeTraversal(final DataPath dp) {
          final Edge e = IteratorUtil.stream(this.edges(dp.entry())).findFirst().orElse(null);
          if (e == null) return IteratorUtil.of();
-         final Vertex bare = "OUT".equalsIgnoreCase(dp.field()) ? e.outVertex() : e.inVertex();
-         // Re-fetch full vertex — edge endpoints from remote traversals are ReferenceVertex refs
-         final Vertex target = IteratorUtil.stream(this.sjvm.V(bare.id())).findFirst().orElse(bare);
-         Stream<Obj> stream = Stream.of(new VertexRec(target, this));
-         if (dp.hasExtension())
-             for (final String seg : dp.extension().segments()) {
-                 if ("+".equals(seg)) continue;
-                 if ("#".equals(seg)) break;
-                 stream = stream.flatMap(o -> o.asRec().at(uri(seg)).stream());
-             }
-         return stream.map(o -> IdObj.of(this.elementVID(target), o)).iterator();
+         final Vertex target = this.end(e, direction(dp.field()));
+         return this.traverse(target, dp.hasExtension() ? dp.extension().segments() : List.of())
+                 .map(o -> IdObj.of(this.elementVID(target), o)).iterator();
      }
 
 
@@ -595,24 +766,29 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                  : IteratorUtil.stream(dp.entryIsWildcard() ? this.sjvm.E().hasLabel(label) : this.edges(dp.entry())).map(Element.class::cast);
          return elements
                  .filter(element -> !carrying || label.equals(element.label()))
-                 .map(element -> IdObj.of(this.elementVID(element), element instanceof Vertex vertex
-                         ? (Obj) new VertexRec(vertex, this) : new EdgeRec((Edge) element, this)))
-                 .flatMap(idobj -> reached(idobj, dp, field))
+                 .flatMap(element -> this.below(element, dp, field))
                  .iterator();
      }
 
      /**
-      * WHAT A READ REACHES AT A FIELD BELOW AN ELEMENT, at the element's address extended by the field: a wildcard field
-      * ({@code V/1/+}) lists the element's properties, each at its own address, as a table's and a document store's
-      * readers list a row's fields (Space.Helper.unrollPoly), and any other field names its property. Read as a property,
-      * g:V/1/+ returned one entry keyed by the pattern itself, {@code <1/+>} holding every value (Marko, 2026-12-27).
+      * AN ELEMENT AT ITS ADDRESS, AND WHAT IS BELOW IT AT A FIELD, at the element's address extended by the field: a vertex
+      * reads as its record and an edge as its relation. A wildcard field ({@code V/1/+}) lists what is below the element,
+      * each at its own address, as a table's and a document store's readers list a row's fields (Space.Helper.unrollPoly):
+      * a vertex's properties, an edge's prop. Any other field is what a traversal below the element reaches there
+      * ({@link #traverse}): a vertex's property, an edge's prop and its keys. Read as a property, g:V/1/+ returned one entry
+      * keyed by the pattern itself, {@code <1/+>} holding every value (Marko, 2026-12-27).
       */
-     private static Stream<IdObj> reached(final IdObj element, final DataPath dp, final fURI field) {
+     private Stream<IdObj> below(final Element element, final DataPath dp, final fURI field) {
+         final fURI address = this.elementVID(element);
+         final Obj read = element instanceof Edge edge ? this.relation(edge) : new VertexRec((Vertex) element, this);
          if (null == field)
-             return Stream.of(element);
-         final fURI at = element.furi().extend(field);
-         return dp.fieldIsWildcard() ? Space.Helper.unrollPoly(element.furi(), element.obj().as(), at).stream()
-                 : Stream.of(IdObj.of(at, element.obj().asRec().at(field)));
+             return Stream.of(IdObj.of(address, read));
+         final fURI at = address.extend(field);
+         if (dp.fieldIsWildcard())
+             return Space.Helper.unrollPoly(address, element instanceof Edge edge ? rec(uri(PROP), this.properties(edge)) : read.as(), at)
+                     .stream();
+         return element instanceof Edge edge ? this.traverse(edge, field.segments()).map(reached -> IdObj.of(at, reached))
+                 : Stream.of(IdObj.of(at, read.asRec().at(field)));
      }
 
      private Iterator<IdObj> readCollection(final DataPath dp) {
@@ -669,9 +845,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                  return Stream.concat(
                                  IteratorUtil.stream(this.sjvm().V()),
                                  IteratorUtil.stream(this.sjvm().E()))
-                         .map(e -> IdObj.of(this.elementVID(e), e instanceof Vertex v ?
-                                 new VertexRec(v, this) :
-                                 new EdgeRec((Edge) e, this))).iterator();
+                         .flatMap(e -> this.below(e, null, null)).iterator();
              } else {
                  // a read looks up the key a write stores at (Space.Helper.key): x?k=v reads x
                  final fURI routed = Space.Helper.routeFromSpace(Space.Helper.key(pattern), this.routes());
@@ -709,18 +883,14 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                          return readVertexTraversal(dp);
                      }
                      final Iterator<Vertex> iterator = dp.entryIsWildcard() ? this.sjvm.V() : this.vertices(dp.entry());
-                     return IteratorUtil.stream(iterator)
-                             .map(v -> IdObj.of(this.elementVID(v), new VertexRec(v, this)))
-                             .flatMap(idobj -> reached(idobj, dp, field)).iterator();
+                     return IteratorUtil.stream(iterator).flatMap(v -> this.below(v, dp, field)).iterator();
                  } else if ("E".equals(dp.collection())) {
                      // ── OUT/IN traversal on edge — route to endpoint vertex ──
                      if (dp.hasField() && ("OUT".equalsIgnoreCase(dp.field()) || "IN".equalsIgnoreCase(dp.field()))) {
                          return readEdgeTraversal(dp);
                      }
                      final Iterator<Edge> iterator = dp.entryIsWildcard() ? this.sjvm.E() : this.edges(dp.entry());
-                     return IteratorUtil.stream(iterator)
-                             .map(e -> IdObj.of(this.elementVID(e), (Obj) new EdgeRec(e, this)))
-                             .flatMap(idobj -> reached(idobj, dp, field)).iterator();
+                     return IteratorUtil.stream(iterator).flatMap(e -> this.below(e, dp, field)).iterator();
                  } else {
                      // ── label-level collection (e.g. g:person, g:knows): the schema says whose label it is, and a label it
                      // names no kind of, whose data the elements carry (isStructuredCollection), is read as both kinds ──
@@ -759,7 +929,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                  // routed [/ => <>], /fen is the collection fen, which the pattern's head took for the root
                  final Map<Obj, Obj> graph = new LinkedHashMap<>();
                  graph.put(uri("V"), auto_(instLambda(ALL.maybe(), REC_TID.maybeSome(), (_, _) -> this.vertices())).tryToInst());
-                 graph.put(uri("E"), auto_(instLambda(ALL.maybe(), REC_TID.maybeSome(), (_, _) -> this.edges())).tryToInst());
+                 graph.put(uri("E"), auto_(instLambda(ALL.maybe(), REL_TID.maybeSome(), (_, _) -> this.edges())).tryToInst());
                  return rec(graph, grphInstSet.PGRPH_TID, null);
              } else if (!vid.hasQ() && !vid.isBranch() && !vid.hasPattern()) {
                  // A COLLECTION IS THE STREAM OF ITS ELEMENTS: V and E read every vertex and every edge, as V/+ and E/+ do
@@ -815,8 +985,11 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                      LOG.debug("deleting element %s", e.vid());
                      if (e instanceof VertexRec vertexToDrop) {
                          this.sjvm.V(vertexToDrop.element().id()).drop().hasNext();
-                     } else if (e instanceof EdgeRec edgeToDrop) {
-                         this.sjvm.E(edgeToDrop.element().id()).drop().hasNext();
+                     } else if (e.isRel() && null != e.vid()) {
+                         // an edge is read as its relation, at the edge's address
+                         final DataPath edge = DataPath.withoutDB(this.relative(Space.Helper.routeFromSpace(e.vid(), this.routes())));
+                         if (null != edge.entry())
+                             IteratorUtil.stream(this.edges(edge.entry())).forEach(found -> this.sjvm.E(found.id()).drop().hasNext());
                      }
                  });
                  return noobj();
@@ -977,9 +1150,9 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          };
      }
 
-     /** A collection read keeps the native element and its owning graph for subsequent traversal steps. */
-     public ElementRec<?> elementRec(final Element element) {
-         return element instanceof Vertex vertex ? new VertexRec(vertex, this) : new EdgeRec((Edge) element, this);
+     /** What a read of an element puts in a stream: a vertex's record, which keeps the vertex, or an edge's relation. */
+     public Obj element(final Element element) {
+         return element instanceof Vertex vertex ? new VertexRec(vertex, this) : this.relation((Edge) element);
      }
 
      @Override
@@ -1053,14 +1226,18 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          // and an edge's ends are traversed, never written
          if (dp.hasField() && DIRECTIONS.contains(dp.field().toUpperCase()))
              throw MTronException.of("an edge is added with addE, not written at %s", relativePath);
+         // AN EDGE'S PROPERTIES ARE AT ITS PROP (Marko, 2026-12-27: "edge properties have the id/prop pattern like vertices.
+         // g:E/9/prop"): the edge itself is its relation, which a write does not replace
+         if (edge && (!dp.hasField() || !PROP.equals(dp.field())))
+             throw MTronException.of("an edge's properties are written at its prop, not at %s", relativePath);
          if (dp.hasField() && null == existing)
              throw MTronException.of("no vertex is at %s/%s to hold %s", dp.collection(), dp.entry(), relativePath);
+         final fURI below = edge ? dp.extension() : !dp.hasField() ? null
+                 : dp.hasExtension() ? f(dp.field()).extend(dp.extension()) : f(dp.field());
          final Map<Obj, Obj> properties = new LinkedHashMap<>();
-         if (dp.hasField())
+         if (null != below)
              new ElementMap<>(existing).forEach((key, value) -> properties.put(uri(key.uriValue().name()), value));
-         final Obj written = dp.hasField()
-                 ? rec(properties).at(uri(dp.hasExtension() ? f(dp.field()).extend(dp.extension()) : f(dp.field())), obj)
-                 : obj;
+         final Obj written = null != below ? rec(properties).at(uri(below), obj) : obj;
          if (!written.isRec())
              throw MTronException.of("a graph element requires a Rec; cannot promote %s", written.type());
          // an element keeps its label; a new vertex takes its collection's, else the rec's LABEL, else the label its type

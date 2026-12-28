@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.isa.m.db.grph.space;
 
 import org.apache.tinkerpop.gremlin.process.traversal.dsl.graph.GraphTraversal;
 import org.apache.tinkerpop.gremlin.structure.Element;
+import org.apache.tinkerpop.gremlin.structure.Vertex;
 import studio.phaseshift.metatron.furi.DataPath;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.BaseQ;
@@ -30,7 +31,6 @@ import studio.phaseshift.metatron.isa.m.db.grph.io.ObjTP3Serializer;
 import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
-import studio.phaseshift.metatron.isa.m.type.Uri;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.LinkedHashMap;
@@ -63,13 +63,6 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  */
 public class grphIncrQ extends BaseQ {
 
-    /**
-     * The fields of an edge's rec that name its endpoints, each by its vertex's id. The rec's other fields are the edge's
-     * properties.
-     */
-    private static final Uri OUT_V = uri("outV");
-    private static final Uri IN_V = uri("inV");
-
     public grphIncrQ(final grphSpace space) {
         super(buildJvm(space), INCRQ_PATTERN, INCRQ_TID);
     }
@@ -101,27 +94,25 @@ public class grphIncrQ extends BaseQ {
                                 final boolean isV = "V".equals(collection);
                                 final boolean isE = "E".equals(collection);
                                 final boolean isEdge = isE || (!isV && !space.isVertexLabel(collection) && space.isEdgeLabel(collection));
-                                final String label = isV || isE ? extractLabel(space, rec) : collection;
+                                final String label = !isV && !isE ? collection : obj.isRel() ? space.label(obj.tid()) : extractLabel(space, rec);
                                 final GraphTraversal<?, ? extends Element> insert;
                                 if (isEdge) {
-                                    final Obj outV = rec.at(OUT_V);
-                                    final Obj inV = rec.at(IN_V);
-                                    if (outV.isNoObj() || inV.isNoObj()) {
-                                        space.logger().warn(
-                                                "edge write via incrQ requires outV and inV fields");
-                                        return obj;
-                                    }
-                                    // the endpoints are looked up as every grph read looks an id up
+                                    // AN EDGE IS WRITTEN AS ITS RELATION, AS ANY TYPED VALUE IS (Marko, 2026-12-27: "its the same
+                                    // type behavior. nothing special"): likes::(g:V/1=>g:V/2)@g:E/_?incrq, or g:E/_?incrq ->
+                                    // likes::(..), its tail's id to its head's, labeled by its type at E, an undeclared one a
+                                    // nominal type until it is declared, and by the collection at a label; its properties are
+                                    // written at its prop
+                                    if (!obj.isRel())
+                                        throw MTronException.of("an edge is written as its relation, label::(tail=>head), not %s", obj);
                                     insert = space.sjvm().addE(label)
-                                            .from(space.sjvm().V(grphSpace.coerceId(outV.toString())).next())
-                                            .to(space.sjvm().V(grphSpace.coerceId(inV.toString())).next());
+                                            .from(endpoint(space, obj.asRel().jvm().get0()))
+                                            .to(endpoint(space, obj.asRel().jvm().get1()));
                                 } else
                                     insert = space.sjvm().addV(label);
-                                // the element's properties: the rec's fields but its label and an edge's endpoints
+                                // a vertex's properties: the rec's fields but its label
                                 final Map<Obj, Obj> record = new LinkedHashMap<>();
-                                rec.jvm().forEach((key, value) -> {
-                                    if (!key.equals(grphInstSet.LABEL) && !(isEdge && (key.equals(OUT_V) || key.equals(IN_V)))
-                                            && !value.isNoObj() && !value.isNone() && !value.isAuto())
+                                if (!isEdge) rec.jvm().forEach((key, value) -> {
+                                    if (!key.equals(grphInstSet.LABEL) && !value.isNoObj() && !value.isNone() && !value.isAuto())
                                         record.put(key, value);
                                 });
                                 record.forEach((key, value) -> insert.property(
@@ -150,8 +141,19 @@ public class grphIncrQ extends BaseQ {
     }
 
     /**
+     * The vertex an end of an edge's relation names: the id of its address ({@code person::g:V/1}), or the id itself,
+     * looked up as every grph read looks an id up. An end that names no vertex refuses the write.
+     */
+    private static Vertex endpoint(final grphSpace space, final Obj end) {
+        final String id = end.isUri()
+                ? DataPath.withoutDB(Space.Helper.routeFromSpace(end.uriValue(), space.routes())).entry()
+                : end.toString();
+        return space.sjvm().V(grphSpace.coerceId(id)).next();
+    }
+
+    /**
      * Extract the element label from a Rec — either from the explicit
-     * {@code label} field or from the label its type names ({@link grphSpace#label}).
+     * {@code label} field or from the label its type names ({@link grphSpace#label(fURI)}).
      */
     private static String extractLabel(final grphSpace space, final Rec rec) {
         if (rec.jvm().containsKey(grphInstSet.LABEL))

@@ -39,7 +39,6 @@ import studio.phaseshift.metatron.isa.SchemaSpace;
 import studio.phaseshift.metatron.isa.SpaceSweeper;
 import studio.phaseshift.metatron.isa.SweepTest;
 import studio.phaseshift.metatron.isa.m.db.grph.io.ObjTP3Serializer;
-import studio.phaseshift.metatron.isa.m.db.grph.space.EdgeRec;
 import studio.phaseshift.metatron.isa.m.db.grph.space.GraphLoader;
 import studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -488,8 +487,8 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "*/g/V/1/OUT/knows/IN/+.count()                                        % 2",
                     "*/g/V/1/OUT/knows/IN/name                                             % {\"josh\",\"vadas\"}",
                     // edge property access
-                    "*/g/V/1/OUT/created/weight                                            % 0.4000",
-                    "*/g/V/1/OUT/created/weight.sum?real<=real{*}()                        % 0.4000",
+                    "*/g/V/1/OUT/created/prop/weight                                       % 0.4000",
+                    "*/g/V/1/OUT/created/prop/weight.sum?real<=real{*}()                   % 0.4000",
                     // OUT/IN without label filter — all edges → target vertices
                     "*/g/V/1/OUT/IN/+.count()                                               % 3",
                     "*/g/V/1/OUT/IN/name                                                    % {\"lop\",\"vadas\",\"josh\"}",
@@ -498,7 +497,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "*/g/V.count()                                                          % */g/V/+.count()",
                     "*/g/E.count()                                                          % */g/E/+.count()",
                     "*/g/V.?[name=>'marko']>>age                                            % 29",
-                    "*/g/E.?[weight=>0.2]>>weight                                           % 0.2000",
+                    "*/g/E/+/prop.?[weight=>0.2]>>weight                                    % 0.2000",
                     // the root's children read without failing
                     "*/g/+.count().gt(0)                                                    % true",
             },
@@ -624,11 +623,11 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "*/g/V/1.out()>>name                                   % {'vadas','josh','lop'}",
                     "*/g/V/1.out(knows)>>name                              % {'vadas','josh'}",
                     "*/g/V/1.out().count()                                 % 3",
-                    "*/g/V/1.outE(knows)>>weight                           % {1.0,0.5}",
+                    "*/g/V/1.outE(knows).prop()>>weight                    % {1.0,0.5}",
                     "*/g/V/1.outE(knows).inV()>>name                       % {'vadas','josh'}",
                     "*/g/V/1.outE(created).inV()>>name                     % \"lop\"",
                     "*/g/V/1.outE(created).outV()>>name                    % \"marko\"",
-                    "*/g/V/1.outE(created)>>weight.sum?real<=real{*}()     % 0.4",
+                    "*/g/V/1.outE(created).prop()>>weight.sum?real<=real{*}() % 0.4",
                     "*/g/V/2.in()>>name                                    % \"marko\"",
                     "*/g/V/2.inE().count()                                 % 1",
                     "*/g/V/4.both()>>name                                  % {'marko','ripple','lop'}",
@@ -703,9 +702,9 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "*/g/E/7.bothV()>>name                                 % {'marko','vadas'}",
                     "*/g/E/7.{-1}bothE()>>name                             % {'marko','vadas'}",
                     // josh has edges both ways (in: e8; out: e10, e11), so a wrong converse would answer other edges
-                    "*/g/V/4.{-1}outV()>>weight                            % {1.0,0.4}",
-                    "*/g/V/4.{-1}inV()>>weight                             % 1.0",
-                    "*/g/V/4.{-1}bothV()>>weight                           % {{2}1.0,0.4}",
+                    "*/g/V/4.{-1}outV().prop()>>weight                     % {1.0,0.4}",
+                    "*/g/V/4.{-1}inV().prop()>>weight                      % 1.0",
+                    "*/g/V/4.{-1}bothV().prop()>>weight                    % {{2}1.0,0.4}",
                     // THE LABEL CARRIES THROUGH (Marko, 2026-11-22): outE(L) inverts to outV(L), the edge's tail only if
                     // its
                     // label is in L: e7 is a knows edge, so nothing reaches it by outE(created); e9 is marko created lop
@@ -719,7 +718,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     // filters
                     "*/g/E/9.{-1}outE(knows,created)>>name                 % \"marko\"",
                     "*/g/E/7.{-1}bothE(created,knows)>>name                % {'marko','vadas'}",
-                    "*/g/V/4.{-1}outV(knows,created)>>weight               % {1.0,0.4}",
+                    "*/g/V/4.{-1}outV(knows,created).prop()>>weight        % {1.0,0.4}",
                     "*/g/V/4.{-1}outV(knows)                               % noobj",
                     "*/g/V/1.out(knows,created)>>name                      % {'vadas','josh','lop'}",
                     "*/g/E/7.outV(knows)>>name                             % \"marko\"",
@@ -755,35 +754,30 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
 
     /**
      * AN EDGE THAT CROSSED THE WIRE KEEPS ITS LABEL (the 2026-11-22 arrival review): a lane that walks edges hands
-     * them on as values, not live elements, and an endpoint step reads such an edge's label off its type's name. The
-     * live e7 (marko knows vadas) is written as a frame and read back as a client reads a reply (SELF_VID bound, so
-     * nothing is stored): what comes back is no EdgeRec, and its type still names its label, so the endpoint steps'
-     * filter passes it for knows, and for knows among others, never for created alone. It carries no address and no
-     * endpoints (an edge read is not addressed), so no endpoint step can walk it: the filter is read directly.
+     * them on as values, and an endpoint step reads an edge's label off its type's name. An edge is a value, its relation
+     * (Marko, 2026-12-27: "knows type's the edge"): e7 (marko knows vadas) is written as a frame and read back as a client
+     * reads a reply (SELF_VID bound, so nothing is stored), and what comes back is the relation written, its type still
+     * naming its label, so the endpoint steps' filter passes it for knows, and for knows among others, never for created
+     * alone. Its ends are its vertices' ids, so an endpoint step walks it after the wire as before it.
      */
     @Test
     public void testAnEdgeThatCrossedTheWireKeepsItsLabel() {
         final Obj live = ObjmtronSerializer.eval("*/g/E/7");
-        assertTrue(live instanceof EdgeRec, "an edge read from the graph is live: " + live);
+        assertTrue(live.isRel(), "an edge read from the graph is its relation: " + live);
         final String frame = ObjmtronSerializer.single().write(live);
         final Obj crossed = ScopedValue.where(Obj.Helper.SELF_VID, true)
                 .call(() -> ObjmtronSerializer.single().read(frame));
-        assertFalse(crossed instanceof EdgeRec, "an edge read off a frame is a value: " + frame);
+        assertEquals(live, crossed, "an edge read off a frame is the relation written: " + frame);
         assertEquals("knows", crossed.tid().name(), "the label rides as the type's name: " + frame);
         assertTrue(grphInstSet.labeled(crossed, step("outV(knows)")), "outV(knows) passes a knows edge: " + frame);
         assertFalse(grphInstSet.labeled(crossed, step("outV(created)")), "outV(created) does not: " + frame);
         assertTrue(
                 grphInstSet.labeled(crossed, step("outV(created,knows)")), "knows among the labels passes: " + frame);
         assertTrue(grphInstSet.labeled(crossed, step("outV()")), "no label passes every edge: " + frame);
-        checkEquality(
-                LOG,
-                noobj(),
-                start_(crossed)
-                        .addInsts(ObjmtronSerializer.parse("{-1}outE(knows)")
-                                          .asCode()
-                                          .insts())
-                        .apply(noobj()),
-                true);
+        assertEquals(f("/g/V/1"), start_(crossed)
+                .addInsts(ObjmtronSerializer.parse("{-1}outE(knows)").asCode().insts())
+                .apply(noobj())
+                .vid(), "outV(knows) walks a crossed knows edge to marko: " + frame);
     }
 
     private static Inst step(final String mtron) {
@@ -1314,11 +1308,11 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
     @ParameterizedTest
     @CsvSource(
             value = {
-                    "*/g/V/2.inE()>>weight                       % 0.5",
-                    "*/g/V/2.inE(knows)>>weight                  % 0.5",
+                    "*/g/V/2.inE().prop()>>weight                % 0.5",
+                    "*/g/V/2.inE(knows).prop()>>weight           % 0.5",
                     "*/g/V/2.inE(created)                        % noobj",
-                    "*/g/V/2.inE(created,knows)>>weight          % 0.5",
-                    "*/g/V/1.outE(created)>>weight               % 0.4",
+                    "*/g/V/2.inE(created,knows).prop()>>weight   % 0.5",
+                    "*/g/V/1.outE(created).prop()>>weight        % 0.4",
                     "*/g/V/1.out(knows,created)>>name            % {'vadas','josh','lop'}",
                     "*/g/V/1.outE().inV(knows)>>name             % {'vadas','josh'}",
                     "*/g/V/1.outE().inV(knows,created)>>name     % {'vadas','josh','lop'}",
@@ -1351,12 +1345,13 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "*/g/V/+/OUT.count()                                                              % 6",
                     "*/g/V/+.outE().count()                                                        % 6",
                     "*/g/V/+>>OUT/+.count()                                                          % 6",
-                    "*/g/V/+>>OUT/+>>+.count()                                                       % 6",
+                    "*/g/V/+>>OUT/+.prop()>>+.count()                                                % 6",
                     // A + BELOW AN ELEMENT LISTS ITS PROPERTIES, each at its own address (Marko, 2026-12-27): marko's name and
-                    // age, every vertex's two, and e7's weight, never one more entry keyed by the pattern itself (<1/+>)
+                    // age, every vertex's two, and e7's prop and its relation's one pair (the relation maps its tail to its
+                    // head), never one more entry keyed by the pattern itself (<1/+>)
                     "*</g/V/1/+/>.count()                                                           % 2",
                     "*</g/V/+/+/>.count()                                                           % 12",
-                    "*</g/E/7/+/>.count()                                                           % 1",
+                    "*</g/E/7/+/>.count()                                                           % 2",
                     "/g.-<[mult(V/+).*(_).count(),mult(E/+).*(_).count()]                           % [6,6]",
             },
             delimiter = '%')

@@ -18,12 +18,8 @@
 
 package studio.phaseshift.metatron.isa.m.db.grph.io;
 
-import org.apache.tinkerpop.gremlin.structure.Edge;
 import org.apache.tinkerpop.gremlin.structure.Element;
-import org.apache.tinkerpop.gremlin.structure.Vertex;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.db.grph.space.EdgeRec;
-import studio.phaseshift.metatron.isa.m.db.grph.space.VertexRec;
 import studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.MObjFactory;
@@ -71,9 +67,7 @@ public class ObjTP3Serializer extends AbstractObjSerializer<Element> {
 
     @Override
     public Obj read(final Element data) throws MTronException {
-        return data instanceof Vertex v ?
-                new VertexRec(v, grphSpace.from(v))
-                : new EdgeRec((Edge) data, grphSpace.from(data));
+        return grphSpace.from(data).element(data);
     }
 
     @Override

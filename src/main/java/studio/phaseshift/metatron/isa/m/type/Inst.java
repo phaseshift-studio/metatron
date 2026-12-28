@@ -859,6 +859,31 @@ public interface Inst extends Call {
         }
 
         /**
+         * THE CONVERSE A STEP DECLARES, the operation its backward run takes ({@link #runs}), as its ?decq claim names it
+         * for the contract a lhs dispatches to; null when it declares none.
+         * <p>
+         * A GENERIC DECLARATION LIVES AT THE BASE PATH: a contract resolved from an A-typed inst (is, filter) carries
+         * concrete types in its tid, while its claim was published at the bare operation (is?decq) — fall back there so a
+         * converse declared once for every specialization is found. A backward run's lhs is in the step's range, not its
+         * domain (outE's is an edge, its domain a vertex), so a step no contract takes the lhs of is read by its own
+         * operation.
+         */
+        public static fURI converse(final Inst contract, final Inst step) {
+            final fURI opTid = operationTid((contract.isNoObj() ? step : contract).tid());
+            Obj claim = null == opTid ? noobj() : Machine.read(PendingWrites.decq(opTid));
+            if (claim.isNoObj() && null != opTid) {
+                // THE DECLARATION THE CONTRACT WAS RESOLVED FROM: an inst read at the resolved address now binds the
+                // declaration's generic types (Typer.Helper.admitted), and its own operation address is where the claim
+                // was published — the base path is the last resort for a bare declaration
+                final Obj declared = Machine.read(opTid);
+                final fURI declOp = declared.isObjInst() ? operationTid(declared.asInst().tid()) : opTid.basePath();
+                claim = Machine.read(PendingWrites.decq(declOp));
+                if (claim.isNoObj()) claim = Machine.read(PendingWrites.decq(opTid.basePath()));
+            }
+            return claim.isRec() ? TheoryHelper.roleAddress(claim.asRec(), CONVERSE) : null;
+        }
+
+        /**
          * A SPAN IS A RUN, COMPUTED, NEVER WRITTEN INTO THE CODE (Marko, 2026-11-10), AND WALKED ONCE (Marko,
          * 2026-11-15): {@code {m,n}inst} is the sum of the runs of lengths m to n of the inst without its span, each
          * run one step past the last, so a step runs once however many runs share it and {@code {1,1000}f} costs a
@@ -889,23 +914,7 @@ public interface Inst extends Call {
             final Obj sample = lhs.stream().findFirst().orElse(null);
             if (span.min() < 0 && null != sample) {
                 final long nearest = null == span.max() ? 1L : Math.max(1L, -span.max());
-                final Inst contract = step.hasf() ? step : Selector.Helper.resolve(sample, step);
-                // A GENERIC DECLARATION LIVES AT THE BASE PATH: a contract resolved from an A-typed inst (is, filter)
-                // carries concrete types in its tid, while its claim was published at the bare operation (is?decq) —
-                // fall back there so a converse declared once for every specialization is found
-                final fURI opTid = contract.isNoObj() ? null : Helper.operationTid(contract.tid());
-                Obj claim = null == opTid ? noobj() : Machine.read(PendingWrites.decq(opTid));
-                if (claim.isNoObj() && null != opTid) {
-                    // THE DECLARATION THE CONTRACT WAS RESOLVED FROM: an inst read at the resolved address now binds
-                    // the declaration's generic types (Typer.Helper.admitted), and its own operation address is where
-                    // the claim was published — the base path is the last resort for a bare declaration
-                    final Obj declared = Machine.read(opTid);
-                    final fURI declOp =
-                            declared.isObjInst() ? Helper.operationTid(declared.asInst().tid()) : opTid.basePath();
-                    claim = Machine.read(PendingWrites.decq(declOp));
-                    if (claim.isNoObj()) claim = Machine.read(PendingWrites.decq(opTid.basePath()));
-                }
-                final fURI converse = claim.isRec() ? TheoryHelper.roleAddress(claim.asRec(), CONVERSE) : null;
+                final fURI converse = converse(step.hasf() ? step : Selector.Helper.resolve(sample, step), step);
                 // the limbo is BLOCKED: run, it answers itself, so a stream that iterated it would never end
                 // (Code.iterator). Its instruction is built as the parser builds one (instB): a retyping clone reads
                 // its new tid from memory, and a tid with a negative span is no address that read can take. It keeps

@@ -19,22 +19,17 @@
 package studio.phaseshift.metatron.isa.m.db.grph.space;
 
 import org.apache.tinkerpop.gremlin.structure.Direction;
-import org.apache.tinkerpop.gremlin.structure.Edge;
 import org.apache.tinkerpop.gremlin.structure.Vertex;
-import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Uri;
-import studio.phaseshift.metatron.util.IteratorUtil;
 
-import java.util.Iterator;
-import java.util.List;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
- * A Rec backed by a live TinkerPop {@link Vertex}: its incident edges are read through the live vertex reference.
+ * A Rec backed by a live TinkerPop {@link Vertex}: the vertex's properties, and the vertex kept for a traversal below it
+ * ({@link grphSpace#traverse}).
  */
 public class VertexRec extends ElementRec<Vertex> {
 
@@ -46,56 +41,21 @@ public class VertexRec extends ElementRec<Vertex> {
         return this.element();
     }
 
-    /**
-     * Edge lookup via remote traversal — DetachedVertex.edges() returns empty.
-     */
+    /** The vertex's edges in a direction, those of the labels named, else all, each as its relation. */
     public Stream<Obj> edges(final Direction direction, final String... labels) {
-        final var t = this.space.sjvm().V(this.element().id());
-        final Iterator<Edge> it = switch (direction) {
-            case OUT -> labels.length > 0 ? t.outE(labels) : t.outE();
-            case IN -> labels.length > 0 ? t.inE(labels) : t.inE();
-            case BOTH -> labels.length > 0 ? t.bothE(labels) : t.bothE();
-        };
-        return IteratorUtil.stream(it).map(e -> new EdgeRec(e, this.space));
+        return this.space.edges(this.vertex(), direction, labels).map(this.space::relation);
     }
 
-
     /**
-     * Intercept OUT/IN key access — handles both single-segment keys and
-     * multi-segment cascade paths like /OUT/+/IN/name by decomposing the
-     * first segment as a structural direction, then cascading the remainder.
-     * The segment after the direction names the edge LABEL, as the space's own
-     * address walk reads it ({@code v/OUT/knows/IN}): a wildcard, a direction or
-     * a label with a namespace prefix ({@code te:hot}) names none, and cascades as before.
+     * A KEY AT OUT, IN OR BOTH IS A TRAVERSAL BELOW THE VERTEX, through the vertex ({@link grphSpace#traverse}): its
+     * edges, the segment after the direction naming their label ({@code v/OUT/knows/IN}) unless it is a wildcard, a
+     * direction or a label with a namespace prefix ({@code te:hot}). Any other key is the record's.
      */
     @Override
     public Obj at(final Obj key) {
-        if (!(key instanceof Uri u)) return super.at(key);
-        final fURI f = u.uriValue();
-        final List<String> segs = f.segments();
-        if (segs.isEmpty()) return super.at(key);
-        final String first = segs.get(0);
-        final boolean isOut = "OUT".equalsIgnoreCase(first);
-        final boolean isIn = "IN".equalsIgnoreCase(first);
-        if (!isOut && !isIn && !"BOTH".equalsIgnoreCase(first))
+        if (!(key instanceof Uri u) || u.uriValue().segments().isEmpty()
+                || null == grphSpace.direction(u.uriValue().segments().getFirst()))
             return super.at(key);
-
-        final String second = segs.size() > 1 ? segs.get(1) : null;
-        final boolean hasLabel = null != second && !"+".equals(second) && !"#".equals(second)
-                && !"IN".equalsIgnoreCase(second) && !"OUT".equalsIgnoreCase(second) && second.indexOf(':') < 0;
-        final String[] labels = hasLabel ? new String[]{second} : new String[0];
-        final Direction dir = isIn ? Direction.IN : isOut ? Direction.OUT : null;
-        Stream<Obj> stream = dir != null
-                ? edges(dir, labels)
-                : Stream.concat(edges(Direction.OUT, labels), edges(Direction.IN, labels));
-
-        // Cascade remaining segments through the edges
-        for (int i = hasLabel ? 2 : 1; i < segs.size(); i++) {
-            final String seg = segs.get(i);
-            if ("+".equals(seg)) continue;
-            if ("#".equals(seg)) break;
-            stream = stream.flatMap(o -> o.asRec().at(uri(seg)).stream());
-        }
-        return objs(stream);
+        return objs(this.space.traverse(this.vertex(), u.uriValue().segments()));
     }
 }

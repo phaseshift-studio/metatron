@@ -46,7 +46,6 @@ import studio.phaseshift.metatron.isa.TypeHelper;
 import studio.phaseshift.metatron.isa.m.db.grph.io.ObjTP3Serializer;
 import studio.phaseshift.metatron.isa.m.db.grph.space.GraphLoader;
 import studio.phaseshift.metatron.isa.m.db.grph.space.VertexRec;
-import studio.phaseshift.metatron.isa.m.db.grph.space.EdgeRec;
 import studio.phaseshift.metatron.isa.m.db.grph.space.ElementRec;
 import studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -233,25 +232,24 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
                 Arguments.of("skip+limit: an edge label", g + "/created/+.skip(1).take(5).count()", jnt(3)),
                 Arguments.of("isa: a vertex label", g + "/person/+.isa([age=>?>30])>>age.sum()", jnt(67)),
                 Arguments.of("isa+count: a vertex label", item + "/+.isa([value=>?>5]).count()", jnt(5)),
-                Arguments.of("isa+count: an edge label", g + "/created/+.isa([weight=>?>0.5]).count()", jnt(1)),
                 Arguments.of("isa+limit: a vertex label", g + "/person/+.isa([age=>?>26]).take(3).count()", jnt(3)),
                 Arguments.of("order: a vertex label", g + "/person/+.order(select(name))>-.count()", jnt(4)),
-                Arguments.of("order: an edge label", g + "/knows/+.order(select(weight))>-.count()", jnt(2)),
                 Arguments.of("dedup: a vertex label", g + "/person/+.dedup(select(name)).count()", jnt(4)),
                 Arguments.of("sum: a vertex label", g + "/person/+>>age.sum()", jnt(123)),
                 Arguments.of("sum: a label without the property", g + "/software/+>>age.sum()", jnt(0))));
     }
 
     /**
-     * A REAL SUM IS A REAL, as on tble ({@code AbstractTbleSpaceTest}, which explains it): an edge label's weights are
-     * reals, and the label-aware gremlin_sum answered the knows weights' 1.5 as 1, then its int range refused it. The
-     * generic range answers the real the walk answers. The rows are {@code code % what the walk answers}; the plan
-     * applied on its own answers the walk's real within a double's rounding.
+     * A REAL SUM IS A REAL, as on tble ({@code AbstractTbleSpaceTest}, which explains it): an edge label's weights, at
+     * its edges' props, are reals, and the label-aware gremlin_sum answered the knows weights' 1.5 as 1, then its int
+     * range refused it. The generic range answers the real the walk answers. The rows are
+     * {@code code % what the walk answers}; the plan applied on its own answers the walk's real within a double's
+     * rounding.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "*/g/knows/+>>weight.sum()   % 1.5",
-            "*/g/E/+>>weight.sum()       % 3.5",
+            "*/g/knows/+/prop>>weight.sum()   % 1.5",
+            "*/g/E/+/prop>>weight.sum()       % 3.5",
     })
     public void testARealSumIsAReal(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
@@ -370,10 +368,11 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             held.put(typeq, QCollection.held(gs, typeq));
         }
         try {
-            final Obj edge = ObjmtronSerializer.parse(ids("/g/E/_?incrq -> [LABEL=>shares,outV=>{marko},inV=>{lop},stars=>5]")).apply();
+            final Obj edge = ObjmtronSerializer.parse(ids("/g/E/_?incrq -> shares::(/g/V/{marko}=>/g/V/{lop})")).apply();
+            Machine.write(edge.vid().extend("prop/stars"), jnt(5));
             final Obj vertex = ObjmtronSerializer.parse("/g/V/_?incrq -> [LABEL=>marmot,name=>'fizz']").apply();
             ObjmtronSerializer.eval("<" + vertexVid("marko") + ">.addE(cheers,<" + vertexVid("lop") + ">,[loud=>true])");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "*" + edge.vid() + ">>stars", "5");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "*" + edge.vid() + "/prop/stars", "5");
             AbstractMetatronTest.checkCodeParseApply(LOG, "*" + vertex.vid() + ">>name", "'fizz'");
             checkEquality(LOG, jnt(1), jnt(gs.sjvm().E().hasLabel("shares").count().next()), true);
             held.forEach((typeq, was) -> checkEquality(LOG, was, QCollection.held(gs, typeq), true));
@@ -389,9 +388,9 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     /**
      * A LABEL THE SCHEMA NAMES NO KIND OF IS ITS ELEMENTS, FOUND BY THEIR IDS (Marko, 2026-12-26: a label's kind is type
      * information, the schema's to say, never the graph's): it is read as both kinds, an element at an id is the label's
-     * only where it carries the label, and the adjacency below its wildcard is its own elements'. A write at the id of an
-     * edge that carries it writes that edge, and a property below it is written on it and deleted from it, while a write
-     * at an id no element of it holds adds a vertex, as a new element is one (an edge is added with addE).
+     * only where it carries the label, and the adjacency below its wildcard is its own elements'. A write at the prop of
+     * an edge that carries it writes that edge's properties, and a property below it is written on it and deleted from it,
+     * while a write at an id no element of it holds adds a vertex, as a new element is one (an edge is added with addE).
      */
     @Test
     public void testALabelTheSchemaNamesNoKindOfIsItsElementsFoundByTheirIds() {
@@ -403,12 +402,12 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/ferret/" + ferret + "/name", "'fizz'");
             AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/ferret/" + marko + "/name", "noobj");
             AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/ferret/+/OUT.count()", "0");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/envies/+/w", "1");
-            Machine.write(f("/g/envies").extend(String.valueOf(envies)), rec(uri("w"), jnt(2)));
+            AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/envies/+/prop/w", "1");
+            Machine.write(f("/g/envies").extend(String.valueOf(envies)).extend("prop"), rec(uri("w"), jnt(2)));
             checkEquality(LOG, jnt(2), jnt(((Number) gs.sjvm().E(envies).values("w").next()).longValue()), true);
-            Machine.write(f("/g/envies").extend(String.valueOf(envies)).extend("w"), jnt(3));
+            Machine.write(f("/g/envies").extend(String.valueOf(envies)).extend("prop/w"), jnt(3));
             checkEquality(LOG, jnt(3), jnt(((Number) gs.sjvm().E(envies).values("w").next()).longValue()), true);
-            Machine.write(f("/g/envies").extend(String.valueOf(envies)).extend("w"), noobj());
+            Machine.write(f("/g/envies").extend(String.valueOf(envies)).extend("prop/w"), noobj());
             checkEquality(LOG, jnt(0), jnt(gs.sjvm().E(envies).values("w").count().next()), true);
             Machine.write(f("/g/envies/99999"), rec(uri("w"), jnt(1)));
             checkEquality(LOG, jnt(1), jnt(gs.sjvm().V().hasLabel("envies").count().next()), true);
@@ -649,12 +648,18 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             "*/g/V/+.isa([name=>'marko']).both().count?int<=#{*}()                       % 3",
             "*/g/V/+.isa([name=>'marko']).both(knows).count?int<=#{*}()                  % 2",
             // ── inV / outV (vertex → edge → endpoint vertex) ──
-            "*/g/V/+.isa([name=>'marko']).outE(knows).isa([weight=>0.5]).inV()>>name   % \"vadas\"",
-            "*/g/V/+.isa([name=>'marko']).outE(knows).isa([weight=>0.5]).outV()>>name  % \"marko\"",
-            "*/g/V/+.isa([name=>'marko']).outE(knows).?[weight=>0.5].inV()>>age    % 27",
+            // an edge is its relation, so a filter on its properties reads them through prop() and keeps the edge
+            "*/g/V/+.isa([name=>'marko']).outE(knows).filter(prop().isa([weight=>0.5])).inV()>>name   % \"vadas\"",
+            "*/g/V/+.isa([name=>'marko']).outE(knows).filter(prop().isa([weight=>0.5])).outV()>>name  % \"marko\"",
+            "*/g/V/+.isa([name=>'marko']).outE(knows).filter(prop().?[weight=>0.5]).inV()>>age        % 27",
+            "*/g/V/+.isa([name=>'marko']).outE(knows).isa([weight=>0.5]).count()                      % 0",
             // ── edge property access via instruction chain ──
-            "*/g/V/+.isa([name=>'marko']).outE(created)>>weight                         % 0.4000",
-            "*/g/V/+.isa([name=>'marko']).outE(knows)>>weight                           % {0.5000,1.0000}",
+            "*/g/V/+.isa([name=>'marko']).outE(created).prop()>>weight                  % 0.4000",
+            "*/g/V/+.isa([name=>'marko']).outE(knows).prop()>>weight                    % {0.5000,1.0000}",
+            "*/g/V/+.isa([name=>'marko']).outE(created).prop().tid()                    % /tp3/modern/created/prop",
+            "*/g/V/+.isa([name=>'marko']).prop()>>name                                  % \"marko\"",
+            "*/g/created/+/prop.isa([weight=>?>0.5]).count()                            % 1",
+            "*/g/created/+.isa([weight=>?>0.5]).count()                                 % 0",
             // ── instruction-call chain (outE → inV) ──
             "*/g/V/+.isa([name=>'marko']).outE(knows).inV()>>name                           % {\"vadas\",\"josh\"}",
             // ── wildcard vertex set with outE ──
@@ -667,11 +672,11 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             // ── double walk (vertex → vertices → vertices) ──
             "*/g/V/+.isa([name=>'marko']).out(knows).out(created)>>name                                                 % {\"ripple\",\"lop\"}",
             "*/g/V/+.isa([name=>'marko']).outE(knows).inV().outE(created).inV()>>name                                   % {\"ripple\",\"lop\"}",
-            "*/g/V/+.isa([name=>'marko']).outE(knows).has(weight).inV().outE(created).has(weight).inV()>>name           % {\"ripple\",\"lop\"}",
+            "*/g/V/+.isa([name=>'marko']).outE(knows).filter(prop().has(weight)).inV().outE(created).filter(prop().has(weight)).inV()>>name % {\"ripple\",\"lop\"}",
             // ── from testBasicTraversals (instruction-call equivalents) ──
             "*/g/V/+.isa([name=>'josh']).inE().count()                                                % 1",
             "*/g/V/+.isa([name=>'marko']).out(created)>>lang                                           % \"java\"",
-            "*/g/V/+.isa([name=>'marko']).outE(created)>>weight.sum?real<=real{*}()                    % 0.4000",
+            "*/g/V/+.isa([name=>'marko']).outE(created).prop()>>weight.sum?real<=real{*}()             % 0.4000",
             "*/g/V/+.isa([name=>'marko']).out()>>name                                                  % {\"lop\",\"vadas\",\"josh\"}",
     }, delimiter = '%')
     public void testInstructionCallTraversals(final String code, final String expected) {
@@ -703,26 +708,26 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         try {
             // ── int property ──
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                                                     "*/g/V/" + aliceId + ".outE(testEdge).isa([rank=>42]).count()", "1");
+                                                     "*/g/V/" + aliceId + ".outE(testEdge).prop().isa([rank=>42]).count()", "1");
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                                                     "*/g/V/" + aliceId + ".outE(testEdge).isa([rank=>99]).count()", "0");
+                                                     "*/g/V/" + aliceId + ".outE(testEdge).prop().isa([rank=>99]).count()", "0");
             // ── real property ──
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                                                     "*/g/V/" + aliceId + ".outE(testEdge).isa([rating=>0.75]).count()", "1");
+                                                     "*/g/V/" + aliceId + ".outE(testEdge).prop().isa([rating=>0.75]).count()", "1");
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                                                     "*/g/V/" + aliceId + ".outE(testEdge).isa([rating=>?>0.5]).count()", "1");
+                                                     "*/g/V/" + aliceId + ".outE(testEdge).prop().isa([rating=>?>0.5]).count()", "1");
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                                                     "*/g/V/" + aliceId + ".outE(testEdge).isa([rating=>?>0.9]).count()", "0");
+                                                     "*/g/V/" + aliceId + ".outE(testEdge).prop().isa([rating=>?>0.9]).count()", "0");
             // ── string property ──
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                                                     "*/g/V/" + aliceId + ".outE(testEdge).isa([tag=>'trusted']).count()", "1");
+                                                     "*/g/V/" + aliceId + ".outE(testEdge).prop().isa([tag=>'trusted']).count()", "1");
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                                                     "*/g/V/" + aliceId + ".outE(testEdge).isa([tag=>'wrong']).count()", "0");
+                                                     "*/g/V/" + aliceId + ".outE(testEdge).prop().isa([tag=>'wrong']).count()", "0");
             // ── bool property ──
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                                                     "*/g/V/" + aliceId + ".outE(testEdge).isa([active=>true]).count()", "1");
+                                                     "*/g/V/" + aliceId + ".outE(testEdge).prop().isa([active=>true]).count()", "1");
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                                                     "*/g/V/" + aliceId + ".outE(testEdge).isa([active=>false]).count()", "0");
+                                                     "*/g/V/" + aliceId + ".outE(testEdge).prop().isa([active=>false]).count()", "0");
         } finally {
             assertFalse(gs.sjvm().E(edge.id()).drop().hasNext());
             assertFalse(gs.sjvm().V(alice.id()).drop().hasNext());
@@ -809,11 +814,11 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
 
     private static fURI vertexVid(final String name) {
         final grphSpace space = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
-        return space.elementRec(space.sjvm().V().has("name", name).next()).vid();
+        return space.element(space.sjvm().V().has("name", name).next()).vid();
     }
 
     private static fURI edgeVid(final grphSpace graph, final String tail, final String label, final String head) {
-        return graph.elementRec(graph.sjvm().V().has("name", tail).outE(label)
+        return graph.element(graph.sjvm().V().has("name", tail).outE(label)
                 .where(__.inV().has("name", head)).next()).vid();
     }
 
@@ -852,7 +857,8 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             final Rec override = declared.at(uri("theory"), rec());
             assertEquals(override, Machine.write(local, override));
             assertEquals(override, ObjmtronSerializer.eval("*" + local));
-            assertEquals(records, ObjmtronSerializer.eval("*" + root.extend("knows").addQ(QCollection.DECQ)));
+            // an edge label's type is a relation's (Marko, 2026-12-27: "knows type's the edge"), so it declares what rel does
+            assertEquals(ObjmtronSerializer.eval("*rel?decq"), ObjmtronSerializer.eval("*" + root.extend("knows").addQ(QCollection.DECQ)));
             Machine.write(local, noobj());
             assertEquals(declared, Machine.read(local));
         } finally {
@@ -873,12 +879,12 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         assertNotNull(first.vid(), first::toString);
         assertNotNull(second.vid(), second::toString);
         assertNotEquals(first.vid(), second.vid());
-        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse("*/g/rated/+.order(select(<_id>))"));
-        final Obj ordered = MCode.of(plan.asCode().insts()).apply();
-        assertEquals(List.of(second.vid(), first.vid()), ordered.asLst().jvm().stream().map(Obj::vid).toList());
+        // an edge is its relation, so two edges between the same vertices are one relation twice, told apart by their
+        // addresses and their properties
+        checkCodeParseApply(LOG, "*/g/rated/+.count()", "2");
         for (final Obj edge : List.of(first, second)) {
-            final Obj stored = Machine.read(edge.vid());
-            assertEquals(edge.vid(), stored.vid());
+            final Obj stored = Machine.read(edge.vid().extend(grphSpace.PROP));
+            assertEquals(edge.vid().extend(grphSpace.PROP), stored.vid());
             assertEquals(rel(jnt(1), jnt(2)), stored.asRec().at(uri("source")));
             assertTrue(stored.asRec().jvm().keySet().contains(uri("source")));
             assertFalse(stored.asRec().jvm().keySet().contains(uri("mtron:source")));
@@ -910,25 +916,24 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     /**
-     * AN ELEMENT WRITTEN AT {@code _?incrq} TAKES AN ID THE GRAPH MINTS, and the write answers what it wrote at the
-     * address it was received at, the element's, as a tble row's write does (2026-12-23). An edge's {@code outV} and
-     * {@code inV} name its endpoints by their ids, looked up as every grph read looks an id up
-     * ({@link grphSpace#coerceId}), and the rec's other fields are its properties (the edge kept none). A row is
-     * {@code write % read % answer}: a vertex named in braces in the write is its id, and {element} in the read and the
-     * answer is the address the write answered.
+     * AN ELEMENT WRITTEN AT {@code _?incrq} TAKES AN ID THE GRAPH MINTS, and the write returns what it wrote at the
+     * address it was received at, the element's, as a tble row's write does (2026-12-23). An edge is written as its
+     * relation, as any typed value is (Marko, 2026-12-27: "its the same type behavior. nothing special"), at the address
+     * ({@code likes::(..)@<g:E/_?incrq>}) or to it ({@code ->}): its ends name its vertices by their addresses, looked up
+     * as every grph read looks an id up ({@link grphSpace#coerceId}), and its type is its label, an undeclared one
+     * ({@code likes}) a nominal type until it is declared. A row is {@code write % read % answer}: a vertex named in braces
+     * in the write is its id, and {element} in the read and the answer is the address the write returned.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "/g/E/_?incrq -> knows::[outV=>{marko},inV=>{ripple},weight=>0.25]  % *{element}>>weight                                                % 0.25",
-            "/g/E/_?incrq -> knows::[outV=>{marko},inV=>{ripple},weight=>0.25]  % *{element}.outV()>>name                                           % \"marko\"",
-            "/g/E/_?incrq -> knows::[outV=>{marko},inV=>{ripple},weight=>0.25]  % *{element}.inV()>>name                                            % \"ripple\"",
-            "/g/E/_?incrq -> knows::[outV=>{marko},inV=>{ripple},weight=>0.25]  % */g/V/+.?[name=>'marko'].outE(knows).?[weight=>0.25].inV()>>name  % \"ripple\"",
-            "/g/E/_?incrq -> knows::[outV=>{marko},inV=>{ripple},weight=>0.25]  % */g/V/+.?[name=>'marko'].outE(knows).?[weight=>0.25].vid()        % <{element}>",
-            "/g/E/_?incrq -> knows::[outV=>{marko},inV=>{ripple},weight=>0.25]  % *{element}>>+.count()                                             % 1",
-            "/g/E/_?incrq -> [LABEL=>likes,outV=>{josh},inV=>{lop},stars=>5]    % *{element}.tid()                                                  % likes",
-            "/g/E/_?incrq -> [LABEL=>likes,outV=>{josh},inV=>{lop},stars=>5]    % *{element}>>stars                                                 % 5",
-            "/g/E/_?incrq -> [LABEL=>likes,outV=>{josh},inV=>{lop},stars=>5]    % *{element}>>+.count()                                             % 1",
-            "/g/V/_?incrq -> person/prop::[name=>'gremlin',age=>10]                  % */g/V/+.?[name=>'gremlin'].vid()                                  % <{element}>",
+            "/g/E/_?incrq -> created::(person::/g/V/{marko}=>software::/g/V/{ripple})  % *{element}.outV()>>name                              % \"marko\"",
+            "/g/E/_?incrq -> created::(person::/g/V/{marko}=>software::/g/V/{ripple})  % *{element}.inV()>>name                               % \"ripple\"",
+            "/g/E/_?incrq -> created::(person::/g/V/{marko}=>software::/g/V/{ripple})  % */g/V/+.?[name=>'marko'].outE(created).inV()>>name   % {\"lop\",\"ripple\"}",
+            "/g/E/_?incrq -> created::(person::/g/V/{marko}=>software::/g/V/{ripple})  % */g/V/+.?[name=>'marko'].outE(created).count()       % 2",
+            "likes::(/g/V/{josh}=>/g/V/{lop})@</g/E/_?incrq>                           % *{element}.tid()                                     % likes",
+            "likes::(/g/V/{josh}=>/g/V/{lop})@</g/E/_?incrq>                           % *{element}.inV()>>name                               % \"lop\"",
+            "/g/E/_?incrq -> likes::(/g/V/{josh}=>/g/V/{lop})                           % */g/V/+.?[name=>'josh'].outE(likes).inV()>>name      % \"lop\"",
+            "/g/V/_?incrq -> person/prop::[name=>'gremlin',age=>10]                  % */g/V/+.?[name=>'gremlin'].vid()                        % <{element}>",
     })
     void testAnIncrqWriteAnswersWhereItWasWritten(final String write, final String read, final String answer) {
         final String element = String.valueOf(ObjmtronSerializer.parse(ids(write)).apply().vid());
@@ -936,19 +941,33 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     /**
-     * AN ?incrq EDGE'S ENDPOINTS ARE VERTICES (2026-12-23): an outV or inV that names no vertex, by an id no vertex holds
-     * or by a real, which is no id, refuses the write, and the graph keeps the six edges it had. A row is the write, a
-     * vertex named in braces its id.
+     * AN ?incrq EDGE'S ENDPOINTS ARE VERTICES (2026-12-23): an end that names no vertex, by an address no vertex holds or
+     * by a real, which is no address, refuses the write, and the graph keeps the six edges it had. So does an edge written
+     * as anything but its relation (Marko, 2026-12-27). A row is the write, a vertex named in braces its id.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "/g/E/_?incrq -> knows::[outV=>0,inV=>{ripple},weight=>0.25]",
-            "/g/E/_?incrq -> knows::[outV=>{marko},inV=>0,weight=>0.25]",
-            "/g/E/_?incrq -> knows::[outV=>1.5,inV=>{ripple},weight=>0.25]",
+            "/g/E/_?incrq -> likes::(/g/V/0=>/g/V/{ripple})",
+            "/g/E/_?incrq -> likes::(/g/V/{marko}=>/g/V/0)",
+            "/g/E/_?incrq -> likes::(1.5=>/g/V/{ripple})",
+            "/g/E/_?incrq -> [LABEL=>likes,outV=>{josh},inV=>{lop},stars=>5]",
     })
     void testAnIncrqEdgeNeedsItsEndpointVertices(final String write) {
         AbstractMetatronTest.checkCodeParseApply(LOG, ids(write), "<ERROR>");
         AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/E/+.count()", "6");
+    }
+
+    /**
+     * AN EDGE MINTED AT {@code _?incrq} TAKES ITS PROPERTIES AT ITS PROP (Marko, 2026-12-27): the relation the write returns
+     * is at the edge's address, and a rec written below it at prop is the edge's properties, read there and walked to.
+     */
+    @Test
+    void testAnIncrqEdgeTakesItsPropertiesAtItsProp() {
+        final Obj edge = ObjmtronSerializer.parse(ids("/g/E/_?incrq -> knows::(person::/g/V/{marko}=>person::/g/V/{peter})")).apply();
+        assertNotNull(edge.vid(), edge::toString);
+        AbstractMetatronTest.checkCodeParseApply(LOG, edge.vid() + "/prop -> [weight=>0.25]", "[weight=>0.25]");
+        AbstractMetatronTest.checkCodeParseApply(LOG, "*" + edge.vid() + "/prop/weight", "0.25");
+        AbstractMetatronTest.checkCodeParseApply(LOG, ids("*/g/V/{marko}/OUT/knows/IN/name"), "{'vadas','josh','peter'}");
     }
 
     /**
@@ -987,9 +1006,9 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         final List<Obj> edges = ObjmtronSerializer.eval("*<" + marko.vid() + ">.outE()").stream().toList();
         assertEquals(3, edges.size());
         final Obj knows = edges.stream().filter(edge -> edgeId.equals(edge.vid())).findFirst().orElseThrow();
-        assertInstanceOf(EdgeRec.class, knows);
+        assertTrue(knows.isRel(), "an edge reads as its relation: " + knows);
         assertEquals(Machine.read(edgeId).tid(), knows.tid());
-        checkEquality(LOG, noobj(), knows.asRec().at(uri("_id")), true);
+        checkEquality(LOG, noobj(), Machine.read(edgeId.extend("prop")).asRec().at(uri("_id")), true);
         assertEquals(vertexVid("josh"), ObjmtronSerializer.eval("*<" + edgeId + ">.inV()").vid());
     }
 
@@ -1200,11 +1219,11 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             // ── edge with property ──
             "addE with property then read property                                               % " +
                     "@$$/V/+.?[name=>'marko'].addE(rated,*$$/V/+.?[name=>'lop'],[score=>5])      % " +
-                    "*$$/V/+.?[name=>'marko'].outE(rated)>>score.count?int<=int{*}()             % 1",
+                    "*$$/V/+.?[name=>'marko'].outE(rated).prop()>>score.count?int<=int{*}()      % 1",
 
             "addE with property then count edge                                                  % " +
                     "@$$/V/+.?[name=>'marko'].addE(rated,*$$/V/+.?[name=>'lop'],[score=>5])      % " +
-                    "*$$/V/+.?[name=>'marko'].outE(rated).count?int<=rec{*}()                    % 1",
+                    "*$$/V/+.?[name=>'marko'].outE(rated).count?int<=rel{*}()                    % 1",
 
             // ── edge between same vertex (self-loop) ──
             "addE self-loop                                                                     % " +
@@ -1238,7 +1257,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
                 // add a second likes edge to a different vertex
                 "@$$/V/+.?[name=>'marko'].addE(likes,*$$/V/+.?[name=>'josh']) % *$$/V/+.?[name=>'marko'].outE(likes).count()  % 2",
                 // add edge with property
-                "@$$/V/+.?[name=>'marko'].addE(trusts,*$$/V/+.?[name=>'vadas'], [weight=>10]) % *$$/V/+.?[name=>'marko'].outE(trusts).isa([weight=>10]).count()      % 1",
+                "@$$/V/+.?[name=>'marko'].addE(trusts,*$$/V/+.?[name=>'vadas'], [weight=>10]) % *$$/V/+.?[name=>'marko'].outE(trusts).prop().isa([weight=>10]).count()      % 1",
                 // total outE for marko: 2 (knows) + 1 (created) + 2 (likes) + 1 (trusts) = 6
                 ".  %  *$$/V/+.?[name=>'marko'].outE(+).count()                               % 6",
         };
@@ -1523,10 +1542,10 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             "/g/V/{marko}             % MUTABLE   % address % [city=>'santa fe'] % address/city % 'santa fe'",
             "/g/V/{marko}             % IMMUTABLE % nick    % 'okram';noobj      % nick         % noobj",
             "/g/V/{marko}             % MUTABLE   % nick    % 'okram';noobj      % name         % 'marko'",
-            "/g/E/{marko-knows->josh} % IMMUTABLE % since   % 2010               % since        % 2010",
-            "/g/E/{marko-knows->josh} % MUTABLE   % since   % 2010               % weight       % 1.0",
-            "/g/E/{marko-knows->josh} % MUTABLE   % meta    % [by=>'marko']      % meta/by      % 'marko'",
-            "/g/E/{marko-knows->josh} % IMMUTABLE % weight  % noobj              % weight       % noobj",
+            "/g/E/{marko-knows->josh}/prop % IMMUTABLE % since   % 2010               % since        % 2010",
+            "/g/E/{marko-knows->josh}/prop % MUTABLE   % since   % 2010               % weight       % 1.0",
+            "/g/E/{marko-knows->josh}/prop % MUTABLE   % meta    % [by=>'marko']      % meta/by      % 'marko'",
+            "/g/E/{marko-knows->josh}/prop % MUTABLE   % since   % 2010;noobj         % since        % noobj",
     })
     public void testAnElementIsWrittenThroughItsSpace(final String address, final String operation, final String key,
                                                       final String values, final String read, final String answer) {
@@ -1549,7 +1568,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             "/g/V/{marko}             % nick    % 'copy'             % noobj",
             "/g/V/{marko}             % age     % 30                 % 29",
             "/g/V/{marko}             % address % [city=>'santa fe'] % noobj",
-            "/g/E/{marko-knows->josh} % since   % 2010               % noobj",
+            "/g/E/{marko-knows->josh}/prop % since   % 2010               % noobj",
     })
     public void testAnElementWithoutAVidIsAValue(final String address, final String key, final String value, final String answer) {
         final Rec element = readElement(address);
@@ -1604,25 +1623,44 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     /**
-     * A WRITE AT AN EDGE'S ADDRESS IS ITS PROPERTIES, as a vertex's is (Marko, 2026-12-02 and 2026-12-23): a property
-     * written there is set and the edge's others kept, a rec written there is all of its properties, and an address that
-     * names no edge (an id no edge has, an entry that is no edge id) adds nothing, neither an edge nor a vertex. A row is
-     * {@code write % read % answer}.
+     * A WRITE AT AN EDGE'S PROP IS ITS PROPERTIES, as a write at a vertex is (Marko, 2026-12-02 and 2026-12-23), the edge's
+     * properties being at its prop (Marko, 2026-12-27: "edge properties have the id/prop pattern like vertices.
+     * g:E/9/prop"): a property written there is set and the edge's others kept, a rec written there is all of its
+     * properties, and an address that names no edge (an id no edge has, an entry that is no edge id) adds nothing, neither
+     * an edge nor a vertex. A row is {@code write % read % answer}.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "/g/E/{marko-knows->josh}/since -> 2010     % */g/E/{marko-knows->josh}/since  % 2010",
-            "/g/E/{marko-knows->josh}/since -> 2010     % */g/E/{marko-knows->josh}/weight % 1.0",
-            "/g/knows/{marko-knows->josh}/since -> 2010 % */g/E/{marko-knows->josh}/since  % 2010",
-            "/g/E/{marko-knows->josh} -> [since=>2010]  % */g/E/{marko-knows->josh}/since  % 2010",
-            "/g/E/{marko-knows->josh} -> [since=>2010]  % */g/E/{marko-knows->josh}/weight % noobj",
-            "/g/E/99 -> [since=>2010]                   % */g/V/+.count()                  % 6",
-            "/g/E/99 -> [since=>2010]                   % */g/E/+.count()                  % 6",
-            "/g/E/99/since -> 2010                      % */g/E/+.count()                  % 6",
-            "/g/knows/x/since -> 2010                   % */g/E/+.count()                  % 6",
+            "/g/E/{marko-knows->josh}/prop/since -> 2010     % */g/E/{marko-knows->josh}/prop/since  % 2010",
+            "/g/E/{marko-knows->josh}/prop/since -> 2010     % */g/E/{marko-knows->josh}/prop/weight % 1.0",
+            "/g/E/{marko-knows->josh}/prop -> [since=>2010]  % */g/E/{marko-knows->josh}/prop/since  % 2010",
+            "/g/E/{marko-knows->josh}/prop -> [since=>2010]  % */g/E/{marko-knows->josh}/prop/weight % noobj",
+            "/g/E/99/prop -> [since=>2010]                   % */g/V/+.count()                       % 6",
+            "/g/E/99/prop -> [since=>2010]                   % */g/E/+.count()                       % 6",
+            "/g/E/99/prop/since -> 2010                      % */g/E/+.count()                       % 6",
+            "/g/knows/x/prop/since -> 2010                   % */g/E/+.count()                       % 6",
     })
-    void testAWriteAtAnEdgeAddressIsItsProperties(final String write, final String read, final String answer) {
+    void testAWriteAtAnEdgePropIsItsProperties(final String write, final String read, final String answer) {
         AbstractMetatronTest.checkCodeEvaluate(LOG, ids(write), ids(read), answer);
+    }
+
+    /**
+     * AN EDGE IS ITS RELATION, WRITTEN NOWHERE BUT AT ITS PROP (Marko, 2026-12-27): a value written at the edge's address
+     * would replace its relation, and one written below it at any other key would be a property the edge does not keep
+     * there, so both are refused and write nothing. Below a label's address the edge's prop is refused too: the label's
+     * ?typeq types each of its edges by the label's relation type, which holds no prop, and a declaration spans the levels
+     * below one address, so none can type the prop below every edge ({@code knows/+/prop}); E's are described, and
+     * type check no write. A row is {@code write % read}, the read finding nothing written.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "/g/E/{marko-knows->josh}/since -> 2010          % */g/E/{marko-knows->josh}/prop/since",
+            "/g/E/{marko-knows->josh} -> [since=>2010]       % */g/E/{marko-knows->josh}/prop/since",
+            "/g/knows/{marko-knows->josh}/prop/since -> 2010 % */g/E/{marko-knows->josh}/prop/since",
+    })
+    void testAnEdgeIsWrittenAtItsProp(final String write, final String read) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, ids(write), "<ERROR>");
+        AbstractMetatronTest.checkCodeParseApply(LOG, ids(read), "noobj");
     }
 
     /**
@@ -1636,7 +1674,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     @CsvSource(delimiter = '%', value = {
             "/g/software/{marko}/nick -> 'x'              % */g/V/{marko}/nick",
             "/g/software/{marko}/address/city -> 'x'      % */g/V/{marko}/address/city",
-            "/g/created/{marko-knows->josh}/since -> 2010 % */g/E/{marko-knows->josh}/since",
+            "/g/created/{marko-knows->josh}/prop/since -> 2010 % */g/E/{marko-knows->josh}/prop/since",
     })
     void testAWriteUnderAnotherLabelIsRefused(final String write, final String read) {
         AbstractMetatronTest.checkCodeParseApply(LOG, ids(write), "<ERROR>");
@@ -1653,7 +1691,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     @CsvSource(delimiter = '%', value = {
             "/g/V/{marko}/a -> b             % @/g/V/{marko} >>= [a=>+34]                          % */g/V/{marko}/a                  % b",
             "/g/V/{marko}/a -> b             % @/g/V/{marko} >>= [age=>+1,a=>+34]                  % */g/V/{marko}/age                % 29",
-            "/g/E/{marko-knows->josh}/a -> b % @/g/E/{marko-knows->josh} >>= [weight=>+1.0,a=>+34] % */g/E/{marko-knows->josh}/weight % 1.0",
+            "/g/E/{marko-knows->josh}/prop/a -> b % @/g/E/{marko-knows->josh}/prop >>= [weight=>+1.0,a=>+34] % */g/E/{marko-knows->josh}/prop/weight % 1.0",
     })
     void testAFailedUpdateWritesNothing(final String write, final String update, final String read, final String answer) {
         AbstractMetatronTest.checkCodeParseApply(LOG, ids(write), "b");
@@ -1893,19 +1931,21 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
 
     /**
      * AN ELEMENT READ WITH * IS STILL ITS ELEMENT (Marko, 2026-12-23: "the ElementRec holds a point to the Element and
-     * thus, the rec remains bound to the graph"): * strips the vid, and the element rec stays bound to its element, so
-     * two elements with equal properties are two (marko's and josh's created edges to lop are both [weight=>0.4]), and
-     * one element read twice is one. A rec written as a value, the element's properties under its type, equals the
-     * element from either side, as an expectation or an eq() compares them.
+     * thus, the rec remains bound to the graph"): * strips the vid, and a vertex's record stays bound to its vertex. An
+     * edge is its relation (Marko, 2026-12-27), a value of its ends' ids, so two edges with equal properties are two
+     * (marko's and josh's created edges to lop are both [weight=>0.4], their tails apart), and one edge read twice is
+     * one. A value written as the element is, a vertex's properties under its type or an edge's ends under its label,
+     * equals the element from either side, as an expectation or an eq() compares them.
      */
     @Test
     void testAnElementReadWithStarIsStillItsElement() {
         final Obj markos = ObjmtronSerializer.eval(ids("*/g/E/{marko-created->lop}"));
         final Obj joshs = ObjmtronSerializer.eval(ids("*/g/E/{josh-created->lop}"));
-        checkEquality(LOG, markos.asRec().at(uri("weight")), joshs.asRec().at(uri("weight")), true);
+        checkEquality(LOG, ObjmtronSerializer.eval(ids("*/g/E/{marko-created->lop}/prop/weight")),
+                      ObjmtronSerializer.eval(ids("*/g/E/{josh-created->lop}/prop/weight")), true);
         checkEquality(LOG, markos, joshs, false);
         checkEquality(LOG, markos, ObjmtronSerializer.eval(ids("*/g/E/{marko-created->lop}")), true);
-        final Obj value = rec(new LinkedHashMap<>(markos.asRec().recValue()), markos.tid(), null);
+        final Obj value = rel(markos.asRel().jvm().get0(), markos.asRel().jvm().get1(), markos.tid(), null);
         checkEquality(LOG, value, markos, true);
         checkEquality(LOG, markos, value, true);
         // a poly property too, which the graph keeps under its mtron: key
@@ -1939,7 +1979,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         final String key = "idem_" + stored.getClass().getSimpleName();
         final Vertex vertex = space.sjvm().addV("idem").property((obj.isPoly() ? "mtron:" : "") + key, stored).next();
         try {
-            final Obj back = space.elementRec(space.sjvm().V(vertex.id()).next()).at(uri(key));
+            final Obj back = space.element(space.sjvm().V(vertex.id()).next()).asRec().at(uri(key));
             assertEquals(obj, back, () -> "%s is stored as %s, which reads back as %s".formatted(obj, stored, back));
             return back;
         } finally {

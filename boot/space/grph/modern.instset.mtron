@@ -2,10 +2,12 @@
      refinement of V, and the id resolves to its properties, a rec typed by its label's prop type, person/prop or
      software/prop (Marko, 2026-12-27: "person::g:V/1 / person/prop::[name=>'marko',age=>29]"). V/prop is the sum of
      those, the type of what a read of a vertex returns, so a graph that names this schema knows each label's kind
-     from its declarations before it reads an element; E is the union of the edge labels' types, knows and created.
-     A graph that loads the MODERN dataset names it as its schema (schema => /tp3/modern), so g:schema/person reads
-     /tp3/modern/person, and every graph that names it shares it. A graph that wants another schema names one at an
-     address of its own (schema => /tp3/custom); a graph never writes the schema it names. ==]
+     from its declarations before it reads an element. An edge is a relation from its tail's id to its head's, typed
+     by its label (Marko, 2026-12-27: "knows type's the edge: rel[person,person]::T@knows"), and its properties are a
+     rec typed by its label's prop type, knows/prop or created/prop; E is the sum of the edge labels' types, and
+     E/prop of their prop types. A graph that loads the MODERN dataset names it as its schema (schema => /tp3/modern),
+     so g:schema/person reads /tp3/modern/person, and every graph that names it shares it. A graph that wants another
+     schema names one at an address of its own (schema => /tp3/custom); a graph never writes the schema it names. ==]
 [== |
   [instset => /tp3/modern,
    desc    => "the TinkerPop modern graph's schema: person and software vertices, knows and created edges"]
@@ -19,8 +21,11 @@
     rec::T[?[name=>str::T,age=>int::T]]@/tp3/modern/person/prop,
     rec::T[?[name=>str::T,lang=>str::T]]@/tp3/modern/software/prop,
     </tp3/modern/{person,software}/prop>::T@/tp3/modern/V/prop,
-    rec::T@/tp3/modern/knows,
-    rec::T@/tp3/modern/created,
-    #::T[union(/tp3/modern/knows::T,/tp3/modern/created::T)]@/tp3/modern/E
+    rel[/tp3/modern/person,/tp3/modern/person]::T@/tp3/modern/knows,
+    rel[/tp3/modern/person,/tp3/modern/software]::T@/tp3/modern/created,
+    rec::T[?[weight=>real::T]]@/tp3/modern/knows/prop,
+    rec::T[?[weight=>real::T]]@/tp3/modern/created/prop,
+    </tp3/modern/{knows,created}>::T@/tp3/modern/E,
+    </tp3/modern/{knows,created}/prop>::T@/tp3/modern/E/prop
   ]
 ]@/tp3/modern

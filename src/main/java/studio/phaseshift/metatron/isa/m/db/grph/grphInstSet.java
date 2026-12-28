@@ -41,7 +41,6 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractInstSet;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.db.grph.io.ObjTP3Serializer;
-import studio.phaseshift.metatron.isa.m.db.grph.space.EdgeRec;
 import studio.phaseshift.metatron.isa.m.db.grph.space.ElementRec;
 import studio.phaseshift.metatron.isa.m.db.grph.space.VertexRec;
 import studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace;
@@ -102,7 +101,7 @@ public class grphInstSet extends AbstractInstSet {
     public static final Type PGRPH_TYPE = TypeBuilder.build()
             .tid(REC_TID)
             .vid(PGRPH_TID, "a property graph: its vertices V and its edges E, as a graph's root reads")
-            .isaPredicate(rec(uri("V"), T(REC_TID.maybeSome()), uri("E"), T(REC_TID.maybeSome())))
+            .isaPredicate(rec(uri("V"), T(REC_TID.maybeSome()), uri("E"), T(REL_TID.maybeSome())))
             .create();
     public static final fURI GRPH_REWRITE_TID = GRPH_INST_TID.extend("rewrite");
     public static final fURI GREMLIN_PUSHDOWN_TID = GRPH_REWRITE_TID.extend("gremlin_pushdown");
@@ -121,6 +120,7 @@ public class grphInstSet extends AbstractInstSet {
     public static final fURI OUTE_INST_TID = GRPH_INST_TID.extend("outE");
     public static final fURI IN_INST_TID = GRPH_INST_TID.extend("in");
     public static final fURI OUT_INST_TID = GRPH_INST_TID.extend("out");
+    public static final fURI PROP_INST_TID = GRPH_INST_TID.extend(PROP);
     public static final String AUTO_ROUTE_STRING = "!route";
     public static final Uri LABEL = uri("LABEL");
     public static final Uri IN = uri(Direction.IN.name());
@@ -182,7 +182,7 @@ public class grphInstSet extends AbstractInstSet {
         for (final Obj obj : inst.arg(1).stream().toList()) {
             final Optional<fURI> pointer = Obj.Helper.getPointer(obj);
             if (pointer.isPresent()) {
-                heads.add(__.addV(obj.apply(noobj()).tid().big().toString())
+                heads.add(__.addV(tail.space().labelType(obj.apply(noobj()).tid()).big().toString())
                         .property(AUTO_ROUTE_STRING, SERIALIZER.write(auto_from_(pointer.get()))));
             } else {
                 final VertexEndpoint head = VertexEndpoint.of(obj);
@@ -197,7 +197,7 @@ public class grphInstSet extends AbstractInstSet {
         return objs(heads.stream().map(head -> {
             final GraphTraversal<Vertex, Edge> insert = g.V(tail.id()).addE(label).to(head);
             properties.forEach(insert::property);
-            return new EdgeRec(insert.next(), tail.space()).selfTID(edgeLabel);
+            return tail.space().relation(insert.next());
         }));
     }
 
@@ -239,15 +239,8 @@ public class grphInstSet extends AbstractInstSet {
     }
 
     /**
-     * The live edge recs a value holds.
-     */
-    private static List<EdgeRec> edgeRecs(final Obj lhs) {
-        return lhs.stream().filter(EdgeRec.class::isInstance).map(EdgeRec.class::cast).toList();
-    }
-
-    /**
      * Adjacent vertices (out/in/both) on the LIVE element: one vertex→edge→vertex walk in the graph, with
-     * every endpoint keeping the {@code !route} auto-resolution {@link EdgeRec#vertex(Direction)} performs.
+     * every endpoint keeping the {@code !route} auto-resolution {@link grphSpace#vertex(Edge, Direction)} performs.
      * A value with no live element — data that crossed the wire, or a plain rec carrying only a vid —
      * falls back to the routed address, as a label naming another space does.
      */
@@ -257,18 +250,18 @@ public class grphInstSet extends AbstractInstSet {
             return routeTraversal(lhs, inst, direction, true);
         final String[] labels = edgeLabels(inst);
         return objs(switch (direction) {
-            case OUT -> vertices.stream()
-                    .flatMap(v -> v.edges(Direction.OUT, labels))
-                    .map(e -> ((EdgeRec) e).vertex(Direction.IN));
-            case IN -> vertices.stream()
-                    .flatMap(v -> v.edges(Direction.IN, labels))
-                    .map(e -> ((EdgeRec) e).vertex(Direction.OUT));
+            case OUT -> vertices.stream().flatMap(v -> adjacent(v, Direction.OUT, labels));
+            case IN -> vertices.stream().flatMap(v -> adjacent(v, Direction.IN, labels));
             case BOTH -> Stream.concat(
-                    vertices.stream().flatMap(v -> v.edges(Direction.OUT, labels))
-                            .map(e -> ((EdgeRec) e).vertex(Direction.IN)),
-                    vertices.stream().flatMap(v -> v.edges(Direction.IN, labels))
-                            .map(e -> ((EdgeRec) e).vertex(Direction.OUT)));
+                    vertices.stream().flatMap(v -> adjacent(v, Direction.OUT, labels)),
+                    vertices.stream().flatMap(v -> adjacent(v, Direction.IN, labels)));
         });
+    }
+
+    /** A vertex's adjacent vertices through its edges in a direction, each the far end of one edge. */
+    private static Stream<Obj> adjacent(final VertexRec vertex, final Direction direction, final String... labels) {
+        return vertex.space().edges(vertex.vertex(), direction, labels)
+                .map(edge -> vertex.space().vertex(edge, direction.opposite()));
     }
 
     /**
@@ -289,27 +282,27 @@ public class grphInstSet extends AbstractInstSet {
     }
 
     /**
-     * WHETHER AN EDGE PASSES AN ENDPOINT STEP'S LABELS (Marko, 2026-11-22): outV(L), inV(L) and bothV(L) answer an
+     * WHETHER AN EDGE PASSES AN ENDPOINT STEP'S LABELS (Marko, 2026-11-22): outV(L), inV(L) and bothV(L) return an
      * edge's endpoint only when the edge's own label is among L, and every edge passes when no label is given. So each
      * endpoint step is the converse of its edge step with the labels carried through, outE(L)⁻¹(e) = outV(L)(e): the
-     * edge's tail if its label is in L, else nothing. A live edge reads its label off the graph; a value that crossed
-     * the wire carries it as its type's name. L is every label the call names ({@link #edgeLabels}), the same labels
-     * the pushdown hands Gremlin ({@link #quotedArguments}). Package-private: TinkerGrphSpaceTest reads a crossed
-     * edge's label through it, since a value edge carries no address to walk its endpoints by.
+     * edge's tail if its label is in L, else nothing. An edge is a relation typed by its label
+     * ({@link grphSpace#relation}), so its label is its type's name, whether it was read from the graph or crossed the
+     * wire. L is every label the call names ({@link #edgeLabels}), the same labels the pushdown hands Gremlin
+     * ({@link #quotedArguments}). Package-private: TinkerGrphSpaceTest reads a crossed edge's label through it.
      */
     static boolean labeled(final Obj edge, final Inst inst) {
         final String[] labels = edgeLabels(inst);
-        return 0 == labels.length
-                || List.of(labels).contains(edge instanceof EdgeRec live ? live.edge().label() : edge.tid().name());
+        return 0 == labels.length || List.of(labels).contains(edge.tid().name());
     }
 
     /**
-     * The endpoint vertex of an edge (inV/outV) on the LIVE element.
+     * The end vertex of an edge (inV/outV): an edge is a relation from its tail's id to its head's, so its head is the
+     * vertex at its range's id and its tail the one at its domain's ({@link grphSpace#vertexAt}). A value that is no
+     * relation reads its routed address, or its own IN or OUT.
      */
     private static Obj edgeVertex(final Obj lhs, final Direction direction) {
-        final List<EdgeRec> edges = edgeRecs(lhs);
-        if (!edges.isEmpty())
-            return objs(edges.stream().map(e -> e.vertex(direction)));
+        if (lhs.isRel())
+            return grphSpace.vertexAt(Direction.IN == direction ? lhs.asRel().jvm().get1() : lhs.asRel().jvm().get0());
         final fURI base = resolveVid(lhs);
         return null != base
                 ? Machine.read(base.extend(direction.name()))
@@ -317,16 +310,23 @@ public class grphInstSet extends AbstractInstSet {
     }
 
     /**
-     * Both endpoint vertices of an edge (bothV) on the LIVE element.
+     * Both end vertices of an edge (bothV), its head and then its tail ({@link #edgeVertex}).
      */
     private static Obj edgeVertices(final Obj lhs) {
-        final List<EdgeRec> edges = edgeRecs(lhs);
-        if (!edges.isEmpty())
-            return objs(edges.stream().flatMap(e -> Stream.of(e.vertex(Direction.IN), e.vertex(Direction.OUT))));
-        final fURI base = resolveVid(lhs);
-        return null != base
-                ? objs(Stream.concat(Machine.read(base.extend("IN")).stream(), Machine.read(base.extend("OUT")).stream()))
-                : objs(Stream.concat(lhs.asRec().at(IN).stream(), lhs.asRec().at(OUT).stream()));
+        return objs(Stream.concat(edgeVertex(lhs, Direction.IN).stream(), edgeVertex(lhs, Direction.OUT).stream()));
+    }
+
+    /**
+     * AN ELEMENT'S PROPERTIES (Marko, 2026-12-27: "go with prop()"): an edge is its relation, a tail's id to a head's,
+     * and nothing in it links to its properties, so they are read below the edge's address, at its prop
+     * ({@link grphSpace#properties}), as {@code *} reads them ({@link Space.Helper#detach}); a vertex's record is its
+     * properties. Either returns its steps as values, so a traversal's {@code >>weight} writes nothing into the graph it
+     * traverses, as {@code >>name} does not. A relation at no address has none.
+     */
+    private static Obj properties(final Obj element) {
+        if (element.isRel())
+            return null == element.vid() ? noobj() : Space.Helper.detach(Machine.read(element.vid().extend(PROP)));
+        return element.isRec() ? element : noobj();
     }
 
     // ── the address fallback: a value with only a vid, or a label naming another space, reads the routed address ──
@@ -439,7 +439,9 @@ public class grphInstSet extends AbstractInstSet {
             Map.entry("inV", new StepLevel(Set.of(Level.EDGE), Level.VERTEX)),
             Map.entry("outV", new StepLevel(Set.of(Level.EDGE), Level.VERTEX)),
             Map.entry("bothV", new StepLevel(Set.of(Level.EDGE), Level.VERTEX)),
-            Map.entry("values", new StepLevel(Set.of(Level.VERTEX, Level.EDGE), Level.VALUE)),
+            // A FIELD READ IS A VERTEX'S PROPERTY ONLY: an edge is its relation (Marko, 2026-12-27), whose >> reads its domain,
+            // and whose properties are at its prop, so values() below an edge would return what the traversal does not
+            Map.entry("values", new StepLevel(Set.of(Level.VERTEX), Level.VALUE)),
             Map.entry("constant", new StepLevel(Set.of(Level.VERTEX, Level.EDGE), Level.VALUE)),
             Map.entry("count", new StepLevel(Set.of(Level.VERTEX, Level.EDGE, Level.VALUE), Level.VALUE)));
 
@@ -531,10 +533,13 @@ public class grphInstSet extends AbstractInstSet {
                 final String last = lastStep(template);
                 final StepLevel step = GREMLIN_LEVELS.get(last);
                 if (seed == null && BARRIER_STEPS.contains(last)) break;
+                // A RUN WITH NO SEED STARTS AT A VERTEX: an edge in a stream is its relation, which names no edge once a read
+                // detaches it (Space.Helper.detach), so an endpoint step starts no run and reads the relation's end itself
+                if (seed == null && end == start && !step.in().contains(Level.VERTEX)) break;
                 if ((level != null && !step.in().contains(level)) || !isPushable(inst, step)) break;
                 steps.add(gremlinSuffix(inst, template));
                 level = step.out();
-                range = level != Level.VALUE ? REC_TID.maybeSome()
+                range = level == Level.EDGE ? REL_TID.maybeSome() : level == Level.VERTEX ? REC_TID.maybeSome()
                         : COUNT.equals(last) ? INT_TID : "constant".equals(last) ? BOOL_TID.maybeSome() : ALL.maybeSome();
             }
             if (steps.size() < (seed == null ? 2 : 1)) {
@@ -710,7 +715,7 @@ public class grphInstSet extends AbstractInstSet {
      * THE SLICE IN ONE TRAVERSAL: a read of edges split into its arrows (edgeArrows writes it, and a user may) is one
      * Gremlin projection of each edge's tail and head, so no edge is made an element first. An end is its vertex's
      * address, and a vertex that is a pointer ({@code !route}) is what it points at, as outV() and inV() read it
-     * ({@link EdgeRec#dereference}), so the projection takes each end's route with its id.
+     * ({@link grphSpace#dereference}), so the projection takes each end's route with its id.
      */
     private static Inst slice(final fURI address, final DataPath path) {
         final String edges = path.hasEntry() && !"+".equals(path.entry())
@@ -734,7 +739,7 @@ public class grphInstSet extends AbstractInstSet {
 
     /** an arrow's end, as vid() reads it: its vertex's address, or that of what the vertex's route reads */
     private static Obj end(final grphSpace space, final Object id, final List<?> route) {
-        final Obj routed = route.isEmpty() ? noobj() : EdgeRec.routed(space, route.getFirst().toString());
+        final Obj routed = route.isEmpty() ? noobj() : grphSpace.routed(space, route.getFirst().toString());
         return routed.isNoObj() ? uri(space.vertexVID(id))
                 : objs(routed.stream().map(target -> null == target.vid() ? noobj() : uri(target.vid())));
     }
@@ -884,14 +889,13 @@ public class grphInstSet extends AbstractInstSet {
     }
 
     /**
-     * ONE element's suffix walk: its live element, else the address a data rec carries.
+     * ONE element's suffix traversal: its live element, else the address a data rec or an edge's relation carries.
      */
     private static Obj suffixWalk(final Obj element, final String expression) {
         final String traversal = expression.startsWith(".") ? expression : "." + expression;
         if (element instanceof ElementRec<?> live)
-            return runGremlin(live.space(),
-                    elementSeed(live instanceof EdgeRec, String.valueOf(live.element().id())) + traversal);
-        if (element.isRec() && null != element.vid()
+            return runGremlin(live.space(), elementSeed(live.element() instanceof Edge, String.valueOf(live.element().id())) + traversal);
+        if ((element.isRec() || element.isRel()) && null != element.vid()
                 && Machine.current().memory().getSpaceFor(element.vid()) instanceof grphSpace space) {
             // data that crossed the wire: the address still names the space and the element
             final DataPath dp = elementPath(element.vid());
@@ -908,8 +912,8 @@ public class grphInstSet extends AbstractInstSet {
      */
     static Obj runGremlin(final grphSpace space, final String script) {
         return runGremlin(space, script, row -> row instanceof Vertex vertex
-                ? EdgeRec.dereference(space, vertex)
-                : row instanceof Edge edge ? new EdgeRec(edge, space) : MObjFactory.single().toObj(row));
+                ? grphSpace.dereference(space, vertex)
+                : row instanceof Edge edge ? space.relation(edge) : MObjFactory.single().toObj(row));
     }
 
     /**
@@ -972,14 +976,18 @@ public class grphInstSet extends AbstractInstSet {
         // element carries. After two flat writes, */g/kv_scratch/+.count() walks 2 and its label count answered 0
         final BiPredicate<grphSpace, List<Inst>> elementGuard = (space, matches) -> !matches.getFirst().arg(0).isUri()
                 || !space.readsFlat(space.redirect(matches.getFirst().arg(0).uriValue(), true));
-        // A SUM AGGREGATES ONE PROPERTY (2026-11-26), the field its source names (DBRewriteBuilder.fieldPath). A property
-        // holds no path below it, so +>>age/x and +/age>>x are left to the walk, which sums nothing to 0, where values(age)
-        // summed the ages
+        // A SUM AGGREGATES ONE PROPERTY (2026-11-26), the one its source names (DBRewriteBuilder.fieldPath, property). A
+        // property holds no path below it, so +>>age/x and +/age>>x are left to the traversal, which sums nothing to 0, where
+        // values(age) summed the ages
         final BiPredicate<grphSpace, List<Inst>> propertyGuard = (space, matches) -> {
             if (!elementGuard.test(space, matches)) return false;
             final DataPath dp = DBRewriteBuilder.fieldPath(space, matches);
-            return null != dp && !dp.hasExtension();
+            return null != dp && null != property(space, dp);
         };
+        // AN EDGE IS ITS RELATION (Marko, 2026-12-27), which no record pattern matches and no field orders, so a where, an
+        // order and a dedup over an edge collection are the traversal's: has(weight) returned the edges it filters out
+        final BiPredicate<grphSpace, List<Inst>> recordGuard = (space, matches) -> elementGuard.test(space, matches)
+                && !readsEdges(space, matches);
         this.jvm().putAll(mutableMap(
                 uri(CONSTQ), lst(ObjTP3Serializer.single()),
                 uri(TYPE), lst(docWrap(GRPH_SPACE_TYPE, "a space for graph traversal"),
@@ -995,34 +1003,34 @@ public class grphInstSet extends AbstractInstSet {
                                 "an element", "the element values", mutableMap(jnt(0), "zero or more element property labels"), "returns the lhs element arg-labeled values"),
                         InstBuilder.build()
                                 .tid(INV_INST_TID)
-                                .dom(REC_TID, "an edge")
+                                .dom(ALL, "an edge: its relation, or the record a label naming another space reads")
                                 .rng(REC_TID.maybe(), "the incoming vertex, or nothing when the edge's label is not among the arg labels")
                                 .argLst(T(URI_TID.maybeSome()), "zero or more edge labels: the endpoint only of an edge whose label is among them")
                                 .desc("returns the lhs edge head vertex, if the edge's label is among the arg labels")
                                 .body((lhs, inst) -> labeled(lhs, inst) ? edgeVertex(lhs, Direction.IN) : noobj())
-                                .converse(INE_INST_TID.dom(REC_TID).rng(REC_TID.maybeSome()).args(URI_TID.maybeSome()))
+                                .converse(INE_INST_TID.dom(REC_TID).rng(ALL.maybeSome()).args(URI_TID.maybeSome()))
                                 .law(Law.pure)
                                 .create(),
                         InstBuilder.build()
                                 .tid(OUTV_INST_TID)
-                                .dom(REC_TID, "an edge")
+                                .dom(ALL, "an edge: its relation, or the record a label naming another space reads")
                                 .rng(REC_TID.maybe(), "the outgoing vertex, or nothing when the edge's label is not among the arg labels")
                                 .argLst(T(URI_TID.maybeSome()), "zero or more edge labels: the endpoint only of an edge whose label is among them")
                                 .desc("returns the lhs edge tail vertex, if the edge's label is among the arg labels")
                                 .body((lhs, inst) -> labeled(lhs, inst) ? edgeVertex(lhs, Direction.OUT) : noobj())
-                                .converse(OUTE_INST_TID.dom(REC_TID).rng(REC_TID.maybeSome()).args(URI_TID.maybeSome()))
+                                .converse(OUTE_INST_TID.dom(REC_TID).rng(ALL.maybeSome()).args(URI_TID.maybeSome()))
                                 .law(Law.pure)
                                 .create(),
                         InstBuilder.build()
                                 .tid(BOTHV_INST_TID)
-                                .dom(REC_TID, "an edge")
+                                .dom(ALL, "an edge: its relation, or the record a label naming another space reads")
                                 // rec{*}, as out/in/both state theirs: a declared rec{2} failed the range check on the first
                                 // answer (a stream of two distinct recs), order-dependently (2026-11-22)
                                 .rng(REC_TID.maybeSome(), "both vertices: the edge's head and tail")
                                 .argLst(T(URI_TID.maybeSome()), "zero or more edge labels: the endpoint only of an edge whose label is among them")
                                 .desc("returns the lhs edge's head and tail vertices, if the edge's label is among the arg labels")
                                 .body((lhs, inst) -> labeled(lhs, inst) ? edgeVertices(lhs) : noobj())
-                                .converse(BOTHE_INST_TID.dom(REC_TID).rng(REC_TID.maybeSome()).args(URI_TID.maybeSome()))
+                                .converse(BOTHE_INST_TID.dom(REC_TID).rng(ALL.maybeSome()).args(URI_TID.maybeSome()))
                                 .law(Law.pure)
                                 .create(),
                         InstBuilder.build()
@@ -1058,34 +1066,43 @@ public class grphInstSet extends AbstractInstSet {
                         InstBuilder.build()
                                 .tid(OUTE_INST_TID)
                                 .dom(REC_TID, "a vertex")
-                                .rng(REC_TID.maybeSome(), "out adjacent edges")
+                                .rng(ALL.maybeSome(), "out adjacent edges")
                                 .argLst(T(URI_TID.maybeSome()), "zero or more edge labels")
                                 .desc("returns the lhs vertex arg-adjacent outgoing edges")
                                 .body((lhs, inst) -> edgeTraversal(lhs, inst, Direction.OUT))
-                                .converse(OUTV_INST_TID.dom(REC_TID).rng(REC_TID.maybe()).args(URI_TID.maybeSome()))
+                                .converse(OUTV_INST_TID.dom(ALL).rng(REC_TID.maybe()).args(URI_TID.maybeSome()))
                                 .law(Law.pure)
                                 .create(),
                         InstBuilder.build()
                                 .tid(INE_INST_TID)
                                 .dom(REC_TID, "a vertex")
-                                .rng(REC_TID.maybeSome(), "in adjacent edges")
+                                .rng(ALL.maybeSome(), "in adjacent edges")
                                 .argLst(T(URI_TID.maybeSome()), "zero or more edge labels")
                                 .desc("returns the lhs vertex arg-adjacent incoming edges")
                                 .body((lhs, inst) -> edgeTraversal(lhs, inst, Direction.IN))
-                                .converse(INV_INST_TID.dom(REC_TID).rng(REC_TID.maybe()).args(URI_TID.maybeSome()))
+                                .converse(INV_INST_TID.dom(ALL).rng(REC_TID.maybe()).args(URI_TID.maybeSome()))
                                 .law(Law.pure)
                                 .create(),
                         InstBuilder.build()
                                 .tid(BOTHE_INST_TID)
                                 .dom(REC_TID, "a vertex")
-                                .rng(REC_TID.maybeSome(), "both adjacent edges")
+                                .rng(ALL.maybeSome(), "both adjacent edges")
                                 .argLst(T(URI_TID.maybeSome()), "zero or more edge labels")
                                 .desc("returns the lhs vertex arg-adjacent incoming and outgoing edges")
                                 .body((lhs, inst) -> edgeTraversal(lhs, inst, Direction.BOTH))
-                                .converse(BOTHV_INST_TID.dom(REC_TID).rng(REC_TID.maybeSome()).args(URI_TID.maybeSome()))
+                                .converse(BOTHV_INST_TID.dom(ALL).rng(REC_TID.maybeSome()).args(URI_TID.maybeSome()))
                                 .law(Law.pure)
                                 .create(),
-                        docWrap(instC(ADDE_INST_TID.dom(ALL).rng(REC_TID.maybeSome()),
+                        InstBuilder.build()
+                                .tid(PROP_INST_TID)
+                                .dom(ALL, "an element: an edge's relation, or a vertex's record")
+                                .rng(REC_TID.maybe(), "the element's properties")
+                                .argLst()
+                                .desc("returns the lhs element's properties: an edge's, at its prop, and a vertex's, its record")
+                                .body((lhs, _) -> properties(lhs))
+                                .law(Law.pure)
+                                .create(),
+                        docWrap(instC(ADDE_INST_TID.dom(ALL).rng(REL_TID.maybeSome()),
                                         lst(URI_TYPE, T(ALL.some()), T(REC_TID.maybe())), grphInstSet::addEdge),
                                 "a vertex address or an object carrying its vid", "the new edges",
                                 Map.of(), "adds a labeled edge from the lhs vertex to each target vertex, with optional properties")),
@@ -1100,14 +1117,14 @@ public class grphInstSet extends AbstractInstSet {
                                 grphSpace.class,
                                 GRPH_REWRITE_TID.extend("gremlin_sum"),
                                 // nothing to sum is the sum's seed, as sql_sum_column's SUM over no row answers
-                                (grphSpace space, DataPath dp) -> space.elements(dp.collection()).values(dp.field()).sum().tryNext().orElse(0L),
+                                (grphSpace space, DataPath dp) -> space.elements(dp.collection()).values(property(space, dp)).sum().tryNext().orElse(0L),
                                 propertyGuard
                         ), "pre-rewrite code", "post-rewrite code", Map.of(), "leverages gremlin's sum()-reducer over an element property"),
                         docWrap(CommonRewrites.skipRewrite(
                                 grphSpace.class,
                                 GRPH_REWRITE_TID.extend("gremlin_skip"),
                                 (space, dp, skip) -> objs(IteratorUtil.stream(space.elements(dp.collection()).skip(skip))
-                                        .map(space::elementRec)),
+                                        .map(space::element)),
                                 elementGuard
                         ), "pre-rewrite code", "post-rewrite code", Map.of(), "leverages gremlin's skip()-barrier for vrtx, edge and label collections"),
                         docWrap(CommonRewrites.offsetLimitRewrite(
@@ -1115,7 +1132,7 @@ public class grphInstSet extends AbstractInstSet {
                                 GRPH_REWRITE_TID.extend("gremlin_skip"),
                                 GRPH_REWRITE_TID.extend("gremlin_skip_limit"),
                                 (space, dp, skip, limit) -> objs(IteratorUtil.stream(space.elements(dp.collection()).skip(skip).limit(limit))
-                                        .map(space::elementRec))
+                                        .map(space::element))
                         ), "pre-rewrite code", "post-rewrite code", Map.of(), "fuses skip+limit into a single gremlin skip().limit()"),
                         docWrap(CommonRewrites.orderRewrite(
                                 grphSpace.class,
@@ -1127,10 +1144,10 @@ public class grphInstSet extends AbstractInstSet {
                                             ? space.elements(dp.collection()).order()
                                             : space.elements(dp.collection()).order().by(columns.get(0));
                                     return lst(IteratorUtil.stream(ordered)
-                                            .map(e -> (Obj) space.elementRec(e))
+                                            .map(e -> space.element(e))
                                             .toList());
                                 },
-                                elementGuard
+                                recordGuard
                         ), "pre-rewrite code", "post-rewrite code", Map.of(), "leverages gremlin's order()-by for vrtx, edge and label collections"),
                         docWrap(CommonRewrites.dedupRewrite(
                                 grphSpace.class,
@@ -1140,15 +1157,15 @@ public class grphInstSet extends AbstractInstSet {
                                             ? space.elements(dp.collection()).dedup()
                                             : space.elements(dp.collection()).dedup().by(columns.get(0));
                                     return objs(IteratorUtil.stream(deduped)
-                                            .map(space::elementRec));
+                                            .map(space::element));
                                 },
-                                elementGuard
+                                recordGuard
                         ), "pre-rewrite code", "post-rewrite code", Map.of(), "leverages gremlin's dedup()-by for vrtx, edge and label collections"),
                         docWrap(CommonRewrites.limitRewrite(
                                 grphSpace.class,
                                 GRPH_REWRITE_TID.extend("gremlin_limit"),
                                 (space, dp, limit) -> objs(IteratorUtil.stream(space.elements(dp.collection()).limit(limit))
-                                        .map(space::elementRec)),
+                                        .map(space::element)),
                                 elementGuard
                         ), "pre-rewrite code", "post-rewrite code", Map.of(), "leverages gremlin's limit()-barrier for vrtx, edge and label collections"),
 
@@ -1157,10 +1174,10 @@ public class grphInstSet extends AbstractInstSet {
                                 grphSpace.class,
                                 GRPH_REWRITE_TID.extend("gremlin_where").dom(GRPH_SPACE_TID).rng(REC_TID.maybeSome()),
                                 (space, dp, filterClause) -> objs(IteratorUtil.stream(whereTraversal(space, dp, filterClause))
-                                        .map(space::elementRec)),
+                                        .map(space::element)),
                                 GremlinRewriteUtils.PREDICATE_JOINER,
                                 GremlinRewriteUtils.CONDITION_FORMATTER,
-                                elementGuard
+                                recordGuard
                         ), "pre-rewrite code", "post-rewrite code", Map.of(), "leverages gremlin's has()-filtering for vrtx, edge and label collections"),
 
                         // THE SHARED FUSIONS, as tble's and dcmnt's: each matches the native where by its address, never a
@@ -1178,7 +1195,7 @@ public class grphInstSet extends AbstractInstSet {
                                 GRPH_REWRITE_TID.extend("gremlin_where"),
                                 GRPH_REWRITE_TID.extend("gremlin_where_limit"),
                                 (space, dp, filterClause, limit) -> objs(IteratorUtil.stream(whereTraversal(space, dp, filterClause).limit(limit))
-                                        .map(space::elementRec))
+                                        .map(space::element))
                         ), "pre-rewrite code", "post-rewrite code", Map.of(), "leverages gremlin's has().limit() filtering-barrier for vrtx, edge and label collections"),
                         // EDGES MULTIPLY AS THEIR ARROWS: listed before the pushdown, which compiles each read of edges
                         // and the split this writes after it into one slice
@@ -1193,6 +1210,24 @@ public class grphInstSet extends AbstractInstSet {
                                 "compiles a maximal run of Gremlin-backed instructions into one gremlin(...) call"))));
         docWrap(this, "from vertex to vertex, the edge of the metatron is traversed");
         super.setup();
+    }
+
+    /**
+     * THE PROPERTY A PATH BELOW A COLLECTION'S ELEMENTS NAMES, as Gremlin's values() reads it, else null: a vertex's at its
+     * field ({@code person/+/age}), and an edge's below its prop ({@code knows/+/prop/weight}), where a traversal below
+     * the edge reaches it ({@link grphSpace#traverse}).
+     */
+    private static String property(final grphSpace space, final DataPath dp) {
+        if (!space.isEdgeCollection(dp.collection()))
+            return dp.hasExtension() ? null : dp.field();
+        return PROP.equals(dp.field()) && dp.hasExtension() && 1 == dp.extension().segmentLength() ? dp.extension().name() : null;
+    }
+
+    /** Whether a plan's source reads a collection of edges, as the schema states it ({@link grphSpace#isEdgeCollection}). */
+    private static boolean readsEdges(final grphSpace space, final List<Inst> matches) {
+        if (!matches.getFirst().arg(0).isUri()) return false;
+        final DataPath dp = space.dataPath(space.redirect(matches.getFirst().arg(0).uriValue(), true));
+        return dp.hasCollection() && space.isEdgeCollection(dp.collection());
     }
 
     /**

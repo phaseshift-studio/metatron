@@ -64,7 +64,7 @@ grphspace::[                                                                    
 *g:person/+                                                                                [-- <5> --]
 ----
 
-<1> the modern graph's schema, an instruction set of the types of its labels (`person` and `software` vertices, uri types refining `V` whose properties are typed by their `prop` types, `person/prop` and `software/prop`, and `knows` and `created` edges; `V/prop` is the sum of the vertices' prop types and `E` the union of the edges' types) at `/tp3/modern`, read from disk.
+<1> the modern graph's schema, an instruction set of the types of its labels (`person` and `software` vertices, uri types refining `V` whose properties are typed by their `prop` types, `person/prop` and `software/prop`, and `knows` and `created` edges, relations from a person to a person or to a software whose properties are typed by `knows/prop` and `created/prop`; `V/prop` is the sum of the vertices' prop types and `E` the sum of the edges' types) at `/tp3/modern`, read from disk.
 <2> spawning a `grphspace` backed by a locally embedded TinkerGraph, its schema the one at `/tp3/modern`.
 <3> the graph's collections: `V`, its vertices, and `E`, its edges.
 <4> a vertex reads as its properties, and the refinement poset is `rec::T > person/prop::T`.
@@ -146,6 +146,7 @@ The same traversals expressed using both forms:
 *g:V/1/OUT/knows/IN/name         [-- <5> --]
 *g:V/1/OUT/knows/IN/+.count()    [-- <6> --]
 *g:E/7/IN/name                   [-- <7> --]
+*g:V/1/OUT/knows/prop/weight     [-- <8> --]
 ----
 
 🧱
@@ -160,6 +161,7 @@ The same traversals expressed using both forms:
 *g:V/1.out(knows)>>name         [-- <5> --]
 *g:V/1.out(knows).count()       [-- <6> --]
 *g:E/7.inV()>>name              [-- <7> --]
+*g:V/1.outE(knows).prop()>>weight [-- <8> --]
 ----
 |===
 
@@ -170,6 +172,7 @@ The same traversals expressed using both forms:
 <5> The name of the people that vertex `1` knows.
 <6> Count of the people that vertex `1` knows.
 <7> Edge 7's incoming vertex name.
+<8> The weights of vertex `1`'s `knows` edges. An edge is its relation, its tail's id to its head's, typed by its label (`knows::(person::g:V/1=>person::g:V/2)`), and its properties are below it, at its `prop`.
 
 [.card]
 --
@@ -204,7 +207,7 @@ These navigation primitives hide the graph encoding specifics, enabling the same
 [cols=".^4a,.^3,.^4a",separator=🧱,options=header,role="table-bordered small center"]
 |===
 ^🧱 inst ^🧱 description ^🧱 diagram
-🧱 `++out?rec{*}<=rec(uri{*}::T)++`               🧱 traverse to the outgoing adjacent vertices of the lhs vertex 1.13+a🧱
+🧱 `++out?rec{*}<=rec(uri{*}::T)++`               🧱 traverse to the outgoing adjacent vertices of the lhs vertex 1.14+a🧱
 [source,mtron]
 ----
                 
@@ -219,13 +222,14 @@ These navigation primitives hide the graph encoding specifics, enabling the same
 ----
 🧱 `++in?rec{*}<=rec(uri{*}::T)++`                🧱 traverse to the incoming adjacent vertices of the lhs vertex
 🧱 `++both?rec{*}<=rec(uri{*}::T)++`              🧱 traverse to both the incoming and outgoing adjacent vertex of the lhs vertex
-🧱 `++outE?rec{*}<=rec(uri{*}::T)++`              🧱 traverse to the outgoing incident edges of the lhs vertex
-🧱 `++inE?rec{*}<=rec(uri{*}::T)++`               🧱 traverse to the incoming incident edges of the lhs vertex
-🧱 `++bothE?rec{*}<=rec(uri{*}::T)++`             🧱 traverse to both the incoming and outgoing incident edges of the lhs vertex
-🧱 `++inV?rec{?}<=rec(uri{*}::T)++`               🧱 traverse to the incoming incident vertex of the lhs edge
-🧱 `++outV?rec{?}<=rec(uri{*}::T)++`              🧱 traverse to the outgoing incident vertex of the lhs edge
-🧱 `++bothV?rec{*}<=rec(uri{*}::T)++`             🧱 traverse to both the incoming and outgoing incident vertex of the lhs edge
-🧱 `++addE?rec{*}<=#(uri::T,#{+}::T,rec{?}::T)++` 🧱 add a labeled edge from the lhs vertex to each target vertex, with optional properties
+🧱 `++outE?#{*}<=rec(uri{*}::T)++`                🧱 traverse to the outgoing incident edges of the lhs vertex, each its relation
+🧱 `++inE?#{*}<=rec(uri{*}::T)++`                 🧱 traverse to the incoming incident edges of the lhs vertex, each its relation
+🧱 `++bothE?#{*}<=rec(uri{*}::T)++`               🧱 traverse to both the incoming and outgoing incident edges of the lhs vertex, each its relation
+🧱 `++inV?rec{?}<=#(uri{*}::T)++`                 🧱 traverse to the incoming incident vertex of the lhs edge
+🧱 `++outV?rec{?}<=#(uri{*}::T)++`                🧱 traverse to the outgoing incident vertex of the lhs edge
+🧱 `++bothV?rec{*}<=#(uri{*}::T)++`               🧱 traverse to both the incoming and outgoing incident vertex of the lhs edge
+🧱 `++prop?rec{?}<=#()++`                         🧱 return the lhs element's properties: an edge's, below it at its `prop`, and a vertex's, its record
+🧱 `++addE?rel{*}<=#(uri::T,#{+}::T,rec{?}::T)++` 🧱 add a labeled edge from the lhs vertex to each target vertex, with optional properties
 🧱 `++values?<=rec(uri{*}::T)++`                  🧱 return the values of the lhs element's arg-labeled properties
 🧱 `++label?uri<=rec()++`                         🧱 return the label of the lhs element
 🧱 `++gremlin?<=rec(str::T)++`                    🧱 execute a gremlin expression: a full script on a graph space, or a traversal suffix from the lhs element

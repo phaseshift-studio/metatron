@@ -34,6 +34,7 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.BRANCH_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ISA_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -522,7 +523,7 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
                     // copies,
                     // while a run of a one-to-one step emits one obj, at the step's point. The zero-step run is the lhs
                     // as
-                    // it came and a backward run returns to the lhs's type, so {10}plus(4) types one int, {2,3}plus(1)
+                    // it came and a backward run is a run of the converse, so {10}plus(4) types one int, {2,3}plus(1)
                     // two,
                     // and {?}plus(1) the lhs and one more. A step whose type changes between runs is resolved once per
                     // run
@@ -532,6 +533,19 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
                     else {
                         final boolean zero = span.min() <= 0 && (null == span.max() || span.max() >= 0);
                         Type met = span.min() <= 0 ? before.c(cInt.ONE()).asType() : null;
+                        // A BACKWARD RUN IS A RUN OF THE STEP'S CONVERSE (Inst.Helper.runs), typed by what the converse
+                        // returns on the lhs: the lhs's type where the step takes a type to itself (plus, out), an edge
+                        // where outV takes one to a vertex. A step that declares none has no backward run, and its limbo
+                        // keeps the lhs's type
+                        if (span.min() < 0) {
+                            final Inst step = inst.tid(inst.tid().s(null).cLess());
+                            final fURI converse = Inst.Helper.converse(step.hasf() ? step : step.resolve(before, sel, binder), step);
+                            if (null != converse) {
+                                final Type back = instB(Inst.Helper.operationTid(converse), step.args())
+                                        .resolve(before, sel, binder).rng().c(cInt.ONE()).asType();
+                                met = zero ? Type.Helper.findLCD(List.of(met, back)) : back;
+                            }
+                        }
                         Obj run = token;
                         for (long k = 1; null == span.max() || k <= span.max(); k++) {
                             final Type joined = null == met

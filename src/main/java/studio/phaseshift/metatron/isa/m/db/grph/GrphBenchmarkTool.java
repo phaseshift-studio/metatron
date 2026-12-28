@@ -29,6 +29,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Parser;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rel;
 import studio.phaseshift.metatron.isa.m.type.impl.MObjFactory;
 import studio.phaseshift.metatron.util.MTronException;
 
@@ -236,7 +237,8 @@ public final class GrphBenchmarkTool {
     private static Obj result(final grphSpace space, final List<?> members) {
         return objs(members.stream().<Obj>map(member -> switch (member) {
             case ElementRec<?> element -> uri(element.elementVID());
-            case Element element -> uri(space.elementRec(element).elementVID());
+            case Element element -> uri(space.element(element).vid());
+            case Rel edge when null != edge.vid() -> uri(edge.vid());
             case Obj obj -> obj.vid(null);
             default -> MObjFactory.single().toObj(member);
         }));
