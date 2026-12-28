@@ -232,7 +232,7 @@ public class grphInstSet extends AbstractInstSet {
      * A value with no live element — data that crossed the wire, or a plain rec carrying only a vid —
      * falls back to the routed address, as a label naming another space does.
      */
-    static Obj vertexTraversal(final Obj lhs, final Inst inst, final Direction direction) {
+    private static Obj vertexTraversal(final Obj lhs, final Inst inst, final Direction direction) {
         final List<VertexRec> vertices = vertexRecs(lhs);
         if (vertices.isEmpty() || isExternalLabel(inst))
             return routeTraversal(lhs, inst, direction, true);
@@ -255,7 +255,7 @@ public class grphInstSet extends AbstractInstSet {
     /**
      * Adjacent edges (outE/inE/bothE) on the LIVE element.
      */
-    static Obj edgeTraversal(final Obj lhs, final Inst inst, final Direction direction) {
+    private static Obj edgeTraversal(final Obj lhs, final Inst inst, final Direction direction) {
         final List<VertexRec> vertices = vertexRecs(lhs);
         if (vertices.isEmpty() || isExternalLabel(inst))
             return routeTraversal(lhs, inst, direction, false);
@@ -288,7 +288,7 @@ public class grphInstSet extends AbstractInstSet {
      * vertex at its range's id and its tail the one at its domain's ({@link grphSpace#vertexAt}). A value that is no
      * relation reads its routed address, or its own IN or OUT.
      */
-    static Obj edgeVertex(final Obj lhs, final Direction direction) {
+    private static Obj edgeVertex(final Obj lhs, final Direction direction) {
         if (lhs.isRel())
             return grphSpace.vertexAt(Direction.IN == direction ? lhs.asRel().jvm().get1() : lhs.asRel().jvm().get0());
         final fURI base = resolveVid(lhs);

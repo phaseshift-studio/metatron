@@ -18,25 +18,15 @@
 
 package studio.phaseshift.metatron.isa.m.db.grph;
 
-import org.apache.tinkerpop.gremlin.structure.Direction;
 import studio.phaseshift.metatron.algebra.Algebra;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.Space;
-import studio.phaseshift.metatron.isa.m.type.Inst;
-import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
-
-import java.util.Map;
-import java.util.function.BiFunction;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
-import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -62,7 +52,7 @@ public final class grphTypes {
      * /m/db/grph/pgrph::T type with structure [V => rec::T, E=>rec::T]. that will set the stage nicely for expanding the
      * algebra of tp graphs"): what a graph's root reads as, each key a stream that the graph generates when the key is
      * accessed (an auto instruction: {@link studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace#vertices},
-     * {@link studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace#edges}). It is a labeled binary graph
+     * {@link studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace#edges}). It is a directed labeled graph
      * ({@link #declareAlgebras()}), its two sorts the data at V and at E.
      */
     public static final Type PGRPH_TYPE = TypeBuilder.build()
@@ -72,59 +62,32 @@ public final class grphTypes {
             .create();
 
     /**
-     * A PROPERTY GRAPH IS A LABELED BINARY GRAPH (Marko, 2026-12-27: "We should attach labeled_binary_graph_theory to
-     * grphspace? Then grphspace's theory can be tested by our AlgebraTool test framework"): pgrph::T declares the theory,
-     * each of its roles an instruction of the graph over both of its sorts ({@link #roles()}). It is staged at every set
-     * up, as the /m algebras are, so a later boot reads its own roles.
+     * A PROPERTY GRAPH IS A DIRECTED LABELED GRAPH (Marko, 2026-12-27: "We should attach
+     * labeled_binary_graph_theory to grphspace? Then grphspace's theory can be tested by our AlgebraTool test
+     * framework"; 2026-12-28: its roles are grph's own instructions, and every edge of every graph theory has two ends,
+     * so directed_labeled_graph_theory states no arity of its own): pgrph::T declares the theory over its two sorts, a
+     * vertex's record and an edge's relation, and each role names the grph instruction that is it, as real's ring names
+     * plus and mult. Each step takes zero or more edge labels, and an edge's label is its relation's type's name.
+     * <ul>
+     *   <li>adjV is both(), incE bothE() and incV bothV(): a loop is incident twice, as Gremlin returns it;</li>
+     *   <li>outE(), inE(), outV(), inV(), out() and in() are their own roles;</li>
+     *   <li>label is label().</li>
+     * </ul>
+     * It is staged at every set up, as the /m algebras are, so a later boot reads its own roles.
      */
     public static void declareAlgebras() {
         TypeBuilder.declare(PGRPH_TYPE, Algebra.of(rec(mutableMap(
-                uri(GRAPH_FORM), rec(roles(), LABELED_BINARY_GRAPH_THEORY_TID, null)))));
-    }
-
-    /**
-     * THE ROLES OF A LABELED BINARY GRAPH, OVER BOTH OF A PROPERTY GRAPH'S SORTS. The theory's carrier is the graph's
-     * elements, a vertex's record and an edge's relation, and each role is the graph's incidences OUT (a tail to its
-     * edge) and IN (an edge to its head) read in either direction, as RelTest's model of the theory reads them: the edge
-     * steps on a vertex and the endpoint steps on an edge. No one grph instruction is a role on both sorts (out() on an
-     * edge reads its tail's in-edges, where outA reads the edges out of its head), so each role is an instruction of its
-     * own, held by the theory instance and addressed below pgrph::T.
-     * <ul>
-     *   <li>outI = OUT + OUTᵀ: a vertex's out-edges (outE), an edge's tail (outV); inI = INᵀ + IN: a vertex's in-edges
-     *   (inE), an edge's head (inV).</li>
-     *   <li>outA = OUT·IN + IN·OUT: a vertex's out-adjacent vertices (out), the edges out of an edge's head; inA =
-     *   INᵀ·OUTᵀ + OUTᵀ·INᵀ: a vertex's in-adjacent vertices (in), the edges into an edge's tail.</li>
-     *   <li>Each labeled role takes a label and keeps the edges that carry it, and an edge's own tail or head only when it
-     *   carries the label (outV(l), inV(l)).</li>
-     *   <li>isa_edge: an edge is its relation.</li>
-     * </ul>
-     * A role returns values, as {@code *} reads them ({@link Space.Helper#detach}): an element is compared by what it is,
-     * and the samples a theory is verified over are read so.
-     */
-    private static Map<Obj, Obj> roles() {
-        final BiFunction<Obj, Inst, Obj> outIncidence = (lhs, inst) -> !lhs.isRel() ? grphInstSet.edgeTraversal(lhs, inst, Direction.OUT)
-                : grphInstSet.labeled(lhs, inst) ? grphInstSet.edgeVertex(lhs, Direction.OUT) : noobj();
-        final BiFunction<Obj, Inst, Obj> inIncidence = (lhs, inst) -> !lhs.isRel() ? grphInstSet.edgeTraversal(lhs, inst, Direction.IN)
-                : grphInstSet.labeled(lhs, inst) ? grphInstSet.edgeVertex(lhs, Direction.IN) : noobj();
-        final BiFunction<Obj, Inst, Obj> outAdjacency = (lhs, inst) -> !lhs.isRel() ? grphInstSet.vertexTraversal(lhs, inst, Direction.OUT)
-                : grphInstSet.edgeTraversal(grphInstSet.edgeVertex(lhs, Direction.IN), inst, Direction.OUT);
-        final BiFunction<Obj, Inst, Obj> inAdjacency = (lhs, inst) -> !lhs.isRel() ? grphInstSet.vertexTraversal(lhs, inst, Direction.IN)
-                : grphInstSet.edgeTraversal(grphInstSet.edgeVertex(lhs, Direction.OUT), inst, Direction.IN);
-        return mutableMap(
-                uri(OUT_I), role(OUT_I, false, outIncidence),
-                uri(IN_I), role(IN_I, false, inIncidence),
-                uri(OUT_A), role(OUT_A, false, outAdjacency),
-                uri(IN_A), role(IN_A, false, inAdjacency),
-                uri(ISA_EDGE), instC(PGRPH_TID.extend(ISA_EDGE).dom(ALL).rng(BOOL_TID), lst(), lhs -> bool(lhs.isRel())),
-                uri(OUT_IL), role(OUT_IL, true, outIncidence),
-                uri(IN_IL), role(IN_IL, true, inIncidence),
-                uri(OUT_AL), role(OUT_AL, true, outAdjacency),
-                uri(IN_AL), role(IN_AL, true, inAdjacency));
-    }
-
-    /** A role over either sort, a labeled one taking the label its edges carry. */
-    private static Inst role(final String role, final boolean labeled, final BiFunction<Obj, Inst, Obj> body) {
-        return instC(PGRPH_TID.extend(role).dom(ALL).rng(ALL.maybeSome()), labeled ? lst(URI_TYPE) : lst(),
-                (lhs, inst) -> Space.Helper.detach(body.apply(lhs, inst)));
+                uri(GRAPH_FORM), rec(mutableMap(
+                        uri(ADJ_V), auto_from_(grphInstSet.BOTH_INST_TID.dom(REC_TID).rng(REC_TID.maybeSome())).tryToInst(),
+                        uri(INC_E), auto_from_(grphInstSet.BOTHE_INST_TID.dom(REC_TID).rng(ALL.maybeSome())).tryToInst(),
+                        uri(INC_V), auto_from_(grphInstSet.BOTHV_INST_TID.dom(ALL).rng(REC_TID.maybeSome())).tryToInst(),
+                        uri(OUT_E), auto_from_(grphInstSet.OUTE_INST_TID.dom(REC_TID).rng(ALL.maybeSome())).tryToInst(),
+                        uri(IN_E), auto_from_(grphInstSet.INE_INST_TID.dom(REC_TID).rng(ALL.maybeSome())).tryToInst(),
+                        uri(OUT_V), auto_from_(grphInstSet.OUTV_INST_TID.dom(ALL).rng(REC_TID.maybe())).tryToInst(),
+                        uri(IN_V), auto_from_(grphInstSet.INV_INST_TID.dom(ALL).rng(REC_TID.maybe())).tryToInst(),
+                        uri(OUT), auto_from_(grphInstSet.OUT_INST_TID.dom(REC_TID).rng(REC_TID.maybeSome())).tryToInst(),
+                        uri(IN), auto_from_(grphInstSet.IN_INST_TID.dom(REC_TID).rng(REC_TID.maybeSome())).tryToInst(),
+                        uri(LABEL), auto_from_(grphInstSet.LABEL_INST_TID.dom(ALL).rng(URI_TID)).tryToInst()),
+                                     DIRECTED_LABELED_GRAPH_THEORY_TID, null)))));
     }
 }

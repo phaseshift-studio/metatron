@@ -21,7 +21,6 @@ package studio.phaseshift.metatron.algebra;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
-import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
@@ -29,6 +28,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Processor;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.ReplicaHistory;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
+import studio.phaseshift.metatron.isa.m.parser.mFluent;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
@@ -42,6 +42,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -427,14 +428,11 @@ public final class AlgebraTool {
                 carrierSlots.add("scalar_op");
                 carrierSlots.add("scalar_id");
             }
-            if (theoryInstance.has(OUT_I) && GRAPH_LAWS.stream().anyMatch(law -> rules.has(law.name())))
-                pools.put("b", graphTargets(theoryInstance, carrier, samples, rules.has(Law.binary_incidence.name())));
-            if (theoryInstance.has(ISA_EDGE)) {
-                final Obj predicate = theoryInstance.at(f(ISA_EDGE));
-                graphSorts(pools, predicate, samples, "va", "ea");
-                graphSorts(pools, predicate, pools.get("b"), "vb", "eb");
-                Stream.of("va", "ea", "vb", "eb").forEach(sort -> poolCarriers.put(sort, carrier));
-            }
+            // A GRAPH'S ELEMENTS ARE READ WHERE THEY ARE (Marko, 2026-12-28): a sample a graph anchors at its address (a
+            // vertex's record at its V/<id>, an edge's relation at its E/<id>) is read there, with @, never through its slot,
+            // which * reads detached. The graph's own steps return its elements anchored, and two parallel edges with one
+            // label and the same ends differ only by their addresses
+            final boolean anchored = theoryInstance.type().pathIncludes(mInstSet.GRAPH_THEORY_TYPE);
             // A POOL OF SEVERAL TYPES IS READ AS ITS CARRIER: a motif's code is resolved once for its every assignment,
             // so a read typed by the type the slot held first refused a sample of another (pgrph::T's vertices, a
             // person's record and then a software's: "from rhs does not match inst range"). Only its reads are typed:
@@ -471,7 +469,8 @@ public final class AlgebraTool {
                         }
                         final Obj signed = signedSlots.isEmpty() ? motif : qualifyReads(motif, signedSlots, theoryInstance);
                         final Obj bound = mixed.isEmpty() ? signed : qualifyReads(signed, mixed, null);
-                        if (!verifyAssignments(bound, variables, pools, 0, check, streams, compiled)) return bool(false);
+                        if (!verifyAssignments(bound, variables, pools, 0, check, streams, compiled,
+                                               anchored ? new HashMap<>() : null)) return bool(false);
                     }
                 }
                 return bool(true);
@@ -487,15 +486,36 @@ public final class AlgebraTool {
      * range through the slot reads alone.
      */
     private static Obj qualifyReads(final Obj term, final Map<fURI, fURI> ranges, final Rec instance) {
+        return rewriteReads(term, step -> {
+            final fURI range = step.tid().hasRng() ? null : ranges.get(step.arg(0).uriValue());
+            return null == range ? step : step.tid(step.tid().rng(range));
+        }, instance);
+    }
+
+    /**
+     * Read each anchored sample at its own address ({@code @}), where the motif reads the sample's slot ({@code *}).
+     */
+    private static Obj addressReads(final Obj term, final Map<fURI, fURI> addresses) {
+        return rewriteReads(term, step -> {
+            final fURI address = addresses.get(step.arg(0).uriValue());
+            return null == address ? step : mFluent.StartLess.at_(address).tryToInst().asInst();
+        }, null);
+    }
+
+    /**
+     * Rewrite a term's slot reads, at every step and in every argument, and, with an instance, bind the operations its
+     * role steps name.
+     */
+    private static Obj rewriteReads(final Obj term, final UnaryOperator<Inst> read, final Rec instance) {
         if (term.isNoObj()) return term;
         if (term.isObjInst()) {
             final Inst step = term.asInst();
             final fURI name = step.tid().basePath();
-            if (mInstSet.FROM_INST_TID.equals(name) && !step.tid().hasRng() && step.arg(0).isUri()) {
-                final fURI range = ranges.get(step.arg(0).uriValue());
-                if (range != null) return step.tid(step.tid().rng(range));
+            if (mInstSet.FROM_INST_TID.equals(name) && step.arg(0).isUri()) {
+                final Inst rewritten = read.apply(step);
+                if (rewritten != step) return rewritten;
             }
-            final Poly<?, ?> args = qualifyReads(step.args(), ranges, instance).asPoly();
+            final Poly<?, ?> args = rewriteReads(step.args(), read, instance).asPoly();
             if (null != instance && name.toString().startsWith("$") && name.equals(step.tid().removeQ(f(ARGS)))) {
                 final Obj role = instance.at(uri(name.toString().substring(1)));
                 if (role.isObjInst()) return role.asInst().args(args);
@@ -503,11 +523,11 @@ public final class AlgebraTool {
             return step.args(args);
         }
         if (term.isObjCall())
-            return term.jvm(term.asCall().insts().stream().map(step -> qualifyReads(step, ranges, instance).asInst()).toList());
-        if (term.isLst()) return term.jvm(term.lstValue().stream().map(arg -> qualifyReads(arg, ranges, instance)).toList());
+            return term.jvm(term.asCall().insts().stream().map(step -> rewriteReads(step, read, instance).asInst()).toList());
+        if (term.isLst()) return term.jvm(term.lstValue().stream().map(arg -> rewriteReads(arg, read, instance)).toList());
         if (term.isRec()) {
             final Map<Obj, Obj> args = new LinkedHashMap<>();
-            term.recValue().forEach((key, arg) -> args.put(qualifyReads(key, ranges, instance), qualifyReads(arg, ranges, instance)));
+            term.recValue().forEach((key, arg) -> args.put(rewriteReads(key, read, instance), rewriteReads(arg, read, instance)));
             return term.jvm(args);
         }
         return term;
@@ -533,22 +553,37 @@ public final class AlgebraTool {
         }
     }
 
+    /**
+     * Run a motif for every assignment of its variables. With {@code addresses} (a graph's), a sample anchored at an
+     * address is read there ({@link #addressReads}), so the motif is its assignment's own and compiled for it.
+     */
     private static boolean verifyAssignments(final Obj motif, final List<String> variables,
-                                        final Map<String, List<Obj>> pools, final int index,
+                                             final Map<String, List<Obj>> pools, final int index,
                                              final EquationCheck check, final boolean streamEquality,
-                                             final Map<Obj, Code> compiled) {
+                                             final Map<Obj, Code> compiled, final Map<fURI, fURI> addresses) {
         if (index == variables.size()) {
-            final Obj result = check == null ? (streamEquality ? streamTerm(motif, compiled) : run(motif, compiled))
-                    : check.apply(motif, streamEquality, compiled);
+            final boolean read = null != addresses && !addresses.isEmpty();
+            final Obj term = read ? addressReads(motif, addresses) : motif;
+            final Map<Obj, Code> cache = read ? null : compiled;
+            final Obj result = check == null ? (streamEquality ? streamTerm(term, cache) : run(term, cache))
+                    : check.apply(term, streamEquality, cache);
             if (!result.isBool() || !result.c().isOne())
-                throw MTronException.of("verify expected one boolean from %s, got %s", motif, result);
+                throw MTronException.of("verify expected one boolean from %s, got %s", term, result);
             return result.boolValue();
         }
         final String name = variables.get(index);
+        final fURI slot = f("$" + name);
         for (final Obj sample : pools.get(name)) {
             slot("$" + name, sample);
-            if (!verifyAssignments(motif, variables, pools, index + 1, check, streamEquality, compiled)) return false;
+            if (null != addresses && null != sample.vid())
+                addresses.put(slot, sample.vid());
+            else if (null != addresses)
+                addresses.remove(slot);
+            if (!verifyAssignments(motif, variables, pools, index + 1, check, streamEquality, compiled, addresses))
+                return false;
         }
+        if (null != addresses)
+            addresses.remove(slot);
         return true;
     }
 
@@ -604,41 +639,35 @@ public final class AlgebraTool {
     }
 
     /**
-     * Samples for one graph instance. The sample binding identifies which objects play each role. A graph whose type is
-     * the graph itself, a structure of several sorts, also names its elements' carrier and every element it holds
-     * ({@link #of}); a graph whose type's values are its elements needs neither.
+     * THE SAMPLES OF A GRAPH'S SORTS (Marko, 2026-12-28: "all graph_theories will be vertex/edge distinctions"): its
+     * vertices and its edges, each sort a carrier with its own samples, and a labeled graph's labels too. A graph theory
+     * is verified over the three, or over the first two when the theory states no labels.
      */
-    public record GraphSamples(Obj va, Obj vb, Obj ea, Obj eb, Type labelCarrier, List<Obj> labels, Type carrier,
-                               List<Obj> elements) {
-        public GraphSamples(final Obj va, final Obj vb, final Obj ea, final Obj eb) {
-            this(va, vb, ea, eb, null, List.of());
-        }
-
-        public GraphSamples(final Obj va, final Obj vb, final Obj ea, final Obj eb, final Type labelCarrier, final List<Obj> labels) {
-            this(va, vb, ea, eb, labelCarrier, labels, null, List.of());
-        }
-
+    public record GraphSamples(Type vertexCarrier, List<Obj> vertices, Type edgeCarrier, List<Obj> edges,
+                               Type labelCarrier, List<Obj> labels) {
         /**
          * THE SORTS A STRUCTURE HOLDS (Marko, 2026-12-27: "pgrph::T will be the first multi-sorted algebra ... where to
          * get the two carriers from pgrph. namely V and E's data"): a graph value holds its vertices at one key and its
          * edges at another, so its elements are no values of its type. Every element it holds is a sample (Marko: "just
-         * give it the tinkerpop modern graph and all vertices and all edges as samples"), the first two of each sort the
-         * named pairs, and their carrier is the sum of the types the two keys' data have (pgrph::T's V and E: a vertex's
-         * record and an edge's relation, rec + rel).
+         * give it the tinkerpop modern graph and all vertices and all edges as samples"), as the graph returns it,
+         * anchored at its address, and each sort's carrier is the sum of the types its elements have (pgrph::T's V and E:
+         * a vertex's record and an edge's relation).
          *
-         * @throws MTronException when the graph holds fewer than two vertices or two edges, which the named pairs need
+         * @throws MTronException when the graph holds no vertex or no edge: a law reads a vertex sample and an edge sample,
+         *                        and a verify draws each with repeats, so one of each is enough
          */
         public static GraphSamples of(final Obj graph, final Obj vertices, final Obj edges, final Type labelCarrier,
                                       final List<Obj> labels) {
             final List<Obj> vs = graph.asRec().at(vertices).stream().toList();
             final List<Obj> es = graph.asRec().at(edges).stream().toList();
-            if (vs.size() < 2 || es.size() < 2)
-                throw MTronException.of("a graph's samples need two vertices and two edges at least, its named pairs: "
-                        + "%s holds %s at %s and %s at %s", graph.tid(), vs.size(), vertices, es.size(), edges);
-            final fURI carrier = Stream.concat(vs.stream(), es.stream()).map(element -> element.baseTypeID().basePath())
-                    .distinct().reduce(fURI::plus).orElseThrow();
-            return new GraphSamples(vs.get(0), vs.get(1), es.get(0), es.get(1), labelCarrier, labels, T(carrier),
-                    Stream.concat(vs.stream(), es.stream()).toList());
+            if (vs.isEmpty() || es.isEmpty())
+                throw MTronException.of("a graph's samples need a vertex and an edge at least, as every graph law reads one of "
+                        + "each: %s holds %s at %s and %s at %s", graph.tid(), vs.size(), vertices, es.size(), edges);
+            return new GraphSamples(carrier(vs), vs, carrier(es), es, labelCarrier, labels);
+        }
+
+        private static Type carrier(final List<Obj> elements) {
+            return T(elements.stream().map(element -> element.baseTypeID().basePath()).distinct().reduce(fURI::plus).orElseThrow());
         }
     }
 
@@ -1951,7 +1980,8 @@ public final class AlgebraTool {
         return results;
     }
 
-    private static final List<Law> GRAPH_LAWS = List.of(Law.incidence, Law.binary_incidence, Law.labeled_incidence, Law.boolean_adjacency);
+    private static final List<Law> GRAPH_LAWS = List.of(Law.incidence, Law.directed_incidence, Law.labeled_incidence,
+                                                        Law.boolean_adjacency);
 
     /**
      * the laws polynomial_theory states of its expand and factor (Marko, 2026-12-18): a ring with orthogonal summands
@@ -1989,28 +2019,33 @@ public final class AlgebraTool {
         return results;
     }
 
+    /**
+     * A GRAPH'S LAWS, CHECKED BY ITS OWN RULES over its sorts (Marko, 2026-12-28: "all graph_theories will be
+     * vertex/edge distinctions"): each claim runs the motifs its theory states for it, the roles bound from the type's
+     * graph instance, over the vertex and the edge samples, and over the label samples when the theory states labels. A
+     * graph's elements are no values of its type, so a graph given no samples is checked on none.
+     */
     private static List<Result> graph(final Type type, final List<Law> claims, final GraphSamples supplied) {
         if (!Machine.loaded())
             return claims.stream().map(law -> Result.uncheckable(law, "graph", "no machine to evaluate against")).toList();
         final Rec instance = TheoryHelper.instance(type, mInstSet.GRAPH_FORM);
-        for (final String role : List.of(OUT_I, IN_I, OUT_A, IN_A)) {
+        for (final String role : List.of(ADJ_V, INC_E, INC_V)) {
             final Obj bound = instance.at(f(role));
             if (!bound.isInst() || bound.isNoObj())
                 return claims.stream().map(law -> Result.unchecked(law, role, "the graph declares no " + role + " instruction")).toList();
         }
-        final Pair<Obj, Obj> pair = supplied == null ? probe(type) : null;
-        // A STRUCTURE'S ELEMENTS ARE NO VALUES OF IT (GraphSamples.of): their carrier is the one the samples name, and
-        // every element is a sample
-        final Type carrier = null == supplied || null == supplied.carrier() ? type : supplied.carrier();
-        final List<Obj> samples = supplied != null
-                ? supplied.elements().isEmpty()
-                ? Stream.of(supplied.va(), supplied.vb(), supplied.ea(), supplied.eb()).filter(Objects::nonNull).toList()
-                : supplied.elements()
-                : pair == null ? List.of() : List.of(pair.get0(), pair.get1());
-        if (samples.isEmpty() || samples.stream().anyMatch(x -> !isValue(carrier, x) || !x.c().isOne()))
-            return claims.stream().map(law -> Result.uncheckable(law, "graph", "no graph carrier sample")).toList();
-        final List<Result> results = new ArrayList<>();
+        if (null == supplied || !sampled(supplied.vertexCarrier(), supplied.vertices())
+                || !sampled(supplied.edgeCarrier(), supplied.edges()))
+            return claims.stream().map(law -> Result.uncheckable(law, "graph", "no vertex and edge samples")).toList();
         final Rec stated = TheoryHelper.rules(instance.tid());
+        final boolean labeled = stated.has(Law.labeled_incidence.name());
+        if (labeled && !sampled(supplied.labelCarrier(), supplied.labels()))
+            return claims.stream().map(law -> Result.uncheckable(law, "graph", "the labeled graph requires a label carrier and samples")).toList();
+        final List<Type> carriers = labeled ? List.of(supplied.vertexCarrier(), supplied.edgeCarrier(), supplied.labelCarrier())
+                : List.of(supplied.vertexCarrier(), supplied.edgeCarrier());
+        final List<List<Obj>> pools = labeled ? List.of(supplied.vertices(), supplied.edges(), supplied.labels())
+                : List.of(supplied.vertices(), supplied.edges());
+        final List<Result> results = new ArrayList<>();
         for (final Law law : claims) {
             final Obj motifs = stated.atDirect(uri(law.name()));
             if (!motifs.isLst() || motifs.isNoObj()) {
@@ -2018,36 +2053,7 @@ public final class AlgebraTool {
                 continue;
             }
             try {
-                List<Obj> pool = samples;
-                if (law != Law.incidence) {
-                    final Obj predicate = instance.at(f(ISA_EDGE));
-                    if (!predicate.isInst() || predicate.isNoObj()) {
-                        results.add(Result.unchecked(law, ISA_EDGE, "the graph declares no edge predicate"));
-                        continue;
-                    }
-                    if (supplied == null) {
-                        final Map<Object, Obj> neighbors = new LinkedHashMap<>();
-                        for (final Obj sample : samples) {
-                            graphNeighbor(neighbors, type, sample);
-                            graphNeighbors(instance, type, sample, OUT_I, neighbors);
-                            graphNeighbors(instance, type, sample, IN_I, neighbors);
-                        }
-                        pool = List.copyOf(neighbors.values());
-                    } else {
-                        if (Stream.of(supplied.va(), supplied.vb()).filter(Objects::nonNull).anyMatch(x -> graphEdge(predicate, x))
-                                || Stream.of(supplied.ea(), supplied.eb()).filter(Objects::nonNull).anyMatch(x -> !graphEdge(predicate, x)))
-                            throw MTronException.of("the named graph sample has the wrong sort");
-                    }
-                }
-                final Rec rules = MRec.rec(uri(law.name()), motifs);
-                final boolean holds;
-                if (stated.has(Law.labeled_incidence.name())) {
-                    if (supplied == null || supplied.labelCarrier() == null || supplied.labels().isEmpty()) {
-                        results.add(Result.uncheckable(law, "graph", "the labeled graph requires a label carrier and samples"));
-                        continue;
-                    }
-                    holds = verify(instance, List.of(carrier, supplied.labelCarrier()), List.of(pool, supplied.labels()), rules, null, false);
-                } else holds = verify(instance, carrier, pool, rules, null, false);
+                final boolean holds = verify(instance, carriers, pools, MRec.rec(uri(law.name()), motifs), null, false);
                 results.add(new Result(law, "graph", holds ? Verdict.holds : Verdict.failed, motifs.toString(), "true",
                                        bool(holds), bool(true), null));
             } catch (final RuntimeException e) {
@@ -2057,54 +2063,10 @@ public final class AlgebraTool {
         return results;
     }
 
-    /** Compare each source with the destinations its incidence, adjacency, or composed incidence reaches. */
-    private static List<Obj> graphTargets(final Rec instance, final Type carrier, final List<Obj> samples, final boolean binary) {
-        final Map<Object, Obj> neighbors = new LinkedHashMap<>();
-        for (final Obj sample : samples) {
-            graphNeighbor(neighbors, carrier, sample);
-            for (final String role : List.of(OUT_A, IN_A))
-                graphNeighbors(instance, carrier, sample, role, neighbors);
-            for (final String first : List.of(OUT_I, IN_I)) {
-                final Map<Object, Obj> incident = new LinkedHashMap<>();
-                graphNeighbors(instance, carrier, sample, first, incident);
-                neighbors.putAll(incident);
-                if (binary)
-                    for (final Obj via : incident.values())
-                        graphNeighbors(instance, carrier, via, OUT_I.equals(first) ? IN_I : OUT_I, neighbors);
-            }
-        }
-        return List.copyOf(neighbors.values());
-    }
-
-    private static void graphSorts(final Map<String, List<Obj>> pools, final Obj predicate, final List<Obj> samples,
-                                   final String vertexSlot, final String edgeSlot) {
-        final List<Obj> vertices = new ArrayList<>(), edges = new ArrayList<>();
-        for (final Obj sample : samples)
-            (graphEdge(predicate, sample) ? edges : vertices).add(sample);
-        pools.put(vertexSlot, vertices);
-        pools.put(edgeSlot, edges);
-    }
-
-    private static boolean graphEdge(final Obj predicate, final Obj sample) {
-        final Obj edge = predicate.apply(sample);
-        if (!edge.isBool() || !edge.c().isOne())
-            throw MTronException.of("isa_edge returned %s for %s", edge, sample);
-        return edge.boolValue();
-    }
-
-    private static void graphNeighbor(final Map<Object, Obj> neighbors, final Type type, final Obj value) {
-        if (value.isFail() || !value.c().isExact() || value.c().min() < 0L || !isValue(type, value.c(1L)))
-            throw MTronException.of("invalid graph neighbor: %s", value);
-        final Obj unit = value.c().isOne() ? value : value.c(1L);
-        // A NEIGHBOR IS KEYED AS ITS SLOT READS IT, at no address (a slot is read with *, which strips it): an element
-        // sampled at its address and the value a role returns of it are one neighbor, where keyed by the address the one,
-        // and by the value the other, each pgrph element was in the pool twice
-        neighbors.putIfAbsent(Space.Helper.detach(unit), unit);
-    }
-
-    private static void graphNeighbors(final Rec instance, final Type type, final Obj from, final String role,
-                                       final Map<Object, Obj> neighbors) {
-        instance.at(f(role)).apply(from).stream().forEach(value -> graphNeighbor(neighbors, type, value));
+    /** Whether a sort has a carrier and samples, each one value of it. */
+    private static boolean sampled(final Type carrier, final List<Obj> samples) {
+        return null != carrier && null != samples && !samples.isEmpty()
+                && samples.stream().allMatch(sample -> isValue(carrier, sample) && sample.c().isOne());
     }
 
     /* ------------------------------------------------------------------ the probe precondition */

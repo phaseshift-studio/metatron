@@ -31,6 +31,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.AbstractInstSetTest;
 import studio.phaseshift.metatron.isa.m.mInstSet;
+import studio.phaseshift.metatron.isa.m.mTypes;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.BasicCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Rewriter;
@@ -1666,28 +1667,46 @@ public class catInstSetTest extends AbstractInstSetTest {
     }
 
     /**
-     * The binary and Boolean refinements require one edge predicate in addition to the four traversal roles.
+     * THE GRAPH THEORIES ARE VERTEX/EDGE DISTINCTIONS (Marko, 2026-12-28): graph_theory names a vertex's adjacent
+     * vertices, its incident edges and an edge's incident vertices, assuming no direction; directed_graph_theory adds
+     * each direction's steps; directed_labeled_graph_theory an edge's label. A refinement requires the roles it adds, an
+     * instance of it is an instance of every theory it refines, and each states its own law. Every edge has two ends, so
+     * no theory states an arity of its own (Marko: "hopefully we can simplify our graph_theory hierarchy"): graph_theory >
+     * directed_graph_theory, and directed_labeled_graph_theory and boolean_graph_theory each refine the directed one.
      */
     @Test
     void testTheGraphTheories() {
         final Obj id = instB(ID_INST_TID, lst());
-        final Map<Obj, Obj> roles = mutableMap(uri(OUT_I), id, uri(IN_I), id, uri(OUT_A), id, uri(IN_A), id);
-        final Map<Obj, Obj> classified = mutableMap(roles);
-        classified.put(uri(ISA_EDGE), id);
-        for (final fURI refinement : List.of(BINARY_GRAPH_THEORY_TID, LABELED_BINARY_GRAPH_THEORY_TID, BOOLEAN_GRAPH_THEORY_TID))
+        final Map<Obj, Obj> roles = mutableMap(uri(ADJ_V), id, uri(INC_E), id, uri(INC_V), id);
+        final Map<Obj, Obj> directed = mutableMap(roles);
+        for (final String role : List.of(OUT_E, IN_E, OUT_V, IN_V, OUT, IN))
+            directed.put(uri(role), id);
+        final Map<Obj, Obj> labeled = mutableMap(directed);
+        labeled.put(uri(LABEL), id);
+        for (final fURI refinement : List.of(DIRECTED_GRAPH_THEORY_TID, DIRECTED_LABELED_GRAPH_THEORY_TID,
+                                             BOOLEAN_GRAPH_THEORY_TID))
             assertThrows(MTronException.class, () -> rec(mutableMap(roles), refinement, null));
-        assertThrows(MTronException.class, () -> rec(mutableMap(classified), LABELED_BINARY_GRAPH_THEORY_TID, null));
-        final Rec instance = rec(classified, BOOLEAN_GRAPH_THEORY_TID, null);
-        for (final fURI parent : List.of(GRAPH_THEORY_TID, BINARY_GRAPH_THEORY_TID, BOOLEAN_GRAPH_THEORY_TID))
+        assertThrows(MTronException.class, () -> rec(mutableMap(directed), DIRECTED_LABELED_GRAPH_THEORY_TID, null));
+        final Rec instance = rec(labeled, DIRECTED_LABELED_GRAPH_THEORY_TID, null);
+        for (final fURI parent : List.of(GRAPH_THEORY_TID, DIRECTED_GRAPH_THEORY_TID, DIRECTED_LABELED_GRAPH_THEORY_TID))
             checkEquality(LOG, instance, T(parent).apply(instance), true);
-        for (final Obj role : roles.keySet()) {
-            final Map<Obj, Obj> missing = mutableMap(roles);
-            missing.remove(role);
-            assertThrows(MTronException.class, () -> rec(missing, GRAPH_THEORY_TID, null));
+        final Rec simple = rec(directed, BOOLEAN_GRAPH_THEORY_TID, null);
+        for (final fURI parent : List.of(GRAPH_THEORY_TID, DIRECTED_GRAPH_THEORY_TID, BOOLEAN_GRAPH_THEORY_TID))
+            checkEquality(LOG, simple, T(parent).apply(simple), true);
+        for (final Map<Obj, Obj> required : List.of(roles, directed)) {
+            for (final Obj role : required.keySet()) {
+                final Map<Obj, Obj> missing = mutableMap(required);
+                missing.remove(role);
+                assertThrows(MTronException.class, () -> rec(missing, required == roles ? GRAPH_THEORY_TID : DIRECTED_GRAPH_THEORY_TID, null));
+            }
         }
-        assertEquals(GRAPH_THEORY_TID, BINARY_GRAPH_THEORY_TYPE.tid());
-        assertEquals(BINARY_GRAPH_THEORY_TID, BOOLEAN_GRAPH_THEORY_TYPE.tid());
-        assertEquals(BINARY_GRAPH_THEORY_TID, LABELED_BINARY_GRAPH_THEORY_TYPE.tid());
+        assertEquals(GRAPH_THEORY_TID, DIRECTED_GRAPH_THEORY_TYPE.tid());
+        assertEquals(DIRECTED_GRAPH_THEORY_TID, DIRECTED_LABELED_GRAPH_THEORY_TYPE.tid());
+        assertEquals(DIRECTED_GRAPH_THEORY_TID, BOOLEAN_GRAPH_THEORY_TYPE.tid());
+        assertEquals(List.of(Law.incidence, Law.directed_incidence, Law.labeled_incidence),
+                     mTypes.axiomsOf(DIRECTED_LABELED_GRAPH_THEORY_TID));
+        assertEquals(List.of(Law.incidence, Law.directed_incidence, Law.boolean_adjacency),
+                     mTypes.axiomsOf(BOOLEAN_GRAPH_THEORY_TID));
     }
 
     /**

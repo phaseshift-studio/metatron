@@ -123,15 +123,19 @@ public enum Law {
      */
     action,
     /**
-     * Each incidence is reciprocal and adjacency reverses with the opposite direction, including multiplicity.
+     * Every edge joins two vertices, a loop its one vertex twice; a vertex's incident edges and an edge's incident
+     * vertices are converses, counting multiplicity; a vertex's adjacent vertices are its incident edges' incident
+     * vertices, itself once less for each incident edge; and each step returns elements of its sort.
      */
     incidence,
     /**
-     * Each edge has one endpoint in each direction and adjacency is the composition of incidence steps.
+     * Every edge has one tail and one head; a vertex's incident edges are its out-edges and in-edges, an edge's incident
+     * vertices its tail and head, and a vertex's adjacent vertices its out- and in-adjacent ones; each direction's edge
+     * and end steps are converses, and adjacency composes them.
      */
-    binary_incidence,
+    directed_incidence,
     /**
-     * Incidence and adjacency restricted to an edge label.
+     * Each edge has exactly one label, and a step called with labels keeps the edges that carry one of them.
      */
     labeled_incidence,
     /**
@@ -307,6 +311,14 @@ public enum Law {
     private static final List<fURI> OPERATION = List.of(BINARY_ENDO, FOLD);
 
     /**
+     * The steps of a graph over its two sorts, its vertices {@code V} and its edges {@code E} (Marko, 2026-12-28: "all
+     * graph_theories will be vertex/edge distinctions"): a vertex's adjacent vertices ({@code V → V{*}}), a vertex's
+     * incident edges ({@code V → E{*}}) and an edge's incident vertices ({@code E → V{*}}).
+     */
+    private static final List<fURI> GRAPH_STEPS = List.of(f("inst?dom=V&rng=V{*}"), f("inst?dom=V&rng=E{*}"),
+                                                          f("inst?dom=E&rng=V{*}"));
+
+    /**
      * A signature for a form law — {@code inst}: the law is about an instruction's form, not an operation on a
      * carrier.
      */
@@ -353,11 +365,16 @@ public enum Law {
                     + "prefix, law_shard's floatable run) admits only declared-pure instructions";
             case nomadic -> "the machine axis: applying it changes the current machine, so what follows it runs, and "
                     + "is compiled, in another machine — a compilation boundary no stage crosses";
-            case incidence -> "outI and inI are each self-converse, and outA and inA are converses with multiplicity";
-            case labeled_incidence ->
-                    "incidence restricted to one label composes with endpoint incidence to give labeled adjacency";
-            case binary_incidence ->
-                    "each edge has one tail and one head, and adjacency composes the two incidences in vertex or edge order";
+            case incidence -> "every edge joins two vertices, incV returning a loop's one vertex twice; incE and incV are "
+                    + "converses, counting multiplicity; a vertex's adjacent vertices, adjV, are its incident edges' "
+                    + "incident vertices, the vertex itself once less for each incident edge; and incE returns edges, incV "
+                    + "and adjV vertices";
+            case directed_incidence -> "every edge has one tail and one head, outV and inV each returning one vertex; incE "
+                    + "is outE + inE, incV is outV + inV and adjV is out + in, as bags; outE and outV, and inE and inV, are "
+                    + "converses, counting multiplicity; out composes outE then inV, and in composes inE then outV";
+            case labeled_incidence -> "each edge has exactly one label, in the label carrier; an edge step called with "
+                    + "labels keeps the edges that carry one of them, an edge's end steps return its ends only when it "
+                    + "carries one, and out, in and adjV follow the matching edges";
             case boolean_adjacency -> "each ordered pair of vertices has at most one edge";
             case action -> "a monoid/group acting on a carrier — f(gh)x = f(g)f(h)x";
             case left_distributive -> "distributes over + on the left — a(b+c) = ab+ac";
@@ -444,8 +461,11 @@ public enum Law {
             case absorbing, idempotent, involution, unit -> List.of(ENDO);
             // the comparisons of a partially ordered carrier (A × A → bool)
             case poset -> List.of(RELATION);
-            case labeled_incidence -> List.of(f("inst?dom=A&rng=A{*}&args=[L]"));
-            case incidence, binary_incidence, boolean_adjacency -> List.of(f("inst?dom=A&rng=A{*}"));
+            // a graph's steps over its two sorts, vertices V and edges E, and a labeled step's zero or more labels L
+            case incidence, directed_incidence -> GRAPH_STEPS;
+            case labeled_incidence -> List.of(f("inst?dom=V&rng=V{*}&args=[L{*}]"), f("inst?dom=V&rng=E{*}&args=[L{*}]"),
+                                              f("inst?dom=E&rng=V{*}&args=[L{*}]"), f("inst?dom=E&rng=L"));
+            case boolean_adjacency -> List.of(f("inst?dom=V&rng=V{*}"));
             // the expansion of the carrier into its summands
             case orthogonal -> List.of(f("inst?dom=A&rng=A{*}"));
             // the reducer's distributivity, and the closure it iterates: both are laws of an unbounded iterate

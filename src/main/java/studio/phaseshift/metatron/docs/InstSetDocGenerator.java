@@ -1482,13 +1482,17 @@ public class InstSetDocGenerator {
             Map.entry("blocked", "cannot float past a barrier — a reduce anchors the coefficient in place"),
             Map.entry("pure", "the effect axis: it reads and writes no state outside the stream — the result is a function of the lhs and args alone, with no write, no print, no spawn. Declared, never inferred"),
             Map.entry("nomadic", "the machine axis: applying it changes the current machine, so what follows it runs — and is compiled — in another machine, a compilation boundary no stage crosses. move, push, pop and cut declare it"),
-            Map.entry("incidence", "outI and inI are each their own converse, and outA is the converse of inA, counting multiplicities: "
-                    + "\\(\\mathrm{outI}^{\\top}=\\mathrm{outI},\\quad \\mathrm{inI}^{\\top}=\\mathrm{inI},\\quad \\mathrm{outA}^{\\top}=\\mathrm{inA}\\)"),
-            Map.entry("labeled_incidence", "Restrict incidence to the supplied edge label. Vertex adjacency follows the selected edges to their endpoints: "
-                    + "\\(A_\\ell=O_\\ell I\\). Edge adjacency selects the next incident edge by label."),
-            Map.entry("binary_incidence", "each edge has one tail and one head: \\(|\\mathrm{outI}(e)|=|\\mathrm{inI}(e)|=1\\). "
-                    + "Incidence switches between vertices and edges. Forward adjacency follows outI then inI from a vertex, "
-                    + "and inI then outI from an edge. Backward adjacency reverses those steps."),
+            Map.entry("incidence", "every edge joins two vertices, a loop its one vertex twice, a vertex's incident edges and an edge's incident "
+                    + "vertices are converses, counting multiplicities, and a vertex's adjacent vertices are its incident edges' incident vertices, "
+                    + "the vertex itself once less for each incident edge: \\(|\\mathrm{incV}(e)|=2,\\quad \\mathrm{incE}^{\\top}=\\mathrm{incV},\\quad "
+                    + "\\mathrm{adjV}(v)=\\mathrm{incV}(\\mathrm{incE}(v))-|\\mathrm{incE}(v)|\\,v\\)"),
+            Map.entry("directed_incidence", "every edge has one tail and one head, the incidences and the adjacency are sums of their two "
+                    + "directions, each direction's edge and end steps are converses, and adjacency composes them: "
+                    + "\\(|\\mathrm{outV}(e)|=|\\mathrm{inV}(e)|=1,\\quad \\mathrm{incE}=\\mathrm{outE}+\\mathrm{inE},\\quad \\mathrm{incV}=\\mathrm{outV}+\\mathrm{inV},"
+                    + "\\quad \\mathrm{adjV}=\\mathrm{out}+\\mathrm{in},\\quad \\mathrm{out}=\\mathrm{outE}\\cdot\\mathrm{inV},\\quad \\mathrm{in}=\\mathrm{inE}\\cdot\\mathrm{outV}\\)"),
+            Map.entry("labeled_incidence", "each edge has exactly one label, a step called with a label keeps the edges that carry it, "
+                    + "and adjacency follows the matching edges: \\(\\mathrm{outE}(\\ell)=\\mathrm{outE}\\cdot[\\mathrm{label}=\\ell],\\quad "
+                    + "\\mathrm{out}(\\ell)=\\mathrm{outE}(\\ell)\\cdot\\mathrm{inV}\\)"),
             Map.entry("boolean_adjacency", "each ordered vertex pair has at most one edge: \\(A_{uv}\\in\\{0,1\\}\\), "
                     + "where \\(A_{uv}\\) counts edges from \\(u\\) to \\(v\\)"),
             Map.entry("action", "a monoid/group acting on a carrier — \\(f(gh)x = f(g)f(h)x\\)"),

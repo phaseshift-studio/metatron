@@ -27,8 +27,8 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ADD_MONOID_FORM;
 import static studio.phaseshift.metatron.isa.m.mInstSet.TENSOR_FORM;
 import static studio.phaseshift.metatron.isa.m.mInstSet.TENSOR_THEORY_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.BINARY_GRAPH_THEORY_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.LABELED_BINARY_GRAPH_THEORY_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.DIRECTED_GRAPH_THEORY_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.DIRECTED_LABELED_GRAPH_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.BOOLEAN_GRAPH_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
@@ -58,10 +58,12 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.POLYNOMIAL_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.SPLIT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mTypes.*;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.eq_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.gte_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.id_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.is_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.lt_;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.mod_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
@@ -80,7 +82,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.LongFunction;
 import java.util.stream.Collectors;
+import java.util.stream.LongStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -98,6 +102,7 @@ import studio.phaseshift.metatron.algebra.PendingWrites;
 import studio.phaseshift.metatron.algebra.TheoryHelper;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.parser.mFluent;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
@@ -1048,154 +1053,351 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     private static final String MODERN = "[marko=>knows=>josh,marko=>created=>lop,marko=>knows=>vadas,"
             + "josh=>created=>ripple,josh=>created=>lop,peter=>created=>ripple]";
 
-    /** Each odd integer is the edge from the preceding even integer to the next even integer. */
+    /**
+     * A GRAPH OVER THE INTEGERS, its vertices the even integers and its edges the odd ones: an edge leaves the even
+     * integer below it and enters the one above, so a vertex's out-edge is its successor and its in-edge its
+     * predecessor, and its adjacent vertices are two away. A row is the offset of a vertex's adjacent vertices, the bound
+     * the edges are below, if any, the edge samples, and whether every theory the graph can state holds, every one but
+     * the labeled one, which needs labels. At an offset of zero a vertex is adjacent to itself, which none of its incident
+     * edges reaches; with the edges below 5, the vertex 4's incident edge 5 is no edge, so its incident edges leave their
+     * sort, though its converses and its adjacency hold over the same samples.
+     */
     @ParameterizedTest
-    @CsvSource(value = {"2 % true", "0 % false"}, delimiter = '%')
-    void binaryGraphOverIntegers(final long adjacencyOffset, final boolean expected) {
-        final fURI graph = f("/m/algebratool/int_graph");
-        final Map<Obj, Obj> roles = mutableMap(
-                uri(ISA_EDGE), instC(graph.extend(ISA_EDGE).dom(INT_TID).rng(BOOL_TID), lst(),
-                                     x -> bool(x.intValue() % 2 != 0)),
-                uri(OUT_I), integerGraphStep(graph, OUT_I, n -> n % 2 == 0 ? n + 1 : n - 1),
-                uri(IN_I), integerGraphStep(graph, IN_I, n -> n % 2 == 0 ? n - 1 : n + 1),
-                uri(OUT_A), integerGraphStep(graph, OUT_A, n -> n + adjacencyOffset),
-                uri(IN_A), integerGraphStep(graph, IN_A, n -> n - adjacencyOffset));
-        final List<List<Obj>> samples = List.of(List.of(jnt(2), jnt(3), jnt(4), jnt(5)));
-        assertTrue(AlgebraTool.verify(rec(roles, GRAPH_THEORY_TID, null), List.of(INT_TYPE), samples));
-        assertEquals(expected, AlgebraTool.verify(rec(roles, BINARY_GRAPH_THEORY_TID, null), List.of(INT_TYPE), samples));
+    @CsvSource(value = {
+            "2 %   % 3,5 % true",
+            "0 %   % 3,5 % false",
+            "2 %   % 3   % true",
+            "2 % 5 % 3   % false"
+    }, delimiter = '%')
+    void graphTheoriesOverIntegers(final long offset, final Long below, final String edges, final boolean expected) {
+        final Map<Obj, Obj> roles = integerGraph(offset);
+        final List<Type> carriers = List.of(integers(0, null), integers(1, below));
+        final List<List<Obj>> samples = List.of(List.of(jnt(2), jnt(4)),
+                                                Stream.of(edges.split(",")).map(edge -> (Obj) jnt(Long.parseLong(edge.trim()))).toList());
+        for (final fURI theory : List.of(GRAPH_THEORY_TID, DIRECTED_GRAPH_THEORY_TID, BOOLEAN_GRAPH_THEORY_TID))
+            assertEquals(expected, AlgebraTool.verify(rec(roles, theory, null), carriers, samples), theory::toString);
     }
 
-    /** One vertex and one loop, with an integer label so graph verification cannot depend on URI labels. */
+    /** The integer graph's steps, its adjacent vertices the offset away. */
+    private static Map<Obj, Obj> integerGraph(final long offset) {
+        final fURI graph = f("/m/algebratool/int_graph");
+        final Map<Obj, Obj> roles = new LinkedHashMap<>();
+        roles.put(uri(ADJ_V), integerGraphStep(graph, ADJ_V, n -> LongStream.of(n + offset, n - offset)));
+        roles.put(uri(INC_E), integerGraphStep(graph, INC_E, n -> LongStream.of(n + 1, n - 1)));
+        roles.put(uri(INC_V), integerGraphStep(graph, INC_V, n -> LongStream.of(n - 1, n + 1)));
+        roles.put(uri(OUT_E), integerGraphStep(graph, OUT_E, n -> LongStream.of(n + 1)));
+        roles.put(uri(IN_E), integerGraphStep(graph, IN_E, n -> LongStream.of(n - 1)));
+        roles.put(uri(OUT_V), integerGraphStep(graph, OUT_V, n -> LongStream.of(n - 1)));
+        roles.put(uri(IN_V), integerGraphStep(graph, IN_V, n -> LongStream.of(n + 1)));
+        roles.put(uri(OUT), integerGraphStep(graph, OUT, n -> LongStream.of(n + offset)));
+        roles.put(uri(IN), integerGraphStep(graph, IN, n -> LongStream.of(n - offset)));
+        return roles;
+    }
+
+    private static Inst integerGraphStep(final fURI graph, final String role, final LongFunction<LongStream> step) {
+        return instC(graph.extend(role).dom(INT_TID).rng(INT_TID.maybeSome()), lst(),
+                     input -> objs(step.apply(input.intValue()).mapToObj(n -> (Obj) jnt(n)).toList()));
+    }
+
+    /** The integers of one parity, below a bound when one is given. */
+    private static Type integers(final long parity, final Long below) {
+        final mFluent<?> sort = is_(mod_(jnt(2)).eq_(jnt(parity)));
+        if (null != below)
+            sort.is_(lt_(jnt(below)));
+        return TypeBuilder.build().tid(INT_TID).predicate(sort.tryToInst()).create();
+    }
+
+    /**
+     * One vertex and one loop, with an integer label so graph verification cannot depend on URI labels: the loop is the
+     * vertex's out-edge and its in-edge, so it is incident twice, and the vertex is adjacent to itself twice, once each
+     * way. A step called with the loop's label, 7, returns what it returns with none, and with any other label nothing.
+     */
     @Test
     void labeledGraphRegistration() {
         final fURI vid = f("/m/algebratool/labeled_loop");
         final Map<Obj, Obj> roles = new LinkedHashMap<>();
-        roles.put(uri(ISA_EDGE), instC(vid.extend(ISA_EDGE).dom(INT_TID).rng(BOOL_TID), lst(), x -> bool(x.intValue() == 1)));
-        for (final String role : List.of(OUT_I, IN_I, OUT_A, IN_A)) {
-            final boolean incidence = OUT_I.equals(role) || IN_I.equals(role);
-            roles.put(uri(role), instC(vid.extend(role).dom(INT_TID).rng(INT_TID), lst(),
-                    x -> incidence ? jnt(1 - x.intValue()).tid(vid) : x));
-            roles.put(uri(role + "L"), instC(vid.extend(role + "L").dom(INT_TID).rng(INT_TID.maybeSome()), lst(INT_TYPE),
-                    (x, inst) -> inst.arg(0).intValue() != 7 ? noobj() : incidence ? jnt(1 - x.intValue()).tid(vid) : x));
-        }
+        roles.put(uri(ADJ_V), loopStep(vid, ADJ_V, 0, 2));
+        roles.put(uri(INC_E), loopStep(vid, INC_E, 1, 2));
+        roles.put(uri(INC_V), loopStep(vid, INC_V, 0, 2));
+        roles.put(uri(OUT_E), loopStep(vid, OUT_E, 1, 1));
+        roles.put(uri(IN_E), loopStep(vid, IN_E, 1, 1));
+        roles.put(uri(OUT_V), loopStep(vid, OUT_V, 0, 1));
+        roles.put(uri(IN_V), loopStep(vid, IN_V, 0, 1));
+        roles.put(uri(OUT), loopStep(vid, OUT, 0, 1));
+        roles.put(uri(IN), loopStep(vid, IN, 0, 1));
+        roles.put(uri(LABEL), instC(vid.extend(LABEL).dom(INT_TID).rng(INT_TID), lst(), x -> jnt(7)));
         final Type carrier = TypeBuilder.build().tid(INT_TID).vid(vid)
-                .law(rec(uri(GRAPH_FORM), rec(roles, LABELED_BINARY_GRAPH_THEORY_TID, null))).create();
+                .law(rec(uri(GRAPH_FORM), rec(roles, DIRECTED_LABELED_GRAPH_THEORY_TID, null))).create();
         PendingWrites.drainUnder(f("/m/algebratool"));
-        final Obj vertex = jnt(0).tid(vid), edge = jnt(1).tid(vid);
-        new AlgebraTester().register(carrier, new AlgebraTool.GraphSamples(vertex, vertex, edge, edge,
-                INT_TYPE, List.of(jnt(7), jnt(9)))).verify();
+        final Type vertex = TypeBuilder.build().tid(INT_TID).predicate(is_(eq_(jnt(0))).tryToInst()).create();
+        final Type edge = TypeBuilder.build().tid(INT_TID).predicate(is_(eq_(jnt(1))).tryToInst()).create();
+        new AlgebraTester().register(carrier, new AlgebraTool.GraphSamples(vertex, List.of(jnt(0)), edge, List.of(jnt(1)),
+                                                                           INT_TYPE, List.of(jnt(7), jnt(9)))).verify();
     }
 
-    private static Inst integerGraphStep(final fURI graph, final String role, final java.util.function.LongUnaryOperator step) {
-        return instC(graph.extend(role).dom(INT_TID).rng(INT_TID.maybeSome()), lst(),
-                     input -> jnt(step.applyAsLong(input.intValue())));
+    /** A step of the loop graph: its one target, as many times as the loop gives it, for no label or the label 7. */
+    private static Inst loopStep(final fURI vid, final String role, final long target, final int copies) {
+        return instC(vid.extend(role).dom(INT_TID).rng(INT_TID.maybeSome()), lst(T(INT_TID.maybeSome())),
+                     (x, inst) -> inst.arg(0).isNoObj() || inst.arg(0).intValue() == 7
+                             ? objs(Stream.generate(() -> (Obj) jnt(target)).limit(copies).toList()) : noobj());
     }
 
-    /** The incidence tables hold edge identifiers so parallel edges remain independently addressable. */
+    /**
+     * THE MODERN GRAPH'S STEPS, BY SORT: TinkerPop's modern graph held as tables, its vertices, its edges and its labels
+     * uris of sorts of their own, an edge named by its tail, its label and its head. outE, inE, outV, inV and label are
+     * read off the tables, and incE, incV, out, in and adjV are derived from them as the theories state, so a variant
+     * that changes one step's results changes the steps derived from it too. A row is a variant, of the tables or of one
+     * step's results at one element (ModernGraph.changed), and the laws it fails, and each theory fails those of
+     * its laws and holds the rest. Every motif of every graph law is the one its law fails in some row, so deleting a
+     * motif turns a row red; incE's sort is graphTheoriesOverIntegers's.
+     */
     @ParameterizedTest
-    @CsvSource({
-            "modern, true, true",
-            "parallel, true, false",
-            "missing_head, false, false",
-            "two_heads, false, false",
-            "misclassified_neighbor, false, false",
-            "empty_predicate, false, false",
-            "wrong_converse, false, false",
-            "wrong_edge_adjacency, false, false"
-    })
-    void modernGraphLaws(final String variant, final boolean binaryOK, final boolean booleanOK) {
+    @CsvSource(value = {
+            // the modern graph, and the graph with a loop at josh, hold every theory; a second knows edge from marko to
+            // josh holds every theory but the boolean one
+            "modern              % ",
+            "loop                % ",
+            "parallel            % boolean_adjacency",
+            // an edge with no head has one end and no head (incV's count, inV's count); an edge with two tails has
+            // three ends and two tails (incV's count, outV's count)
+            "missing_head        % incidence,directed_incidence",
+            "two_tails           % incidence,directed_incidence",
+            // incE returns josh's loop once (incE = outE + inE); incE and adjV return it once (incE and incV are
+            // converses); incV drops a head incE keeps (incV = outV + inV)
+            "incE_loop_once      % incidence,directed_incidence,labeled_incidence",
+            "incE_adjV_loop_once % incidence,directed_incidence,labeled_incidence",
+            "incV_drops_head     % incidence,directed_incidence,labeled_incidence",
+            // adjV drops a vertex (adjacency; adjV = out + in), or returns an edge (adjV's sort)
+            "adjV_drops          % incidence,directed_incidence",
+            "adjV_edge           % incidence,directed_incidence",
+            // an edge's head or tail is an edge, the vertex steps keeping to vertices (incV's sort; inV's or outV's sort)
+            "head_edge           % incidence,directed_incidence",
+            "tail_edge           % incidence,directed_incidence",
+            // outE returns an edge of another tail, inE of another head (outE and outV, inE and inV, are converses)
+            "outE_foreign        % incidence,directed_incidence,labeled_incidence",
+            "inE_foreign         % incidence,directed_incidence,labeled_incidence",
+            // out or in drops a vertex its edges reach (out = outE.inV, in = inE.outV)
+            "out_drops           % incidence,directed_incidence",
+            "in_drops            % incidence,directed_incidence",
+            // outE or inE returns a vertex (their sorts), out or in an edge (theirs)
+            "outE_vertex         % incidence,directed_incidence",
+            "inE_vertex          % incidence,directed_incidence",
+            "out_edge            % incidence,directed_incidence",
+            "in_edge             % incidence,directed_incidence",
+            // an edge with no label or two (label's count), or a label of the vertex sort (label's sort)
+            "no_label            % labeled_incidence",
+            "two_labels          % labeled_incidence",
+            "foreign_label       % labeled_incidence",
+            // a step that ignores the label it is called with, the incident steps derived from it kept right
+            "outE_ignores_label  % labeled_incidence",
+            "inE_ignores_label   % labeled_incidence",
+            "incE_ignores_label  % labeled_incidence",
+            "outV_ignores_label  % labeled_incidence",
+            "inV_ignores_label   % labeled_incidence",
+            "incV_ignores_label  % labeled_incidence",
+            "out_ignores_label   % labeled_incidence",
+            "in_ignores_label    % labeled_incidence",
+            "adjV_ignores_label  % labeled_incidence"
+    }, delimiter = '%')
+    void modernGraphLaws(final String variant, final String failing) {
+        final List<String> fails = null == failing ? List.of() : Stream.of(failing.split(",")).map(String::trim).toList();
         final Rec modern = ObjmtronSerializer.eval(MODERN).asRec();
         checkCodeParseApply(LOG, MODERN + ">>marko", "{[knows=>josh],[created=>lop],[knows=>vadas]}");
         checkCodeParseApply(LOG, MODERN + ">>marko>>knows", "{josh,vadas}");
-        final Map<String, Map<String, List<String>>> steps = new LinkedHashMap<>();
-        for (final String role : List.of(OUT_I, IN_I, OUT_A, IN_A))
-            steps.put(role, new LinkedHashMap<>());
-        for (final Map.Entry<Obj, Obj> row : modern.jvm().entrySet()) {
-            final String tail = row.getKey().uriValue().toString();
-            for (final Obj labeled : row.getValue().stream().toList()) {
-                // a labeled edge is a rec of one key, [knows=>josh], and its entry is the arrow
-                final Rel rel = labeled.asRec().elements().findFirst().orElseThrow();
-                final String head = rel.second().uriValue().toString();
-                modernEdge(steps, tail + "/" + rel.first().uriValue() + "/" + head, tail, head);
-            }
-        }
-        if ("parallel".equals(variant))
-            modernEdge(steps, "second_knows", "marko", "josh");
-        final String ea = "marko/knows/josh";
-        final String eb = "josh/created/ripple";
-        final List<String> edges = modern.jvm().keySet().stream()
-                .flatMap(tail -> steps.get(OUT_I).get(tail.uriValue().toString()).stream()).toList();
-        for (final String edge : edges) {
-            final String head = steps.get(IN_I).get(edge).getFirst();
-            for (final String next : steps.get(OUT_I).getOrDefault(head, List.of())) {
-                steps.get(OUT_A).computeIfAbsent(edge, k -> new ArrayList<>()).add(next);
-                steps.get(IN_A).computeIfAbsent(next, k -> new ArrayList<>()).add(edge);
-            }
-        }
-        switch (variant) {
-            case "two_heads" -> {
-                steps.get(IN_I).get(ea).add("vadas");
-                steps.get(IN_I).get("vadas").add(ea);
-            }
-            case "missing_head" -> steps.get(IN_I).get(ea).clear();
-            case "wrong_converse" -> steps.get(IN_A).get("josh").clear();
-            case "wrong_edge_adjacency" -> steps.get(OUT_A).get(ea).clear();
-        }
-        for (final fURI theory : List.of(GRAPH_THEORY_TID, BINARY_GRAPH_THEORY_TID, BOOLEAN_GRAPH_THEORY_TID)) {
-            final fURI vid = f("/m/algebratool/modern_" + variant + "_" + theory.name());
-            final Map<Obj, Obj> roles = new LinkedHashMap<>();
-            steps.forEach((role, table) -> roles.put(uri(role),
-                    instC(vid.extend(role).dom(URI_TID).rng(URI_TID.maybeSome()), lst(), input ->
-                            objs(table.getOrDefault(input.uriValue().toString(), List.of()).stream()
-                                         .map(key -> uri(key).tid(vid))))));
-            if (!theory.equals(GRAPH_THEORY_TID))
-                roles.put(uri(ISA_EDGE), instC(vid.extend(ISA_EDGE).dom(URI_TID).rng(BOOL_TID), lst(), input -> {
-                    final String name = input.uriValue().toString();
-                    if ("empty_predicate".equals(variant)) return noobj();
-                    return bool(edges.contains(name) || ("misclassified_neighbor".equals(variant) && "vadas".equals(name)));
-                }));
-            final Type type = TypeBuilder.build().tid(URI_TID).vid(vid)
+        final ModernGraph graph = ModernGraph.of(modern, variant);
+        final Type vertexType = TypeBuilder.build().tid(URI_TID).vid(ModernGraph.VERTEX).create();
+        final Type edgeType = TypeBuilder.build().tid(URI_TID).vid(ModernGraph.EDGE).create();
+        final Type labelType = TypeBuilder.build().tid(URI_TID).vid(ModernGraph.LABELS).create();
+        final AlgebraTool.GraphSamples samples = new AlgebraTool.GraphSamples(
+                vertexType, graph.vertices(), edgeType, graph.edges(), labelType, List.of(ModernGraph.label("knows"), ModernGraph.label("created")));
+        final fURI steps = f("/m/algebratool/modern_" + variant);
+        final Map<Obj, Obj> roles = new LinkedHashMap<>();
+        for (final String role : List.of(ADJ_V, INC_E, INC_V, OUT_E, IN_E, OUT_V, IN_V, OUT, IN))
+            roles.put(uri(role), instC(steps.extend(role).dom(URI_TID).rng(URI_TID.maybeSome()), lst(T(URI_TID.maybeSome())),
+                                       (input, inst) -> objs(graph.step(role, input, inst.args().orElse(lst()).values()
+                                               .flatMap(Obj::stream).map(label -> label.uriValue().toString()).toList()))));
+        roles.put(uri(LABEL), instC(steps.extend(LABEL).dom(URI_TID).rng(URI_TID.maybeSome()), lst(),
+                                    input -> objs(graph.step(LABEL, input, List.of()))));
+        for (final fURI theory : List.of(GRAPH_THEORY_TID, DIRECTED_GRAPH_THEORY_TID, BOOLEAN_GRAPH_THEORY_TID,
+                                         DIRECTED_LABELED_GRAPH_THEORY_TID)) {
+            final Type type = TypeBuilder.build().tid(URI_TID).vid(steps.extend(theory.name()))
                     .law(rec(uri(GRAPH_FORM), rec(roles, theory, null))).create();
             PendingWrites.drainUnder(f("/m/algebratool"));
-            final AlgebraTool.GraphSamples samples = new AlgebraTool.GraphSamples(
-                    uri("marko").tid(vid), uri("josh").tid(vid), uri(ea).tid(vid), uri(eb).tid(vid));
             final List<Law> claims = axiomsOf(theory);
             final AlgebraTool.Report report = AlgebraTool.analyzeType(type, claims, samples);
-            final boolean expected = theory.equals(GRAPH_THEORY_TID)
-                    ? List.of("modern", "parallel", "two_heads", "misclassified_neighbor", "empty_predicate").contains(variant)
-                    : theory.equals(BINARY_GRAPH_THEORY_TID) ? binaryOK : booleanOK;
-            assertEquals(expected, report.ok(), () -> report.toRec().toString());
+            final List<String> failed = claims.stream().map(Enum::name).filter(fails::contains).toList();
+            assertEquals(failed, laws(report.failed()), () -> theory + ": " + report.toRec());
+            assertEquals(failed.isEmpty(), report.ok(), () -> theory + ": " + report.toRec());
             assertEquals(List.of(), laws(report.uncheckable()), () -> report.toRec().toString());
-            if (report.ok())
-                assertEquals(Set.copyOf(claims.stream().map(Enum::name).toList()), Set.copyOf(laws(report.holds())));
-            if ("modern".equals(variant))
-                new AlgebraTester().register(type, samples).verify();
-            if ("misclassified_neighbor".equals(variant) && theory.equals(BINARY_GRAPH_THEORY_TID)) {
+            if (!"modern".equals(variant))
+                continue;
+            new AlgebraTester().register(type, samples).verify();
+            if (theory.equals(DIRECTED_GRAPH_THEORY_TID)) {
                 final Rec instance = TheoryHelper.instance(type, GRAPH_FORM);
-                assertFalse(AlgebraTool.verify(instance, List.of(type), List.of(List.of(samples.va(), samples.vb(), samples.ea(), samples.eb()))),
-                            "the stored rules must reject a vertex adjacent to an object classified as an edge");
+                assertTrue(AlgebraTool.verify(instance, List.of(vertexType, edgeType), List.of(samples.vertices(), samples.edges())));
+                assertThrows(MTronException.class, () -> AlgebraTool.verify(instance, List.of(vertexType), List.of(samples.vertices())));
+                // a graph's elements are no values of its type, so a graph given no samples is checked on none
+                final AlgebraTool.Report unsampled = AlgebraTool.analyzeType(type, claims);
+                assertEquals(claims.stream().map(Enum::name).toList(), laws(unsampled.uncheckable()), () -> unsampled.toRec().toString());
             }
-            if ("modern".equals(variant) && theory.equals(BINARY_GRAPH_THEORY_TID)) {
-                final Rec instance = TheoryHelper.instance(type, GRAPH_FORM);
-                assertTrue(AlgebraTool.verify(instance, List.of(type), List.of(List.of(samples.va(), samples.vb(), samples.ea(), samples.eb()))));
-                assertThrows(MTronException.class, () -> AlgebraTool.verify(instance, List.of(type), List.of(List.of(samples.va()))));
-                final AlgebraTool.Report inferred = AlgebraTool.analyzeType(type, claims);
-                assertEquals(List.of(), laws(inferred.uncheckable()));
-                assertTrue(inferred.ok(), () -> inferred.toRec().toString());
-            }
-            if ("parallel".equals(variant) && theory.equals(BOOLEAN_GRAPH_THEORY_TID))
-                assertEquals(Set.of("boolean_adjacency"), Set.copyOf(laws(report.failed())));
         }
     }
 
-    private static void modernEdge(final Map<String, Map<String, List<String>>> steps,
-                                   final String edge, final String tail, final String head) {
-        steps.get(OUT_I).computeIfAbsent(tail, k -> new ArrayList<>()).add(edge);
-        steps.get(OUT_I).put(edge, List.of(tail));
-        steps.get(IN_I).computeIfAbsent(head, k -> new ArrayList<>()).add(edge);
-        steps.get(IN_I).put(edge, new ArrayList<>(List.of(head)));
-        steps.get(OUT_A).computeIfAbsent(tail, k -> new ArrayList<>()).add(head);
-        steps.get(IN_A).computeIfAbsent(head, k -> new ArrayList<>()).add(tail);
+    /**
+     * The modern graph's tables, each edge's labels, tails and heads, and the variant that changes them or one step's
+     * results. Every element is a uri of its sort, and an edge's end is an edge where a variant has it.
+     */
+    private record ModernGraph(Map<String, List<Obj>> labels, Map<String, List<Obj>> tails, Map<String, List<Obj>> heads,
+                               String variant) {
+
+        private static final fURI VERTEX = f("/m/algebratool/modern_vertex");
+        private static final fURI EDGE = f("/m/algebratool/modern_edge");
+        private static final fURI LABELS = f("/m/algebratool/modern_label");
+        /** the edge most variants change: marko knows josh */
+        private static final String EA = "marko/knows/josh";
+        /** a knows loop at josh */
+        private static final String LOOP = "josh/knows/josh";
+        /** an edge where a vertex belongs */
+        private static final Obj AN_EDGE = edge("peter/created/ripple");
+
+        private static ModernGraph of(final Rec modern, final String variant) {
+            final ModernGraph graph = new ModernGraph(new LinkedHashMap<>(), new LinkedHashMap<>(), new LinkedHashMap<>(), variant);
+            for (final Map.Entry<Obj, Obj> row : modern.jvm().entrySet()) {
+                final String tail = row.getKey().uriValue().toString();
+                for (final Obj labeled : row.getValue().stream().toList()) {
+                    // a labeled edge is a rec of one key, [knows=>josh], and its entry is the edge
+                    final Rel rel = labeled.asRec().elements().findFirst().orElseThrow();
+                    final String label = rel.first().uriValue().toString();
+                    graph.add(tail + "/" + label + "/" + rel.second().uriValue(), label, tail, rel.second().uriValue().toString());
+                }
+            }
+            switch (variant) {
+                case "parallel" -> graph.add("second_knows", "knows", "marko", "josh");
+                case "loop", "incE_loop_once", "incE_adjV_loop_once" -> graph.add(LOOP, "knows", "josh", "josh");
+                case "missing_head" -> graph.heads.put(EA, List.of());
+                case "two_tails" -> graph.tails.put(EA, List.of(vertex("marko"), vertex("peter")));
+                case "head_edge" -> graph.heads.put(EA, List.of(AN_EDGE));
+                case "tail_edge" -> graph.tails.put(EA, List.of(AN_EDGE));
+                case "no_label" -> graph.labels.put(EA, List.of());
+                case "two_labels" -> graph.labels.put(EA, List.of(label("knows"), label("created")));
+                case "foreign_label" -> graph.labels.put(EA, List.of(vertex("likes")));
+                default -> {
+                }
+            }
+            return graph;
+        }
+
+        private static Obj vertex(final String name) {
+            return uri(name).tid(VERTEX);
+        }
+
+        private static Obj edge(final String name) {
+            return uri(name).tid(EDGE);
+        }
+
+        private static Obj label(final String name) {
+            return uri(name).tid(LABELS);
+        }
+
+        private void add(final String edge, final String label, final String tail, final String head) {
+            this.labels.put(edge, List.of(label(label)));
+            this.tails.put(edge, List.of(vertex(tail)));
+            this.heads.put(edge, List.of(vertex(head)));
+        }
+
+        /** every vertex an edge ends at */
+        private List<Obj> vertices() {
+            return Stream.concat(this.tails.values().stream(), this.heads.values().stream()).flatMap(List::stream)
+                    .filter(end -> !AN_EDGE.equals(end)).distinct().toList();
+        }
+
+        private List<Obj> edges() {
+            return this.labels.keySet().stream().map(ModernGraph::edge).toList();
+        }
+
+        /** Whether an edge carries one of the labels, none meaning every edge. */
+        private boolean carries(final String edge, final List<String> called) {
+            return called.isEmpty() || this.labels.getOrDefault(edge, List.of()).stream()
+                    .anyMatch(label -> called.contains(label.uriValue().toString()));
+        }
+
+        /** The edges the vertex is an end of, in the order the edges were added, as many times as it is one. */
+        private List<Obj> incident(final Map<String, List<Obj>> ends, final String vertex, final List<String> called) {
+            return this.labels.keySet().stream().filter(edge -> this.carries(edge, called))
+                    .flatMap(edge -> ends.get(edge).stream().filter(end -> vertex.equals(end.uriValue().toString())).map(end -> edge(edge)))
+                    .toList();
+        }
+
+        /**
+         * A role's step from an element, called with labels, none meaning every edge: outE, inE, outV, inV and label read
+         * off the tables, the other steps derived from them as the theories state, and each changed as the variant has it.
+         */
+        private List<Obj> step(final String role, final Obj from, final List<String> called) {
+            final String at = from.uriValue().toString();
+            final List<Obj> derived = switch (role) {
+                case OUT_E -> this.incident(this.tails, at, called);
+                case IN_E -> this.incident(this.heads, at, called);
+                case INC_E -> Stream.concat(this.step(OUT_E, from, called).stream(), this.step(IN_E, from, called).stream()).toList();
+                case OUT_V -> this.carries(at, called) ? this.tails.getOrDefault(at, List.of()) : List.of();
+                case IN_V -> this.carries(at, called) ? this.heads.getOrDefault(at, List.of()) : List.of();
+                case INC_V -> Stream.concat(this.step(OUT_V, from, called).stream(), this.step(IN_V, from, called).stream()).toList();
+                case OUT -> this.step(OUT_E, from, called).stream().flatMap(edge -> this.step(IN_V, edge, List.of()).stream()).toList();
+                case IN -> this.step(IN_E, from, called).stream().flatMap(edge -> this.step(OUT_V, edge, List.of()).stream()).toList();
+                case ADJ_V -> Stream.concat(this.step(OUT, from, called).stream(), this.step(IN, from, called).stream()).toList();
+                case LABEL -> this.labels.getOrDefault(at, List.of());
+                default -> throw MTronException.of("%s is no step of the modern graph", role);
+            };
+            return this.changed(role, from, called, derived);
+        }
+
+        /**
+         * The variant's change to one step's results at one element, each case its variant, its step and its element; the
+         * steps derived from the step follow it. A step that ignores its labels ignores them at the element whose results
+         * they narrow (marko's out-steps, josh's in-steps, the end steps of marko knows josh), and the incident step
+         * derived from it is kept right, so the step is the one wrong.
+         */
+        private List<Obj> changed(final String role, final Obj from, final List<String> called, final List<Obj> derived) {
+            final String at = from.uriValue().toString();
+            if (this.variant.endsWith("_ignores_label")) {
+                final String ignoring = this.variant.substring(0, this.variant.indexOf("_ignores_label"));
+                final String element = switch (ignoring) {
+                    case IN_E, IN -> "josh";
+                    case OUT_V, IN_V, INC_V -> EA;
+                    default -> "marko";
+                };
+                if (called.isEmpty() || !element.equals(at))
+                    return derived;
+                if (ignoring.equals(role))
+                    return this.step(role, from, List.of());
+                final boolean incident = INC_E.equals(role) && List.of(OUT_E, IN_E).contains(ignoring)
+                        || INC_V.equals(role) && List.of(OUT_V, IN_V).contains(ignoring);
+                return incident ? new ModernGraph(this.labels, this.tails, this.heads, "modern").step(role, from, called) : derived;
+            }
+            if (!called.isEmpty())
+                return derived;
+            return switch (this.variant + " " + role + " " + at) {
+                case "incE_loop_once incE josh", "incE_adjV_loop_once incE josh" -> less(derived, edge(LOOP));
+                case "incE_adjV_loop_once adjV josh" -> less(derived, vertex("josh"));
+                case "incV_drops_head incV " + EA, "adjV_drops adjV marko", "out_drops out marko" -> less(derived, vertex("josh"));
+                case "in_drops in josh" -> less(derived, vertex("marko"));
+                case "head_edge out marko", "tail_edge in josh" -> less(derived, AN_EDGE);
+                case "adjV_edge adjV marko", "out_edge out marko", "in_edge in josh" -> more(derived, AN_EDGE);
+                case "outE_foreign outE josh", "inE_foreign inE marko" -> more(derived, edge(EA));
+                case "outE_vertex outE marko" -> more(derived, vertex("lop"));
+                case "inE_vertex inE josh" -> more(derived, vertex("marko"));
+                default -> derived;
+            };
+        }
+
+        private static List<Obj> less(final List<Obj> results, final Obj result) {
+            final List<Obj> fewer = new ArrayList<>(results);
+            fewer.remove(result);
+            return fewer;
+        }
+
+        private static List<Obj> more(final List<Obj> results, final Obj result) {
+            return Stream.concat(results.stream(), Stream.of(result)).toList();
+        }
     }
 
     /**

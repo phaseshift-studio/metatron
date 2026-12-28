@@ -23,6 +23,8 @@ import org.apache.tinkerpop.gremlin.tinkergraph.structure.TinkerGraph;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.algebra.AlgebraTester;
 import studio.phaseshift.metatron.algebra.AlgebraTool;
 import studio.phaseshift.metatron.algebra.TheoryHelper;
@@ -39,28 +41,34 @@ import studio.phaseshift.metatron.util.MTronException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.CONFIG;
-import static studio.phaseshift.metatron.Tokens.IN_A;
-import static studio.phaseshift.metatron.Tokens.OUT_A;
+import static studio.phaseshift.metatron.Tokens.IN;
+import static studio.phaseshift.metatron.Tokens.OUT;
 import static studio.phaseshift.metatron.Tokens.PATTERN;
 import static studio.phaseshift.metatron.Tokens.ROUTE;
 import static studio.phaseshift.metatron.Tokens.SCHEMA;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.db.grph.grphInstSet.GRPH_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.GRAPH_FORM;
+import static studio.phaseshift.metatron.isa.m.mInstSet.REC_TYPE;
+import static studio.phaseshift.metatron.isa.m.mInstSet.REL_TYPE;
 import static studio.phaseshift.metatron.isa.m.mInstSet.URI_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
- * pgrph::T, A LABELED BINARY GRAPH (Marko, 2026-12-27): the type is held to the algebra it declares
- * ({@link grphTypes#declareAlgebras()}) over the TinkerPop modern graph, its two sorts the data at its V and at its E,
- * and every vertex and every edge a sample (Marko: "just give it the tinkerpop modern graph and all vertices and all
- * edges as samples"), with knows and created its labels.
+ * pgrph::T, A DIRECTED LABELED GRAPH (Marko, 2026-12-27; 2026-12-28: "all graph_theories will be vertex/edge
+ * distinctions"): the type is held to the algebra it declares ({@link grphTypes#declareAlgebras()}), each role grph's own
+ * instruction, over the TinkerPop modern graph, its two sorts the data at its V and at its E, and every vertex and every
+ * edge a sample, as the graph returns it (Marko: "just give it the tinkerpop modern graph and all vertices and all edges
+ * as samples"), with knows and created its labels.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
@@ -91,30 +99,89 @@ public class PGraphTest extends AbstractObjTest {
     }
 
     /**
-     * A ROLE BOUND TO THE WRONG STEP FAILS THE THEORY: outA bound to inA's step reads a vertex's in-adjacent vertices,
-     * which are no converse of the out-adjacent ones, so the theory's stored rules refuse it over the same samples.
+     * THE SAMPLES ARE THE GRAPH'S ELEMENTS AS ITS STEPS RETURN THEM: a vertex's record anchored at its V/&lt;id&gt; and an
+     * edge's relation at its E/&lt;id&gt;, so marko's out-edges, as outE() returns them, are samples. The vertices' carrier
+     * is a record's and the edges' a relation's.
+     */
+    @Test
+    public void testTheSamplesAreTheGraphsElements() {
+        final AlgebraTool.GraphSamples samples = samples();
+        checkEquality(LOG, REC_TYPE, samples.vertexCarrier(), true);
+        checkEquality(LOG, REL_TYPE, samples.edgeCarrier(), true);
+        assertEquals(Set.of("pg:V/1", "pg:V/2", "pg:V/3", "pg:V/4", "pg:V/5", "pg:V/6"), addresses(samples.vertices()));
+        assertEquals(Set.of("pg:E/7", "pg:E/8", "pg:E/9", "pg:E/10", "pg:E/11", "pg:E/12"), addresses(samples.edges()));
+        final List<Obj> outE = ObjmtronSerializer.eval("@pg:V/1.outE()").stream().toList();
+        assertEquals(Set.of("pg:E/7", "pg:E/8", "pg:E/9"), addresses(outE));
+        assertEquals(Set.copyOf(outE), samples.edges().stream().filter(outE::contains).collect(Collectors.toSet()));
+    }
+
+    /**
+     * ELEMENTS ARE COUNTED BY THEIR IDENTITY, AND A LOOP IS INCIDENT TWICE (review, 2026-12-28): eq compares a relation's
+     * or a record's facts, never its address, so the rules count each element at its address. The theory holds over the
+     * modern graph with a second knows edge from marko to vadas, the same label and the same ends as E/7, with a vertex
+     * whose record is vadas's, and with a knows loop at josh, which bothE() and bothV() return twice.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "parallel % 6 % 7",
+            "twin     % 7 % 6",
+            "loop     % 6 % 7",
+    }, delimiter = '%')
+    public void testTheTheoryHoldsOverEqualElementsAndALoop(final String variant, final int vertices, final int edges) {
+        final var g = modern.sjvm();
+        switch (variant) {
+            case "parallel" -> g.V(1).as("m").V(2).addE("knows").from("m").property(org.apache.tinkerpop.gremlin.structure.T.id, 13)
+                    .property("weight", 0.5).iterate();
+            case "twin" -> g.addV("person").property(org.apache.tinkerpop.gremlin.structure.T.id, 13).property("name", "vadas")
+                    .property("age", 27).iterate();
+            case "loop" -> g.V(4).as("j").addE("knows").from("j").to("j").property(org.apache.tinkerpop.gremlin.structure.T.id, 13)
+                    .property("weight", 1.0).iterate();
+            default -> throw MTronException.of("%s is no variant of the modern graph", variant);
+        }
+        try {
+            final AlgebraTool.GraphSamples samples = samples();
+            assertEquals(List.of(vertices, edges), List.of(samples.vertices().size(), samples.edges().size()));
+            new AlgebraTester().register(grphTypes.PGRPH_TYPE, samples).verify();
+        } finally {
+            if ("twin".equals(variant)) g.V(13).drop().iterate();
+            else g.E(13).drop().iterate();
+        }
+    }
+
+    /**
+     * A ROLE BOUND TO THE WRONG STEP FAILS THE THEORY: out bound to in() returns a vertex's in-adjacent vertices, which
+     * are no heads of its out-edges, so the theory's stored rules refuse it over the same samples.
      */
     @Test
     public void testARoleBoundToTheWrongStepFailsTheTheory() {
         final Rec declared = TheoryHelper.instance(grphTypes.PGRPH_TYPE, GRAPH_FORM);
         final Map<Obj, Obj> roles = new LinkedHashMap<>(declared.jvm());
-        roles.put(uri(OUT_A), declared.at(uri(IN_A)));
+        roles.put(uri(OUT), declared.at(uri(IN)));
         final AlgebraTool.GraphSamples samples = samples();
         checkEquality(LOG, bool(false), bool(AlgebraTool.verify(rec(roles, declared.tid(), null),
-                List.of(samples.carrier(), samples.labelCarrier()), List.of(samples.elements(), samples.labels()))), true);
+                List.of(samples.vertexCarrier(), samples.edgeCarrier(), samples.labelCarrier()),
+                List.of(samples.vertices(), samples.edges(), samples.labels()))), true);
     }
 
     /**
-     * A STRUCTURE'S NAMED PAIRS ARE TWO OF EACH SORT ({@link AlgebraTool.GraphSamples#of}): the first two vertices and the
-     * first two edges, so a structure with fewer than two of either is refused by name, where its second sample was an
-     * index past the end.
+     * A STRUCTURE'S SORTS EACH NEED A SAMPLE ({@link AlgebraTool.GraphSamples#of}): every graph law reads a vertex and an
+     * edge, and a verify draws its samples with repeats, so one vertex and one edge are samples enough, and a structure
+     * with no edge is refused by name.
      */
     @Test
-    public void testAStructureWithFewerThanTwoOfASortIsRefused() {
-        final Obj lone = ObjmtronSerializer.parse("[V=>{[name=>'kit']},E=>{(a=>b),(b=>c)}]");
+    public void testAStructureWithNoEdgeIsRefused() {
+        final AlgebraTool.GraphSamples lone = AlgebraTool.GraphSamples.of(ObjmtronSerializer.parse("[V=>[name=>'kit'],E=>(a=>b)]"),
+                                                                          uri("V"), uri("E"), URI_TYPE, List.of(uri("knows")));
+        assertEquals(List.of(1, 1), List.of(lone.vertices().size(), lone.edges().size()));
+        final Obj edgeless = ObjmtronSerializer.parse("[V=>[name=>'kit']]");
         final MTronException refused = assertThrows(MTronException.class,
-                () -> AlgebraTool.GraphSamples.of(lone, uri("V"), uri("E"), URI_TYPE, List.of(uri("knows"))));
-        assertTrue(refused.getMessage().contains("two vertices and two edges"), refused::getMessage);
+                () -> AlgebraTool.GraphSamples.of(edgeless, uri("V"), uri("E"), URI_TYPE, List.of(uri("knows"))));
+        assertTrue(refused.getMessage().contains("a vertex and an edge"), refused::getMessage);
+    }
+
+    /** each element's address */
+    private static Set<String> addresses(final List<Obj> elements) {
+        return elements.stream().map(element -> String.valueOf(element.vid())).collect(Collectors.toSet());
     }
 
     /** the modern graph, every vertex and every edge a sample, and knows and created its labels */

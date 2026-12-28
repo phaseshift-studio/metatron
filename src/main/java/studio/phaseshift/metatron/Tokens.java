@@ -533,15 +533,15 @@ public final class Tokens {
     public static final fURI OK = f("ok");
     public static final fURI GOT = f("got");
     public static final String INVERSE = "inverse";
-    public static final String ISA_EDGE = "isa_edge";
-    public static final String OUT_I = "outI";
-    public static final String IN_I = "inI";
-    public static final String OUT_A = "outA";
-    public static final String IN_A = "inA";
-    public static final String OUT_IL = "outIL";
-    public static final String IN_IL = "inIL";
-    public static final String OUT_AL = "outAL";
-    public static final String IN_AL = "inAL";
+    // the graph theories' roles over their vertex and edge sorts; the adjacent vertices out and in, and an edge's label,
+    // are OUT, IN and LABEL
+    public static final String ADJ_V = "adjV";
+    public static final String INC_E = "incE";
+    public static final String INC_V = "incV";
+    public static final String OUT_E = "outE";
+    public static final String IN_E = "inE";
+    public static final String OUT_V = "outV";
+    public static final String IN_V = "inV";
     public static final String CONVERSE = "converse";
     public static final String FACTOR = "factor";
     public static final String COMBINER = "combiner";

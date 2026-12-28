@@ -761,6 +761,31 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
     }
 
     /**
+     * A LOOP IS INCIDENT TWICE (review, 2026-12-28), as graph_theory counts it and Gremlin returns it: a knows loop at a
+     * vertex of its own is two of the vertex's incident edges, bothE() returning it twice, and its tail and its head are
+     * the one vertex, so bothV() and both() return that vertex twice.
+     */
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                    "*/g/V/100.bothE().count()                             % 2",
+                    "*/g/E/101.bothV()>>name                               % {2}'narcissus'",
+                    "*/g/V/100.both()>>name                                % {2}'narcissus'",
+            },
+            delimiter = '%')
+    public void testALoopIsIncidentTwice(final String code, final String expected) {
+        final grphSpace gs = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
+        gs.sjvm().addV("person").property(org.apache.tinkerpop.gremlin.structure.T.id, 100).property("name", "narcissus")
+                .property("age", 30).as("n").addE("knows").from("n").to("n")
+                .property(org.apache.tinkerpop.gremlin.structure.T.id, 101).property("weight", 1.0).iterate();
+        try {
+            AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+        } finally {
+            gs.sjvm().V(100).drop().iterate();
+        }
+    }
+
+    /**
      * A BACKWARD RUN IS TYPED BY ITS CONVERSE (748cf2064): the resolver types {@code {-1}step} by what the step's declared
      * converse returns on the lhs, a span that holds the zero run by the meet of that and the lhs, and a span past zero by
      * its forward runs as well, so the step after it is resolved against what the run returns: {@code {-1}outV()} from a

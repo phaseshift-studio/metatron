@@ -110,8 +110,8 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI NEAR_RING_THEORY_TID = THEORY_TID.extend("near_ring_theory");
     public static final fURI POSET_THEORY_TID = THEORY_TID.extend("poset_theory");
     public static final fURI GRAPH_THEORY_TID = THEORY_TID.extend("graph_theory");
-    public static final fURI BINARY_GRAPH_THEORY_TID = THEORY_TID.extend("binary_graph_theory");
-    public static final fURI LABELED_BINARY_GRAPH_THEORY_TID = THEORY_TID.extend("labeled_binary_graph_theory");
+    public static final fURI DIRECTED_GRAPH_THEORY_TID = THEORY_TID.extend("directed_graph_theory");
+    public static final fURI DIRECTED_LABELED_GRAPH_THEORY_TID = THEORY_TID.extend("directed_labeled_graph_theory");
     public static final fURI BOOLEAN_GRAPH_THEORY_TID = THEORY_TID.extend("boolean_graph_theory");
     public static final fURI TENSOR_THEORY_TID = THEORY_TID.extend("tensor_theory");
     public static final fURI POLYNOMIAL_THEORY_TID = THEORY_TID.extend("polynomial_theory");
@@ -500,17 +500,23 @@ public class mInstSet extends AbstractInstSet {
             .isaPredicate(rec(uri(ORDER).maybe().asUri(), INST_TYPE, uri(LEQ).maybe(), INST_TYPE, uri(GEQ).maybe(), INST_TYPE,
                               uri(LAW).maybe(), laws(Law.poset), uri(RULE).maybe(), posetRules())).create();
 
+    // THE GRAPH THEORIES ARE VERTEX/EDGE DISTINCTIONS (Marko, 2026-12-28: "all graph_theories will be vertex/edge
+    // distinctions. they have to be"): two sorts, vertices V and edges E, and a labeled graph's labels L, so no role
+    // works on both sorts. Every edge has two ends, so no theory states its arity; the root assumes no direction ("we
+    // can't assume directed in graph_theory"), and the hierarchy is a simple one ("hopefully we can simplify our
+    // graph_theory hierarchy (its a bit over the top)" ... "okay. I like it."): graph_theory > directed_graph_theory, and
+    // directed_labeled_graph_theory and boolean_graph_theory each refine the directed one
     public static final Type GRAPH_THEORY_TYPE = graphTheory(THEORY_TID, GRAPH_THEORY_TID,
-                                                             "Incidence and adjacency on objects. Each incidence is its own converse, and incoming adjacency is the converse of outgoing adjacency.",
+                                                             "the theory of graphs over two sorts, vertices and edges, every edge joining two vertices in no stated direction, a loop its one vertex twice: adjV returns a vertex's adjacent vertices, incE its incident edges and incV an edge's incident vertices. incE and incV are converses, counting multiplicity, so a loop is incident twice, and a vertex's adjacent vertices are its incident edges' incident vertices, the vertex itself once less for each incident edge",
                                                              Law.incidence);
-    public static final Type BINARY_GRAPH_THEORY_TYPE = graphTheory(GRAPH_THEORY_TID, BINARY_GRAPH_THEORY_TID,
-                                                                    "isa_edge returns true for an edge and false for a vertex. Each edge has one tail and one head. Adjacency composes the two incidences in vertex or edge order.",
-                                                                    Law.binary_incidence);
-    public static final Type LABELED_BINARY_GRAPH_THEORY_TYPE = graphTheory(BINARY_GRAPH_THEORY_TID, LABELED_BINARY_GRAPH_THEORY_TID,
-                                                                            "A binary graph with incidence and adjacency restricted to a supplied edge label. From an edge, adjacency filters the next edge.",
-                                                                            Law.labeled_incidence);
-    public static final Type BOOLEAN_GRAPH_THEORY_TYPE = graphTheory(BINARY_GRAPH_THEORY_TID, BOOLEAN_GRAPH_THEORY_TID,
-                                                                     "A binary graph with at most one edge for each ordered pair of vertices.",
+    public static final Type DIRECTED_GRAPH_THEORY_TYPE = graphTheory(GRAPH_THEORY_TID, DIRECTED_GRAPH_THEORY_TID,
+                                                                      "a graph whose every edge has one tail and one head: outE and inE return a vertex's out-edges and in-edges, outV and inV an edge's tail and head, and out and in a vertex's out-adjacent and in-adjacent vertices. The graph's steps are their sums, incE = outE + inE, incV = outV + inV and adjV = out + in, each direction's edge and end steps are converses, and out composes outE then inV, in composes inE then outV",
+                                                                      Law.directed_incidence);
+    public static final Type DIRECTED_LABELED_GRAPH_THEORY_TYPE = graphTheory(DIRECTED_GRAPH_THEORY_TID, DIRECTED_LABELED_GRAPH_THEORY_TID,
+                                                                              "a directed graph whose every edge has exactly one label, label, of a third sort. Every step takes zero or more labels, none meaning every edge: an edge step keeps the edges that carry one of them, an edge's end steps return its ends only when it carries one, and out, in and adjV follow the matching edges",
+                                                                              Law.labeled_incidence);
+    public static final Type BOOLEAN_GRAPH_THEORY_TYPE = graphTheory(DIRECTED_GRAPH_THEORY_TID, BOOLEAN_GRAPH_THEORY_TID,
+                                                                     "a directed graph with at most one edge for each ordered pair of vertices",
                                                                      Law.boolean_adjacency);
 
     // A tensor product retains each intermediate vertex of a composed traversal.
@@ -670,88 +676,148 @@ public class mInstSet extends AbstractInstSet {
                                                   MCode.code(List.of(instB(SKIP_INST_TID, lst(T(ALL, f("i"), null, null))),
                                                                      instB(TAKE_INST_TID, lst(T(ALL, f("n"), null, null))))));
 
+    /**
+     * A GRAPH THEORY OVER ITS SORTS (Marko, 2026-12-28): vertices V and edges E, each a carrier with samples of its own
+     * ({@code va} and {@code vb} vertices, {@code ea} an edge), and a labeled graph's labels L ({@code l}). A refinement
+     * holds every role of the theories it refines and states its own law, so a verify runs its rules and theirs
+     * ({@link TheoryHelper#rules}).
+     */
     private static Type graphTheory(final fURI parent, final fURI address, final String description, final Law law) {
-        final Map<Obj, Obj> roles = mutableMap(uri(OUT_I), INST_TYPE, uri(IN_I), INST_TYPE, uri(OUT_A), INST_TYPE,
-                                               uri(IN_A), INST_TYPE, uri(LAW).maybe(), laws(law));
-        if (!THEORY_TID.equals(parent))
-            roles.put(uri(ISA_EDGE), INST_TYPE);
-        final Map<Obj, Obj> rules = new LinkedHashMap<>();
-        if (law == Law.incidence) rules.put(uri(law.name()), lst(
-                graphConverse("$a", OUT_I, "$b", OUT_I), graphConverse("$a", IN_I, "$b", IN_I),
-                graphConverse("$a", OUT_A, "$b", IN_A), graphConverse("$a", IN_A, "$b", OUT_A)));
-        if (law == Law.binary_incidence) {
-            final List<Obj> binary = new ArrayList<>();
-            binary.add(graphTraversal("$va", ISA_EDGE).eq_(bool(false)));
-            binary.add(graphTraversal("$ea", ISA_EDGE));
-            binary.add(graphConverse("$va", OUT_I, "$ea", OUT_I));
-            binary.add(graphConverse("$vb", IN_I, "$ea", IN_I));
-            binary.add(graphConverse("$ea", OUT_A, "$eb", IN_A));
-            binary.add(graphTraversal("$ea", OUT_I).count_().eq_(jnt(1)));
-            binary.add(graphTraversal("$ea", IN_I).count_().eq_(jnt(1)));
-            // Incidence changes sort. Adjacency preserves it, including for neighbors outside the sample.
-            for (final String start : List.of("$va", "$ea")) {
-                for (final String role : List.of(OUT_I, IN_I, OUT_A, IN_A)) {
-                    final boolean edge = "$va".equals(start) == (OUT_I.equals(role) || IN_I.equals(role));
-                    final Inst predicate = instB(f("$" + ISA_EDGE), lst());
-                    final Call matches = edge ? predicate : MCode.code(List.of(predicate, instB(EQ_INST_TID, lst(bool(false)))));
-                    binary.add(graphTraversal(start, role).is_(matches).count_().eq_(graphTraversal(start, role).count_()));
-                }
-            }
-            for (final String role : List.of(OUT_A, IN_A)) {
-                final String first = role.equals(OUT_A) ? OUT_I : IN_I;
-                final String second = role.equals(OUT_A) ? IN_I : OUT_I;
-                binary.add(graphCount("$va", "$vb", role).eq_(graphCount("$va", "$vb", first, second)));
-                binary.add(graphCount("$ea", "$eb", role).eq_(graphCount("$ea", "$eb", second, first)));
-            }
-            rules.put(uri(Law.binary_incidence.name()), lst(binary));
-        }
-        if (law == Law.labeled_incidence) {
-            for (final String role : List.of(OUT_IL, IN_IL, OUT_AL, IN_AL))
-                roles.put(uri(role), INST_TYPE);
-            roles.put(uri("sort").maybe(), lst(lst(uri("A"), uri("a"), uri("b")), lst(uri("L"), uri("l"))));
-            final List<Obj> labeled = new ArrayList<>();
-            labeled.add(graphTraversal("$ea", OUT_IL).count_().eq_(graphTraversal("$ea", IN_IL).count_()));
-            labeled.add(graphConverse("$va", OUT_AL, "$vb", IN_AL));
-            final Rec multiplicities = rec(instB(ID_INST_TID, lst()), instB(COUNT_INST_TID, lst()));
-            for (final boolean forward : List.of(true, false)) {
-                final String incidence = forward ? OUT_IL : IN_IL;
-                final String adjacency = forward ? OUT_AL : IN_AL;
-                final String endpoint = forward ? IN_I : OUT_I;
-                labeled.add(graphConverse("$va", incidence, "$eb", incidence));
-                labeled.add(graphCount("$va", "$eb", incidence).lte_(graphCount("$va", "$eb", forward ? OUT_I : IN_I)));
-                labeled.add(graphTraversal("$va", adjacency).group_(multiplicities)
-                                    .eq_(graphTraversal("$va", incidence, endpoint).group_(multiplicities)));
-                labeled.add(graphTraversal("$ea", adjacency).group_(multiplicities)
-                                    .eq_(graphTraversal("$ea", endpoint, incidence).group_(multiplicities)));
-            }
-            rules.put(uri(law.name()), lst(labeled));
-        }
-        if (law == Law.boolean_adjacency)
-            rules.put(uri(Law.boolean_adjacency.name()), lst(graphCount("$va", "$vb", OUT_A).lte_(jnt(1))));
-        roles.put(uri(RULE).maybe(), rec(rules));
+        final Map<Obj, Obj> roles = new LinkedHashMap<>();
+        Stream.of(ADJ_V, INC_E, INC_V).forEach(role -> roles.put(uri(role), INST_TYPE));
+        if (Law.incidence != law)
+            Stream.of(OUT_E, IN_E, OUT_V, IN_V, OUT, IN).forEach(role -> roles.put(uri(role), INST_TYPE));
+        if (Law.labeled_incidence == law)
+            roles.put(uri(LABEL), INST_TYPE);
+        roles.put(uri(LAW).maybe(), laws(law));
+        final Lst vertices = lst(uri("V"), uri("va"), uri("vb")), edges = lst(uri("E"), uri("ea"));
+        if (Law.incidence == law)
+            roles.put(uri("sort").maybe(), lst(vertices, edges));
+        if (Law.labeled_incidence == law)
+            roles.put(uri("sort").maybe(), lst(vertices, edges, lst(uri("L"), uri("l"))));
+        roles.put(uri(RULE).maybe(), rec(uri(law.name()), lst(graphRules(law))));
         return TypeBuilder.build().tid(parent).vid(address, description).isaPredicate(rec(roles)).create();
     }
 
-    private static <F extends mFluent<F>> F graphTraversal(final String start, final String... roles) {
+    /**
+     * THE RULES OF A GRAPH LAW, in the theory's role names over its samples: how many times a sample is among a
+     * traversal's results, or the bag of a traversal's results, each result counted by its identity
+     * ({@code group([id()=>count()])}).
+     */
+    private static List<Obj> graphRules(final Law law) {
+        final Rec multiplicities = rec(instB(ID_INST_TID, lst()), instB(COUNT_INST_TID, lst()));
+        final List<Obj> rules = new ArrayList<>();
+        switch (law) {
+            case incidence -> {
+                // every edge joins two vertices, a loop its one vertex twice
+                rules.add(graphTraversal("$ea", graphStep(INC_V, false)).count_().eq_(jnt(2)));
+                // incE and incV are converses, counting multiplicity: a loop is incident twice, as bothE and bothV return it
+                rules.add(graphConverse("$va", graphStep(INC_E, false), "$ea", graphStep(INC_V, false)));
+                // a vertex's adjacent vertices are its incident edges' incident vertices, the vertex itself once less for
+                // each incident edge: as many times less as it has incident edges when the target is the vertex itself
+                rules.add(graphCount("$va", "$vb", graphStep(ADJ_V, false))
+                                  .eq_(graphCount("$va", "$vb", graphStep(INC_E, false), graphStep(INC_V, false))
+                                               .minus_(graphCount("$va", "$vb")
+                                                               .mult_(graphTraversal("$va", graphStep(INC_E, false)).count_()))));
+                rules.add(graphSort("$va", INC_E, "$E"));
+                rules.add(graphSort("$ea", INC_V, "$V"));
+                rules.add(graphSort("$va", ADJ_V, "$V"));
+            }
+            case directed_incidence -> {
+                // every edge has one tail and one head
+                Stream.of(OUT_V, IN_V).forEach(role -> rules.add(graphTraversal("$ea", graphStep(role, false)).count_().eq_(jnt(1))));
+                // the root's steps are the sums of their two directions, as bags
+                for (final List<String> sum : List.of(List.of("$va", INC_E, OUT_E, IN_E), List.of("$ea", INC_V, OUT_V, IN_V),
+                                                      List.of("$va", ADJ_V, OUT, IN)))
+                    rules.add(graphTraversal(sum.get(0), graphStep(sum.get(1), false)).group_(multiplicities)
+                                      .eq_(graphTraversal(sum.get(0)).branch_(graphStep(sum.get(2), false), graphStep(sum.get(3), false))
+                                                   .group_(multiplicities)));
+                // each direction's edge and end steps are converses, and its adjacency composes them
+                rules.add(graphConverse("$va", graphStep(OUT_E, false), "$ea", graphStep(OUT_V, false)));
+                rules.add(graphConverse("$va", graphStep(IN_E, false), "$ea", graphStep(IN_V, false)));
+                rules.add(graphCount("$va", "$vb", graphStep(OUT, false))
+                                  .eq_(graphCount("$va", "$vb", graphStep(OUT_E, false), graphStep(IN_V, false))));
+                rules.add(graphCount("$va", "$vb", graphStep(IN, false))
+                                  .eq_(graphCount("$va", "$vb", graphStep(IN_E, false), graphStep(OUT_V, false))));
+                Stream.of(OUT_E, IN_E).forEach(role -> rules.add(graphSort("$va", role, "$E")));
+                Stream.of(OUT_V, IN_V).forEach(role -> rules.add(graphSort("$ea", role, "$V")));
+                Stream.of(OUT, IN).forEach(role -> rules.add(graphSort("$va", role, "$V")));
+            }
+            case labeled_incidence -> {
+                // an edge has exactly one label, of the label sort
+                rules.add(graphTraversal("$ea", graphStep(LABEL, false)).count_().eq_(jnt(1)));
+                rules.add(graphSort("$ea", LABEL, "$L"));
+                // an edge step called with a label keeps the edges that carry it
+                for (final String role : List.of(OUT_E, IN_E, INC_E))
+                    rules.add(graphCount("$va", "$ea", graphStep(role, true))
+                                      .eq_(graphCount("$va", "$ea", graphStep(role, false), instB(IS_INST_TID, lst(graphLabeled())))));
+                // an edge's end steps return its ends only when it carries the label
+                for (final String role : List.of(OUT_V, IN_V, INC_V))
+                    rules.add(graphTraversal("$ea", graphStep(role, true)).group_(multiplicities)
+                                      .eq_(graphTraversal("$ea", instB(IS_INST_TID, lst(graphLabeled())), graphStep(role, false))
+                                                   .group_(multiplicities)));
+                // adjacency follows the matching edges
+                rules.add(graphCount("$va", "$vb", graphStep(OUT, true))
+                                  .eq_(graphCount("$va", "$vb", graphStep(OUT_E, true), graphStep(IN_V, false))));
+                rules.add(graphCount("$va", "$vb", graphStep(IN, true))
+                                  .eq_(graphCount("$va", "$vb", graphStep(IN_E, true), graphStep(OUT_V, false))));
+                rules.add(graphTraversal("$va", graphStep(ADJ_V, true)).group_(multiplicities)
+                                  .eq_(graphTraversal("$va").branch_(graphStep(OUT, true), graphStep(IN, true)).group_(multiplicities)));
+            }
+            case boolean_adjacency -> rules.add(graphCount("$va", "$vb", graphStep(OUT, false)).lte_(jnt(1)));
+            default -> throw MTronException.of("%s is no graph law", law);
+        }
+        return rules;
+    }
+
+    /** A role's step, called with the label {@code $l} when labeled. */
+    private static Inst graphStep(final String role, final boolean labeled) {
+        return instB(f("$" + role), labeled ? lst(from_(f("$l")).tryToInst()) : lst());
+    }
+
+    private static <F extends mFluent<F>> F graphTraversal(final String start, final Inst... steps) {
         final F traversal = from_(f(start));
-        for (final String role : roles)
-            traversal.addInst(instB(f("$" + role), switch (role) {
-                case OUT_IL, IN_IL, OUT_AL, IN_AL -> lst(from_(f("$l")).tryToInst());
-                default -> lst();
-            }));
+        for (final Inst step : steps)
+            traversal.addInst(step);
         return traversal;
     }
 
-    private static <F extends mFluent<F>> F graphCount(final String start, final String target, final String... roles) {
-        final F traversal = graphTraversal(start, roles);
-        traversal.is_(eq_(from_(f(target)).tryToInst())).count_();
+    /**
+     * How many times the target sample is among a traversal's results, each result compared by its identity: equal to
+     * the target, and at the target's address, 0 standing for the address of an element that has none. eq compares a
+     * relation's or a record's facts, never its address, so two parallel edges, or two vertices with one record, are
+     * equal and still two elements.
+     */
+    private static <F extends mFluent<F>> F graphCount(final String start, final String target, final Inst... steps) {
+        final F traversal = graphTraversal(start, steps);
+        traversal.is_(eq_(from_(f(target)).tryToInst()))
+                .is_(vid_().else_(jnt(0)).eq_(from_(f(target)).vid_().else_(jnt(0)).tryToInst()).tryToInst())
+                .count_();
         return traversal;
     }
 
-    private static Code graphConverse(final String start, final String forward, final String end, final String reverse) {
+    private static Code graphConverse(final String start, final Inst forward, final String end, final Inst reverse) {
         final mFluent<?> count = graphCount(start, end, forward);
         count.eq_(graphCount(end, start, reverse));
         return count;
+    }
+
+    /**
+     * Each result of a role's step is of its sort: as many results test true against the sort's carrier as the step
+     * returns. Each result is tested where the step hands it on, so the test meets the result's own type.
+     */
+    private static Code graphSort(final String start, final String role, final String carrier) {
+        final mFluent<?> sorted = graphTraversal(start, graphStep(role, false));
+        sorted.addInst(instB(TEST_INST_TID, lst(from_(f(carrier)).tryToInst())));
+        sorted.is_(eq_(bool(true)));
+        sorted.count_();
+        sorted.eq_(graphTraversal(start, graphStep(role, false)).count_());
+        return sorted;
+    }
+
+    /** Whether an edge carries the label {@code $l}. */
+    private static Call graphLabeled() {
+        return MCode.code(List.of(graphStep(LABEL, false), instB(EQ_INST_TID, lst(from_(f("$l")).tryToInst()))));
     }
 
     private static Code ruleTerm(final Call left, final fURI instruction, final Call right) {
@@ -1213,7 +1279,8 @@ public class mInstSet extends AbstractInstSet {
                                                          THEORY_TYPE, RING_THEORY_TYPE, GROUP_THEORY_TYPE, MAGMA_THEORY_TYPE, MONOID_THEORY_TYPE,
                                                          COMMUTATIVE_MONOID_THEORY_TYPE, COMMUTATIVE_GROUP_THEORY_TYPE, FIELD_THEORY_TYPE, RIG_THEORY_TYPE, BOOLEAN_THEORY_TYPE,
                                                          LATTICE_THEORY_TYPE, BOUNDED_LATTICE_THEORY_TYPE, SEMILATTICE_THEORY_TYPE, NEAR_RING_THEORY_TYPE, POSET_THEORY_TYPE,
-                                                         GRAPH_THEORY_TYPE, BINARY_GRAPH_THEORY_TYPE, LABELED_BINARY_GRAPH_THEORY_TYPE, BOOLEAN_GRAPH_THEORY_TYPE,
+                                                         GRAPH_THEORY_TYPE, DIRECTED_GRAPH_THEORY_TYPE, DIRECTED_LABELED_GRAPH_THEORY_TYPE,
+                                                         BOOLEAN_GRAPH_THEORY_TYPE,
                                                          TENSOR_THEORY_TYPE, POLYNOMIAL_THEORY_TYPE, ACTION_THEORY_TYPE, MONOID_ACTION_THEORY_TYPE, docWrap(THEORY_FORM_TYPE,
                                                                                                                                                             "a theory form — the key a type's theory block gives an instance: a theory's own name, or add_ or mul_ and a one-op theory's name; a union of uris",
                                                                                                                                                             "theory_form::ring         [-- a theory with several op roles: its own name          --]",

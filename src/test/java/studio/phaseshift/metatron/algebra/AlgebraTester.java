@@ -297,9 +297,10 @@ public final class AlgebraTester {
         return this;
     }
 
-    /** Register the two sorts of a binary graph without requiring vertex and edge types in its declaration. */
+    /** Register a graph's sorts, each a carrier with its own samples, without requiring them in its declaration. */
     public AlgebraTester register(final Type type, final AlgebraTool.GraphSamples samples) {
-        this.registrations.add(new Registration(type, samples.va(), samples.vb(), null, null, List.of(), samples));
+        this.registrations.add(new Registration(type, samples.vertices().getFirst(), samples.vertices().getLast(), null, null,
+                                                List.of(), samples));
         return this;
     }
 
