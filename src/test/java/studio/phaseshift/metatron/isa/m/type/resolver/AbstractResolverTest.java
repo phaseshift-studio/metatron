@@ -61,7 +61,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
  */
 public abstract class AbstractResolverTest extends AbstractMetatronTest {
 
-    // each test's own machine is named apart: a class's methods run in parallel in one fork
+    // each test's own machine is named apart, so no test pushes a machine an earlier test of the class used
     private static final AtomicLong MACHINES = new AtomicLong();
 
     protected final Supplier<Selector> resolverSupplier;
@@ -73,8 +73,8 @@ public abstract class AbstractResolverTest extends AbstractMetatronTest {
     @BeforeEach
     protected void setupResolver() {
         // the selector under test goes into the resolver of a machine of the test's OWN, which compile time and run
-        // time both resolve through. Never the root's: a fork's classes share its root, and a root resolving
-        // first-match would resolve their code first-match too
+        // time both resolve through. Never the root's: the methods of a class share its root, and a root resolving
+        // first-match would resolve every later test's code first-match too
         Machine.current().push(f("~::resolver_" + MACHINES.incrementAndGet() + "::"));
         Machine.write(f("~::compiler/process/resolver/selector"), this.resolverSupplier.get());
     }

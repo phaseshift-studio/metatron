@@ -116,13 +116,13 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
  */
 public class AlgebraToolTest extends AbstractMetatronTest {
 
-    // each test's own machine is named apart: a class's methods run in parallel in one fork
+    // each test's own machine is named apart, so no test pushes a machine an earlier test of the class used
     private static final AtomicLong MACHINES = new AtomicLong();
 
     /**
      * EVERY TEST RUNS IN A MACHINE OF ITS OWN (Marko, 2026-11-11: push, run, pop). The tool writes its probes to
-     * {@code a} and {@code b} in the current machine, and a fork's classes share its root, where those names would be
-     * every other test's too.
+     * {@code a} and {@code b} in the current machine, and the methods of a class share its root, where those names
+     * would be every later test's too.
      */
     @BeforeEach
     protected void pushOwnMachine() {

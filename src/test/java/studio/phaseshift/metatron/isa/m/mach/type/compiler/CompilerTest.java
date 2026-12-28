@@ -1304,8 +1304,8 @@ public class CompilerTest extends AbstractMetatronTest {
 
     @Test
     public void testAPushedMachineOwnsItsCompiler() {
-        // a parent of the test's own: a fork's classes share its root, and a root whose typer this test turned off
-        // would type their code too
+        // a parent of the test's own: the methods of a class share its root, and a root whose typer this test turned
+        // off would type every later test's code too
         final Machine parent = Machine.current().push(f("~::own_parent::"));
         try {
             final Selector selector = parent.compiler().process().resolver().selector();

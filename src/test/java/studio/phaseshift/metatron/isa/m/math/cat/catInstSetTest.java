@@ -86,7 +86,7 @@ public class catInstSetTest extends AbstractInstSetTest {
 
     @BeforeEach
     public void installCategoryCompiler() {
-        // in a machine of the test's own: a fork's classes share the root, and run at once
+        // in a machine of the test's own: the methods of a class share its root
         Machine.current()
                 .push(f("~::cat_suite_" + MACHINES.incrementAndGet() + "::"))
                 .compiler(COMPILER);

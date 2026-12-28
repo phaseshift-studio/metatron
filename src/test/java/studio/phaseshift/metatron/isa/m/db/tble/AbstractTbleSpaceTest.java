@@ -2407,8 +2407,8 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
      * literal tail stayed in it). The parent rows never came back and the field read
      * collapsed to a single value instead of one per stored row.
      * <p>
-     * Each CSV row uses its own collection so parallel test execution cannot have one
-     * row's setup/cleanup race another's.
+     * Each CSV row uses its own collection, so one row's setup and cleanup never touch
+     * another row's data.
      */
     @ParameterizedTest
     @CsvSource(value = {

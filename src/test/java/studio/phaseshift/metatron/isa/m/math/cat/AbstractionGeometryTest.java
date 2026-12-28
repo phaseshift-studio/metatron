@@ -77,8 +77,8 @@ public class AbstractionGeometryTest extends AbstractInstSetTest {
 
     /**
      * Leave the network as the test found it: every connect a test made (ginger.local, localhost, and the demand row's
-     * ginger and booger) and the roster it declared. A fork's classes share the root's network, so a connect left behind
-     * makes a later class's lone machine shard.
+     * ginger and booger) and the roster it declared. The methods of a class share the root's network, so a connect left
+     * behind makes a later test's lone machine shard.
      */
     @AfterEach
     public void clearConnects() {

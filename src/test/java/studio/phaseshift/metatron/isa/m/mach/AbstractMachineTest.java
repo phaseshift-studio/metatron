@@ -292,7 +292,7 @@ public abstract class AbstractMachineTest extends AbstractMetatronTest {
     }
 
     /**
-     * clear the cluster, so a suite cannot leave a VM looking clustered for the next one
+     * clear the cluster, so a test cannot leave the root looking clustered for the next test of its class
      */
     protected static void clearPeers() {
         Machine.write(COMPUTE_ROOT, noobj());

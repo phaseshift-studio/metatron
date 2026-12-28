@@ -55,8 +55,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * VM is already up and its mount already happened.
  *
  * <p>Every test declares into the {@code /m/typebuilder/} namespace and drains under THAT prefix rather than under
- * {@code /m}: the queue is process-wide and surefire runs test classes concurrently, so a drain must publish the
- * writes in its own jurisdiction and leave every other class's alone.
+ * {@code /m}: the queue is a JVM static that outlives each class's VM, so it holds what the boot and every earlier
+ * class in the fork staged, and a drain must publish the writes in its own jurisdiction and leave the rest alone.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */

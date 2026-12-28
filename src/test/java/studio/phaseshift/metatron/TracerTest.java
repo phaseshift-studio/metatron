@@ -57,7 +57,7 @@ public class TracerTest extends AbstractMetatronTest {
 
     @Test
     public void theTracerStateIsTheProcessorsStage() {
-        // a machine of the test's own: a fork's classes share its root
+        // a machine of the test's own: the methods of a class share its root
         final Machine machine = Machine.current().push(f("~::tracing::"));
         try {
             assertTrue(Machine.read(MACH_TRACER_TID).isType(), "tracer::T lives at /m/mach/component/processor/tracer");

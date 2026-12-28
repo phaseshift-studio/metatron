@@ -44,13 +44,13 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
  */
 public class CodeUpdateTest extends AbstractMetatronTest {
 
-    // each test's own machine is named apart: a class's methods run in parallel in one fork
+    // each test's own machine is named apart, so no test pushes a machine an earlier test of the class used
     private static final AtomicLong MACHINES = new AtomicLong();
 
     /**
      * EVERY TEST RUNS IN A MACHINE OF ITS OWN (Marko, 2026-11-11: push, run, pop). A name on a typed hole is a type of
-     * the machine ({@code int::T@a} defines {@code a::T}), and a fork's classes share its root, where this class's
-     * {@code a} and {@code b} would be every other test's too.
+     * the machine ({@code int::T@a} defines {@code a::T}), and the methods of a class share its root, where one test's
+     * {@code a} and {@code b} would be every later test's too.
      */
     @BeforeEach
     protected void pushOwnMachine() {

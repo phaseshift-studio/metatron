@@ -86,7 +86,8 @@ public final class AlgebraTester {
 
     /**
      * EVERY TYPE IS VERIFIED IN A MACHINE OF ITS OWN (Marko, 2026-11-11: push, run, pop). Its elements are written to
-     * {@code a} and {@code b}, and a fork's tests share its root, where one type's {@code a} would be every test's.
+     * {@code a} and {@code b}, and the tests of a class share its root, where one type's {@code a} would be every later
+     * test's.
      */
     private static final AtomicLong MACHINES = new AtomicLong();
 

@@ -143,7 +143,7 @@ public class FixPointRewriterPerformanceTest extends AbstractMetatronTest {
 
     @BeforeEach
     public void clearPeers() {
-        // a connect another class left in the fork's root would make the lone machine plan
+        // a connect an earlier test of this class left in the root would make the lone machine plan
         Machine.current().network().write(f(PEER), noobj());
     }
 

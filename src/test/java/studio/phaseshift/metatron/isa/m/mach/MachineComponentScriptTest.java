@@ -211,7 +211,7 @@ public class MachineComponentScriptTest extends AbstractMetatronTest {
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
-        "[STATE] *~.push(~::fork_root::)                               [-- a parent of the test's own: a fork shares its root --]",
+        "[STATE] *~.push(~::fork_root::)                               [-- a parent of the test's own: a class's methods share its root --]",
         "*~::compiler/process/typer/check/inst_rng % true                  [-- forked from the root, as booted --]",
         "[STATE] ~::compiler/process/typer/check/inst_rng -> false         [-- the parent, before the push --]",
         "[STATE] *~.push(~::fork_a::)",

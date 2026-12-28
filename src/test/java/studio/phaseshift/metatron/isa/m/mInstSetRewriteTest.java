@@ -88,7 +88,7 @@ public class mInstSetRewriteTest extends AbstractInstSetTest {
 
     @BeforeEach
     public void clearPeers() {
-        // a connect another class left in the fork's root would make this lone machine shard
+        // a connect an earlier test of this class left in the root would make this lone machine shard
         Machine.current().network().write(f(PEER), noobj());
     }
 

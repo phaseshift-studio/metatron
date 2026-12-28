@@ -85,7 +85,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * change; and a profile measures exactly the runs it scopes.
  * <p>
  * Each test that touches a machine's analyzers pushes a machine of its own: a pushed machine's components carry fresh
- * meters, and a fork's classes share its root.
+ * meters, and the methods of a class share its root.
  */
 @Isolated
 @Execution(ExecutionMode.SAME_THREAD)

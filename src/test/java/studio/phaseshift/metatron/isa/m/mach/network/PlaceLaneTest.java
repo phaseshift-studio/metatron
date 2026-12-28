@@ -103,15 +103,15 @@ public class PlaceLaneTest extends AbstractMetatronTest {
     private static final fURI PEER = f("loop://localhost:8555");
 
     /**
-     * The compiler this class found, put back when it leaves: it installs the category compiler for its own lowering, and
-     * a fork reused by the next class must not inherit it.
+     * The compiler this test found, put back when it ends: each test installs the category compiler for its own
+     * lowering, and the next test of the class, on the same root, must not inherit it.
      */
     private Compiler previousCompiler;
 
     @BeforeEach
     void setup() {
-        // A FRESH PEER TABLE: the root network is shared by every class a reused fork runs, and a peer another class left
-        // connected is one more place this class's place set would deal over. The class connects its own in each method.
+        // A FRESH PEER TABLE: the root network is shared by the methods of this class, and a peer an earlier test left
+        // connected is one more place this test's place set would deal over. Each method connects its own.
         dropConnectedPeers();
         this.previousCompiler = Machine.current().compiler();
         // the boot default: every type check on except code_resolve (Marko, 2026-11-18)
@@ -130,8 +130,8 @@ public class PlaceLaneTest extends AbstractMetatronTest {
     }
 
     /**
-     * Drop every member this level holds, whatever class connected it: this class's place sets are functions of the peer
-     * table, so a leak from the class before it would be a different test.
+     * Drop every member this level holds, whatever test connected it: this class's place sets are functions of the peer
+     * table, so a leak from an earlier test would make this one a different test.
      */
     private static void dropConnectedPeers() {
         final Network network = Machine.current().network();

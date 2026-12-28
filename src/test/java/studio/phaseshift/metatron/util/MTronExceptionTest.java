@@ -72,12 +72,12 @@ public class MTronExceptionTest extends AbstractMetatronTest {
     // tracer emission — one trace per failure chain
     // ==================================================================
 
-    // each test's own machine is named apart: a class's methods run in parallel in one fork
+    // each test's own machine is named apart, so no test pushes a machine an earlier test of the class used
     private static final AtomicLong MACHINES = new AtomicLong();
 
     /**
-     * the tracer is the processor's, so a test that switches a trace point does it in a machine of its own: a fork's
-     * classes share its root, and the root's tracer is theirs too
+     * the tracer is the processor's, so a test that switches a trace point does it in a machine of its own: the methods
+     * of a class share its root, and the root's tracer is every later test's too
      */
     @BeforeEach
     public void pushATracingMachine() {
