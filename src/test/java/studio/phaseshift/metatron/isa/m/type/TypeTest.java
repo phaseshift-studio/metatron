@@ -2293,7 +2293,12 @@ public class TypeTest extends AbstractMetatronTest {
             "lst[int]::T         % lst[int,str]::T             % false",
             "lst[int,str]::T     % lst[int,str]::T             % true",
             // a type's bracket is its argument list: a claim with no acceptor fails, as before spans
-            "lst[int,str]::T     % lst[int]::T                 % false"},
+            "lst[int,str]::T     % lst[int]::T                 % false",
+            // ---- a fibered rec type: a fiber its declaration leaves untyped vouches for no type, and an authority-only
+            // slot is one step, so its fiber is no longer the fibered type itself, which asked its own fibers forever ----
+            "rec[k1,k2]::T       % int::T                      % false",
+            "rec[//1,//2]::T     % int::T                      % false",
+            "int::T              % rec[//1,//2]::T             % false"},
             delimiter = '%')
     public void testTypeTestCoefficientPolynomialOfTypes(final String instance, final String type, final boolean matches) {
         checkMatches(LOG, instance, type, matches);

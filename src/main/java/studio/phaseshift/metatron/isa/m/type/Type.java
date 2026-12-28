@@ -1041,8 +1041,10 @@ public interface Type extends Obj {
          */
         public static Type fiberType(final Type fibered, final fURI fiber) {
             Type level = fibered;
-            for (final String segment : fiber.basePath().segments()) {
-                final fURI step = f(segment);
+            // AN AUTHORITY-ONLY SLOT IS ONE STEP (rec[//1,//2]): its uri has no path segments, so read segment by segment
+            // it denoted no field and returned the fibered type itself, whose test then asked its own fibers forever
+            final List<String> segments = fiber.basePath().segments();
+            for (final fURI step : segments.isEmpty() ? List.of(fiber.basePath()) : segments.stream().map(segment -> f(segment)).toList()) {
                 final Obj declared = step.hasPattern() || step.hasBranches() ? null : declaredField(level, step);
                 if (null == declared || !declared.isType())
                     return ALL_TYPE;
