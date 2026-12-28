@@ -2005,10 +2005,10 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "*/d/c.conv() * */i/w1.to(</i/w9/>);   % branch()   % noobj",
             // one rec times a placed set, capped: the lanes carry the write and its end(), so nothing follows the branch
             "*cl.sum() * */d/c.to(/d/cy);              % from().sum().branch()   % noobj",
-            // THE RETURN HOME WINS (Marko, 2026-12-28): a capped run that starts before explain() stops there, so the
-            // lanes run plus(1) and explain() runs at home over the branch, the cap after it. Carried into the lanes,
-            // explain() failed at every peer ("unable to locate inst-f explain_report::T => /m/inst/explain/ext/topology")
-            // and the cap returned the fail
+            // THE RETURN HOME WINS (Marko, 2026-12-28): a capped run that starts before explain() stops there, so
+            // explain() runs at home over the plan that deals plus(1) to the lanes (test_M_a_capped_explain_reports_the_lanes),
+            // the cap after it. Carried into the lanes, explain() failed at every peer ("unable to locate inst-f
+            // explain_report::T => /m/inst/explain/ext/topology") and the cap returned the fail
             "{1,2,3,4}.plus(1).explain();               % /m/inst/explain_analysis()./m/inst/explain/ext/topology()./m/inst/explain/equation().end()   % noobj",
             // ... and no run starts past the return home, capped or not: a cut after explain() (count()) shipped the
             // steps that read its report, a cutless capped run (print) the rest of the statement, and the report's
@@ -2033,6 +2033,24 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             assertTrue(distributes(planned.insts()), () -> "the lanes run plus(1): " + planned);
             assertEquals(END_INST_TID, planned.insts().getLast().tid().basePath(), () -> "the cap runs at home: " + planned);
             checkCodeParseApply(LOG, code, "noobj");
+        });
+    }
+
+    /**
+     * ... AND explain() REPORTS THE LANES IT STOPS BEFORE: explain() runs nothing it explains, and its analysis holds the
+     * plan before it by closure (mInstSet's explain_analysis), so the plan's top level is the analysis alone. The
+     * report's rewrite stage is that plan, which reads branch where law_shard dealt plus(1) to the lanes and plus where
+     * it did not.
+     */
+    @Test
+    void test_M_a_capped_explain_reports_the_lanes() {
+        named(NUMBERS, () -> {
+            final Code planned = Machine.current().compiler().process().rewriter()
+                    .apply(ObjmtronSerializer.parse("{1,2,3,4}.plus(1).explain();")).asCode();
+            final List<Obj> stage = planned.insts().getFirst().apply(noobj()).asRec().at(uri(DESC)).asRec().at(uri(REWRITE))
+                    .asRec().at(uri(PER_INST)).lstValue();
+            assertTrue(stage.stream().anyMatch(step -> BRANCH_INST_TID.name().equals(step.asRec().at(uri(OP)).uriValue().toString())),
+                       () -> "the lanes run plus(1): " + stage);
         });
     }
 

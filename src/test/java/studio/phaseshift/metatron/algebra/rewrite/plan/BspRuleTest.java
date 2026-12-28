@@ -166,8 +166,9 @@ public class BspRuleTest extends AbstractMetatronTest {
             "{1,2,3}.explain().repeat?<=A{*}(code=>rshift(format),until=>loop()?>0)",
             "{1,2,3}.profile().repeat?<=A{*}(code=>rshift(format),until=>loop()?>0)",
             // a step whose carrier the planner cannot see (the generic range B{*} the rec step returns) floats only where
-            // every contract of its op is pure (Shard.floats): rshift's uri contract reads the uri graph, so dealt, each lane
-            // traversed its own peer's (review, 2026-12-28)
+            // every contract of its op is pure (Shard.floats): rshift's uri contract reads the uri graph of the machine it
+            // runs in, so dealt, a lane would read its own peer's, as law_shard's lanes did with the rule switched off
+            // (test_conservation_a_uri_traversal_reads_at_home; review, 2026-12-28)
             "{[k=><a>],[k=><b>]}.repeat?<=A{*}(code=>rshift(k).rshift(),until=>loop()?>0)",
     })
     public void testWhatIsNotDealtIsLeftAsWritten(final String mtron) {
