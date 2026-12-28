@@ -6,7 +6,10 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.Training;
+import studio.phaseshift.metatron.isa.m.mInstSetCases;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.math.mathInstSetTest;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
@@ -21,13 +24,13 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
@@ -51,6 +54,29 @@ public class UnslothTrainingDatasetExtractorTest extends AbstractMetatronTest {
     private static final GraphittyLogger LOG = new GraphittyLogger(UnslothTrainingDatasetExtractorTest.class);
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final String NO_SOURCE = "(no source)";
+
+    @Test
+    void testSharedExpressionsAreExtractedOnce() throws ClassNotFoundException {
+        final List<Training.Entry> entries = new ArrayList<>();
+        for (final String name : UnslothTrainingDatasetExtractor.targetClasses()) {
+            final Class<?> source = Class.forName(name, false, getClass().getClassLoader());
+            if (mInstSetCases.class.isAssignableFrom(source))
+                UnslothTrainingDatasetExtractor.extractFromClass(source, entries, Set.of());
+        }
+        final List<String> expected = new ArrayList<>();
+        for (final var method : mInstSetCases.class.getDeclaredMethods()) {
+            final CsvSource csv = method.getAnnotation(CsvSource.class);
+            if (csv == null) continue;
+            for (final String row : csv.value()) {
+                final String[] fields = row.split("%", 2);
+                expected.add(fields[0].trim() + " % " + fields[1].trim());
+            }
+        }
+        assertFalse(expected.isEmpty(), "the shared battery must contain expression rows");
+        assertEquals(expected.stream().sorted().toList(), entries.stream()
+                .filter(entry -> entry.sourceMethod().startsWith(mInstSetCases.class.getSimpleName() + "."))
+                .map(entry -> entry.input() + " % " + entry.output()).sorted().toList());
+    }
 
     private static Path datasetPath() {
         return Paths.get(System.getProperty("mtron.training.dataset",
@@ -148,7 +174,7 @@ public class UnslothTrainingDatasetExtractorTest extends AbstractMetatronTest {
 
         final int total = ok + mismatch + error + notExpression + knowledge;
         LOG.none("""
-                
+
                 ==============================================
                           CORPUS VERIFICATION REPORT
                 ==============================================

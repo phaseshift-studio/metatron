@@ -184,7 +184,9 @@ public class mcp_stdioHandlerTest extends AbstractMcpHandlerTest implements mIns
             carrier.send(carrier.handle(json(call("m_inst_eval", code))));
             final var reply = JsonParser.parseString(sink.toString(StandardCharsets.UTF_8)).getAsJsonObject();
             if ("<ERROR>".equals(expected)) {
-                assertEquals(-32603, reply.getAsJsonObject("error").get("code").getAsInt(), reply::toString);
+                final var error = reply.getAsJsonObject("error");
+                assertEquals(-32603, error.get("code").getAsInt(), reply::toString);
+                assertEquals(Machine.evaluate(code).asFail().message(), error.get("message").getAsString(), code);
             } else {
                 final String text = reply.getAsJsonObject("result").getAsJsonArray("content").get(0)
                         .getAsJsonObject().get("text").getAsString();

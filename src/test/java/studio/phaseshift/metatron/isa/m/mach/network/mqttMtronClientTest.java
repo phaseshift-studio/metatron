@@ -26,6 +26,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.network.Client;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
 import studio.phaseshift.metatron.isa.m.web.space.mqtt.mqttClient;
 
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.Tokens.HOST;
 import static studio.phaseshift.metatron.Tokens.ORIGIN;
 import static studio.phaseshift.metatron.Tokens.OUT;
@@ -39,12 +40,11 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 public class mqttMtronClientTest extends AbstractClientTest implements mInstSetCases {
 
     private static Listener server;
-    private static int port;
 
     @BeforeAll
     static void start() {
-        port = generatePort();
-        server = mqttServer.of(rec(uri(ORIGIN), uri("mqtt://localhost:" + port), uri(OUT), uri(APPLICATION_MTRON.value)));
+        final var origin = f().scheme("mqtt").authority("localhost").port(generatePort());
+        server = mqttServer.of(rec(uri(ORIGIN), uri(origin), uri(OUT), uri(APPLICATION_MTRON.value)));
     }
 
     @AfterAll
@@ -54,7 +54,7 @@ public class mqttMtronClientTest extends AbstractClientTest implements mInstSetC
 
     @Override
     protected Client newClient() {
-        return new mqttClient(mutableMap(uri(HOST), uri("mqtt://localhost:" + port),
+        return new mqttClient(mutableMap(uri(HOST), uri(server.origin()),
                 uri(OUT), uri(APPLICATION_MTRON.value)), MQTT_CLIENT_TID, null);
     }
 

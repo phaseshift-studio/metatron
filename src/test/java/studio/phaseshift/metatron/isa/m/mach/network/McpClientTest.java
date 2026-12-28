@@ -25,6 +25,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.isa.m.mInstSetCases;
 import studio.phaseshift.metatron.isa.m.ai.llm.type.mcp.mcpClient;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Client;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
@@ -81,6 +82,7 @@ public class McpClientTest extends AbstractClientTest implements mInstSetCases {
         } catch (final ToolExecutionException e) {
             if (!"<ERROR>".equals(expected)) throw e;
             assertEquals(-32603, e.errorCode(), e::getMessage);
+            assertEquals(Machine.evaluate(code).asFail().message(), e.getMessage(), code);
         }
     }
 

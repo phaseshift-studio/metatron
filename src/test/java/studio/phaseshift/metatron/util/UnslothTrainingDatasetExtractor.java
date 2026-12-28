@@ -76,9 +76,8 @@ public class UnslothTrainingDatasetExtractor {
             "mtron.training.directive", ""
     );
 
-    public static void main(String[] args) {
-        // The target test classes to extract from
-        final String[] targetClasses = {
+    static String[] targetClasses() {
+        return new String[]{
                 //BootLoaderCLITest.class.getCanonicalName(),
                 //TokenMapperTest.class.getCanonicalName(),
                 //DataPathTest.class.getCanonicalName(),
@@ -125,7 +124,10 @@ public class UnslothTrainingDatasetExtractor {
                 //CommonUtilTest.class.getCanonicalName(),
                 //MTronExceptionTest.class.getCanonicalName(),
         };
+    }
 
+    public static void main(String[] args) {
+        final String[] targetClasses = targetClasses();
         // Methods to skip during extraction: "SimpleClassName.methodName"
         final Set<String> ignoreTestMethods = Set.of(
                 // "BootLoaderCLITest.someFlakyTest",
@@ -413,7 +415,7 @@ public class UnslothTrainingDatasetExtractor {
         return b.trim();
     }
 
-    private static ClassStats extractFromClass(Class<?> clazz, List<Training.Entry> dataset, Set<String> ignoreTestMethods) {
+    static ClassStats extractFromClass(Class<?> clazz, List<Training.Entry> dataset, Set<String> ignoreTestMethods) {
         int totalMethods = 0;
         int ptCount = 0;
         int methodsIgnored = 0;

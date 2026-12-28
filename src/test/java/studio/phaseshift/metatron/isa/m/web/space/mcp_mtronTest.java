@@ -149,8 +149,8 @@ public class mcp_mtronTest extends AbstractMcpMtronHandlerTest implements mInstS
 
         CommonUtil.sleepThread(100);
         this.httpClient = HttpClient.newHttpClient();
-        this.httpEval = new mcpClient(CommonUtil.mutableMap(uri(HOST), uri(baseUrl() + "/mcp")), MCP_CLIENT_TID, null);
-        this.wsEval = new mcpClient(CommonUtil.mutableMap(uri(HOST), uri("ws://" + this.wsHost + ":" + this.wsPort + "/mcp-mtron")),
+        this.httpEval = new mcpClient(CommonUtil.mutableMap(uri(HOST), uri(this.httpListener.origin().extend(f("/mcp")))), MCP_CLIENT_TID, null);
+        this.wsEval = new mcpClient(CommonUtil.mutableMap(uri(HOST), uri(this.wsListener.origin().extend(f("/mcp-mtron")))),
                 MCP_CLIENT_TID, null);
     }
 
