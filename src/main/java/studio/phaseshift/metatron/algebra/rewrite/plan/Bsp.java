@@ -151,7 +151,7 @@ public final class Bsp {
         final List<Obj> lanes = new ArrayList<>();
         for (final fURI peer : places) {
             final List<Inst> lane = new ArrayList<>(IntStream.range(0, f.size()).mapToObj(k -> Shard.stated(f.get(k), typing.get(k))).toList());
-            Shard.stampHop(lane, null);
+            Shard.hop(lane, null);
             lanes.add(rel(uri(peer.q(HOP, budget)), code(lane).tryToInst()));
         }
         final Inst partition = instB(PARTITION_INST_TID.dom(InstSet.A.maybeSome()),

@@ -175,30 +175,30 @@ public final class Shard {
     }
 
     /**
-     * A LAYOUT A PLANNER MADE STATES ITS LANES' HOP BUDGET, where {@link #stampHop} and {@link Bsp} write it: a remote
+     * A LAYOUT A PLANNER MADE STATES ITS LANES' HOP BUDGET, where {@link #hop} and {@link Bsp} write it: a remote
      * lane's on its target ({@code cut(<p?hop=n>, …)}, a route {@code <p?hop=n> => …}) and a home lane's on its head
      * ({@code start(part)?hop=n}). A layout the program writes states none. Read off the layout's routes as written,
      * where {@link BranchInst#lanes} would refuse a retired query here rather than where the layout runs.
      */
     static boolean planned(final Inst layout) {
-        return layout.args().<Obj>elements().anyMatch(Shard::stamped);
+        return layout.args().<Obj>elements().anyMatch(Shard::hopped);
     }
 
     /**
      * whether a route of a layout, or a lane it holds, states a hop budget: a target, a lane's head, or a route found in
      * a table of routes (a partition's deal holds its routes under the hash that places them)
      */
-    private static boolean stamped(final Obj route) {
+    private static boolean hopped(final Obj route) {
         if (route.isUri())
             return route.uriValue().hasQ(HOP);
         if (route.isRel())
-            return stamped(route.asRel().first()) || stamped(route.asRel().second());
+            return hopped(route.asRel().first()) || hopped(route.asRel().second());
         if (route.isRec() || route.isLst() || route.isObjs())
-            return route.<Obj>elements().anyMatch(Shard::stamped);
+            return route.<Obj>elements().anyMatch(Shard::hopped);
         if (!route.isCall() || route.asCall().insts().isEmpty())
             return false;
         final Inst head = route.asCall().insts().getFirst();
-        return head.tid().hasQ(HOP) || (CUT_INST_TID.equals(head.tid().basePath()) && stamped(head.arg(0)));
+        return head.tid().hasQ(HOP) || (CUT_INST_TID.equals(head.tid().basePath()) && hopped(head.arg(0)));
     }
 
     /**
@@ -551,7 +551,7 @@ public final class Shard {
                 lane.add(instB(PROFILE_INST_TID, lst()));
             final fURI place = arranged.atDirect(PLACE).uriValue();
             final boolean home = BranchInst.home(place);
-            stampHop(lane, home ? budget : null);
+            hop(lane, home ? budget : null);
             final Obj program = code(lane).tryToInst();
             routes.add(deals ? rel(home ? arranged.atDirect(KEY) : uri(place.q(HOP, budget)), program)
                                : home ? program : instB(CUT_INST_TID, lst(uri(place.q(HOP, budget)), program)));
@@ -868,7 +868,7 @@ public final class Shard {
      * BUDGET RIDES ON ITS CUT'S TARGET (Marko, 2026-11-24), which states it on the head of what it ships: its chain is
      * only stripped, a {@code null} budget.
      */
-    static void stampHop(final List<Inst> chain, final Obj budget) {
+    static void hop(final List<Inst> chain, final Obj budget) {
         if (chain.isEmpty())
             return;
         for (int i = 0; i < chain.size(); i++) {

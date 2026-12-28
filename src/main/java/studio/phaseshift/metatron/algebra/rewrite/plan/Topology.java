@@ -192,7 +192,7 @@ public final class Topology {
      * A LANE WITH LEVELS LEFT RE-PLANS WHERE IT RUNS (BranchInst#lane), so the machine it runs in explains it, by its
      * own compiler and network: the lane's code with {@code explain()>>ext/topology/flow} goes there through the cut
      * that carries the lane, a peer's eval or a machine of this server's tree, which answers the flow; a home lane is
-     * explained here. Only a leaf in the form the planner stamps it is left alone (Shard#stampHop: a point on its cut's
+     * explained here. Only a leaf whose hop the planner set is left alone (Shard#hop: a point on its cut's
      * target or its head, and no other budget), since every run of it inherits that point. The planner reads any other lane's budgets
      * run by run (Shard#apply), at cuts only that machine types, so any other lane is asked, and its machine answers
      * what it plans. A partition lane with a remaining target budget is explained from its input contract: the

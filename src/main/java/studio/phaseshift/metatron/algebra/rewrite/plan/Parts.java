@@ -105,7 +105,7 @@ public final class Parts {
                     if (capped)
                         for (int k = i + 1; k < insts.size(); k++)
                             lane.add(Shard.stated(insts.get(k), k < contracts.size() ? contracts.get(k) : null));
-                    Shard.stampHop(lane, null);
+                    Shard.hop(lane, null);
                     lanes.add(cut_(uri(own.origin().q(HOP, jnt(0))), code(lane)).tryToInst());
                 }
                 final List<Inst> parted = new ArrayList<>(List.of(instB(BRANCH_INST_TID.dom(InstSet.A.maybe()), lst(lanes))));
@@ -133,7 +133,7 @@ public final class Parts {
                 if (capped)
                     for (int k = i + 1; k < insts.size(); k++)
                         lane.add(Shard.stated(insts.get(k), k < contracts.size() ? contracts.get(k) : null));
-                Shard.stampHop(lane, null);
+                Shard.hop(lane, null);
                 final Obj place = uri(part.origin().q(HOP, jnt(0)));
                 lanes.add(one ? instB(CUT_INST_TID, lst(place, code(lane).tryToInst())) : rel(place, code(lane).tryToInst()));
             }

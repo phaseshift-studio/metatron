@@ -190,7 +190,7 @@ public final class SumExecution {
             final fURI target = part.ref().asInst().arg(0).uriValue();
             final List<Inst> body = new ArrayList<>(List.of(instB(program.insts().getFirst().tid().removeQ(ARGS),
                     lst(uri(fURI.Helper.sum(target.branches().map(structure.referencer()::read))))), fold));
-            Shard.stampHop(body, home ? jnt(0) : null);
+            Shard.hop(body, home ? jnt(0) : null);
             final Code lane = code(body);
             routes.add(home ? lane : instB(CUT_INST_TID, lst(uri(place.uriValue().q(HOP, 0)), lane)));
             final Rec description = rec(PLACE, place, "ref", part.ref(), CODE, lane);
