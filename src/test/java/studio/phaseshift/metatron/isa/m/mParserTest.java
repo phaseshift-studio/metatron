@@ -76,6 +76,8 @@ public class mParserTest extends AbstractMetatronTest {
 
     @Test
     public void testBytesParse() {
+        final String hex = "00abcdef".repeat(4096);
+        assertArrayEquals(HexFormat.of().parseHex(hex), mParser.parseValue("0x" + hex).asBytes().jvm().array());
         assertEquals(Tokens.BYTES_TID, m_bytes().parse("0xabc123").<Bytes>get().tid());
         assertArrayEquals(HexFormat.of().parseHex("abc123"), m_bytes().parse("0xabc123").<Bytes>get().jvm().array());
     }

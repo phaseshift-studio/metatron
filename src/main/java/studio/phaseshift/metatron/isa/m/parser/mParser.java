@@ -1164,8 +1164,10 @@ public class mParser {
      */
     /**
      * A brace directly on a type name, followed by {@code ::T}: a coefficient, never a branch.
+     * Only the last character before the brace matters. Matching a whole name would scan every suffix
+     * of a long bytes literal on the wire when no brace follows it.
      */
-    private static final Pattern TYPE_COEFFICIENT = Pattern.compile("([A-Za-z0-9_\\-\\.]+)\\{([^{}]*)\\}\\s*::\\s*T");
+    private static final Pattern TYPE_COEFFICIENT = Pattern.compile("[A-Za-z0-9_.-]\\{([^{}]*)\\}\\s*::\\s*T");
 
     /**
      * One step of the walk: the statement, where the next one starts, or the fault.
@@ -1256,13 +1258,13 @@ public class mParser {
         while (coefficients.find()) {
             try {
                 // an empty body is not a coefficient either: there is no "the coefficient is nothing"
-                if (coefficients.group(2).isBlank()) throw new IllegalArgumentException("empty coefficient body");
-                cInt.of(coefficients.group(2));
+                if (coefficients.group(1).isBlank()) throw new IllegalArgumentException("empty coefficient body");
+                cInt.of(coefficients.group(1));
             } catch (final MTronException e) {
                 // cInt's own refusal of a point it reads (min > max), in its words
-                return parseFail(prepared, prepared.toOriginal(coefficients.start(2)), e.getMessage());
+                return parseFail(prepared, prepared.toOriginal(coefficients.start(1)), e.getMessage());
             } catch (final Exception e) {
-                return parseFail(prepared, prepared.toOriginal(coefficients.start(2)),
+                return parseFail(prepared, prepared.toOriginal(coefficients.start(1)),
                                  "a coefficient body — {int,int}, {,int}, {int,}, {int}, or a sugar encoding such as {*}, {**}, {?}, {??}, {+}");
             }
         }
