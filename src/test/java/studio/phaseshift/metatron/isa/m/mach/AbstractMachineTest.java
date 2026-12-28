@@ -80,10 +80,10 @@ public abstract class AbstractMachineTest extends AbstractMetatronTest {
      * RUN A CODE DISTRIBUTEDLY, and assert both what it produced and what it left behind.
      * <p>
      * The peers are declared at {@code /usr/compute/<home>/barrier} -- the barrier branch IS the topology, one
-     * key per peer -- and the roster at {@code /sys/peer} stays local bookkeeping — put them there with {@code declarePeers}, or
-     * with {@code @TestData}, so a case can declare its own cluster. The code is then compiled and run on the home; the
-     * distribution rewrite ships each peer's worker form to {@code /usr/compute/<peer>/recv} and gives the home one
-     * gather per peer, waiting on {@code /usr/compute/a/barrier/<peer>}.
+     * key per peer -- and the roster at {@code /sys/peer} stays local bookkeeping. This helper declares them from
+     * {@code state}'s barrier keys, so a case declares its own cluster. The code is then compiled and run on the
+     * home; the distribution rewrite ships each peer's worker form to {@code /usr/compute/<peer>/recv} and gives the
+     * home one gather per peer, waiting on {@code /usr/compute/a/barrier/<peer>}.
      * <p>
      * This helper then stands in for each machine: for every declared peer it applies that peer's SHIPPED worker —
      * the one the rewrite put in its recv box — on its own thread, with the same start the home got. So each peer
@@ -283,19 +283,6 @@ public abstract class AbstractMachineTest extends AbstractMetatronTest {
      */
     protected static void registerComputeSpace(final Supplier<Space> computeSpace) {
         Machine.current().memory().addSpace(computeSpace.get());
-    }
-
-    protected static void declarePeers(final String... peers) {
-        final Map<Obj, Obj> boxes = new LinkedHashMap<>();
-        for (final String peer : peers) boxes.put(uri(peer), rec(mutableMap()));
-        Machine.write(COMPUTE_ROOT, rec(mutableMap(uri("a"), rec(mutableMap(uri(BARRIER), rec(boxes))))));
-    }
-
-    /**
-     * clear the cluster, so a test cannot leave the root looking clustered for the next test of its class
-     */
-    protected static void clearPeers() {
-        Machine.write(COMPUTE_ROOT, noobj());
     }
 
     // ======================== eager round-trip ========================
