@@ -182,7 +182,7 @@ Evaluation is **already** off the REPL thread. Following one line:
   builds the computer (`:131`), and `mach.applyAsync()` (`:141`) hands it to a `ThreadExecutor`
   worker — the perspective is captured **on the submitting thread** and carried in
   (`ThreadExecutor.java:248-263`), and the worker records where it landed
-  (`AbstractThread.landedPerspective()`, `:85-98`) before completing the future;
+  (`AbstractThread.receivedPerspective()`, `:85-98`) before completing the future;
 - the REPL then blocks: `awaitForeground(mach, future, line)` (`:142`) and `future.get()` (`:147`),
   prints (`:161`), and *adopts the landing* (`:153-154`) so that a `move` persists to the next line.
 
@@ -248,7 +248,7 @@ gutter cannot.
 ### 6.3 "Landing" means a machine, not an output
 
 The word is doing too much work, so: **the landing is the machine a job ended in.** `move` changes the
-frame of reference; `AbstractThread.landedPerspective()` reports where the work stopped
+frame of reference; `AbstractThread.receivedPerspective()` reports where the work stopped
 (`AbstractThread.java:85-98`); today the REPL adopts it (`Executor.java:153-154`) so that a `move`
 persists to the next line. Nothing about it concerns printing — printing is the pane (§6.2a).
 
@@ -258,9 +258,9 @@ policy a one-line choice rather than a property:
 - `ThreadExecutor` captures the *submitter's* `Machine.current()` and sets it on the worker, so every job
   **starts** where the loop stands — the loop is the root of that job's frame tree;
 - the computer's own `move` changes only **its** thread-local (the worker's), never the loop's;
-- before the future completes, the worker records `landedPerspective = Machine.current()`
+- before the future completes, the worker records `receivedPerspective = Machine.current()`
   (`AbstractThread.complete`, `:107-110`), so a caller that reads the future can never miss it;
-- the loop then chooses: copying it (`Machine.current(worker.landedPerspective())`) is what makes the
+- the loop then chooses: copying it (`Machine.current(worker.receivedPerspective())`) is what makes the
   move persist. The timed-cut path makes the same choice by hand for its inner run
   (`machInstSet.java:1197-1198`), which is why `move ?timeout=n` still lands.
 
