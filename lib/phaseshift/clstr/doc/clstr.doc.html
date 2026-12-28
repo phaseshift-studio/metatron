@@ -190,7 +190,7 @@
 <p><strong>dom</strong>  A nonempty list of network prefixes local to the parent. Repeated names identify the same child.</p>
 <p><strong>rng</strong>  A record mapping each child prefix to its WebSocket listener URI.</p>
 <p><strong>argument topology</strong>  Optional instruction that maps the peer list to directed edges. A lone boot value can also occupy this slot.</p>
-<p><strong>argument boot</strong>  Optional boot source or instruction set for the children. With a topology, harvest also publishes prefixes and dials the selected edges.</p>
+<p><strong>argument boot</strong>  Optional boot source or instruction set for the children. With a topology, harvest also publishes prefixes and connects the selected peers.</p>
 <pre><code class="language-mtron">[//a,//b].clstr:harvest(*clstr:topo/ring)
 </code></pre>
 </div>
@@ -627,17 +627,17 @@ mtron&gt; import(*&lt;lib:phaseshift/clstr/clstr.instset.mtron&gt;,clstr)
 </code></pre>
 <p>Harvest the two children together. Send the module to both children so each source can execute <code>clstr:dial()</code>, publish their names, then dial the edges of a two-member ring.</p>
 <pre><code class="language-mtron">mtron&gt; [//a,//b].clstr:harvest(&quot;[== | [jvm=&gt;[options=&gt;'-Xms16m -Xmx128m']] | ==] memspace::[pattern=&gt;/probe/#]@~::mem/space/probe;&quot;)
-==&gt;[//a=&gt;ws://localhost:44691/mtron,
-    //b=&gt;ws://localhost:34767/mtron]
+==&gt;[//a=&gt;ws://localhost:35907/mtron,
+    //b=&gt;ws://localhost:42047/mtron]
 mtron&gt; *clstr:.cut(&lt;//{a,b}&gt;,import(_,clstr))
 mtron&gt; &lt;//{a,b}&gt;.clstr:spread(clstr:prefix())
-==&gt;[//b=&gt;ws://localhost:34767/mtron,
+==&gt;[//b=&gt;ws://localhost:42047/mtron,
     //a=&gt;//local]
-==&gt;[//a=&gt;ws://localhost:44691/mtron,
+==&gt;[//a=&gt;ws://localhost:35907/mtron,
     //b=&gt;//local]
 mtron&gt; [//a,//b].push_pop(clstr:topo/ring()).clstr:spread(clstr:dial()).clstr:spread()
-==&gt;[//a=&gt;[//b=&gt;ws://localhost:34767/mtron],
-    //b=&gt;[//a=&gt;ws://localhost:44691/mtron]]
+==&gt;[//a=&gt;[//b=&gt;ws://localhost:42047/mtron],
+    //b=&gt;[//a=&gt;ws://localhost:35907/mtron]]
 </code></pre>
 <table>
 <thead>
@@ -658,8 +658,8 @@ mtron&gt; *&lt;//b/probe/forward&gt;
 <p>The spawned JVM starts a WebSocket listener after its boot runs. It serves mtron at <code>/mtron</code> and MCP at <code>/mcp</code>. At each source, <code>dial()</code> resolves the target in <code>*~::net/prefix</code> and checks the resulting listener against <code>*~::net/peer</code>. Two aliases for the same listener reuse one client. The source returns the listener for either alias. Its own <code>//local</code> binding yields no result.</p>
 <p>The spawn route determines <strong>where an action runs</strong>. A prefix row determines <strong>what a name means there</strong>. For example, this gives <code>//a</code> the name <code>//next</code> for the endpoint the coordinator calls <code>//b</code>.</p>
 <pre><code class="language-mtron">mtron&gt; //a.spread(|prefix(-&lt;[//next=&gt;*~::net/prefix.split().is(dom().eq(//b)).rng()]))
-==&gt;[//next=&gt;ws://localhost:34767/mtron,
-    //b=&gt;ws://localhost:34767/mtron,
+==&gt;[//next=&gt;ws://localhost:42047/mtron,
+    //b=&gt;ws://localhost:42047/mtron,
     //a=&gt;//local]
 </code></pre>
 <p>Use explicit rows when different generations reuse a name for different endpoints. A prefix table maps one name to one endpoint. Several names may map to the same endpoint.</p>

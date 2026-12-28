@@ -49,14 +49,15 @@ class ModuleDocumentationTest extends AbstractMetatronTest {
                   s:inst/step?int<=int(n=>int::T){plus(*n)}
                 ]]@s:;
                 docs::[desc=>'Advance.',dom=>'Initial value.',rng=>'Final value.',
-                       args=>[n=>'Step size.'],example=>['2.s:step(3)']]@<s:inst/step?int<=int&args=[/m/int]&docq>
+                       args=>[n=>'Step size.'],example=>['2.s:step(3)']]@<s:inst/step?int<=int&args=[/m/int]&docq>;
+                decs::[form=>mapper]@<s:inst/step?int<=int&args=[/m/int]&decq>
                 """);
         Machine.evaluate("fsspace::[pattern=>fixture:#,q=>[mimeq::[=>]],route=>[fixture:=><" + this.directory
                 + ">]]@~::mem/space/fixture");
         final var result = Machine.evaluate("mdoc::[module=><fixture:sample.instset.mtron>,output=><fixture:doc/>].run()");
         assertTrue(result.isRec(), result::toString);
         final String page = Files.readString(this.directory.resolve("doc/sample.doc.html"));
-        for (final String text : java.util.List.of("Advance.", "Initial value.", "Final value.", "Step size.", "2.s:step(3)"))
+        for (final String text : java.util.List.of("Advance.", "Initial value.", "Final value.", "Step size.", "2.s:step(3)", "mapper"))
             assertTrue(page.contains(text), () -> "missing " + text + " in " + page);
         assertEquals(page.indexOf("Advance."), page.lastIndexOf("Advance."), "one overload has documentation");
     }

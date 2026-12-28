@@ -159,7 +159,9 @@ public interface Processor extends Component {
 
     /** Observe local instruction applications only for the dynamic extent of a test case. */
     interface Observation {
-        void applied(Obj lhs, Inst inst, Obj rhs);
+        void applying(Obj lhs, Inst inst);
+
+        void value(Obj value);
     }
 
     class Helper {
@@ -857,6 +859,7 @@ public interface Processor extends Component {
                         Memory.argStack().pushCall(clhs, args);
                     }
                     try {
+                        if (OBSERVATION.isBound()) OBSERVATION.get().applying(clhs, cinst);
                         final Inst cin2 = cinst;
                         final Obj clhs2 = clhs;
                         rhs = ExecutionStack.frame(ExecutionStack.ExState.apply_inst, cin2.tid(), () -> {
@@ -867,7 +870,7 @@ public interface Processor extends Component {
                             return Objs.trySingleton(FutureObj.resolveFuture(result));
                         });
                         rhs = null == rhs ? noobj() : rhs;
-                        if (OBSERVATION.isBound()) OBSERVATION.get().applied(clhs, cinst, rhs);
+                        if (OBSERVATION.isBound()) OBSERVATION.get().value(rhs);
                         if (rhs.isUncaughtFail())
                             return rhs;
                     } catch (final Exception e) {

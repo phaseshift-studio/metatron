@@ -580,13 +580,13 @@ public final class MDoc {
         return Machine.read(address.addQ("docq")).stream()
                 .filter(Rec.class::isInstance)
                 .map(Rec.class::cast)
-                .filter(doc -> !description(doc).isEmpty())
+                .filter(QCollection::hasDocs)
                 .toList();
     }
 
     private static String description(final Rec doc) {
         final Obj desc = doc.atDirect(uri("desc"));
-        return desc.isStr() && !"no documentation available".equals(desc.strValue()) ? desc.strValue() : "";
+        return desc.isStr() && !QCollection.NO_DOCS_STRING.equals(desc.strValue()) ? desc.strValue() : "";
     }
 
     private static void appendDescription(final StringBuilder page, final Rec doc) {

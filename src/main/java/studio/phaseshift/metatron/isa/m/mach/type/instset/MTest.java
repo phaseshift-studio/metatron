@@ -334,19 +334,19 @@ public final class MTest {
         }
 
         @Override
-        public void applied(final Obj lhs, final Inst inst, final Obj rhs) {
+        public void applying(final Obj lhs, final Inst inst) {
             final String key = inst.tid().toString();
             if (this.instructions.contains(key)) this.invoked.add(key);
             if (this.seen.size() == this.types.size()) return;
             this.value(lhs);
-            this.value(rhs);
             if (inst.args().isLst())
                 for (final Obj arg : inst.args().lstValue()) this.value(arg);
             else if (inst.args().isRec())
                 for (final Obj arg : inst.args().asRec().jvm().values()) this.value(arg);
         }
 
-        private void value(final Obj value) {
+        @Override
+        public void value(final Obj value) {
             if (this.types.isEmpty() || value == null) return;
             final fURI type = value.isType() ? value.vid() : value.tid();
             if (type == null) return;

@@ -190,7 +190,7 @@ docs::[
   dom=>'A nonempty list of network prefixes local to the parent. Repeated names identify the same child.',
   rng=>'A record mapping each child prefix to its WebSocket listener URI.',
   args=>[topology=>'Optional instruction that maps the peer list to directed edges. A lone boot value can also occupy this slot.',
-         boot=>'Optional boot source or instruction set for the children. With a topology, harvest also publishes prefixes and dials the selected edges.'],
+         boot=>'Optional boot source or instruction set for the children. With a topology, harvest also publishes prefixes and connects the selected peers.'],
   example=>['[//a,//b].clstr:harvest(*clstr:topo/ring)']
 ]@<clstr:inst/harvest?rec<=lst[uri{+}]&docq>;
 

@@ -226,12 +226,13 @@ public final class QCollection {
         final fURI target = address.removeQ(query);
         final Obj value = Machine.read(target);
         if (value.isFail()) throw value.asFail().asException();
-        if (value.isNoObj() || value.isObjs()) {
+        final List<Obj> matches = value.stream().limit(2).toList();
+        if (matches.size() != 1) {
             if (query.equals(DOCQ) && !target.hasRng() && !target.hasDom()) return fields;
-            throw MTronException.of("expected one object for %s, found %s", address, value.isNoObj() ? "none" : "multiple matches");
+            throw MTronException.of("expected one object for %s, found %s", address, matches.isEmpty() ? "none" : "multiple matches");
         }
         final Map<Obj, Obj> completed = new LinkedHashMap<>(fields);
-        completed.put(uri(OBJ), value);
+        completed.put(uri(OBJ), matches.getFirst());
         return completed;
     }
 
