@@ -528,9 +528,14 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
                     // two,
                     // and {?}plus(1) the lhs and one more. A step whose type changes between runs is resolved once per
                     // run
-                    // type, until the runs' common type stops changing
-                    final cInt span = resolvedInst.tid().s();
-                    if (span.isOne() || null == span.min()) token = token.c(c -> c.mult(resolvedInst.c()));
+                    // type, until the runs' common type stops changing. A CALL KEPT AS WRITTEN IS COUNTED AS WRITTEN
+                    // (2026-12-27): one the compiler resolves to noobj, as a bundle's hurt?human<=(2) whose fiber takes
+                    // the call when it runs, counted the noobj's zero, so the step after it met a type of no obj, which
+                    // every domain admits, and bound its most specific overload on a guess (rshift's uri contract for a
+                    // human)
+                    final Inst counted = resolvedInst.isNoObj() ? inst : resolvedInst;
+                    final cInt span = counted.tid().s();
+                    if (span.isOne() || null == span.min()) token = token.c(c -> c.mult(counted.c()));
                     else {
                         final boolean zero = span.min() <= 0 && (null == span.max() || span.max() >= 0);
                         Type met = span.min() <= 0 ? before.c(cInt.ONE()).asType() : null;
@@ -565,7 +570,7 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
                         final cInt runs = null == span.max()
                                 ? cInt.MAYBESOME()
                                 : cInt.of(span.max() - span.min() + (zero ? 0L : 1L));
-                        token = met.c(runs.mult(resolvedInst.tid().p()).plus(zero ? before.c() : cInt.ZERO()));
+                        token = met.c(runs.mult(counted.tid().p()).plus(zero ? before.c() : cInt.ZERO()));
                     }
                     unbound = (!resolvedInst.hasf() && !inst.hasRng() && !resolvedInst.isInitial())
                             || (unbound && token.isType() && token.asType().isRootType());
