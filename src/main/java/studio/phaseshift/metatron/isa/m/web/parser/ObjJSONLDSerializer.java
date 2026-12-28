@@ -66,9 +66,9 @@ public class ObjJSONLDSerializer extends AbstractObjSerializer<Stream<JsonObject
     public Obj read(final Stream<JsonObject> jsonObjects) throws MTronException {
         if (null == jsonObjects) return noobj();
         return objs(jsonObjects.map(jsonObject -> {
-            if (null == jsonObject) throw MTronException.of("not a valid JSONLD object: null");
+            if (null == jsonObject) throw MTronException.of("not a valid json+ld object: null");
             final Obj obj = ObjJSONSerializer.single().read(jsonObject);
-            if (!obj.isRec()) throw MTronException.of("not a valid JSONLD object: %s", obj);
+            if (!obj.isRec()) throw MTronException.of("not a valid json+ld object: %s", obj);
             return obj;
         }));
     }
@@ -81,9 +81,9 @@ public class ObjJSONLDSerializer extends AbstractObjSerializer<Stream<JsonObject
     }
 
     private static JsonObject writeOne(final Obj obj) throws MTronException {
-        if (!obj.isRec()) throw MTronException.of("not a valid JSONLD object: %s", obj);
+        if (!obj.isRec()) throw MTronException.of("not a valid json+ld object: %s", obj);
         final JsonElement written = ObjJSONSerializer.single().write(obj);
-        if (!written.isJsonObject()) throw MTronException.of("not a valid JSONLD object: %s", obj);
+        if (!written.isJsonObject()) throw MTronException.of("not a valid json+ld object: %s", obj);
         return written.getAsJsonObject();
     }
 
@@ -99,7 +99,7 @@ public class ObjJSONLDSerializer extends AbstractObjSerializer<Stream<JsonObject
                     } catch (final JsonSyntaxException e) {
                         throw MTronException.of(e);
                     }
-                    if (!element.isJsonObject()) throw MTronException.of("not a valid JSONLD object: %s", line);
+                    if (!element.isJsonObject()) throw MTronException.of("not a valid json+ld object: %s", line);
                     return element.getAsJsonObject();
                 }));
     }
