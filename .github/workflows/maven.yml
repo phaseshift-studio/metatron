@@ -16,6 +16,16 @@ jobs:
         with:
           # spotless ratchets off origin/main, so the branch's base must be fetched
           fetch-depth: 0
+      # bin/verify runs each landing script's suite only when a change can break it; CI runs them all, so a commit
+      # made outside bin/verify meets them too. They need only git, python3 and awk, and build their own repositories.
+      - name: Landing scripts' suites
+        run: |
+          python3 bin/test/test-select.py -q
+          python3 bin/test/hunk-revert-check.py -q
+          python3 bin/test/verify.py -q
+          python3 bin/test/metatron-remote.py -q
+          python3 bin/test/metatron-apps.py -q
+          sh bin/test/build-wsplus.sh
       - name: Setup OpenJDK 26
         uses: actions/setup-java@v5
         with:
