@@ -10,16 +10,6 @@
 [NO_OUTPUT] import(/m/web)
 [NO_OUTPUT] import(/m/ai/llm)
 [NO_OUTPUT] import(/m/math)
-http_server::[origin     => http://localhost:8777,                      /
-              q        => [mimeq::[=>]],                                /
-              pattern  => <http://#>,                                   /
-              route    => [/mcp     => mcp_mtron_http,                  /
-                            /       => <>]]
-ws_server::[origin   => ws://localhost:8555,                            /
-            pattern  => <ws://#>,                                       /
-            q        => [docq::[=>],subq::[=>]],                        /
-            route    => [/mtron  => mtron_ws,                           /
-                       /mcp    => mcp_mtron_ws]]
 ----
 ====
 
@@ -48,22 +38,35 @@ MCP servers and their tools offer numerous ways by which LLMs can interact with 
 [discrete]
 === Models
 
-A `model::T` references a LLM endpoint.
+A `model::T` references an LLM endpoint.
 
 [mtron]
 ----
 |/m/ai/llm/model::T
 ----
 
-Models can be either cloud-based AI LLMs or local LLMs.
-// Two example models are provided below.
+A model can run locally or at a cloud provider. The examples below use Ollama on the local machine with `qwen3.5:4b` installed.
+Read Ollama's model list, convert the JSON to a `rec::T` and select the entry by name.
+
+[mtron]
+----
+*<http://localhost:11434/api/tags>.as(rec::T)>>models/+. /
+  filter(>>name.?=<qwen3.5:4b>)
+----
+
+The entry gives the model's size in bytes. Construct a `model::T` from its name and the address of the Ollama server.
+Compare the `size`, `context` and `skill` fields with the entry above.
+
+[mtron]
+----
+model::[provider => ollama,                        /
+        protocol => ollama,                        /
+        host     => <http://localhost:11434>,      /
+        llm      => <qwen3.5:4b>]@qwen3
+----
 
 // [mtron]
 // ----
-// model::[provider => ollama,                                   /
-//         protocol => ollama,                                   /
-//         host     => http://localhost:11434,                   /
-//         llm      => <qwen3.5:4b>]
 // model::[host     => <https://api.deepseek.com/v1>,            /
 //         api_key  => !*</sys/env/DEEPSEEK_API_KEY>,            /
 //         provider => deepseek,                                 /
@@ -86,78 +89,19 @@ route        => [<openai:>=><>]]@/sys/space/openai
 -->
 ++++
 
-// The majority of cloud and local LLM providers expose HTTP/REST endpoints.
-// These endpoints can be programmatically inspected using mtron in order to locate a model that meets a particular use case requirement.
-// For example, the expression belows is used to find a suitable model for the examples in this documentation.
-// This expression makes two Ollama API calls:
-
-// * get all models that are larger than 1 gig and smaller than 5 gigs.
-// * filter down to those models that have `thinking` and `tool` capabilities.
-
-// The resultant Ollama `rec::T` is then morphed into a `model::T`.
-
-// NOTE: There are two expressions in the example below that are bound by an intermediate
-// `ollama_model` stack reference.
-// The purpose of breaking up the example into two expression is to highlight the Ollama representation of a model before morphing it into a `model::T` ready for use in the `/m/ai/llm` instruction set.
-
-// [mtron]
-// ----
-// *http://localhost:11434/v1/models/+.>>.                          /
-//   =?=[size=>as(real::T).as(bB::T).                              /
-//             ?>gB::1.0.                                          /
-//             ?<gB::5.0].                                         /
-//   -<[_=>-<[name=>>>name.as(str::T)].                            /
-//         to(http://localhost:11434/api/show).                    /
-//         =?=[capabilities=>has(thinking).has(tools)]].dom().     /
-//   order(>>size * -1).                                           /
-//   take(1).to(ollama_model)
-// ----
-
-// <1> stream all the models currently available on the local ollama server.
-// <2> filter out models too small (for ollama, the cloud models) and models too big.
-// <3> create `rec::T` with domain the ollama model and range further details about the model.
-// <4> an `http` POST is made and only those details that have `thinking` and `tools` capabilites remain.
-// <5> the domain of the intermediate `rec::T` is projected out.
-// <5> reverse sort the ollama models by their size.
-// <6> select the smallest ollama model of those remaining.
-// <7> store the result in an intermediate stack variable called `ollama_model`.
-
-// [mtron]
-// ----
-// *ollama_model.>>name.                            /
-//   -<[host     => http://localhost:11434,         /
-//      provider => ollama,                         /
-//      protocol => ollama,                         /
-//      llm      => as(uri::T)].as(model::T).       /
-//   to(metatron_model)
-// ----
-
 [.card]
 --
 [discrete,.center]
 ==== a note on unit conversions
 
-// The `size` relation maps to a `bB::T` (bytes) while the `where()` clause filtered on `gB::T` (gigabytes).
-The conversion between the different data size units is handled automatically by the type constructors of those data size types.
-These types are distributed in the `/m/math` instruction set and imported via `import(/m/math)` (or `import(/m/math,math:)` if naming conflicts may emerge).
+Ollama reports bytes. The model expresses its size in gigabytes (`gB::T`).
+Read the size from the model and convert it to megabytes and kilobytes with the types defined in `/m/math`.
 
 [mtron]
 ----
-*/m/math.>>type.>>    [-- <1> --]
+*qwen3>>size.as(mB::T)
+*qwen3>>size.as(kB::T)
 ----
-
-<1> get the types defined in `/m/math` `instset` and then drain that `lst` to a stream to see a more detailed string representation.
-
-[mtron]
-----
-gB::500.0.as(mB::T)    [-- <1> --]
-gB::500.0.as(kB::T)    [-- <2> --]
-tB::1.0.as(mB::T)      [-- <3> --]
-----
-
-<1> convert gigabytes to megabytes
-<2> convert gigabytes to kilobytes
-<3> convert terabytes to megabytes
 --
 
 ++++
@@ -169,7 +113,7 @@ tB::1.0.as(mB::T)      [-- <3> --]
    order(>>size * -1.0).                            
    take(1).                                         
    to(*a) }@doc_model
-[mtron]
+[source,mtron]
 ----
 *<fs:agent.mtron>           [-- <1> --]
 *<fs:agent.mtron/feature>   [-- <2> --]
@@ -183,22 +127,32 @@ tB::1.0.as(mB::T)      [-- <3> --]
 [discrete]
 === Agents
 
-The most important type in `/m/ai/llm` is `agent::T`.
-While a `model::T` represents the gateway to a particular data structure and inferencing engine, an `agent::T` subsumes one or more `model::T` in its functioning.
-Along with models, and agent can be equipped with other data structures and processes that provide a richer, more intelligent entity within metatron.
-These supplemental structures and processes are collectively known as **features**.
+An `agent::T` uses a `chat_feature::T` to send a prompt to a model. The feature refers to the model at `qwen3`.
+The agent stores each `chat_result::T` under its root. The `incrq` query processor numbers the results.
+
+[mtron]
+----
+memspace::[pattern => /usr/chatter/#,           /
+           q       => [incrq::[=>]]]@~::mem/space/chatter
+agent::[name    => 'chatter',                   /
+        root    => /usr/chatter,                /
+        feature => [chat_feature::[model=>!*qwen3]]]@chatter
+----
+
+Ask the agent a question, then read the reply from its first result. The read makes no further request to Ollama.
+
+[mtron]
+----
+@chatter.chat('What is 6 times 7? Reply with only the number.')
+*/usr/chatter/chat_result/1/chat
+----
+
 The metatron encoding of an example agent distributed with metatron named Dr.Stynx is provided below.
-Over the remainder of this documentation, each of the components of Dr.Stynx's representation will be made clear.
 
 [source,mtron]
 ----
 include::../../.metatron/skills/drstynx/assets/drstynx.boot.mtron[tags=asciidoc_tag]
 ----
-
-[discrete]
-==== Features
-
-The following subsections focus on a particular `/m/ai/llm` **feature**.
 
 ++++
 <!--
@@ -243,7 +197,7 @@ metatron is capable of both hosting MCP tools (**servers**) and using MCP tools 
 In the following example, an mtron MCP server is managed by a `wsspace` (web socket space).
 
 .metatron hosted mcp server
-[mtron]
+[source,mtron]
 ----
 wsspace::[host     => ws://localhost:8555,                          /
           pattern  => ws://#,                                       /
@@ -280,7 +234,7 @@ As such, an MCP client has an natural mapping to an LLM tool feature.
 [discrete]
 ==== Skills
 
-[mtron]
+[source,mtron]
 ----
 [MAXOUTPUT 20] *<fs:.metatron/skills/mtron/SKILL.md>
 ----
@@ -396,7 +350,7 @@ Mutations to such objs are automatically reflected in the space at that address 
 
 The difference between `.to()` and `.at()` is critical here:
 
-[mtron]
+[source,mtron]
 ----
 1.to(a) + 2 + 3    
 *a                 

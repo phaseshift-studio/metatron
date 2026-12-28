@@ -27,10 +27,10 @@ model::[provider=> ollama,                              /
         protocol=> ollama,                              /
         host    => <http://localhost:11434>,            /
         llm     => <qwen3.5:4b>]@qwen3
-agent::[name    => chatter,                             /
+agent::[name    => 'chatter',                             /
         root    => /usr/chatter,                        /
         feature => [                                    /
-          chat_feature::[model=>!*qwen3]]]@chatter      /
+          chat_feature::[model=>!*qwen3]]]@chatter
 ```
 
 Create a workspace for the agent. Create a model for the agent to use for chatting. Create the agent by composing
@@ -40,7 +40,7 @@ the workspace and a chat feature. Then:
 [MAXOUTPUT 10] @chatter.chat('what is the meaning of nothing?')
 ```
 
-The `/usr/chatter/#` space serves a the default location for features to store their various constructions.
+The `/usr/chatter/#` space serves as the default location for features to store their various constructions.
 
 ```mtron_pre
 */usr/chatter/chat_result/+
