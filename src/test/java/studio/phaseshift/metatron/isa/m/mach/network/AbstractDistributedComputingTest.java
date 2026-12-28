@@ -1420,7 +1420,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     /**
      * A URI'S >> READS THE MACHINE IT RUNS IN, so it is not pure and stays home (Marko, 2026-12-28: pure reads and writes
      * no state outside the stream): the uris below /rs/a and /rs/b are home's, the count after the traversal is dealt over
-     * the peers, and its lanes count the traversal's uris, never the peers' own uri graphs, which hold none.
+     * the peers, and its lanes count the traversal's uris, never the peers' own uri graphs, which hold none, whether the
+     * traversal's uris are typed or are what a rec's field holds.
      */
     @Test
     void test_conservation_a_uri_traversal_reads_at_home() {
@@ -1429,6 +1430,11 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
         ObjmtronSerializer.parse("/rs/b/z -> 3").apply();
         conserved("{</rs/a>,</rs/b>}.rshift().count()", "start?hop=0({</rs/a>,</rs/b>}).rshift().count()");
         checkCodeParseApply(LOG, "{</rs/a>,</rs/b>}.rshift().count()", "3");
+        // a step whose carrier the planner cannot see (the uris a rec's field holds, #) floats only where every contract
+        // of its op is pure, so the traversal stays home here too (review, 2026-12-28)
+        conserved("{[k=></rs/a>],[k=></rs/b>]}.rshift(k).rshift().count()",
+                  "start?hop=0({[k=></rs/a>],[k=></rs/b>]}).rshift(k).rshift().count()");
+        checkCodeParseApply(LOG, "{[k=></rs/a>],[k=></rs/b>]}.rshift(k).rshift().count()", "3");
     }
 
     /**
