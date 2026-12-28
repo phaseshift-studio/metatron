@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.instset;
 
+import static studio.phaseshift.metatron.Tokens.ICON;
 import static studio.phaseshift.metatron.Tokens.INSTSET;
 import static studio.phaseshift.metatron.Tokens.INSTSET_TID;
 import static studio.phaseshift.metatron.Tokens.PREFIX;
@@ -93,6 +94,9 @@ public record ModuleSource(fURI address, String source, Rec metadata) {
         if (!prefix.isNoObj() && (instset.isNoObj() || !prefix.isUri() ||
                 !prefix.uriValue().toString().matches("[a-zA-Z][a-zA-Z0-9+.-]*"))) throw MTronException.of(
                 "module metadata at %s requires a scheme name and an instruction set for prefix: %s", address, prefix);
+        final Obj icon = metadata.atDirect(uri(ICON));
+        if (!icon.isNoObj() && (!icon.isUri() || !icon.uriValue().toString().matches("[a-zA-Z0-9_-]+[.]svg")))
+            throw MTronException.of("expected a module-local SVG filename for icon at %s", address);
         return new ModuleSource(address, header.body(), metadata);
     }
 

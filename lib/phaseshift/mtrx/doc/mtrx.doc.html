@@ -14,6 +14,8 @@
 }
 .module-title { margin: 0 0 1rem; }
 .module-title h1 { margin: 0; overflow-wrap: anywhere; }
+.module-home { margin-left: auto; flex: none; display: flex; padding: .25rem; }
+.module-home:focus-visible { outline: 2px solid currentColor; }
 .module-reference {
     --accent: #df856c;
     --rule: #8886;
@@ -103,8 +105,8 @@
 </head>
 <body>
 <main class="container markdown-body py-4">
-<header class="module-title"><img width="42" height="42" alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZWY5NjdhIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICA8cGF0aCBkPSJNMTEgNUg1djM4aDZNMzcgNWg2djM4aC02Ii8+CiAgPHBhdGggc3Ryb2tlLXdpZHRoPSI0IiBkPSJNMTQgMTNoMW05IDBoMW05IDBoMU0xNCAyNGgxbTkgMGgxbTkgMGgxTTE0IDM1aDFtOSAwaDFtOSAwaDEiLz4KPC9zdmc+Cg=="><h1>mtrx</h1></header>
-<details class="module-reference"><summary><span>Instruction set reference</span><span class="module-counts"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4H3v16h5M16 4h5v16h-5M9 12h6"/></svg>type: <b>2</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9-1h7"/></svg>inst: <b>3</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4q0 7-7 8 7 1 7 8 1-7 8-8-7-1-8-8M19 2v6m-3-3h6"/></svg>sugar: <b>1</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg>rewrite: <b>1</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3h8m-4 0v11m-5 7 5-7 5 7M4 9h16"/></svg>const: <b>0</b></span></span></summary>
+<header class="module-title"><img width="42" height="42" alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZWY5NjdhIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICA8cGF0aCBkPSJNMTEgNUg1djM4aDZNMzcgNWg2djM4aC02Ii8+CiAgPHBhdGggc3Ryb2tlLXdpZHRoPSI0IiBkPSJNMTQgMTNoMW05IDBoMW05IDBoMU0xNCAyNGgxbTkgMGgxbTkgMGgxTTE0IDM1aDFtOSAwaDFtOSAwaDEiLz4KPC9zdmc+Cg=="><h1>mtrx</h1><a class="module-home" href="http://metatron.phaseshift.studio"><img width="36" height="33" src="https://metatron.phaseshift.studio/images/metatron-character-mini.png" alt="metatron home"></a></header>
+<details class="module-reference" open><summary><span>Instruction set reference</span><span class="module-counts"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4H3v16h5M16 4h5v16h-5M9 12h6"/></svg>type: <b>2</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9-1h7"/></svg>inst: <b>3</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4q0 7-7 8 7 1 7 8 1-7 8-8-7-1-8-8M19 2v6m-3-3h6"/></svg>sugar: <b>1</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg>rewrite: <b>1</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3h8m-4 0v11m-5 7 5-7 5 7M4 9h16"/></svg>const: <b>0</b></span></span></summary>
 <p>Instruction set <code>/phaseshift/mtrx</code></p>
 <p>Author drstynx</p>
 <p>sparse integer matrices. a row key maps column keys to cells. missing cells are zero.</p>
@@ -148,30 +150,6 @@
 <pre><code class="language-mtron">[' o ',/phaseshift/mtrx/inst/hada]
 </code></pre>
 </details>
-
-<p>Instruction set <code>/phaseshift/mtrx</code></p>
-<p>Author drstynx</p>
-<p>sparse integer matrices. a row key maps column keys to cells. missing cells are zero.</p>
-<h2>Types</h2>
-<pre><code class="language-mtron">rec::T[/m/inst/branch(/m/inst/is(/m/inst/eq([=&gt;])),/m/inst/isa([uri::T=&gt;rec::T[?[uri::T=&gt;int::T]]]))]@/phaseshift/mtrx/mtrx
-</code></pre>
-<pre><code class="language-mtron">mtrx::T[?[uri::T=&gt;rec::T[/m/inst/isa([&lt;0&gt;=&gt;int::T])./m/inst/is(/m/inst/dom()./m/inst/count()./m/inst/eq(1))]]]@/phaseshift/mtrx/vec
-</code></pre>
-<h2>Instructions</h2>
-<pre><code class="language-mtron">iden?mtrx&lt;=(n=&gt;nat::T)
-</code></pre>
-<pre><code class="language-mtron">hada?mtrx&lt;={0}(a=&gt;mtrx::T,
-               b=&gt;mtrx::T)
-</code></pre>
-<pre><code class="language-mtron">mult?mtrx&lt;=mtrx(right=&gt;mtrx::T)
-</code></pre>
-<h2>Rewrites</h2>
-<pre><code class="language-mtron">/phaseshift/mtrx/rewrite/iden_matrix_removal?code&lt;=code(){
-  update([iden(n::T).mult(iden(n::T))=&gt;iden(n::T)]) }
-</code></pre>
-<h2>Sugars</h2>
-<pre><code class="language-mtron">[' o ',/phaseshift/mtrx/inst/hada]
-</code></pre>
 <details><summary>Test sources (2)</summary><ul><li><code>test/invalid.test.mtron</code></li><li><code>test/mtrx.test.mtron</code></li></ul></details>
 </main>
 <script>(() => {

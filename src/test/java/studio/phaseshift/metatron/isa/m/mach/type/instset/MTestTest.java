@@ -96,6 +96,7 @@ class MTestTest extends AbstractMetatronTest {
             "[== | [instset=>/sample] | ==] % expected a module header",
             "[== | [instset=>/sample,desc=>sample] | ==] % expected a module header",
             "[== | [instset=>/sample,desc=>'sample',author=>'author'] | ==] % expected a module header",
+            "[== | [instset=>/sample,desc=>'sample',icon=><../outside.svg>] | ==] % expected a module-local SVG filename",
             "[== | [instset=>/other,desc=>'sample'] | ==] % does not match package directory"
     })
     void rejectsInvalidPackageHeaders(final String header, final String diagnostic) throws IOException {

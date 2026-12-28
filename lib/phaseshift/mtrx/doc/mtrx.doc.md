@@ -6,6 +6,14 @@ Author drstynx
 
 sparse integer matrices. a row key maps column keys to cells. missing cells are zero.
 
+Prefix `mtrx:`
+
+Test selector `test/#`
+
+| Types | Instructions | Sugars | Rewrites | Constants |
+| ---: | ---: | ---: | ---: | ---: |
+| 2 | 3 | 1 | 1 | 0 |
+
 ## Types
 
 ```mtron
@@ -18,17 +26,23 @@ mtrx::T[?[uri::T=>rec::T[/m/inst/isa([<0>=>int::T])./m/inst/is(/m/inst/dom()./m/
 
 ## Instructions
 
+### `#{?}`
+
 ```mtron
 iden?mtrx<=(n=>nat::T)
 ```
 
-```mtron
-hada?mtrx<={0}(a=>mtrx::T,
-               b=>mtrx::T)
-```
+### `/phaseshift/mtrx/mtrx`
 
 ```mtron
 mult?mtrx<=mtrx(right=>mtrx::T)
+```
+
+### `noobj{0}`
+
+```mtron
+hada?mtrx<={0}(a=>mtrx::T,
+               b=>mtrx::T)
 ```
 
 ## Rewrites

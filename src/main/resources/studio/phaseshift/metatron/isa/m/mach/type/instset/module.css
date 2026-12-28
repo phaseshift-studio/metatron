@@ -5,6 +5,8 @@
 }
 .module-title { margin: 0 0 1rem; }
 .module-title h1 { margin: 0; overflow-wrap: anywhere; }
+.module-home { margin-left: auto; flex: none; display: flex; padding: .25rem; }
+.module-home:focus-visible { outline: 2px solid currentColor; }
 .module-reference {
     --accent: #df856c;
     --rule: #8886;

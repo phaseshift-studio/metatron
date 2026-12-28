@@ -268,7 +268,9 @@ public final class MDoc {
             final boolean titled = content.stripLeading().startsWith("<h1>") && end >= 0;
             final String title = titled ? content.substring(0, end + 5) : "<h1>" + DocsUtil.esc(name) + "</h1>";
             final String guideBody = !guide ? "" : titled ? content.substring(end + 5) : content;
-            final String html = page(name, "<header class=\"module-title\">" + icon(module) + title + "</header>\n"
+            final String html = page(name, "<header class=\"module-title\">" + icon(module) + title
+                    + "<a class=\"module-home\" href=\"http://metatron.phaseshift.studio\"><img width=\"36\" height=\"33\""
+                    + " src=\"" + SITE + "/images/metatron-character-mini.png\" alt=\"metatron home\"></a></header>\n"
                     + "<details class=\"module-reference\"" + (guide ? "" : " open") + ">"
                     + "<summary><span>Instruction set reference</span>" + reference.counts() + "</summary>\n"
                     + reference.html() + "</details>\n" + guideBody + testSources(module) + verification);
@@ -285,8 +287,6 @@ public final class MDoc {
     private static String icon(final ModuleSource module) {
         final Obj icon = module.metadata().atDirect(uri(ICON));
         if (icon.isNoObj()) return "";
-        if (!icon.isUri() || !icon.uriValue().toString().matches("[a-zA-Z0-9_-]+[.]svg"))
-            throw MTronException.of("expected a module-local SVG filename for icon at %s", module.address());
         final fURI file = module.address().retract(1).extend(icon.uriValue());
         final Obj image = Machine.read(ModuleSource.asBytes(file));
         // Modules copied without their optional assets still have a usable text title.

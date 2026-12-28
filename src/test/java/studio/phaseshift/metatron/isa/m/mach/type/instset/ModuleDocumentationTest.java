@@ -111,6 +111,8 @@ class ModuleDocumentationTest extends AbstractMetatronTest {
         assertFalse(html.contains("mtron_pre"), () -> html);
         assertTrue(html.contains("<h1>mtrx guide</h1>"), () -> html);
         assertTrue(html.contains("src=\"data:image/svg+xml;base64,"), () -> html);
+        assertTrue(html.contains("href=\"http://metatron.phaseshift.studio\""));
+        assertTrue(html.contains("/images/metatron-character-mini.png\" alt=\"metatron home\""));
         assertTrue(html.indexOf("<h1>mtrx guide</h1>") < html.indexOf("<details class=\"module-reference\""));
         assertTrue(html.indexOf("</details>") < html.indexOf("A scalar"));
         assertTrue(html.contains("type: <b>2</b>") && html.contains("inst: <b>3</b>"));
