@@ -219,7 +219,7 @@ public class LatticeReadTest extends AbstractInstSetTest {
      * cancel.
      */
     @Test
-    public void deduceTypeInstWritesToThePathContract() {
+    public void deduceTypeInstResolvesToThePathContract() {
         final Inst plus = instB(PLUS_INST_TID, lst());
 
         final Inst forNat = Typer.Helper.deduceTypeInst(T(f(NAT_TID.name())), plus);
@@ -241,7 +241,7 @@ public class LatticeReadTest extends AbstractInstSetTest {
      * into miles silently.
      */
     @Test
-    public void deduceTypeInstNeverWritesToASibling() {
+    public void deduceTypeInstNeverResolvesToASibling() {
         final Inst plus = instB(PLUS_INST_TID, lst());
         final Inst forMetric = Typer.Helper.deduceTypeInst(T(f("metric")), plus);
         assertNotNull(forMetric, "metric::T must resolve to its own plus contract");
