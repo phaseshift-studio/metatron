@@ -148,6 +148,19 @@ mounted, and a rewrite is *code*.
 [a=>b,b=>a]{2}.cycle()          [-- two hops: a=>b=>a and b=>a=>b each come back once --]
 ```
 
+A span after a read binds to its address: `*hops{-1}` reads `*(hops{-1})`, the stored rec unchanged. To raise a
+stored rec to a power, put the span on multiplication. A range there emits each power as its own rec, where a range
+on a literal sums the powers into one.
+
+```mtron_pre
+hops -> [a=>b,b=>c]
+*hops{-1}                       [-- the stored rec, unchanged: the span binds to the address hops --]
+[ERROR] (*hops){-1}             [-- does not parse: put the span on the instruction --]
+[#=>a].{2}mult(*hops)           [-- two hops from a --]
+[#=>a].{1,2}mult(*hops)         [-- one rec per power --]
+[a=>b,b=>c]{1,2}                [-- a literal's range: the powers summed in one rec --]
+```
+
 ### fibered rec::T (`rec[a,b]::T` — a bundle and its fibers)
 
 A declaration's bracket names the slots that may be **fibers**, and a value's bracket the ones that are: written
@@ -221,7 +234,18 @@ Each rebuilt relation is an unaddressed `rel::T`. The three parts it rearranges 
 
 ## 3. coefficients (count/multiplicity)
 
-Every obj has a coefficient. Shorthand is `{n}obj` -- standing for `type{n}::obj`:
+Every obj has a coefficient. An omitted span or point is 1. The table shows every placement with span 2 and point 3:
+
+| Written on              | Neither       | Span only        | Point only       | Both                |
+|-------------------------|---------------|------------------|------------------|---------------------|
+| Instruction             | `plus(1)`     | `{2}plus(1)`     | `plus{3}(1)`     | `{2}plus{3}(1)`     |
+| Type as a predicate     | `int::T`      | `{2}int::T`      | `int{3}::T`      | `{2}int{3}::T`      |
+| Value                   | `5`           | `5{2}`           | `{3}5`           | `{3}5{2}`           |
+| Entry in a bracket type | `lst[int]::T` | `lst[int{2}]::T` | `lst[{3}int]::T` | `lst[{3}int{2}]::T` |
+
+An instruction span repeats the step in sequence, and its point counts copies of the entire run. A type used as a
+predicate follows instruction placement. On a value or a bracket entry, the prefix counts copies at one slot and the
+suffix gives the extent in slots. A value's point is shorthand: `{n}obj` stands for `type{n}::obj`.
 
 ```mtron_pre
 3                                        [-- coefficient {1} (default) --]
@@ -230,6 +254,9 @@ int{5}::3                                [-- coefficient {5} represents 5 3s --]
 {5}3                                     [-- shorthand for the previous example (5 3s) --]
 {1,2,3}.sum{2}()                         [-- two parallel sums yields {2}6 --]
 {1,2,3}.sum{2}().sum()                   [-- {2}6 merged by sum is 12 --]
+1.{2}plus{3}(1)                          [-- {3}3: the span runs plus twice, the point copies the run --]
+[{3}5{2}]                                [-- the prefix copies at one slot, the suffix lays two slots --]
+[5,5].isa(lst[int{2}]::T)                [-- a span on a bracket entry lays two slots --]
 ```
 
 Coefficients propagate through arithmetic and affect count, sum, repeat:
@@ -280,13 +307,17 @@ A call that names every argument with `@name` keys the body's argument frame by 
 as `(a=>plus(2))` does. The instruction's own arguments stay positional.
 
 A body reads its call by two names: `*lhs` is the obj it applies to, and `*args` its arguments as computed, a lst for
-an ordered call and a rec for a keyed one. A positional argument is read by its index, `*0`.
+an ordered call and a rec for a keyed one. A positional argument is read by its index, `*0`. Any obj can key a keyed
+call's arguments. Parenthesize a relation to make the whole relation the key: unwrapped, `a=>b=>c` is the key `a`
+with the value `b=>c`.
 
 ```mtron_pre
 5.inst(x=>3){ *lhs + *x }            [-- 8 --]
 5.inst(10,20){ *args }               [-- [10,20]  (ordered arguments are a lst) --]
 5.inst(x=>3){ *args }                [-- [x=>3]   (keyed arguments a rec) --]
 5.inst({2}int::T){ *0 + *1 }         [-- 10       (a span lays two positions, each bound to the lhs) --]
+5.inst((a=>b)=>c){ *args>>(a=>b) }   [-- c        (a parenthesized relation keys as a whole) --]
+5.inst(a=>b=>c){ *args>>a }          [-- b=>c     (unwrapped, the key is a) --]
 ```
 
 An instruction stored at an address is defined the same way, `inst(args){body}@name` or `(args){body}@name`: its tid is
@@ -308,6 +339,10 @@ code cannot state are written on its tid, `inst?law=[involution](…){…}`.
 
 ### Boolean logic
 
+With a code argument, `isa` keeps its input when the code answers on that input: `5.?(plus(1))` gives `5`. A rec
+argument matches the entries it names: `[a=>1,b=>2].?([a=>int::T])` keeps the whole record. Use `eq` to compare
+computed values.
+
 ```mtron_pre
 3.is(gt(2))                        [-- 3  (filters: passes lhs through if true, noobj if false) --]
 3.is(eq(3))                        [-- 3  (filter based on equality) --]
@@ -318,6 +353,9 @@ code cannot state are written on its tid, `inst?law=[involution](…){…}`.
 {1,2,3,4,5}.is(and(gt(2),lt(5)))   [-- {3,4} --]
 {1,2,3,4,5}.?>2.?<5                [-- {3,4} (using sugar'd syntax)--]
 1.and(gt(2),lt(5))                 [-- false --]
+5.?(plus(1))                       [-- 5  (a code argument: plus(1) answers on 5) --]
+[a=>1,b=>2].?([a=>int::T])         [-- [a=>1,b=>2]  (a rec argument matches the entries it names) --]
+5.is(eq(4.plus(1)))                [-- 5  (eq compares computed values) --]
 ```
 
 ### Derivative by a prefix
@@ -1224,6 +1262,31 @@ Dereference also accepts `*?flag(a)`.
 A brace glued to a prefix sugar is that sugar's leading brace, as `{2}` is in `{2}plus(1)`: `{1,2}?>5` is
 `{1,2}is(gt(5))` with no lhs, while `{1,2}.?>5` filters the literal `{1,2}`. The stream sugars `-<`, `>-` and `-<|`
 are the exception: they read a glued brace as their lhs.
+
+A program with zero instructions is the identity, written `id()`, and its coefficient is its point. A program with
+point zero is `noobj`.
+
+A blocked argument or key is applied once: `64.|mod(2)` answers the code `mod(2)`, and the receiving instruction keeps
+that result.
+
+After a group or a bag, postfix `@x` calls `at(x)`. `(a=>b)@x` applies it to the whole relation, which anchors the
+relation at `x`, and `{a,b}@x` reads as `map({a,b}).at(x)`, applying it to each member. In `a=>b@x` the address
+belongs to `b`. Two numbers in a glued brace are a coefficient, as above: `{1,2}@x` is `{1,2}at(x)`, a span range on
+`at` with no lhs.
+
+```mtron_pre
+7.id()                    [-- 7       (no instructions: the identity) --]
+7.{0}plus(1)              [-- 7       (a span of zero runs no step) --]
+7.id{3}()                 [-- {3}7    (the identity's point) --]
+7.id{0}()                 [-- noobj   (point zero) --]
+64.|mod(2)                [-- mod(2)  (the block answers the code it holds) --]
+64.map(|mod(2))           [-- mod(2)  (the receiving instruction keeps it) --]
+(a=>b)@pin                [-- at(pin) on the whole relation --]
+*pin                      [-- a=>b    (anchored at pin) --]
+(a=>b@pin).rng()          [-- b@pin   (in a=>b@pin the address is b's) --]
+|({a,b}@pin)              [-- map({a,b}).at(pin): at on each member --]
+|({1,2}@pin)              [-- {1,2}at(pin): a span range on at, with no lhs --]
+```
 
 ---
 
