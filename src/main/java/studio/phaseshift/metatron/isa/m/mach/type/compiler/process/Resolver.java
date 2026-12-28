@@ -30,8 +30,11 @@ import static studio.phaseshift.metatron.Tokens.SELECTOR;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.AS_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.AT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.BRANCH_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.FROM_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ISA_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.PURE_FROM_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
@@ -130,6 +133,15 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
     }
 
     public static class Helper {
+
+        /**
+         * WHETHER THE TYPE A STEP MEETS IS A RANGE A BOUND CONTRACT DECLARES (2026-12-28), bound by
+         * {@link #resolveCode} around each step's resolution: such a stream's element is the type the contract names, so a
+         * stream of monos it types ({@code uri{*}}, the uris a uri's >> returns) is met one obj at a time while it compiles
+         * ({@link Inst.Helper#appliesPerObject}), where a stream a read types by the data it holds now is still left to run
+         * time.
+         */
+        public static final ScopedValue<Boolean> DECLARED = ScopedValue.newInstance();
 
         private static final Obj SELECTOR_KEY = uri(SELECTOR);
         private static final Obj BINDER_KEY = uri(BINDER);
@@ -260,6 +272,12 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
          * call that takes the stream an obj at a time meets (Marko, 2026-12-13: a mixed bag's element type is the lcd of
          * its terms). Each term is read for its type alone, never for its written count, which the token's own carries
          */
+        /** a read: its range is typed by what its address declares, or by the data it holds now */
+        private static boolean reads(final Inst inst) {
+            final fURI base = inst.tid().basePath();
+            return FROM_INST_TID.equals(base) || AT_INST_TID.equals(base) || PURE_FROM_INST_TID.equals(base);
+        }
+
         private static Obj lcd(final Obj token) {
             if (!token.isType()) return null;
             final fURI sum = Obj.Helper.specificTypeId(token);
@@ -359,10 +377,16 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
             // which every domain admits, so the overloads of a base domain tied and the first registered was bound, and
             // run time never chose again for the object it was given ((created::(marko=>lop)).conv().conv() ran uri's conv)
             boolean unbound = false;
+            // A STREAM A BOUND CONTRACT'S RANGE TYPES NAMES ITS ELEMENT (Marko, 2026-12-28: "it needs to compile to a set
+            // instruction"): the step after it binds the contract that element selects, once, where the uris a >> returned
+            // each ran the selector again. A range a read states, typed by the data it holds now, is not one (DECLARED)
+            boolean declared = false;
             int i = 0;
             for (final Inst inst : code.insts()) {
                 final Obj before = token;
                 final int added = resolvedCode.size();
+                final boolean declaredIn = declared;
+                declared = false;
                 try {
                     // A SUM NAMES NO ONE MEMBER (Marko, 2026-12-13): a stream of several types ({1,'a'} is int + str) meets
                     // a call that takes it an obj at a time as the lcd of its terms, which is what a bound dom reads. Bound
@@ -376,7 +400,8 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
                     // lcd's binding stands only where every member resolves the call to it (Helper.agreed, Marko
                     // 2026-12-26: rule (i))
                     final Obj lcd = Helper.lcd(token);
-                    final Inst gathered = inst.resolve(token, sel, binder);
+                    final Obj meeting = token;
+                    final Inst gathered = ScopedValue.where(DECLARED, declaredIn).call(() -> inst.resolve(meeting, sel, binder));
                     final Inst atLcd = null == lcd ? null : inst.resolve(lcd, sel, binder);
                     final boolean perMember = null != lcd && Helper.perObj((atLcd.hasf() ? atLcd : gathered).form());
                     final Obj meets = perMember ? lcd : token;
@@ -511,6 +536,7 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
                                 : resolvedInst.isFilter()
                                 ? Helper.passed(before, resolvedInst)
                                 : resolvedInst.rng();
+                        declared = null == lifted && resolvedInst.hasf() && !Helper.reads(resolvedInst);
                         if (resolvedInst.isInitial()
                                 && !resolvedInst.hasRng()
                                 && resolvedInst.tid().basePath().equals(START_INST_TID)) {

@@ -70,8 +70,10 @@ public class CodeTest extends AbstractObjTest {
             "{'a','b','c'}.plus('def').sum()                    % true",
             "{'a','b','c'}.plus?str<=str('def').sum()           % true",
             "1._                                                % true",
-            "1.to(a).plus(4).from(a)                            % false",  // TODO: requires variable tracking in compilation
-            "1.to(a).plus(from(a))                              % false",  // TODO: requires variable tracking in compilation
+            // to(a) states its range, the int it hands on, so plus binds against it; from(a) is typed by what a holds when
+            // it compiles, where variable tracking would type it by the write before it
+            "1.to(a).plus(4).from(a)                            % true",
+            "1.to(a).plus(from(a))                              % true",
             "*abc._                                             % true",
             "1.*abc._                                           % true"
     }, delimiter = '%', quoteCharacter = '^')

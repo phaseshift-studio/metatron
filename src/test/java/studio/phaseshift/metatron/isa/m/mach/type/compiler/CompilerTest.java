@@ -83,6 +83,7 @@ import static studio.phaseshift.metatron.Tokens.LST_TID;
 import static studio.phaseshift.metatron.Tokens.PATTERN;
 import static studio.phaseshift.metatron.Tokens.REL_TID;
 import static studio.phaseshift.metatron.Tokens.ROUTE;
+import static studio.phaseshift.metatron.Tokens.URI_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
@@ -533,6 +534,24 @@ public class CompilerTest extends AbstractMetatronTest {
             }
             return noobj();
         });
+    }
+
+    /**
+     * A STREAM OF MONOS A CONTRACT'S RANGE TYPES BINDS THE STEP AFTER IT (Marko, 2026-12-28: "it needs to compile to a
+     * set instruction"): each >> after a uri's >> meets the uris it returns, uri{*}, and binds uri's own rshift while it
+     * compiles, so no step selects a contract per uri when it runs. A step after a read, typed by what the read holds now
+     * or by nothing, is still left to run time.
+     */
+    @Test
+    void testAStreamOfMonosARangeTypesBindsTheStepAfterIt() {
+        final List<Inst> shifts = Machine.compile("start(/a).rshift().rshift().rshift()").asCode().insts();
+        assertEquals(4, shifts.size(), () -> "start and three steps: " + shifts);
+        for (final Inst step : shifts.subList(1, 4)) {
+            assertTrue(step.hasf(), () -> "each >> is bound: " + shifts);
+            assertEquals(URI_TID, step.tid().dom(), () -> "each >> is uri's own: " + shifts);
+        }
+        final List<Inst> read = Machine.compile("*compiler_test_unwritten.rshift().rshift()").asCode().insts();
+        assertFalse(read.get(1).hasf(), () -> "a step after an unread stream waits for its objs: " + read);
     }
 
     /**

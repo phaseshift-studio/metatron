@@ -1176,6 +1176,14 @@ public interface Inst extends Call {
          * the overload. Reading those ranges as bulk here commits at compile time against their declared element
          * type, and 2026-11-07 that broke 36 tests (fibered recs, an inst body's {@code *1.as(int::T)}).
          * <p>
+         * A STREAM OF MONOS A CONTRACT'S RANGE TYPES IS ONE OBJ AT A TIME TOO (Marko, 2026-12-28: "it needs to compile to
+         * a set instruction"). While the resolver compiles a step whose lhs is the range a bound contract declares
+         * ({@link Resolver.Helper#DECLARED}), a stream of monos it types, a bool, an int, a real, a str, a uri or bytes,
+         * or a refinement of one ({@code uri{*}}, the uris a uri's {@code >>} returns), names its element, so the step
+         * binds the contract that element selects and selects nothing per obj when it runs. A stream a read types by
+         * the data it holds now, an unread stream ({@code #{*}}) and a stream of recs, lsts or rels are still left to
+         * run time.
+         * <p>
          * A DOM OF ONE OR NONE IS ONE OBJ AT A TIME TOO (2026-12-02). A filter declares {@code A{?}} ({@code is}, and
          * {@code map}, a mid-expression start), and the processor takes it one obj at a time as it takes a {@code {1}}
          * dom. Read as no per-obj dom, {@code is}'s {@code A} went unbound after a bulk lhs, as {@code side}'s had:
@@ -1183,8 +1191,19 @@ public interface Inst extends Call {
          * resolve, so the dom's bounds are read, never compared with a minted {1} or {?}.
          */
         public static boolean appliesPerObject(final Obj lhs, final Obj dom) {
-            return oneAtATime(dom.c()) && lhs.c().gt(cInt.ONE());
+            return oneAtATime(dom.c()) && (lhs.c().gt(cInt.ONE())
+                    || (Resolver.Helper.DECLARED.isBound() && Resolver.Helper.DECLARED.get() && monoStream(lhs)));
         }
+
+        /** a type of monos whose count may be more than one, and may be none ({@link #appliesPerObject}) */
+        private static boolean monoStream(final Obj lhs) {
+            if (!lhs.isType() || lhs.asType().isGeneric() || (null != lhs.c().max() && lhs.c().max() <= 1L))
+                return false;
+            return MONO_BASES.contains(lhs.asType().baseTypeID().basePath());
+        }
+
+        private static final Set<fURI> MONO_BASES = Set.of(BOOL_TID.basePath(), INT_TID.basePath(), REAL_TID.basePath(),
+                STR_TID.basePath(), URI_TID.basePath(), BYTES_TID.basePath());
 
         /**
          * THE DEFINITIONS THAT ANSWER A CALL WHOSE OPERATION MIXES ITS GRAINS, the fallback's ({@link Inst#resolve}): the
