@@ -342,6 +342,11 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
                     else {
                         TYPE_TABLE.put(bound.vid(), bound);
                         this.registerDeclarationName(bound.vid(), typeDepth(bound.vid(), vids), keepDeclarations);
+                        // A TYPE KEPT IN THE SET'S OWN TABLE IS REGISTERED ALL THE SAME (2026-12-27): no router write carries
+                        // it, so the type graph is told as a write would tell it, and the label the set's own setup memoized
+                        // for the name before it was here is retired (datetime_now's range made T(/m/math/datetime) a
+                        // name without its predicate, and DatetimeTypeTest failed whenever the name was asked first)
+                        Machine.current().memory().typeGraph().onWrite(bound.vid());
                     }
                 }
                 if (qualified) this.jvm().put(k, lst(declarations, v.tid(), v.vid()));
