@@ -249,7 +249,7 @@ public class MemoryUnion extends Component.Base implements Memory, ComponentUnio
         return null != this.current ? this.current.typeGraph() : this.previous.typeGraph();
     }
 
-    // ======================== writes is received in this level ========================
+    // ======================== writes are received in this level ========================
 
     @Override
     public Rec prefixes() {

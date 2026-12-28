@@ -37,7 +37,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * the point of the exercise, and asserting prose is what has kept the wording bad.</p>
  *
  * <p>What is deliberately NOT asserted: the message text. Existing message fragments are stated
- * in {@code mParserTest}, which will churn when the labels is received; this corpus is the part that
+ * in {@code mParserTest}, which will churn when the labels change; this corpus is the part that
  * must not.</p>
  */
 public class mParserFaultCorpusTest extends AbstractMetatronTest {

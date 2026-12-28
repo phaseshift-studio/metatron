@@ -450,7 +450,7 @@ public abstract class AbstractMetatronTest {
             return;
         }
         if (3 == parts.length && "DROP".equals(parts[1])) {
-            // [THREAD DROP <name>] — pop the cursor's chain, forget it, is received back at the root
+            // [THREAD DROP <name>] — pop the cursor's chain, forget it, return to the root
             final Machine at = this.threadCursors.remove(parts[2]);
             if (null != at) {
                 Machine.current(at);

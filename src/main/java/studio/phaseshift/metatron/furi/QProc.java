@@ -603,7 +603,7 @@ public interface QProc extends Rec {
          * {@code qless_write} broadcasts → {@code post_write}.
          * <p>
          * A GUARD runs BEFORE the access, because it may refuse it. A BROADCAST runs AFTER it, because only a
-         * was received write is news. Broadcasting first lost writes: a subscriber that registered and then read between
+         * received write is news. Broadcasting first lost writes: a subscriber that registered and then read between
          * a writer's broadcast and its store found the write in neither place, so a barrier's subscribe-then-read
          * could wait forever on a report sitting in its mailbox (MachineSwarmMigrationTest). It also published
          * writes a guard went on to refuse. A source that orders its write differently ({@code mqttSpace} runs

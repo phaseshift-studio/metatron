@@ -77,7 +77,7 @@ public class NetworkComponentScriptTest extends AbstractMetatronTest {
         "[STATE] ::net/q -> noobj",
         "*~::net/q.>>.?~analq::T.count()                % 0                  [-- the deletion retracts it --]"
     })
-    @Disabled("the qproc does not is received: lhs range does not match inst domain (measured 2026-12-08)")
+    @Disabled("the qproc is not written: lhs range does not match inst domain (measured 2026-12-08)")
     void testAQProcIsWrittenToTheLiveNetwork() {}
 
     /**

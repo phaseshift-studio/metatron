@@ -2500,7 +2500,7 @@ public class mInstSet extends AbstractInstSet {
         docWrap(this,
                 "the core instruction set of metatron containing the base types and useful instructions to manipulate them");
         // PUBLISH THE LAW VOCABULARY AS DATA, IN THIS SET'S OWN MOUNT: one uri per law at /m/law/<label>, its prose at
-        // ?docq and its shapes at ?decq are staged here and is received in the drain super.setup() runs for /m — so the
+        // ?docq and its structures at ?decq are staged here and written in the drain super.setup() runs for /m — so the
         // values, the law::T type above and the space that owns them are published together. register() is
         // address-keyed, so a re-mount (or a second call) republishes the same writes rather than duplicating them.
         Law.register();
@@ -2965,7 +2965,7 @@ public class mInstSet extends AbstractInstSet {
      * <p>
      * THE DOM STAYS {@code maybe}, not {@code maybeSome}: a bulk dom made the monad loop apply this inst AND
      * flush it through the barrier, so {@code profile()} answered two reports — a {@code {2}} objs printed as
-     * two tables end to end. That is the tension to settle when the shard end-cap is received: {@code Form.reducer}
+     * two tables end to end. That is the tension to settle when the shard end-cap is merged: {@code Form.reducer}
      * (which {@code law_shard}'s cut reads) is derived from a many-to-one dom, so this inst currently reads
      * as a mapper however its laws are declared.
      */

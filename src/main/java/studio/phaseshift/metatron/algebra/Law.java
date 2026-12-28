@@ -272,7 +272,7 @@ public enum Law {
      * With NO {@code args} this is the ARITY-AGNOSTIC shape, and that is a property of the written form, not an
      * omission: the law is about an element of the carrier ({@code zero}, {@code one}, {@code id}) or about an
      * operation on it at ANY arity — a unary {@code neg}, a binary {@code and}, a stream reduction, and the bare
-     * element laws an operation's identity/annihilator/atomicity are. A law whose claims today is received on more than
+     * element laws an operation's identity/annihilator/atomicity are. A law whose claims today apply to more than
      * one arity MUST use this shape: written form it with {@code args=[A]} makes every nullary claim a category error.
      */
     private static final fURI ENDO = f("inst?dom=A&rng=A");
@@ -466,7 +466,7 @@ public enum Law {
      * {@code ?docq} and its admissible shapes at {@code ?decq}, all staged through {@link PendingWrites}.
      * <p>
      * WHY THE QUEUE: this runs from {@code mInstSet.setup()} just before the drain that publishes {@code /m}, so the
-     * writes is received in the same mount as the space that owns {@code /m/law} — the values, their documentation and their
+     * writes are received in the same mount as the space that owns {@code /m/law} — the values, their documentation and their
      * shape declarations are all in the law's jurisdiction. The log is retained and keyed by address, so a second call
      * (or a re-mount) re-stages the same addresses rather than appending duplicates: registration is IDEMPOTENT.
      * <p>
@@ -770,7 +770,7 @@ public enum Law {
          * <p>
          * THE STORE ANSWERS FOR THE QUERIED CONTRACT ONLY. A read of an address it holds no claim for falls back to
          * subsumption, so plus?imperial answers real's plus claim (an imperial is a real) -- but a claim is inherited
-         * through the contract deduce() is received the operand on, never through the store: an ancestor's claim is refused.
+         * through the contract deduce() resolves the operand to, never through the store: an ancestor's claim is refused.
          */
         private static Rec declaredRow(final fURI instTid) {
             if (null == instTid)
@@ -1098,7 +1098,7 @@ public enum Law {
 
         /**
          * WHETHER EVERY CONTRACT THE OP DECLARES STATES THE LAW — the answer for an instruction that names no contract (a
-         * bare chain instruction, before resolution), because the law then holds wherever dispatch is received it. A law is
+         * bare chain instruction, before resolution), because the law then holds wherever dispatch resolves it. A law is
          * never guessed across types: this asks it of all of them. False when the op declares nothing, so an undeclared
          * op fails closed.
          */

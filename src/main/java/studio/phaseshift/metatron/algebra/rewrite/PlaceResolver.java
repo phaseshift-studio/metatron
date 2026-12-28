@@ -38,7 +38,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * PlaceResolver — <em>the one place resolver</em>: a {@link PlaceSet} and an {@link Env}, answered as the ordered list
- * of places a distribution's shares may is received on, each with the demand it carries. This is §7 of
+ * of places a distribution's shares may be received at, each with the demand it carries. This is §7 of
  * {@code distributed-computing-qparams.md} as code, and it is the boundary the emitter reads instead of
  * {@code Machine.current()} (C4 of {@code distributed-qparams-implementation.md}).
  *

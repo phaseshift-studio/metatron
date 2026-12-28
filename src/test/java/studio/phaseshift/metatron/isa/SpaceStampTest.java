@@ -128,7 +128,7 @@ public class SpaceStampTest extends AbstractMetatronTest {
                 "/stamp/wk/k -> [5,6]; @/stamp/wk/k.>>.vid()                             % {</stamp/wk/k/0>,</stamp/wk/k/1>}",
                 // a key that names no one address steps as it is: a pattern's match, a relation, a branch (whose write
                 // would
-                // is received on every term: [a=>1] became [a=>2,b=>2]), a key with a query, an ascent
+                // be received on every term: [a=>1] became [a=>2,b=>2]), a key with a query, an ascent
                 "/stamp/wk/l -> [a=>1]; @/stamp/wk/l>><+>.vid()                          % noobj",
                 "/stamp/wk/m -> [a=>1]; @/stamp/wk/m>><a/>.vid()                         % noobj",
                 "/stamp/wk/n -> [a=>1]; @/stamp/wk/n>><{a,b}> + 1; */stamp/wk/n          % [a=>1]",
@@ -200,7 +200,7 @@ public class SpaceStampTest extends AbstractMetatronTest {
     /**
      * A {@code ?replace} that names its condition writes only where it holds (Machine.Helper#replace): min and max
      * compare with the slot's value, and a point coefficient counts the values the slot holds. A write that holds
-     * answers its obj, one that does not answers noobj, and a branch answers the keys that was received.
+     * returns its obj, one that does not returns noobj, and a branch returns the keys written.
      */
     @ParameterizedTest
     @CsvSource(
@@ -214,7 +214,7 @@ public class SpaceStampTest extends AbstractMetatronTest {
                 "</stamp/qf?replace=noobj> -> 1; </stamp/qf?replace=noobj> -> 2; */stamp/qf      % 1",
                 "/stamp/qg -> 5; </stamp/qg?replace={1,}_> -> 6; */stamp/qg                     % 6",
                 "</stamp/qh?replace={1,}_> -> 6; */stamp/qh                                     % noobj",
-                // each key by its own condition: the answer is the keys that was received
+                // each key by its own condition: the answer is the keys written
                 "/stamp/qi/a -> 5; /stamp/qi/b -> 5; </stamp/qi/?replace=min> -> [a=>3,b=>7]     % [a=>3]",
                 "/stamp/qj/a -> 5; /stamp/qj/b -> 5; </stamp/qj/?replace=min> -> [a=>3,b=>7]; */stamp/qj % [a=>3,b=>5]",
                 // a variable holds its condition where it is bound; a plain ?replace binds x, never a second x
@@ -227,7 +227,7 @@ public class SpaceStampTest extends AbstractMetatronTest {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
-    /** A store applies its merges one at a time (Machine.Helper#merge): every thread's merges is received. */
+    /** A store applies its merges one at a time (Machine.Helper#merge): every thread's merges are written. */
     @Test
     void testConcurrentMergesOfOneSlotAllWrite() throws Exception {
         final int threads = 8;

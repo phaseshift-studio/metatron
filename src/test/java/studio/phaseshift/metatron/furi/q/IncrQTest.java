@@ -111,7 +111,7 @@ public interface IncrQTest extends QProcTest {
         // the claim is that the three writes are CONSECUTIVE — parsing the tail also proves the `_` was consumed
         final List<Integer> counters = vids.stream().map(vid -> Integer.parseInt(vid.name())).toList();
         assertEquals(List.of(counters.get(0), counters.get(0) + 1, counters.get(0) + 2), counters,
-                "each write must is received at the next counter value, with `_` consumed rather than part of the address");
+                "each write must be received at the next counter value, with `_` consumed rather than part of the address");
     }
 
     /**
@@ -160,6 +160,6 @@ public interface IncrQTest extends QProcTest {
         for (int i = 1; i <= 2; i++)
             ObjmtronSerializer.parse(base + "/_?incrq -> [n=>" + i + "]").apply();
         assertEquals(before + 2, count(space, base),
-                "two mtron incrq writes must is received at two addresses");
+                "two mtron incrq writes must be received at two addresses");
     }
 }

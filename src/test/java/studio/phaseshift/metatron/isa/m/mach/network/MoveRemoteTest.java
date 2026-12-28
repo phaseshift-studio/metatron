@@ -57,7 +57,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Network;
  * <p>
  * WHICH HALF RESOLVES WHAT — the distinction these rows exist to assert. Only the <b>cut's target</b> is this
  * machine's to resolve, because only that is what this machine DIALS: {@code move(<//self::a::>)} ships to
- * {@code loop://self::a::}, never to the bare name, which the machine that is received the tail has never heard of. The
+ * {@code loop://self::a::}, never to the bare name, which the machine that receives the tail has never heard of. The
  * <b>tail ships verbatim</b>: it is a program, re-planned where it is received, so a nested {@code move(<//self::b::>)}
  * keeps its written form and is resolved by the receiving machine's own tables. Aligning it here would bake THIS
  * machine's denotation into a program meant to be re-homed — a peer whose {@code self} means something else (or
@@ -106,7 +106,7 @@ public class MoveRemoteTest extends AbstractMetatronTest {
             "5.move(<//self::a::>).mult(2).plus(1)                                                                                  % start(5).cut?<=int(<loop://self::a::>,mult?int<=int(2).plus?int<=int(1))                                                                                  % 11",
             "{1,2,3}.move(<//self::a::>).mult(2).plus(1).sum()                                                                      % start({1,2,3}).cut?<=int{3}(<loop://self::a::>,mult?int<=int(2).plus?int<=int(1).sum?int<=int{*}())                                                                      % 15",
             // THE TAIL SHIPS AS WRITTEN, nested moves and all, each instruction typed as this machine typed it
-            // (Marko, 2026-12-02): `move(<//self::b::>)` keeps the name, because the machine that is received the tail is the one
+            // (Marko, 2026-12-02): `move(<//self::b::>)` keeps the name, because the machine that receives the tail is the one
             // that resolves it. Here the loop peer IS this machine, so the name
             // resolves against the same table and /b is the seeded frame -- the answer is unchanged either way.
             "{1,2,3}.move(<//self::a::>).mult(2).plus(1).sum().move(<//self::b::>).plus(7).plus(1)                                % start({1,2,3}).cut?<=int{3}(<loop://self::a::>,mult?int<=int(2).plus?int<=int(1).sum?int<=int{*}().move?int{*}<=int{?}(<//self::b::>).plus?int<=int(7).plus?int<=int(1))                                % 23",

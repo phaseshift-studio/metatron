@@ -332,7 +332,7 @@ public interface Space extends Addressable, Rec, Closeable {
          * through the step writes back, while {@code *x>>a} steps into a detached copy and answers a value. A key names
          * one address below the poly when it is a plain relative path or a lst's slot, counted from the end when
          * negative: a key that is exactly its own path string (no scheme, authority, machine, query, span or point), with
-         * no pattern, no branch ({@code {a,b}}, whose write would is received on every term), no trailing {@code /} and no
+         * no pattern, no branch ({@code {a,b}}, whose write would be received on every term), no trailing {@code /} and no
          * {@code ..}. Any other step answers as it is: the matches of a pattern or a type, a relation, the value at a key
          * that is no path. So does a step into a poly anchored at a q-proc's address ({@code /x?analq}, which
          * {@link fURI#qprocLess} drops), whose key below would be another address's q-proc, while an address query
@@ -1487,7 +1487,7 @@ public interface Space extends Addressable, Rec, Closeable {
          * A PATTERN KEY IS REFUSED, FOR NOW (Marko, 2026-12-17). {@code <+>} names every child of the set, not one of them,
          * so no one place holds it. A key that names a family could still be placed once its address is resolved, as
          * {@code to(/data/_?incrq)} mints the next address of a set before it writes; until such a rule exists, a pattern
-         * key fails rather than is received at whichever place its first term reaches.
+         * key fails rather than being received at whichever location its first term reaches.
          */
         private static fURI placedKey(final Obj key, final fURI vid) {
             if (!key.isInt() && !key.isStr() && !key.isUri() && !key.isBool())

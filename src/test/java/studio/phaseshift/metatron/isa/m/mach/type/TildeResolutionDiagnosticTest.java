@@ -40,7 +40,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
  * {@code Memory.read}. It matters because a vocabulary projection over {@code ~/inst}, {@code ~/type},
  * {@code ~/rewrite} and {@code ~/sugar} would NOT inherit for free — inheritance must be BUILT, by re-binding
  * {@code ~} at each level of the walk or by walking frames in the projection. This test must change when that
- * is received, which is exactly its job.
+ * is merged, which is exactly its job.
  */
 public class TildeResolutionDiagnosticTest extends AbstractMetatronTest {
 
@@ -66,7 +66,7 @@ public class TildeResolutionDiagnosticTest extends AbstractMetatronTest {
         // an ORDINARY ABSOLUTE ADDRESS: there is no fall-through to an enclosing frame, so a parent's ~-addressed
         // value is INVISIBLE from a child. Inheritance therefore has to be BUILT — re-bind ~ at each level of the
         // walk, or walk frames in the projection — and does not come for free with the address walk. This test
-        // must change when that is received, which is exactly its job.
+        // must change when that is merged, which is exactly its job.
         assertEquals(noobj(), Machine.read(f("~/sys/person")),
                 "in the child, ~/sys/person resolves to this level's own /diag/sys/person and MISSES — no fall-through");
         assertEquals(jnt(7), Space.Helper.detach(Machine.read(rootAddress)),

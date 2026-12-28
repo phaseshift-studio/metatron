@@ -256,7 +256,7 @@ public class MachineSwarmMigrationTest extends AbstractMetatronTest {
 
     /**
      * A REPORT STORED BETWEEN THE SUBSCRIBE AND THE READ reaches the barrier twice -- published to the subscription,
-     * and found by the read -- and is ONE report. The pause lets the publication is received first, so a barrier that counted
+     * and found by the read -- and is ONE report. The pause lets the publication be received first, so a barrier that counted
      * both deliveries would show it.
      */
     @Test

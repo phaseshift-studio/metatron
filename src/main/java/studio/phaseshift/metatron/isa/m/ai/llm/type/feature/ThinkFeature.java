@@ -99,7 +99,7 @@ public class ThinkFeature extends AbstractFeature implements ThinkService {
      *
      * <p>This is the single writer entry point, and that is what keeps the order correct:
      * whatever is still buffered is older than the text being added, so it is thought
-     * first.  A foreign writer racing the buffer would otherwise is received after text that
+     * first.  A foreign writer racing the buffer would otherwise write after text that
      * logically precedes it.
      */
     public void append(final Agent agent, final Str text) {

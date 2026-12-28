@@ -591,7 +591,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
      * at {@code loop://surf/mtron} answers there, its route an endpoint, never one of its machines, so a key or a move
      * naming the dial is received where the place's eval runs it, and {@code <loop://surf::branch_far::/mtron>} is its
      * {@code ::branch_far::}. A place's path is data, never a machine (phase 3 (b)). The places here are this server
-     * (the loop client's eval runs what it is shipped at the root), so the lanes is received in the pushed {@code ::branch_far::}
+     * (the loop client's eval runs what it is shipped at the root), so the lanes are received in the pushed {@code ::branch_far::}
      * or at the root.
      */
     @Test

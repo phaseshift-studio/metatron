@@ -92,7 +92,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 public class AnalyzerTest extends AbstractMetatronTest {
 
     /**
-     * how long to wait for a publication: several steps, so a scheduled one has surely was received
+     * how long to wait for a publication: several steps, so a scheduled one has surely been received
      */
     private static final long PUBLISHED_MS = 4 * BasicAnalyzer.DEFAULT_STEP;
 

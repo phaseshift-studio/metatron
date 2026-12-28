@@ -319,7 +319,7 @@ public class mcpMessageServerTest extends AbstractMcpHandlerTest {
     /**
      * The bus writes tool groups through the same gate the native loop writes
      * through: the ai message is held until every request has its result, then
-     * the ai message and its results is received together, in request order — a
+     * the ai message and its results are received together, in request order — a
      * mirrored ledger is exactly as valid as a native one.
      */
     @ParameterizedTest(name = "a tool group of {0} call(s) is received whole")

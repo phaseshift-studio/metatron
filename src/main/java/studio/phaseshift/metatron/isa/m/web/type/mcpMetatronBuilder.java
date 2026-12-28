@@ -558,14 +558,14 @@ public final class mcpMetatronBuilder {
                                                         rec(uri(STATE), uri(STOP), uri(RESULT), answer),
                                                         inst.arg(MIME_ARG, 3));
                                             // MOST JOBS ANSWER QUICKLY (Marko, 2026-12-02): waiting SUBMIT_WAIT for the
-                                            // answer to is received saves the
+                                            // answer to be received saves the
                                             // agent a status round trip, and a job still running then hands back its
                                             // machine. Landed, not
                                             // merely computed: a history read next holds the answer, and the agent's
                                             // next line comes after it
                                             final Rec received = exec.answered(job.vid(), SUBMIT_WAIT);
                                             if (received.isEmpty()) {
-                                                // WHAT THE JOB HAS PRINTED SO FAR leads the handle, as a was received job's
+                                                // WHAT THE JOB HAS PRINTED SO FAR leads the handle, as a finished job's
                                                 // std:out leads its answer (the tool call's capture, mcpServer)
                                                 mSystem.out().print(exec.printed(job.vid()));
                                                 return mimeRender(

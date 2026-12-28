@@ -424,7 +424,7 @@ public class SpaceChatSessionStore implements ChatMemoryStore {
      * one group — the ledger never holds a request without its result (see
      * {@link ToolPairGate#close} for the interrupted-turn close).  This method
      * is re-entered by LangChain4j once per result appended to the memory,
-     * which is what makes the group is received as soon as its last result arrives.
+     * which is what writes the group as soon as its last result arrives.
      * The bus writes through the same gate (see
      * {@code mcpMessageServer.addMessage}), so a ledger looks the same
      * whichever writer filled it.

@@ -411,7 +411,7 @@ public class FailTest extends AbstractObjTest {
         assertEquals(
                 Integer.parseInt(first.vid().name()) + 1,
                 Integer.parseInt(second.vid().name()),
-                "consecutive fails must is received on consecutive incrq addresses");
+                "consecutive fails must be written to consecutive incrq addresses");
     }
 
     /**

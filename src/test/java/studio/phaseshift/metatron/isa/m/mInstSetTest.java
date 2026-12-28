@@ -1567,7 +1567,7 @@ public class mInstSetTest extends AbstractInstSetTest {
             "/zr -> [a=>[b=>1],c=>2]       % /zr/a/ -> */zr/a/               % /zr          % [a=>[b=>1],c=>2]",
             // A KEYED VALUE WRITTEN AT A BRANCH IS LAID OUT BELOW IT, A MERGE: the keys it names are written, the rest
             // kept, a rec held at a key merged likewise, and a rel's or a bag's arrows laid out by tail, so two writers
-            // of one key's arrows both is received; a lst is written whole, and a write at the node replaces
+            // of one key's relations both are written; a lst is written whole, and a write at the node replaces
             "/zm1 -> [a=>1,b=>2]           % /zm1/ -> [b=>3,c=>4]            % /zm1         % [a=>1,b=>3,c=>4]",
             "/zm2 -> noobj                 % /zm2/ -> [a=>[x=>1]]; /zm2/ -> [a=>[y=>2]]                % /zm2     % [a=>[x=>1,y=>2]]",
             "/zm3 -> noobj                 % /zm3/ -> [lop=>(josh=>marko)]; /zm3/ -> [lop=>(marko=>ripple)] % /zm3/lop % [josh=>marko,marko=>ripple]",

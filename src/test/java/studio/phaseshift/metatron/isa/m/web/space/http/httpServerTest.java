@@ -71,7 +71,7 @@ public class httpServerTest extends AbstractMetatronTest {
     private static Listener SERVER;
 
     /**
-     * Isolated copy of test resources — writes is received here, not in src/test/resources/.
+     * Isolated copy of test resources — writes are received here, not in src/test/resources/.
      */
     private static final Path WEB_DATA_DIR = Path.of("target", "test-web-data");
 
@@ -279,7 +279,7 @@ public class httpServerTest extends AbstractMetatronTest {
         assertNotEquals(noobj(), Machine.read(BASE_URL + "/index.html"), "the socket serves a request");
         final fURI analysisAddress = f("::net/listener").extend(f(BASE_URL).pathEncoding()).addQ("analq");
         assertTrue(Machine.read(analysisAddress).isRec(), "the socket's analysis is read by its registry key");
-        // the request is answered on a socket thread, so the meter may is received a moment after the client returns
+        // the response is sent on a socket thread, so the meter may be written a moment after the client returns
         // a timer counts an observation before it adds its nanos, and its max is the last it writes: wait on the max
         for (int waited = 0; waited < 5_000
                 && Machine.read(analysisAddress).asRec().at(uri("read")).asRec().at(uri("max")).intValue() <= 0L

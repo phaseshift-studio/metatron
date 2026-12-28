@@ -84,7 +84,7 @@ public class HashInstTest extends AbstractMetatronTest {
     }
 
     /**
-     * SPREAD EVENLY, AND MOVED ONLY BY THE PLACE THAT CHANGED: three hundred keys over three places is received as an
+     * SPREAD EVENLY, AND MOVED ONLY BY THE PLACE THAT CHANGED: three hundred keys over three places are dealt as an
      * independent murmur3 places them, and adding the third place to two moves exactly the keys it wins, each to it.
      */
     @Test
@@ -108,7 +108,7 @@ public class HashInstTest extends AbstractMetatronTest {
     }
 
     /**
-     * A WEIGHT IS A SHARE: three hundred keys over //0 weighing two and //1 weighing one is received two to one, as an
+     * A WEIGHT IS A SHARE: three hundred keys over //0 weighing two and //1 weighing one are dealt two to one, as an
      * independent murmur3 places them under the same weighted score.
      */
     @Test

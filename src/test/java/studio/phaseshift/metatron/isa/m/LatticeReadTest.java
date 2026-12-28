@@ -223,15 +223,15 @@ public class LatticeReadTest extends AbstractInstSetTest {
         final Inst plus = instB(PLUS_INST_TID, lst());
 
         final Inst forNat = Typer.Helper.deduceTypeInst(T(f(NAT_TID.name())), plus);
-        assertNotNull(forNat, "nat::T must is received on the int-dom plus contract (nat -> int -> #)");
+        assertNotNull(forNat, "nat::T must resolve to the int-dom plus contract (nat -> int -> #)");
         assertTrue(domEquals(forNat, INT_TID.name()), "nat has no plus of its own -- it is received at int's, got " + forNat);
 
         final Inst forImperial = Typer.Helper.deduceTypeInst(T(f("imperial")), plus);
-        assertNotNull(forImperial, "imperial::T must is received on a plus contract");
+        assertNotNull(forImperial, "imperial::T must resolve to a plus contract");
         assertTrue(domEquals(forImperial, "imperial"), "imperial's own contract is closest to the token, got " + forImperial);
 
         final Inst forReal = Typer.Helper.deduceTypeInst(T(f(REAL_TID.name())), plus);
-        assertNotNull(forReal, "real::T must is received on the real plus contract");
+        assertNotNull(forReal, "real::T must resolve to the real plus contract");
         assertTrue(domEquals(forReal, REAL_TID.name()), "real is received at its own contract, got " + forReal);
     }
 
@@ -244,7 +244,7 @@ public class LatticeReadTest extends AbstractInstSetTest {
     public void deduceTypeInstNeverWritesToASibling() {
         final Inst plus = instB(PLUS_INST_TID, lst());
         final Inst forMetric = Typer.Helper.deduceTypeInst(T(f("metric")), plus);
-        assertNotNull(forMetric, "metric::T must is received on its own plus contract");
+        assertNotNull(forMetric, "metric::T must resolve to its own plus contract");
         assertTrue(domEquals(forMetric, "metric"), "metric is received at its own contract, got " + forMetric);
         final Inst forImperial = Typer.Helper.deduceTypeInst(T(f("imperial")), plus);
         assertFalse(domEquals(forImperial, "metric"), "imperial must not deduce metric's contract, got " + forImperial);

@@ -125,7 +125,7 @@ public class NetworkWireScriptTest extends AbstractMetatronTest {
                 "PROBE_SHAPE", args -> this.probe("shape", str(this.auditPeerShape())),
                 // retraction is a DIRECTIVE, deliberately not an inst: the language's retraction is the
                 // match-write ==[<x> => close()] (write-to-noobj, the universal close), and until that
-                // is received the scripts must not speak an inst the language will not have.
+                // is merged the scripts must not speak an inst the language will not have.
                 // construction IS connection now (no connect inst exists, as no add-space inst does):
                 // the directive is the java sugar for scripts, one line per dial
                 "CONNECT", args -> {

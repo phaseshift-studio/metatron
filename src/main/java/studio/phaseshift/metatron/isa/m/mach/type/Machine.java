@@ -321,7 +321,7 @@ public interface Machine extends Rec, AutoCloseable {
         // Network.write answers noobj for an undeclared authority, so the local path is untouched — but a declared
         // peer that is silent answers a fail, which must NOT be swallowed by the local fall-through.
         final Machine machine = Machine.current();
-        // aligned once at the gatekeeper, exactly as read -- a prefixed written form must is received where its
+        // aligned once at the gatekeeper, exactly as read -- a prefixed written form must be received where its
         // aligned form is received, on the wire and in the index alike.
         final fURI name = Helper.align(machine, vid);
         // ... //local, the current authority, aligns to here (Network.alignPrefix), ~/x or ::b::/x, and is written as ~
@@ -1037,7 +1037,7 @@ public interface Machine extends Rec, AutoCloseable {
             // the way move does. One access point (align), so a name resolves the same way wherever a frame is addressed.
             final fURI address = align(here, target);
             // a walk past the root names no machine on any host: a peer's anti-machine is refused here, before the wire
-            // address below is taken as written (the place a cut ships keeps only the machine labels, so it would is received
+            // address below is taken as written (the location a cut ships keeps only the machine labels, so it would be received
             // at
             // the peer's root)
             if (address.s().isNeg()) throw MTronException.of(
@@ -1126,8 +1126,8 @@ public interface Machine extends Rec, AutoCloseable {
          * holds where the value is less (greater) than the slot's, or the slot is empty, and any other term's point
          * coefficient is the count of values the slot may hold, {@code noobj} ({0}) an empty slot and {@code {1,}_} a held
          * one. A write that holds replaces the slot and answers its obj; one that does not writes nothing and answers
-         * noobj, so what streams on from a run of them is the writes that was received. A keyed value at a branch holds key by
-         * key and answers the keys that was received, and a route ships it to its owners. A plain ?replace is the space's own.
+         * noobj, so what streams on from a run of them is the writes that held. A keyed value at a branch holds key by
+         * key and returns the keys written, and a route ships it to its owners. A plain ?replace is the space's own.
          */
         static Obj replace(final Machine machine, final fURI vid, final Obj obj) {
             final fURI address = vid.removeQ(REPLACE);

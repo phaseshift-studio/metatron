@@ -243,7 +243,7 @@ public final class MachineSpace extends memSpace {
      * of ::a::"): its location's labels key an opaque lambda answering its space, as no address but the location itself
      * names the child. A location pushed again routes the newer machine: a name is whatever machine stands there now
      * (ruling 4). A LABEL THAT HOLDS A MOUNT NAMES NO CHILD: the check and the route are one step under the lock a mount
-     * takes ({@link #directWriter}), so a push and a mount at one label never both is received, and a push refused here unwinds
+     * takes ({@link #directWriter}), so a push and a mount at one label never both succeed, and a push refused here unwinds
      * what it minted.
      */
     public void route(final fURI location, final MachineSpace space) {
@@ -519,7 +519,7 @@ public final class MachineSpace extends memSpace {
 
     /**
      * THE RAW WRITER, at the addresses {@link #directReader} reads: the machine's data into its store, and A PART
-     * WHERE IT IS MOUNTED ({@link #write} refused what cannot is received there). At a label the machine does not mount itself
+     * WHERE IT IS MOUNTED ({@link #write} refused what cannot be written there). At a label the machine does not mount itself
      * a write mounts its obj in the mount table, and noobj unmounts it, closing what it held as a store's delete does;
      * below the label the mount takes it, a space through its own write and a poly in place. A pattern is received at every
      * mount it matches, each written as its own address is, as a store's pattern write does (AbstractMemorySpace); the
@@ -564,7 +564,7 @@ public final class MachineSpace extends memSpace {
             }
             if (branch.isEmpty()) {
                 // the routed child is asked under the lock route() takes, so a mount and a push at one label never both
-                // is received
+                // succeed
                 synchronized (this.mounts) {
                     if (this.routes(part)) {
                         LOG.warn(
@@ -726,7 +726,7 @@ public final class MachineSpace extends memSpace {
         // its q-procs (a lock guards a mount, a subscription hears one) and its raw writer, which mounts at the label,
         // unmounts at noobj and writes into the mount below the label (directWriter), so a rec written at a branch
         // below
-        // the label merges into the mount, as it does into data. Refused here is what cannot is received: a write below a
+        // the label merges into the mount, as it does into data. Refused here is what cannot be written: a write below a
         // label
         // where nothing is mounted, one below a mount that holds nothing there, and a mount at a label a child is
         // routed
@@ -766,7 +766,7 @@ public final class MachineSpace extends memSpace {
         final Obj below = uri(String.join("/", branch));
         if (MEM.equals(part))
             // THE MEMORY IS THE SOLE OWNER OF ITS SPACES: ::a::mem/space/<mount> reads the LIVE space out of the memory
-            // rec, so a write there must is received on that space too.
+            // rec, so a write there must be written to that space too.
             return QProc.Layer.write(this, vid, obj, () -> {
                 // A MOUNT IS THE CONSTRUCTION'S REGISTRATION: addSpace recorded the live space under its mount key,
                 // and the value the mount expression carries IS that space. Store it through the index (not as a

@@ -117,7 +117,7 @@ public class TreeSelectTool extends AbstractWidget<TreeSelectTool> {
                     uri(FLATTEN), bool(flatten));
             // per-branch expansion is rec state, not a Java field: the widget is
             // rebuilt from this rec on every update (objs() collapses one uri to
-            // that uri, so both the one and many cases is received as uri{*})
+            // that uri, so both the one and many cases are received as uri{*})
             if (!forceExpand.isEmpty())
                 jvm.put(uri(EXPAND), objs(forceExpand.stream().map(fURI::toUri).toArray(Obj[]::new)));
             if (parentStyle != null) {

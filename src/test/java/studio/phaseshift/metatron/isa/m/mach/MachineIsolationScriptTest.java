@@ -306,7 +306,7 @@ public class MachineIsolationScriptTest extends AbstractMetatronTest {
             "[STATE] *~.push(<~::pop1::>)",
             "[STATE] *~.push(<~::pop2::>)",
             "*~.vid() % <::pop1::pop2::>",
-            // pop(~) and pop() are one instruction, and both is received on the parent
+            // pop(~) and pop() are one instruction, and both return to the parent
             "[STATE] pop(<~>)",
             "*~.vid() % <::pop1::>",
             "[STATE] pop()",
@@ -336,7 +336,7 @@ public class MachineIsolationScriptTest extends AbstractMetatronTest {
      * unions (memory + instset) come from that parent because that is the machine push is called ON. So push can
      * CROSS a level as well as descend into one, and it leaves what it crossed standing exactly as move does.
      * <p>
-     * This is also the sharpest test that the unions is received in the right place: a frame with no vocabulary cannot
+     * This is also the sharpest test that the unions end up in the right frame: a frame with no instruction set cannot
      * resolve even {@code vid()}, so the {@code *~.vid()} rows below would fail for a sibling minted from the
      * WRONG parent (or from no parent at all).
      */
@@ -421,7 +421,7 @@ public class MachineIsolationScriptTest extends AbstractMetatronTest {
     @StatefulParametrizedTest
     @StatefulCSVSource({
             "[STATE] move(<::>)",
-            // the root is not held by a frame, so there is no frame to release and nowhere to is received
+            // the root is not held by a frame, so there is no frame to release and nowhere to go
             "pop() % <ERROR>",
             // pop(~) is pop(), so it refuses for the same reason — and refuses BEFORE it looks at the argument
             "pop(<~>) % <ERROR>",

@@ -40,7 +40,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Network;
  * CONCURRENT MOVES INTO ONE FRAME. The loop peer is this VM, so threads that move through it share the machine tree,
  * its memory and its spaces: {@code Network.Helper.boundary} scopes THREAD state (perspective, arg frames, thread
  * object), never data. This stress asks the DATA half the question the boundary matrix leaves open — do concurrent shipped
- * programs is received their writes, and does one thread's move stay out of every other thread's perspective?
+ * programs complete their writes, and does one thread's move stay out of every other thread's perspective?
  * <p>
  * The two assertions are deliberately different in kind:
  * <ul>

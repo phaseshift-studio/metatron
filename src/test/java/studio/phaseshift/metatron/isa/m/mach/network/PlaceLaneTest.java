@@ -174,7 +174,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
      * THE LANES — {@code ?place=[local,local,local,local]} on a <b>peerless</b> machine: four home shares are four home
      * lanes of one share each, each its own label in the hash that deals the seed (local/0 … local/3), so the four run
      * concurrently, recombined at home through the same combiner. A hash deals by content, not by position, so the
-     * eight members is received 3, 1, 1 and 3 ({1,4,8}, {3}, {7}, {2,5,6}), where the stride dealt two apiece. The value is
+     * eight members are dealt 3, 1, 1 and 3 ({1,4,8}, {3}, {7}, {2,5,6}), where the stride dealt two apiece. The value is
      * the local fold's. Each row: the fold % its value.
      */
     @ParameterizedTest
@@ -539,7 +539,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
      * THE SEED AXIS WINS WHEN THE SEED HAS MEMBERS — the two multiplicities are one funnel, but v1 factors one axis per
      * application: a seed of two members is dealt two ways and each lane runs the whole span, so the value is
      * {@code (0+…+4) + (2+…+6)}. The members differ because a hash deals by content: two equal members are one place's
-     * ({0,0} once was received one at each place, by position), and 0 hashes home while 2 hashes to the peer.
+     * ({0,0} was once dealt one member to each place, by position), and 0 hashes home while 2 hashes to the peer.
      */
     @Test
     void testTheSeedAxisIsFactoredBeforeTheRunAxis() {

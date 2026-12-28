@@ -44,7 +44,7 @@ import java.util.Map;
  *   <li><b>One write path</b> — {@link #put(Obj, Obj)} goes through
  *   {@code at(key, value, MUTABLE)}, the single policy that both installs the
  *   value in the rec and saves it to the space when the rec is anchored. A write
- *   can never is received in one place and leave the other stale.</li>
+ *   can never reach one and leave the other stale.</li>
  * </ul>
  *
  * <p>There is deliberately no reflection here: a subclass holds collaborators,

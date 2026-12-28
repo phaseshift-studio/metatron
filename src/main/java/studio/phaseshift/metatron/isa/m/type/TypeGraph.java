@@ -191,7 +191,7 @@ public final class TypeGraph {
      * <p>
      * the match is order-independent: through the router's redirect
      * ({@code big()}) when it is already registered, and by leaf-name otherwise
-     * (registration writes is received as full paths while the cached key is the bare
+     * (registration writes are received as full paths while the cached key is the bare
      * name -- the redirect binding them may not exist until the very next
      * instant). this errs on dropping: a same-name collision between different
      * families costs one re-resolution, never a stale label.

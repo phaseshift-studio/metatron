@@ -266,7 +266,7 @@ public class ToolRequestResultPairingTest extends AbstractMetatronTest {
      *
      * <p>Its results are staged while their tools run, and a slow tool outlives the
      * turn: an interrupted turn unwinds to the idle depth ({@code 0}) before the last
-     * results is received, so a result stamped on arrival carries a depth its own request
+     * results are received, so a result recorded on arrival carries a depth its own request
      * does not.  The store projects the ledger per session/depth, so such a group is
      * <em>torn</em> in the model's window — the assistant message keeps its
      * {@code tool_calls} and loses the tool messages that answer them, and every

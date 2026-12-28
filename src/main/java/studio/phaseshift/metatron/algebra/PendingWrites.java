@@ -43,7 +43,7 @@ import java.util.function.Predicate;
  * instruction is received in its set's inst table, a type in its type table, and a declaration in the q-proc region beside
  * the thing it describes. A builder, however, runs during its set's static initialization: the root machine does not
  * exist yet (so {@code Machine.loaded()} is false) and no space is mounted in the frame that owns the address. A write
- * made then has nowhere to is received, and dropping it would lose the type or the instruction the whole boot is building.
+ * made then has nowhere to be written, and dropping it would lose the type or the instruction the whole boot is building.
  * So the write is remembered here, in arrival order, and REPLAYED once a machine and that address's owner exist.
  *
  * <p>THE ADDRESSED FORM IS THE STORE OF RECORD: a declaration is written at {@link #decq(fURI)} and an
@@ -135,7 +135,7 @@ public final class PendingWrites {
     }
 
     /**
-     * ONE PENDING WRITE: the address it will is received at and the value it will is received with. A record rather than a live
+     * ONE PENDING WRITE: the address it writes to and the value it writes. A record rather than a live
      * action, because the value must survive EXACTLY as the builder made it — it is already stamped with the vid, tid
      * and any q the declaration carries, and translating it on the way out would publish something other than what
      * was declared.
@@ -158,8 +158,8 @@ public final class PendingWrites {
      * the path every instruction set's static initialization runs through, where a missing address is a builder bug
      * worth finding but not worth failing a boot over, and a null value has nothing to publish at any address.
      *
-     * @param address the address the write will is received at
-     * @param value the obj the write will is received with
+     * @param address the address to write to
+     * @param value the obj to write
      * @return the staged write, or null when either argument was null
      */
     public static Write write(final fURI address, final Obj value) {

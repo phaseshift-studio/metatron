@@ -172,7 +172,7 @@ public class ExecutorTest extends AbstractMetatronTest {
 
     @Test
     void aFailedJobsAnswerArrivesCaught() {
-        // a job that fails as it runs answers its fail through its future; the watcher is received it caught
+        // a job that fails as it runs returns its fail through its future; the watcher receives it caught
         final Executor executor = new Executor();
         final Obj answer = executor.submit("7.nosuchinst_zq()", uri_noobj());
         if (answer instanceof Computer job)
@@ -224,7 +224,7 @@ public class ExecutorTest extends AbstractMetatronTest {
     void anAnswerIsAwaitedUntilItArrivesAndNoLonger() throws InterruptedException {
         final Executor executor = new Executor();
         final Computer job = (Computer) executor.submit("1.sleep(millis::300.0).mult(42)", uri_noobj());
-        assertTrue(executor.answered(job.vid(), 0).isEmpty(), "a job still running has been received no answer");
+        assertTrue(executor.answered(job.vid(), 0).isEmpty(), "a job still running has no answer yet");
         // the arrival wakes the waiter: a 300 ms job awaited for up to 10 s answers in well under that
         final long asked = System.currentTimeMillis();
         checkEquality(this.LOG, executor.answered(job.vid(), 10_000).at(uri(OBJ)), jnt(42), true);

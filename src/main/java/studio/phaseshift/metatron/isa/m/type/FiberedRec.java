@@ -204,7 +204,7 @@ public interface FiberedRec extends Rec {
          * way, or read through its pattern or scheme ({@link #writtenBack}). The walk follows what the recs hold, not
          * what they read through a reference. It is a walk of its own beside the run walk of a spanned read
          * ({@code [a=>[a=>5]].{0,3}>>a}, {@link Inst.Helper#runs}), since a slot steps at each rec's own level and
-         * keeps each place's path for a write to is received at. Its negative powers are {@link #holders}.
+         * keeps each place's path for a write to be received at. Its negative powers are {@link #holders}.
          */
         static List<Place> places(final Rec bundle, final fURI slot, final boolean auto) {
             // a slot with neither a span nor a branch is its one place; a branch with no span is its words, once. A
@@ -516,7 +516,7 @@ public interface FiberedRec extends Rec {
          * THE LIFT ({@link FiberedRec#lift}) AT EVERY PLACE THE BUNDLE'S SLOTS NAME past the bundle itself
          * ({@link #places}): a slot's one place, and each place its span or its branch reaches, a fiber of its own (Marko,
          * 2026-12-15: "person[dojo{3}]::T means you are looking at fiber dojo/dojo/dojo"), and a place two slots reach
-         * takes the call once, as a write is received once. THE PARALLEL FIBERS: each place answers the call on what the bundle
+         * takes the call once, as a write is received once. THE PARALLEL FIBERS: each place responds to the call on what the bundle
          * held there as it was read, and each answer goes back where the place was, so the places below one are grafted
          * into each of its answers that still holds them. ONE LEVEL DEEP: a place resolves the call against the object it
          * holds, so a node that is itself a bundle is applied to as itself and never lifted again, and a holder the

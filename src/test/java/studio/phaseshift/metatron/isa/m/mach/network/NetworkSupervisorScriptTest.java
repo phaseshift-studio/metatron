@@ -86,7 +86,7 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
  *   [WS_SERVER_STOP a]      close a's server: the far side goes away
  *   [WS_SERVER_START a]     serve /mtron on a's port again: the far side comes back
  *   [AWAIT_PEERS n]         wait until this machine holds exactly n peers
- *   [AWAIT_ONLINE uri]      wait until the peer for uri's service is online (a redial has the backoff cap to is received)
+ *   [AWAIT_ONLINE uri]      wait until the peer for uri's service is online (a redial has the backoff cap to connect)
  *   [AWAIT_OFFLINE uri]     wait until the peer for uri's service is listed and offline
  *   [HANG_UP uri]           the owner's close of that peer's client
  *   [HOLD uri name]         keep that peer's client (and this level) under a name, to watch it from elsewhere

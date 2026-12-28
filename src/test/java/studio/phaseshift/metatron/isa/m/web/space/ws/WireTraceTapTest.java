@@ -46,7 +46,7 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
- * The TAP, not the ring: a real {@code sendRecv} against a real loopback peer must is received in the trace as one
+ * The TAP, not the ring: a real {@code sendRecv} against a real loopback peer must be recorded in the trace as one
  * exchange in that peer's lane, carrying the request that was sent and the reply that came back — and in the
  * network's meters ({@code ~::net/analyzer/analysis/wire}) as the frames it was.
  * <p>

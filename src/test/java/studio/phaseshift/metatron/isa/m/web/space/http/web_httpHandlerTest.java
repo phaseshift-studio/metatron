@@ -260,7 +260,7 @@ public class web_httpHandlerTest extends AbstractHTTPServerTest {
         }
 
         // A mtron-rendered body (the `->` write idiom) the IN serializer has
-        // no reading for must is received as the mtron object, not the raw string.
+        // no reading for must be received as the mtron object, not the raw string.
         @Test
         public void testPutMtronBodyIsReceivedAsObject() throws Exception {
             assertEquals(201, httpPut("/put/mtron", "[a=>[b=>2],c=>3]").statusCode(),

@@ -531,7 +531,7 @@ public final class QCollection {
     /**
      * TYPEQ: WHAT AN ADDRESS MAY HOLD, AND WHAT THE LEVELS BELOW IT MAY HOLD. {@code x?typeq -> T} declares it, and a
      * write the declaration does not admit, a delete included, is a fail that leaves the space as it was. The theory
-     * below was worked out with Marko on 2026-12-04 and 2026-12-05; his rulings are quoted where they is received.
+     * below was worked out with Marko on 2026-12-04 and 2026-12-05; his rulings are quoted where they apply.
      * <p>
      * A DECLARATION IS EXPLICIT. typeq infers nothing from the data: a write never declares, so an address no declaration
      * covers may hold anything. (A first write that declared its own kind, 2026-11-30 to 12-05, was retired: an inferred

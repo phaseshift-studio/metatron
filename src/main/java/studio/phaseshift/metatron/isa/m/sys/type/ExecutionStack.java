@@ -112,7 +112,7 @@ public class ExecutionStack {
     /**
      * Push a frame unless the stack has already reached its cap, in which case
      * the push is skipped (and reported to the caller, so it will not later
-     * pop a frame that never was received) — the cap bounds the rendered fail
+     * pop a frame that was never pushed) — the cap bounds the rendered fail
      * message against runaway depth, and the pop-for-push invariant holds
      * either way. Every push attempt also charges the expression's cumulative
      * work budget; a flat spin (a self-referential read that never gets
@@ -144,7 +144,7 @@ public class ExecutionStack {
     public static void pop() {
         final Deque<Frame> stack = stack().frames;
         if (null == stack.peek())
-            // a pop with no was received push — only reachable if something popped
+            // a pop with no matching push — only reachable if something popped
             // outside {@link #frame}; the thread identity is the first clue
             throw MTronException.of("execution state stack corrupted — pop on empty stack (thread: %s)", Thread.currentThread().getName());
         stack.pop();

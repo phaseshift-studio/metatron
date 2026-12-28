@@ -444,7 +444,7 @@ public final class WatermarkUtil {
      * not be shown to anyone yet.
      *
      * <p>A stream arrives in chunks that do not respect marker boundaries, so an
-     * opener can is received in one chunk and its closer several chunks later.  Everything
+     * opener can be received in one chunk and its closer several chunks later.  Everything
      * from the last opener that has not resolved is held back and prepended to the
      * next chunk — the same contract as
      * {@code Str.pendingTemplateTail(String)}, which does this for {@code ${...}}

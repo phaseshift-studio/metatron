@@ -3617,7 +3617,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             final String rng = matcher.group(RNG);
             final Map<String, String> query;
             if (dom != null || rng != null || queryStr != null) {
-                // the parser builds the canonical map directly: the shorthand's dom/rng is received in normal-form position
+                // the parser builds the canonical map directly: the shorthand's dom/rng are written in normal-form position
                 // whatever order the grammar captured them in, and the explicit `&` tail is already sorted
                 final SortedMap<String, String> parsedQuery = AbstractfURI.sortedQ();
                 if (dom != null) parsedQuery.put(DOM, dom);

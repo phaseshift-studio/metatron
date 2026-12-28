@@ -96,7 +96,7 @@ public abstract class AbstractMachineTest extends AbstractMetatronTest {
      * @param result the value the home must produce
      * @param state  the BRANCHES {@code /usr/compute} must hold once the code has finished and BEFORE cleanup, e.g.
      *               {@code [a => [barrier => [b => 6]]]} — a machine, its barriers, and the data those barriers
-     *               ended up holding. That is where the peers' reports is received, so asserting it is what certifies they
+     *               ended up holding. That is where the peers' reports are received, so asserting it is what certifies they
      *               really ran and reported rather than the home having quietly computed everything itself. The
      *               comparison is against the RECONSTRUCTED rec, since a read recurses into what was written
      *               underneath and rebuilds the tree. A branch given with no value asserts only that it must exist.

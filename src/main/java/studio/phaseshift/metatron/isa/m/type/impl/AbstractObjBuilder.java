@@ -262,7 +262,7 @@ public abstract class AbstractObjBuilder<B extends AbstractObjBuilder<B, O>, O e
      * Create the object: compose the value from everything the chain stated and QUEUE the writes that publish it
      * (the object itself, its documentation at {@code ?docq}, its declaration at {@code ?decq}). Nothing is written
      * to a space here — a builder may run before one exists — so the object this answers is the value that will
-     * is received at {@link #vid()} once the owning instruction set drains its pending writes.
+     * be written to {@link #vid()} once the owning instruction set drains its pending writes.
      *
      * @return the created object
      */

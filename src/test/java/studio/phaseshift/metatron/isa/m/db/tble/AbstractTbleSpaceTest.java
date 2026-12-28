@@ -2295,7 +2295,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     };
 
     /**
-     * A seed write must is received. The rows below count kv_store rows, so a seed that answers a fail (and stores nothing)
+     * A seed write must succeed. The rows below count kv_store rows, so a seed that returns a fail (and stores nothing)
      * would read as a count of zero rather than as the broken fixture it is.
      */
     private static void seedKVData() {

@@ -37,7 +37,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * V1's contract: a job that halts inside its budget answers the manifest; one that does not is pinned at
- * {@code <executor>/future/<id>}, answers that address as a handle, and is received its whole answer in the same slot
+ * {@code <executor>/future/<id>}, returns that address as a handle, and writes its whole answer to the same slot
  * when it finishes. A pinned future travels as its address on the wire.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)

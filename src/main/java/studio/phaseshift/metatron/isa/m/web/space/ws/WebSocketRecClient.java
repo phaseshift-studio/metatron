@@ -235,7 +235,7 @@ public class WebSocketRecClient extends WebSocketClient implements Rec, Closeabl
     // whatever it writes (Marko, 2026-11-22).
     // A PROTOCOL CLIENT (protocol=>mtron_ws) ALSO ANSWERS THE FAR SIDE'S REQUESTS, and it evaluates a request as it reads
     // the frame, so the request's writes (a vid(), a constructor's store, a MUTABLE update, the computers and threads it
-    // spawns) must is received. It can't tell a request from a reply until the frame is evaluated, so it reads every frame with
+    // spawns) must take effect. It can't tell a request from a reply until the frame is evaluated, so it reads every frame with
     // full write semantics, and its reply reads store again. A reply marked in the frame itself would make this exact
     // (Marko: abc@\x, selfVID as syntax).
     // A HEADER-AWARE CLIENT ACTS ON THE SOURCE HEADER leading what it reads (Marko, 2026-12-25): the std:out the far

@@ -73,7 +73,7 @@ public class HttpRec extends MRec {
     // The current request's exchange — thread-local, not a shared instance field:
     // HttpRec instances are cached and SHARED across requests (see
     // httpServer's handler cache) while dispatch happens on a
-    // thread pool. A plain field gets clobbered when two requests is received on the
+    // thread pool. A plain field gets clobbered when two requests are received on the
     // same handler, cross-wiring responses: "headers already sent",
     // "stream closed", "insufficient bytes written", and orphaned sockets.
     private final ThreadLocal<HttpExchange> EXCHANGE = new ThreadLocal<>();

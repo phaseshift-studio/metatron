@@ -152,7 +152,7 @@ public class DistributedRewriteTransportTest extends AbstractMetatronTest {
         }
         assertEquals(152, r.complete().asInt().intValue(), "the fold");
 
-        // THE AIR LOCK STORES NOTHING (Marko, 2026-11-22): each partial used to is received in the receiver's base frame
+        // THE AIR LOCK STORES NOTHING (Marko, 2026-11-22): each partial used to be written to the receiver's base frame
         // under its minted tag, a write the receiver's evaluating read made. The tag now rides the answer's vid as a
         // hex last segment and nothing is stored at it, so the base frame holds no partial under any key
         final Rec base = Machine.current().memory().stackBaseFrame();

@@ -302,7 +302,7 @@ public class ConsoleTest extends AbstractMetatronTest {
 
     @Test
     void anAgentsWorkShowsInlineAndTheConsolesOwnDoesNot() {
-        // out console (the default): the agent's line and its job's answer, was received at the job's own thread, are shown
+        // out console (the default): the agent's line and its job's answer, received at the job's own thread, are shown
         // as they happened; the console's own line was its turn's to show
         final List<String> shown = Collections.synchronizedList(new ArrayList<>());
         final Console console = recording(VID, shown);

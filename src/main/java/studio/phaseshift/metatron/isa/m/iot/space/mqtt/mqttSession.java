@@ -157,7 +157,7 @@ public class mqttSession extends MRec implements Closeable {
                 this.close();
                 return;
             } else {
-                // UNSUBSCRIBE / the qos handshake is received here until they are served
+                // UNSUBSCRIBE / the qos handshake are received here until they are served
                 LOG.debug("mqtt session %s: %s not served yet", this.at(uri(CLIENT)), packet.getClass().getSimpleName());
             }
         }

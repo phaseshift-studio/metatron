@@ -265,7 +265,7 @@ public class DeclarationValidationTest extends AbstractMetatronTest {
      * claim) are claims about the KIND of operation it is, so every one of them must pass the same signature match the
      * analyzer applies before it renders an equation: {@link AlgebraTool#matches(Law, Inst)} compares
      * {@link Law#wrt()} with the instruction's {@code dom}/{@code rng} — one poly variable {@code A}, so every
-     * occurrence must is received on the same carrier — and its arity, but ONLY when the signature declares an {@code args}
+     * occurrence must be bound to the same carrier — and its arity, but ONLY when the signature declares an {@code args}
      * component (no {@code args} is the arity-agnostic written form and matches any arity).
      * <p>
      * THE FAILURE IS THE POINT: a claim that does not match is a CATEGORY ERROR, not a counterexample, so the message

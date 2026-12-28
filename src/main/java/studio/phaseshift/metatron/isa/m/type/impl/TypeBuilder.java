@@ -632,7 +632,7 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      * its documentation at {@code ?docq}. Nothing is written through a machine here: the owning instruction set
      * publishes the queue when its space is mounted.
      *
-     * @return the type, exactly the value that will is received at {@link #vid()}
+     * @return the type, exactly the value that will be written to {@link #vid()}
      */
     @Override
     public Type create() {

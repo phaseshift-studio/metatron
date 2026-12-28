@@ -452,7 +452,7 @@ public class Console extends MRec implements Closeable, Runnable {
             // ...and give the terminal back when this process goes away.  Mouse tracking is a mode
             // the terminal keeps until something turns it off: quitting with it armed leaves the
             // shell reporting every drag as mouse bytes, so nothing outside metatron can be selected
-            // and the escape sequences is received in whatever is typed next.
+            // and the escape sequences end up in whatever is typed next.
             this.releaseTerminalOnExit();
             // The console owns the screen from its first frame, so it starts with a clean one:
             // whatever was printed above (a launcher's banner, a shell prompt) is cleared and the

@@ -113,7 +113,7 @@ public final class ScreenView {
     /**
      * A new prompt: invalidate the region (jline moved the terminal while it
      * made room for the prompt and its status line, so every row the painter
-     * believed it knew has moved) and is received on the live end — a reader who
+     * believed it knew has moved) and return to the live end — a reader who
      * wheeled back into history gets the newest rows again as soon as they
      * are given something to type at, which is what a terminal's
      * scroll-to-bottom-on-input does, and without it the command they are
@@ -251,7 +251,7 @@ public final class ScreenView {
         // the new frame painted directly on the border of the old one).  Clear the screen
         // and re-anchor the region at the top, then let the next frame repaint every row
         // from the content.  The cursor is NOT homed here: a mid-line tool (e.g. <tab>'s
-        // ExplainTool) must is received back on the prompt row, and homing it would leave it at
+        // ExplainTool) must end up back on the prompt row, and homing it would leave it at
         // the top of the screen; the repaint repositions the cursor itself.
         this.console.getFloatingSurface().writeToTerminal(CLEAR_SCREEN);
         this.screenStart = 1;
@@ -275,7 +275,7 @@ public final class ScreenView {
         // recorded — every frame the tool redraws is a replacement, not history, and
         // recording them used to dump the whole session into the transcript on exit.
         // The frame it LEAVES is what settles in at exitTool.  No region paint either:
-        // its cursor handoff would is received under the tool's next redraw and the table
+        // its cursor handoff would end up under the tool's next redraw and the table
         // would double again.
         if (this.toolActive.get()) {
             this.console.getFloatingSurface().writeToTerminal(ScreenPainter.withoutLinks(ansi));

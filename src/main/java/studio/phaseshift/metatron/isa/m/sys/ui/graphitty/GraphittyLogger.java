@@ -323,7 +323,7 @@ public class GraphittyLogger extends LayoutBase<ILoggingEvent> {
             // admits every level for a noobj sink (a pane shows a machine's diagnostics even before its sink
             // exists), and makeLoggingEventBuilder never consults the level (slf4j hands the event straight to the
             // appenders) — without this floor, the missing sink also overrides the root level that makes the
-            // one-shot eval/pipe modes silent, and their diagnostics is received in the captured stdout. A null sink is
+            // one-shot eval/pipe modes silent, and their diagnostics are written to the captured stdout. A null sink is
             // not this case: accepts() already asked the level through super.accepts.
             if (!hasTargetPane() && null != sink && sink.isNoObj() && !this.logger().isEnabledForLevel(level))
                 return this;

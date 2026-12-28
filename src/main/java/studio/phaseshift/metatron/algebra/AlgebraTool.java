@@ -700,7 +700,7 @@ public final class AlgebraTool {
      *       instruction — the equations then answer with their own reason, exactly as before;</li>
      *   <li>a carrier law ({@code inst?dom=…&rng=…}) matches when the instruction's {@code dom} and {@code rng}
      *       agree with the signature's, with the poly variable {@code A} standing for the carrier — one
-     *       variable, so every {@code A} in the signature must is received on the SAME carrier type;</li>
+     *       variable, so every {@code A} in the signature must be bound to the SAME carrier type;</li>
      *   <li>arity is read ONLY from the signature's {@code args} component: {@code args=[A]} demands exactly one
      *       argument beyond the lhs (a binary operation), while a signature with no {@code args} is
      *       ARITY-AGNOSTIC and matches any arity — an element law, a unary {@code neg}, or a fold. That is what
@@ -1358,7 +1358,7 @@ public final class AlgebraTool {
      *       {@code inv} role beside it, so it states {@code a·inv(a) = id}.</li>
      *   <li>(b) EVERYTHING ELSE — a lattice, Boolean, rig or monoid operation is NOT a group operation, so the
      *       group form is not its law: {@code uncheckable} with that reason, never a failure. A Boolean algebra's
-     *       {@code and}/{@code or} is received here, and the complement they do satisfy is {@code Law.complement}.</li>
+     *       {@code and}/{@code or} belong here, and the complement they do satisfy is {@code Law.complement}.</li>
      * </ul>
      * The inverse itself never gets here: it is unary, and the law's shape, {@code A × A → A}, sets it aside; that it
      * undoes itself is {@link Law#involution}. A role the type does not declare at all leaves the claim unchecked — the

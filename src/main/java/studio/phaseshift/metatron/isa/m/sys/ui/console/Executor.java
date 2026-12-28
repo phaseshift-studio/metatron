@@ -231,7 +231,7 @@ public final class Executor extends MRec {
 
     /**
      * An access point's copy, carrying the access point's address as its vid: stamped, never written (a write would file the copy at
-     * the access point), so a job that answers an access point read is received as a pointer to the access point (see {@link #receive}).
+     * the access point), so a job that returns an access point read is received as a pointer to the access point (see {@link #receive}).
      */
     private Lst access(final String key, final Stream<Obj> entries) {
         final Lst copy = lst(entries.toArray(Obj[]::new));
@@ -383,7 +383,7 @@ public final class Executor extends MRec {
 
     /**
      * Keep the promise table the size of the ledgers, letting go of the OLDEST SETTLED promise first: a running
-     * one is never evicted, or its answer would have no slot to is received in.
+     * one is never evicted, or its answer would have no slot to be written to.
      */
     private void trimPromises() {
         for (final Iterator<fURI> addresses = this.slots.keySet().iterator();
@@ -560,7 +560,7 @@ public final class Executor extends MRec {
     private static final int LANDED_CLIP = 4096;
 
     /**
-     * The value the stream keeps for a was received answer: the obj itself while it renders small, else a clipped preview
+     * The value the stream keeps for a received answer: the obj itself while it renders small, else a clipped preview
      * (the diagnostic serializer's clip limits, hard-cut to {@link #LANDED_CLIP} so a fat top-level string cannot
      * pass through the nested clip). A fail and a lazy pointer are never clipped — the fail must stay a fail (a
      * reader asks {@code isCaughtFail}), and a pointer is already lazy.
@@ -651,11 +651,11 @@ public final class Executor extends MRec {
     }
 
     /**
-     * The answer the job at {@code machine} was received, its ledger entry, waiting up to {@code millis} for it to is received:
+     * The answer of the job at {@code machine}, its ledger entry, waiting up to {@code millis} for it to be received:
      * whoever is handed it then finds it on the ledger too, and every later entry after it. The entry, not its obj, so a
-     * job that answered nothing has still was received.
+     * job that returned nothing still has one.
      *
-     * @return the was received entry, or the empty rec when none was received in time (the job still runs, this executor never
+     * @return the received entry, or the empty rec when none was received in time (the job still runs, this executor never
      * ran it, or its answer is older than the history keeps)
      */
     public synchronized Rec answered(final fURI machine, final long millis) throws InterruptedException {

@@ -331,7 +331,7 @@ public interface Typer extends Component, Compiler.Stage<Code> {
          * @param insts      the candidate instructions — a set's whole table, as the stream a family is cut from
          * @param pattern    the query instruction, read for its base path and any rng it carries
          * @param queriedDom the type being typed, or null for an unranked family read
-         * @param queriedRng the type the result must is received in, or null when the rng is unconstrained
+         * @param queriedRng the type the result must match, or null when the rng is unconstrained
          * @return the admitted contracts, ranked when a dom is queried
          */
         public static Stream<Inst> admitted(

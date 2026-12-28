@@ -475,7 +475,7 @@ public class InstSetDocGenerator {
         }
         consts.removeAll(constsToMove);
 
-        // THE AUTHOR'S LIST — the contracts declared here, whether they was received at this address or another's.
+        // THE AUTHOR'S LIST — the contracts declared here, whether they were written to this address or another's.
         final List<Inst> declared = declaredInsts(is).stream()
                 .filter(inst -> inst.tid() != null)
                 .sorted(Comparator.comparing(inst -> inst.tid().toString()))

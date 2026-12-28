@@ -1509,7 +1509,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                     return obj;
                 // A NAME TWO MACHINES ANSWER TO NAMES NEITHER (Marko, 2026-12-11: "fail on shipping"): while another
                 // machine announces the name an obj would leave by (contested), nothing leaves named by it, as a far
-                // side could not tell the two apart and a write back would is received on whichever it reached; the fail says
+                // side could not tell the two apart and a write back would be received at whichever it reached; the fail says
                 // why. The name is this host at a port, so machines on one box, each at its own, never contest it
                 // (Marko, 2026-12-16)
                 final fURI leaving = loopback ? vid.host(this.host()) : this.name();

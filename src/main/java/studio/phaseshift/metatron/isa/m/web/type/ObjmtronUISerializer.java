@@ -1087,7 +1087,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
      * opening line, they line up under it — at the column it begins at.  With the first entry
      * dropped to a line of its own, they sit one level in from {@code anchor}: the column the
      * parent's own entries occupy, threaded down from the caller, so the block shape is
-     * independent of the physical line the collection happens to is received on.  A run of same-level
+     * independent of the physical line the collection happens to be printed on.  A run of same-level
      * siblings therefore lines up instead of swaying right one column per sibling.
      * <p>
      * Never less than one nesting level in: where a poly is rendered into a buffer whose final

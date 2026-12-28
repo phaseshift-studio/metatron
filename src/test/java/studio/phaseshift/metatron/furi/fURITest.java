@@ -608,7 +608,7 @@ public class fURITest extends AbstractMetatronTest {
      * that pops a branch pops each term, so the terms sum, and a {@code ..} in a branch is a term like any other. In the
      * machine part the sum is made as the uri is read, where the location is folded; a dot that meets no branch leaves it
      * a branch. A location's point follows its closing ({@code ::a::{2}}), as a path's does ({@code /a{2}}), so a sum
-     * reads back as written. Each row: the uri % the uri as read. The rows whose terms is received on one uri are shared with
+     * reads back as written. Each row: the uri % the uri as read. The rows whose terms are on one uri are shared with
      * the JS port, whose test reads the same file; the sums of uris below only this port builds.
      */
     @ParameterizedTest
@@ -685,7 +685,7 @@ public class fURITest extends AbstractMetatronTest {
      */
     @Test
     public void testABranchPoppedIsCountedAndTheAntiMachineIsATerm() {
-        assertEquals(f("::a::").p(cInt.of(2)), f("::a::{b,c}::.."), "two walks is received on ::a::");
+        assertEquals(f("::a::").p(cInt.of(2)), f("::a::{b,c}::.."), "two paths end at ::a::");
         assertEquals(cInt.of(2), f("::a::{b,c}::..").c());
         assertEquals(f("::a::").p(cInt.of(2)), f(f("::a::").p(cInt.of(2)).toString()), "a location's point reads back");
         assertEquals(cInt.of(-1), f("::..").s(), "a step past the root negates the span");

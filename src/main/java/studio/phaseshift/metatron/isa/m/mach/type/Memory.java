@@ -183,7 +183,7 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
      * THE CANDIDATE PATHS a short name may denote, in the order {@link #redirect} prefers them — the whole set the
      * winner is chosen from.
      * <p>
-     * A prefix resolver knows the ROOT its name must is received under ({@code math:cos} must stay under {@code /m/math}), so
+     * A prefix resolver knows the ROOT its name must resolve under ({@code math:cos} must stay under {@code /m/math}), so
      * "which of these home names lives there" is the question it asks; {@code redirect}'s winner is the wrong answer
      * to that question, because the winner may belong to another vocabulary entirely.
      *
@@ -518,7 +518,7 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
     }
 
     private static void collectSpaces(final Rec level, final java.util.List<Space> spaces) {
-        // snapshot: the index is mutable and a mount can is received on another thread mid-iteration
+        // snapshot: the index is mutable and a mount can happen on another thread mid-iteration
         new java.util.ArrayList<Obj>(level.jvm().values()).forEach(value -> {
             if (value instanceof Space space)
                 spaces.add(space);

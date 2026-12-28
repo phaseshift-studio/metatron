@@ -281,7 +281,7 @@ public interface Inst extends Call {
      *       instruction made of instructions is deduced, never declared (Marko, 2026-12-03), so a body that writes is
      *       not pure whatever its ?law= says;</li>
      *   <li>it names no contract (a bare instruction, before resolution): pure when every contract its op declares is,
-     *       since dispatch may is received on any of them; an undeclared op fails closed.</li>
+     *       since dispatch may resolve to any of them; an undeclared op fails closed.</li>
      * </ul>
      * Either way every argument must be pure too ({@link Helper#isPure(Obj)}): an instruction that runs code is only as
      * pure as that code, so {@code is(gt(1))} is pure and {@code is(to(x).gt(1))} is not.

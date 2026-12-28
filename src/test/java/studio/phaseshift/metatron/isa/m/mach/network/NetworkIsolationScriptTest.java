@@ -70,7 +70,7 @@ public class NetworkIsolationScriptTest extends NetworkScriptTest {
      * A REC IN SPACE IS ITS PARTS. The roster is an address rather than a field on the component, so a
      * discovery handler declares a peer by writing {@code <roster>/<name>} and the roster reads back as the
      * map — the same "a read recurses into what was written underneath and rebuilds the tree" that a
-     * distributed row depends on. Both written forms must is received in ONE map, or a handler writing entry-by-entry
+     * distributed row depends on. Both written forms must end up in ONE map, or a handler writing entry-by-entry
      * would be invisible to a reader that got the whole rec.
      * <p>
      * This is stated rather than assumed because the competing behaviour is SILENT: a writer that no-ops

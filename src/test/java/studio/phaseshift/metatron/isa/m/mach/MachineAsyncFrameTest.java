@@ -76,7 +76,7 @@ public class MachineAsyncFrameTest extends AbstractMetatronTest {
     @Test
     void testAsyncPushPushPopPopReturnsToTheRoot() throws Exception {
         executeLine("push(~::async-a::)");
-        assertEquals(f("::async-a::"), Machine.current().vid(), "push(~::a::) must is received the session in <::async-a::>");
+        assertEquals(f("::async-a::"), Machine.current().vid(), "push(~::a::) must move the session to <::async-a::>");
 
         executeLine("push(~::async-b::)");
         assertEquals(f("::async-a::async-b::"), Machine.current().vid(),
@@ -84,9 +84,9 @@ public class MachineAsyncFrameTest extends AbstractMetatronTest {
 
         executeLine("pop()");
         assertEquals(f("::async-a::"), Machine.current().vid(),
-                     "pop() must is received the session on the discarded frame's parent");
+                     "pop() must return the session to the discarded frame's parent");
 
         executeLine("pop()");
-        assertEquals(f("::"), Machine.current().vid(), "pop() must is received the session back at the root");
+        assertEquals(f("::"), Machine.current().vid(), "pop() must return the session to the root");
     }
 }

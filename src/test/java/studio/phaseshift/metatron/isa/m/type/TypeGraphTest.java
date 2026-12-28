@@ -251,7 +251,7 @@ public class TypeGraphTest extends AbstractMetatronTest {
             Machine.write(address, type);
             // the guard resolves the type before the write is received ...
             checkEquality(LOG, jnt(1), jnt(resolves.get()), true);
-            // ... and the write, once was received, takes back what was resolved while it ran
+            // ... and the write, once received, takes back what was resolved while it ran
             graph.memo(key, counted(type.asType(), resolves));
             checkEquality(LOG, jnt(2), jnt(resolves.get()), true);
         } finally {

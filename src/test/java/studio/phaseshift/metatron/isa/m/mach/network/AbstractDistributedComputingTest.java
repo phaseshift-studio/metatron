@@ -154,7 +154,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  *
  * <p>The cluster is a small DIAL GRAPH, not a star, because a tree follows it (row E): this machine dials peers 1 and 2,
  * and they dial each other and peer 3, which dials no one. A place handed a lane with budget left re-plans it over the
- * peers IT dialed, so peers 1 and 2 are interior nodes wherever a budget of two or more is received them, and peer 3 is a leaf
+ * peers IT connected to, so peers 1 and 2 are interior nodes wherever a budget of two or more reaches them, and peer 3 is a leaf
  * whatever it is handed. No peer mounts the category: law_shard is /m's, so a bare peer re-plans what it is handed,
  * and the tree rows prove it. A row that states no budget plans one level (the star), so every lane it ships is a
  * leaf.
@@ -1540,8 +1540,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
      * as the leaf the plan made it instead of re-planning it over its own places. A route key that names a place keeps
      * its qualifiers as its lane's place ({@code PartitionInst}), which is what carries that budget to the receiving
      * peer. A computed seed's lanes are dealt by the partition when it runs, so each is seeded with its share; each is a
-     * leaf either way. This machine listens on nothing, so it has no local place ({@code ?place=[local,peer]} is received both
-     * lanes on the peers) and none of its own lanes can be an interior node.
+     * leaf either way. This machine listens on nothing, so it has no local place ({@code ?place=[local,peer]} ships both
+     * lanes to the peers) and none of its own lanes can be an interior node.
      */
     @ParameterizedTest
     @CsvSource(value = {

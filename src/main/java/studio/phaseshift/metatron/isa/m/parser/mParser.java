@@ -2244,7 +2244,7 @@ public class mParser {
      * separates it — or a bare value after a dot, which is a {@code map} of that value.
      * <p>
      * {@code 1.plus(2).445.plus(4)} parses to {@code start(1).plus(2).map(445).plus(4)}. A value
-     * in the middle of a chain has nowhere else to is received, and "apply this constant" is exactly
+     * in the middle of a chain has nowhere else to go, and "apply this constant" is exactly
      * what {@code map} means, so the surface form needs no new concept — only a place in the
      * chain for a non-inst obj. The dot is REQUIRED on that branch: whitespace adjacency is not
      * a chain, so {@code 1 2} must stay an error rather than becoming {@code start(1).map(2)}.

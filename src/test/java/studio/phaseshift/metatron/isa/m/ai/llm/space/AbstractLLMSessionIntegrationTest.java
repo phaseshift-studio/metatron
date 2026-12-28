@@ -251,7 +251,7 @@ public abstract class AbstractLLMSessionIntegrationTest extends AbstractMetatron
 
         // ── Verify unified message table ──────────────────────
         // Messages are stored in a single polymorphic table with _tid column.
-        // Verify that system, user, and ai messages all is received in message.  The system
+        // Verify that system, user, and ai messages are all written to message.  The system
         // message (base + contributions) is persisted by SystemFeature.onBeforeChat
         // write-on-change — 3 chats with an unchanged system message → exactly 1 row.
         assertCollectionHasType(basePath, "message", SYSTEM_MESSAGE_TID, "system", 1, 1);

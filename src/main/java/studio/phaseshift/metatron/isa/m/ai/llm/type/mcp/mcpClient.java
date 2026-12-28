@@ -211,7 +211,7 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
         // tool discovery, each entry also registers the named tool's body under the primitive tid, so the server's
         // eval tool becomes the peer's `eval`, its fetch tool the peer's `from`, etc. The override is the PRIMITIVE
         // with the tool's f(): the primitive's own signature, so eval(code) reaches the tool as the eval it stands in
-        // for (its arguments is received on the tool's parameters in order).
+        // for (its arguments are bound to the tool's parameters in order).
         final Obj instMap = this.at(uri("inst_map"));
         if (instMap.isRec())
             instMap.asRec().elements().forEach(kv -> {

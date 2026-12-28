@@ -120,7 +120,7 @@ public class DialedPeerAuthorityTest extends AbstractMetatronTest {
     @Test
     void testWriteIsReceivedByTheDialedPeer() {
         Machine.write(there("d"), jnt(42));
-        assertEquals(jnt(42), heldThere("d"), "a ws:// write through a dialed peer must is received in the peer's store");
+        assertEquals(jnt(42), heldThere("d"), "a ws:// write through a connected peer must be written to the peer's store");
         assertEquals(noobj(), Machine.read(here("d")), "and must leave this machine's own store untouched");
     }
 
