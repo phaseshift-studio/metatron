@@ -63,77 +63,77 @@ public class SpaceStampTest extends AbstractMetatronTest {
     @CsvSource(
             value = {
                 // ~ is resolved before anything else: the stamp is the absolute address (the root's ~/x is /x)
-                "~/stamp/a -> 5; @~/stamp/a.vid()                                        % </stamp/a>",
-                "~/stamp/b -> 5; *~/stamp/b.vid()                                        % noobj",
+                "~/anchor/a -> 5; @~/anchor/a.vid()                                      % </anchor/a>",
+                "~/anchor/b -> 5; *~/anchor/b.vid()                                      % noobj",
                 // a read stamps a copy: the store keeps no vid, so a second read stamps the absolute address again
-                "~/stamp/c -> 5; @~/stamp/c; @~/stamp/c.vid()                            % </stamp/c>",
+                "~/anchor/c -> 5; @~/anchor/c; @~/anchor/c.vid()                         % </anchor/c>",
                 // an @ path read leaves the store unstamped, at any depth
-                "/stamp/d -> [a=>1]; @/stamp/d/a; */stamp/d>>a.vid()                     % noobj",
-                "/stamp/e -> [a=>[b=>1]]; @/stamp/e/a/b; */stamp/e                       % [a=>[b=>1]]",
-                "/stamp/f -> [a=>[b=>1]]; @/stamp/f/a/b; */stamp/f>>a>>b.vid()           % noobj",
+                "/anchor/d -> [a=>1]; @/anchor/d/a; */anchor/d>>a.vid()                  % noobj",
+                "/anchor/e -> [a=>[b=>1]]; @/anchor/e/a/b; */anchor/e                    % [a=>[b=>1]]",
+                "/anchor/f -> [a=>[b=>1]]; @/anchor/f/a/b; */anchor/f>>a>>b.vid()        % noobj",
                 // a member's vid is not stored, but its construction still wrote it where it said it goes
-                "/stamp/g -> [a=>5@/stamp/h]; */stamp/g>>a.vid()                         % noobj",
-                "/stamp/i -> [a=>5@/stamp/j]; */stamp/i                                  % [a=>5]",
-                "/stamp/k -> [a=>5@/stamp/l]; */stamp/l                                  % 5",
+                "/anchor/g -> [a=>5@/anchor/h]; */anchor/g>>a.vid()                      % noobj",
+                "/anchor/i -> [a=>5@/anchor/j]; */anchor/i                               % [a=>5]",
+                "/anchor/k -> [a=>5@/anchor/l]; */anchor/l                               % 5",
                 // a read stamps where it answered from, not where the written obj came from
-                "5@/stamp/m; /stamp/n -> @/stamp/m; @/stamp/n.vid()                      % </stamp/n>",
-                "5@/stamp/o; /stamp/p -> @/stamp/o; */stamp/p.vid()                      % noobj",
+                "5@/anchor/m; /anchor/n -> @/anchor/m; @/anchor/n.vid()                  % </anchor/n>",
+                "5@/anchor/o; /anchor/p -> @/anchor/o; */anchor/p.vid()                  % noobj",
                 // @ anchors mutations to the source, through a whole chain; * detaches
-                "/stamp/q -> 5; @/stamp/q.plus(1); */stamp/q                             % 6",
-                "/stamp/r -> 5; @/stamp/r.plus(1).plus(1); */stamp/r                     % 7",
-                "/stamp/s -> 5; */stamp/s.plus(1); */stamp/s                             % 5",
-                "/stamp/t -> [a=>1]; @/stamp/t >>= [a=>2]; */stamp/t                     % [a=>2]",
-                "/stamp/u -> [a=>1]; */stamp/u >>= [a=>2]; */stamp/u                     % [a=>1]",
+                "/anchor/q -> 5; @/anchor/q.plus(1); */anchor/q                          % 6",
+                "/anchor/r -> 5; @/anchor/r.plus(1).plus(1); */anchor/r                  % 7",
+                "/anchor/s -> 5; */anchor/s.plus(1); */anchor/s                          % 5",
+                "/anchor/t -> [a=>1]; @/anchor/t >>= [a=>2]; */anchor/t                  % [a=>2]",
+                "/anchor/u -> [a=>1]; */anchor/u >>= [a=>2]; */anchor/u                  % [a=>1]",
                 // a pattern @ read stamps each match with its own address, and leaves the store unstamped
-                "/stamp/v -> [a=>1,b=>2]; @/stamp/v/+.vid()                              % {</stamp/v/a>,</stamp/v/b>}",
-                "/stamp/w -> [a=>1,b=>2]; @/stamp/w/+; */stamp/w>>a.vid()                % noobj",
+                "/anchor/v -> [a=>1,b=>2]; @/anchor/v/+.vid()                            % {</anchor/v/a>,</anchor/v/b>}",
+                "/anchor/w -> [a=>1,b=>2]; @/anchor/w/+; */anchor/w>>a.vid()             % noobj",
                 // the write answers the writer's own obj: the store strips a copy, never the obj it was handed
-                "</stamp/wa>.ref(5@/stamp/wb).vid()                                      % </stamp/wb>",
-                "/stamp/wc -> 5@/stamp/wd; @/stamp/wc.vid()                              % </stamp/wc>",
+                "</anchor/wa>.ref(5@/anchor/wb).vid()                                    % </anchor/wb>",
+                "/anchor/wc -> 5@/anchor/wd; @/anchor/wc.vid()                           % </anchor/wc>",
                 // every poly strips its members: a list's, an arrow's, a stream's (each member stamped on read)
-                "/stamp/la -> [5@/stamp/lb,6]; */stamp/la>>0.vid()                       % noobj",
-                "/stamp/lc -> [5@/stamp/ld,6]; */stamp/lc                                % [5,6]",
-                "/stamp/ra -> (a=>5@/stamp/rb); */stamp/ra.>>.vid()                      % noobj",
+                "/anchor/la -> [5@/anchor/lb,6]; */anchor/la>>0.vid()                    % noobj",
+                "/anchor/lc -> [5@/anchor/ld,6]; */anchor/lc                             % [5,6]",
+                "/anchor/ra -> (a=>5@/anchor/rb); */anchor/ra.>>.vid()                   % noobj",
                 // !* detaches each answer of a pattern it reads, as * does
-                "/stamp/pp/a -> 1; /stamp/pp/b -> 2; /stamp/pq -> [c=>!*</stamp/pp/+>]; @/stamp/pq/c.vid()  % noobj",
+                "/anchor/pp/a -> 1; /anchor/pp/b -> 2; /anchor/pq -> [c=>!*</anchor/pp/+>]; @/anchor/pq/c.vid() % noobj",
                 // a branch write writes each term its own copy, and a pattern write each target: none keeps a vid
-                "/stamp/{ba,bb} -> [a=>5@/stamp/bc]; */stamp/bb>>a.vid()                 % noobj",
-                "/stamp/{bd,be} -> 5; @/stamp/be.vid()                                   % </stamp/be>",
-                "/stamp/pa/a -> 1; /stamp/pa/b -> 2; /stamp/pa/+ -> 7@/stamp/pb; */stamp/pa/+   % {2}7",
-                "/stamp/pc/a -> 1; /stamp/pc/b -> 2; /stamp/pc/+ -> 7@/stamp/pd; @/stamp/pc/b.vid() % </stamp/pc/b>",
+                "/anchor/{ba,bb} -> [a=>5@/anchor/bc]; */anchor/bb>>a.vid()              % noobj",
+                "/anchor/{bd,be} -> 5; @/anchor/be.vid()                                 % </anchor/be>",
+                "/anchor/pa/a -> 1; /anchor/pa/b -> 2; /anchor/pa/+ -> 7@/anchor/pb; */anchor/pa/+ % {2}7",
+                "/anchor/pc/a -> 1; /anchor/pc/b -> 2; /anchor/pc/+ -> 7@/anchor/pd; @/anchor/pc/b.vid() % </anchor/pc/b>",
                 // A VARIABLE binds no vid either (Marko's console, 2026-12-05: [a=>1,b=>2]@x; @x/a + 2; *x answered
                 // [a=>3@x/a,b=>2]): an anchor on it is its name, and a value bound from an anchor is no anchor to its
                 // source
                 "[a=>1,b=>2]@svx; @svx/a + 2; *svx                                        % [a=>3,b=>2]",
-                "svb -> 5@/stamp/svb; @svb.vid()                                          % <svb>",
-                "5@/stamp/svm; svn -> @/stamp/svm; @svn.plus(1); */stamp/svm              % 5",
-                "5@/stamp/svo; svp -> @/stamp/svo; @svp.plus(1); *svp                     % 6",
+                "svb -> 5@/anchor/svb; @svb.vid()                                         % <svb>",
+                "5@/anchor/svm; svn -> @/anchor/svm; @svn.plus(1); */anchor/svm           % 5",
+                "5@/anchor/svo; svp -> @/anchor/svo; @svp.plus(1); *svp                   % 6",
                 // AN ANCHORED WALK STAYS ANCHORED (Marko, 2026-12-05: "@x>>a is a matter of meaning. The user is saying
                 // the
                 // thing at x, return its a"): each step of an @ read is anchored at its own address, so @x>>a is @x/a
                 // and a
                 // mutation through the step writes back, at any depth, while * traversals a detached copy
-                "/stamp/wk/a -> [a=>1,b=>2]; @/stamp/wk/a>>a.vid()                       % </stamp/wk/a/a>",
-                "/stamp/wk/b -> [a=>1,b=>2]; @/stamp/wk/b>>a + 2; */stamp/wk/b           % [a=>3,b=>2]",
-                "/stamp/wk/c -> [a=>1,b=>2]; */stamp/wk/c>>a + 2; */stamp/wk/c           % [a=>1,b=>2]",
-                "/stamp/wk/d -> [a=>[b=>1]]; @/stamp/wk/d>>a>>b + 1; */stamp/wk/d        % [a=>[b=>2]]",
-                "/stamp/wk/e -> [a=>[b=>1]]; @/stamp/wk/e>><a/b>.vid()                  % </stamp/wk/e/a/b>",
-                "/stamp/wk/f -> [a=>1,b=>2]; @/stamp/wk/f.>>.vid()                       % {</stamp/wk/f/a>,</stamp/wk/f/b>}",
-                "/stamp/wk/g -> [a=>[b=>1]]; @/stamp/wk/g>>a>>b.vid().<<                 % </stamp/wk/g/a>",
+                "/anchor/wk/a -> [a=>1,b=>2]; @/anchor/wk/a>>a.vid()                     % </anchor/wk/a/a>",
+                "/anchor/wk/b -> [a=>1,b=>2]; @/anchor/wk/b>>a + 2; */anchor/wk/b        % [a=>3,b=>2]",
+                "/anchor/wk/c -> [a=>1,b=>2]; */anchor/wk/c>>a + 2; */anchor/wk/c        % [a=>1,b=>2]",
+                "/anchor/wk/d -> [a=>[b=>1]]; @/anchor/wk/d>>a>>b + 1; */anchor/wk/d     % [a=>[b=>2]]",
+                "/anchor/wk/e -> [a=>[b=>1]]; @/anchor/wk/e>><a/b>.vid()                % </anchor/wk/e/a/b>",
+                "/anchor/wk/f -> [a=>1,b=>2]; @/anchor/wk/f.>>.vid()                     % {</anchor/wk/f/a>,</anchor/wk/f/b>}",
+                "/anchor/wk/g -> [a=>[b=>1]]; @/anchor/wk/g>>a>>b.vid().<<               % </anchor/wk/g/a>",
                 "[a=>1,b=>2]@svw; @svw>>a + 2; *svw                                       % [a=>3,b=>2]",
                 // a lst's slot is its index, from the end when negative: @x>>1 writes back as @x/1 does
-                "/stamp/wk/h -> [1,2,3]; @/stamp/wk/h/1 + 10; */stamp/wk/h               % [1,12,3]",
-                "/stamp/wk/i -> [1,2,3]; @/stamp/wk/i>>1 + 10; */stamp/wk/i              % [1,12,3]",
-                "/stamp/wk/j -> [1,2,3]; @/stamp/wk/j>>(-1).vid()                        % </stamp/wk/j/2>",
-                "/stamp/wk/k -> [5,6]; @/stamp/wk/k.>>.vid()                             % {</stamp/wk/k/0>,</stamp/wk/k/1>}",
+                "/anchor/wk/h -> [1,2,3]; @/anchor/wk/h/1 + 10; */anchor/wk/h            % [1,12,3]",
+                "/anchor/wk/i -> [1,2,3]; @/anchor/wk/i>>1 + 10; */anchor/wk/i           % [1,12,3]",
+                "/anchor/wk/j -> [1,2,3]; @/anchor/wk/j>>(-1).vid()                      % </anchor/wk/j/2>",
+                "/anchor/wk/k -> [5,6]; @/anchor/wk/k.>>.vid()                           % {</anchor/wk/k/0>,</anchor/wk/k/1>}",
                 // a key that names no one address steps as it is: a pattern's match, a relation, a branch (whose write
                 // would
                 // be received on every term: [a=>1] became [a=>2,b=>2]), a key with a query, an ascent
-                "/stamp/wk/l -> [a=>1]; @/stamp/wk/l>><+>.vid()                          % noobj",
-                "/stamp/wk/m -> [a=>1]; @/stamp/wk/m>><a/>.vid()                         % noobj",
-                "/stamp/wk/n -> [a=>1]; @/stamp/wk/n>><{a,b}> + 1; */stamp/wk/n          % [a=>1]",
-                "/stamp/wk/o -> [a=>1]; @/stamp/wk/o>><a?k=v>.vid()                      % noobj",
-                "/stamp/wk/p -> [a=>[b=>1],c=>2]; @/stamp/wk/p>>a>><../c>.vid()          % noobj",
+                "/anchor/wk/l -> [a=>1]; @/anchor/wk/l>><+>.vid()                        % noobj",
+                "/anchor/wk/m -> [a=>1]; @/anchor/wk/m>><a/>.vid()                       % noobj",
+                "/anchor/wk/n -> [a=>1]; @/anchor/wk/n>><{a,b}> + 1; */anchor/wk/n       % [a=>1]",
+                "/anchor/wk/o -> [a=>1]; @/anchor/wk/o>><a?k=v>.vid()                    % noobj",
+                "/anchor/wk/p -> [a=>[b=>1],c=>2]; @/anchor/wk/p>>a>><../c>.vid()        % noobj",
             },
             delimiter = '%')
     void testAStoredObjHasNoVid(final String code, final String expected) {
@@ -148,20 +148,20 @@ public class SpaceStampTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "/stamp/ua -> 2; </stamp/ua?update> -> |plus(2); */stamp/ua                   % 4",
-                // the answer is the slot's, anchored there as @/stamp/ub.plus(2) answers
-                "/stamp/ub -> 2; </stamp/ub?update>.ref(|plus(2)).vid()                       % </stamp/ub>",
+                "/anchor/ua -> 2; </anchor/ua?update> -> |plus(2); */anchor/ua                % 4",
+                // the answer is the slot's, anchored there as @/anchor/ub.plus(2) returns
+                "/anchor/ub -> 2; </anchor/ub?update>.ref(|plus(2)).vid()                     % </anchor/ub>",
                 // _ is the slot's value, bound where the update is received
-                "/stamp/uc -> 2; </stamp/uc?update> -> |plus(_); */stamp/uc                   % 4",
-                "/stamp/ud -> 2; </stamp/ud?update> -> |plus(0); */stamp/ud                   % 2",
+                "/anchor/uc -> 2; </anchor/uc?update> -> |plus(_); */anchor/uc                % 4",
+                "/anchor/ud -> 2; </anchor/ud?update> -> |plus(0); */anchor/ud                % 2",
                 // count maps the slot to an int: it answers, and the slot is left as it was
-                "/stamp/ue -> {42,43,44}; </stamp/ue?update> -> |count()                      % 3",
-                "/stamp/uj -> 5; </stamp/uj?update> -> |count()                               % 1",
-                "/stamp/uf -> {42,43,44}; </stamp/uf?update> -> |count(); */stamp/uf          % {42,43,44}",
+                "/anchor/ue -> {42,43,44}; </anchor/ue?update> -> |count()                    % 3",
+                "/anchor/uj -> 5; </anchor/uj?update> -> |count()                             % 1",
+                "/anchor/uf -> {42,43,44}; </anchor/uf?update> -> |count(); */anchor/uf       % {42,43,44}",
                 // >>= runs at the slot as any instruction does
-                "/stamp/ug -> [a=>1,b=>2]; </stamp/ug?update> -> |update([a=>+2,b=>6]); */stamp/ug % [a=>3,b=>6]",
+                "/anchor/ug -> [a=>1,b=>2]; </anchor/ug?update> -> |update([a=>+2,b=>6]); */anchor/ug % [a=>3,b=>6]",
                 // an empty slot has nothing to update
-                "</stamp/uh?update> -> |plus(2); */stamp/uh                                   % noobj",
+                "</anchor/uh?update> -> |plus(2); */anchor/uh                                 % noobj",
                 // a variable is updated where it is bound, as a space's slot is
                 "svq -> 2; <svq?update> -> |plus(2); *svq                                     % 4",
             },
@@ -177,20 +177,20 @@ public class SpaceStampTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "/stamp/ma -> [a=>{1,2}]; </stamp/ma?merge> -> [a=>{3}]; */stamp/ma              % [a=>{1,2,3}]",
-                "/stamp/mb -> {1,2,4}; </stamp/mb?merge> -> 3; */stamp/mb                       % {1,2,4,3}",
+                "/anchor/ma -> [a=>{1,2}]; </anchor/ma?merge> -> [a=>{3}]; */anchor/ma           % [a=>{1,2,3}]",
+                "/anchor/mb -> {1,2,4}; </anchor/mb?merge> -> 3; */anchor/mb                    % {1,2,4,3}",
                 // an empty slot takes the value, and a value merged twice counts twice
-                "</stamp/mc?merge> -> 5; */stamp/mc                                             % 5",
-                "/stamp/md -> 5; </stamp/md?merge> -> 5; */stamp/md.count()                     % 2",
+                "</anchor/mc?merge> -> 5; */anchor/mc                                           % 5",
+                "/anchor/md -> 5; </anchor/md?merge> -> 5; */anchor/md.count()                  % 2",
                 // a slot inside a stored rec takes the sum, never the sum appended to what it held
-                "/stamp/mg -> [a=>{1,2,4}]; </stamp/mg/a?merge> -> 3; */stamp/mg               % [a=>{1,2,4,3}]",
+                "/anchor/mg -> [a=>{1,2,4}]; </anchor/mg/a?merge> -> 3; */anchor/mg            % [a=>{1,2,4,3}]",
                 // a keyed value merged at a branch merges key by key
-                "/stamp/me/a -> 1; </stamp/me/?merge> -> [a=>2,b=>3]; */stamp/me                 % [a=>{1,2},b=>3]",
+                "/anchor/me/a -> 1; </anchor/me/?merge> -> [a=>2,b=>3]; */anchor/me              % [a=>{1,2},b=>3]",
                 // a variable merges where it is bound, as a space's slot does, and keeps no second binding
                 "svr -> 8; <svr?merge> -> 5; *svr                                                % {8,5}",
                 "[a=>{1,2,4}]@svs; <svs/a?merge> -> 3; *svs                                      % [a=>{1,2,4,3}]",
                 // the partq cut: two lanes each wrote part of vertex 536's adjacency
-                "</stamp/mf/?merge> -> [536=>{542,600}]; </stamp/mf/?merge> -> [536=>{700},537=>{1}]; */stamp/mf/536.count() % 3",
+                "</anchor/mf/?merge> -> [536=>{542,600}]; </anchor/mf/?merge> -> [536=>{700},537=>{1}]; */anchor/mf/536.count() % 3",
             },
             delimiter = '%')
     void testAMergeAppendsWhereItIsWritten(final String code, final String expected) {
@@ -205,18 +205,18 @@ public class SpaceStampTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "/stamp/qa -> 5; </stamp/qa?replace=min> -> 3; */stamp/qa                        % 3",
-                "/stamp/qb -> 5; </stamp/qb?replace=min> -> 7; */stamp/qb                        % 5",
-                "/stamp/qc -> 5; </stamp/qc?replace=max> -> 7; */stamp/qc                        % 7",
-                "</stamp/qd?replace=min> -> 7; */stamp/qd                                        % 7",
-                "/stamp/qe -> 5; </stamp/qe?replace=min> -> 7                                    % noobj",
+                "/anchor/qa -> 5; </anchor/qa?replace=min> -> 3; */anchor/qa                     % 3",
+                "/anchor/qb -> 5; </anchor/qb?replace=min> -> 7; */anchor/qb                     % 5",
+                "/anchor/qc -> 5; </anchor/qc?replace=max> -> 7; */anchor/qc                     % 7",
+                "</anchor/qd?replace=min> -> 7; */anchor/qd                                      % 7",
+                "/anchor/qe -> 5; </anchor/qe?replace=min> -> 7                                  % noobj",
                 // noobj is {0}: only an empty slot is written, so the first writer wins
-                "</stamp/qf?replace=noobj> -> 1; </stamp/qf?replace=noobj> -> 2; */stamp/qf      % 1",
-                "/stamp/qg -> 5; </stamp/qg?replace={1,}_> -> 6; */stamp/qg                     % 6",
-                "</stamp/qh?replace={1,}_> -> 6; */stamp/qh                                     % noobj",
+                "</anchor/qf?replace=noobj> -> 1; </anchor/qf?replace=noobj> -> 2; */anchor/qf   % 1",
+                "/anchor/qg -> 5; </anchor/qg?replace={1,}_> -> 6; */anchor/qg                  % 6",
+                "</anchor/qh?replace={1,}_> -> 6; */anchor/qh                                   % noobj",
                 // each key by its own condition: the answer is the keys written
-                "/stamp/qi/a -> 5; /stamp/qi/b -> 5; </stamp/qi/?replace=min> -> [a=>3,b=>7]     % [a=>3]",
-                "/stamp/qj/a -> 5; /stamp/qj/b -> 5; </stamp/qj/?replace=min> -> [a=>3,b=>7]; */stamp/qj % [a=>3,b=>5]",
+                "/anchor/qi/a -> 5; /anchor/qi/b -> 5; </anchor/qi/?replace=min> -> [a=>3,b=>7]  % [a=>3]",
+                "/anchor/qj/a -> 5; /anchor/qj/b -> 5; </anchor/qj/?replace=min> -> [a=>3,b=>7]; */anchor/qj % [a=>3,b=>5]",
                 // a variable holds its condition where it is bound; a plain ?replace binds x, never a second x
                 "svt -> 5; <svt?replace=min> -> 3; *svt                                           % 3",
                 "svu -> 8; <svu?replace> -> 5; *svu                                               % 5",
@@ -239,7 +239,7 @@ public class SpaceStampTest extends AbstractMetatronTest {
             for (int t = 0; t < threads; t++)
                 running.add(pool.submit(() -> Machine.Helper.evalAt(machine, () -> {
                     for (int r = 0; r < rounds; r++)
-                        ObjmtronSerializer.parse("</stamp/mz?merge> -> 1").apply();
+                        ObjmtronSerializer.parse("</anchor/mz?merge> -> 1").apply();
                     return null;
                 })));
             for (final Future<?> one : running)
@@ -248,7 +248,7 @@ public class SpaceStampTest extends AbstractMetatronTest {
             pool.shutdownNow();
             Machine.current(machine);
         }
-        AbstractMetatronTest.checkCodeParseApply(LOG, "*/stamp/mz.count()", String.valueOf(threads * rounds));
+        AbstractMetatronTest.checkCodeParseApply(LOG, "*/anchor/mz.count()", String.valueOf(threads * rounds));
     }
 
     /**
@@ -260,14 +260,14 @@ public class SpaceStampTest extends AbstractMetatronTest {
         final int threads = 8;
         final int rounds = 50;
         final Machine machine = Machine.current();
-        ObjmtronSerializer.parse("/stamp/uz -> 0").apply();
+        ObjmtronSerializer.parse("/anchor/uz -> 0").apply();
         final ExecutorService pool = Executors.newFixedThreadPool(threads);
         try {
             final List<Future<?>> running = new ArrayList<>();
             for (int t = 0; t < threads; t++)
                 running.add(pool.submit(() -> Machine.Helper.evalAt(machine, () -> {
                     for (int r = 0; r < rounds; r++)
-                        ObjmtronSerializer.parse("</stamp/uz?update> -> |plus(1)").apply();
+                        ObjmtronSerializer.parse("</anchor/uz?update> -> |plus(1)").apply();
                     return null;
                 })));
             for (final Future<?> one : running)
@@ -276,44 +276,44 @@ public class SpaceStampTest extends AbstractMetatronTest {
             pool.shutdownNow();
             Machine.current(machine);
         }
-        AbstractMetatronTest.checkCodeParseApply(LOG, "*/stamp/uz", String.valueOf(threads * rounds));
+        AbstractMetatronTest.checkCodeParseApply(LOG, "*/anchor/uz", String.valueOf(threads * rounds));
     }
 
     /**
-     * In a pushed frame, {@code ~} is the frame's location: the stamp is {@code ::stampf::/x}, never {@code ~/x}, and a
-     * writer's own {@code ~} vid is resolved with the address it is written to.
+     * In a pushed frame, {@code ~} is the frame's location: the stamp is {@code ::anchorf::/x}, never {@code ~/x}, and
+     * a writer's own {@code ~} vid is resolved with the address it is written to.
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
-        "[STATE] push(~::stampf::)",
-        "~/x -> 5; @~/x.vid()                         % <::stampf::/x>",
+        "[STATE] push(~::anchorf::)",
+        "~/x -> 5; @~/x.vid()                         % <::anchorf::/x>",
         "*~/x.vid()                                   % noobj",
-        "@~/x; @~/x.vid()                             % <::stampf::/x>",
-        "~/k -> [q=>1]; @~/k/q.vid()                  % <::stampf::/k/q>",
+        "@~/x; @~/x.vid()                             % <::anchorf::/x>",
+        "~/k -> [q=>1]; @~/k/q.vid()                  % <::anchorf::/k/q>",
         "*~/k>>q.vid()                                % noobj",
-        "@~/k>>q.vid()                                % <::stampf::/k/q>",
-        "(6@~/w).vid()                                % <::stampf::/w>",
-        "@~/w.vid()                                   % <::stampf::/w>",
+        "@~/k>>q.vid()                                % <::anchorf::/k/q>",
+        "(6@~/w).vid()                                % <::anchorf::/w>",
+        "@~/w.vid()                                   % <::anchorf::/w>",
         "@~/w.plus(1); *~/w                           % 7",
         // a component's field is anchored at its absolute address too, never at the store's key below the component
-        "~::net/host -> <ws://stamp.example:8555>; @~::net/host.vid()   % <::stampf::net/host>",
+        "~::net/host -> <ws://stamp.example:8555>; @~::net/host.vid()   % <::anchorf::net/host>",
         // a bag stored at one address keeps no member's vid, and carries no anchor: no member writes itself back
         // over the bag (an anchored bag's mutation is open). One statement a row: a ; chain after a bag ends in noobj
-        "[STATE] ~/bag -> {5@/stamp/bagm,6}",
+        "[STATE] ~/bag -> {5@/anchor/bagm,6}",
         "*~/bag                                       % {5,6}",
         "@~/bag.plus(1)                               % {6,7}",
         "*~/bag                                       % {5,6}",
         // a part a machine mounts keeps no vid inside it, nor does a write below the mount
-        "[STATE] ~::stampmount -> [a=>5@/stamp/mm]",
-        "*~::stampmount                               % [a=>5]",
-        "*~::stampmount>>a.vid()                      % noobj",
-        "[STATE] ~::stampmount/b -> 6@/stamp/mn",
-        "*~::stampmount                               % [a=>5,b=>6]",
-        "*~::stampmount>>b.vid()                      % noobj",
+        "[STATE] ~::anchormount -> [a=>5@/anchor/mm]",
+        "*~::anchormount                              % [a=>5]",
+        "*~::anchormount>>a.vid()                     % noobj",
+        "[STATE] ~::anchormount/b -> 6@/anchor/mn",
+        "*~::anchormount                              % [a=>5,b=>6]",
+        "*~::anchormount>>b.vid()                     % noobj",
         // a component's field keeps no vid: the compiler's typer check, written through an anchor, last, as it switches
         // range checks off (in the frame's own compiler, which the pop drops)
-        "[STATE] /stamp/flag -> false",
-        "[STATE] ~::compiler/process/typer/check/inst_rng -> @/stamp/flag",
+        "[STATE] /anchor/flag -> false",
+        "[STATE] ~::compiler/process/typer/check/inst_rng -> @/anchor/flag",
         "*~::compiler/process/typer/check/inst_rng                % false",
         "*~::compiler/process/typer/check>>inst_rng.vid()         % noobj",
         "[STATE] pop()",
@@ -329,12 +329,12 @@ public class SpaceStampTest extends AbstractMetatronTest {
     @Test
     void testAStepBelowAQProcAddressIsNoAnchor() {
         assertNull(
-                Space.Helper.anchor(jnt(1), rec(uri("a"), jnt(1)).selfVID(f("/stamp/qx?analq")), uri("a"))
+                Space.Helper.anchor(jnt(1), rec(uri("a"), jnt(1)).selfVID(f("/anchor/qx?analq")), uri("a"))
                         .vid(),
                 "a step below a q-proc's address answers a value");
         assertEquals(
-                f("/stamp/qy/a?a=3"),
-                Space.Helper.anchor(jnt(1), rec(uri("a"), jnt(1)).selfVID(f("/stamp/qy?a=3")), uri("a"))
+                f("/anchor/qy/a?a=3"),
+                Space.Helper.anchor(jnt(1), rec(uri("a"), jnt(1)).selfVID(f("/anchor/qy?a=3")), uri("a"))
                         .vid(),
                 "a step below an address query is anchored with the query on its address");
     }
@@ -366,10 +366,10 @@ public class SpaceStampTest extends AbstractMetatronTest {
         Network.Helper.connect(network, f("loop://self"));
         try {
             AbstractMetatronTest.checkCodeParseApply(
-                    LOG, "/stamp/y -> [a=>1]; <loop://self/stamp/z> -> @/stamp/y; @/stamp/z.vid()", "</stamp/z>");
+                    LOG, "/anchor/y -> [a=>1]; <loop://self/anchor/z> -> @/anchor/y; @/anchor/z.vid()", "</anchor/z>");
             AbstractMetatronTest.checkCodeParseApply(
-                    LOG, "<loop://self/stamp/zz> -> [a=>5@/stamp/zy]; */stamp/zz>>a.vid()", "noobj");
-            AbstractMetatronTest.checkCodeParseApply(LOG, "*/stamp/zz", "[a=>5]");
+                    LOG, "<loop://self/anchor/zz> -> [a=>5@/anchor/zy]; */anchor/zz>>a.vid()", "noobj");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "*/anchor/zz", "[a=>5]");
         } finally {
             // reach is per level, and a peer left behind would make every later test in this VM look distributed
             network.drop(f("loop://self"));
