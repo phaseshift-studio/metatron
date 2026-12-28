@@ -1205,7 +1205,7 @@ public class InstTest extends AbstractObjTest {
     @CsvSource(value = {
             "value_admits_one   % A,uri    % true    % {1,2}",      // the uri overload refuses the ints, so the generic one is bound
             "value_admits_two   % A,B      % false   % {1,2}",      // two generic overloads admit them, and neither stands in for the other
-            "value_admits_both  % A,int    % false   % {1,2}",      // the generic and the int overload both admit them: each int takes int's
+            "value_admits_both  % A,int    % true    % {1,2}",      // the int overload takes one int, so the generic one takes the stream
             "value_admits_none  % str,uri  % false   % <ERROR>",
     }, delimiter = '%')
     public void testAValueTakesTheOneDefinitionThatAdmitsIt(final String name, final String doms, final boolean bound, final String result) {
