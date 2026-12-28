@@ -161,6 +161,10 @@ public class MIME {
             return this.equals(APPLICATION_JSON) || this.equals(APPLICATION_LD_JSON);
         }
 
+        public boolean isJsonLd() {
+            return this.equals(APPLICATION_LD_JSON);
+        }
+
         public boolean isHtml() {
             return this.equals(TEXT_HTML);
         }
@@ -244,6 +248,7 @@ public class MIME {
             if (this.isMtron()) return ObjmtronSerializer.single();
             if (this.isMtronUI()) return ObjmtronUISerializer.prettyPrint();
             if (this.isMtronJson()) return ObjJSONSerializer.single();
+            if (this.isJsonLd()) return ObjJSONLDSerializer.single();
             if (this.isJson()) return ObjJSONSerializer.web();
             if (this.isYaml()) return ObjYAMLSerializer.single();
             if (this.isHtml()) return ObjHTMLSerializer.single();
