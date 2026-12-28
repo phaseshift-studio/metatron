@@ -197,7 +197,7 @@ public class ChromaDBVecSpaceTest extends AbstractVecSpaceTest {
     /**
      * an embedding that is no lst of reals, an empty one or one real among others included, fails its write and names
      * its source: the function that answered it (here one whose range admits any answer), or the address a carried lst
-     * was written to. Each row pins the whole message, the embedding with it. A carried embedding that is no lst is no
+     * was written to. Each row asserts the whole message, the embedding with it. A carried embedding that is no lst is no
      * carried embedding at all: the document goes to the function, whose body answers one more than its embed, an
      * answer only the function gives. A cast of it, or of an element in the client, would fail the write with a class
      * cast that names neither

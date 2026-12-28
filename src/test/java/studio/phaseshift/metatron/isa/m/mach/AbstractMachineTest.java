@@ -59,7 +59,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
  * Machine-universal contract: every {@link Machine} implementation inherits these tests for free.
- * They pin the state of the machine as components are bound and fetched — eager instances round-trip
+ * They assert the state of the machine as components are bound and fetched — eager instances round-trip
  * as themselves, templates mint on fetch, and the machine back-ref resolves through the parent nest.
  */
 public abstract class AbstractMachineTest extends AbstractMetatronTest {
@@ -77,7 +77,7 @@ public abstract class AbstractMachineTest extends AbstractMetatronTest {
     protected static String COMPUTE_SPACE = "unknown";
 
     /**
-     * RUN A CODE DISTRIBUTEDLY, and pin both what it produced and what it left behind.
+     * RUN A CODE DISTRIBUTEDLY, and assert both what it produced and what it left behind.
      * <p>
      * The peers are declared at {@code /usr/compute/<home>/barrier} -- the barrier branch IS the topology, one
      * key per peer -- and the roster at {@code /sys/peer} stays local bookkeeping — put them there with {@code declarePeers}, or
@@ -96,10 +96,10 @@ public abstract class AbstractMachineTest extends AbstractMetatronTest {
      * @param result the value the home must produce
      * @param state  the BRANCHES {@code /usr/compute} must hold once the code has finished and BEFORE cleanup, e.g.
      *               {@code [a => [barrier => [b => 6]]]} — a machine, its barriers, and the data those barriers
-     *               ended up holding. That is where the peers' reports land, so asserting it is what certifies they
+     *               ended up holding. That is where the peers' reports is received, so asserting it is what certifies they
      *               really ran and reported rather than the home having quietly computed everything itself. The
      *               comparison is against the RECONSTRUCTED rec, since a read recurses into what was written
-     *               underneath and rebuilds the tree. A branch given with no value pins only that it must exist.
+     *               underneath and rebuilds the tree. A branch given with no value asserts only that it must exist.
      */
     public static void checkDistributedCode(
             final GraphittyLogger LOG, final String code, final String result, final Rec state) {
@@ -222,8 +222,8 @@ public abstract class AbstractMachineTest extends AbstractMetatronTest {
         // not the branch that the reconstruction of /usr/compute already contains.
         final Obj reconstructed = Machine.read(COMPUTE_ROOT);
         state.jvm().forEach((key, expected) -> {
-            // a branch named with no value pins that it must EXIST, nothing about what it holds -- which is how a
-            // case avoids pinning a peer's inbox, where the shipped worker's code sits and no CSV row can write it
+            // a branch named with no value asserts that it must EXIST, nothing about what it holds -- which is how a
+            // case avoids asserting a peer's inbox, where the shipped worker's code sits and no CSV row can write it
             if (expected.isNoObj()) return;
             final Obj branch = reconstructed.isRec() ? reconstructed.asRec().at(key) : noobj();
             checkEquality(LOG, expected, branch, true);
@@ -243,8 +243,8 @@ public abstract class AbstractMachineTest extends AbstractMetatronTest {
     // the plumbing itself.
 
     /**
-     * declare a cluster: the home plus the named peers, none of whose branches is pinned. Each machine is written
-     * as an EMPTY BRANCH rather than as a value, because what lands under a machine -- its barriers, and the data
+     * declare a cluster: the home plus the named peers, none of whose branches is stated. Each machine is written
+     * as an EMPTY BRANCH rather than as a value, because what is received under a machine -- its barriers, and the data
      * those barriers end up holding -- NESTS inside it, and nothing nests inside an inst.
      */
     /**
@@ -417,7 +417,7 @@ public abstract class AbstractMachineTest extends AbstractMetatronTest {
                 Machine.root().vid().resolve().extend(Machine.Helper.SYS_DIR.extend(LOGG)),
                 sink.vid(),
                 "the sink is stored at an absolute vid; only the logger's read address is ~-relative");
-        // ~ resolves to / for the root, so the machine-local spelling and the absolute one name the same sink
+        // ~ resolves to / for the root, so the machine-local written form and the absolute one name the same sink
         assertInstanceOf(Rec.class, Machine.read(f("/sys/log")), "/sys/log reaches the root's sink absolutely");
     }
 

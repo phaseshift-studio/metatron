@@ -1319,7 +1319,7 @@ public interface Type extends Obj {
          * request naming no arguments leaves the declaration exactly as it stands.
          *
          * @param declaredID  the registered type's id (carrying the declaration's parameters, if any)
-         * @param requestedID the id the request spelled (carrying the arguments, if any)
+         * @param requestedID the id the request written (carrying the arguments, if any)
          * @return {@code declaredID} instantiated with the requested arguments
          */
         public static fURI instantiate(final fURI declaredID, final fURI requestedID) {

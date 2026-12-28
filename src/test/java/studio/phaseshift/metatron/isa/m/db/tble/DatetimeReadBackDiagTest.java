@@ -39,7 +39,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * DIAGNOSTIC (temporary): datetime::T write/read round-trip through
- * tbleSpace tables — pin down where the datetime::T refinement is lost
+ * tbleSpace tables — assert where the datetime::T refinement is lost
  * on read-back and why the value comes back as a bare uri::T.
  */
 public class DatetimeReadBackDiagTest extends AbstractMetatronTest {

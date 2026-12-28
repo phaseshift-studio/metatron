@@ -440,7 +440,7 @@ public final class ScreenPainter {
             if (cells.size() == this.col) cells.add(cell);
             else cells.set(this.col, cell);
             // a wide glyph spans the columns after it too: mark them as its continuation so
-            // the model stays one-cell-per-column and an overwrite of a half-glyph lands on
+            // the model stays one-cell-per-column and an overwrite of a half-glyph is received at
             // its own column rather than inside it
             for (int c = 1; c < span; c++) {
                 final int at = this.col + c;

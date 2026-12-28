@@ -74,7 +74,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  *   <li>{@code /mtron} — a handler {@code Type} with a constructor is built per connection, so an mtron
  *   expression sent over the socket evaluates and returns. This lane exists only on ws, and it also re-verifies
  *   that {@code WS_MTRON_HANDLER_TYPE}'s re-parenting onto {@code mtron::T} left it constructible;</li>
- *   <li>{@code /portal} — a {@code PortalSpace} serves one session record per connection, its renderers pinned,
+ *   <li>{@code /portal} — a {@code PortalSpace} serves one session record per connection, its renderers stated,
  *   its cards bound to their subscriptions, and its snapshots restored by name.</li>
  * </ul>
  * Runs on the standard ws integration scaffolding (ephemeral port, settled server, latched client), so it never

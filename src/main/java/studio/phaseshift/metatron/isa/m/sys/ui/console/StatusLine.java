@@ -211,7 +211,7 @@ public class StatusLine implements Runnable, AutoCloseable {
      * the banner (newest message leftmost), and between one message and the next a bullet.
      * Brightness is what marks age: the newest message wears the line's color turned up,
      * and every message it pushed right wears that color as the line has it — so the eye
-     * lands on what just happened, with the banner reading as a history behind it.
+     * is received at what just happened, with the banner reading as a history behind it.
      */
     synchronized static String bannerMarkup(final String fore, final String back) {
         final StringBuilder banner = new StringBuilder();
@@ -223,7 +223,7 @@ public class StatusLine implements Runnable, AutoCloseable {
             if (shown++ >= BANNER_MESSAGES)
                 break;
             if (newest)
-                // the palette spells a bold color as its uppercase letter (y -> Y)
+                // the palette writes a bold color as its uppercase letter (y -> Y)
                 banner.append("{{%s&[%s]}}".formatted(fore.toUpperCase(Locale.ROOT), back));
             else
                 // the reset is what drops the head's bold — without it every message behind
@@ -457,7 +457,7 @@ public class StatusLine implements Runnable, AutoCloseable {
         // so its fill is unstyled (no background), and an over-long line gets an equally
         // unstyled ellipsis in the last column.  Either way the hack of overshooting the
         // width shows.  Filling the exact remainder with the bar's own colors leaves jline
-        // nothing to pad or clip — the line lands on the width it was drawn for.
+        // nothing to pad or clip — the line is received at the width it was drawn for.
         if (used < width)
             builder.append(AttributedString.fromAnsi(Graphitty.string("{{%s&[%s]}}%s{{X}}".formatted(fore, back, " ".repeat(width - used)))));
 

@@ -84,8 +84,8 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
      * {@link #setup()} together with the algebra it drains, and — on a level that is a UNION — a change of
      * membership, which {@code BasicInstSet} reports from {@code refer}, {@code unroute} and {@code previous}.
      * <p>
-     * The PREFIX table is counted too (Marko, 2026-12-26: "I think so"): a name is how an address is spelled, but a
-     * compile aligns a spelling through it (Component.Prefix.Helper.align, {@code math:cos} to
+     * The PREFIX table is counted too (Marko, 2026-12-26: "I think so"): a name is how an address is written, but a
+     * compile aligns a written form through it (Component.Prefix.Helper.align, {@code math:cos} to
      * {@code /m/math/inst/cos}), so a code kept after the name was bound must not outlive its unbinding or a
      * rebinding. A name bound or unbound moves the version, as the network's prefix table moves the network's.
      */
@@ -170,7 +170,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
 
     /**
      * BIND a short name to a vid. Bound once, on purpose — a rebind to a DIFFERENT vid is refused, because every
-     * existing spelling of that name would silently come to mean something else.
+     * existing written form of that name would silently come to mean something else.
      */
     @Override
     public Obj registerPrefix(final fURI prefix, final fURI vid) {
@@ -179,7 +179,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
             throw MTronException.of("%s prefix already bound: %s + %s", prefix, vid, existing);
         this.PREFIX_TABLE.putRaw(prefix, vid);
         this.at(uri(PREFIX), this.PREFIX_TABLE.toRec(), MUTABLE);
-        // a name newly bound changes how a compile aligns a spelling (the version's PREFIX paragraph); one bound again
+        // a name newly bound changes how a compile aligns a written form (the version's PREFIX paragraph); one bound again
         // to the address it denotes changes nothing
         if (null == existing)
             this.isaChanged();
@@ -189,7 +189,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
 
     /**
      * UNBIND a short name — the deletion side of {@link #registerPrefix}, and the universal close applied to a name:
-     * after it the spelling denotes nothing rather than denoting somewhere else.
+     * after it the written form denotes nothing rather than denoting somewhere else.
      */
     @Override
     public Obj unregisterPrefix(final fURI prefix) {
@@ -197,7 +197,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
         this.PREFIX_TABLE.computeRaw(prefix, (k, v) -> null);
         // THE FIELD GOES WHEN THE LAST NAME DOES, rather than standing as an empty rec that says "names were here"
         this.at(uri(PREFIX), this.PREFIX_TABLE.isEmpty() ? noobj() : this.PREFIX_TABLE.toRec(), MUTABLE);
-        // a name unbound changes how a compile aligns a spelling; one never bound here changes nothing
+        // a name unbound changes how a compile aligns a written form; one never bound here changes nothing
         if (null != bound)
             this.isaChanged();
         LOG.info("prefix {{b}}%s{{X}} unregistered", prefix);
@@ -205,7 +205,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
     }
 
     /**
-     * RESOLVE a prefixed spelling: {@code math:cos} becomes {@code /m/math/inst/cos}.
+     * RESOLVE a prefixed written form: {@code math:cos} becomes {@code /m/math/inst/cos}.
      * <p>
      * THE MAPPING IS THE EFFECTIVE TABLE'S: the same parental walk the network's names use, so a frame that binds
      * nothing still resolves the root's shorthand and its own row shadows it. The PREFIX supplies the ROOT; the
@@ -371,7 +371,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
         PendingWrites.drainUnder(this.vid());
         // THE MOUNT-TIME POPULATION IS THE VERSION'S POINT. Setup fills the tables directly (so no write access point above
         // sees it), migrates a pattern-less rule into the level that owns it, and drains the builders' algebra — all
-        // of it landing in this level AFTER the level became a union member. The bump is last so one number covers
+        // of it arrival in this level AFTER the level became a union member. The bump is last so one number covers
         // every one of those access points, including the ones setup cannot know it triggered.
         this.isaChanged();
         // THE SET'S .mtron FILE, ONE TO ONE WITH ITS JAVA CLASS: ..isa.m.mach.machInstSet has ..isa/m/mach/mach.mtron,
@@ -715,7 +715,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
      */
     @Override
     public Obj write(final fURI vid, final Obj obj) {
-        // the q-proc pipeline is every space's: its guards judge the write before it lands, and its broadcasts tell of
+        // the q-proc pipeline is every space's: its guards judge the write before it is received, and its broadcasts tell of
         // it after (QProc.Layer.write)
         return QProc.Layer.write(this, vid, obj, () -> {
             // EVERY BRANCH BELOW LANDS IN A TABLE, so the version advances here, where the mutation

@@ -146,7 +146,7 @@ public class SplitLegalityTest extends AbstractMetatronTest {
         assertEquals(parts(plain), parts(splitted), "the same slices, not a second part count: " + splitted.emitted());
         assertEquals(budgets(plain), budgets(splitted), "and the same hop budgets: " + splitted.emitted());
         assertEquals(List.of(BRANCH_INST_TID, SUM_INST_TID),
-                     splitted.ops(), "the layout, pinned: a literal seed is dealt when it is planned: " + splitted.emitted());
+                     splitted.ops(), "the layout, stated: a literal seed is dealt when it is planned: " + splitted.emitted());
         assertEquals(List.of(0L, 0L), splitted.lanes().stream().map(DistributedSweep.Lane::weight).toList(),
                      "a branch's lanes, each seeded with its part, the branch stating no ?split: " + splitted.emitted());
         hashed(splitted, "[<" + PEER + ">,<" + GINGER + ">]");

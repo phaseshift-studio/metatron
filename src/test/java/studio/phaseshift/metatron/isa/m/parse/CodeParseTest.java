@@ -1,12 +1,12 @@
 /*
  * metatron: a distributed virtual machine and language
  *  Copyright (C) 2025- PhaseShift Studio, LLC
- *  
+ *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *  
+ *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
@@ -50,7 +50,7 @@ public class CodeParseTest extends AbstractMetatronTest {
     }
 
     /**
-     * A CODE IS ITS CHAIN, with no {@code |[…]|} brackets around it (Marko, 2026-11-24): the bracketed spelling read as
+     * A CODE IS ITS CHAIN, with no {@code |[…]|} brackets around it (Marko, 2026-11-24): the bracketed written form read as
      * the code it held, and no longer parses. Each row's code starts from a value, so on the parent it ran without
      * failing and only the parse can fail here; a bare {@code |[plus(1)]|} is no row, as it faults on the parent too.
      */
@@ -66,4 +66,3 @@ public class CodeParseTest extends AbstractMetatronTest {
 
 
 }
- 

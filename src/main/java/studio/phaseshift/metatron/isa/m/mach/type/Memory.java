@@ -146,7 +146,7 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
     }
 
     /**
-     * DECLARE a short name HERE — the prefix contract's spelling of {@link #registerRedirect(fURI, fURI)}. A name may
+     * DECLARE a short name HERE — the prefix contract's written form of {@link #registerRedirect(fURI, fURI)}. A name may
      * denote several paths; the redirects table keeps them all and the prefix view names the preferred one.
      */
     @Override
@@ -171,7 +171,7 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
     }
 
     /**
-     * RESOLVE a short name to its home path ({@code cos} to {@code /m/inst/cos}); a spelling memory does not name is
+     * RESOLVE a short name to its home path ({@code cos} to {@code /m/inst/cos}); a written form memory does not name is
      * answered unchanged, so a caller may align unconditionally.
      */
     @Override
@@ -183,11 +183,11 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
      * THE CANDIDATE PATHS a short name may denote, in the order {@link #redirect} prefers them — the whole set the
      * winner is chosen from.
      * <p>
-     * A prefix resolver knows the ROOT its name must land under ({@code math:cos} must stay under {@code /m/math}), so
+     * A prefix resolver knows the ROOT its name must is received under ({@code math:cos} must stay under {@code /m/math}), so
      * "which of these home names lives there" is the question it asks; {@code redirect}'s winner is the wrong answer
      * to that question, because the winner may belong to another vocabulary entirely.
      *
-     * @param small the short name as spelled
+     * @param small the short name as written
      * @return the full paths that name may denote; empty when it denotes none
      */
     default Set<fURI> redirects(final fURI small) {
@@ -237,7 +237,7 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
      * The routing rule lives here and only here, so every level of memory routes identically.
      */
     /*default Obj read(final fURI vid) {
-        // "here" has no spelling in either aspect below: it is the zero displacement, so it names no entry in the
+        // "here" has no written form in either aspect below: it is the zero displacement, so it names no entry in the
         // frame chain and no path in the space index. Resolve it to the CURRENT FRAME's address (or the root's when
         // no frame is live) and let the ordinary absolute path do the work — which is exactly the semantics wanted:
         // inside a frame `.` is that frame's interior, at the root it is the root's.
@@ -303,11 +303,11 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
     }
 
     /**
-     * Write into the frame you are in: a relative vid lands in this frame's own bindings, an absolute one in the
+     * Write into the frame you are in: a relative vid is received in this frame's own bindings, an absolute one in the
      * space that covers it. A frame writes what it introduced and nothing else.
      */
     default Obj write(final fURI vid, final Obj obj) {
-        // every write may touch a cached type resolution, so the type graph is told once the write has landed (relative
+        // every write may touch a cached type resolution, so the type graph is told once the write has been received (relative
         // or absolute)
         if (null == vid)
             return obj;
@@ -324,7 +324,7 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
         }
         // A WRITE TELLS THE TYPE GRAPH ONCE IT HAS LANDED (review, 2026-12-26): a type resolved while the write runs (by
         // a q-proc's guard, or by another thread) reads what the write replaces and is cached under the generation it
-        // read, so only a notice after the data lands takes it back (TypeGraph.memo watches before it resolves). Told
+        // read, so only a notice after the data is received takes it back (TypeGraph.memo watches before it resolves). Told
         // before, the graph moved first, and a resolution in between kept the replaced type for good
         try {
             //     if (vid.isId())
@@ -342,7 +342,7 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
      * The space-resolving half of {@link #write}, split out for the same reason {@link #readAbsolute} is: a
      * Machine's write is <em>always</em> space-resolving, whatever the vid's shape. Routing the machine through
      * {@link #write} let the relative branch claim relative vids and send them to the argument stack, so a bulk
-     * wildcard write landed on the stack instead of the space it named.
+     * wildcard write was received at the stack instead of the space it named.
      */
     default Obj writeAbsolute(final fURI vid, final Obj obj) {
         final Space space = this.findSpace(vid);
@@ -381,7 +381,7 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
 
     /**
      * The machine-scoped persistent root frame — the relative bindings that survive frame pops and thread
-     * boundaries (a console's {@code a -> 13} lands here and is visible from every later command thread), but
+     * boundaries (a console's {@code a -> 13} is received here and is visible from every later command thread), but
      * are dropped when the machine itself is reset. Not the per-thread arg frames: those live in
      * {@link #argStack()}'s {@code sjvm}.
      */
@@ -518,7 +518,7 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
     }
 
     private static void collectSpaces(final Rec level, final java.util.List<Space> spaces) {
-        // snapshot: the index is mutable and a mount can land on another thread mid-iteration
+        // snapshot: the index is mutable and a mount can is received on another thread mid-iteration
         new java.util.ArrayList<Obj>(level.jvm().values()).forEach(value -> {
             if (value instanceof Space space)
                 spaces.add(space);

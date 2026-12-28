@@ -46,11 +46,11 @@ import java.util.regex.Pattern;
  */
 public final class TikzPreprocessor {
 
-    /** A markdown {@code ```tikzd} fence (the {@code tikzcd} and {@code tikcd} spellings are accepted too). */
+    /** A markdown {@code ```tikzd} fence (the {@code tikzcd} and {@code tikcd} written forms are accepted too). */
     public static final Pattern MARKDOWN_BLOCK = Pattern.compile(
             "(?m)^```(?:tikzd|tikzcd|tikcd)(?:[ \\t]+([^\\r\\n]*))?[ \\t]*\\R(.*?)^```[ \\t]*$", Pattern.DOTALL);
 
-    /** An AsciiDoc {@code [tikzd]} listing block (the {@code tikzcd} and {@code tikcd} spellings are accepted too). */
+    /** An AsciiDoc {@code [tikzd]} listing block (the {@code tikzcd} and {@code tikcd} written forms are accepted too). */
     public static final Pattern ADOC_BLOCK = Pattern.compile(
             "(?m)^\\[(?:tikzd|tikzcd|tikcd)(?:[ \\t,]+([^\\]]*))?][ \\t]*\\R----\\R(.*?)^----[ \\t]*$", Pattern.DOTALL);
 

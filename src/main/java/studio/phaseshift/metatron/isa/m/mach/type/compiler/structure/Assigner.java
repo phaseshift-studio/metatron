@@ -94,7 +94,7 @@ public interface Assigner extends Component, Compiler.Stage<Rec> {
         public record Run(long min, long max, boolean point) {}
 
         /**
-         * Arrange the lanes for a legal cut. Owners pin the lanes of an addressed seed. Otherwise the place set,
+         * Arrange the lanes for a legal cut. Owners assign the lanes of an addressed seed. Otherwise the place set,
          * fan-out and demand choose the lanes. Home shares remain separate when dealing a seed, while a remote
          * authority gets one lane weighted by its shares. Resolve only against the supplied snapshot.
          */

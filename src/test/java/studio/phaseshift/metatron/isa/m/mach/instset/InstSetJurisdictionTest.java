@@ -124,9 +124,9 @@ public class InstSetJurisdictionTest extends AbstractMetatronTest {
     @Test
     public void testAShortNameStillReachesItsInstruction() {
         final Machine machine = Machine.current();
-        assertFalse(Machine.read(f("plus")).isNoObj(), "a short name reaches its instruction in its full spelling");
+        assertFalse(Machine.read(f("plus")).isNoObj(), "a short name reaches its instruction in its full written form");
         assertTrue(machine.memory().findSpace(f("/m/inst/plus")) instanceof InstSet isa && f("/m").equals(isa.vid()),
-                "memory's lookup names the instset holding the full spelling");
+                "memory's lookup names the instset holding the full written form");
     }
 
     @Test

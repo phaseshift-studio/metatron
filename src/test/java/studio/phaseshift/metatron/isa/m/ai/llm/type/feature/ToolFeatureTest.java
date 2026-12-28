@@ -126,7 +126,7 @@ public class ToolFeatureTest extends AbstractFeatureTest {
     // ── publishing + projection ─────────────────────────────────────
 
     @Test
-    public void testDirectAddToolLandsInProjection() {
+    public void testDirectAddToolWritesToProjection() {
         final ToolFeature tf = feature();
         final Agent a = agentWith(tf);
         tf.addTool(mTool.tool(rec(uri(INST), instLambda((lhs, inst) -> noobj()), uri(NAME), uri("direct_tool"), uri(DESC), str("a directly registered tool"))));

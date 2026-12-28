@@ -39,14 +39,14 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
  *       exactly {@code dom().c().isZero()}: an inst that needs <em>nothing</em> to evaluate has nothing to wait
  *       for, so looking at it is enough to run it. The type gives the permission away.</li>
  * </ol>
- * The auto wrap is verified here in both spellings. The initial form is <b>not</b> asserted — see below.
+ * The auto wrap is verified here in both written forms. The initial form is <b>not</b> asserted — see below.
  * <p>
  * The negative control is the point of the last case: a plain inst with a non-zero domain is a <b>value</b>. It
  * sits in the field inert, and a read hands it back unevaluated — the failure that reads as "my method is
  * broken" when the method is perfectly well stored.
  *
  * <h2>There is no {@code this}</h2>
- * The two mechanisms are not two spellings of one thing — they differ in <b>arity</b>, and that is the whole
+ * The two mechanisms are not two written forms of one thing — they differ in <b>arity</b>, and that is the whole
  * distinction:
  * <ul>
  *   <li>An <b>initial</b> inst is <em>nullary</em>. Its receiver is {@code noobj} — there is no {@code this}, and
@@ -80,7 +80,7 @@ public class FieldAutoResolveTest extends AbstractMetatronTest {
     }
 
     /**
-     * and it resolves on a plain path read too — the auto wrap does not care which spelling you use
+     * and it resolves on a plain path read too — the auto wrap does not care which written form you use
      */
     @Test
     public void testAutoWrappedFieldAlsoResolvesOnAPathRead() {

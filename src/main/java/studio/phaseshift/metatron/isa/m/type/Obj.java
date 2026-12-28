@@ -764,7 +764,7 @@ public interface Obj
 
     /**
      * The conversion diagnostic. The offending obj is rendered with {@link #toCleanString()} — its TEXT, not its
-     * mtron spelling: a str offender used to read {@code 'a'} (quotes and all), and every message that embeds it
+     * mtron written form: a str offender used to read {@code 'a'} (quotes and all), and every message that embeds it
      * (which is then written as a str on the wire) doubled those quotes. A diagnostic says what the value IS.
      */
     String xxxValue = "%s [%s] unable to convert %s";
@@ -2104,9 +2104,9 @@ public interface Obj
                                                        .argLst(T(ALL.maybe()), "the failure message")
                                                        .desc("a throwing function \\(f(x) \\mapsto \\bot\\): fails with the arg message")
                                                        .body((lhs, inst) -> fail(MTronException.of("%s", inst.arg(0).isStr()
-                                                               // A STRING'S MESSAGE IS ITS TEXT, NOT ITS SPELLING: toString() of a str is
+                                                               // A STRING'S MESSAGE IS ITS TEXT, NOT ITS WRITTEN FORM: toString() of a str is
                                                                // its mtron literal ('bad'), and a fail's message is written as a str on
-                                                               // the wire — so the quoted spelling would be quoted again (fail::["'bad'"])
+                                                               // the wire — so the quoted written form would be quoted again (fail::["'bad'"])
                                                                // and the reader would see quotes that belong to the notation.
                                                                ? inst.arg(0).strValue() : inst.arg(0).toString()))).create(),
                                                InstBuilder.build().tid(COUNT_INST_TID).dom(A.maybeSome(), "any objs")

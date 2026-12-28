@@ -44,7 +44,7 @@ import java.util.Map;
  *   <li><b>One write path</b> — {@link #put(Obj, Obj)} goes through
  *   {@code at(key, value, MUTABLE)}, the single policy that both installs the
  *   value in the rec and saves it to the space when the rec is anchored. A write
- *   can never land in one place and leave the other stale.</li>
+ *   can never is received in one place and leave the other stale.</li>
  * </ul>
  *
  * <p>There is deliberately no reflection here: a subclass holds collaborators,
@@ -166,7 +166,7 @@ public abstract class SpaceRec<T extends SpaceRec<T>> extends MRec {
      *   line per member; this is the shape Java-side construction produces.</li>
      * </ul>
      *
-     * <p>Note the middle and last are different types, not spellings of each
+     * <p>Note the middle and last are different types, not written forms of each
      * other: {@code str{2}::T} is two strs, {@code lst[str]::T} is one list.  A
      * widget type that declares {@code body => str{*}} therefore rejects
      * {@code ['one','two']} on write, correctly.

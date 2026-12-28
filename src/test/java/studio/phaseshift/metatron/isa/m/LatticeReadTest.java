@@ -212,27 +212,27 @@ public class LatticeReadTest extends AbstractInstSetTest {
 
     /**
      * THE DEDUCTION — which instruction implementation a type reaches. A type with no implementation of its own
-     * continues up its path to the root until it lands on one: {@code nat::T}'s {@code plus} is the {@code int}-dom
+     * continues up its path to the root until it is received at one: {@code nat::T}'s {@code plus} is the {@code int}-dom
      * contract ({@code nat -> int -> #}), while {@code imperial}'s is its own (its path is
      * {@code imperial -> real -> #}, {@code real}'s the next admission, and never the sibling). The rule lives on
-     * {@link Typer.Helper}; this pins it, since {@code Law.Helper.declared} reads the same answer to decide what can
+     * {@link Typer.Helper}; this asserts it, since {@code Law.Helper.declared} reads the same answer to decide what can
      * cancel.
      */
     @Test
-    public void deduceTypeInstLandsOnThePathContract() {
+    public void deduceTypeInstWritesToThePathContract() {
         final Inst plus = instB(PLUS_INST_TID, lst());
 
         final Inst forNat = Typer.Helper.deduceTypeInst(T(f(NAT_TID.name())), plus);
-        assertNotNull(forNat, "nat::T must land on the int-dom plus contract (nat -> int -> #)");
-        assertTrue(domEquals(forNat, INT_TID.name()), "nat has no plus of its own -- it lands on int's, got " + forNat);
+        assertNotNull(forNat, "nat::T must is received on the int-dom plus contract (nat -> int -> #)");
+        assertTrue(domEquals(forNat, INT_TID.name()), "nat has no plus of its own -- it is received at int's, got " + forNat);
 
         final Inst forImperial = Typer.Helper.deduceTypeInst(T(f("imperial")), plus);
-        assertNotNull(forImperial, "imperial::T must land on a plus contract");
+        assertNotNull(forImperial, "imperial::T must is received on a plus contract");
         assertTrue(domEquals(forImperial, "imperial"), "imperial's own contract is closest to the token, got " + forImperial);
 
         final Inst forReal = Typer.Helper.deduceTypeInst(T(f(REAL_TID.name())), plus);
-        assertNotNull(forReal, "real::T must land on the real plus contract");
-        assertTrue(domEquals(forReal, REAL_TID.name()), "real lands on its own contract, got " + forReal);
+        assertNotNull(forReal, "real::T must is received on the real plus contract");
+        assertTrue(domEquals(forReal, REAL_TID.name()), "real is received at its own contract, got " + forReal);
     }
 
     /**
@@ -241,11 +241,11 @@ public class LatticeReadTest extends AbstractInstSetTest {
      * into miles silently.
      */
     @Test
-    public void deduceTypeInstNeverLandsOnASibling() {
+    public void deduceTypeInstNeverWritesToASibling() {
         final Inst plus = instB(PLUS_INST_TID, lst());
         final Inst forMetric = Typer.Helper.deduceTypeInst(T(f("metric")), plus);
-        assertNotNull(forMetric, "metric::T must land on its own plus contract");
-        assertTrue(domEquals(forMetric, "metric"), "metric lands on its own contract, got " + forMetric);
+        assertNotNull(forMetric, "metric::T must is received on its own plus contract");
+        assertTrue(domEquals(forMetric, "metric"), "metric is received at its own contract, got " + forMetric);
         final Inst forImperial = Typer.Helper.deduceTypeInst(T(f("imperial")), plus);
         assertFalse(domEquals(forImperial, "metric"), "imperial must not deduce metric's contract, got " + forImperial);
     }

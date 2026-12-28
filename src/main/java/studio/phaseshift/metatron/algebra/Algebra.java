@@ -84,7 +84,7 @@ public class Algebra extends MRec {
     }
 
     /**
-     * The theory instances this algebra declares, in the rec's own order — the spell order the declaration was written
+     * The theory instances this algebra declares, in the rec's own order — the write order the declaration was written
      * in, which is what an author reading the block back expects, not a sort the block never promised.
      */
     public List<fURI> theories() {

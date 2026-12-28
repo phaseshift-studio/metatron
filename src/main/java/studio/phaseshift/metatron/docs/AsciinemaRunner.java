@@ -59,7 +59,7 @@ import java.util.stream.Stream;
  * start_delay: 0.35               # before the first prompt
  * prompt_delay: 0.20              # before every later prompt
  * pre_enter_delay: 0.12           # before the Enter newline
- * post_enter_delay: 0.30          # before the result lands
+ * post_enter_delay: 0.30          # before the result is received
  * marker_delay: 0.20
  * idle_time_limit: 2              # playback hint (header)
  * actions:

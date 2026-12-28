@@ -230,14 +230,14 @@ public class ThreadExecutor extends AbstractExecutorService implements Rec {
 
         // A FRAME OF REFERENCE IS PER-THREAD, so handing work to a worker loses it unless the boundary carries it
         // IN. Captured HERE, on the caller's thread, because that is where "where I stand" lives. The OUT half is
-        // the worker's own job: createTask() records its landing via AbstractThread.complete() before it completes
-        // the future, so the session that adopts the landing never races its publication. WHETHER THE WORK IS AN
+        // the worker's own job: createTask() records its arrival via AbstractThread.complete() before it completes
+        // the future, so the session that adopts the arrival never races its publication. WHETHER THE WORK IS AN
         // OBSERVATION'S is carried the same way (Analyzer.OBSERVING): a delivery's threads are marked as it was.
         final Machine perspective = Machine.current();
         final boolean observing = Analyzer.OBSERVING.get();
         // ... AND SO IS A TIMEOUT'S DEADLINE (Tracer.Helper.DEADLINE): a lane the timeout's code starts waits on its
         // futures as long as the timeout may run
-        // ... AND SO IS THE STDOUT ITS EVALUATION WAS BOUND TO (mSystem.out()): a print in a lane lands with whoever
+        // ... AND SO IS THE STDOUT ITS EVALUATION WAS BOUND TO (mSystem.out()): a print in a lane is received with whoever
         // submitted the job, not on the process's terminal
         final Runnable within = mSystem.Helper.carry(
                 null == deadline ? wrapped : () -> ScopedValue.where(Tracer.Helper.DEADLINE, deadline).run(wrapped));

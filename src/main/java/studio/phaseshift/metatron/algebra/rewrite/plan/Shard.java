@@ -87,7 +87,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * combiner's own law at work, {@code combiner(r·t) = combiner(r)·t}, and no instruction declares it (menu entry K).
  *
  * <p><b>The lane's budget is stated on its first instruction</b> ({@code ?hop}, {@code 0} at a leaf), so the metadata
- * is where a human and a re-planning peer read it. A copied instruction carries no budget of its own: both spellings
+ * is where a human and a re-planning peer read it. A copied instruction carries no budget of its own: both written forms
  * ({@code hop} and the deprecated {@code hops}) are stripped as the lane is written, or a peer handed a lane would
  * re-plan with the root's height.
  *
@@ -228,7 +228,7 @@ public final class Shard {
         if (code.insts().stream().anyMatch(inst -> BranchInst.isLayout(inst) && planned(inst)))
             return code;
         // A MACHINE CHANGE ENDS WHAT IS PLANNED HERE (departure): the tail is the cut's argument, compiled where it
-        // lands, and the cut and the explain() or profile() after it stay as written. This machine plans the stretch
+        // is received, and the cut and the explain() or profile() after it stay as written. This machine plans the stretch
         // before it
         final int departs = departure(code.insts());
         if (0 == departs)
@@ -577,7 +577,7 @@ public final class Shard {
         final Inst answers = profiling ? null : chain.contracts().get(0 <= cut ? cut : runEnd - 1);
         final fURI lane = null == answers || !answers.tid().hasRng() ? null : answers.rng().typeId();
         // THE LAYOUT STATES NO QUERY (Marko, 2026-11-28: a branch is the + of its members and takes none): a peer's n
-        // shares are its weight in the hash a partition deals by, {n}<authority> (the spelled authority, which names that
+        // shares are its weight in the hash a partition deals by, {n}<authority> (the written authority, which names that
         // one service, where an address would name every transport of its host), and each home lane one
         final fURI layout = (deals ? PARTITION_INST_TID : BRANCH_INST_TID).dom(dom);
         final List<Inst> master = new ArrayList<>();
@@ -863,8 +863,8 @@ public final class Shard {
      * THE BUDGET, STATED ON THE LANE'S HEAD. A leaf states {@code 0} and an interior lane the decremented form, on the
      * first instruction the lane carries ({@code start(part)?hop=n}) — the metadata a human and a re-planning peer read
      * in the same place, and where the received lane's own {@link #hopAxis} finds it. Every copied instruction is
-     * stripped of both spellings first: the root has already read the level above's budget, and a slave handed to a
-     * peer must not carry it (under either spelling, or the peer would re-plan with the root's height). A REMOTE LANE'S
+     * stripped of both written forms first: the root has already read the level above's budget, and a slave handed to a
+     * peer must not carry it (under either written form, or the peer would re-plan with the root's height). A REMOTE LANE'S
      * BUDGET RIDES ON ITS CUT'S TARGET (Marko, 2026-11-24), which states it on the head of what it ships: its chain is
      * only stripped, a {@code null} budget.
      */

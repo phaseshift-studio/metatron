@@ -53,7 +53,7 @@ public class ObjByteBufferSerializerTest extends AbstractSerializerTest<ByteBuff
      * a code is its bare chain. The head was the whole tid, {@code <tid>(…)}, which did not parse once a tid carried its
      * {@code args=[…]} signature, so no instruction with one read back, nor any code holding one. A one-instruction
      * program parses to the instruction itself, which is written as one. An argument is a value in this serializer's own
-     * spelling ({@link #testAValueReadsBackAsItself}).
+     * written form ({@link #testAValueReadsBackAsItself}).
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -195,11 +195,11 @@ public class ObjByteBufferSerializerTest extends AbstractSerializerTest<ByteBuff
     /**
      * A FAIL READS BACK AS ITSELF, every level of it. It is written as the mtron serializer writes it, {@code
      * fail::[level][cause]…@vid} with each level's message a str, which m_fail reads: the tid prefix, {@code
-     * </m/fail>::}, is no spelling m_fail reads, so a fail read back as a parse error, its brackets a lst typed fail
+     * </m/fail>::}, is no written form m_fail reads, so a fail read back as a parse error, its brackets a lst typed fail
      * ("[arraylist] is not a fail::T") and its message and its cause one raw str joined by a comma. That writer leaves
      * out a level whose message the level above already quotes ("inst apply failure: the dial timed out" caused by "the
      * dial timed out"), so such a fail reads back without it, and a caught fail reads back uncaught (m_fail has no
-     * caught spelling): no row holds either. A row is the fail's messages, outermost first, split at {@code |}.
+     * caught written form): no row holds either. A row is the fail's messages, outermost first, split at {@code |}.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {

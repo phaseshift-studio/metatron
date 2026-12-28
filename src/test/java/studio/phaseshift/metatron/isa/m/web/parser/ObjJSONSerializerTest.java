@@ -309,7 +309,7 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
 
     /**
      * A CAUGHT FAIL READS BACK UNCAUGHT, as x-mtron reads one: neither form has a part for being caught (m_fail has no
-     * caught spelling), so the levels travel and the catch does not.
+     * caught written form), so the levels travel and the catch does not.
      */
     @Test
     public void testLosslessCaughtFailReadsBackUncaught() throws IOException {
@@ -639,7 +639,7 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
     @Training(
             instruction = "what does the mtron expression {{{mtron}}} serialize to as simple (lossy) JSON?",
             output = "{{{expectedJson}}}")
-    @Training.SkipTraining(reason = "the expected column is the simple-JSON serialization, not the mtron value: a lst/rec/uri serializes to a spelling that differs from what it evaluates to ({9,0} serializes as [9,0], 'a/b' as \"a/b\"), so input -> output does not hold")
+    @Training.SkipTraining(reason = "the expected column is the simple-JSON serialization, not the mtron value: a lst/rec/uri serializes to a written form that differs from what it evaluates to ({9,0} serializes as [9,0], 'a/b' as \"a/b\"), so input -> output does not hold")
     @ParameterizedTest
     @CsvSource(quoteCharacter = '~', delimiter = '%', value = {
             "[1,2,3]                            % [1,2,3]                     % lst serializes as a plain array",

@@ -262,7 +262,7 @@ public interface Tracer extends Component {
 
         /**
          * turn a trace point on or off in the current machine's tracer — the ordinary nested write, whose mtron
-         * spelling is {@code @~::proc/tracer/stack >>= [java_stack => true]}.
+         * written form is {@code @~::proc/tracer/stack >>= [java_stack => true]}.
          */
         public static void set(final fURI flag, final boolean value) {
             if (!Machine.loaded() || null == Machine.current())
@@ -293,7 +293,7 @@ public interface Tracer extends Component {
 
         /**
          * the trace point named {@code name}, when it is one — by its name or its short form ({@code java} for
-         * {@code java_stack}), as the console spells it.
+         * {@code java_stack}), as the console writes it.
          */
         public static Optional<fURI> flag(final String name) {
             return STACKS.stream()

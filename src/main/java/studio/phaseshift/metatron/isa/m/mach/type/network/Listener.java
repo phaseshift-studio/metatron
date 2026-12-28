@@ -78,7 +78,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 public abstract class Listener extends MRec implements Addressable, Closeable {
 
     /**
-     * Where a connection lands: the level whose table holds the matched route, the route's key, and its target. The
+     * Where a connection is received: the level whose table holds the matched route, the route's key, and its target. The
      * connection is that level's machine's: the peer it makes joins that level, and its route is resolved there.
      */
     public record Route(Network level, fURI key, Obj target) {
@@ -290,7 +290,7 @@ public abstract class Listener extends MRec implements Addressable, Closeable {
     }
 
     /**
-     * The route a request lands on: the most specific key, across every sharer's table, that the request's path falls
+     * The route a request is received at: the most specific key, across every sharer's table, that the request's path falls
      * under. A literal key matches by whole segments ({@code /mcp} is no prefix of {@code /mcpx}); a wildcard key
      * matches the paths it describes.
      */

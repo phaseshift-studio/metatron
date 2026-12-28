@@ -303,7 +303,7 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
         }
         // THE TABLE ANSWERS WHAT THIS FRAME SEES, shadowing included -- the question a reader standing in a frame
         // actually asks: the frame's OWN table may be empty while the root's names resolve there. Marked, because a
-        // name is spoken `//ginger`; the stored spelling is one strip away (prefixes()), and the write below makes
+        // name is spoken `//ginger`; the stored written form is one strip away (prefixes()), and the write below makes
         // read-then-write a no-op by dropping inherited rows.
 
         if (f(PREFIX).equals(at)) return Network.Helper.markedTable(Component.Prefix.Helper.effectivePrefixes(this));
@@ -455,15 +455,15 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
             return obj;
         }
         if (f(PREFIX).equals(at)) {
-            // THE DIALECT, TRANSLATED AT THE ONE ACCESS POINT. A prefix is spelled //ginger and stored ginger, so the table the
+            // THE DIALECT, TRANSLATED AT THE ONE ACCESS POINT. A prefix is written //ginger and stored ginger, so the table the
             // caller wrote is STRIPPED here, once, and a row that carries no marker is REFUSED rather than stored under
-            // a spelling resolution will never ask for. A row that merely RESTATES an inherited meaning is dropped: the
+            // a written form resolution will never ask for. A row that merely RESTATES an inherited meaning is dropped: the
             // access point reads the effective view, so a table written back carries every ancestor's row, and storing one
             // would shadow the ancestor's declaration from then on.
             final Optional<Rec> stored = Network.Helper.storedTable(obj);
             if (stored.isEmpty()) {
                 LOG.warn(
-                        "a network prefix is spelled //name: %s -> %s refused (a //host, no scheme, no port)",
+                        "a network prefix is written //name: %s -> %s refused (a //host, no scheme, no port)",
                         vid, obj);
                 return noobj();
             }

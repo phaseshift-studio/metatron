@@ -257,7 +257,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
     }
 
     /**
-     * AN AUTHORITY NAMES THE ONE SERVICE IT SPELLS, exactly its origin: two ports of one host are two places, each its
+     * AN AUTHORITY NAMES THE ONE SERVICE IT WRITES, exactly its origin: two ports of one host are two places, each its
      * own lane, each counting what hashed to it, and a weight of three on the portless one draws 7 and 9 to it.
      */
     @Test
@@ -465,7 +465,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
     }
 
     /**
-     * A SUM'S LANES ARE TIMED AS A BRANCH'S ARE (2026-12-10): a cut whose place spells a sum runs a lane at each of its
+     * A SUM'S LANES ARE TIMED AS A BRANCH'S ARE (2026-12-10): a cut whose place writes a sum runs a lane at each of its
      * terms, each lane waited on as long as a timeout around the cut has left, or as long as any timeout in the lane may
      * run and a second more, never the machine's five seconds alone, so a timeout later in the lane is in sight of its
      * wait.
@@ -589,9 +589,9 @@ public class BranchLaneTest extends AbstractMetatronTest {
      * {@code <loop://left::branch_far::>} ships {@code move(<::branch_far::>)} ahead of the program and the place runs it
      * in that machine, whose {@code ~} the lane writes, as {@code move(<loop://left::branch_far::>)} does. A peer dialed
      * at {@code loop://surf/mtron} answers there, its route an endpoint, never one of its machines, so a key or a move
-     * naming the dial lands where the place's eval runs it, and {@code <loop://surf::branch_far::/mtron>} is its
+     * naming the dial is received where the place's eval runs it, and {@code <loop://surf::branch_far::/mtron>} is its
      * {@code ::branch_far::}. A place's path is data, never a machine (phase 3 (b)). The places here are this server
-     * (the loop client's eval runs what it is shipped at the root), so the lanes land in the pushed {@code ::branch_far::}
+     * (the loop client's eval runs what it is shipped at the root), so the lanes is received in the pushed {@code ::branch_far::}
      * or at the root.
      */
     @Test
@@ -617,8 +617,8 @@ public class BranchLaneTest extends AbstractMetatronTest {
                 AbstractMetatronTest.checkCodeParseApply(LOG, "*<~/branch/far>", "6");
                 return noobj();
             });
-            // A PEER IS ITS ROOT: a target that names no machine in the peer lands at its root, whatever machine the
-            // peer's eval stands in (this one's stands in /branch_far), as a move to it lands
+            // A PEER IS ITS ROOT: a target that names no machine in the peer is received at its root, whatever machine the
+            // peer's eval stands in (this one's stands in /branch_far), as a move to it is received
             AbstractMetatronTest.checkCodeParseApply(LOG, "7.move(<loop://deep>).to(<~/branch/deep>)", "7");
             AbstractMetatronTest.checkCodeParseApply(LOG, "8.branch(<loop://deep> => plus(0).to(<~/branch/deeper>))", "8");
             AbstractMetatronTest.checkCodeParseApply(LOG, "*<~/branch/deep>", "7");

@@ -58,7 +58,7 @@ public class PartitionTest extends AbstractMetatronTest {
             // ... and an argument that is no relation fails the call: the positional form is gone (Marko, 2026-11-27)
             "{1,2,3,4}.partition(mod(2), ?0 => plus(10), ?1 => plus(20))                          % <ERROR>",
             // THE KEYS STAY RAW: a partition gathers its lhs and applies each key to each member itself, so a key template
-            // spells each member's key, not the gathered lhs's ...
+            // writes each member's key, not the gathered lhs's ...
             "{1,2,3,4}.partition(<${mod(2)}> => {<0> => plus(10), <1> => plus(20)})                % {12,14,21,23}",
             // ... where a call that is not blocking has its keys computed against its lhs (Marko's inst: ?>0 keys 2 by 2)
             "2.inst(?>0 => a => x){*args>>*lhs}                                                   % a=>x",

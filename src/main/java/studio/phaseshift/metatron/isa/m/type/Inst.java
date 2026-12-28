@@ -281,7 +281,7 @@ public interface Inst extends Call {
      *       instruction made of instructions is deduced, never declared (Marko, 2026-12-03), so a body that writes is
      *       not pure whatever its ?law= says;</li>
      *   <li>it names no contract (a bare instruction, before resolution): pure when every contract its op declares is,
-     *       since dispatch may land on any of them; an undeclared op fails closed.</li>
+     *       since dispatch may is received on any of them; an undeclared op fails closed.</li>
      * </ul>
      * Either way every argument must be pure too ({@link Helper#isPure(Obj)}): an instruction that runs code is only as
      * pure as that code, so {@code is(gt(1))} is pure and {@code is(to(x).gt(1))} is not.
@@ -323,7 +323,7 @@ public interface Inst extends Call {
     /**
      * Whether this instruction is bound to a body, and with {@code nested}, every instruction in its arguments too.
      * A BLOCKING INSTRUCTION'S ARGUMENTS ARE NOT THIS RESOLUTION'S: it applies them itself, where and when they run (a
-     * cut's tail in the machine it lands in, a branch's lanes at their places, a profile's program on each timed run),
+     * cut's tail in the machine it is received in, a branch's lanes at their places, a profile's program on each timed run),
      * so it is resolved once it is bound itself, and the console reports no dynamic resolution for them.
      */
     default boolean isResolved(final boolean nested) {
@@ -1500,7 +1500,7 @@ public interface Inst extends Call {
          * nothing.
          * <p>
          * A SLOT ADMITS WHAT CONFORMS TO IT, by the type hierarchy and then by structure — never by name. A name is
-         * the carrier's own spelling and states nothing about refinement, so name comparison refused exactly the
+         * the carrier's own written form and states nothing about refinement, so name comparison refused exactly the
          * arguments a contract exists to accept: {@code plus(cmphx::[...])} against a slot declaring {@code cmplx}
          * (cmphx IS a cmplx), a {@code datetime} against a slot declaring {@code time}, a {@code meter} against one
          * declaring {@code metric}. Each refusal fell through to the ancestor's operation — {@code lst} plus
@@ -1552,7 +1552,7 @@ public interface Inst extends Call {
             final fURI actual = Obj.Helper.specificTypeId(arg);
             if (null == actual || actual.isGeneric()) return true;
             // A DECLARED SLOT ADMITS WHAT CONFORMS TO IT — the TYPE HIERARCHY, not the name. A name is the
-            // carrier's own spelling and says nothing about refinement: `plus(cmphx::[...])` must satisfy a slot
+            // carrier's own written form and says nothing about refinement: `plus(cmphx::[...])` must satisfy a slot
             // declaring `cmplx` (cmphx IS a cmplx), a `datetime` must satisfy a slot declaring `time`, and a
             // `meter` must satisfy one declaring `metric`. Comparing base names refused all of those and sent
             // the call to the ancestor's operation (lst plus concatenated two cmplx values).
@@ -1581,7 +1581,7 @@ public interface Inst extends Call {
         /**
          * The type name a declared contract and an argument are compared by: a declaration is written as a type's
          * own address ({@code /m/int}) while a value's specific type id may name the same carrier elsewhere, so the
-         * base PATH's name is what both spellings share. Empty for a uri with no base (an endpoint that states
+         * base PATH's name is what both written forms share. Empty for a uri with no base (an endpoint that states
          * nothing, and therefore refuses nothing).
          */
         private static String baseName(final fURI uri) {
@@ -1651,7 +1651,7 @@ public interface Inst extends Call {
 
         /**
          * A PATTERN'S DECLARATIONS, BOUND BEFORE ANY INSTRUCTION BINDS: an argument written X::T@A ("A is X", a generic
-         * name over a concrete type) pins A, so every use of A, earlier or later in the sequence, answers to it. A bare
+         * name over a concrete type) fixes A, so every use of A, earlier or later in the sequence, answers to it. A bare
          * A::T is a label (its tid is its own generic name) and declares nothing. The binding {@link #bindGenerics}
          * starts from, for the compiler's binder and for {@link Code#test} alike.
          *

@@ -53,10 +53,10 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * resolving against the local memory. Peers are real OS processes ({@link PeerCluster}), so the only thing
  * between this VM and a peer's store is the socket.
  * <p>
- * Two behaviors pinned, both of which a local read cannot show:
+ * Two behaviors stated, both of which a local read cannot show:
  * <ul>
  *   <li>a {@code ws://} READ reaches the peer's store and returns what the peer holds;</li>
- *   <li>a {@code ws://} WRITE lands on the peer and reads back from there — not from this VM.</li>
+ *   <li>a {@code ws://} WRITE is received at the peer and reads back from there — not from this VM.</li>
  * </ul>
  */
 public class NetworkTest extends AbstractMetatronTest {
@@ -91,7 +91,7 @@ public class NetworkTest extends AbstractMetatronTest {
     void testWriteAcrossPeer() {
         final fURI vid = cluster.node(1).authority().origin().extend(PeerCluster.ROOT).extend("d");
         Machine.write(vid, jnt(42));
-        assertEquals(jnt(42), Machine.read(vid), "a ws:// write lands on the peer and reads back");
+        assertEquals(jnt(42), Machine.read(vid), "a ws:// write is received at the peer and reads back");
     }
 
     /**
@@ -128,7 +128,7 @@ public class NetworkTest extends AbstractMetatronTest {
     }
 
     /**
-     * The status METHOD is reachable by path and reports one entry per declared peer. The fluent spelling
+     * The status METHOD is reachable by path and reports one entry per declared peer. The fluent written form
      * ({@code *x.status()}) is deliberately NOT asserted: it resolves the stored inst and looks for an
      * {@code inst-f} that a stored instance does not carry — measured to fail identically for an auto and a
      * plain inst, so it is a resolver limitation, not a tid choice.
@@ -136,7 +136,7 @@ public class NetworkTest extends AbstractMetatronTest {
     @Test
     void testStatusIsReachableAndReportsPerPeerFromThePath() {
         final Obj report = ObjmtronSerializer.parse("*::net/status").apply();
-        assertFalse(report.isFail(), "the path spelling should not fail, got " + report);
+        assertFalse(report.isFail(), "the path written form should not fail, got " + report);
         assertFalse(report.isNoObj(), "one declared peer should yield one entry, got noobj");
         assertEquals(1, report.stream().count(), "one declared peer should yield one entry: " + report);
     }

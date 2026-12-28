@@ -25,7 +25,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.Firs
 
 /**
  * Test suite for {@link FirstFindSelector} — the compiler's {@code firstfind_selector::T}, the
- * sibling of the specificity selector that pins the original first-match selection strategy.
+ * sibling of the specificity selector that asserts the original first-match selection strategy.
  * <p>
  * Note: Some tests that work with the specificity selector may fail with first-match selection
  * due to the non-deterministic nature of findFirst() when multiple instructions match.

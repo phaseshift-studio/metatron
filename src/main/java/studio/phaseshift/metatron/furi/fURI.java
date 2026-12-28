@@ -166,8 +166,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     }
 
     /**
-     * WHETHER THE HOST NAMES THIS MACHINE'S LOOPBACK — one socket under several spellings ({@code 0.0.0.0},
-     * {@code 127.0.0.1}, {@code localhost}, {@code ::1}, …), so two spellings of the same service must agree.
+     * WHETHER THE HOST NAMES THIS MACHINE'S LOOPBACK — one socket under several written forms ({@code 0.0.0.0},
+     * {@code 127.0.0.1}, {@code localhost}, {@code ::1}, …), so two written forms of the same service must agree.
      */
     default boolean isLoopbackHost() {
         return Singleton.isLoopbackHost(this.host());
@@ -175,7 +175,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
     /**
      * THE KEY A DIAL IS HELD UNDER: the address as a LEGAL local path, one per surface — {@link #toPath()}, with a
-     * loopback host spelled {@code localhost} FIRST so {@code 127.0.0.1} and {@code [::1]} encode to the connection
+     * loopback host written {@code localhost} FIRST so {@code 127.0.0.1} and {@code [::1]} encode to the connection
      * {@code localhost} already holds. {@code ws://peer.local:8555/mtron?clientq=me} encodes to
      * {@code ws/peer/local/8555/mtron}.
      * <p>
@@ -211,7 +211,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
      * A local furi carries no authority — neither a scheme nor a host — so its address is elided to the machine it is
      * evaluated in ({@code /a/b}, {@code a/b}, {@code ~/x}). This is the predicate a distribution scan reads to reject
      * an <em>implicit</em> local reference: one whose denotation silently changes when the code ships to another
-     * machine. The authority-qualified spellings of the same place ({@code loop:/…}, {@code ws://host:port/…}) are not
+     * machine. The authority-qualified written forms of the same place ({@code loop:/…}, {@code ws://host:port/…}) are not
      * local.
      *
      * @return whether the furi has neither a scheme nor a host
@@ -237,7 +237,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
      * It is {@link #isAddressed()} NARROWED, and the difference is the whole point: {@code ws://host:8555/a} is
      * addressed (it says which transport and which port, so it IS the service), while {@code //ginger/a} is only a
      * name — the port, and therefore the service, is supplied by a table that may answer nothing at all. A scheme is
-     * likewise already a transport, so a spelled scheme can never be a name.
+     * likewise already a transport, so a written scheme can never be a name.
      *
      * @return whether this is a host with no scheme and no port
      */
@@ -246,7 +246,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     }
 
     /**
-     * A prefixed furi has a scheme but no host: an alias or prefix spelling ({@code ide:command}, {@code loop:/x})
+     * A prefixed furi has a scheme but no host: an alias or prefix written form ({@code ide:command}, {@code loop:/x})
      * rather than a machine address. It is neither local (it names a scheme) nor addressed (it names no host).
      *
      * @return whether the furi has a scheme but no host
@@ -326,7 +326,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
     /**
      * THE LITERAL MATCHER (Marko, 2026-12-24: "keep a literal matcher"): this uri read as an address against a pattern,
-     * each wildcard this one spells a literal letter of it, as a stored key that spells # is the segment # (Space's keys,
+     * each wildcard this one writes a literal letter of it, as a stored key that writes # is the segment # (Space's keys,
      * the peer map's http/# gateway), while the pattern's wildcards match: + one segment, label or hop, # every one after
      * it, a + or # scheme or host any, and the pattern's bracket entries accept this one's claims ({@link Helper#accepts}).
      * It is the matcher {@link #test} reads with, and the one the Python port names {@code matches}.
@@ -349,7 +349,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
      * are read as test reads them. A DATUM, a uri with no wildcard, a sum of them too, is held as test holds it, by its
      * fast matcher, test's reading of data, which item 3 makes the meet's (until then {@code //1//#} holds the pattern
      * {@code //1/x/+} and not the datum {@code //1/x}): a sum is held where any of its terms is, as a union type's member
-     * pins a generic. Between patterns, a sum generalizes a sum whose every term some term of it does. A term the meet
+     * asserts a generic. Between patterns, a sum generalizes a sum whose every term some term of it does. A term the meet
      * does not take yet ({@link Helper#refusal}) is read by the literal matcher ({@link #matches}), the other's match of
      * this one, a + of this one still never taking a # of the other.
      */
@@ -385,9 +385,9 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
     /**
      * The normal form: the dot segments folded ({@code a/b/../c} is {@code a/c}) and the branches summed into their one
-     * spelling ({@code a/{c,b}}, {@code {a/b,a/c}} and {@code a{/b,/c}} are {@code a/{b,c}}). Equality compares a uri
-     * that spells a sum by this form ({@link Helper#spellsASum}), so two spellings of one sum are one uri (Marko,
-     * 2026-12-11), while each keeps its spelling. A span never moves, so {@code {2}int{3}} and {@code int{6}} stay
+     * written form ({@code a/{c,b}}, {@code {a/b,a/c}} and {@code a{/b,/c}} are {@code a/{b,c}}). Equality compares a uri
+     * that writes a sum by this form ({@link Helper#writesASum}), so two written forms of one sum are one uri (Marko,
+     * 2026-12-11), while each keeps its written form. A span never moves, so {@code {2}int{3}} and {@code int{6}} stay
      * apart.
      *
      * @return this uri in its normal form
@@ -483,7 +483,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     }
 
     /**
-     * The host a socket address reports, spelled as a fURI host. An IPv6 address is bracketed (the RFC 3986
+     * The host a socket address reports, written as a fURI host. An IPv6 address is bracketed (the RFC 3986
      * IP-literal) because its colons would otherwise read as the port separator; any other host is as reported. A
      * socket address is never parsed through its {@code toString()}: that is {@code hostname/ip:port}, which a fURI
      * reads as a path, and for an IPv6 peer ({@code /[0:0:0:0:0:0:0:1]:45960}) is no uri at all.
@@ -637,7 +637,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     }
 
     /**
-     * The terms of the sum this uri spells, each with its point as its coefficient: {@code a/{{2}b,c}/d{3}} is
+     * The terms of the sum this uri writes, each with its point as its coefficient: {@code a/{{2}b,c}/d{3}} is
      * {@code a/b/d{6}} and {@code a/c/d{3}}. A uri without branches is its own single term. {@link #plus(fURI)} is
      * the inverse: the sum of a uri's branches is that uri, and the branches of a sum are its terms.
      */
@@ -830,7 +830,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         if (!prefix.hasPattern())
             return Helper.stripped(this, prefix);
         // THE LONGEST HEAD THE PATTERN HOLDS, matched literally and stripped as written: a pattern head (this uri a
-        // pattern, /i/w2/+ under /i/+/+) is stripped by its spelling too, where removing it as a prefix asked the same
+        // pattern, /i/w2/+ under /i/+/+) is stripped by its written form too, where removing it as a prefix asked the same
         // question of itself without end
         fURI running = this;
         while (!running.isEmpty() && running.segmentLength() > 0) {
@@ -1006,7 +1006,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
      * An ABSENT component reads as an empty list, and so does the BARE key ({@code args}) and an empty body
      * ({@code args=[]}): the list reader cannot tell them apart — ask {@link #hasArgs()} for the claim. The
      * distinction matters: a bare key declares ZERO arguments (a claim the contract makes), while an absent key is
-     * no argument claim at all. The canonical spelling omits the key entirely when there is nothing to declare (see
+     * no argument claim at all. The canonical written form omits the key entirely when there is nothing to declare (see
      * {@link #args(List)}), which is what keeps every uri that carries no arguments rendering byte-identically.
      * <p>
      * The component is a SINGLE lst-valued query key: one uri text per element, comma separated inside {@code [ ]}
@@ -1230,7 +1230,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     }
 
     /**
-     * The spelling of a uri value, with its walk point on a data segment.
+     * The written form of a uri value, with its walk point on a data segment.
      */
     default String valueString() {
         if (this.p().isOne()) return toString();
@@ -1239,7 +1239,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         final String last = data.getLast();
         if (last.contains("{") && !Singleton.openSpan(last)) return toString();
         data.set(data.size() - 1, "{" + this.p() + "}" + data.getLast());
-        return Helper.respelled(this.p(cInt.ONE()), data).toString();
+        return Helper.rewritten(this.p(cInt.ONE()), data).toString();
     }
 
     /**
@@ -1592,8 +1592,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * <p>
          * The check is on the element's OWN text — its path and poly, the part before a {@code ?}. An element that is
          * itself a full type uri may carry a QUERY ({@code /m/inst/order?rng=/m/lst[/m/int{*}]&dom=/m/int{*}}): those
-         * brackets are a query VALUE (a type uri's poly, spelled inside a query string), not a second poly on this
-         * one, and a {@code =>} there is data. Only the pre-query text can nest a list or spell a keyed map.
+         * brackets are a query VALUE (a type uri's poly, written inside a query string), not a second poly on this
+         * one, and a {@code =>} there is data. Only the pre-query text can nest a list or write a keyed map.
          */
         static void validatePoly(final List<String> poly, final String scheme, final String host, final int port,
                                  final List<String> path, final C<?, ?> coefficient, final Map<String, String> query) {
@@ -1692,10 +1692,10 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         }
 
         /**
-         * A term whose positions spell the data given ({@link #positions}): its location, its point, its query and its
+         * A term whose positions write the data given ({@link #positions}): its location, its point, its query and its
          * branch marker kept, the marker only where some data follows the location.
          */
-        public static fURI respelled(final fURI term, final List<String> data) {
+        public static fURI rewritten(final fURI term, final List<String> data) {
             final List<String> path = term.path();
             final List<String> full = new ArrayList<>(path.subList(0, hopsEnd(path)));
             full.addAll(data);
@@ -1737,15 +1737,15 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             }
 
             /**
-             * The term with its component spelled by the letters given, the rest of it kept: its data as
-             * {@link Helper#respelled} writes it, its last hop's machines between their anchor and their closing, or its
+             * The term with its component written by the letters given, the rest of it kept: its data as
+             * {@link Helper#rewritten} writes it, its last hop's machines between their anchor and their closing, or its
              * hops, the first its authority and the rest later hops.
              */
-            public fURI spelled(final List<String> letters) {
+            public fURI written(final List<String> letters) {
                 if ("//".equals(this.component))
                     return routed(this.term, letters, isMarked(this.term.path()));
                 if (!"::".equals(this.component))
-                    return respelled(this.term, letters);
+                    return rewritten(this.term, letters);
                 final List<String> path = this.term.path();
                 final int end = hopsEnd(path);
                 final fURI hop = this.term.splitByAuthority().getLast();
@@ -1755,9 +1755,9 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                     machine.add("");
                 if (end < 2)
                     return this.term.machine(machine);
-                final List<String> spelled = new ArrayList<>(path);
-                spelled.set(end - 1, hop.authority() + machineText(machine));
-                return this.term.path(spelled);
+                final List<String> written = new ArrayList<>(path);
+                written.set(end - 1, hop.authority() + machineText(machine));
+                return this.term.path(written);
             }
         }
 
@@ -1808,19 +1808,19 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             if (letters.isEmpty())
                 return term;
             Collections.rotate(letters, Math.floorMod(k, letters.size()));
-            return word.spelled(letters);
+            return word.written(letters);
         }
 
         /**
-         * A term with a head stripped as written ({@link fURI#removePrefix}): what its spelling holds past the head's, the
-         * empty uri where the two are one, and the term itself where its spelling does not start with the head's.
+         * A term with a head stripped as written ({@link fURI#removePrefix}): what its written form holds past the head's, the
+         * empty uri where the two are one, and the term itself where its written form does not start with the head's.
          */
         static fURI stripped(final fURI term, final fURI head) {
-            final String spelled = term.toString();
+            final String written = term.toString();
             final String pre = head.toString();
-            if (!spelled.startsWith(pre)) return term;
+            if (!written.startsWith(pre)) return term;
             if (f(pre).equals(term)) return f("");
-            return Singleton.of(spelled.substring(pre.length() + (spelled.charAt(pre.length()) == '/' ? 1 : 0)));
+            return Singleton.of(written.substring(pre.length() + (written.charAt(pre.length()) == '/' ? 1 : 0)));
         }
 
         /**
@@ -1875,7 +1875,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * {@link #quotient} returns nothing. A dot folds first, so {@code a/x/../b} meets as the path {@code a/b}, as
          * equality reads it. Every path, the bare {@code #} or a term at the {@code #} scheme ({@code #://h/a}, which
          * {@code test} reads no further than its scheme), meets any pattern as that pattern, the Hadamard product's one
-         * ({@code Uri.Helper.hmult}), and two spellings of it meet at the lesser ({@link fURI#compareTo}), so the meet
+         * ({@code Uri.Helper.hmult}), and two written forms of it meet at the lesser ({@link fURI#compareTo}), so the meet
          * commutes. A term's location is a word of letters, its host and each later hop, met as its data is: {@code +}
          * meets one at that one, a {@code +} host with no port taking the other's port, and a {@code #} host or hop
          * meets every letter after it, none too, with the root and the data that follow them, so {@code //+/a} and
@@ -2217,7 +2217,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * TWO TERMS SHUFFLED (Marko, 2026-12-11): every interleaving of their data, each keeping the order of its own
          * segments, at ONE PLACE ({@link #place}): a term whose place is bare, the empty uri's, takes the other's, and two
          * places interleave nothing. The root, which is no part of a place, is kept if either term has one, and so is the
-         * branch marker, even past no data, while the point is theirs multiplied. Each word is spelled from the term whose
+         * branch marker, even past no data, while the point is theirs multiplied. Each word is written from the term whose
          * place it takes, so a variable under a machine stays relative ({@code //1:::a}) unless the root is kept. A dot
          * left after folding ({@code ../b}) is no letter of a word, and is refused, as is a shuffle of more than 2^20
          * words. TWO ROUTES WITH NO DATA INTERLEAVE THEIR HOPS (Marko, 2026-12-23), each word the last component its
@@ -2264,11 +2264,11 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 location.add("");
             final boolean marked = isMarked(first.path()) || isMarked(second.path());
             return words.stream().map(word -> {
-                final List<String> spelled = new ArrayList<>(location);
-                spelled.addAll(word);
+                final List<String> written = new ArrayList<>(location);
+                written.addAll(word);
                 if (marked)
-                    spelled.add("");
-                return supplier.path(spelled).p(point);
+                    written.add("");
+                return supplier.path(written).p(point);
             });
         }
 
@@ -2481,7 +2481,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         }
 
         /**
-         * THE BRANCH ALGEBRA. A uri spells a formal sum of terms: a branch {@code {x,y}} is a parenthesized sum, the
+         * THE BRANCH ALGEBRA. A uri writes a formal sum of terms: a branch {@code {x,y}} is a parenthesized sum, the
          * empty uri is the identity of {@code /}, and a zero point drops a term. Every term carries a POINT, its
          * multiplicity: the uri's coefficient times the points written inside it. A branch element leads with its
          * point ({@code {{2}b,c}}), and mid-path a coefficient before an atom is a point too ({@code {0}a/b}); any other
@@ -2561,7 +2561,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         }
 
         /**
-         * Expands the first branch of a text, and recursively the rest, into every text it spells with that text's
+         * Expands the first branch of a text, and recursively the rest, into every text it writes with that text's
          * point: the text before the branch, then each element, then each expansion of the text after it. A poly and
          * a query are literal. {@code hops} says the text opens in a route's later hops (a path that starts with
          * {@code //}), where a brace that is a whole host name names hosts.
@@ -2616,9 +2616,9 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
         /**
          * THE POWER OF A PATH (Marko, 2026-11-24), the one algorithm behind a uri's span ({@code <w>{n}}, realized where
-         * the uri is made) and {@code pow(n)}, its run-time spelling: n copies of the path concatenated, the unit {@code <>}
+         * the uri is made) and {@code pow(n)}, its run-time written form: n copies of the path concatenated, the unit {@code <>}
          * at zero, and a negative n the converse taken n times. The converse reverses the path alone and reads its
-         * value, not its spelling: each term of the uri's branches, its dot segments folded ({@code a/x/../b/c}
+         * value, not its written form: each term of the uri's branches, its dot segments folded ({@code a/x/../b/c}
          * reverses as {@code a/b/c} does, and so does a branch's {@code {x/../b,c}}), reversed, and the terms summed
          * again ({@code <a/{b/c,d}>{-1}} is {@code {c/b,d}/a}). A scheme and a location stay where they are, so a uri
          * with an authority keeps its root in front ({@code http://m.com/a/b/c} and {@code http://m.com/c/b/a} are each
@@ -2662,9 +2662,9 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         }
 
         /**
-         * WHETHER A URI SPELLS A SUM that equality compares by its normal form (Marko, 2026-12-11, reversing his
-         * 2026-11-08 "two spellings of one sum are two uris until resolve()"): two spellings of one sum are one uri, as
-         * two spellings of one dotted path are ({@code a/b/..} is {@code a}), while each keeps its spelling. A uri spells
+         * WHETHER A URI WRITES A SUM that equality compares by its normal form (Marko, 2026-12-11, reversing his
+         * 2026-11-08 "two written forms of one sum are two uris until resolve()"): two written forms of one sum are one uri, as
+         * two written forms of one dotted path are ({@code a/b/..} is {@code a}), while each keeps its written form. A uri writes
          * a sum when it holds a branch of names or data ({@code {a,b}}, {@code //{a,b}}) and
          * <ul>
          *   <li>no dot in its data or its machine labels, a member {@code ..} included ({@code a/{b,c}/..},
@@ -2672,15 +2672,15 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          *       fold;</li>
          *   <li>no coefficient before an atom outside a branch ({@code {0}a/b}, {@code {2}a/{c,b}}, {@code a/{1,5}d}):
          *       the 2026-11-23 ruling reads it as a span ({@code {0}a/b} is the identity, no zero) and the branches as a
-         *       point, so the sum would read another uri, and such a spelling compares as written;</li>
+         *       point, so the sum would read another uri, and such a written form compares as written;</li>
          *   <li>no zero point, as every zero already is the one zero;</li>
          * </ul>
          * and its branches are two terms at least: a brace of one member is a grouping ({@code //{other}/a} is
          * {@code //other/a} as written, and {@code //h::{2}} is the label 2). So {@link fURI#resolve()} is the canonical
-         * sum of its terms, and no term of it spells a sum again: comparing and hashing a sum by its normal form cannot
+         * sum of its terms, and no term of it writes a sum again: comparing and hashing a sum by its normal form cannot
          * recurse. A uri with templates has no branches.
          */
-        public static boolean spellsASum(final fURI uri) {
+        public static boolean writesASum(final fURI uri) {
             if (!uri.hasBranches() || uri.p().isZero()) return false;
             for (final String label : uri.machine())
                 if (DOT_MEMBER.matcher(label).find()) return false;
@@ -2707,8 +2707,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * {@code x/{a,b,c}/y << {b,c}/y} is {@code x{2}}, as two terms each end with one path of the divisor, and
          * {@code x/{a,b,c}/y << {a,b,c}/y} is {@code x{3}}, while {@code x/a/y}, which the divisor does not reach, is the
          * remainder and no part of the quotient. A path with a location comes off a term at that location alone. A
-         * divisor of one path that the spelling ends with outside every brace comes off the spelling, as every term ends
-         * with it, and the rest of the spelling stays as written.
+         * divisor of one path that the written form ends with outside every brace comes off the written form, as every term ends
+         * with it, and the rest of the written form stays as written.
          *
          * @return the quotient, at a zero point when no term ends with a path of the divisor
          */
@@ -2732,7 +2732,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         }
 
         /**
-         * The canonical sum of uris, so that equal sums are spelled equally and {@link fURI#branches()} gives every
+         * The canonical sum of uris, so that equal sums are written equally and {@link fURI#branches()} gives every
          * term back with its point. Each uri counts as its terms, so a branched one (a mixed stream's tid inside
          * another's) is summed branch by branch. Like terms add their points and a zero term drops; a sum of nothing but zeros is
          * its first term at zero, and a sum of nothing is the zero. Summing a stream at once is the fold of
@@ -2770,7 +2770,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         }
 
         /**
-         * WHETHER ONE PATH BRANCH SPELLS THE TERMS' PATHS under their common location. A LOCATION WITH NO DATA BRANCHES AT
+         * WHETHER ONE PATH BRANCH WRITES THE TERMS' PATHS under their common location. A LOCATION WITH NO DATA BRANCHES AT
          * THE ROOT: a path branch would hold the empty path beside the others, and a location's data is absolute
          * (ruling 11), so ::a::+ + ::a::+/# would read ::a::+/{,/#}, which no data matches, and //2 + //2/a would read
          * //2/{,/a}, whose /a is a hop (//2//a). A route whose path is all hops has no data either, so it branches at
@@ -2779,7 +2779,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * data under a route is factored as data under a host is (//0//1/a + //0//1/b is //0//1/{a,b}, as //0//1 times
          * {a,b} is). A location's data is absolute and its variable relative, so terms that hold both branch at the root
          * too: under the location a path branch would root the variable and make the root a hop (::m::/c + ::m:::b/c is
-         * no ::m::/{,b}/c). Any other term is spelled as before ({,a} is a + <>).
+         * no ::m::/{,b}/c). Any other term is written as before ({,a} is a + <>).
          */
         private static boolean pathed(final List<fURI> terms) {
             final fURI first = terms.getFirst();
@@ -2883,7 +2883,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                     weights.put(slot, points);
                 });
             }
-            // a host holds no ?, which would open the query, so a branch of names one of which carries it has no spelling
+            // a host holds no ?, which would open the query, so a branch of names one of which carries it has no written form
             if (1 < labels.getFirst().size() && labels.getFirst().stream().map(name -> null == weight ?
                     weights.get(0).get(name) : weight).anyMatch(point -> !point.isOne() && point.toString().contains("?")))
                 return null;
@@ -2910,7 +2910,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * A SUM THAT IS EVERY LOCATION AT EVERY PATH is their product (issue 7 of the probe, Marko 2026-12-10: a route is a
          * word of stops, factored as data is): routes whose first stops differ factor as those stops times the paths
          * that follow them, so {@code //a//c/x}, {@code //a//d/x}, {@code //b//c/x} and {@code //b//d/x} are
-         * {@code //{a,b}//{c,d}/x}, each part spelled as a sum alone ({@link #slots}, {@link #pathSum}). A point all the
+         * {@code //{a,b}//{c,d}/x}, each part written as a sum alone ({@link #slots}, {@link #pathSum}). A point all the
          * terms share is the uri's own; otherwise the locations carry the points and the paths are primitive.
          */
         private static fURI gridSum(final List<fURI> terms) {
@@ -2947,14 +2947,14 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         }
 
         /**
-         * The sum of terms that differ only in their path ({@link #spelled}), cut from its text: a route's hops lead the
+         * The sum of terms that differ only in their path ({@link #written}), cut from its text: a route's hops lead the
          * path, and a uri's text reads a leading //1 as an authority (//0//1/a + //0//1/b lost its hop as //0/{a,b}).
          */
         private static fURI pathSum(final List<fURI> terms) {
             if (1 == terms.size()) return terms.getFirst();
             final boolean shared = 1 == terms.stream().map(fURI::p).distinct().count();
             // the root's one blank is both its absolute and its directory marker: as a path among paths it is both
-            final String path = spelled(terms.stream().map(term -> Tuple.Pair.with(
+            final String path = written(terms.stream().map(term -> Tuple.Pair.with(
                                                 List.of("").equals(term.path()) ? List.of("", "") : term.path(), shared ? cInt.ONE() : term.p())).toList(),
                                         terms.stream().mapToInt(term -> hopsEnd(term.path())).min().orElse(0));
             return terms.getFirst().path(Singleton.pathOf(path)).p(shared ? terms.getFirst().p() : cInt.ONE());
@@ -2963,7 +2963,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         /**
          * THE TEXT OF A SUM OF WORDS, each with its point: the common prefix and suffix around one branch of the middles,
          * sorted by their text, the empty middle first. {@code a/b/c + a/d/c} is {@code a/{b,d}/c}, and middles that are a
-         * product of branches are spelled as it ({@link #product}): {@code a/c + a/d + b/c + b/d} is {@code {a,b}/{c,d}}.
+         * product of branches are written as it ({@link #product}): {@code a/c + a/d + b/c + b/d} is {@code {a,b}/{c,d}}.
          * An empty middle is the empty uri, which a separator would make an empty segment, so its branch attaches to a
          * neighbor and every element brings its own separator: {@code a + a/b} is {@code a{,/b}} (and {@code /c + /b/c}
          * is {@code /{,b/}c}), while {@code a/ + a/b} is {@code a/{,b}}. A branch that would read as a coefficient attaches
@@ -2975,7 +2975,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * @param region how many of the words' leading letters lie among a route's hops, its stops' names and the
          *               separators before them
          */
-        private static String spelled(final List<Tuple.Pair<List<String>, cInt>> words, final int region) {
+        private static String written(final List<Tuple.Pair<List<String>, cInt>> words, final int region) {
             final List<List<String>> paths = words.stream().map(Tuple.Pair::get0).toList();
             final List<String> first = paths.getFirst();
             final int prefix = sharedPrefix(paths);
@@ -3003,21 +3003,21 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         }
 
         /**
-         * A SUM THAT IS A PRODUCT OF BRANCHES IS SPELLED AS IT (issue 6 of the probe, Marko 2026-12-10: data and locations
+         * A SUM THAT IS A PRODUCT OF BRANCHES IS WRITTEN AS IT (issue 6 of the probe, Marko 2026-12-10: data and locations
          * factor "consistently"): words that are each word of a left sum followed by each word of a right sum, at the
          * product of their points, are the product of the two branches, {@code {a,b}/{c,d}}. The left factor is the
-         * shortest that divides the sum, so the right one, spelled again as a sum ({@link #spelled}), holds whatever
+         * shortest that divides the sum, so the right one, written again as a sum ({@link #written}), holds whatever
          * factors further ({@code {a,b}/{c,d}/{e,f}}), a route's hops running on into it ({@code //0//{a,b}//{1,2}}). The
          * points are the caller's, one for each word when they are the uri's own; otherwise the left factor carries them
          * and the right one is primitive, the gcd of its points 1 and its first point positive (Marko, 2026-12-10), so
          * {@code (2a+3b)(c+3d)} is {@code {{2}a,{3}b}/{c,{3}d}}. The empty word rides in either factor and its neighbors
-         * bring the separator ({@code {,b/}{c,d}}, {@code {a,b}{,/c}}), and the caller spells a sum that holds it alone, so
+         * bring the separator ({@code {,b/}{c,d}}, {@code {a,b}{,/c}}), and the caller writes a sum that holds it alone, so
          * no factor pair holds it twice. Points of no rank one, a range of points and a side of fewer than two words
          * factor nothing.
          *
          * @param hop    whether the left factor stands where a route's hop does, its brace a sum of names
          * @param region how many of the words' leading letters lie among the route's hops
-         * @return the spelling of the product, or null when the words are none
+         * @return the written form of the product, or null when the words are none
          */
         private static String product(final List<Tuple.Pair<List<String>, cInt>> words, final boolean hop,
                                       final int region) {
@@ -3049,7 +3049,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             final int rest = 1 == left.stream().mapToInt(List::size).distinct().count() ? region - left.getFirst().size() : 0;
             final String y = rightEmpty ? IntStream.range(0, right.size()).mapToObj(j -> element(
                             right.get(j).isEmpty() ? "" : "/" + String.join("/", right.get(j)), cInt.of(weights.get1()[j]), false))
-                    .collect(Collectors.joining(",", "{", "}")) : spelled(IntStream.range(0, right.size())
+                    .collect(Collectors.joining(",", "{", "}")) : written(IntStream.range(0, right.size())
                                                                                   .mapToObj(j -> Tuple.Pair.with(right.get(j), cInt.of(weights.get1()[j]))).toList(), rest);
             return x + (leftEmpty || rightEmpty ? "" : "/") + y;
         }
@@ -3168,8 +3168,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         public static final Pattern MERGE_PATTERN = Pattern.compile("\\$\\{([^}]+)}");
 
         /**
-         * THE LOOPBACK SPELLINGS: one socket, many names. A socket reports IPv6 loopback uncompressed (and
-         * {@code fURI.hostOf} brackets it), so both spellings are here. The wildcard binds are too, IPv4's and IPv6's:
+         * THE LOOPBACK WRITTEN FORMS: one socket, many names. A socket reports IPv6 loopback uncompressed (and
+         * {@code fURI.hostOf} brackets it), so both written forms are here. The wildcard binds are too, IPv4's and IPv6's:
          * a dial back to one reaches this machine as a loopback does.
          */
         private static final Set<String> LOOPBACK_HOSTS =
@@ -3231,7 +3231,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         // An RFC 3986 IP-literal host: `[` an IPv6 address `]`, with an optional zone (`%eth0`, or `%25eth0` as RFC
         // 6874 encodes it). Everywhere else in a fURI brackets open the poly annotation, but directly after `//` a
         // poly cannot stand, and an IPv6 address needs them: its colons would otherwise read as the port separator.
-        // Only hex digits, colons and dots, and at least one colon, so nothing that spells a poly can match.
+        // Only hex digits, colons and dots, and at least one colon, so nothing that writes a poly can match.
         private static final String IP_LITERAL = "\\[(?=[^\\]]*:)[0-9A-Fa-f:.]+(?:%[0-9A-Za-z._~%-]+)?\\]";
         // A LEADING coefficient is the span, {span}path[poly]{point}: it stands before a `/`, or before a lone atom
         // that ends the path (`{3}int{2}`, a slot entry). Before an atom the path continues past (`{0}a/b`) it stays
@@ -3439,12 +3439,12 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             }
             if (!changed) return value;
             final fURI weighted = value.p(point);
-            if (words.size() == 1) return Helper.respelled(weighted, words.getFirst());
-            return Helper.sum(words.stream().map(word -> Helper.respelled(weighted, word)));
+            if (words.size() == 1) return Helper.rewritten(weighted, words.getFirst());
+            return Helper.sum(words.stream().map(word -> Helper.rewritten(weighted, word)));
         }
 
         /**
-         * The root branch a host branch spells when a member of it holds a {@code //}, a route or a host whose data holds
+         * The root branch a host branch writes when a member of it holds a {@code //}, a route or a host whose data holds
          * one ({@code //{a//b,c}/x} is {@code {//a//b,//c}/x}): each member led by the transport's scheme and the {@code //}
          * they share, behind its point if it has one. A brace that opens a member is its point only before a name: before
          * a {@code //} it is the member's own branch of hosts, a numeric one too ({@code //{{0,1}//2,3}/x} is
@@ -3533,7 +3533,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
             if (!matcher.matches()) {
                 // a closed nested list cannot be captured by the strict poly group, so report the poly rule rather
-                // than a generic parse failure when that is what the text is trying to spell
+                // than a generic parse failure when that is what the text is trying to write
                 if (Helper.nestedPolyBracket(furiParse)) throw Helper.polyTypeError("nested '['", furiParse);
                 throw MTronException.of("unable to parse %s to a furi: %s", furiParse, furiParse);
             }
@@ -3541,7 +3541,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             final String host = matcher.group(HOST);
             // THE CROSSROADS (ruling 7): a location and its data that hold a dot read as moves first, and the normal
             // form they fold to is what is parsed. RFC 3986 reads a uri wherever it can (Marko, 2026-12-04: "stick to
-            // RFC if possible and natural"), so a scheme's text folds only where it spells a metatron location, a
+            // RFC if possible and natural"), so a scheme's text folds only where it writes a metatron location, a
             // machine part after its host, its scheme kept on its first host (ws://h::a::/x//.//e is ws://h//e::a::/x);
             // https://h/docs//./x, fs:a//.//b and file:///a//./b read as RFC 3986 reads them. A leading //.. stays as
             // written: it goes back past this text's own hosts, which only a trail answers
@@ -3617,7 +3617,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             final String rng = matcher.group(RNG);
             final Map<String, String> query;
             if (dom != null || rng != null || queryStr != null) {
-                // the parser builds the canonical map directly: the shorthand's dom/rng land in normal-form position
+                // the parser builds the canonical map directly: the shorthand's dom/rng is received in normal-form position
                 // whatever order the grammar captured them in, and the explicit `&` tail is already sorted
                 final SortedMap<String, String> parsedQuery = AbstractfURI.sortedQ();
                 if (dom != null) parsedQuery.put(DOM, dom);
@@ -3987,13 +3987,13 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
         public static SortedMap<String, String> parseQuery(final String query) {
             if (null == query) return AbstractfURI.canonicalQ(null);
-            // the canonical map IS the accumulator: a `k=v` pair lands in normal-form position, and a repeated key
+            // the canonical map IS the accumulator: a `k=v` pair is received in normal-form position, and a repeated key
             // still merges in arrival order ("v1;v2") because the merge function, not the map, owns that rule
             final SortedMap<String, String> parsed = AbstractfURI.sortedQ();
             for (final String pair : query.split("&")) {
                 final String[] kv = pair.split("=", 2);
                 // `%` is the one character no other fURI token claims, so it carries the special characters a
-                // component could not spell otherwise (`+` above all). Decoding is per component, after the split.
+                // component could not write otherwise (`+` above all). Decoding is per component, after the split.
                 parsed.merge(AbstractfURI.decodeQueryComponent(kv[0]),
                              kv.length > 1 ? AbstractfURI.decodeQueryComponent(kv[1]) : "", (v1, v2) -> v1 + ";" + v2);
             }

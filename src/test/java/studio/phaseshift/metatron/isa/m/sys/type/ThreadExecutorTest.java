@@ -195,7 +195,7 @@ public class ThreadExecutorTest extends AbstractMetatronTest {
     }
 
     /**
-     * A JOB'S STDOUT IS ITS SUBMITTER'S: a print on a worker the evaluation started lands in the capture its host
+     * A JOB'S STDOUT IS ITS SUBMITTER'S: a print on a worker the evaluation started is received in the capture its host
      * bound, carried across the hand-off as a timeout's deadline is, and a worker started outside it prints elsewhere.
      * A CAPTURE LIVES AS LONG AS ITS ANSWER: a worker that outlives it (taken by its host) prints to the terminal, and
      * work run unbound (a subscription's delivery) starts workers bound to no stdout.
@@ -209,7 +209,7 @@ public class ThreadExecutorTest extends AbstractMetatronTest {
         })));
         inside.get();
         final FutureObj<Obj> outside = FutureObj.async(instLambda(_ -> bool(mSystem.Helper.bound())));
-        assertEquals("from a worker", printed.text(), "the worker's print lands with whoever started it");
+        assertEquals("from a worker", printed.text(), "the worker's print is received with whoever started it");
         assertEquals(bool(false), outside.get(), "a worker started outside the capture is bound to no stdout");
         // a worker that outlives the answer
         final mSystem.Capture answered = new mSystem.Capture();

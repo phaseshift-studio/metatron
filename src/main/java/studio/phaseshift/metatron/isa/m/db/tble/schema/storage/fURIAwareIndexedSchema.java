@@ -262,7 +262,7 @@ public class fURIAwareIndexedSchema implements TableSchema {
         // a pattern read and therefore never needed this; without it a nested value (a lst inside the
         // stored rec) reads back as noobj on MySQL/MariaDB while working on PostgreSQL.
         // The OR defeats the seg indexes — the price of correctness for a key-value table.
-        // The prefix test is spelled with LENGTH/SUBSTRING rather than CONCAT so it also holds on
+        // The prefix test is written with LENGTH/SUBSTRING rather than CONCAT so it also holds on
         // SQLite, which fURIAwareIndexedSchemaTest runs this class against.
         final String concretePrefix = pattern.retractPattern().toString();
         final String sql = "SELECT furi, obj FROM " + TABLE_NAME +

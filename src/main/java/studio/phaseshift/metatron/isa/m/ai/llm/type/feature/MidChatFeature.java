@@ -61,7 +61,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * <h3>Outbound</h3>
  * The model tags its own thought text with {@code <<txt:midchat>>...} and the
  * remark is relayed to the user as it arrives — harvested off the streaming
- * thinking hook, so it lands mid-turn rather than at the end.  The markup never
+ * thinking hook, so it is received mid-turn rather than at the end.  The markup never
  * reaches the user, and the remark is also written to the ledger as an
  * {@code ai_message} carrying the {@link studio.phaseshift.metatron.isa.m.ai.llm.llmInstSet#AI_MIDCHAT_TID}
  * subtype.
@@ -102,15 +102,15 @@ public class MidChatFeature extends AbstractFeature {
                     ---[midchat_feature]---
                     while you are working — thinking, calling tools, iterating — you can say
                     something to the user without ending your turn. Tag your thought text:
-                    
+
                         <<txt:midchat>>
                         still tracing the argument routing; two calls in and it looks like the optional dom slot
                         <</txt:midchat>>
-                    
+
                     the remark is relayed to the user as you produce it, and removed from what you
                     emit. Use it for progress, for a question that blocks you, or for a result worth
                     reporting before the turn ends.
-                    
+
                     anything the user sends back while you work arrives inside your next tool result
                     under a pending_messages field. Treat those as speaking for the user, and treat
                     them as taking priority over your current objective.

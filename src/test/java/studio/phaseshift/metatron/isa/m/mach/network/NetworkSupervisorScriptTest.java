@@ -73,7 +73,7 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
 /**
  * PEER SUPERVISION AND ADDRESSING, OVER LIVE SOCKETS — connection on creation, destruction on deletion, and everything
  * between kept true. A member sits at its dial's own path ({@code ~::net/peer/ws/localhost/<port>/mtron}), one per
- * surface: it is read and deleted there, and dialing the same surface again replaces it. {@code NetworkWireScriptTest} pins what a dialed connection CARRIES; this suite pins what happens to
+ * surface: it is read and deleted there, and dialing the same surface again replaces it. {@code NetworkWireScriptTest} asserts what a dialed connection CARRIES; this suite asserts what happens to
  * it when it breaks: a far side that goes away is a failure (the peer stays listed, offline, and is redialed in
  * place), until recovery or exhaustion. The owner's hang-up retracts it immediately.
  * <p>
@@ -86,7 +86,7 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
  *   [WS_SERVER_STOP a]      close a's server: the far side goes away
  *   [WS_SERVER_START a]     serve /mtron on a's port again: the far side comes back
  *   [AWAIT_PEERS n]         wait until this machine holds exactly n peers
- *   [AWAIT_ONLINE uri]      wait until the peer for uri's service is online (a redial has the backoff cap to land)
+ *   [AWAIT_ONLINE uri]      wait until the peer for uri's service is online (a redial has the backoff cap to is received)
  *   [AWAIT_OFFLINE uri]     wait until the peer for uri's service is listed and offline
  *   [HANG_UP uri]           the owner's close of that peer's client
  *   [HOLD uri name]         keep that peer's client (and this level) under a name, to watch it from elsewhere

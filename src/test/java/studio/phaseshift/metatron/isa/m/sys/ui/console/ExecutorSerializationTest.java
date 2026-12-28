@@ -94,11 +94,11 @@ public class ExecutorSerializationTest extends AbstractMetatronTest {
     }
 
     @Test
-    void aJobThatReadsTheConsoleLandsAPointerNeverACopy() {
+    void aJobThatReadsTheConsoleWritesAPointerNeverACopy() {
         // */usr/marko/console/executor/result once failed with "prevented infinite recursion": the ledger held the live
         // machine of that very read, whose answer was the ledger. With answers only, a copy still nested every earlier
         // read in every later one (k reads rendered 2^k times over). An answer that lives in the console's space now
-        // lands as a lazy pointer to where it lives, so repeated reads stay one level deep
+        // is received as a lazy pointer to where it lives, so repeated reads stay one level deep
         final Console console = this.aConsoleWithATurn();
         try {
             final Executor executor = console.executor();
@@ -133,10 +133,10 @@ public class ExecutorSerializationTest extends AbstractMetatronTest {
     }
 
     /**
-     * Wait up to two seconds for {@code count} answers: a job's lands when it halts, on a thread of its own.
+     * Wait up to two seconds for {@code count} answers: a job's is received when it halts, on a thread of its own.
      */
     private static void awaitAnswers(final Executor executor, final long count) {
-        assertTrue(awaits(() -> executor.at(uri(RESULT)).asLst().count() >= count, 2000), "every answer lands on the result ledger");
+        assertTrue(awaits(() -> executor.at(uri(RESULT)).asLst().count() >= count, 2000), "every answer is received at the result ledger");
     }
 
     /**

@@ -40,7 +40,7 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 public class MiniWidgetTest extends AbstractMetatronTest {
 
     /**
-     * The accordion marker is the pair the panel's lanes use, and both spellings occupy the declared columns — the
+     * The accordion marker is the pair the panel's lanes use, and both written forms occupy the declared columns — the
      * rest of a host's line is laid out after it.
      */
     @Test

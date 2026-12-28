@@ -182,7 +182,7 @@ public interface Component extends Analyzer.Aggregator {
 
         /**
          * DECLARE a row HERE, under this component's own policy: the ISA refuses a same-level retarget (an import that
-         * silently moved would re-mean every existing spelling), while the network permits one (a denotation restated).
+         * silently moved would re-mean every existing written form), while the network permits one (a denotation restated).
          * The policy is the component's; the act is the same.
          */
         Obj registerPrefix(fURI name, fURI value);
@@ -193,9 +193,9 @@ public interface Component extends Analyzer.Aggregator {
         Obj unregisterPrefix(fURI name);
 
         /**
-         * RESOLVE a spelling against this component's names — {@code //ginger/a} to the service's address,
+         * RESOLVE a written form against this component's names — {@code //ginger/a} to the service's address,
          * {@code math:cos} to a vid — the nearest declaration winning, exactly as {@link #prefixes()} is walked for a
-         * lookup. A spelling this component does not speak is answered unchanged (as its coefficient-one form), so a
+         * lookup. A written form this component does not speak is answered unchanged (as its coefficient-one form), so a
          * caller may align unconditionally. This is the one call every hosted or aliased address is aligned through
          * ({@link Machine.Helper#align}), which is why the contract owns it rather than each level.
          */
@@ -245,7 +245,7 @@ public interface Component extends Analyzer.Aggregator {
             }
 
             /**
-             * THE ONE ACCESS POINT: a SPELLING to the ADDRESS it denotes. Two phases, one function:
+             * THE ONE ACCESS POINT: a WRITTEN FORM to the ADDRESS it denotes. Two phases, one function:
              * <ol>
              *   <li>GLOBAL MAP — each prefixed component replaces the key at ITS slot with its effective table's
              *       value: the ISA owns the SCHEME ({@code math:cos}), the network owns the HOSTED AUTHORITY
@@ -265,7 +265,7 @@ public interface Component extends Analyzer.Aggregator {
                 // while a scheme WITH a host already names a transport (loop://self) and can never be a prefix.
                 if (vid.isPrefixed()) {
                     final fURI aligned = machine.instset().alignPrefix(vid);
-                    // alignPrefix answers the coefficient-one form for an UNPREFIXED spelling too; the original must
+                    // alignPrefix answers the coefficient-one form for an UNPREFIXED written form too; the original must
                     // be kept then, so a caller's coefficient survives an alignment that had nothing to align
                     if (!aligned.equals(vid.one()))
                         name = aligned;
@@ -277,19 +277,19 @@ public interface Component extends Analyzer.Aggregator {
             }
 
             /**
-             * THE REPLACEMENT — the table's value with the spelling's TAIL and everything that qualifies it (poly,
+             * THE REPLACEMENT — the table's value with the written form's TAIL and everything that qualifies it (poly,
              * coefficient, query) carried over. One rule for both slots: the network's tail is the path after the
              * authority, the ISA's the text after the scheme. A substitution that silently dropped the coefficient
              * or the query would make {@code //ginger/a{2}?depth=3} mean something else.
              *
              * @param value     the table's value (an origin for the network, a root path for the ISA)
-             * @param spelling  the address as written — the qualifiers come from here
+             * @param written form  the address as written — the qualifiers come from here
              * @param remainder the tail after the key, or empty/ null when the value already names the whole address
              */
-            public static fURI substitute(final fURI value, final fURI spelling, final String remainder) {
+            public static fURI substitute(final fURI value, final fURI writtenForm, final String remainder) {
                 final fURI extended = null == remainder || remainder.isEmpty() ? value : value.extend(remainder);
-                final fURI polyphonic = spelling.hasPoly() ? extended.poly(spelling.poly()) : extended;
-                return polyphonic.p(spelling.p()).q(spelling.qMap());
+                final fURI polyphonic = writtenForm.hasPoly() ? extended.poly(writtenForm.poly()) : extended;
+                return polyphonic.p(writtenForm.p()).q(writtenForm.qMap());
             }
 
             /**

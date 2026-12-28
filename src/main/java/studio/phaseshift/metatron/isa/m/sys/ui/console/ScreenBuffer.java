@@ -243,7 +243,7 @@ public final class ScreenBuffer {
 
     /**
      * Move the viewport by {@code delta} rows (negative = back into history),
-     * clamped to the content.  Landing on the tail resumes the follow, so
+     * clamped to the content.  Arrival on the tail resumes the follow, so
      * scrolling back down needs no separate "return to live" gesture.
      *
      * @param delta rows to move

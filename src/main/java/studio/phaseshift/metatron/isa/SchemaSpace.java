@@ -242,7 +242,7 @@ public interface SchemaSpace extends Space {
         public static void admit(final SchemaSpace space, final String collection, final Obj value) {
             // ONE VALUE AT A TIME: the type is read, widened and declared back under the space's monitor, so two writers'
             // widenings are never lost to each other. A ?typeq declaration takes typeq's own monitor, not this one: one
-            // landing between the read and the declaration back is replaced, as a later declaration replaces an earlier
+            // arrival between the read and the declaration back is replaced, as a later declaration replaces an earlier
             synchronized (space) {
                 final Type type =
                         type(space, collection); // declared, else inferred from what the store holds on a miss

@@ -38,7 +38,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 /**
  * The pass order every rewriter applies its rules in ({@link Rewriter.Helper#sort}), and the cache that remembers it.
  * <p>
- * Two different claims are pinned here. The first is the ORDER itself, as the rules declare it: {@code ?zindex} ranks a
+ * Two different claims are stated here. The first is the ORDER itself, as the rules declare it: {@code ?zindex} ranks a
  * rule within its instset's grouping and registration breaks ties, so an ANALYSIS rule, which captures the code before
  * its marker and replaces the chain, runs after the rewriting it reports on; {@code ?pre} and {@code ?post} order a
  * rule against other groupings' families; and a declaration on a cycle is void, never a grouping's own rank. The second
@@ -73,7 +73,7 @@ public class RewriterSortTest extends AbstractMetatronTest {
     /**
      * A rule at a stated place in the pass, {@code ?zindex=z} (Marko, 2026-11-20): a capture rule states a big one
      * ({@code profile_analysis} and {@code explain_analysis} carry 1000, see {@code mInstSet}), and a rule that must
-     * follow another states that one's plus one. The place is declared, never a spelling of the name.
+     * follow another states that one's plus one. The place is declared, never a written form of the name.
      */
     private static Inst rule(final String name, final int zindex) {
         return InstSet.Helper.rewriter(f(name).q(ZINDEX, zindex), code -> code);
@@ -174,15 +174,15 @@ public class RewriterSortTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE PLACE IS DECLARED, NOT SPELLED. A rule that is named like a capture rule but states no {@code ?zindex} is an
+     * THE PLACE IS DECLARED, NOT WRITTEN. A rule that is named like a capture rule but states no {@code ?zindex} is an
      * ordinary rule and runs with the others, so the ordering never depends on a name that a rename could change.
      */
     @Test
     void shouldOrderByTheDeclaredMarkerAndNotByTheName() {
-        final Inst spelled = rule("beta_analysis");
+        final Inst written = rule("beta_analysis");
         final Inst declared = rule("gamma_analysis", 1000);
-        assertIterableEquals(List.of(spelled, declared),
-                             Rewriter.Helper.sort(rules(declared, spelled)),
+        assertIterableEquals(List.of(written, declared),
+                             Rewriter.Helper.sort(rules(declared, written)),
                              "the suffix alone is not the place: the ?zindex query is");
     }
 

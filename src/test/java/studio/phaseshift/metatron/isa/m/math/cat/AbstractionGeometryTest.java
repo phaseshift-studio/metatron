@@ -196,7 +196,7 @@ public class AbstractionGeometryTest extends AbstractInstSetTest {
      * A HOME LANE'S KEY IS READ, NOT SKIPPED BY FAILURE — {@code ?place=[local,peer]} emits a home lane (the lane at
      * distance zero, no move) beside the peer's. The realized read-back must walk the home key as the local place,
      * a path rather than a host, so no authority is ever asked of it. The local place is {@link Places#self()}, which a
-     * listener-less test VM does not have: the peer is what this row can pin, and the home lane's own key is the
+     * listener-less test VM does not have: the peer is what this row can assert, and the home lane's own key is the
      * branch's first, asserted first.
      */
     @Test
@@ -232,7 +232,7 @@ public class AbstractionGeometryTest extends AbstractInstSetTest {
      * by a partition whose hash weighs ginger two (Marko, 2026-11-28: a bias is hash's weights), so {@code path.where}
      * records the COUNTS against the designators: {@code [[span=><at]=>[//ginger:8555=>2,//booger:8555=>1]]}. This is
      * the realized share count the emitter clamped to, not the declared band — the rec is the weighted {@code ?place}
-     * spelling, so the read-back is a place set again. A LITERAL seed is dealt when it is planned, by the same weights,
+     * written form, so the read-back is a place set again. A LITERAL seed is dealt when it is planned, by the same weights,
      * and its branch's lanes hold the parts the deal made: each realizes one share.
      */
     @Test

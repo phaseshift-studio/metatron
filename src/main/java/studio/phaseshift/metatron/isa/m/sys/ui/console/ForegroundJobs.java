@@ -75,7 +75,7 @@ public final class ForegroundJobs {
      * parked inside a read when the job ends, the handoff would time out, and
      * restoring the cooked attributes would turn that read into a blocking one
      * that swallows the user's next keystroke — the half-eaten arrow key, where
-     * the escape goes to the watcher and the rest lands in the line as text.
+     * the escape goes to the watcher and the rest is received in the line as text.
      */
     private static final long WATCH_READ_MS = 100;
     private final Console console;

@@ -167,7 +167,7 @@ public interface Stylable<T extends Stylable<T>> {
         }
 
         /**
-         * The rec a style read landed on, or null when there is none.
+         * The rec a style read was received at, or null when there is none.
          */
         private static Rec asStyleRec(final Obj styleObj) {
             if (null == styleObj || styleObj.isNoObj()) return null;

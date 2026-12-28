@@ -119,7 +119,7 @@ public class mParserTest extends AbstractMetatronTest {
      * answered nothing (the declaration is registered under its NAME, without the bracket), the fallback built the
      * name's label, and asking that label for its base type began the very same resolution again — unbounded, so the
      * stack overflowed and mParser's guard reported "infinite recursion in the parser — possible left recursion" for
-     * a grammar that was never recursive. These rows pin the reading, with or without a declaration behind the name.
+     * a grammar that was never recursive. These rows assert the reading, with or without a declaration behind the name.
      */
     @Training.SkipTraining(reason = "asserts only that the source PARSES (assertFalse(parsed.isFail())); the second column is a prose description, not a value the source yields")
     @ParameterizedTest
@@ -331,7 +331,7 @@ public class mParserTest extends AbstractMetatronTest {
     }
 
     // Comment tests that don't fit in CSV (brackets, multi-line)
-    @Training.SkipTraining(reason = "the rows are quoted with the CSV '~' quote character, which the extractor does not strip, so the rendered source keeps its ~ wrappers and does not parse; the method also pins comment-grammar parse forms rather than values")
+    @Training.SkipTraining(reason = "the rows are quoted with the CSV '~' quote character, which the extractor does not strip, so the rendered source keeps its ~ wrappers and does not parse; the method also asserts comment-grammar parse forms rather than values")
     @ParameterizedTest
     @CsvSource(value = {
             // ; sugar path through operator chain
@@ -1474,7 +1474,7 @@ public class mParserTest extends AbstractMetatronTest {
     /**
      * A TYPE ALONE IS NO DOMAIN (Marko, 2026-12-19): abc?x{*}() could read x{*} as the domain or x as a query key, so it
      * is refused, and the domain is written after <=. A coefficient alone is still the domain, as no key is one, and a
-     * plain word is still the query key it is. Each row: a spelling % whether it parses.
+     * plain word is still the query key it is. Each row: a written form % whether it parses.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -1488,7 +1488,7 @@ public class mParserTest extends AbstractMetatronTest {
     public void testATypeAloneIsNoDomain(final String code, final boolean parses) {
         final Obj parsed = mParser.parse(code.trim());
         checkEquality(LOG, bool(parses), bool(!parsed.isFail()), true);
-        // the refusal is what refuses, naming the spelling to write: a parse failing on anything else does not pass
+        // the refusal is what refuses, naming the written form to write: a parse failing on anything else does not pass
         if (!parses)
             assertTrue(parsed.asFail().message().contains("could be the domain or a query key: write the domain ?<="),
                        parsed.asFail().message());

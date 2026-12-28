@@ -107,7 +107,7 @@ public class PlanBuilderTest extends AbstractInstSetTest {
     }
 
     /**
-     * A plan rec written before the singular spelling carries {@code hops} in its decision; {@link Placement#of}
+     * A plan rec written before the singular written form carries {@code hops} in its decision; {@link Placement#of}
      * migrates it to {@code hop} on read — the same compat read the old {@code target/url} keys get — so an old plan
      * still states its budget.
      */

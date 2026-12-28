@@ -176,7 +176,7 @@ public class ObjmtronSerializerPurityTest extends AbstractMetatronTest {
             "int::T             % int::T",
             "{2}int{3}::T       % {2}int{3}::T",
             "{3}int{2}::T       % {3}int{2}::T",        // the same count, 6, but another type: spans never compress
-            "<{2}int{3}>::T     % {2}int{3}::T",        // the bracketed spelling reads the same type
+            "<{2}int{3}>::T     % {2}int{3}::T",        // the bracketed written form reads the same type
             "{2}int::T          % {2}int::T",
             "lst[{3}int{2}]::T  % lst[{3}int{2}]::T",   // a slot run's span lives in the poly, not before the name
             // a type's point trails its name bare, where a uri VALUE's own point is bracketed (</a{2}>)
@@ -194,7 +194,7 @@ public class ObjmtronSerializerPurityTest extends AbstractMetatronTest {
         final String written = ObjmtronSerializer.single().write(type);
         LOG.debug("%s ==> %s", expr, written);
         assertEquals(expected, written);
-        assertEquals(type, ObjmtronSerializer.parse(written), String.format("the spelling reads another type: %s", written));
+        assertEquals(type, ObjmtronSerializer.parse(written), String.format("the written form reads another type: %s", written));
     }
 
     /**
@@ -282,7 +282,7 @@ public class ObjmtronSerializerPurityTest extends AbstractMetatronTest {
      * THE MACHINE'S OWN COMPONENTS ARE PRINTABLE. A processor seeds
      * {@code halted => objs0()} onto its state rec, which is an empty objs — the one value the writer
      * could not render (see the zero-members test above), so {@code /sys/processor.toString()} threw
-     * {@code Range [1, 0) out of bounds for length 0}. This is the symptom at its source, pinned
+     * {@code Range [1, 0) out of bounds for length 0}. This is the symptom at its source, stated
      * against the live machine rather than a hand-built rec: it is what broke
      * {@code NetworkIdentityTest.testComponentSlotsAreBoundNotDeferred}, whose assertion message
      * concatenated the slot.

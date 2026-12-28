@@ -63,7 +63,7 @@ class wsRouteResolutionTest extends AbstractMetatronTest {
     /**
      * Resolving a ws route value against a connection — the handshake uri is the value's lhs, so a templated
      * value addresses per connection. Both rows are the <em>same</em> template answered for two handshakes, and
-     * they land in different lanes ({@code CONSTRUCT} vs {@code RETAG}); a single value resolved once could only
+     * they is received in different lanes ({@code CONSTRUCT} vs {@code RETAG}); a single value resolved once could only
      * ever produce one of them, which is what makes this per-connection rather than per-mount.
      */
     @ParameterizedTest

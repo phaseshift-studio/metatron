@@ -132,7 +132,7 @@ public class mqttSpace extends AbstractSpace<Mqtt3Client> {
 
     private void onConnected(final MqttClientConnectedContext context) {
         if (this.closed.get())
-            this.sjvm.toAsync().disconnect(); // a dial that landed after close()
+            this.sjvm.toAsync().disconnect(); // a dial that was received after close()
         else if (this.established.getAndSet(true))
             LOG.info("{{g}}reconnected{{X}} to mqtt broker %s", this.broker);
     }
@@ -201,7 +201,7 @@ public class mqttSpace extends AbstractSpace<Mqtt3Client> {
             this.at(uri(SERIALIZER), ObjJSONSerializer.simple(), MUTABLE);
         LOG.info("%s serializer loaded: %s", this.tid(), this.at(SERIALIZER));
         this.broker = this.at(uri(HOST)).orThrow(new IllegalArgumentException("config must have a host key")).uriValue();
-        // assigned before the dial: a dial that lands after a failed constructor is hung up through it (onConnected)
+        // assigned before the dial: a dial that is received after a failed constructor is hung up through it (onConnected)
         this.sjvm = this.createClient(config);
         try {
             final Mqtt3ConnAck connAck = this.sjvm.toAsync()
@@ -223,7 +223,7 @@ public class mqttSpace extends AbstractSpace<Mqtt3Client> {
                     .topicFilter(this.redirect(this.pattern, true).toString())
                     .callback(p -> {
                         if (this.closed.get())
-                            return; // a dial that landed after close(), its hang-up in flight
+                            return; // a dial that was received after close(), its hang-up in flight
                         final Deque<byte[]> mine = this.pending.get(p.getTopic().toString());
                         if (null != mine && null != mine.peekFirst() && Arrays.equals(mine.peekFirst(), p.getPayloadAsBytes())) {
                             mine.pollFirst();
@@ -300,7 +300,7 @@ public class mqttSpace extends AbstractSpace<Mqtt3Client> {
         // that publishes nothing, send), so it is kept beside the key
         final fURI key = Space.Helper.key(pattern, obj, Tokens.SUB);
         if (key.hasPattern()) {
-            // a pattern write lands where the cache's own write would (stored entries, else the slots of a stored poly),
+            // a pattern write is received where the cache's own write would (stored entries, else the slots of a stored poly),
             // never on what a read answers: # reads only leaves, and a delete of x/# must remove the containers too
             IteratorUtil.stream(this.cache.targets(key)).map(IdObj::furi).toList().forEach(u -> this.write(u, obj));
         } else {
@@ -320,7 +320,7 @@ public class mqttSpace extends AbstractSpace<Mqtt3Client> {
         // stores a subscription's TARGET and where the callback fires them (routeToSpace).
         // Fired at the MQTT topic, they missed a routed space's subscription (z2m:office/knob,
         // published at z2m/office/knob), which fired for the echo alone.  A pattern write fires
-        // them in the write of each entry it lands on, and not again at the pattern.
+        // them in the write of each entry it is received at, and not again at the pattern.
         return QProc.Helper.processPostWrite(this.qs(), pattern, obj)
                 .orElse(key.hasPattern() ? obj : QProc.Helper.processQlessWrite(this.qs(), key, obj.c(cInt.ONE())).orElse(obj));
     }
@@ -363,7 +363,7 @@ public class mqttSpace extends AbstractSpace<Mqtt3Client> {
     @Override
     public void close() {
         try {
-            // first, so no message lands in the cache as it closes
+            // first, so no message is received in the cache as it closes
             this.hangUp();
             if (null != this.cache)
                 this.cache.close();

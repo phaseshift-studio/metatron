@@ -37,7 +37,7 @@ import static studio.phaseshift.metatron.furi.q.QCollection.INCRQ;
 public class MFail extends MObj implements Fail {
 
     /**
-     * The per-machine fail stack: a fail raised outside any evaluation lands in the processor of the machine it
+     * The per-machine fail stack: a fail raised outside any evaluation is received in the processor of the machine it
      * executes in ({@code ~::proc/fail}).
      */
     public static fURI failStackPattern() {
@@ -137,7 +137,7 @@ public class MFail extends MObj implements Fail {
         // NOTHING BUT THE MINT. No filing (see the doc above) and no chain walk: `ensureFailRefs` follows
         // Throwable.getCause() with no cycle guard, and a fail chain CAN be cyclic — `fail(t, cause)` threads a
         // throwable at the tail of another chain, and a throwable already in that chain closes the loop
-        // (testFailPlusSameFailDoesNotCycle pins that the merged chain must not revisit a node). A walker here
+        // (testFailPlusSameFailDoesNotCycle asserts that the merged chain must not revisit a node). A walker here
         // would spin forever on exactly that input.
         return new MFail(t, FAIL_TID, null);
     }

@@ -51,7 +51,7 @@ public class MInst extends MObj implements Inst {
      * Does an instruction's tid carry its declared argument types in the {@code args} component?
      * <p>
      * ON BY DEFAULT — the signature is the instruction's identity, and an identity that omits half the contract
-     * cannot tell two contracts apart. The switch is an OPT-OUT for a byte-identical legacy spelling:
+     * cannot tell two contracts apart. The switch is an OPT-OUT for a byte-identical legacy written form:
      * {@code -Dmtron.inst.args-in-tid=false}. Read ONCE, at class-init: the instsets register during boot, so a
      * value changed after boot cannot retroactively re-key what is already registered.
      */
@@ -284,7 +284,7 @@ public class MInst extends MObj implements Inst {
         // a zero-coefficient inst is the one zero, as noobj (itself an Inst) already says from its side
         if (this.isNoObj() && other instanceof Obj otherObj && otherObj.isNoObj())
             return true;
-        // AN INSTRUCTION'S IDENTITY IS THE OPERATION, NOT THE CONTRACT'S SPELLING: the tid's `args` component is
+        // AN INSTRUCTION'S IDENTITY IS THE OPERATION, NOT THE CONTRACT'S WRITTEN FORM: the tid's `args` component is
         // the declared argument TYPES (a rendering of what the args poly already carries), so it is compared
         // transparently and SYMMETRICALLY — the previous rule stripped it only when `this.args()` was set, which made
         // equality depend on which side asked. The contract itself is compared by `args()` below.

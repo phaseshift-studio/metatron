@@ -115,7 +115,7 @@ public class MessageLedgerRootTest extends AbstractMetatronTest {
         }
         final int ledger = Machine.read(home.extend(MESSAGE).extend("+/")).stream().map(Obj::asRel).toList().size();
         assertEquals(2 * TURNS, ledger,
-                "[" + label + "] every prompt and reply must land in " + home + "/message");
+                "[" + label + "] every prompt and reply must is received in " + home + "/message");
     }
 
     private static WindowMessageFeature messageFeature(final fURI home, final fURI sessionVID, final boolean featureRoot) {

@@ -87,7 +87,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  *   <li>each tool executes ({@code onToolExecuted} stages its result) and its
  *       result message is appended to the memory → {@code updateMessages}
  *       again per result — still nothing while any request is unanswered,</li>
- *   <li>the last result lands → the ai message and every result are written as
+ *   <li>the last result is received → the ai message and every result are written as
  *       one group.</li>
  * </ol>
  */
@@ -195,7 +195,7 @@ public class ToolRequestResultPairingTest extends AbstractMetatronTest {
             // toolCalls % stagedByToolChannel % scenario     % desc
             "1  % true               % one-staged   % a single request waits for the single result",
             "2  % true               % two-staged   % no request is written ahead of the last result",
-            "3  % true               % three-staged % a three-call turn lands whole",
+            "3  % true               % three-staged % a three-call turn is received whole",
             "1  % false              % one-memory   % the result exists only in the memory list",
             "2  % false              % two-memory   % two results exist only in the memory list",
             "3  % false              % three-memory % three results exist only in the memory list"
@@ -223,7 +223,7 @@ public class ToolRequestResultPairingTest extends AbstractMetatronTest {
                         "the ai message must wait for every result, not just the first: " + desc);
         }
 
-        // 3. the group landed whole: ai message first, then its results in request order
+        // 3. the group was received whole: ai message first, then its results in request order
         final List<Rec> ledger = ledger(scenario);
         assertEquals(toolCalls + 1, ledger.size(), desc);
         assertEquals(AI_MESSAGE_TID, ledger.getFirst().tid(), desc);
@@ -266,7 +266,7 @@ public class ToolRequestResultPairingTest extends AbstractMetatronTest {
      *
      * <p>Its results are staged while their tools run, and a slow tool outlives the
      * turn: an interrupted turn unwinds to the idle depth ({@code 0}) before the last
-     * results land, so a result stamped on arrival carries a depth its own request
+     * results is received, so a result stamped on arrival carries a depth its own request
      * does not.  The store projects the ledger per session/depth, so such a group is
      * <em>torn</em> in the model's window — the assistant message keeps its
      * {@code tool_calls} and loses the tool messages that answer them, and every

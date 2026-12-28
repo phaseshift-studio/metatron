@@ -419,7 +419,7 @@ public class mInstSetTest extends AbstractInstSetTest {
             "{int{2,7}::1,2}.take(5)                                                        % {{2,5}1,{?}2}",
             "{int{2,7}::1,2}.skip(5)                                                        % {{0,2}1,{?}2}",
             // a span: a value's span curls up its copies, and a type's range of copies is no longer divided by its span
-            // (fURI.c threw on {1,2}/{1,3}; fURITest.testCountWrite pins the copies, as a type keeps its own vid)
+            // (fURI.c threw on {1,2}/{1,3}; fURITest.testCountWrite asserts the copies, as a type keeps its own vid)
             "{3}5{3}.take(4)                                                                % {4}5",
             "{3}5{3}.skip(4)                                                                % {5}5",
             "{1,3}int::T.take(2).count()                                                    % 2",
@@ -772,7 +772,7 @@ public class mInstSetTest extends AbstractInstSetTest {
 
     /**
      * What a print answers, and what it printed: the evaluation's stdout is bound to a capture here, as a host that
-     * runs an evaluation binds one (a ws session's frame, an mcp tool call), so the text lands with the test and not
+     * runs an evaluation binds one (a ws session's frame, an mcp tool call), so the text is received with the test and not
      * on the process's terminal. {@code \n} in the printed column is a line break; an empty one printed nothing.
      */
     @ParameterizedTest
@@ -1469,7 +1469,7 @@ public class mInstSetTest extends AbstractInstSetTest {
      * fail, cause chain intact, not "unable to locate inst-f fail::T" in its place. The {@code ?dom=#{*}} hint, which a
      * sharded plan puts on its recombining {@code sum}, makes the sum a gather, applied once to the stream it collected,
      * and nothing resolves against a stream of fails. A bare {@code sum}, or a {@code plus}, finds an inst for each fail,
-     * and the fail propagates in {@code applyFunction}. Either way the inst's coefficient lands on the fail. A caught
+     * and the fail propagates in {@code applyFunction}. Either way the inst's coefficient is received at the fail. A caught
      * fail is a value, so a miss on it still fails.
      */
     @ParameterizedTest
@@ -1567,7 +1567,7 @@ public class mInstSetTest extends AbstractInstSetTest {
             "/zr -> [a=>[b=>1],c=>2]       % /zr/a/ -> */zr/a/               % /zr          % [a=>[b=>1],c=>2]",
             // A KEYED VALUE WRITTEN AT A BRANCH IS LAID OUT BELOW IT, A MERGE: the keys it names are written, the rest
             // kept, a rec held at a key merged likewise, and a rel's or a bag's arrows laid out by tail, so two writers
-            // of one key's arrows both land; a lst is written whole, and a write at the node replaces
+            // of one key's arrows both is received; a lst is written whole, and a write at the node replaces
             "/zm1 -> [a=>1,b=>2]           % /zm1/ -> [b=>3,c=>4]            % /zm1         % [a=>1,b=>3,c=>4]",
             "/zm2 -> noobj                 % /zm2/ -> [a=>[x=>1]]; /zm2/ -> [a=>[y=>2]]                % /zm2     % [a=>[x=>1,y=>2]]",
             "/zm3 -> noobj                 % /zm3/ -> [lop=>(josh=>marko)]; /zm3/ -> [lop=>(marko=>ripple)] % /zm3/lop % [josh=>marko,marko=>ripple]",
@@ -1830,7 +1830,7 @@ public class mInstSetTest extends AbstractInstSetTest {
     @Training(instruction = "what does the mtron expression {{{code}}} evaluate to?", input = "{{{code}}}", output = "{{{expected}}}")
     @ParameterizedTest
     // oneTime: the two seeds are only READ by the rows; re-declaring them before every row re-typed `reck` in
-    // place mid-method (a redefinition lands by re-typing the registered type object), which is what made the
+    // place mid-method (a redefinition is received by re-typing the registered type object), which is what made the
     // `[a,b].as(reck::T)` row resolve against a half-replaced type.
     @TestData(value = {"rec::T[?[=>]]@reck", "lst::T[?[,]]@lyst"}, oneTime = true)
     @CsvSource(value = {

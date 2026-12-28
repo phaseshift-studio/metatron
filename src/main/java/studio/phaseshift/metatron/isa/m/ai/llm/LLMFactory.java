@@ -242,7 +242,7 @@ public final class LLMFactory {
      * The listeners every chat model of this agent carries, assembled once so each provider
      * branch attaches the same set: cost accounting when a cost feature is attached, and the
      * per-chat token-usage calculator when a message feature is attached — the usage it
-     * accumulates is what lands on the chat_result in {@code onCompleteResponse}.
+     * accumulates is what is received at the chat_result in {@code onCompleteResponse}.
      */
     private static List<ChatModelListener> listenersFor(final Agent agent) {
         final List<ChatModelListener> listeners = new ArrayList<>();

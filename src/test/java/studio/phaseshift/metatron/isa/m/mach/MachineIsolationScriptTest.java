@@ -67,7 +67,7 @@ public class MachineIsolationScriptTest extends AbstractMetatronTest {
      * WALKING the containment link, and answers mach0() when there is none. The containment link is therefore what
      * makes a frame's components resolvable at all — a machine nothing holds cannot run its own code, so "a
      * functioning frame that nothing holds" is not a state this VM has. The reachable no-parent machine is the
-     * ROOT, which is what the script below pins.
+     * ROOT, which is what the script below asserts.
      *
      * The containment test remains the right INVARIANT (it says why a pop is refused, and it degrades correctly
      * rather than silently no-op'ing if coherent orphan frames ever exist); the second branch is belt-and-braces.
@@ -92,7 +92,7 @@ public class MachineIsolationScriptTest extends AbstractMetatronTest {
             // and you can walk back into it
             "[STATE] move(<~::nav-alpha::>)",
             "*~.vid() % <::nav-alpha::>",
-            // POP, by contrast, destroys: the cursor lands on the frame it discarded
+            // POP, by contrast, destroys: the cursor is received at the frame it discarded
             "[STATE] pop()",
             "*~.vid() % <::>",
             "[STATE] move(<::>)"
@@ -231,7 +231,7 @@ public class MachineIsolationScriptTest extends AbstractMetatronTest {
 
     /**
      * THE ARITHMETIC, at depth: one step up, several steps up, a composed path DOWN in a single instruction, and
-     * a {@code ~}-based displacement. The last two are the ones that pin the resolution order — {@code ~} has to
+     * a {@code ~}-based displacement. The last two are the ones that assert the resolution order — {@code ~} has to
      * be consumed BEFORE the fold, or the fold pops the base itself and {@code ~/../..} collapses instead of
      * naming an ancestor.
      */
@@ -297,7 +297,7 @@ public class MachineIsolationScriptTest extends AbstractMetatronTest {
 
     /**
      * THE POP CONTRACT, both halves. {@code pop(<~>)} names the frame you stand in, so it is exactly
-     * {@code pop()} — and it lands on {@code ..}. Everything else is REFUSED, loudly: a frame is discarded by the
+     * {@code pop()} — and it is received at {@code ..}. Everything else is REFUSED, loudly: a frame is discarded by the
      * one that holds it, so a sibling (or the parent) is not yours to discard from where you stand, and popping it
      * by address would be a destructive instruction that silently does nothing.
      */
@@ -306,7 +306,7 @@ public class MachineIsolationScriptTest extends AbstractMetatronTest {
             "[STATE] *~.push(<~::pop1::>)",
             "[STATE] *~.push(<~::pop2::>)",
             "*~.vid() % <::pop1::pop2::>",
-            // pop(~) and pop() are one instruction, and both land on the parent
+            // pop(~) and pop() are one instruction, and both is received on the parent
             "[STATE] pop(<~>)",
             "*~.vid() % <::pop1::>",
             "[STATE] pop()",
@@ -336,7 +336,7 @@ public class MachineIsolationScriptTest extends AbstractMetatronTest {
      * unions (memory + instset) come from that parent because that is the machine push is called ON. So push can
      * CROSS a level as well as descend into one, and it leaves what it crossed standing exactly as move does.
      * <p>
-     * This is also the sharpest test that the unions land in the right place: a frame with no vocabulary cannot
+     * This is also the sharpest test that the unions is received in the right place: a frame with no vocabulary cannot
      * resolve even {@code vid()}, so the {@code *~.vid()} rows below would fail for a sibling minted from the
      * WRONG parent (or from no parent at all).
      */
@@ -351,7 +351,7 @@ public class MachineIsolationScriptTest extends AbstractMetatronTest {
             // both are children of the root, and BOTH are live: neither push disturbed the other
             "*<::sib-a::>.tid().eq(/m/mach/machine) % true",
             "*<::sib-b::>.tid().eq(/m/mach/machine) % true",
-            // the two-verb spelling of the same crossing, for contrast: up, then down
+            // the two-verb written form of the same crossing, for contrast: up, then down
             "[STATE] move(<~::..>)",
             "[STATE] *~.push(<~::sib-c::>)",
             "*~.vid() % <::sib-c::>",
@@ -416,12 +416,12 @@ public class MachineIsolationScriptTest extends AbstractMetatronTest {
      * the message says so rather than closing anything.
      * <p>
      * The last block is the contrast that makes the refusal meaningful: the SAME {@code pop()} works one level
-     * down, where a frame does hold the cursor — it closes that frame and lands on the root.
+     * down, where a frame does hold the cursor — it closes that frame and is received at the root.
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
             "[STATE] move(<::>)",
-            // the root is not held by a frame, so there is no frame to release and nowhere to land
+            // the root is not held by a frame, so there is no frame to release and nowhere to is received
             "pop() % <ERROR>",
             // pop(~) is pop(), so it refuses for the same reason — and refuses BEFORE it looks at the argument
             "pop(<~>) % <ERROR>",
@@ -437,7 +437,7 @@ public class MachineIsolationScriptTest extends AbstractMetatronTest {
             // the way back down is a move ...
             "[STATE] move(<~::root-pop::>)",
             "*~.vid() % <::root-pop::>",
-            // ... and here pop() works, because THIS frame is held: it closes and lands on the root
+            // ... and here pop() works, because THIS frame is held: it closes and is received at the root
             "[STATE] pop()",
             "*~.vid() % <::>",
             "[STATE] move(<::>)"
@@ -458,7 +458,7 @@ public class MachineIsolationScriptTest extends AbstractMetatronTest {
      * happen to be standing.
      * <p>
      * It works because a frame's ADDRESS is registered where every frame is registered, so another branch's frame
-     * can be reached by address even though its INTERIOR is isolated (that is pinned separately, in
+     * can be reached by address even though its INTERIOR is isolated (that is stated separately, in
      * {@link #testWalkingTheTreeIsTheOnlyWayIntoAFramesOwnLevel()}). Reading a frame across branches is the
      * enabler; reading what it holds is not, and needs a move.
      */

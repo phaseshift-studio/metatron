@@ -622,7 +622,7 @@ public final class AppPageGenerator {
 
     /**
      * A record of counts as one line: {@code 161 requests · 238,413 output}, numbers grouped by
-     * thousands, keys spelled with spaces. A field that is not a number is not a count.
+     * thousands, keys written with spaces. A field that is not a number is not a count.
      */
     static String counts(final JsonObject counts) {
         final List<String> parts = new ArrayList<>();

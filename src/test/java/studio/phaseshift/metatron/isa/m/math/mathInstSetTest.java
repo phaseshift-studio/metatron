@@ -873,7 +873,7 @@ public class mathInstSetTest extends AbstractInstSetTest {
                     // q mutation via .as(rec::T) and >>=
                     "<//2024.12:25/09/00/00/000?tz=-0500>.as(rec::T)>>=[q=>[tz=>'+0000']]>>q>>tz    % '+0000'",
                     "<//2024.12:25/09/00/00/000?tz=-0500>.as(rec::T)>>=[q=>[tz=>'+0000']]>>q/tz     % '+0000'",
-                    // a path rule is the nested rule it spells: q/tz updates the tz in q
+                    // a path rule is the nested rule it writes: q/tz updates the tz in q
                     "<//2024.12:25/09/00/00/000?tz=-0500>.as(rec::T)>>=[q/tz=>'+0000']>>q>>tz       % '+0000'",
                     // Record → URI → datetime round-trip (fixed Rec→URI q field handling)
                     "[host=><2024.12>,port=>25,path=>[<>,<09>,<00>,<00>,<000>],c=>[min=>1,max=>1],q=>[tz=>'-0500']].as(uri::T).as(datetime::T).as(str::T)    % 'Wednesday, December 25, 2024 09:00:00 AM -05:00'",
@@ -919,11 +919,11 @@ public class mathInstSetTest extends AbstractInstSetTest {
                     "datetime::<//2026.08:9/14/30/00/000?tz=+0000> + second::30.0              % datetime::<//2026.08:9/14/30/30/000?tz=+0000>",
                     "datetime::<//2026.08:9/14/30/30/000?tz=+0000> - second::30.0              % datetime::<//2026.08:9/14/30/00/000?tz=+0000>",
                     "datetime::<//2026.08:9/14/31/00/000?tz=+0000> - datetime::<//2026.08:9/14/30/00/000?tz=+0000> % second::60.0",
-                    // the datetime casts take a datetime: a plain uri is no epoch, however it is spelled
+                    // the datetime casts take a datetime: a plain uri is no epoch, however it is written
                     "<//2026.08:9/14/30/52/123?tz=+0000>.as(int::T)                            % <ERROR>",
                     // an offset moves the instant: 09:00 at -0500 is 14:00 UTC
                     "datetime::<//2024.12:25/09/00/00/000?tz=-0500>.as(int::T)                 % 1735135200000",
-                    // the examples' former yyyy.MM.dd spelling is no datetime: the day belongs in the port
+                    // the examples' former yyyy.MM.dd written form is no datetime: the day belongs in the port
                     "<//2026.08.07/19/48/02/251?tz=+0000>?datetime::T                          % noobj",
                     // datetime_now() lays an absolute path, so its own text reparses as a datetime (the relative
                     // path rendered //yyyy.MM:ddHH/mm/..., which reparses with the hour glued onto the day)
@@ -940,8 +940,8 @@ public class mathInstSetTest extends AbstractInstSetTest {
      * {@code as(int::T)}, the epoch millis, and every comparison reads it. As uri text the 10th sorts before the 9th
      * (the day is the unpadded port), and fURI's compareTo, the order a uri's jvm offers, is a routing test that never
      * reads the day or the zone. The instants, all December 2026: the 9th 10:00Z; the 10th 10:00Z; 23:00 on the 9th at
-     * -0700, which is 06:00 on the 10th UTC; the 10th 05:00Z; and one instant spelled in two zones, 17:00 on the 9th at
-     * -0700 and the 10th 00:00Z. The order ties those two spellings, and a sort breaks the tie by written form, the same
+     * -0700, which is 06:00 on the 10th UTC; the 10th 05:00Z; and one instant written in two zones, 17:00 on the 9th at
+     * -0700 and the 10th 00:00Z. The order ties those two written forms, and a sort breaks the tie by written form, the same
      * whichever comes first. A datetime and an int share no order, though both project to an int.
      */
     @Training(
@@ -975,7 +975,7 @@ public class mathInstSetTest extends AbstractInstSetTest {
                     "{[datetime::<//2026.12:9/10/00/00/000?tz=+0000>,datetime::<//2026.12:9/23/00/00/000?tz=-0700>],[datetime::<//2026.12:10/05/00/00/000?tz=+0000>,datetime::<//2026.12:10/10/00/00/000?tz=+0000>]}.kmerge()   % [datetime::<//2026.12:9/10/00/00/000?tz=+0000>,datetime::<//2026.12:10/05/00/00/000?tz=+0000>,datetime::<//2026.12:9/23/00/00/000?tz=-0700>,datetime::<//2026.12:10/10/00/00/000?tz=+0000>]",
                     // a filter compares by it
                     "{datetime::<//2026.12:9/10/00/00/000?tz=+0000>,datetime::<//2026.12:10/10/00/00/000?tz=+0000>,datetime::<//2026.12:9/23/00/00/000?tz=-0700>}.is(gt(datetime::<//2026.12:10/05/00/00/000?tz=+0000>)).order()   % [datetime::<//2026.12:9/23/00/00/000?tz=-0700>,datetime::<//2026.12:10/10/00/00/000?tz=+0000>]",
-                    // the two spellings of one instant tie, and the tie goes by written form whichever comes first, in the
+                    // the two written forms of one instant tie, and the tie goes by written form whichever comes first, in the
                     // sort,
                     // in the merge of the sorted runs a sharded sort hands home, and in its bounds
                     "{datetime::<//2026.12:9/17/00/00/000?tz=-0700>,datetime::<//2026.12:10/00/00/00/000?tz=+0000>}.order()   % [datetime::<//2026.12:10/00/00/00/000?tz=+0000>,datetime::<//2026.12:9/17/00/00/000?tz=-0700>]",
@@ -1006,9 +1006,9 @@ public class mathInstSetTest extends AbstractInstSetTest {
      * TWO DATETIME FILTERS KEEP THE STRICTER BOUND (law_poset): datetime's comparisons are the generic ones, declared
      * poset and pure, so two filters on one comparison fold to one, the comparison evaluated to tell which bound is
      * stricter, either way round. A member lies between the bounds (the 10th 00:00Z), so a fold that kept the other
-     * bound would keep that member too, and the rewritten chain is pinned beside the value.
+     * bound would keep that member too, and the rewritten chain is stated beside the value.
      */
-    @Training.SkipTraining(reason = "pins the chain the rewriter leaves, a comparison of codes, beside the value")
+    @Training.SkipTraining(reason = "asserts the chain the rewriter leaves, a comparison of codes, beside the value")
     @ParameterizedTest
     @CsvSource(
             value = {
@@ -1064,7 +1064,7 @@ public class mathInstSetTest extends AbstractInstSetTest {
 
     /**
      * THE MATH TYPES HOLD THE ALGEBRAS THEY DECLARE (Marko, 2026-12-02): nat's rig and monoids, cmplx's field and the
-     * instances it spells out, and datetime's order, each registered with two of its elements, values of the type
+     * instances it writes out, and datetime's order, each registered with two of its elements, values of the type
      * itself (a refinement's tid is its own address). cmplx's elements are dyadic, so its field's equations hold
      * exactly in binary floating point: a lst of reals is compared structurally, without the tolerance a real gets.
      * time and second declare nothing, so they are held to real's declaration, the first on their path.
@@ -1183,7 +1183,7 @@ public class mathInstSetTest extends AbstractInstSetTest {
 
     /**
      * THE SUM OF NO COMPLEX NUMBERS IS THE COMPLEX ZERO, a cmplx value as the declared zero is, never the bare lst of two
-     * reals: the rows compare a lst by its members alone, so the seed's tid is pinned here, against the bare lst.
+     * reals: the rows compare a lst by its members alone, so the seed's tid is stated here, against the bare lst.
      */
     @Test
     public void testTheEmptyComplexSumIsTheComplexZero() {

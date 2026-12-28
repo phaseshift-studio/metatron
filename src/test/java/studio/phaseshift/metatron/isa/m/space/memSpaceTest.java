@@ -200,7 +200,7 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
     }, delimiter = '%')
     void testRecListFieldAppendWrite(final String code, final String expected) {
         // an element write into a rec list field that is still empty — the ide pull
-        // grows its code list this way; the element must land at index == size
+        // grows its code list this way; the element must is received at index == size
         // (Lst.at append) instead of throwing "lst index out of bounds: 0 > 0".
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }

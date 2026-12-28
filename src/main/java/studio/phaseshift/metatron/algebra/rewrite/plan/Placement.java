@@ -45,14 +45,14 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * <p>Each placement contributes one chain to the emitted layout and a {@code to(...)} that routes its result:
  * {@code [chain, chain...] == [to(), to(a), ...]}. The rec is
  * {@code [place => (designator | lst | rec), hop => {arity}height, split => {parts}kind, span => lst(spanRecs),
- * inst => lst(uri)?]} — a hop whose arity has no coefficient spelling ({@code 0}, {@code 1}) is the pair
+ * inst => lst(uri)?]} — a hop whose arity has no coefficient written form ({@code 0}, {@code 1}) is the pair
  * {@code [height, arity]}, and a split at its default count is the bare kind.
  *
  * <p><b>The topology enum is a read-compat projection.</b> {@link Shape} was three decisions in one enum; it survives
- * for one cycle as the <em>recorded</em> spelling of the same decision — {@link #shape()} projects it from the axes for
+ * for one cycle as the <em>recorded</em> written form of the same decision — {@link #shape()} projects it from the axes for
  * every member the axes can reproduce, and {@link #target()} and {@link #hop()} are read off the place set and the hop
  * axis. A rec that still states the enum (every plan in the tree today) is migrated into the axes on the way in, by
- * {@link #of(Rec)} and the <em>one</em> table {@link #legacy}, so a reader never branches on which spelling it got.
+ * {@link #of(Rec)} and the <em>one</em> table {@link #legacy}, so a reader never branches on which written form it got.
  *
  * <p><b>The obligations are derived, not declared</b> ({@link #obligations()}): a decision whose shares are
  * <em>regrouped out of order</em> must declare {@code monoidic} (partials regroup) and — unless the merge is
@@ -60,7 +60,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * single home place regroups nothing. The clause is {@link PlaceSet#regroups()}, not "does the set leave home": one
  * home lane is the local fold, but several home lanes ({@code [local{4}]}) are concurrent partials gathered after the
  * fact. The enum's declared sets are the refactor's example ({@code ObligationsTest}), with one recorded exception:
- * {@link Shape#SPACE}, a <em>landing</em> rather than a fan-out, which the axes do not encode yet.
+ * {@link Shape#SPACE}, a <em>arrival</em> rather than a fan-out, which the axes do not encode yet.
  *
  * <p>{@code local} means two things and they stay apart: the origin's <em>tail</em> decision ({@code local} as the
  * whole place set, spans AT/POST — {@code <combiner>.<tail>} runs at home) regroups nothing, so it demands
@@ -74,7 +74,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 public class Placement extends MRec {
 
     /**
-     * The recorded topology of a relocation decision — the enum the axes replace, kept as the read-compat spelling for
+     * The recorded topology of a relocation decision — the enum the axes replace, kept as the read-compat written form for
      * one cycle. Each member's declared laws are the obligations the <em>derivation</em> must reproduce
      * ({@link #obligations()} derives them; {@code ObligationsTest} is the example).
      */
@@ -310,7 +310,7 @@ public class Placement extends MRec {
      * </ul>
      *
      * <p>Every row is exact for the <em>obligations</em> except {@code space}, whose declared set stands because the
-     * axes cannot say "landing" (the recorded exception, {@link #obligations()}). The <em>shape</em> projection is
+     * axes cannot say "arrival" (the recorded exception, {@link #obligations()}). The <em>shape</em> projection is
      * exact for every row but the peer/star collapse ({@link #shapeOf}), which is why a rec that records the enum keeps
      * answering it.
      */
@@ -338,7 +338,7 @@ public class Placement extends MRec {
      *   <li>a single named address at no depth is both the {@code peer} (a one-slave shard) and the {@code star} (a
      *       move fan-out) — what separates them is the cut, which a placement does not hold — so the projection answers
      *       {@code peer};</li>
-     *   <li>a landing ({@code space}) is not a fan-out at all and has no axis spelling yet (the design defers it), so
+     *   <li>an arrival ({@code space}) is not a fan-out at all and has no axis written form yet (the design defers it), so
      *       it projects as the address it names; the recorded token keeps it.</li>
      * </ul>
      *
@@ -399,13 +399,13 @@ public class Placement extends MRec {
 
     /**
      * The members the axes COARSEN — where a placement cannot name what a rec recorded: one named address at no depth
-     * is the {@code peer} (a one-slave shard), the {@code star} (a move fan-out) or a {@code space} (a landing), and
+     * is the {@code peer} (a one-slave shard), the {@code star} (a move fan-out) or a {@code space} (an arrival), and
      * what separates them is the cut, which a placement does not hold.
      */
     private static final Set<Shape> COARSENED = Set.of(Shape.PEER, Shape.STAR, Shape.SPACE);
 
     /**
-     * The recorded topology token — the read-compat spelling of the decision, and all that is left of the enum.
+     * The recorded topology token — the read-compat written form of the decision, and all that is left of the enum.
      * <b>The axes have precedence:</b> the decision is projected through {@link #shapeOf}, and the recorded token
      * answers only where the projection coarsens to {@code peer} and the token is one of the members the axes cannot
      * tell apart ({@link #COARSENED}). So a rec stating both can never contradict itself — the case the old
@@ -440,9 +440,9 @@ public class Placement extends MRec {
      * nothing.
      */
     public Set<Law> obligations() {
-        // THE ONE RECORDED EXCEPTION: a landing is not a fan-out. A space write ships a result to a durable store and
+        // THE ONE RECORDED EXCEPTION: an arrival is not a fan-out. A space write ships a result to a durable store and
         // nothing comes back to recombine, so the cut is never re-applied off-machine — but the axes cannot say
-        // "landing" (the design defers SPACE past them), so its recorded declared set stands. It is inert: no plan in
+        // "arrival" (the design defers SPACE past them), so its recorded declared set stands. It is inert: no plan in
         // the tree carries a space placement.
         if (Shape.SPACE == this.shape())
             return Shape.SPACE.obligations();
@@ -467,7 +467,7 @@ public class Placement extends MRec {
     }
 
     /**
-     * The pre-singular spelling of the {@link studio.phaseshift.metatron.Tokens#HOP hop} key — a read-only alias for
+     * The pre-singular written form of the {@link studio.phaseshift.metatron.Tokens#HOP hop} key — a read-only alias for
      * one cycle: this class migrates it on the way in ({@link #of(Rec)}) and never writes it, and
      * {@link PlanInterpreter#hop} reads it off a chain.
      */
@@ -514,7 +514,7 @@ public class Placement extends MRec {
      * Reconstruct a Placement from a raw {@code rec} — the read-side of the same encoding, and THE migration point:
      * the old {@code target/url} keys and the pre-singular {@code hops} key are folded in, and then a rec that states
      * only the recorded enum is rewritten into the axes by the one table ({@link #legacy}). The legacy keys are kept —
-     * for one cycle they are the read-compat spelling a plan may still be written in.
+     * for one cycle they are the read-compat written form a plan may still be written in.
      */
     public static Placement of(final Rec rec) {
         final Map<Obj, Obj> jvm = new LinkedHashMap<>(rec.jvm());

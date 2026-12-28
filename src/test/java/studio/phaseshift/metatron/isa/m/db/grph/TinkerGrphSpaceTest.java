@@ -528,7 +528,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
      * AN INTEGRAL SUM PAST A LONG IS REFUSED, NEVER CUT (2026-11-26): TinkerPop adds BigInteger properties to a
      * BigInteger, and CommonRewrites.sumOf answered its longValue(), its low 64 bits, a wrong int. A sum a long holds is
      * the int it is, at either end of the range. The walk reads no BigInteger property (MObjFactory has no case for one),
-     * so the rows pin the plan applied on its own. Each row is {@code the two values % the sum, or <ERROR> for a
+     * so the rows assert the plan applied on its own. Each row is {@code the two values % the sum, or <ERROR> for a
      * refusal}.
      */
     @ParameterizedTest
@@ -681,7 +681,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "*/g/E/7.outV(created)                                 % noobj",
                     "*/g/E/7.bothV(created)                                % noobj",
                     // a labeled endpoint ends a fused run as Gremlin's hasLabel(...).inV() (testAnExactSpanFusesAsItsRun
-                    // pins
+                    // asserts
                     // the script): marko's knows edges, not his created one
                     "*/g/V/1.outE().inV(knows)>>name                       % {'vadas','josh'}",
                     "*/g/V/4.{-1}out().{0,1}out()>>name                    % {'marko','vadas','josh','lop'}",
@@ -709,7 +709,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
     }
 
     /**
-     * AN EDGE THAT CROSSED THE WIRE KEEPS ITS LABEL (the 2026-11-22 landing review): a lane that walks edges hands
+     * AN EDGE THAT CROSSED THE WIRE KEEPS ITS LABEL (the 2026-11-22 arrival review): a lane that walks edges hands
      * them on as values, not live elements, and an endpoint step reads such an edge's label off its type's name. The
      * live e7 (marko knows vadas) is written as a frame and read back as a client reads a reply (SELF_VID bound, so
      * nothing is stored): what comes back is no EdgeRec, and its type still names its label, so the endpoint steps'
@@ -1259,7 +1259,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
     }
 
     /**
-     * A LABEL FILTERS THE SAME PUSHED DOWN OR WALKED (the 2026-11-22 landing review; Marko: "just vadas.inE()"): each
+     * A LABEL FILTERS THE SAME PUSHED DOWN OR WALKED (the 2026-11-22 arrival review; Marko: "just vadas.inE()"): each
      * row runs with the pushdown on, one gremlin call, and switched off through the instset access point, mtron's own walk,
      * and answers the same. A label is a uri, every label a call names binds the one uri{*} slot (varargs), and an
      * edge passes when its label is among them. Each row: the chain % its answer.

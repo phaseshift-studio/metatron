@@ -33,7 +33,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
- * A wildcard mount key mounts the paths it describes — pinned, because it once did not.
+ * A wildcard mount key mounts the paths it describes — stated, because it once did not.
  * <p>
  * The route key is written in <b>metatron's</b> pattern language ({@code #} multi-segment, {@code +} single segment).
  * The httpspace carrier handed it verbatim to {@code HttpServer.createContext(String)}, which matches a request path

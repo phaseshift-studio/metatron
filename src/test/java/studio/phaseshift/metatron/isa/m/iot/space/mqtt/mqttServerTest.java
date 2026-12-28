@@ -78,7 +78,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * The mqtt_server, one component per test: a live socket against a live server, each test exercising a single
- * behavior — CONNECT/CONNACK, PINGREQ/PINGRESP, DISCONNECT retiring the session, a PUBLISH landing in the space
+ * behavior — CONNECT/CONNACK, PINGREQ/PINGRESP, DISCONNECT retiring the session, a PUBLISH arrival in the space
  * graph, the acknowledgment a qos-bearing PUBLISH earns, a SUBSCRIBE granted or refused, and the full delivery
  * loop (a subscriber's filter hearing a publish and the PUBLISH it earns in return).
  *
@@ -226,7 +226,7 @@ public class mqttServerTest extends AbstractMetatronTest {
      * A STOP DURING A PUBLISH SERVES NOTHING BEHIND IT. The reader is held in a publish (a guard on the topic's space
      * waits, swallowing any interrupt) with another PUBLISH buffered behind it when it is stopped. Its stop closes the
      * session before it interrupts, so the held publish finishes and the reader then finds the session hung up: the
-     * buffered packet never lands, and the stop is not lost to the swallowed interrupt.
+     * buffered packet never is received, and the stop is not lost to the swallowed interrupt.
      */
     @Test
     public void aStopDuringAPublishServesNothingBehindIt() throws Exception {
@@ -263,7 +263,7 @@ public class mqttServerTest extends AbstractMetatronTest {
             assertTrue(awaitsStopped(reader, WINDOW_MS),
                     () -> "a stopped reader is listed as ended: " + listedThreads(RUN));
             assertTrue(awaitsCount(live.server(), 0), "its session is retired");
-            assertTrue(await(behind).isNoObj(), "the packet behind the held publish never lands");
+            assertTrue(await(behind).isNoObj(), "the packet behind the held publish never is received");
         } finally {
             holding.set(false);
             release.countDown();
@@ -301,7 +301,7 @@ public class mqttServerTest extends AbstractMetatronTest {
     // ======================== the write half: a publish is a space write ========================
 
     @Test
-    public void publishLandsInTheSpaceGraph() throws Exception {
+    public void publishWritesToTheSpaceGraph() throws Exception {
         final fURI topic = FOUNDRY.extend("press/1/temp");
         try (final Live live = serve()) {
             try (final Socket client = open(live.port())
@@ -667,7 +667,7 @@ public class mqttServerTest extends AbstractMetatronTest {
                 }
             final List<Map.Entry<fURI, Long>> entries = new ArrayList<>(plan.entrySet());
 
-            // connect and subscribe every watcher up front, so no publish lands before its filter is registered
+            // connect and subscribe every watcher up front, so no publish is received before its filter is registered
             final List<Socket> watchers = new ArrayList<>();
             for (int s = 0; s < subscribers; s++) {
                 final Socket socket = open(live.port());

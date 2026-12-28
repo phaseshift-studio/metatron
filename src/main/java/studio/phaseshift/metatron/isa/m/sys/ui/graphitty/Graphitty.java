@@ -49,7 +49,7 @@ public class Graphitty {
     public static final String SYNTAX_RULE_PREFIX = "syntax:";
     /**
      * The markdown code-fence marker: {@code ```lang} … {@code ```} is a second
-     * spelling of {@code {{syntax:lang}}} … {@code {{/syntax:lang}}}.
+     * written form of {@code {{syntax:lang}}} … {@code {{/syntax:lang}}}.
      */
     public static final String FENCE = "```";
 
@@ -127,7 +127,7 @@ public class Graphitty {
 
     /**
      * Literal text of the block being captured, or {@code null} when not inside one —
-     * the buffer itself is the "capturing" state.  Only LITERAL text lands here: the
+     * the buffer itself is the "capturing" state.  Only LITERAL text is received here: the
      * markup of the surrounding document (a widget's borders, a colour, a cursor
      * code) still applies inside a block, which is what lets a widget decorate the
      * lines of a block it is drawing.  See {@link #flushSyntax(boolean)}.
@@ -373,7 +373,7 @@ public class Graphitty {
      * reported below a failure — shifts by this many columns to sit under the value rather than
      * under the prompt.  The shift belongs to whoever WRITES the text, not to its producer: a
      * trace's staircase is relative, and this is the one place that says how wide the prompt it
-     * lands under is.
+     * is received under is.
      */
     public static final int RESULT_PROMPT_WIDTH = 3;
 
@@ -436,7 +436,7 @@ public class Graphitty {
      * that has to slice a line at a column boundary.  {@link String#substring} counts
      * chars, a viewport counts columns, and the two part company at the first wide glyph
      * or surrogate pair: windowing by char index shows a caller half a glyph and the
-     * wrong number of columns.  The index never lands inside a surrogate pair, and a
+     * wrong number of columns.  The index never is received inside a surrogate pair, and a
      * zero-width character (a combining mark, a variation selector) stays with what it
      * marks rather than being counted as a column of its own.
      */
@@ -503,7 +503,7 @@ public class Graphitty {
         try {
             final int bufferLength = buffer.length();
             for (int i = 0; i < bufferLength; i++) {
-                // A markdown code fence (```) is a second spelling of the
+                // A markdown code fence (```) is a second written form of the
                 // {{syntax:…}} block: ```lang opens, a ``` closes.  It is a token
                 // like {{…}}, found anywhere in the stream, so a widget's border
                 // markup can precede it and the close can share a line with code.
@@ -598,7 +598,7 @@ public class Graphitty {
                     }
                     // NOT EVERY `{{` IS A TAG: it has to CLOSE (a `}}` to read a name to) and
                     // NAME something this renderer can act on.  Otherwise it is a value whose own
-                    // braces spell `{{` — a stream's opening brace in front of a member's
+                    // braces write `{{` — a stream's opening brace in front of a member's
                     // multiplicity coefficient, {2}[1,2,3] — and the two braces are the text they
                     // look like, with the scan resuming just past the first of them.  Read as a
                     // tag, a value's `{{` consumed everything up to the next `}}` in the line; that
@@ -750,7 +750,7 @@ public class Graphitty {
     /**
      * Whether a rule names something this renderer can act on — a color or cursor rewrite, a
      * close of one, a link, a syntax block, or an emoji shortcode.  A {@code {{…}}} that names
-     * none of those is not markup but a value whose braces spell {@code {{} (a stream's opening
+     * none of those is not markup but a value whose braces write {@code {{} (a stream's opening
      * brace in front of a member's multiplicity coefficient, {@code {2}[1,2,3]}), so the caller
      * draws it as the text it is instead of consuming the line as a tag.
      */

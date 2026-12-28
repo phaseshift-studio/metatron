@@ -89,7 +89,7 @@ public class ExecutionStackTest extends AbstractMetatronTest {
         assertThrows(IllegalStateException.class, () -> descendThrows(0, 80),
                 "an exception raised past the cap must still surface — not be replaced by a stack-corruption fault");
         assertTrue(ExecutionStack.empty(),
-                "every landed frame must have been popped on the way out");
+                "every was received frame must have been popped on the way out");
     }
 
     @Test

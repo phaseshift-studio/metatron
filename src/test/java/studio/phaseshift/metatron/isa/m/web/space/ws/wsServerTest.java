@@ -92,7 +92,7 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
  * A WEBSOCKET SERVER IS A MACHINE'S PRESENCE ({@link wsServer}): a listener on a {@code ws://host:port} socket whose
  * routes are the routes of every machine sharing it. A connection takes the most specific route, and the machine whose
  * route it took evaluates the session and holds the inbound peer. Dials here are loopback, where the dialer records
- * the peer and the listener declines a twin ({@link Network#accept}), so the inbound peer is pinned through
+ * the peer and the listener declines a twin ({@link Network#accept}), so the inbound peer is stated through
  * {@link wsServer#admit} with a remote address.
  */
 //@Isolated
@@ -456,7 +456,7 @@ public class wsServerTest extends AbstractMetatronTest {
             // the raw client's own frames are no machine's: this machine's wire counts only what the server takes
             final long before = Machine.read(f("::net/analyzer/analysis/wire/recv")).orElse(jnt(0)).intValue();
             client.send("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}");
-            assertNotNull(replies.poll(5, TimeUnit.SECONDS), "the server answers the ping");
+            assertNotNull(replies.poll(5, TimeUnit.SECONDS), "the server answers the assertiong");
             assertEquals(before + 1L, Machine.read(f("::net/analyzer/analysis/wire/recv")).orElse(jnt(0)).intValue(),
                     "the request crossed the wire into this machine");
             assertEquals(1L, this.reads(1L).at(uri("count")).intValue(), "and is a read in the socket's own analysis");
@@ -489,9 +489,9 @@ public class wsServerTest extends AbstractMetatronTest {
     }
 
     /**
-     * this socket's read timer once {@code count} reads have landed. A read is recorded when its answer has been given
+     * this socket's read timer once {@code count} reads have been received. A read is recorded when its answer has been given
      * (QProc.Layer records it after the source returns, and the source is what sends the answer), so a client holding
-     * the answer can look before the read lands.
+     * the answer can look before the read is received.
      */
     private Rec reads(final long count) {
         final fURI analysis = this.analysis();
@@ -503,7 +503,7 @@ public class wsServerTest extends AbstractMetatronTest {
             CommonUtil.sleepThread(50);
             reads = Machine.read(analysis).asRec().at(uri("read"));
         }
-        assertFalse(reads.isNoObj(), "a read lands in the socket's analysis within five seconds");
+        assertFalse(reads.isNoObj(), "a read is received in the socket's analysis within five seconds");
         return reads.asRec();
     }
 
@@ -520,7 +520,7 @@ public class wsServerTest extends AbstractMetatronTest {
         final Obj held = Machine.read(f("::net/analyzer/analysis/peer"));
         assertFalse(held.isNoObj(), "a connect shows in the analysis: " + Machine.read(f("::net/analyzer/analysis")));
         // at least the dialed peer: a loopback socket also admits the inbound end as a peer, on the server's own thread,
-        // so whether it is there yet is a race this test does not pin
+        // so whether it is there yet is a race this test does not assert
         assertTrue(held.realValue() >= 1.0d, "the peer this level holds is counted: " + held);
         network.drop(this.socket);
         final long deadline = System.currentTimeMillis() + 5000;
@@ -699,7 +699,7 @@ public class wsServerTest extends AbstractMetatronTest {
     /**
      * A SESSION KEEPS WHERE IT STANDS (Marko, 2026-12-15: "if a session is persisted, it should maintain the same thread
      * on the server and thus, move() is persisted on the server side"). One connection's frames, each answered before
-     * the next is sent: a bare move stands for the session's next frame, a move that heads its frame's chain lands
+     * the next is sent: a bare move stands for the session's next frame, a move that heads its frame's chain is received
      * where its chain ends, and a second connection on the same route stands where its own route put it.
      */
     @Test

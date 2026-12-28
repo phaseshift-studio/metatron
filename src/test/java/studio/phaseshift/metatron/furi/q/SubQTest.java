@@ -109,7 +109,7 @@ public interface SubQTest extends QProcTest {
         final mSystem.Capture writer = new mSystem.Capture();
         writer.run(() -> Machine.write(address, jnt(1)));
         assertTrue(heard.await(5, TimeUnit.SECONDS), "the subscription heard the write");
-        assertEquals("", writer.text(), "the subscriber's print landed in the writer's stdout");
+        assertEquals("", writer.text(), "the subscriber's print was received in the writer's stdout");
         Machine.write(address.addQ(SUBQ, f("/test/subq/named")), noobj());
         assertEquals(List.of(f("/test/subq/kept")), subscribers(address), "the named one alone left");
         Machine.write(address.addQ(SUBQ, f("/test/subq/nobody")), noobj());

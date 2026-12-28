@@ -121,7 +121,7 @@ public final class Reduction {
     }
 
     /**
-     * The code each lane RUNS where it lands, one per lane and in the same order: the lane's program, with the budget
+     * The code each lane RUNS where it is received, one per lane and in the same order: the lane's program, with the budget
      * its cut hands on stated on its head, as a place is shipped it (machInstSet.Helper#budgeted). A lane the plan
      * seeded runs exactly its program, {@code start(part).<run>.<fold>}: the plan dealt it that part. A lane of a
      * computed bag is dealt its part when the branch runs, so the plan names none, and its code is its program alone.

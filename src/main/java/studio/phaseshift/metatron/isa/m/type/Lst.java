@@ -670,10 +670,10 @@ public interface Lst extends Poly<Lst, List<Obj>> {
         }
 
         /**
-         * THE COMPONENT A WORD'S LETTER SPELLS ({@link #asUri}): a uri letter is itself, a hole is the zero the word
-         * dies through, an lst letter is the WORD it is — the components of its own letters spelled alike,
-         * {@code [a,[b,c],d]} spelling {@code a/b/c/d}, for the lst is concatenative where a brace is additive; a str
-         * an int a real or a bool is the uri its text reads, as {@code as?uri<=str} spells it ({@code 233} reads
+         * THE COMPONENT A WORD'S LETTER WRITES ({@link #asUri}): a uri letter is itself, a hole is the zero the word
+         * dies through, an lst letter is the WORD it is — the components of its own letters written alike,
+         * {@code [a,[b,c],d]} written form {@code a/b/c/d}, for the lst is concatenative where a brace is additive; a str
+         * an int a real or a bool is the uri its text reads, as {@code as?uri<=str} writes it ({@code 233} reads
          * {@code <233>}, {@code 'http://'} reads {@code <http://>}); the rest holds no path text
          */
         private static fURI component(final Obj letter) {
@@ -685,19 +685,19 @@ public interface Lst extends Poly<Lst, List<Obj>> {
                 throw letter.asFail().asException();
             if (letter.isStr() || letter.isInt() || letter.isReal() || letter.isBool())
                 return Singleton.f(Uri.objToString(letter));
-            throw MTronException.of("the letter %s spells no uri component", letter.toCleanString());
+            throw MTronException.of("the letter %s writes no uri component", letter.toCleanString());
         }
 
         /**
-         * THE URI A LST SPELLS (Marko, 2026-11-28 and 11-29), the word ring's embedding in the uri ring and the
+         * THE URI A LST WRITES (Marko, 2026-11-28 and 11-29), the word ring's embedding in the uri ring and the
          * inverse of {@link Uri.Helper#asLst}: the uri sum of the lst's words, each word the product of the components
-         * its letters spell ({@link #component}, joined by {@link fURI#mult}), so a place letter ({@code </>},
+         * its letters write ({@link #component}, joined by {@link fURI#mult}), so a place letter ({@code </>},
          * {@code <//0>}, {@code <ws://h:1>}) roots the path, a hop letter switches machines, a mono letter holds its
          * text as a segment, an lst letter is the word it is, and a last letter that is empty but for a query is
-         * a branch's trailing marker: {@code [a,b,c]} spells {@code a/b/c}, {@code [a,{b,d},c]} spells
-         * {@code a/{b,d}/c}, {@code [a,[b,c],d]} spells {@code a/b/c/d} and
-         * {@code [<//0>,<//1>,data,g]} spells {@code //0//1/data/g}. A word's coefficient is its point (the lst's own
-         * point is the processor's to carry, as any lhs's is), and a lst with no live word spells the hole, the zero.
+         * a branch's trailing marker: {@code [a,b,c]} writes {@code a/b/c}, {@code [a,{b,d},c]} writes
+         * {@code a/{b,d}/c}, {@code [a,[b,c],d]} writes {@code a/b/c/d} and
+         * {@code [<//0>,<//1>,data,g]} writes {@code //0//1/data/g}. A word's coefficient is its point (the lst's own
+         * point is the processor's to carry, as any lhs's is), and a lst with no live word writes the hole, the zero.
          */
         public static Uri asUri(final Lst lst) {
             final List<fURI> terms = words(lst.lstValue(), cInt.ONE()).entrySet().stream()
@@ -707,9 +707,9 @@ public interface Lst extends Poly<Lst, List<Obj>> {
                         final fURI last = letters.isEmpty() || !letters.getLast().isUri() ? null : letters.getLast().uriValue();
                         final boolean marker = letters.size() > 1 && null != last && last.path().isEmpty()
                                 && null == last.host() && null == last.scheme();
-                        final fURI spelled = (marker ? letters.subList(0, letters.size() - 1) : letters).stream()
+                        final fURI written = (marker ? letters.subList(0, letters.size() - 1) : letters).stream()
                                 .map(Lst.Helper::component).reduce(fURI::mult).orElse(Singleton.f(""));
-                        return (marker ? spelled.asBranch().addQ(last.qMap()) : spelled).p(word.getValue());
+                        return (marker ? written.asBranch().addQ(last.qMap()) : written).p(word.getValue());
                     }).toList();
             return terms.isEmpty() ? Uri.ZERO : uri(fURI.Helper.sum(terms.stream()));
         }
@@ -717,7 +717,7 @@ public interface Lst extends Poly<Lst, List<Obj>> {
         /**
          * A word times a coefficient, written where a lst keeps its point coefficient: on its first letter, as a lst is multilinear in
          * its letters (Claim 24), so {@code [a,b]} twice is {@code [{2}a,b]}, and a brace there scales each member. A lst
-         * with a point is a sub-word ({@link #isSubWord}), so the point coefficient never lands on a lst letter: a lst letter is wrapped
+         * with a point is a sub-word ({@link #isSubWord}), so the point coefficient never is received at a lst letter: a lst letter is wrapped
          * as the sub-word that holds it ({@code [[x,y],z]} twice is {@code [{2}[[x,y]],z]}), a sub-word's point takes the
          * point coefficient, and one back at point one is spliced into its letters ({@code [{-1}[a,b],c].neg()} is {@code [a,b,c]}).
          * The unity has no letter, so it carries its point coefficient as the sub-word it is, as {@code <> + <>} is {@code <{2}>}:
@@ -1026,9 +1026,9 @@ public interface Lst extends Poly<Lst, List<Obj>> {
         }
 
         /**
-         * A SLOT IS A VARIABLE WHEN IT IS SPELLED AS ONE: {@code A} — or {@code A{2}} — is a generic, which is
+         * A SLOT IS A VARIABLE WHEN IT IS WRITTEN AS ONE: {@code A} — or {@code A{2}} — is a generic, which is
          * exactly what {@link fURI#isGeneric()} recognizes (all-caps segments), while {@code int} and {@code /m/int}
-         * are concrete types. {@code A}..{@code G} are the constants on {@link InstSet}; reading them by spelling
+         * are concrete types. {@code A}..{@code G} are the constants on {@link InstSet}; reading them by written form
          * means a type reached through a scheme or a query is never mistaken for a variable.
          */
         public static boolean hasGenericSlot(final List<String> poly) {
@@ -1039,8 +1039,8 @@ public interface Lst extends Poly<Lst, List<Obj>> {
         }
 
         /**
-         * An index spelled as a variable: {@code A}, {@code A{2}}, or {@code {*}A{*}} — a bracket writes an index
-         * {@code {point}value{span}}, so its name is read past a leading point. A cheap spelling guard comes first:
+         * An index written as a variable: {@code A}, {@code A{2}}, or {@code {*}A{*}} — a bracket writes an index
+         * {@code {point}value{span}}, so its name is read past a leading point. A cheap written form guard comes first:
          * only an all-caps NAME can be a variable, so the text is read before the furi parser is asked about it (a
          * {@code ,} or a {@code +} index is not a name at all).
          */

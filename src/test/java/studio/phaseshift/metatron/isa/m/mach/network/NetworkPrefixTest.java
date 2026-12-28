@@ -50,21 +50,21 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 /**
  * A NETWORK NAME IS DENOTATION, NOT REACH: {@code //self/a} denotes {@code loop://self/a} because a name was BOUND to
- * that origin, and the binding lives at the root so no frame can change what the spelling means.
+ * that origin, and the binding lives at the root so no frame can change what the written form means.
  * <p>
- * A NAME IS SPELLED {@code //name} AND STORED {@code name}: the access point reads and writes the spelling a peer is called by,
+ * A NAME IS WRITTEN {@code //name} AND STORED {@code name}: the access point reads and writes the written form a peer is called by,
  * and the table keeps the label resolution asks for. What is read is therefore what may be written back, and a row
- * spelled any other way is refused rather than stored under an address no read would ever ask for.
+ * written any other way is refused rather than stored under an address no read would ever ask for.
  * <p>
  * Every row runs over the loop client — the identity peer, whose reads evaluate against this machine — so a name is
- * proved to denote exactly what its spelled-out twin denotes without a socket anywhere.
+ * proved to denote exactly what its written-out twin denotes without a socket anywhere.
  */
 public class NetworkPrefixTest extends AbstractMetatronTest {
 
     private static final fURI NAME = f("//self");
     private static final fURI LOOP = f("loop://self");
     /**
-     * the reported spelling, bound to a ws origin and never dialed: alignment is pure, so the whole tail can be proved
+     * the reported written form, bound to a ws origin and never dialed: alignment is pure, so the whole tail can be proved
      * without a socket anywhere.
      */
     private static final fURI GINGER = f("//ginger");
@@ -116,7 +116,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
      * side's to serve — {@code //ginger/a/b/c} is {@code ws://ginger.local:8555/a/b/c}, never the origin's root.
      * <p>
      * Asserted at {@link Machine.Helper#align} — the ONE access point {@code read}, {@code write} and the nomadic extractor all
-     * ask — because alignment is pure: the far machine need not exist to prove what the spelling denotes.
+     * ask — because alignment is pure: the far machine need not exist to prove what the written form denotes.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -124,7 +124,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
             "//ginger/a                 % ws://ginger.local:8555/a",
             "//ginger/a/b/c             % ws://ginger.local:8555/a/b/c",
             "//ginger/a/b/c?depth=3     % ws://ginger.local:8555/a/b/c?depth=3",
-            // EXPLICIT AND SCHEMED SPELLINGS ARE NOT NAMES: a port names a service, a scheme names its transport
+            // EXPLICIT AND SCHEMED WRITTEN FORMS ARE NOT NAMES: a port names a service, a scheme names its transport
             "//ginger:8555/a            % //ginger:8555/a",
             "loop://ginger/a            % loop://ginger/a",
             "http://ginger/a/b/c        % http://ginger/a/b/c",
@@ -144,7 +144,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
             "//{0,1}/a                  % <//{0,1}/a>",
             "//{{2}0,1}/a               % <//{{2}0,1}/a>",
             // //LOCAL IS THE CURRENT AUTHORITY (ruling 22), bound by no table: it aligns to here, as ~ is read, and a
-            // machine part is this host's own. With a port or a scheme it is no name, as any other spelling is
+            // machine part is this host's own. With a port or a scheme it is no name, as any other written form is
             "//local                    % ~",
             "//local/a                  % ~/a",
             "//local/a/b?depth=3        % ~/a/b?depth=3",
@@ -192,7 +192,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
         assertEquals(f("<loop://{other,self}/a>"), Machine.Helper.align(Machine.current(), f("//+/a")),
                 "//+/a is every name's /a");
         // the path's branch flattens first (//+/{a,b} is //+/a + //+/b), and each term is every name's: every name at
-        // every path, a sum the product of the names and the paths spells (issue 6 of the fURI probe, Marko 2026-12-10)
+        // every path, a sum the product of the names and the paths writes (issue 6 of the fURI probe, Marko 2026-12-10)
         assertEquals(f("<loop://{other,self}/{a,b}>"),
                 Machine.Helper.align(Machine.current(), f("//+/{a,b}")), "//+/{a,b} is every name's /a and /b");
         assertEquals(4L, Machine.Helper.align(Machine.current(), f("//+/{a,b}")).branches().count(), "four terms");
@@ -300,7 +300,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
     /**
      * THE REPORTED ZERO (Marko, 2026-11-26): with a row written as its dial's address, {@code <//name/p>.*_.count()}
      * answered 0 where {@code *<//name/p>.count()} answered 101. A read the run computes aligns the name, and the route
-     * the row kept put every tail under it, while a read bound at compile time hands the peer the spelling as written.
+     * the row kept put every tail under it, while a read bound at compile time hands the peer the written form as written.
      */
     @Test
     void testARowWrittenWithItsRouteReadsWhereItsOriginDoes() {
@@ -320,17 +320,17 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
     void testAnUnboundNameFailsClosed() {
         // knowledge is declared, never emergent: nothing may resolve a name just because a peer happens to answer
         assertTrue(Machine.read(f("//nobody/sys/thread/main")).isNoObj(), "an unbound name denotes nothing");
-        // ... AND AN UNKNOWN SCHEME IS INERT: a spelling no table holds denotes nothing rather than exploding
-        assertTrue(Machine.read(f("boo:")).isNoObj(), "an unbound scheme-only spelling is noobj");
-        assertTrue(Machine.read(f("boo:/x")).isNoObj(), "an unbound scheme-only spelling is noobj");
+        // ... AND AN UNKNOWN SCHEME IS INERT: a written form no table holds denotes nothing rather than exploding
+        assertTrue(Machine.read(f("boo:")).isNoObj(), "an unbound scheme-only written form is noobj");
+        assertTrue(Machine.read(f("boo:/x")).isNoObj(), "an unbound scheme-only written form is noobj");
     }
 
     /**
-     * A SCHEME-ONLY SPELLING IS NOT A PEER, so a move to one must fail BY ADDRESS — never be shipped, and never reach
+     * A SCHEME-ONLY WRITTEN FORM IS NOT A PEER, so a move to one must fail BY ADDRESS — never be shipped, and never reach
      * the origin arithmetic with no host to compute from (which is how it crashed before: "Index -1 out of bounds").
      */
     @Test
-    void testAMoveToAnUnresolvedSpellingFailsCleanly() {
+    void testAMoveToAnUnresolvedWrittenFormFailsCleanly() {
         final Obj moved = Machine.evaluate("move(boo:)");
         assertTrue(moved.isFail(), "an unresolvable move fails: " + moved);
         assertFalse(moved.toString().contains("Index"), "it must fail by address, not by list arithmetic: " + moved);
@@ -392,7 +392,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
 
     /**
      * //LOCAL IS THE CURRENT AUTHORITY (ruling 22, Marko 2026-12-10: "treat it like ~"): written and read here, a vid
-     * spelled from it is located as a ~ vid is, here's or a machine's, a sum holds it beside a name, push takes it as
+     * written from it is located as a ~ vid is, here's or a machine's, a sum holds it beside a name, push takes it as
      * this host, a route that leaves from one of its machines is refused, and no accessor binds it.
      */
     @Test
@@ -468,13 +468,13 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE TABLE IS READ IN THE SPELLING IT IS WRITTEN IN, and stored in the one resolution asks for. A row is
+     * THE TABLE IS READ IN THE WRITTEN FORM IT IS WRITTEN IN, and stored in the one resolution asks for. A row is
      * {@code //self => origin} when read through the access point and {@code self => origin} in the component's own rec —
      * that strip IS the lookup: {@code //self/a} asks the table for {@code self}.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            // the spelling a peer is called by | the label the table stores | the origin it denotes
+            // the written form a peer is called by | the label the table stores | the origin it denotes
             "//self                     % self                   % loop://self",
             "//ginger                   % ginger                 % ws://ginger.local:8555",
     })
@@ -482,7 +482,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
                                                             final String origin) {
         final Obj shown = Machine.read(f("::net/prefix"));
         assertTrue(shown.isRec(), "the network keeps its names: " + shown);
-        assertTrue(keys(shown.asRec()).contains(shownKey), "the access point reads the spelling a peer is called by: " + shown);
+        assertTrue(keys(shown.asRec()).contains(shownKey), "the access point reads the written form a peer is called by: " + shown);
         assertTrue(keys(Machine.current().network().prefixes()).contains(storedKey),
                 "the table stores the label resolution asks for: " + Machine.current().network().prefixes());
         // AN ENTRY IS ADDRESSED BY THE LABEL -- the only form a path can carry
@@ -506,7 +506,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE ACCESS POINT TAKES THE SPELLING, NOT THE KEY. A table written with markers is stripped once, on the way in, so the
+     * THE ACCESS POINT TAKES THE WRITTEN FORM, NOT THE KEY. A table written with markers is stripped once, on the way in, so the
      * row it creates is one resolution will ask for — and reading the access point back answers exactly what was written.
      */
     @ParameterizedTest
@@ -518,21 +518,21 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
     void testTheWholeDeclarationTableStripsTheMarker(final String written, final String stored) {
         final Obj answer = Machine.write(f("::net/prefix"), rec(uri(written), uri(LOOP.toString())));
         assertFalse(answer.isNoObj(), written + " is a prefix and is accepted: " + answer);
-        assertTrue(keys(answer.asRec()).contains(written), "the write answers the spelling it was given: " + answer);
+        assertTrue(keys(answer.asRec()).contains(written), "the write answers the written form it was given: " + answer);
         assertTrue(keys(Machine.read(f("::net/prefix")).asRec()).contains(written), "what is written is what is read");
         assertTrue(keys(Machine.current().network().prefixes()).contains(stored), "the row is stored as its label");
         assertFalse(Machine.read(f(written + "/sys/thread/main")).isNoObj(), "the row the access point wrote resolves");
     }
 
     /**
-     * THE REPORTED CONSOLE LINE, END TO END: the expression form binds the row, echoes the spelling it was written in,
+     * THE REPORTED CONSOLE LINE, END TO END: the expression form binds the row, echoes the written form it was written in,
      * and the name then reads through to the origin the row names.
      */
     @Test
-    void testTheConsoleLineBindsAndEchoesTheMarkedSpelling() {
+    void testTheConsoleLineBindsAndEchoesTheMarkedWrittenForm() {
         final Obj echo = Machine.evaluate("::net/prefix -> [//svc => <loop://self>]");
         assertTrue(echo.isRec(), "the write answers the table it wrote: " + echo);
-        assertTrue(keys(echo.asRec()).contains("//svc"), "the echo keeps the spelling: " + echo);
+        assertTrue(keys(echo.asRec()).contains("//svc"), "the echo keeps the written form: " + echo);
         assertTrue(keys(Machine.current().network().prefixes()).contains("svc"), "the table keeps the label");
         assertFalse(Machine.read(f("//svc/sys/thread/main")).isNoObj(), "and the named tail reads through");
     }
@@ -559,22 +559,22 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE JAVA ACCESSORS SPEAK THE SAME DIALECT AS THE ACCESS POINT: a name is given spelled {@code //name} or as the label
+     * THE JAVA ACCESSORS SPEAK THE SAME DIALECT AS THE ACCESS POINT: a name is given written {@code //name} or as the label
      * the table stores, and either way ONE row is bound — not a second key beside the first.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            // registered by | unbound by: each row crosses the two spellings on purpose
+            // registered by | unbound by: each row crosses the two written forms on purpose
             "//bound        % bound",
             "bound          % //bound",
     })
-    void testTheAccessorsTakeEitherSpellingAndBindOneRow(final String registered, final String unbound) {
+    void testTheAccessorsTakeEitherWrittenFormAndBindOneRow(final String registered, final String unbound) {
         Machine.current().network().registerPrefix(f(registered), LOOP);
         assertEquals(1, keys(Machine.current().network().prefixes()).stream().filter("bound"::equals).count(),
-                "the label and its spelling are one row: " + Machine.current().network().prefixes());
+                "the label and its written form are one row: " + Machine.current().network().prefixes());
         Machine.current().network().unregisterPrefix(f(unbound));
         assertTrue(Machine.read(f("//bound/sys/thread/main")).isNoObj(),
-                "unbinding by either spelling removes the one row");
+                "unbinding by either written form removes the one row");
     }
 
     /**
@@ -584,11 +584,11 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
     @Test
     void testARootMoveShipsToThePeersRoot() {
         assertEquals(6, Machine.evaluate("5.move(<//self/>).plus(1)").intValue(),
-                "a root move lands on the peer's root machine and the tail runs there");
+                "a root move is received at the peer's root machine and the tail runs there");
     }
 
     /**
-     * `//boo:a` IS NOT "NAME: PATH" — the colon is the PORT separator, and `a` is no port, so the spelling parses as
+     * `//boo:a` IS NOT "NAME: PATH" — the colon is the PORT separator, and `a` is no port, so the written form parses as
      * host `boo` with a path whose first segment is `:a`. A move to it must therefore FAIL BY ADDRESS. It used to crash
      * in the printer ("Index -1 out of bounds") when the resolved code rendered that segment as nothing, which hid the
      * diagnostic entirely; the failure itself is correct and unchanged.
@@ -598,7 +598,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
         Machine.current().network().registerPrefix(f("boo"), f("ws://booger.local:8555"));
         final fURI colon = f("//boo:a");
         assertEquals("boo", colon.host(), "the name is the host");
-        assertFalse(colon.hasPort(), "`a` is no port, so the colon lands in the path");
+        assertFalse(colon.hasPort(), "`a` is no port, so the colon is received in the path");
         final Obj moved = Machine.evaluate("move(//boo:a)");
         assertTrue(moved.isFail(), "a move to a path that is not a machine fails: " + moved);
         assertFalse(moved.toString().contains("Index"), "it must fail by address, not crash the printer: " + moved);

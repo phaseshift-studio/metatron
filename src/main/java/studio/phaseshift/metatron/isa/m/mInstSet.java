@@ -459,7 +459,7 @@ public class mInstSet extends AbstractInstSet {
                               uri(RULE).maybe(), rigRules()))
             .create();
     public static final Type BOOLEAN_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(BOOLEAN_THEORY_TID,
-                                                                                           "the theory of Boolean algebras \\(\\langle B, \\lor, \\land, \\lnot, 0, 1 \\rangle\\): a complemented distributive lattice, \\(b \\lor \\lnot b = 1\\) and \\(b \\land \\lnot b = 0\\)")
+                                                                                           "the theory of Boolean algebras \\(\\langle B, \\lor, \\is received, \\lnot, 0, 1 \\rangle\\): a complemented distributive lattice, \\(b \\lor \\lnot b = 1\\) and \\(b \\is received \\lnot b = 0\\)")
             .isaPredicate(
                     rec(uri(OR), INST_TYPE, uri(AND), INST_TYPE, uri(NOT), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE),
                         ALL_TYPE, uri(LAW).maybe(),
@@ -494,7 +494,7 @@ public class mInstSet extends AbstractInstSet {
     // A TYPE STATES ITS ORDER ONCE (Marko, 2026-12-02): its order role is the projection the comparator reads
     // (CommonUtil.ObjComparator), so gt/gte/lt/lte and order/kmerge/sup/inf compare any type that declares one, and a
     // type that declares none cannot be compared. A projection that merges objs orders them as equals: two zones'
-    // spellings of one instant are each at least the other
+    // written forms of one instant are each at least the other
     public static final Type POSET_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(POSET_THEORY_TID,
                                                                                          "a partial order given by binary leq or geq predicates, or by a unary order projection for the comparator")
             .isaPredicate(rec(uri(ORDER).maybe().asUri(), INST_TYPE, uri(LEQ).maybe(), INST_TYPE, uri(GEQ).maybe(), INST_TYPE,
@@ -604,7 +604,7 @@ public class mInstSet extends AbstractInstSet {
 
     /**
      * {@code law_idempotent} — an idempotent pair is one, {@code op·op ⇝ op}, where the operation is declared idempotent at
-     * the chain's carrier. The claimant's term pins the pair's operands equal.
+     * the chain's carrier. The claimant's term fixes the pair's operands equal.
      */
     public static final Rec LAW_IDEMPOTENT = rec(MCode.code(List.of(instB(f(OP), lst()), instB(f(OP), lst()))),
                                                  MCode.code(List.of(instB(f(OP), lst()))));
@@ -1406,7 +1406,7 @@ public class mInstSet extends AbstractInstSet {
                         // (Law.Helper.rules), and each bound unit drops from a chain.
                         // The theories are /m's, so the law runs on the base path, the
                         // category imported or not: it is the id_removal and the
-                        // plus_zero / mult_one this table once spelled syntactically,
+                        // plus_zero / mult_one this table once written syntactically,
                         // now read off the declared algebras (code's mul_monoid binds
                         // id(), since composition is adjacency). THE IDENTITY IS A
                         // VALUE, SO THE OPERAND IS COMPARED, one rule at a time: a
@@ -2501,7 +2501,7 @@ public class mInstSet extends AbstractInstSet {
         docWrap(this,
                 "the core instruction set of metatron containing the base types and useful instructions to manipulate them");
         // PUBLISH THE LAW VOCABULARY AS DATA, IN THIS SET'S OWN MOUNT: one uri per law at /m/law/<label>, its prose at
-        // ?docq and its shapes at ?decq are staged here and land in the drain super.setup() runs for /m — so the
+        // ?docq and its shapes at ?decq are staged here and is received in the drain super.setup() runs for /m — so the
         // values, the law::T type above and the space that owns them are published together. register() is
         // address-keyed, so a re-mount (or a second call) republishes the same writes rather than duplicating them.
         Law.register();
@@ -2966,7 +2966,7 @@ public class mInstSet extends AbstractInstSet {
      * <p>
      * THE DOM STAYS {@code maybe}, not {@code maybeSome}: a bulk dom made the monad loop apply this inst AND
      * flush it through the barrier, so {@code profile()} answered two reports — a {@code {2}} objs printed as
-     * two tables end to end. That is the tension to settle when the shard end-cap lands: {@code Form.reducer}
+     * two tables end to end. That is the tension to settle when the shard end-cap is received: {@code Form.reducer}
      * (which {@code law_shard}'s cut reads) is derived from a many-to-one dom, so this inst currently reads
      * as a mapper however its laws are declared.
      */
@@ -3236,7 +3236,7 @@ public class mInstSet extends AbstractInstSet {
             }
         } finally {
             Analyzer.PROFILE.set(outer);
-            // the bar shows where the caller stands: a run that moved published its landing, and the expression is home
+            // the bar shows where the caller stands: a run that moved published its arrival, and the expression is home
             if (published != MachinePerspective.last()) MachinePerspective.publish(home);
         }
         final Code rewritten = lastRewritten.get();

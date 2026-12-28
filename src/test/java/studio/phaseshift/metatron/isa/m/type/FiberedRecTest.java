@@ -690,7 +690,7 @@ public class FiberedRecTest extends AbstractMetatronTest {
      * itself a bundle answers its own fields, so the {@code a} in its fiber2 is not the outer bundle's. Depth is
      * written: fiber2 is one of the fiber's own keys, so {@code fiber2/a} reaches it, and {@code >>fiber} makes the
      * inner bundle the one asked. An update reaches the same places a read does, and a path rule is the nested rule it
-     * spells, so {@code fiber/a} asks the inner bundle as {@code >>fiber>>a} does.
+     * writes, so {@code fiber/a} asks the inner bundle as {@code >>fiber>>a} does.
      * <p>
      * Every key is asked, an int too, and a pattern reads each level's matches. A fiber holding a bag answers with
      * each rec in it, and each takes the update of the keys it holds. A fiber the bundle never writes back, a pattern's
@@ -753,7 +753,7 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "box::[a=>1,fiber=>nest::[a=>2,fiber2=>[a=>3]]]>>a/                         % {a=>1,fiber/a=>2}",
             "box::[a=>1,fiber=>nest::[a=>2,fiber2=>[a=>3]]] >>= [a=>plus(10)]           % box::[a=>11,fiber=>nest::[a=>12,fiber2=>[a=>3]]]",
             "box::[a=>1,fiber=>nest::[a=>2,fiber2=>[a=>3]]] >>= [fiber2/a=>plus(10)]    % box::[a=>1,fiber=>nest::[a=>2,fiber2=>[a=>13]]]",
-            // a path rule is the nested rule it spells: through a fiber the fiber is asked, as >> asks it; a bag at the
+            // a path rule is the nested rule it writes: through a fiber the fiber is asked, as >> asks it; a bag at the
             // path is replaced, not appended to, and a first key that holds no poly keeps its value
             "box::[a=>1,fiber=>nest::[a=>2,fiber2=>[a=>3]]] >>= [fiber/a=>plus(10)]     % box::[a=>1,fiber=>nest::[a=>12,fiber2=>[a=>13]]]",
             "[x=>box::[obj=>32,fiber=>[obj=>22]]] >>= [x/obj=>plus(1)]                  % [x=>box::[obj=>33,fiber=>[obj=>23]]]",
@@ -1426,7 +1426,7 @@ public class FiberedRecTest extends AbstractMetatronTest {
     }
 
     /**
-     * WHERE THE LIFT DOES NOT REACH YET. Each row pins today's answer, and its TODO says what it should become, so a fix
+     * WHERE THE LIFT DOES NOT REACH YET. Each row asserts today's answer, and its TODO says what it should become, so a fix
      * flips it:
      * <ul>
      *   <li>A bundle passed as an ARGUMENT is not lowered to its fiber: {@code person[age]} is accepted where an int is
@@ -1443,7 +1443,7 @@ public class FiberedRecTest extends AbstractMetatronTest {
 
      * </ul>
      */
-    @Training.SkipTraining(reason = "the rows pin open gaps, not the answers mtron should give")
+    @Training.SkipTraining(reason = "the rows assert open gaps, not the answers mtron should give")
     @ParameterizedTest
     @TestData(value = {
             "person -> noobj",

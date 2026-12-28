@@ -494,7 +494,7 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
             }
             // A WRITE ANSWERS WHAT IT WROTE, ITS VID UNTOUCHED (2026-12-02, the space sweep): no caller reads a vid here
             // (AbstractSpace.write answers the obj it was handed), and setting one saves the obj at it -- the store's own
-            // relative path (kv/test/x), which is the machine's variable stack, so every kv write also landed there, and
+            // relative path (kv/test/x), which is the machine's variable stack, so every kv write also was received there, and
             // a write below a lst stored there threw (Lst.at parsing a name as an index)
             return obj;
         };

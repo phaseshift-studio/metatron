@@ -25,7 +25,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.ai.llm.MessageBuilder;
-import studio.phaseshift.metatron.isa.m.ai.llm.space.ToolPairGate;
 import studio.phaseshift.metatron.isa.m.ai.llm.type.feature.AbstractMessageFeature;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
@@ -269,9 +268,9 @@ public class AbstractMessageFeatureTest extends AbstractMetatronTest {
 
     /**
      * The instruction form.  A session already says where its ledger lives, so
-     * sweeping one names no root — but only the anchored spelling carries the vid
+     * sweeping one names no root — but only the anchored written form carries the vid
      * that root is derived from, which is why the examples lead with {@code @}.
-     * Both spellings must reach the same ledger.
+     * Both written forms must reach the same ledger.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -307,7 +306,7 @@ public class AbstractMessageFeatureTest extends AbstractMetatronTest {
 
         final Obj findings = AbstractMessageFeature.sweep(root, false);
         assertEquals(List.of(CALL_ID), ids(findings, AbstractMessageFeature.MISSCOPED), "the tear is its own finding");
-        assertEquals(List.of(), ids(findings, AbstractMessageFeature.MISPLACED), "it is not a result that landed in the wrong place");
+        assertEquals(List.of(), ids(findings, AbstractMessageFeature.MISPLACED), "it is not a result that was received in the wrong place");
         assertEquals(List.of(), ids(findings, AbstractMessageFeature.ORPHAN_RESULT), "nor an orphan result — it has a home");
 
         AbstractMessageFeature.sweep(root, true);

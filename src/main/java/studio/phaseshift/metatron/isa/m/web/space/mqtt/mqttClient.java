@@ -83,7 +83,7 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.MQTT_TID;
 public class mqttClient extends MRec implements Client, AutoCloseable {
 
     /**
-     * THE REQUEST TOPICS as the client spells them: {@code $eval} carries the mtron expression to evaluate,
+     * THE REQUEST TOPICS as the client writes them: {@code $eval} carries the mtron expression to evaluate,
      * {@code $from} the address to read — the broker's answer arrives as a PUBLISH on the topic the request went
      * out on, so the topic IS the correlation.
      */
@@ -207,7 +207,7 @@ public class mqttClient extends MRec implements Client, AutoCloseable {
 
     private void onConnected(final MqttClientConnectedContext context) {
         if (this.closed.get())
-            this.client.toAsync().disconnect(); // a dial that landed after close()
+            this.client.toAsync().disconnect(); // a dial that was received after close()
         else if (this.established.getAndSet(true))
             LOG.info("reconnected to mqtt broker %s", this.at(HOST));
     }
@@ -251,7 +251,7 @@ public class mqttClient extends MRec implements Client, AutoCloseable {
     /**
      * The publish itself: the payload as bytes on the wire, acknowledged per its qos. QoS 1: the
      * publish future completes on the broker's PUBACK, which rides AFTER the write the broker performs — so a
-     * publish that returns is a write that landed.
+     * publish that returns is a write that was received.
      */
     private void send(final fURI topic, final byte[] payload, final boolean retained) {
         if (!this.client.getState().isConnected())

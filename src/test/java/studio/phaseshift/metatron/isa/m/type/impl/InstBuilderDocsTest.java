@@ -60,7 +60,7 @@ public class InstBuilderDocsTest extends AbstractMetatronTest {
      * the mount would replay has been drained.
      */
     @Test
-    public void inlineDocsLandAtTheDocqAddress() {
+    public void inlineDocsAreWrittenToTheDocqAddress() {
         final Inst built = InstBuilder.build()
                 .tid(f("/m/inst/builder_doc_probe"), "sum an addend and an augend")
                 .dom(INT_TID, "the addend int")

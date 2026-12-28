@@ -119,7 +119,7 @@ public class DatetimeTypeTest extends AbstractInstSetTest {
     }
 
     /*
-     * The datetime ENCODING, pinned because it puts meaning in places nobody would guess and nothing asserted it:
+     * The datetime ENCODING, stated because it puts meaning in places nobody would guess and nothing asserted it:
      *
      *     <//2026.08:09/14/30/00/000?tz=+0000>
      *          year.month  day   h  m  s  ms

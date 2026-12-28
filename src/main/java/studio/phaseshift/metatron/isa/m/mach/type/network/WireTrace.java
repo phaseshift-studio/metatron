@@ -68,7 +68,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * because a dialed peer may be a fresh socket per message and would otherwise shatter into hundreds of lanes.
  * <p>
  * <b>Detail is a window within the window.</b> Only the newest {@link #DETAIL_DEPTH} exchanges keep their request
- * and reply as objs; older ones keep only their rendered text. Objs pin a peer's frame graph alive, so a trace that
+ * and reply as objs; older ones keep only their rendered text. Objs keep a peer's frame graph alive, so a trace that
  * kept every one of them would be a memory leak wearing a debugging aid's clothes.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -104,7 +104,7 @@ public final class WireTrace {
     public static final int MAX_RENDER_CHARS = 200;
     /**
      * an exchange whose rendered request or reply is wider than this keeps no detail objs: the text already says
-     * the shape, and the obj would pin something enormous
+     * the shape, and the obj would retain something enormous
      */
     public static final int MAX_DETAIL_CHARS = 1024;
 

@@ -324,7 +324,7 @@ public class ObjSQLSerializer extends AbstractObjSerializer<Object> {
     }
 
     /**
-     * THE URI A {@code uri::T} COLUMN HOLDS (2026-12-24): its text, the fURI's own spelling, or that spelling in angle
+     * THE URI A {@code uri::T} COLUMN HOLDS (2026-12-24): its text, the fURI's own written form, or that written form in angle
      * brackets as legacy rows wrote it. A read and sqlite's uri collation ({@code tbleSpace.URI_COLLATION}) parse it
      * alike, so a native ORDER BY sorts the uris a read answers as uris
      */

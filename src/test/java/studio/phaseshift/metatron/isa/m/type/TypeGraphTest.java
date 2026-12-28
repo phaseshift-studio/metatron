@@ -99,7 +99,7 @@ public class TypeGraphTest extends AbstractMetatronTest {
     }
 
     /**
-     * A PROFILED LOOKUP IS COUNTED IN ITS PROFILE: each hit and miss lands in the analyzer the run is profiled into
+     * A PROFILED LOOKUP IS COUNTED IN ITS PROFILE: each hit and miss is received in the analyzer the run is profiled into
      * (cache/hits, cache/misses), and a lookup outside the run is counted nowhere -- another thread's while the profile
      * is set, this thread's once it is not, and a lookup that bypasses the cache -- so the graph keeps no counters of
      * its own for one profile to reset under another.
@@ -227,12 +227,12 @@ public class TypeGraphTest extends AbstractMetatronTest {
 
     /**
      * A TYPE RESOLVED WHILE ITS ADDRESS IS WRITTEN IS TAKEN BACK ONCE THE WRITE LANDS (review, 2026-12-26): a resolution
-     * made before the data lands, here by a q-proc's guard as by another thread, reads what the write replaces and is
-     * cached under the generation it read, so the graph is told after the write lands. Told before it, the graph moved
+     * made before the data is received, here by a q-proc's guard as by another thread, reads what the write replaces and is
+     * cached under the generation it read, so the graph is told after the write is received. Told before it, the graph moved
      * first, and the type the write replaced stayed cached for good.
      */
     @Test
-    public void testATypeResolvedWhileItsAddressIsWrittenIsTakenBackOnceTheWriteLands() {
+    public void testATypeResolvedWhileItsAddressIsWrittenIsTakenBackOnceTheWriteIsReceived() {
         final memSpace space = memSpace.of(
                 new MRec(mutableMap(uri(PATTERN), uri(f("/tgraph/landed/#"))), MEM_SPACE_TID, f("::mem/space/tgraph_landed")),
                 f("::mem/space/tgraph_landed"));
@@ -249,9 +249,9 @@ public class TypeGraphTest extends AbstractMetatronTest {
                     })
                     .create());
             Machine.write(address, type);
-            // the guard resolves the type before the write lands ...
+            // the guard resolves the type before the write is received ...
             checkEquality(LOG, jnt(1), jnt(resolves.get()), true);
-            // ... and the write, once landed, takes back what was resolved while it ran
+            // ... and the write, once was received, takes back what was resolved while it ran
             graph.memo(key, counted(type.asType(), resolves));
             checkEquality(LOG, jnt(2), jnt(resolves.get()), true);
         } finally {

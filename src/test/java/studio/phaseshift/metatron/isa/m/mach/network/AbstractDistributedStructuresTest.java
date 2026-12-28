@@ -508,7 +508,7 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
         checkLayout(cluster, layout);
     }
 
-    /** Write through //local at a place: a routed address lands in the place's own store, wherever its key is placed. */
+    /** Write through //local at a place: a routed address is received in the place's own store, wherever its key is placed. */
     @Test
     void test_E_local_writes() {
         final String taosHere = "[</data/weather/#>=>[[/data/weather=>[" + MESA + ",taos=>[wind_kph=>1.5]]],[/data/weather=>[" + TAOS

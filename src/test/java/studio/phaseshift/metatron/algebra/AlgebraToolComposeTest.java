@@ -65,7 +65,7 @@ public class AlgebraToolComposeTest extends AbstractMetatronTest {
             "[e,_]                       % [uri::T,_]            % null",
             // a sub-word moves the second's later slots
             "[_,e]                       % [{[g,_],k},_]         % null",
-            // a first slot that spells no one segment: the empty str deletes, a query rides on the term, a type filters
+            // a first slot that writes no one segment: the empty str deletes, a query rides on the term, a type filters
             "['',_]                      % [g,_]                 % null",
             "[<x?q=1>,_]                 % [g,_]                 % null",
             "[int::T,_]                  % [g,_]                 % null",

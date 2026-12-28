@@ -44,7 +44,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * many values, one line each; and a {@code lst[str]::T} — one value that is a list —
  * which is the shape Java-side construction produces.
  *
- * <p>The middle and last are not spellings of each other ({@code str{2}::T} is two
+ * <p>The middle and last are not written forms of each other ({@code str{2}::T} is two
  * strs, {@code lst[str]::T} is one list).  The declared body type is {@code str{*}},
  * so a {@code lst} is rejected on write even though the renderer reads it.
  *

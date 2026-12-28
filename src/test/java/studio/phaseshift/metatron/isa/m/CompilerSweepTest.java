@@ -49,7 +49,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
  *       does, to int's seed (Marko declined answering nothing there, 2026-12-02);</li>
  *   <li>THE TYPER: its boot default, or every check off;</li>
  *   <li>THE MACHINE: here, or past a move to a machine of this server's tree, before the step or between the step and
- *       the fold, so the tail compiles where it lands from the types it ships with;</li>
+ *       the fold, so the tail compiles where it is received from the types it ships with;</li>
  *   <li>A STATED TYPE: the fold's dom written as the stream's type ({@code sum?<=real{*}()}), which the compiler infers
  *       anyway.</li>
  * </ol>
@@ -79,7 +79,7 @@ public class CompilerSweepTest extends AbstractMetatronTest {
     private static final List<String> FOLDS = List.of("sum", "prod", "count", "mean", "sup", "inf");
 
     /**
-     * The machine a moved form lands in, a child of this server's root.
+     * The machine a moved form is received in, a child of this server's root.
      */
     private static final fURI MOVED_TO = f("~::sweep_m::");
 
@@ -113,14 +113,14 @@ public class CompilerSweepTest extends AbstractMetatronTest {
     }
 
     @BeforeAll
-    static void landing() {
+    static void enterMovedTo() {
         final Machine root = Machine.current();
         root.push(MOVED_TO);
         Machine.current(root);
     }
 
     @AfterAll
-    static void landed() {
+    static void leaveMovedTo() {
         Machine.Helper.evalAt(MOVED_TO.asAbsolute(), () -> Machine.current().pop());
         Machine.write(f("/usr/sweep"), noobj());
     }

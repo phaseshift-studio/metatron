@@ -160,7 +160,7 @@ public class WatermarkUtilTest extends AbstractMetatronTest {
 
     @Test
     void testUnterminatedWatermarkSwallowsTheNextOne() {
-        // KNOWN LIMITATION, pinned so it is visible rather than surprising: the
+        // KNOWN LIMITATION, stated so it is visible rather than surprising: the
         // scan is a single lazy regex, not a nesting-aware scanner, so an opener
         // with no closer reaches forward to the NEXT closer and takes that span
         // with it.  A model that loses one closer therefore costs two signals.

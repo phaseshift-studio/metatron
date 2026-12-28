@@ -56,7 +56,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.PEER_TID;
-import studio.phaseshift.metatron.isa.m.mach.type.Network;
 
 /**
  * CONNECT — the network\u0027s mount op, tested against the {@code loop:} transport: the in-JVM loopback
@@ -447,7 +446,7 @@ public class NetworkConnectTest extends AbstractMetatronTest {
         Network.Helper.connect(Machine.current().network(), SELF);
         Machine.write(f("loop://self/t/loopback/y"), jnt(7));
         assertEquals(jnt(7), Space.Helper.detach(Machine.read(f("/t/loopback/y"))),
-                "a write through a loop peer lands at the localized address");
+                "a write through a loop peer is received at the localized address");
     }
 
     @Test

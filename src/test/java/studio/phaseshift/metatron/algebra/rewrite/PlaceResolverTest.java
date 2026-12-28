@@ -144,7 +144,7 @@ public class PlaceResolverTest extends AbstractMetatronTest {
     @BeforeAll
     public static void importAllInstSets() {
         // the wildcard import is what declares the schemes' dialers (ws_client, id_client), which is the declared half
-        // of the liveness test a spelled authority and a roster transport are admitted by
+        // of the liveness test a written authority and a roster transport are admitted by
         InstSet.importInstSet(f("#"));
     }
 
@@ -153,7 +153,7 @@ public class PlaceResolverTest extends AbstractMetatronTest {
      * row: the place set as written % its resolution, {@code authority{demand}} per place, {@code local} for the home
      * place, in answer order.
      *
-     * <p>What the rows pin, one rule at a time:
+     * <p>What the rows assert, one rule at a time:
      * <ul>
      *   <li><b>expand</b> — {@code local} alone, {@code peer} alone, and their union in the design's S order
      *       ({@code local} first: the master is a place too);</li>
@@ -167,11 +167,11 @@ public class PlaceResolverTest extends AbstractMetatronTest {
      *   <li><b>no frame paths, and the port is not a selector</b> — {@code //ginger/frame/path} and
      *       {@code //ginger:9999} both answer ginger's own transport, because a place is a host and its authority
      *       ({@code Places.place} reads the same way);</li>
-     *   <li><b>a spelled authority is normalised to its origin</b> — {@code ws://ginger:8555/mtron} and
+     *   <li><b>a written authority is normalised to its origin</b> — {@code ws://ginger:8555/mtron} and
      *       {@code ws://ginger:8555/mtron?clientq=builder} answer {@code ws://ginger:8555}, and the counted
      *       {@code {2}ws://ginger:8555/p} answers two of it: the path and the query are the shipped code's business,
      *       never a target's;</li>
-     *   <li><b>liveness</b> — an unknown host is no place, and a spelled authority whose scheme has no dialer
+     *   <li><b>liveness</b> — an unknown host is no place, and a written authority whose scheme has no dialer
      *       ({@code nope://}) is no place either, while a dialable one is itself as written;</li>
      *   <li><b>specificity, not summation</b> — {@code [{2}//ginger:8555,#]} gives ginger exactly two and the pattern
      *       the rest (the local place), never three;</li>
@@ -179,12 +179,12 @@ public class PlaceResolverTest extends AbstractMetatronTest {
      *       nor {@code #} can resurrect a home lane;</li>
      * </ul>
      *
-     * <p><b>The counted spelling is the LEADING one</b>, and the sweep writes it that way because that is what the
+     * <p><b>The counted written form is the LEADING one</b>, and the sweep writes it that way because that is what the
      * object grammar reads: a trailing coefficient has no projection onto the obj's {@code c} — measured here as
      * {@code //ginger{2} => c = 1} — while {@code {2}//ginger:8555 => c = 2}. The design records the same measurement
      * for a path-only designator; it holds for an addressed one too, so a counted designator is written
-     * {@code {n}designator} and a zero demand in the {@code rec} spelling ({@code local=>0}), which is the only
-     * spelling of a zero mtron can carry at all (a zero coefficient collapses to {@code noobj}).
+     * {@code {n}designator} and a zero demand in the {@code rec} written form ({@code local=>0}), which is the only
+     * written form of a zero mtron can carry at all (a zero coefficient collapses to {@code noobj}).
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -222,7 +222,7 @@ public class PlaceResolverTest extends AbstractMetatronTest {
 
     /**
      * A MACHINE IS NEVER ITS OWN PEER. This machine listens on the wildcard ({@code ws://0.0.0.0:8555}); a dial back to
-     * it, spelled as the wildcard or as a loopback alias, is the machine itself and no place, while a sibling on this
+     * it, written as the wildcard or as a loopback alias, is the machine itself and no place, while a sibling on this
      * host at another port and another machine are peers as before, through the peer enum and by name alike. Each row:
      * the place set % its resolution.
      */
@@ -349,28 +349,28 @@ public class PlaceResolverTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE EXCLUSION'S OTHER SPELLING — a zero demand read as a value, not as text. The design writes it
+     * THE EXCLUSION'S OTHER WRITTEN FORM — a zero demand read as a value, not as text. The design writes it
      * {@code [{0}local,peer]}; mtron's own grammar collapses a zero coefficient to {@code noobj} (measured, see
-     * {@link #testALeadingZeroCollapsesToNoObj()}), so a place set read from source spells the zero the {@code rec}
-     * way — {@code [local=>0,peer=>1]}. The RULE is the demand, not the spelling: a designator read with an explicit
+     * {@link #testALeadingZeroCollapsesToNoObj()}), so a place set read from source writes the zero the {@code rec}
+     * way — {@code [local=>0,peer=>1]}. The RULE is the demand, not the written form: a designator read with an explicit
      * {@link cInt#ZERO()} is the same exclusion.
      */
     @Test
-    public void testAZeroDemandIsAnExclusionWhateverItsSpelling() {
+    public void testAZeroDemandIsAnExclusionWhateverItsWrittenForm() {
         assertEquals("", rendered(PlaceResolver.resolve(PlaceSet.of(f("local"), cInt.ZERO()), universe())),
                 "a zero demand is no lane");
         assertEquals("", rendered(PlaceResolver.resolve(PlaceSet.of(f("peer"), cInt.ZERO()), universe())),
                 "and no peer either");
         assertEquals("loop://ginger:8555{1}",
                 rendered(PlaceResolver.resolve(places("[local=>0,peer=>1]"), universe())),
-                "the weighted spelling removes the local place before expansion");
+                "the weighted written form removes the local place before expansion");
     }
 
     /**
-     * AND THE DESIGN'S OWN ZERO SPELLING DOES NOT SURVIVE THE PARSER — measured here so the row above is not read as
+     * AND THE DESIGN'S OWN ZERO WRITTEN FORM DOES NOT SURVIVE THE PARSER — measured here so the row above is not read as
      * an arbitrary choice: {@code {0}local} is {@code noobj} (a zero coefficient is no object at all), so a place set
      * read from source cannot carry a leading zero, and a list whose member collapsed to {@code noobj} names no
-     * designator ({@link PlaceSet} refuses it). The {@code rec} spelling is therefore the only textual one, and it
+     * designator ({@link PlaceSet} refuses it). The {@code rec} written form is therefore the only textual one, and it
      * states the same zero demand the leading coefficient would.
      */
     @Test
@@ -378,7 +378,7 @@ public class PlaceResolverTest extends AbstractMetatronTest {
         assertTrue(PlaceSet.of(ObjmtronSerializer.parse("{0}local")).isEmpty(),
                 "a zero coefficient is noobj, so the set it names is empty rather than an exclusion");
         assertThrows(MTronException.class, () -> PlaceSet.of(ObjmtronSerializer.parse("[{0}local,peer]")),
-                "a list memo that collapsed to noobj names no designator -- the rec spelling is the one that reads");
+                "a list memo that collapsed to noobj names no designator -- the rec written form is the one that reads");
     }
 
 
@@ -519,7 +519,7 @@ public class PlaceResolverTest extends AbstractMetatronTest {
 
     /**
      * One synthetic peer by name — the four failure modes and the two extra places, so a row can say {@code quiet}
-     * rather than spell out a rec.
+     * rather than write out a rec.
      */
     private static Obj peer(final String name) {
         return switch (name) {

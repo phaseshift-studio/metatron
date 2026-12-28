@@ -226,7 +226,7 @@ class webInstSetTest extends AbstractMetatronTest {
      * {@code obj_json_web}, and {@code obj_json}, their tid, is the nominal type that groups them, with no serializer at
      * its address (the lossless one was there, and the simple one shared it until then). Not rows here: {@code bson}/{@code xsv} resolve to
      * their serializer types at the same vid, while {@code mtron} and {@code bytebuffer} are registered from this
-     * instset and vidded under {@code /m/web/serializer}, so which doc-space their {@code docWrap} lands in depends on
+     * instset and vidded under {@code /m/web/serializer}, so which doc-space their {@code docWrap} is received in depends on
      * import order.
      * <p>
      * AND THE FIELDS OF THE PROTOCOL CLIENTS: each key a client's spec may carry is documented in the doc's {@code args}
@@ -267,7 +267,7 @@ class webInstSetTest extends AbstractMetatronTest {
     }
 
     /**
-     * A CLIENT'S SPEC HAS ITS TYPE'S SHAPE: a client type's predicate is the rec a user writes, so it takes the spellings
+     * A CLIENT'S SPEC HAS ITS TYPE'S SHAPE: a client type's predicate is the rec a user writes, so it takes the written forms
      * a client is built from and refuses a required field left out or a field of another kind. Each row asks the
      * predicate itself (the vid % the spec % whether the predicate takes it), so no row dials.
      */

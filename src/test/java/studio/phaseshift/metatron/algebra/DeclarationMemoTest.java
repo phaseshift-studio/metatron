@@ -110,7 +110,7 @@ public class DeclarationMemoTest extends AbstractMetatronTest {
     @Test
     public void aClaimABuilderStagesIsReadByTheNextSnapshot() {
         // a builder stages its claim and writes nothing to ?decq, so only the staging revision tells the snapshot, and the
-        // claim lands when the walk reads it again. The instruction is one the store answers without a claim, under a
+        // claim is received when the walk reads it again. The instruction is one the store answers without a claim, under a
         // base path no claim is staged under: nothing but the staged write can make the walk read it again
         final Set<fURI> claimed = PendingWrites.writes().stream().map(PendingWrites.Write::address)
                 .filter(staged -> staged.hasQ(DECQ)).map(fURI::basePath).collect(Collectors.toSet());
@@ -157,8 +157,8 @@ public class DeclarationMemoTest extends AbstractMetatronTest {
 
     /**
      * A TEST VM REMEMBERS THE CLAIMS ITS BOOTS ADMITTED (Marko, 2026-12-16), and a production one, whose memo is null, does
-     * not: a claim equal to one admitted at its address lands without the tests it passed. Under a validator that refuses
-     * every claim, the remembered claim lands again once the store forgot it, while an unequal claim is refused, as the
+     * not: a claim equal to one admitted at its address is received without the tests it passed. Under a validator that refuses
+     * every claim, the remembered claim is received again once the store forgot it, while an unequal claim is refused, as the
      * remembered one is where nothing is remembered.
      */
     @Test
@@ -172,7 +172,7 @@ public class DeclarationMemoTest extends AbstractMetatronTest {
             assertFalse(Machine.write(ledger, claim).isFail(), "the claim is admitted");
             Machine.write(ledger, noobj());
             QCollection.VALIDATE = declaration -> fail(MTronException.of("this validator refuses every claim"));
-            assertFalse(Machine.write(ledger, claim).isFail(), "the remembered claim lands without the tests it passed");
+            assertFalse(Machine.write(ledger, claim).isFail(), "the remembered claim is received without the tests it passed");
             assertEquals(claim, Machine.read(ledger), "and the store holds it");
             Machine.write(ledger, noobj());
             assertTrue(Machine.write(ledger, rec(mutableMap(uri(OBJ), str("quillon")), DECS_TID, null)).isFail(),
@@ -236,7 +236,7 @@ public class DeclarationMemoTest extends AbstractMetatronTest {
             Machine.write(parchment.addQ(DECQ), noobj());
             Machine.write(parchment.addQ(DECQ), declared);
             assertEquals(intTheory.asRec().jvm().keySet(), instances(folio), "a read written back stored no copy to shadow the parchment");
-            // ... but a declaration that differs from the inherited one lands, whatever type its obj names
+            // ... but a declaration that differs from the inherited one is received, whatever type its obj names
             Machine.write(folio.addQ(DECQ), rec(mutableMap(uri(OBJ), T(parchment), uri(THEORY), boolTheory), DECS_TID, null));
             assertEquals(boolTheory.asRec().jvm().keySet(), instances(folio), "a declaration that is not the inherited one is stored");
             Machine.write(folio.addQ(DECQ), noobj());
@@ -348,7 +348,7 @@ public class DeclarationMemoTest extends AbstractMetatronTest {
 
     /**
      * THE MEMO DECISION IS MADE FROM WHAT THE READ OBSERVED. {@link TheoryHelper#memoizable(Rec, boolean)} is a pure
-     * function of the block a law read produced and whether the type's own space answered it, so the rule is pinned
+     * function of the block a law read produced and whether the type's own space answered it, so the rule is stated
      * here rather than through a boot/close integration test (which would have to tear the shared VM down inside a
      * test method). A non-empty block is always safe to memoize. An empty one is safe only when a {@code ?decq} rec
      * actually came back; a BLIND read — the owning space was not reachable, or held no declaration yet — must

@@ -221,7 +221,7 @@ public class HTMLMarkdownSerializerTest extends AbstractMetatronTest {
                 // is what keeps the TeX out of markdown's hands (the span's own newlines
                 // ride along inside the delimiters, where TeX ignores them)
                 arguments("before\n$$\nx \\\\ y\n$$\nafter", "\\[\nx \\\\ y\n\\]"),
-                // MathJax's own inline spelling is protected as well
+                // MathJax's own inline written form is protected as well
                 arguments("\\(\\mathrm{obj} = X\\)", "\\(\\mathrm{obj} = X\\)"),
                 // the TeX is html-escaped, so it cannot break the page
                 arguments("$a < b > c$", "\\(a &lt; b &gt; c\\)"),

@@ -112,7 +112,7 @@ public class MemorySpaceMountTest extends AbstractMetatronTest {
             assertTrue(Machine.write(f("::mem/analyzer"), noobj()).isNoObj(), "an analq's analyzer is not switched off at its address");
             assertSame(memory, Machine.read(f("::mem/analyzer")), "it comes and goes with its q-proc");
             Machine.write(f("::mem/analyzer/step"), jnt(100));
-            assertEquals(100L, memory.atDirect(uri("step")).intValue(), "a setting written at it lands in the analq's analyzer");
+            assertEquals(100L, memory.atDirect(uri("step")).intValue(), "a setting written at it is received in the analq's analyzer");
             assertNull(Machine.current().memory().analyzer(), "and installs no analyzer of memory's own beside it");
             assertTrue(Machine.write(f("::mem/analyzer"), rec(uri("step"), jnt(5))).isNoObj(), "nor does a rec written at it");
             Machine.write(f("::mem/analyzer/request"), noobj());
@@ -121,7 +121,7 @@ public class MemorySpaceMountTest extends AbstractMetatronTest {
             assertFalse(memory.atDirect(uri("reading")).isNoObj(), "nor are the readings: " + memory);
             assertNull(Machine.current().memory().analyzer(), "which would shadow the analq's analyzer");
             Machine.write(f("::mem/space/logs/analyzer/step"), jnt(7));
-            assertEquals(7L, mounted.analq().atDirect(uri("step")).intValue(), "a setting at a space's analyzer lands in its analq's, never as data");
+            assertEquals(7L, mounted.analq().atDirect(uri("step")).intValue(), "a setting at a space's analyzer is received in its analq's, never as data");
         } finally {
             Machine.evaluate("::mem/q -> noobj");
         }
@@ -129,7 +129,7 @@ public class MemorySpaceMountTest extends AbstractMetatronTest {
 
     /**
      * The console flow: mount a space under the memory's index, write a q-proc at its {@code q}, then use it. The
-     * analysis must answer, which it cannot if the write landed on a copy of the space.
+     * analysis must answer, which it cannot if the write was received at a copy of the space.
      */
     @Test
     void testAQProcAppendedAtTheMountAddressReachesTheLiveSpace() {
@@ -184,10 +184,10 @@ public class MemorySpaceMountTest extends AbstractMetatronTest {
     }
 
     /**
-     * The machine-relative spelling ({@code ~::mem/space/<name>}) mounts at the same index entry.
+     * The machine-relative written form ({@code ~::mem/space/<name>}) mounts at the same index entry.
      */
     @Test
-    void testTheMachineRelativeSpellingMountsUnderTheMemory() {
+    void testTheMachineRelativeWrittenFormMountsUnderTheMemory() {
         Machine.evaluate("memspace::[pattern=>/dev2/#]@~::mem/space/dev2");
         assertTrue(Machine.current().memory().spaces().jvm().containsKey(uri("dev2")),
                 "~::mem/space/dev2 is the index entry, not a separate address");

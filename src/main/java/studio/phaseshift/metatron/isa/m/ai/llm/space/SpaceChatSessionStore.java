@@ -104,7 +104,7 @@ public class SpaceChatSessionStore implements ChatMemoryStore {
      */
     public static fURI memoryRootOf(final fURI sessionVID) {
         // retract clamps gracefully: on the tble layout (sqlite:llm_session/1)
-        // it lands on the space base — the ledger's home — the same convention
+        // it is received at the space base — the ledger's home — the same convention
         // the test agents used for their root
         return sessionVID.retract(2);
     }
@@ -424,7 +424,7 @@ public class SpaceChatSessionStore implements ChatMemoryStore {
      * one group — the ledger never holds a request without its result (see
      * {@link ToolPairGate#close} for the interrupted-turn close).  This method
      * is re-entered by LangChain4j once per result appended to the memory,
-     * which is what makes the group land as soon as its last result arrives.
+     * which is what makes the group is received as soon as its last result arrives.
      * The bus writes through the same gate (see
      * {@code mcpMessageServer.addMessage}), so a ledger looks the same
      * whichever writer filled it.

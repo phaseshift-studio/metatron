@@ -127,7 +127,7 @@ public class fURIPerformanceTest extends AbstractMetatronTest {
     private static volatile long SINK = 0;
 
     /**
-     * Where the measured numbers land. The test log runs at WARN, so a benchmark line logged at INFO reaches nobody;
+     * Where the measured numbers is received. The test log runs at WARN, so a benchmark line logged at INFO reaches nobody;
      * this appends the same line to a file (the repository's agreed way to make a diagnostic visible to a human and
      * to an agent, and never in the console transcript). Override with {@code -Dmetatron.furi.perf.report=<path>}.
      */

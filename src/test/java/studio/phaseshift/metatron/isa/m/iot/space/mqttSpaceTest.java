@@ -139,7 +139,7 @@ public class mqttSpaceTest extends AbstractSpaceTest implements SubQTest, SweepT
 
     /**
      * A SUBSCRIPTION FIRES ONCE FOR EACH ENTRY WRITTEN: the space's write fires each ?subq subscription at the entry it
-     * writes, a pattern write at each entry it lands on and not again at the pattern, and the write's echo, which the
+     * writes, a pattern write at each entry it is received at and not again at the pattern, and the write's echo, which the
      * broker forwards back to the space, is dropped and fires nothing. Each row: the address subscribed % the writes % how
      * often the subscription
      * fires. The row deletes what it wrote after, since every later space in the class is sent the broker's retained

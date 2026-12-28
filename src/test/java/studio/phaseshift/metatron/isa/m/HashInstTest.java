@@ -34,9 +34,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * partition function and a space route's placement. A write placed by it and a read that looks for it agree only if it
  * answers one place per obj, always among its places, the same on every call and on every machine, whatever the obj's
  * point coefficient, spread evenly, and moved only where a place is added or removed; a pattern, every key below its prefix, answers
- * every place (Marko, 2026-12-17). The pinned places were computed by an
+ * every place (Marko, 2026-12-17). The stated places were computed by an
  * independent murmur3_x64_128 (seed 0, checked against the published test vector) under the weighted rendezvous score
- * w / -ln(u), every weight one, so they pin the algorithm, not only this implementation's answers.
+ * w / -ln(u), every weight one, so they assert the algorithm, not only this implementation's answers.
  */
 public class HashInstTest extends AbstractMetatronTest {
 
@@ -84,7 +84,7 @@ public class HashInstTest extends AbstractMetatronTest {
     }
 
     /**
-     * SPREAD EVENLY, AND MOVED ONLY BY THE PLACE THAT CHANGED: three hundred keys over three places land as an
+     * SPREAD EVENLY, AND MOVED ONLY BY THE PLACE THAT CHANGED: three hundred keys over three places is received as an
      * independent murmur3 places them, and adding the third place to two moves exactly the keys it wins, each to it.
      */
     @Test
@@ -108,7 +108,7 @@ public class HashInstTest extends AbstractMetatronTest {
     }
 
     /**
-     * A WEIGHT IS A SHARE: three hundred keys over //0 weighing two and //1 weighing one land two to one, as an
+     * A WEIGHT IS A SHARE: three hundred keys over //0 weighing two and //1 weighing one is received two to one, as an
      * independent murmur3 places them under the same weighted score.
      */
     @Test

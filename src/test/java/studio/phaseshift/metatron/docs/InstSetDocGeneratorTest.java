@@ -44,7 +44,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 /**
  * WHO PROVIDED AN INSTRUCTION — the question the reference used to answer with an address alone.
  * <p>
- * The regression this pins: math declares its datetime casts at /m/inst/as (an address memory routes to /m),
+ * The regression this asserts: math declares its datetime casts at /m/inst/as (an address memory routes to /m),
  * so /m's page presented {@code as?datetime<=str} as its own while math's page — the set that declared it — showed
  * nothing at all. The fix reads each set's DECLARATION list rather than only its addresses, which is what these
  * assertions measure: the author records the contract, the address owner does not claim it as a declaration,
@@ -136,7 +136,7 @@ public class InstSetDocGeneratorTest extends AbstractMetatronTest {
      * Not every law IS an equation — the effect, barrier and machine laws ({@code pure}, {@code blocked},
      * {@code nomadic}) state a property of the implementation rather than an equation between operands — so the
      * LaTeX guarantee is that the equation-bearing rest carry it: prose for all, math for the ones that can
-     * state one. The prose-only set is pinned exactly, so a law that gains or loses an equation has to say so
+     * state one. The prose-only set is stated exactly, so a law that gains or loses an equation has to say so
      * here.
      */
     @Test
@@ -198,7 +198,7 @@ public class InstSetDocGeneratorTest extends AbstractMetatronTest {
     /**
      * THE WEB VIEW OF AN ALGEBRA — one block per structural theory, its roles as rows. The view is read
      * through {@link Algebra} ({@code theories()}, {@code theory(name)}) rather than by rec-at ceremony, and
-     * this pins the shape a reader gets: the theory's chip identity, its declared type, and a row per role
+     * this asserts the shape a reader gets: the theory's chip identity, its declared type, and a row per role
      * with the value bound to it.
      */
     @Test
@@ -234,7 +234,7 @@ public class InstSetDocGeneratorTest extends AbstractMetatronTest {
     }
 
     /**
-     * The language's own spelling is its own TAB — one click away, never the only view.
+     * The language's own written form is its own TAB — one click away, never the only view.
      */
     @Test
     public void testTheMtronEncodingIsProvidedBesideTheWebView() {

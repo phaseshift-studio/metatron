@@ -191,7 +191,7 @@ public class mqttSpaceReconnectTest extends AbstractMetatronTest {
 
     /**
      * A device on the broker other than the space, reporting a retained reading: it reaches the space only through
-     * the space's subscription, and retained, it is delivered even if it lands before the restored subscription does.
+     * the space's subscription, and retained, it is delivered even if it is received before the restored subscription does.
      */
     private static void publish(final String topic, final String mtron) {
         final Mqtt3BlockingClient device = MqttClient.builder()

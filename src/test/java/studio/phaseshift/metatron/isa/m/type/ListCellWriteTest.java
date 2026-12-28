@@ -70,13 +70,13 @@ public class ListCellWriteTest extends AbstractMetatronTest {
 
     /**
      * The same cell write through the SUGAR the console uses ({@code @path -> v}).  The plain
-     * {@link Machine#write} spelling above goes straight to resolveWrite's base-poly branch; the
+     * {@link Machine#write} written form above goes straight to resolveWrite's base-poly branch; the
      * sugar reaches the same method with a VID-carrying lhs, and its read RESOLVES the deep address
      * through the value — so resolveWrite's first branch used to take that for "the space holds this
      * key" and write the leaf beside the structure instead of setting the cell.
      */
     @Test
-    void shouldSetACellThroughTheSugarSpelling() {
+    void shouldSetACellThroughTheSugarWrittenForm() {
         final fURI spaceVid = f("/usr/sugarwrite");
         final memSpace space = memSpace.of(rec(uri(Tokens.PATTERN), uri("/usr/sugarwrite/#")), spaceVid);
         Machine.current().memory().addSpace(space);
@@ -90,7 +90,7 @@ public class ListCellWriteTest extends AbstractMetatronTest {
             ObjmtronSerializer.parse("@/usr/sugarwrite/grid/0/1 >>= 'Z'").apply();
             assertEquals(lst(lst(str("a"), str("Z"), str("c")), lst(str("d"), str("e"), str("f")), lst(str("g"), str("h"), str("i"))),
                     Machine.read(f("/usr/sugarwrite/grid")).vid(null),
-                    "the sugar spelling sets the addressed cell — no stray key, no vid left behind");
+                    "the sugar written form sets the addressed cell — no stray key, no vid left behind");
         } finally {
             Machine.current().memory().removeSpace(spaceVid);
         }
@@ -98,8 +98,8 @@ public class ListCellWriteTest extends AbstractMetatronTest {
 
     /**
      * The same cell write through a FRAME binding — the console's {@code grid -> [[…]]} case.  A
-     * relative address lands in the frame's own bindings, and the frame is a space too, so the fix
-     * in {@code resolveWrite}'s list branch covers both spellings.
+     * relative address is received in the frame's own bindings, and the frame is a space too, so the fix
+     * in {@code resolveWrite}'s list branch covers both written forms.
      */
     @Test
     void shouldSetACellOfAListBoundInAFrame() {
@@ -113,8 +113,8 @@ public class ListCellWriteTest extends AbstractMetatronTest {
 
     /**
      * The same cell write through a FRAME binding — the console's {@code grid -> [[…]]} case.  A
-     * relative address lands in the frame's own bindings, and the frame is a space too, so the fix
-     * in {@code resolveWrite}'s list branch covers both spellings.
+     * relative address is received in the frame's own bindings, and the frame is a space too, so the fix
+     * in {@code resolveWrite}'s list branch covers both written forms.
      */
     /**
      * A structured update addresses a PREFIX of a list; the elements it does not mention survive.

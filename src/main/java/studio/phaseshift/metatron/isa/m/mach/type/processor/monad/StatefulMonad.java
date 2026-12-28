@@ -273,7 +273,7 @@ public interface StatefulMonad extends Monad<Lst> {
             final long elapsed = System.nanoTime() - t0;
             Processor.Helper.timeApply(profile, this.inst(), elapsed);
         }
-        // write lens: where the result lands (default obj). '+' = the monad's new contents,
+        // write lens: where the result is received (default obj). '+' = the monad's new contents,
         // returned raw for the machine to re-queue; other write-targets are future work.
         if (tid.hasQ(MONAD_OUT) && "+".equals(f(tid.q(MONAD_OUT)).name())) {
             // terminal output: next() is never called for this inst (no successor), so record its

@@ -54,7 +54,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  *
  * <p>The properties under test are the ones a mount and the boot's sweep depend on: one write per address with the
  * last value winning and the first arrival keeping its position, nulls staging nothing, the drain jurisdiction being
- * the address tree rather than its text, the drained write actually landing where a read can answer it, and — because
+ * the address tree rather than its text, the drained write actually arrival where a read can answer it, and — because
  * a declaration is not a one-shot — the log being RETAINED, so a re-mount re-publishes the same set instead of finding
  * an empty queue. The log is process-wide, so every test temporarily saves its inherited entries, and the writes are aimed at a
  * scratch space this class alone mounts — nothing here leans on, or leaves anything behind in, the rest of the VM's
@@ -153,13 +153,13 @@ public class PendingWritesTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE STORE-OF-RECORD SPELLINGS: a declaration is written at the object address plus {@code ?decq} and
-     * documentation at the same address plus {@code ?docq}. The q is ADDED to the address as spelled, so a signature
+     * THE STORE-OF-RECORD WRITTEN FORMS: a declaration is written at the object address plus {@code ?decq} and
+     * documentation at the same address plus {@code ?docq}. The q is ADDED to the address as written, so a signature
      * the address already carries survives, and stripping the q gives the object address back — the round trip a later
      * boot relies on to find the declaration beside the thing it describes.
      */
     @Test
-    void theDeclarationAndDocAddressesAreTheStoreOfRecordSpellings() {
+    void theDeclarationAndDocAddressesAreTheStoreOfRecordWrittenForms() {
         final fURI neg = f("/m/inst/neg");
         assertEquals(f("/m/inst/neg?decq"), PendingWrites.decq(neg), "the declaration address is the object address plus ?decq");
         assertEquals(f("/m/inst/neg?docq"), PendingWrites.docq(neg), "the doc address is the object address plus ?docq");
@@ -168,7 +168,7 @@ public class PendingWritesTest extends AbstractMetatronTest {
         assertEquals(f("/m/inst/neg?rng=/m/int&decq"), PendingWrites.decq(signature),
                 "the law q is added after the signature the address already carries");
         assertTrue(PendingWrites.decq(signature).hasQ(QCollection.DECQ),
-                "the q name is the store's own constant, not a second spelling of it");
+                "the q name is the store's own constant, not a second written form of it");
         assertTrue(PendingWrites.docq(signature).hasQ(QCollection.DOCQ),
                 "the doc q name is the store's own constant too");
         assertEquals(signature, PendingWrites.decq(signature).removeQ(QCollection.DECQ),

@@ -177,9 +177,9 @@ public class mcpMessageServer {
      * the {@code tool_result}s that answer it) goes through
      * {@link ToolPairGate} — the same pairing gate the native loop writes
      * through — so a ledger filled over the bus is exactly as valid as a native
-     * one: the ai message lands only when every request has its result, with the
+     * one: the ai message is received atly when every request has its result, with the
      * results immediately after it in request order, and a tool result never
-     * lands without the ai message that asked for it.  Which means a write can
+     * is received without the ai message that asked for it.  Which means a write can
      * be <em>held</em> (the client's next write completes the group) rather than
      * written; the returned receipt carries the verdict in {@code status} —
      * {@code published}, {@code parked} or {@code unpaired}.</p>
@@ -295,7 +295,7 @@ public class mcpMessageServer {
     }
 
     /**
-     * The bus's receipt for a gated write: the message itself, where it landed
+     * The bus's receipt for a gated write: the message itself, where it was received
      * when it did, and the gate's verdict — a client that wrote the ai side of a
      * tool group sees {@code status => parked} and knows its results are still
      * owed.
@@ -314,7 +314,7 @@ public class mcpMessageServer {
         if (requests.isStr() || requests.isUri()) {
             // an mcp client may deliver tool_requests as a json string — the
             // json serializer decodes it to a typed lst(rec); the mtron parser
-            // garbles json (list-of-recs lands as objs). the schema-blind bias
+            // garbles json (list-of-recs is received as objs). the schema-blind bias
             // may hand it back as a uri, so clean either way. the same idiom the
             // emulator's install uses for its mcpServers snippet
             requests = ObjJSONSerializer.simple().inputBytes(Str.Helper.cleanString(requests, true));

@@ -95,7 +95,7 @@ public final class Bsp {
 
     /**
      * The rule over one code and one snapshot: the code itself when nothing is dealt. A repeat past a machine change is
-     * never seen here: the nomadic extractor cut the chain there, and the tail is compiled where it lands.
+     * never seen here: the nomadic extractor cut the chain there, and the tail is compiled where it is received.
      */
     public static Code apply(final Code code, final Env env) {
         final List<Inst> insts = code.insts();

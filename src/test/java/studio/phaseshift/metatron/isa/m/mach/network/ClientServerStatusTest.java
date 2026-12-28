@@ -46,8 +46,8 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * ({@link Network.Helper#statusOf}), and the network reads it ({@link Network.Helper#status}) wherever it once asked a
  * peer's transport — {@code online}, the shard targets, the status report.
  * <p>
- * The protocol clients are pinned where their far sides live — the ws client in {@code NetworkWsDialTest}, the http and
- * loop clients in {@code NetworkConnectTest}. This suite pins the server half (a listener), the transport-agnostic mcp
+ * The protocol clients are stated where their far sides live — the ws client in {@code NetworkWsDialTest}, the http and
+ * loop clients in {@code NetworkConnectTest}. This suite asserts the server half (a listener), the transport-agnostic mcp
  * server, the field as mtron reads it, and the reader's own rules.
  */
 public class ClientServerStatusTest extends AbstractMetatronTest {

@@ -359,7 +359,7 @@ public class RecTest extends AbstractObjTest {
             "[a=>[b=>[c=>[x=>1]]],a/b=>[d=>[y=>2]]]>>(a/b/+)                             % {[x=>1],[y=>2]}",
             // terms that cancel answer the address: the patterns answer only an address no key answers
             "[a=>{-1}[b=>1],a/b=>1]>>(a/b)                                               % noobj",
-            // ... and these pin what it keeps: the term's other layouts, a lone key's literal, a wildcard's reads at
+            // ... and these assert what it keeps: the term's other layouts, a lone key's literal, a wildcard's reads at
             // different addresses kept apart, a bulked lst's + read counting its copies once, and a reference below a
             // key fired from its holder
             "[a/b/x=>1,a/b/y=>2]>>(a/b)                                                  % [x=>1,y=>2]",
@@ -392,7 +392,7 @@ public class RecTest extends AbstractObjTest {
             // OPEN, as before: an index read into a bulked lst counts no copies (Lst.at), where its + read counts them
             "[a=>{2}[1,2,3]]>>(a/0)                                                      % 1",
             // OPEN, a regression against main (which answers [x=>1,y=>2] here, as (a/b/c) and the space read do): a
-            // pattern read through two keys that reach one matched address gathers rather than adds. It lands open
+            // pattern read through two keys that reach one matched address gathers rather than adds. It is received open
             // (Marko, 2026-11-25): the fix sums the reads at each matched address and gathers across addresses
             "[a=>[b=>[c=>[x=>1]]],a/b=>[c=>[y=>2]]]>>(a/b/+)                             % {[x=>1],[y=>2]}",
             // a value at an interior address with an entry below it: every read keeps every term (Marko, 2026-11-25)
@@ -819,7 +819,7 @@ public class RecTest extends AbstractObjTest {
             "[a=>{2}b]>>a                          % {2}b",
             "[a=>{2}(b=>c)]>>a                     % {2}(b=>c)",
             "[a=>'x'=>1]>>a                        % ['x'=>1]",
-            // the walk join's answer spelled as it prints, and its rec reads as the literal does
+            // the walk join's answer written as it prints, and its rec reads as the literal does
             "[a=>[b=>c]] * [c=>a]                  % [a=>b=>c=>a]",
     })
     public void testAChainInARecIsAWalkOfRecs(final String code, final String expected) {
@@ -827,7 +827,7 @@ public class RecTest extends AbstractObjTest {
     }
 
     /**
-     * A REL IN A REC IS WRITTEN IN PARENS, SO A REC READS BACK AS ITSELF (Marko, 2026-12-19): the writer spells a rel
+     * A REL IN A REC IS WRITTEN IN PARENS, SO A REC READS BACK AS ITSELF (Marko, 2026-12-19): the writer writes a rel
      * value, or a rel in a value's bag, in parentheses and a rec value in brackets. Each row: a rec as written.
      */
     @ParameterizedTest
@@ -928,8 +928,8 @@ public class RecTest extends AbstractObjTest {
             "[a=></m/+>]{-1}                                            % <ERROR>",
             "[a=></m/x/>]{-1}                                           % <ERROR>",
             "[a=><http://h/m/x>]{-1}                                    % <ERROR>",
-            // an absolute path is a letter only when it is spelled as its path alone: the empty path, a host, a query
-            // and a dot segment are none, so a spelling the join meets beyond itself has no converse
+            // an absolute path is a letter only when it is written as its path alone: the empty path, a host, a query
+            // and a dot segment are none, so a written form the join meets beyond itself has no converse
             "[a=><>]{-1}                                                % <ERROR>",
             "[a=><//h/m/x>]{-1}                                         % <ERROR>",
             "[a=></m/x?a=1>]{-1}                                        % <ERROR>",
@@ -963,14 +963,14 @@ public class RecTest extends AbstractObjTest {
 
     /**
      * A WALK THROUGH NO LETTER IS REFUSED BY NAME: an {@code <ERROR>} row passes on any failure, a parse error too, so
-     * each spelling here must meet the converse's own refusal. An absolute path is a letter only when it is spelled as
+     * each written form here must meet the converse's own refusal. An absolute path is a letter only when it is written as
      * its path alone (Marko, 2026-12-15): the empty path, a host, a query and a dot segment are none, nor is a pattern,
      * a branch, a scheme before a path of two segments, or a relative path of two segments.
      */
     @ParameterizedTest
     @CsvSource(value = {"<>", "<//h/m/x>", "</m/x?a=1>", "</m/./x>", "</m/+>", "</m/x/>", "<http://h/m/x>", "<test:a/b>", "<a/b>"})
-    public void testTheConverseRefusesAWalkThroughNoLetter(final String spelling) {
-        final Obj path = ObjmtronSerializer.parse(spelling);
+    public void testTheConverseRefusesAWalkThroughNoLetter(final String writtenForm) {
+        final Obj path = ObjmtronSerializer.parse(writtenForm);
         final MTronException refusal = assertThrows(MTronException.class, () -> Rec.Helper.conv(rec(uri("a"), path)));
         assertTrue(refusal.getMessage().startsWith("a walk through a path or a pattern has no converse a rec can list"),
                 refusal::getMessage);
@@ -2315,7 +2315,7 @@ public class RecTest extends AbstractObjTest {
             // the human's case: the call's domain is ninja, so it reaches the ninja COMPONENT -- the body's
             // >>weapon reads the ninja's weapon, not the wrapper's absent one
             "*marko.fight()            % 'dark_assassin is your name and bulldozer is your weapon'",
-            // ... and the same call spelled with its type explicitly reaches the same candidate
+            // ... and the same call written with its type explicitly reaches the same candidate
             "*marko.fight?<=ninja()    % 'dark_assassin is your name and bulldozer is your weapon'",
             // a domain that names no component type answers on the wrapper, unchanged
             "*marko.ponder()           % 'a person ponders'",
@@ -2423,7 +2423,7 @@ public class RecTest extends AbstractObjTest {
      * A WRAPPER MAY EXPOSE TWO COMPONENTS. {@code duo_person} declares {@code rec[role,position]} — two fibers — and
      * an instance names a type for each ({@code duo_person[role,position]}), so an instruction is about the
      * wrapper itself, its {@code role} (a {@code duo_ninja}) or its {@code position} (a {@code duo_position}). This
-     * test pins the DECLARATION and the VALUE:
+     * test asserts the DECLARATION and the VALUE:
      * <pre>
      * *marko                         round-trips, both components carried
      * *marko.type()                  the instantiation keeps both type arguments
@@ -2540,7 +2540,7 @@ public class RecTest extends AbstractObjTest {
     @CsvSource(value = {
             // dom=position reaches the position component, and its body sees the position's title
             "*marko.duo_aim()                   % 'sniper'",
-            // ... the same call spelled with its type explicitly reaches the same candidate
+            // ... the same call written with its type explicitly reaches the same candidate
             "*marko.duo_aim?<=duo_position()    % 'sniper'",
             // dom=ninja reaches the ROLE component; its own >>title is absent, so the body fails rather than
             // answering the position component's 'sniper'
@@ -2730,7 +2730,7 @@ public class RecTest extends AbstractObjTest {
 
     /**
      * A REC BRACKET'S FIELDS MUST BE THERE. Every field a bracket names is present unless its entry admits zero; extra
-     * fields are free. A named bracket at a field ({@code pin}'s {@code at} is a {@code coord}) is read in turn, so a
+     * fields are free. A named bracket at a field ({@code assert}'s {@code at} is a {@code coord}) is read in turn, so a
      * value missing a field one level down fails the outer type as well.
      */
     @Training(
@@ -2958,7 +2958,7 @@ public class RecTest extends AbstractObjTest {
      * types them), so a sum whose domain names reals reaches those reals and sums them ({@code 5.5}), whether the
      * caller writes the exact coefficient ({@code ?<=real{2}}) or the open one ({@code ?<=real{*}}).
      * <p>
-     * The open spelling is the interesting one: the resolver may bind the call's contract before the delegation runs,
+     * The open written form is the interesting one: the resolver may bind the call's contract before the delegation runs,
      * and a reducer's input arrives from a BARRIER that gathers the upstream value into a stream. A one-member stream
      * is its member (that is what {@code objs()} guarantees everywhere else), so the delegation must still see the
      * wrapper and hand the reduction to the fiber the domain names.
@@ -3083,7 +3083,7 @@ public class RecTest extends AbstractObjTest {
 
     /**
      * THE LATTICE OF WALKS (Marko, 2026-12-03): a rec is a bag of walks, so meet keeps the walks both recs hold at the
-     * lesser point coefficient and join the walks either holds at the greater, whatever layout spells a walk; the empty rec is the
+     * lesser point coefficient and join the walks either holds at the greater, whatever layout writes a walk; the empty rec is the
      * bottom. The last rows are one step of the simple-walk recurrence: the 3-walks whose prefix and suffix are both
      * simple are the meet of the left and right products, so a walk that repeats a vertex inside (a=>b=>c=>b,
      * c=>b=>c=>a) is gone and only the closed ones, head = tail, are left to drop.

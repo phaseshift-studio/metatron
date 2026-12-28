@@ -38,7 +38,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * constructor and the lookup becomes a recursion; the {@code Obj}-keyed rows are built only when this rec is
  * dereferenced, and a Java field cannot be read from the language, which is why the projection exists at all.
  * <p>
- * What these tests pin is that the two views agree: the address answers, and every row it exposes holds what
+ * What these tests assert is that the two views agree: the address answers, and every row it exposes holds what
  * {@code big()} picked from the same relation.
  */
 public class RedirectTableTest extends AbstractMetatronTest {
@@ -123,7 +123,7 @@ public class RedirectTableTest extends AbstractMetatronTest {
             assertEquals(home, home.small(), "the old home keeps no stale alias");
         } finally {
             Machine.write(f("::mem/redirect/count"), noobj());
-            assertEquals(name, name.big(), "an unbound name denotes nothing, so big() answers the spelling");
+            assertEquals(name, name.big(), "an unbound name denotes nothing, so big() answers the written form");
             // RESTORE THE VOCABULARY: this row unbinds `count` on purpose, and every other row in the class reads it
             Machine.write(f("::mem/redirect/count"), uri(home.toString()));
         }

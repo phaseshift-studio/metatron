@@ -81,7 +81,7 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
  * <p>
  * These scripts drive the KNOWN-SERVER ROSTER at {@code ::net/roster} — one shared address rather than
  * per-machine state. The CONNECTIONS a machine holds are a different question and live on the component
- * ({@code network.peer}); {@code NetworkWireScriptTest} is what pins those.
+ * ({@code network.peer}); {@code NetworkWireScriptTest} is what asserts those.
  * <p>
  * A suite extends the vocabulary by overriding {@link #directives()} on a copy of this one —
  * {@code new LinkedHashMap<>(super.directives())} — and adding its own names, so every script speaks one
@@ -136,7 +136,7 @@ public abstract class NetworkScriptTest extends AbstractMetatronTest {
         });
         all.put("CLUSTER_CLOSE", args -> this.closeCluster());
         // KNOWLEDGE: an address row, INTO roster/machine — the roster is a container ([discover, machine]) and a
-        // row declared at its root lands where no reader looks. The row is <host> => [mtron => [<scheme> => address]]:
+        // row declared at its root is received where no reader looks. The row is <host> => [mtron => [<scheme> => address]]:
         // the address is mtron, carried by its own scheme
         all.put(
                 "DECLARE",
@@ -182,7 +182,7 @@ public abstract class NetworkScriptTest extends AbstractMetatronTest {
         });
         all.put("DISCONNECT", args -> this.network().drop(f(args[0])));
         // the java face of connect: the mtron inst resolves in some boots and not others (suite-dependent inst
-        // resolution -- an open item pinned in NetworkWireScriptTest), so the dial goes through the proven path
+        // resolution -- an open item stated in NetworkWireScriptTest), so the dial goes through the proven path
         all.put("CONNECT", args -> {
             if (args.length > 1) Network.Helper.connect(this.network(), f(args[0]), f(args[1]));
             else Network.Helper.connect(this.network(), f(args[0]));

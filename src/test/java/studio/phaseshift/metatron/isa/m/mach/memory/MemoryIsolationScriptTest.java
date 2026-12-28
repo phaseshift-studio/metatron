@@ -99,7 +99,7 @@ public class MemoryIsolationScriptTest extends AbstractMetatronTest {
 
     @StatefulParametrizedTest
     @StatefulCSVSource({
-        // a write into the child's own namespace lands under /xyz, not /
+        // a write into the child's own namespace is received under /xyz, not /
         "[STATE] *~.push(~::xyz::)",
         "[STATE] ~/iso -> 1",
         "*<::xyz::/iso> % *~/iso          % true",
@@ -156,8 +156,8 @@ public class MemoryIsolationScriptTest extends AbstractMetatronTest {
     @StatefulParametrizedTest
     @StatefulCSVSource({
         // `~` is the frame base and `/.` is the root (Marko: "~ is the new ."), so these pairs assert that the
-        // two spellings denote the same place AT THE ROOT — where they coincide by construction. Inside a frame
-        // they must DIVERGE, and the `% false` rows in the child block below pin that: a component belongs to the
+        // two written forms denote the same place AT THE ROOT — where they coincide by construction. Inside a frame
+        // they must DIVERGE, and the `% false` rows in the child block below assert that: a component belongs to the
         // machine that holds it, so BOTH the accessor and an address read of the slot answer with that machine's
         // component — the frame's, not the root's. MachineInstSetIsolationTest proves the same property at the
         // component level (no leak up, no leak across).
@@ -374,7 +374,7 @@ public class MemoryIsolationScriptTest extends AbstractMetatronTest {
     // ======================== space mounts ========================
 
     /**
-     * A space mounted in a non-root machine keeps its type when read back through either spelling of its mount
+     * A space mounted in a non-root machine keeps its type when read back through either written form of its mount
      * address — the relative {@code ~::mem/space/<name>} and the fully resolved {@code ::a::mem/space/<name>}.
      * The read answers the LIVE space (tid {@code memspace::T}), not a flattened copy (tid {@code /m/rec}).
      */

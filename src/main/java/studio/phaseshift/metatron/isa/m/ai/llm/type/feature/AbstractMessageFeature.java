@@ -323,7 +323,7 @@ public abstract class AbstractMessageFeature extends AbstractFeature implements 
         }
         // the prompt has been accepted and the calculator recounted from zero:
         // drop the bar to the fresh-chat state (0% of the window, empty bar)
-        // before the first model call lands, so the climb is seen from the
+        // before the first model call is received, so the climb is seen from the
         // start of the iteration instead of sitting on the previous chat's
         // numbers.  max is the only key present, so the rec is non-empty and
         // the widget re-reads itself — a model with no context window keeps
@@ -336,7 +336,7 @@ public abstract class AbstractMessageFeature extends AbstractFeature implements 
 
     @Override
     public void updateTokenCounts(final Agent agent, final Map<String, Long> estimates) {
-        // the pre-call seed lands on the same estimates the listener streams
+        // the pre-call seed is received at the same estimates the listener streams
         // accumulate into the calculator — one composition, so the to-slot
         // readout follows the same path as every other stage of the chat
         this.tokenCalculator.addEstimates(estimates);
@@ -613,7 +613,7 @@ public abstract class AbstractMessageFeature extends AbstractFeature implements 
         }
 
         // every result id the ledger holds, per scope — the difference between an
-        // answer that never arrived and one that landed in the wrong place
+        // answer that never arrived and one that was received in the wrong place
         final Map<String, Set<String>> anywhere = new HashMap<>();
         for (int i = 0; i < messages.size(); i++)
             if (isToolResult(messages.get(i)))

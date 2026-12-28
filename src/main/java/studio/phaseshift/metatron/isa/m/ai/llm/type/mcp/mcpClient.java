@@ -90,7 +90,7 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
         // THE CLIENT IS A SPACE: `pattern` is its claim -- the remote address space this client is a
         // local cache/view of -- and the host is DERIVED from it by retracting the pattern segments
         // (ws://localhost:8555/mcp/# -> ws://localhost:8555/mcp). `url`/`host` remain as the explicit
-        // spellings for a client constructed without a claim.
+        // written forms for a client constructed without a claim.
         final Obj pattern = this.at(uri(PATTERN));
         this.client = DefaultMcpClient.builder()
                 .clientName(METATRON)
@@ -211,7 +211,7 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
         // tool discovery, each entry also registers the named tool's body under the primitive tid, so the server's
         // eval tool becomes the peer's `eval`, its fetch tool the peer's `from`, etc. The override is the PRIMITIVE
         // with the tool's f(): the primitive's own signature, so eval(code) reaches the tool as the eval it stands in
-        // for (its arguments land on the tool's parameters in order).
+        // for (its arguments is received on the tool's parameters in order).
         final Obj instMap = this.at(uri("inst_map"));
         if (instMap.isRec())
             instMap.asRec().elements().forEach(kv -> {

@@ -150,7 +150,7 @@ public class mcpMetatronBuilderConsoleTest extends AbstractMetatronTest {
     }
 
     /**
-     * The history once it holds {@code count} events: a job's answer lands when it halts, on a thread of its own.
+     * The history once it holds {@code count} events: a job's answer is received when it halts, on a thread of its own.
      */
     private Lst historyOf(final long count) {
         assertTrue(awaits(() -> call(this.historyInst).asRec().at(uri(HISTORY)).asLst().count() >= count, 2000),
@@ -223,9 +223,9 @@ public class mcpMetatronBuilderConsoleTest extends AbstractMetatronTest {
         final Rec done = this.statusOnceHalted(machine, 3000).asRec();
         checkEquality(this.LOG, done.at(uri(STATE)), uri(STOP), true);
         checkEquality(this.LOG, done.at(uri(RESULT)), jnt(1), true);
-        final mSystem.Capture landed = new mSystem.Capture();
-        landed.run(() -> call(this.statusInst, uri(MACHINE), uri(machine)));
-        assertEquals("tick", landed.text(), "a halted job's status leads with what it printed");
+        final mSystem.Capture received = new mSystem.Capture();
+        received.run(() -> call(this.statusInst, uri(MACHINE), uri(machine)));
+        assertEquals("tick", received.text(), "a halted job's status leads with what it printed");
     }
 
     /**
@@ -282,12 +282,12 @@ public class mcpMetatronBuilderConsoleTest extends AbstractMetatronTest {
     }
 
     @Test
-    public void aFatAnswerLandsAsAClippedPreview() {
-        // a bare value is shown, not run: a fat str lands as-is, but the stream keeps a bounded preview, never the obj
+    public void aFatAnswerArrivesAsAClippedPreview() {
+        // a bare value is shown, not run: a fat str is received as-is, but the stream keeps a bounded preview, never the obj
         this.console.executor().submit("'" + "x".repeat(10_000) + "'", uri_noobj());
         final Lst history = this.historyOf(2);
         final Obj obj = history.at(1).asRec().at(uri(OBJ));
-        assertTrue(obj.isStr(), "a fat answer lands as a clipped preview, not the obj: " + obj.tid());
+        assertTrue(obj.isStr(), "a fat answer is received as a clipped preview, not the obj: " + obj.tid());
         assertTrue(obj.strValue().length() < 10_000, "the preview is bounded");
         assertTrue(obj.strValue().contains("clipped"), "and says what was held back: " + obj.strValue());
     }
@@ -419,7 +419,7 @@ public class mcpMetatronBuilderConsoleTest extends AbstractMetatronTest {
 
     @Test
     public void historyWaitsForTheStreamToMove() throws InterruptedException {
-        // a long poll: a window from the next seq waits for the line someone else submits, and answers when it lands
+        // a long poll: a window from the next seq waits for the line someone else submits, and answers when it is received
         final Thread person = Thread.ofPlatform().start(() -> {
             try {
                 Thread.sleep(300);

@@ -713,7 +713,7 @@ public class Agent extends MRec {
             if (null == scan) {
                 chatObj = ObjJSONSerializer.simple().inputBytes(fullText);
             } else {
-                // Scan the watermarks out of the response: what the model addressed to a feature lands
+                // Scan the watermarks out of the response: what the model addressed to a feature is received
                 // on the result, and the markup is stripped from what the user sees — and, because the
                 // chat is persisted, from what the ledger keeps.
                 chatObj = str(scan.visible());

@@ -43,7 +43,7 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.SWAP_INST_TID;
 public class SugarRegistrationTest extends AbstractMetatronTest {
 
     /**
-     * sugars spelled exactly as {@code mInstSet} declares them, so re-registering them is re-registering /m's own
+     * sugars written exactly as {@code mInstSet} declares them, so re-registering them is re-registering /m's own
      */
     private static List<Sugar> declaredByM() {
         return List.of(

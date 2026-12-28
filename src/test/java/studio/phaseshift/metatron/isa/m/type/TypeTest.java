@@ -65,7 +65,7 @@ public class TypeTest extends AbstractMetatronTest {
      * (its tracer/stack boot arg), so a type-check failure otherwise reports the message plus a Java
      * frame list — which names the leaf type and says nothing about which level of a predicate stack
      * rejected the value. Runs after AbstractMetatronTest.begin(), so the Router is live and a tracer write
-     * (~::proc/tracer/stack, Tracer.Helper.set) lands.
+     * (~::proc/tracer/stack, Tracer.Helper.set) is received.
      */
     @BeforeAll
     public static void enableMtronStackTrace() {
@@ -194,7 +194,7 @@ public class TypeTest extends AbstractMetatronTest {
         Object d = jnt(2).c(cInt.of(4, 6)).vid();
         LOG.warn("\n%s\n%s\n%s", a, b, d);
         assertNotEquals(a, b);
-        // int{?}::T{*}, the spelling of b, does not parse: nothing follows the ::T (testNothingFollowsTheTypesT)
+        // int{?}::T{*}, the written form of b, does not parse: nothing follows the ::T (testNothingFollowsTheTypesT)
     }
 
     //  @Disabled("everything works with the recent inst typing exception console::T (??)")
@@ -580,7 +580,7 @@ public class TypeTest extends AbstractMetatronTest {
      * ({@code int::T[?>10][plus(1)]}: the first bracket the predicate, the second the constructor) returned whatever
      * the constructor built, unchecked, so {@code cnat::2} answered {@code cnat::3}. The constructed value is checked
      * now: 2 builds 3, which is not ?>10, and is refused; 10 builds 11, which is, and is kept, so the check is on the
-     * value built, never on the input. (testTyping's table can't pin this: a row that should fail falls back to
+     * value built, never on the input. (testTyping's table can't assert this: a row that should fail falls back to
      * {@code inst.test(type)}, which runs the predicate itself.)
      */
     @Test
@@ -1204,7 +1204,7 @@ public class TypeTest extends AbstractMetatronTest {
      * that fills it or what a read of its address finds at, above or below it; a typed key with the entries it takes;
      * a run with as many as its span; a tail with the rest, every entry no key takes marked against it; and a run short
      * of its span's least shows the slot nothing fills. When each key paired with the first entry whose key held it,
-     * tally's report blamed name for the tail's nat and never named punky, the entry that fails. A row pins a whole
+     * tally's report blamed name for the tail's nat and never named punky, the entry that fails. A row asserts a whole
      * diff: the report's lines, stripped and joined, hold it from its opening bracket to its closing one.
      */
     @Training.SkipTraining(reason = "the rows assert the text of a fail message, which no mtron expression evaluates to")
@@ -1961,7 +1961,7 @@ public class TypeTest extends AbstractMetatronTest {
                     "the failure should attribute the rejection to the " + level + " level: " + rendered);
         // A construction violation is STATIC, so the affordance is the diagnostic rather than a runtime
         // handler: the failure returns from the parse of the whole expression, so a .catch() written after
-        // the offending literal is never parsed and does not attach. Pinned here so the limit stays visible.
+        // the offending literal is never parsed and does not attach. Stated here so the limit stays visible.
         final Obj chained = ObjmtronSerializer.parse(literal + ".catch(0)");
         LOG.warn("chained .catch(0) => %s", chained);
         assertTrue(chained.stream().anyMatch(Obj::isFail),
@@ -1970,7 +1970,7 @@ public class TypeTest extends AbstractMetatronTest {
 
     /**
      * Mutating a typed obj into an illegal form. The subject is a young_person — age 10, satisfying
-     * young[?&lt;25] nested inside nat[?&gt;0] — and the update adds 50, landing at 60, which violates
+     * young[?&lt;25] nested inside nat[?&gt;0] — and the update adds 50, arrival at 60, which violates
      * young's own predicate. This asks whether &gt;&gt;= re-checks the obj against the type it carries,
      * and whether a stored value can keep a type it can no longer satisfy.
      */
@@ -2013,7 +2013,7 @@ public class TypeTest extends AbstractMetatronTest {
      * construction, which throws out of the parser where no in-language handler can see it). catch() then
      * performs a legal update, +5, on the untouched subject — so the value ends at age=>15, still a
      * young_person. The last assertion is what distinguishes recovery from silent success: +50 would have
-     * landed on 60, and +5 on 15.
+     * was received at 60, and +5 on 15.
      */
     @Test
     @TestData(value = {
@@ -2157,7 +2157,7 @@ public class TypeTest extends AbstractMetatronTest {
         // The coefficient IS stored — a first query for small_group{3} resolves to human{3}::T@small_group
         // with tid.c == 3 — so the loss is not in registration. But a later query for the same type resolves
         // to tid.c == 1, so which count a coefficient type resolves with depends on what was queried before
-        // it. That is left asserted only as the observation below rather than pinned as a contract.
+        // it. That is left asserted only as the observation below rather than stated as a contract.
         LOG.warn("small_group{3} resolves to %s [tid.c=%s]",
                 T(f("/m/type_test/small_group{3}")), T(f("/m/type_test/small_group{3}")).tid().c());
     }
@@ -2353,7 +2353,7 @@ public class TypeTest extends AbstractMetatronTest {
             "duo -> rec[role,craft]::T[?[role=>ninja::T,craft=>skill::T]]@duo",
             "drifter -> rec::T[?[name=>?str::T,age=>?int::T]]@drifter",
             // a rec-DERIVED but non-rec declaration: its tid is a nominal type (trinket), not rec, so its bracket
-            // is an instantiation PARAMETER -- the object[int] shape, spelled without the category vocabulary
+            // is an instantiation PARAMETER -- the object[int] shape, written without the category vocabulary
             "trinket -> rec::T@trinket",
             "gizmo -> trinket::T@gizmo",
     })
@@ -2385,7 +2385,7 @@ public class TypeTest extends AbstractMetatronTest {
             "lst[int]                 | int            | false",
             "/m/lst[/m/int]           | int            | false",
             "object[int]              | int            | false",
-            // ...and the same shape spelled structurally: gizmo's declaration tid is trinket, not rec
+            // ...and the same shape written structurally: gizmo's declaration tid is trinket, not rec
             "gizmo[int]               | int            | false",
     }, delimiter = '|')
     public void testFiberedRecIsAcceptedWhereAFiberIs(final String instance, final String expected, final String matches) {
@@ -2719,7 +2719,7 @@ public class TypeTest extends AbstractMetatronTest {
     /**
      * NOTHING FOLLOWS A TYPE'S {@code ::T} (Marko, 2026-11-18: "We should not allow it to parse until (and if) we find
      * how it incorporates algebraically into mtron"). A {@code {n}} there once named the type {@code /m/type{n}}, a
-     * count of the type of types that no law reads. Each spelling below is a parse fault, which the parser returns as
+     * count of the type of types that no law reads. Each written form below is a parse fault, which the parser returns as
      * a fail rather than throwing: not {@code int::T} followed by a {@code {3}} statement (a bare type does not end a
      * statement), and not an obj that fails only once it runs.
      */
@@ -2747,7 +2747,7 @@ public class TypeTest extends AbstractMetatronTest {
      *   lst::T[>-.count()?=2]@lst2      -- merge().count().is(eq(2)) -- exactly two elements
      * </pre>
      * <p>
-     * Two spellings read the count and one does not, and the difference is a single character:
+     * Two written forms read the count and one does not, and the difference is a single character:
      *
      * <pre>
      *   &gt;-.count()?=2     merge().count().is(eq(2))        discriminates

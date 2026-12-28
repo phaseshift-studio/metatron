@@ -512,7 +512,7 @@ public final class QCollection {
     /**
      * TYPEQ: WHAT AN ADDRESS MAY HOLD, AND WHAT THE LEVELS BELOW IT MAY HOLD. {@code x?typeq -> T} declares it, and a
      * write the declaration does not admit, a delete included, is a fail that leaves the space as it was. The theory
-     * below was worked out with Marko on 2026-12-04 and 2026-12-05; his rulings are quoted where they land.
+     * below was worked out with Marko on 2026-12-04 and 2026-12-05; his rulings are quoted where they is received.
      * <p>
      * A DECLARATION IS EXPLICIT. typeq infers nothing from the data: a write never declares, so an address no declaration
      * covers may hold anything. (A first write that declared its own kind, 2026-11-30 to 12-05, was retired: an inferred
@@ -545,7 +545,7 @@ public final class QCollection {
      * level has 2 integers. {3}int{2}::T ... says nothing about 1 2 depth, but that level 3 has 2 integers." That is the
      * point ON the run, c·aⁿ, which is what {@code {n}a{c}} means in mtron (span-and-point-coefficient-algebra.md,
      * Corollary 3). The run OF the pointed term does raise it, (ca)ⁿ = cⁿaⁿ (Theorem 7 there, the third equality of
-     * Theorem 6 of stream ring theory): int{2} run down three levels would hold 2, 4 and 8. mtron spells that term as a
+     * Theorem 6 of stream ring theory): int{2} run down three levels would hold 2, 4 and 8. mtron writes that term as a
      * span on the branch its point stands for, never as {@code {3}int{2}::T}. The two agree only where cⁿ = c, so with a
      * point of one, {@code {1,3}int::T}, each level holds one int either way. Two ints on a {@code {2}int{2}::T} level go
      * in one write, {@code x/a -> {2}5}; a lone 5 leaves the level holding one.
@@ -562,7 +562,7 @@ public final class QCollection {
      * that without a union type"), and even {@code int{2} + #{*}} reads as at least two ints, an extra int counting as #.
      * <p>
      * + IS BREADTH, # IS DEPTH, AND A PATTERN IS A SPAN AT ITS LITERAL HEAD. The store is a memspace, which keeps no + or #
-     * key (a pattern write lands on the entries it matches), so a pattern declaration is stored as its span at the
+     * key (a pattern write is received at the entries it matches), so a pattern declaration is stored as its span at the
      * address its wildcards hang below. A + is one more level, and what it matches is the level's breadth, counted by the
      * point: the type of a/b/+ over {@code a/b/x -> 1} and {@code a/b/y -> 2} is {@code int{2}::T}. So
      * {@code x/a/+?typeq -> int{+}::T} stores {@code {2}int{+}::T} at x/a ("x/a stores {2}int{+}::T"), and k + steps store
@@ -765,7 +765,7 @@ public final class QCollection {
                     final Obj declared = TypeHelper.expanded(TypeHelper.held(TypeHelper.nearest(at, stored), at));
                     return declared.isNoObj() ? T(ALL.maybeSome()) : declared;
                 })
-                // qless write: every write to the space is judged on each level it lands on, the level of an address
+                // qless write: every write to the space is judged on each level it is received at, the level of an address
                 // being its depth below its nearest declaration and the term that reaches it there. A PATTERN WRITE
                 // LANDS
                 // ON THE ADDRESSES IT MATCHES, all at once, so a level is judged with every change on it, and a BRANCH
@@ -869,7 +869,7 @@ public final class QCollection {
                         // span
                         // sweeps (x/+?typeq -> lst[int,str]::T, stored as {2}lst[int,str]::T at x, makes each x/a a
                         // lst):
-                        // each change below one is a write to it, and a poly the write lands on was judged at its level
+                        // each change below one is a write to it, and a poly the write is received at was judged at its level
                         final Map<fURI, Obj> polys = new LinkedHashMap<>();
                         final Map<fURI, Map<fURI, Obj>> edits = new LinkedHashMap<>();
                         final Map<Integer, Obj> reach = new HashMap<>();
@@ -1192,13 +1192,13 @@ public final class QCollection {
      * and not for a standard reboot of the VM in production"), installed by the boot when {@code BootLoader.TESTING} and
      * null otherwise. Each boot publishes the same staged declarations into a fresh store, and testing every one against
      * {@code decs::T} and {@link #VALIDATE} again was over 40% of a test's boot; a claim equal to one admitted at its
-     * address passed those tests when it landed, as the store's own equal claim did. A production reboot keeps
+     * address passed those tests when it was received, as the store's own equal claim did. A production reboot keeps
      * {@code BootLoader.resetMemos}' rule: a fresh VM answers from no previous boot's memo.
      */
     public static volatile Map<fURI, Obj> ADMITTED = null;
 
     /**
-     * THE METRIC RECORDER: every read and write handed to the declaring source through {@link QProc.Layer} lands in a
+     * THE METRIC RECORDER: every read and write handed to the declaring source through {@link QProc.Layer} is received in a
      * held {@code analyzer::T}, whose {@code analysis} is the space's own, one meter an event, read where the analyzer
      * is held ({@code *::mem/space/<s>/analyzer/analysis}):
      * <pre>
@@ -1266,7 +1266,7 @@ public final class QCollection {
         final Map<fURI, Map<String, fURI>> requests =
                 new java.util.concurrent.ConcurrentSkipListMap<>(Comparator.comparing(fURI::toString));
         // EACH MEASURED ADDRESS HOLDS A SLOT of max: meters of its own, kept apart from the space's in an analyzer of
-        // their own, each address under a numbered root, so no address lands where another's events are. In address
+        // their own, each address under a numbered root, so no address is received where another's events are. In address
         // order, as a collation reads them
         final Map<fURI, AnalQSlot> slots =
                 new java.util.concurrent.ConcurrentSkipListMap<>(Comparator.comparing(fURI::toString));
@@ -1656,7 +1656,7 @@ public final class QCollection {
                     // re-writes
                     // every staged sibling of its operation (PendingWrites.publish), most of them already published.
                     // Asked
-                    // before the decs::T test: an equal claim (vid, tid and value) passed that test when it landed, and
+                    // before the decs::T test: an equal claim (vid, tid and value) passed that test when it was received, and
                     // the
                     // test was most of the cost of every such re-write (measured 2026-11-08, ~270 µs a write)
                     if (obj.equals(declarations.read(address))) return obj;
@@ -1678,7 +1678,7 @@ public final class QCollection {
                             return fail(MTronException.of("%s is not a decs::T declaration", obj));
                         // ... and a new claim is stored only when it is sound: a law outside law::T, or an equation that
                         // cannot
-                        // run both ways, is refused (a claim the store holds was admitted when it landed)
+                        // run both ways, is refused (a claim the store holds was admitted when it was received)
                         final Obj refused = obj.isNoObj() ? noobj() : VALIDATE.apply(obj.asRec());
                         if (refused.isFail()) return refused;
                         if (null != admitted && !obj.isNoObj()) admitted.put(address, obj);
@@ -1689,7 +1689,7 @@ public final class QCollection {
                 })
                 .preRead((vid) -> {
                     final fURI bare = vid.removeQ(DECQ);
-                    final fURI key = Inst.Helper.operationTid(bare.big()); // ← the write's own spelling
+                    final fURI key = Inst.Helper.operationTid(bare.big()); // ← the write's own written form
                     Obj decl = declarations.read(key);
                     if (decl.isNoObj()) { // lazy: publish from the retained log
                         LAZY_PUBLISH.test(key.addQ(DECQ));
@@ -1703,12 +1703,12 @@ public final class QCollection {
                     if (decl.isNoObj()) {
                         // THE DECLARATION BEHIND A SPECIALIZED ADDRESS (Marko, 2026-11-29): a read binds the
                         // declaration's variables, so an address naming a specialization (int) or another variable
-                        // (B, alpha-equivalent to A) answers the claim with the obj at the queried spelling
+                        // (B, alpha-equivalent to A) answers the claim with the obj at the queried written form
                         final Obj declared = Machine.read(bare.big());
                         if (declared.isObjInst())
                             // THE CLAIM IS THE DECLARATION'S, NOT THE QUERY'S (Marko, 2026-11-29): the facets are
                             // stated in the declaration's variable scope, so the rec answers the FOUND obj (A),
-                            // never the queried spelling (B or int) — one scope per rec. A consumer wanting the
+                            // never the queried written form (B or int) — one scope per rec. A consumer wanting the
                             // specialized inst has the inst read, which binds
                             decl = declarations.read(
                                     Inst.Helper.operationTid(declared.asInst().tid()));
@@ -1896,7 +1896,7 @@ public final class QCollection {
 
     public static QProc subQ() {
         // ONE REGISTRY, MANY THREADS: a subscriber adds while every writing thread scans. A copy-on-write list gives
-        // each scan a snapshot (a plain list may throw when a subscription lands mid-scan) and makes a registration
+        // each scan a snapshot (a plain list may throw when a subscription is received mid-scan) and makes a registration
         // visible to the next writer's scan.
         final Lst subscriptions = lst(new CopyOnWriteArrayList<>());
         return QProc.Helper.build(SUBQ_TID, SUBQ_PATTERN)
@@ -1950,7 +1950,7 @@ public final class QCollection {
                     // LOG.debug("current subscriptions: %s", subscriptions);
                     return subscription;
                 })
-                // A BROADCAST, NOT A GUARD: it runs once the write has landed (QProc.Layer.write), so a subscriber
+                // A BROADCAST, NOT A GUARD: it runs once the write has been received (QProc.Layer.write), so a subscriber
                 // that registers and then reads finds every write in one place or the other
                 .broadcast((vid, obj) -> {
                     // subscriptions.logger().info("qless write to %s", vid.basePath());

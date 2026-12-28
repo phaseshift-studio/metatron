@@ -38,18 +38,18 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * THE WRITE-ROUTING RULE FOR A COMPONENT METHOD: a method on a NETWORK mutates THAT network's level — not wherever the
- * calling thread happens to stand. The rule needs its own pins because the gatekeeper ({@code Machine.write}) resolves
+ * calling thread happens to stand. The rule needs its own assertions because the gatekeeper ({@code Machine.write}) resolves
  * an address against {@code Machine.current()}, which is the shape that let {@code registerPrefix} silently file a
  * frame's name in the parent until it was routed through the network's own space.
  * <p>
  * AUDIT (2026-10-29), the methods that take a network in hand:
  * <table border="1">
- *   <caption>where each method's write lands</caption>
+ *   <caption>where each method's write is received</caption>
  *   <tr><th>method</th><th>write path</th><th>routing</th></tr>
  *   <tr>
  *     <td>{@code registerPrefix} / {@code unregisterPrefix}</td>
  *     <td>{@code this.write(<prefix>, …)} — the field's relative address</td>
- *     <td>THIS level, thread-independent ({@link MoveBoundariesTest} pins the shadowing)</td>
+ *     <td>THIS level, thread-independent ({@link MoveBoundariesTest} asserts the shadowing)</td>
  *   </tr>
  *   <tr>
  *     <td>{@code connect} / {@code index} / {@code disconnect}</td>
@@ -107,7 +107,7 @@ public class NetworkWriteRoutingTest extends AbstractMetatronTest {
      * THE ONE POSITION-DEPENDENT WRITE, deliberately: the client's CONSTRUCTOR indexes it as a background behaviour at
      * {@code Machine.current()}, so a dial asked for a frame is observed BOTH at the level that asked ({@code connect}'s
      * own index) and at the level it was constructed on. The two records carry the SAME client, so it is one
-     * connection and two observations — worth pinning, because a future change to constructor indexing would otherwise
+     * connection and two observations — worth asserting, because a future change to constructor indexing would otherwise
      * silently move a peer between levels.
      */
     @Test

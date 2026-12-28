@@ -40,12 +40,12 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
 
 /**
- * THE LOSSLESS FORM IS ONE SPELLING ON BOTH SIDES. The rows under src/test/resources/lossless_json are read here and by the
+ * THE LOSSLESS FORM IS ONE WRITTEN FORM ON BOTH SIDES. The rows under src/test/resources/lossless_json are read here and by the
  * portal's JS suite (docs/website/js/test), so a change to either side breaks the suite of the side that changed:
  * <ul>
- *   <li>rows.csv: an obj as the machine writes it in x-mtron and in application/x-mtron+json. The spelling read is written
- *   as the json, and the json read is written as the spelling; the JS builds from each json the obj its text parser
- *   builds from the spelling, and writes that obj as the spelling.</li>
+ *   <li>rows.csv: an obj as the machine writes it in x-mtron and in application/x-mtron+json. The written form read is written
+ *   as the json, and the json read is written as the written form; the JS builds from each json the obj its text parser
+ *   builds from the written form, and writes that obj as the written form.</li>
  *   <li>pretty.csv: the text a person reads, the machine's prettyPrint of each json read, which the portal lays out
  *   itself (docs/website/js/sdk/obj_mtron_ui_serializer.js).</li>
  *   <li>evaluated.csv: an answer only an evaluation makes (an instruction's definition, whose Java body the json carries
@@ -65,11 +65,11 @@ public class LosslessJsonRowsTest extends AbstractMetatronTest {
 
     @ParameterizedTest
     @CsvFileSource(resources = "/lossless_json/rows.csv", delimiter = '%', quoteCharacter = '`', maxCharsPerColumn = 65536)
-    void testAnObjTravelsAsItsLosslessJson(final String spelling, final String json) {
-        assertEquals(json.trim(), ObjJSONSerializer.single().write(ObjmtronSerializer.parse(spelling.trim())).toString(),
-                "the spelling read is written as the json");
-        assertEquals(spelling.trim(), ObjmtronSerializer.single().write(ObjJSONSerializer.parse(json.trim())),
-                "the json read is written as the spelling");
+    void testAnObjTravelsAsItsLosslessJson(final String writtenForm, final String json) {
+        assertEquals(json.trim(), ObjJSONSerializer.single().write(ObjmtronSerializer.parse(writtenForm.trim())).toString(),
+                "the written form read is written as the json");
+        assertEquals(writtenForm.trim(), ObjmtronSerializer.single().write(ObjJSONSerializer.parse(json.trim())),
+                "the json read is written as the written form");
     }
 
     @ParameterizedTest
@@ -83,11 +83,11 @@ public class LosslessJsonRowsTest extends AbstractMetatronTest {
 
     @ParameterizedTest
     @CsvFileSource(resources = "/lossless_json/written.csv", delimiter = '%', quoteCharacter = '`', maxCharsPerColumn = 65536)
-    void testWhatTheMachineWritesButDoesNotReadBack(final String spelling, final String json) {
-        assertEquals(spelling.trim(), ObjmtronSerializer.single().write(ObjJSONSerializer.parse(json.trim())),
-                "the json read is written as the spelling");
-        assertNotEquals(json.trim(), ObjJSONSerializer.single().write(ObjmtronSerializer.parse(spelling.trim())).toString(),
-                "and the spelling does not read back as it: a row that does belongs in rows.csv");
+    void testWhatTheMachineWritesButDoesNotReadBack(final String writtenForm, final String json) {
+        assertEquals(writtenForm.trim(), ObjmtronSerializer.single().write(ObjJSONSerializer.parse(json.trim())),
+                "the json read is written as the written form");
+        assertNotEquals(json.trim(), ObjJSONSerializer.single().write(ObjmtronSerializer.parse(writtenForm.trim())).toString(),
+                "and the written form does not read back as it: a row that does belongs in rows.csv");
     }
 
     @ParameterizedTest

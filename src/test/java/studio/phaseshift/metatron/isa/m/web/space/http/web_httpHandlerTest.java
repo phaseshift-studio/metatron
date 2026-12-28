@@ -260,17 +260,17 @@ public class web_httpHandlerTest extends AbstractHTTPServerTest {
         }
 
         // A mtron-rendered body (the `->` write idiom) the IN serializer has
-        // no reading for must land as the mtron object, not the raw string.
+        // no reading for must is received as the mtron object, not the raw string.
         @Test
-        public void testPutMtronBodyLandsAsObject() throws Exception {
+        public void testPutMtronBodyIsReceivedAsObject() throws Exception {
             assertEquals(201, httpPut("/put/mtron", "[a=>[b=>2],c=>3]").statusCode(),
                     "PUT mtron body should return 201");
             final java.net.http.HttpResponse<String> get = httpGet("/put/mtron?out=application/json");
             assertEquals(200, get.statusCode(), "GET /put/mtron should return 200");
             assertTrue(get.body().contains("\"a\""),
-                    "mtron body should have landed as an object: " + get.body());
+                    "mtron body should have been received as an object: " + get.body());
             assertFalse(get.body().contains("[a=>"),
-                    "mtron body should not have landed as a raw string: " + get.body());
+                    "mtron body should not have been received as a raw string: " + get.body());
         }
 
         // ========================================

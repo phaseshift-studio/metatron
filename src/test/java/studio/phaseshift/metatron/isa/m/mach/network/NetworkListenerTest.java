@@ -265,7 +265,7 @@ public class NetworkListenerTest extends AbstractMetatronTest {
 
     /**
      * the root serves a catch-all, a route, and a wildcard; a child serving through the root's socket adds its own
-     * routes, and each request lands on the most specific route across both tables
+     * routes, and each request is received at the most specific route across both tables
      */
     @ParameterizedTest
     @CsvSource(value = {

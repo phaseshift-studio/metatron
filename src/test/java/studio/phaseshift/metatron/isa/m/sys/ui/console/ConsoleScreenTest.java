@@ -158,7 +158,7 @@ public class ConsoleScreenTest extends AbstractMetatronTest {
         final ConsoleScreen screen = screen(4, 40);
         screen.appendRow(prompt);
         assertEquals("mtron> ", plain(screen.visible()), "a prompt echo is one row, no blank");
-        // the same styled text through appendAnsi also lands as one row — the stray
+        // the same styled text through appendAnsi also is received as one row — the stray
         // blank between empty prompts was the paint request racing, not the append
         final ConsoleScreen viaAppendAnsi = screen(4, 40);
         viaAppendAnsi.appendAnsi(prompt + "\n");

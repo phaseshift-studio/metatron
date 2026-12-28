@@ -41,7 +41,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 
 /**
  * The variable stack (the machine's arg stack) is where a relative write ({@code a -> 14}) must persist
- * its binding so a later relative read ({@code *a}) finds it — the write lands in the stack's persistent
+ * its binding so a later relative read ({@code *a}) finds it — the write is received in the stack's persistent
  * root, not in a frame that a subsequent evaluation pops away.
  */
 public class variableStackTest extends AbstractMetatronTest {

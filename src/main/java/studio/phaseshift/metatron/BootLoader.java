@@ -573,7 +573,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
 
     /**
      * The names a compiled program calls that this machine does not know, at any depth, a blocking instruction's
-     * arguments included (a cut's code links where it lands, and a name unknown here may be known there), and the
+     * arguments included (a cut's code links where it is received, and a name unknown here may be known there), and the
      * instruction sets beyond the core ({@code /m}) its linked calls come from. An unlinked call this machine knows (a
      * read, or an end after a call it could not type) links when it runs, and is not reported: only a boot that knows a
      * name could link it here. A name is known when reading it answers its declarations, as the resolver reads them.
@@ -737,7 +737,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
             /// /// SET THE TYPER'S CHECK STATE /// ///
             // the typer IS the state: its `check` field names the type-check points, and the boot default is every
             // point ON except code_resolve. A boot profile names only the points it wants to OVERRIDE
-            // (`typer/check => [code_resolve => true]`; the legacy `typer/stage` spelling is honored too), merged
+            // (`typer/check => [code_resolve => true]`; the legacy `typer/stage` written form is honored too), merged
             // over that default — naming one point must not silently disable the other four.
             Rec typerCheck = rec(new java.util.LinkedHashMap<>(Typer.defaults().jvm()));
             final java.util.Map<Obj, Obj> checkOverrides = args.at("typer/check")

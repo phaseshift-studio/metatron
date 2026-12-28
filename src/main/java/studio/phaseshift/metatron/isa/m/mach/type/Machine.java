@@ -177,13 +177,13 @@ public interface Machine extends Rec, AutoCloseable {
         // answers noobj for an address with no authority, or one whose authority is not in the roster, so the local
         // path is untouched (an empty roster is the normal case).
         final Machine machine = Machine.current();
-        // THE ROUTER OF ROUTERS ALIGNS THE NAME ONCE. a prefixed spelling (ide:command) names the same
+        // THE ROUTER OF ROUTERS ALIGNS THE NAME ONCE. a prefixed written form (ide:command) names the same
         // resource as its aligned form (/m/ide/inst/command), and each component keys by the canonical
         // form -- network authority, memory's index, the instset tables -- so the gatekeeper aligns HERE,
         // once, and every dispatch below sees one name. ONE ACCESS POINT: Helper.align IS that alignment, which is
-        // why the compiler's nomadic extractor can canonicalize a spelling exactly as the runtime does -- a
+        // why the compiler's nomadic extractor can canonicalize a written form exactly as the runtime does -- a
         // name resolved one way at compile time and another at run time would ship a tail nowhere.
-        // The fallback to instruction memory does not align on its own, and a raw spelling can never match
+        // The fallback to instruction memory does not align on its own, and a raw written form can never match
         // tables keyed by full identity. a scheme-less vid passes through untouched: alignPrefix normalizes
         // to coefficient one, which must not be imposed on an ordinary read, and a RELATIVE path (x) stays
         // relative -- "in the machine" is memory's contract to interpret.
@@ -321,8 +321,8 @@ public interface Machine extends Rec, AutoCloseable {
         // Network.write answers noobj for an undeclared authority, so the local path is untouched — but a declared
         // peer that is silent answers a fail, which must NOT be swallowed by the local fall-through.
         final Machine machine = Machine.current();
-        // aligned once at the gatekeeper, exactly as read -- a prefixed spelling must land where its
-        // aligned form lands, on the wire and in the index alike.
+        // aligned once at the gatekeeper, exactly as read -- a prefixed written form must is received where its
+        // aligned form is received, on the wire and in the index alike.
         final fURI name = Helper.align(machine, vid);
         // ... //local, the current authority, aligns to here (Network.alignPrefix), ~/x or ::b::/x, and is written as ~
         // is, the obj's own //local vid located with it ("treat it like ~", Marko 2026-12-10), without the placed mark a
@@ -353,7 +353,7 @@ public interface Machine extends Rec, AutoCloseable {
         if (!dispatched.isNoObj()) return dispatched == shipped ? obj : dispatched;
         // a machine address that reaches this machine is written here, marked placed, as Machine.read reads it
         if (Network.Helper.reachesSelf(name)) return Machine.write(name.localize().q(HOP, 0), obj);
-        // an update is applied here, where it lands, unless a route places it elsewhere (Helper.update)
+        // an update is applied here, where it is received, unless a route places it elsewhere (Helper.update)
         if (name.hasQ(UPDATE)) return Helper.update(machine, name, obj);
         if (name.hasQ(MERGE)) return Helper.merge(machine, name, obj);
         if (Helper.conditional(name)) return Helper.replace(machine, name, obj);
@@ -563,7 +563,7 @@ public interface Machine extends Rec, AutoCloseable {
                 extension);
         final fURI parentVID = this.vid();
         // The ADDRESS ARITHMETIC IS SHARED with move and pop (Helper.machineAddress): `.`, `..` and `~` mean the
-        // same thing to all three, so a spelling cannot mean "up" to one instruction and something else to
+        // same thing to all three, so a written form cannot mean "up" to one instruction and something else to
         // another. What differs is only what the instruction then DOES with the address — push mints it, move
         // walks to it, pop discards it.
         final fURI childVID = Helper.machineAddress(this, extension);
@@ -607,7 +607,7 @@ public interface Machine extends Rec, AutoCloseable {
         child.memory(memory);
         // The child's instruction set is its OWN level over this machine's — the same move as the memory union
         // above, and for the same reason: a component belongs to the machine that holds it, so a declaration or an
-        // import made while standing in the child lands in the CHILD's level and the enclosing machine's vocabulary
+        // import made while standing in the child is received in the CHILD's level and the enclosing machine's vocabulary
         // is untouched.
         final BasicInstSet childInstSet = new BasicInstSet(this.instset());
         child.instset(childInstSet);
@@ -631,7 +631,7 @@ public interface Machine extends Rec, AutoCloseable {
         child.jvm().put(uri(NET), childNetwork);
         // THE CHILD IS CURRENT WHILE IT BOOTSTRAPS. bootstrap writes the child's own infra (its space, the
         // per-machine log sink, ~-relative state), and every one of those writes belongs to the
-        // CHILD's level. Left on the parent, each self-write landed in the parent's catch-all space instead,
+        // CHILD's level. Left on the parent, each self-write was received in the parent's catch-all space instead,
         // so the parent answered for the child's own address with a synthesized rec — and a sibling could not
         // read the child back at its vid, which is what `move(<child>)` resolves.
         CURRENT.set(child);
@@ -725,7 +725,7 @@ public interface Machine extends Rec, AutoCloseable {
      * network is handed back <b>as itself</b> — no apply, so a component can be bound at construction, before
      * there is any machine to compile with. Whatever is resolved is written <b>back into the slot</b>, so the
      * machine ends up holding its real components rather than a default that is re-minted on every read. And a
-     * deferred seed (an inst) is applied, so the older spelling still works. Leaving the result unretained is what
+     * deferred seed (an inst) is applied, so the older written form still works. Leaving the result unretained is what
      * kept this slot a template.
      */
     default Network network() {
@@ -988,7 +988,7 @@ public interface Machine extends Rec, AutoCloseable {
         }
 
         /**
-         * CANONICALIZE A SPELLING — the ONE access point a short name is turned into the address it denotes. The composition
+         * CANONICALIZE A WRITTEN FORM — the ONE access point a short name is turned into the address it denotes. The composition
          * lives with the contract ({@link Component.Prefix.Helper#align(Machine, fURI)}); this method is the gateway
          * every caller knows, and every boundary that accepts an address asks it: {@link Machine#read},
          * {@link Machine#write}, the network's membership lookup, the dial, and the plan's place designators.
@@ -1005,8 +1005,8 @@ public interface Machine extends Rec, AutoCloseable {
          * memory's contract to interpret, not this access point's.
          *
          * @param machine the machine whose components hold the tables ({@code null} passes the vid through)
-         * @param vid     the address as spelled
-         * @return the address the spelling denotes, or {@code vid} itself when no table holds it
+         * @param vid     the address as written
+         * @return the address the written form denotes, or {@code vid} itself when no table holds it
          */
         public static fURI align(final Machine machine, final fURI vid) {
             // THE COMPOSITION LIVES WITH THE CONTRACT (Component.Prefix.Helper.align): this method is the gateway
@@ -1027,17 +1027,17 @@ public interface Machine extends Rec, AutoCloseable {
          * has nothing to walk from, so its {@code ~} is the root.
          *
          * @param here   the machine the address is written in, whose location {@code ~} names
-         * @param target the address as spelled
+         * @param target the address as written
          * @return the closed location, or {@code here}'s own vid when the target is null
          */
         public static fURI machineAddress(final Machine here, final fURI target) {
             if (null == target) return null == here ? null : here.vid();
-            // A SPELLING MAY BE A NAME, so canonicalize BEFORE the arithmetic: `push(<//worker::a::>)` and
+            // A WRITTEN FORM MAY BE A NAME, so canonicalize BEFORE the arithmetic: `push(<//worker::a::>)` and
             // `move(<//worker::a::>)` must mean the same place, and push/pop have no compile-time extractor to lean on
             // the way move does. One access point (align), so a name resolves the same way wherever a frame is addressed.
             final fURI address = align(here, target);
             // a walk past the root names no machine on any host: a peer's anti-machine is refused here, before the wire
-            // address below is taken as written (the place a cut ships keeps only the machine labels, so it would land
+            // address below is taken as written (the place a cut ships keeps only the machine labels, so it would is received
             // at
             // the peer's root)
             if (address.s().isNeg()) throw MTronException.of(
@@ -1073,7 +1073,7 @@ public interface Machine extends Rec, AutoCloseable {
          * end, past the network, applies the written code to x, read anchored as {@code @x} reads it. The anchored answer
          * writes itself back as any anchored change does ({@link Obj.Helper#objCheckAndSave}: a vid and a changed jvm), so
          * {@code plus(0)} writes nothing and {@code count()} leaves x as it was; a value is no code, and answers itself. A
-         * route that places x elsewhere ships the update to its owner, where it lands again, placed. A store applies its
+         * route that places x elsewhere ships the update to its owner, where it is received again, placed. A store applies its
          * updates one at a time, so two updates of one slot never read the same old value.
          */
         static Obj update(final Machine machine, final fURI vid, final Obj obj) {
@@ -1126,8 +1126,8 @@ public interface Machine extends Rec, AutoCloseable {
          * holds where the value is less (greater) than the slot's, or the slot is empty, and any other term's point
          * coefficient is the count of values the slot may hold, {@code noobj} ({0}) an empty slot and {@code {1,}_} a held
          * one. A write that holds replaces the slot and answers its obj; one that does not writes nothing and answers
-         * noobj, so what streams on from a run of them is the writes that landed. A keyed value at a branch holds key by
-         * key and answers the keys that landed, and a route ships it to its owners. A plain ?replace is the space's own.
+         * noobj, so what streams on from a run of them is the writes that was received. A keyed value at a branch holds key by
+         * key and answers the keys that was received, and a route ships it to its owners. A plain ?replace is the space's own.
          */
         static Obj replace(final Machine machine, final fURI vid, final Obj obj) {
             final fURI address = vid.removeQ(REPLACE);
@@ -1135,11 +1135,11 @@ public interface Machine extends Rec, AutoCloseable {
             if (null != space && !Space.Helper.places(space.routes(), address, true).isEmpty())
                 return machine.memory().write(vid, obj);
             if (address.isBranch() && obj.isRec()) {
-                final List<Rel> landed = obj.asRec().elements().map(Obj::asRel)
+                final List<Rel> received = obj.asRec().elements().map(Obj::asRel)
                         .filter(entry -> !replace(machine, address.qLess().extend(Space.Helper.keyPath(entry.first())).asNode()
                                 .q(vid.qMap()), entry.secondDirect()).isNoObj())
                         .toList();
-                return landed.isEmpty() ? noobj() : MRec.rec(landed.stream());
+                return received.isEmpty() ? noobj() : MRec.rec(received.stream());
             }
             @SuppressWarnings("unchecked") final Obj condition = vid.qValue(REPLACE, (Class<Obj>) (Class<?>) Lst.class);
             synchronized (null == space ? machine.memory() : space) {

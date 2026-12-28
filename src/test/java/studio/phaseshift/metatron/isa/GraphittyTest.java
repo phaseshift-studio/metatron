@@ -157,7 +157,7 @@ public class GraphittyTest extends AbstractMetatronTest {
      * braces are the text they look like and the scan resumes just past the first of them — the
      * rest of the line is not swallowed by a rule that never ended.  This is what keeps a value's
      * own braces visible: a stream ({@code objs}, a multiplicity) can carry a coefficient on a
-     * member ({@code {2}[1,2,3]}), and the stream's opening brace directly in front of it spells
+     * member ({@code {2}[1,2,3]}), and the stream's opening brace directly in front of it writes
      * {@code {{}, so {@code [a=>{[1,2,3],[2,3],[1,2,3]}]} used to draw as {@code [a=>} — the value
      * and everything after it gone — and the bare stream as nothing at all.
      */
@@ -521,7 +521,7 @@ public class GraphittyTest extends AbstractMetatronTest {
     /**
      * {@code viewIndex} is the same model read the other way, and it is what code that
      * slices a line at a column boundary has to use — {@code substring} counts chars.  It
-     * never lands inside a surrogate pair, and a zero-width mark rides along with what it
+     * never is received inside a surrogate pair, and a zero-width mark rides along with what it
      * marks rather than being counted as a column of its own.
      */
     @ParameterizedTest

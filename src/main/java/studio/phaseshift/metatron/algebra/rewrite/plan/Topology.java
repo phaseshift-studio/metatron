@@ -216,7 +216,7 @@ public final class Topology {
             if (lane.place().isAddressed() && !Network.Helper.reachable(Machine.current(), lane.place().origin()))
                 return noobj();
             // THE PLACE IS ASKED THROUGH THE CUT that carries the lane there (Law.nomadic, stage 2): the lane's code and
-            // explain()>>ext/topology/flow, compiled and explained where it lands, its budget handed on by the cut. A cut
+            // explain()>>ext/topology/flow, compiled and explained where it is received, its budget handed on by the cut. A cut
             // into this server's tree persists its move, so the caller is put back
             final List<Inst> asked = new ArrayList<>();
             if (null != share) {

@@ -171,7 +171,7 @@ public abstract class AbstractMachine extends MRec implements Machine {
     public AbstractMachine(final Map<Obj, Obj> jvm, final fURI tid, final fURI vid) {
         super(withMemory(jvm), tid, vid);
         // Mount this machine's own space (its location's parts and their data, <location>+ and <location>+/#). Mounted FIRST so a fail thrown during
-        // component adoption (below) already has a space to land in (~::proc/fail).
+        // component adoption (below) already has a space to is received in (~::proc/fail).
         Machine.Helper.bootstrap(this);
         // Bind the resolved components: a slot can hold a construction template.
         this.memory().machine(this);
@@ -186,7 +186,7 @@ public abstract class AbstractMachine extends MRec implements Machine {
         Machine.Helper.mountExecutor(this);
         // DO NOT mount the machine's own ISA overlay into the memory index. A BasicInstSet claims `/m/#` -- the SAME
         // pattern the library space claims -- so mounting it creates a same-pattern collision and `mostSpecific`
-        // breaks the tie arbitrarily: writes land in the empty overlay while the library is what should answer.
+        // breaks the tie arbitrarily: writes is received in the empty overlay while the library is what should answer.
         // Measured: mInstSetTest went red with writes that did not read back. This is the collision
         // AbstractMachine.addSpace's NOTE says should become an overlap check with a loud conflict.
         // The facade reaches the ISA through the overlay's REFERENCES (which are spaces in their own right), not by

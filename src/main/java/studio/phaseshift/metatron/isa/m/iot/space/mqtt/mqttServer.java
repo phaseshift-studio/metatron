@@ -661,7 +661,7 @@ public final class mqttServer extends Listener {
     }
 
     /**
-     * the moments that change the state — a session opens, a session retires, a message lands — re-derive each
+     * the moments that change the state — a session opens, a session retires, a message is received — re-derive each
      * $SYS subscriber's leaves and push them. A delivery is not a moment: pushing on delivery would push on push
      */
     void pushSys() {

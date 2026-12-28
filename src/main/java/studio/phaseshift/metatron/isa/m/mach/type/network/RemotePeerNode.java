@@ -403,7 +403,7 @@ public final class RemotePeerNode implements PeerNode {
         reapForked(key);
         if (DECLARED.remove(key)) {
             synchronized (Network.ROOT_ROSTER) {
-                // the listing as filed, every spelling kept: the view lists a named endpoint at its address alone
+                // the listing as filed, every written form kept: the view lists a named endpoint at its address alone
                 if (Network.Helper.listed(Machine.current().network()).entrySet().stream()
                         .filter(row -> row.getKey().isUri()
                                 && key.host().equals(row.getKey().uriValue().toString()))

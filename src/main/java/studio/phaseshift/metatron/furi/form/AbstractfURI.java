@@ -221,10 +221,10 @@ public abstract class AbstractfURI implements fURI {
     private transient volatile Boolean patterned;
 
     /**
-     * THE NORMAL FORM, made only on request: the dot segments folded and the branches summed into their one spelling
+     * THE NORMAL FORM, made only on request: the dot segments folded and the branches summed into their one written form
      * ({@link fURI.Helper#sum(java.util.stream.Stream)}), so {@code a/{c,b}}, {@code {a/b,a/c}} and {@code a{/b,/c}}
-     * all resolve to {@code a/{b,c}}. Equality compares a uri that spells a sum by this form, so two spellings of one
-     * sum are one uri (Marko, 2026-12-11, reversing 2026-11-08), and each keeps its spelling.
+     * all resolve to {@code a/{b,c}}. Equality compares a uri that writes a sum by this form, so two written forms of one
+     * sum are one uri (Marko, 2026-12-11, reversing 2026-11-08), and each keeps its written form.
      */
     @Override
     public fURI resolve() {
@@ -243,9 +243,9 @@ public abstract class AbstractfURI implements fURI {
     }
 
     /**
-     * The spelling equality and hashing compare: the spelling with its dots folded ({@link #folded()}), and when the
-     * fold spells a sum ({@link fURI.Helper#spellsASum}), the canonical sum of its terms ({@link #resolve()}), so two
-     * spellings of one sum are one uri (Marko, 2026-12-11), a dotted one ({@code a/x/../{c,b}}) as its fold
+     * The written form equality and hashing compare: the written form with its dots folded ({@link #folded()}), and when the
+     * fold writes a sum ({@link fURI.Helper#writesASum}), the canonical sum of its terms ({@link #resolve()}), so two
+     * written forms of one sum are one uri (Marko, 2026-12-11), a dotted one ({@code a/x/../{c,b}}) as its fold
      * ({@code a/{c,b}}) is, and an empty authority read as none ({@code file:///a} is {@code file:/a}; Marko,
      * 2026-12-24). Memoized.
      */
@@ -254,7 +254,7 @@ public abstract class AbstractfURI implements fURI {
         if (null != cached)
             return cached;
         final fURI fold = this.folded();
-        final fURI resolved = fURI.Helper.spellsASum(fold) ? fold.resolve() : fold;
+        final fURI resolved = fURI.Helper.writesASum(fold) ? fold.resolve() : fold;
         // AN EMPTY AUTHORITY IS NONE (Marko, 2026-12-24: fs:#, fs: and fs:// are all empty authorities, "one uri"), so
         // file:///a is file:/a, as a/x/../b is a/b, and each still prints as it is written
         final fURI computed = "".equals(resolved.host()) && -1 == resolved.port() ? resolved.host(null) : resolved;
@@ -263,7 +263,7 @@ public abstract class AbstractfURI implements fURI {
     }
 
     /**
-     * This uri with its dot segments folded: the spelling equality and hashing compare for a uri that spells no sum.
+     * This uri with its dot segments folded: the written form equality and hashing compare for a uri that writes no sum.
      * The fold is memoized with what it found, so {@link #hasDotSegments()} answers from the same pass.
      */
     private fURI folded() {
@@ -320,7 +320,7 @@ public abstract class AbstractfURI implements fURI {
      * The folded segments, or null when nothing folds — i.e. when there is no `.` or `..` segment at all, which is
      * the common case and must stay allocation-free. A route's hops lead its path and are its location, never data
      * ({@link fURI.Helper#hopsEnd}), so the fold starts past them and a {@code ..} never pops one: {@code //1//2/../x}
-     * keeps its {@code ..}, where popping the hop would spell the route {@code //1//x}, and the step back
+     * keeps its {@code ..}, where popping the hop would write the route {@code //1//x}, and the step back
      * {@code //..//..} is two hops, not one folded away.
      */
     private static List<String> foldDotSegments(final List<String> path) {
@@ -472,7 +472,7 @@ public abstract class AbstractfURI implements fURI {
 
     @Override
     public fURI q(final Map<String, String> query) {
-        // normal form on the way in: every caller (parser, setters, copyQ, algebra on the query) lands here
+        // normal form on the way in: every caller (parser, setters, copyQ, algebra on the query) is received here
         final SortedMap<String, String> newQ = canonicalQ(query);
         if (Objects.equals(this.qMap(), newQ))
             return this;
@@ -640,7 +640,7 @@ public abstract class AbstractfURI implements fURI {
     public fURI basePath() {
         // THE LESSERS, composed: basePath is exactly cLess + qLess + polyLess + the span erased -- the coefficient,
         // the query, the bracket and the span gone, and nothing else (scheme, host, port, path and templates
-        // survive). Spelling it as the composition is what ENFORCES that relationship instead of leaving it to a
+        // survive). Written form it as the composition is what ENFORCES that relationship instead of leaving it to a
         // hand-built fURI.of(...) that happens to agree today: add another lesser and basePath must take it, or a
         // lesser's contract changes and basePath follows.
         // Pure in this instance's own fields, and hit twice per BasicMemory.redirect (once per routing table), so it
@@ -902,7 +902,7 @@ public abstract class AbstractfURI implements fURI {
      * A machine part on the right joins the stop this uri stands at, its last ({@code //0//1 * ::b::} is
      * {@code //0//1::b::}), and its hops follow that stop. One that steps up walks from there (ruling 18):
      * {@code ::a::b:: * ::..} is {@code ::a::}, and past the root it reaches the anti-machine ({@code :: * ::..} is
-     * {@code {-1}::}), which a route's later hop cannot spell. Relative data stays relative under a location it meets,
+     * {@code {-1}::}), which a route's later hop cannot write. Relative data stays relative under a location it meets,
      * that location's variable (Marko, 2026-12-10), as it is under a machine ({@code x * ::b::} is {@code ::b:::x}):
      * {@code a * //1} is {@code //1:::a}, and a {@code ..} that drops the location again leaves {@code a}, however the
      * product is grouped. A later hop's variable waits for the variables of the design's §8, so
@@ -911,7 +911,7 @@ public abstract class AbstractfURI implements fURI {
      * AN OPEN AUTHORITY IS A SLOT (Marko, 2026-11-29): a scheme's {@code //} still without a name is an authority
      * waiting for one (an empty authority is an authority, {@code file:///a/b/c}), so the product names it with the
      * other's first segment and reads the rest as the path, {@code http:// times a.com/b} being {@code http://a.com/b}
-     * and {@code [http://,<a.com>,b,c]} spelling {@code <http://a.com/b/c>}; a path with its own root and a bare
+     * and {@code [http://,<a.com>,b,c]} written form {@code <http://a.com/b/c>}; a path with its own root and a bare
      * query stay under the empty authority, {@code http:// times /a} being {@code http:///a}.
      */
     @Override
@@ -939,7 +939,7 @@ public abstract class AbstractfURI implements fURI {
         // sum on the left is one, so the product sums its terms as plus does ({,a} times //2 is {//2,//2/a}, as
         // //2 + //2/a is), and
         // against a machine a term with a root of its own: its data follows the location's root, where the term's root
-        // would spell a hop ({/0,/1} times //2 is //2/{0,1}, never the routes //2//0, //2//1)
+        // would write a hop ({/0,/1} times //2 is //2/{0,1}, never the routes //2//0, //2//1)
         final boolean hosted = null != other.host() && !other.host().isEmpty();
         if (this.hasBranches()) {
             // a term that branches() returns whole is a single term here too
@@ -968,10 +968,10 @@ public abstract class AbstractfURI implements fURI {
             final List<fURI> theirs = other.splitByAuthority();
             if (1 < mine.size() || 1 < theirs.size()) {
                 final fURI last = mine.getLast().mult(theirs.getFirst());
-                // a walk past a later hop's root reaches an anti-machine a route cannot spell, as its span is the whole
+                // a walk past a later hop's root reaches an anti-machine a route cannot write, as its span is the whole
                 // uri's: refused, where the hop would drop it
                 if (1 < mine.size() && 0 < pastRoot(last))
-                    throw MTronException.of("%s times %s steps past a later hop's root, an anti-machine a route has no spelling for", this, other);
+                    throw MTronException.of("%s times %s steps past a later hop's root, an anti-machine a route has no written form for", this, other);
                 final fURI joined = 1 == mine.size() ? last
                         : mine.subList(0, mine.size() - 1).stream().reduce(fURI::mult).orElseThrow().mult(last);
                 return theirs.subList(1, theirs.size()).stream().reduce(joined, fURI::mult);
@@ -999,7 +999,7 @@ public abstract class AbstractfURI implements fURI {
             // route's hops leading its path (splitByAuthority): the right's stops follow this uri's hops, each .. dropping
             // the stop before it (//1//2/c/d times //.. is //1/c/d), this uri's own authority too (//h/x times //.. is /x),
             // which goes with its scheme, and a machine stood on here as well (::a::/x times //.. is /x: a step back is
-            // spelled as an authority, //.., and a path's .. would read as data). A step back is no stop a .. drops, so a ..
+            // written as an authority, //.., and a path's .. would read as data). A step back is no stop a .. drops, so a ..
             // with nothing to drop is kept, a step back still to take (/x times //.. is //../x). A uri with no authority and
             // no machine of its own takes the first stop as its own (/c/d times //1 is //1/c/d), a namespace prefix kept with
             // its data, above. The right's data follows this uri's
@@ -1028,12 +1028,12 @@ public abstract class AbstractfURI implements fURI {
                 data.removeLast();
             data.addAll(more);
             // RELATIVE DATA STAYS RELATIVE UNDER A LOCATION (Marko, 2026-12-10): the variable hangs from the machine of the
-            // stop it lands at, its root where the stop names none (a times //1 is //1:::a, as x times ::b:: is ::b:::x),
+            // stop it is received at, its root where the stop names none (a times //1 is //1:::a, as x times ::b:: is ::b:::x),
             // so a .. that drops that stop leaves a, however the product is grouped. A later hop's variable waits for the
-            // variables of docs/design/furi-location-data.md §8, so relative data that lands past the first stop is refused
+            // variables of docs/design/furi-location-data.md §8, so relative data that is received past the first stop is refused
             if (!left.isEmpty() && !left.getFirst().isEmpty()) {
                 if (!stops.isEmpty())
-                    throw MTronException.of("%s times %s lands relative data at a route's later hop, whose variable waits for the variables of §8", this, other);
+                    throw MTronException.of("%s times %s is received relative data at a route's later hop, whose variable waits for the variables of §8", this, other);
                 final fURI stop = kept ? this : head;
                 return null == stop ? fURI.of(this.s(), null, null, -1, List.of(), data, this.p().mult(other.p()), this.poly(), qs, this.templates())
                         : fURI.of(this.s(), kept ? this.scheme() : null, stop.host(), stop.port(), stop.hasMachine() ? stop.machine() : List.of(""), data,
@@ -1288,7 +1288,7 @@ public abstract class AbstractfURI implements fURI {
 
 
     /**
-     * The query components in CANONICAL order, so that a uri has one spelling and not as many as there are ways to
+     * The query components in CANONICAL order, so that a uri has one written form and not as many as there are ways to
      * fill its map.
      * <p>
      * THE STORAGE IS IN NORMAL FORM. {@link #qMap()} is a {@link SortedMap} ordered by {@link #compareQKeys}, built
@@ -1306,7 +1306,7 @@ public abstract class AbstractfURI implements fURI {
      * <p>
      * WHY CANONICAL AT ALL: {@code equals} compares the query MAP, so two uris that differ only in the order their
      * keys were inserted are the same uri — but they used to render as different text, and {@link
-     * studio.phaseshift.metatron.furi.fURICache} interns by TEXT. Two spellings of one fURI were therefore two cache
+     * studio.phaseshift.metatron.furi.fURICache} interns by TEXT. Two written forms of one fURI were therefore two cache
      * entries (and two instances, two {@code toString} results, two hash maps on the way to one answer). Storing the
      * map in normal form is what makes equal uris render identically, and identical text is what lets them intern as
      * one key.
@@ -1333,9 +1333,9 @@ public abstract class AbstractfURI implements fURI {
      * stays literal.
      * <p>
      * DECODE ONLY. A metatron uri NEVER percent-encodes its own components on render: {@code ?rng=+&dom=+} is an
-     * internal address whose spelling is part of the contract (signatures, equality, the doc examples), so encoding
+     * internal address whose written form is part of the contract (signatures, equality, the doc examples), so encoding
      * {@code +} as {@code %2B} on the way out changes every rendered uri. {@code %} is therefore an INPUT escape —
-     * a caller may spell a structural character as {@code %XX} to get the literal, and the literal is handed back
+     * a caller may write a structural character as {@code %XX} to get the literal, and the literal is handed back
      * as itself.
      */
     public static String decodeQueryComponent(final String value) {
@@ -1392,7 +1392,7 @@ public abstract class AbstractfURI implements fURI {
 
     @Override
     public fURI q(final String key, final Object value) {
-        // the canonical map is the accumulator too: the key lands in normal-form position whatever its name
+        // the canonical map is the accumulator too: the key is received in normal-form position whatever its name
         final SortedMap<String, String> newQ = mutableQ(this.qMap());
         newQ.put(key, null == value ? "" : value.toString());
         return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), this.path(), this.p(), this.poly(), newQ, this.templates());

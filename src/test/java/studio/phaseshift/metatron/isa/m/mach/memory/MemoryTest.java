@@ -39,7 +39,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * {@link Memory#mostSpecific(Rec, fURI)} — the sort order that makes space selection deterministic.
  * <p>
  * A scheme-less catch-all ({@code #}) matches <em>every</em> address via the {@code #}-path rule, so
- * {@code mostSpecific} must rank it below any pattern that shares the address's scheme. The pinned order is:
+ * {@code mostSpecific} must rank it below any pattern that shares the address's scheme. The stated order is:
  * <ol>
  *   <li>a pattern carrying a scheme outranks one without (so {@code http://#} beats {@code #} for
  *       {@code http://…}, and {@code db:#} beats {@code #} for {@code db:…});</li>

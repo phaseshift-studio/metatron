@@ -386,7 +386,7 @@ public class grphInstSet extends AbstractInstSet {
 
     /**
      * THE TABLE: every mtron instruction that has a server-side Gremlin form, keyed by its tid and bound to that step's
-     * spelling. {@code %s} is the instruction's argument list, already quoted ({@code out(knows)} ⇒
+     * written form. {@code %s} is the instruction's argument list, already quoted ({@code out(knows)} ⇒
      * {@code out('knows')}); a step with no arguments ignores it ({@code count()}). The rewrite reads these forms to
      * compile a traversal, and a step is the instruction it resolves to, never its name: a user's own {@code out}, or
      * any instruction named like a Gremlin step, is no row of the table (Marko, 2026-12-23).
@@ -503,7 +503,7 @@ public class grphInstSet extends AbstractInstSet {
         // path that is merely called out (my/out()) is no row of the table, and stays out of Gremlin.
         // AN EXACT SPAN ON A GREMLIN STEP IS THAT MANY GREMLIN STEPS ({2}out() is out().out()): the code keeps the span,
         // a run Inst.Helper.runs walks, and one Gremlin step says no run, so the run is laid out where it is pushed down.
-        // A ranged or open span stays on its step, spelled as Gremlin's repeat() (gremlinSuffix), and a negative span
+        // A ranged or open span stays on its step, written as Gremlin's repeat() (gremlinSuffix), and a negative span
         // stays for the processor (isPushable)
         final List<Inst> written = code.insts();
         final List<Inst> sliced = slices(written);
@@ -740,7 +740,7 @@ public class grphInstSet extends AbstractInstSet {
     }
 
     /**
-     * {@code {V|E}/<id>} — the element part of a routed graph address, spelled through the space's own routes (an
+     * {@code {V|E}/<id>} — the element part of a routed graph address, written through the space's own routes (an
      * address is {@code /g/V/1} for a path route and {@code g:V/1} for a scheme route; both are the same element).
      */
     private static DataPath elementPath(final fURI address) {
@@ -750,7 +750,7 @@ public class grphInstSet extends AbstractInstSet {
     }
 
     /**
-     * The element address a run's seed read names, when it lands in a graph space; else null. A CONCRETE address
+     * The element address a run's seed read names, when it is received in a graph space; else null. A CONCRETE address
      * ({@code V/1}) folds one element, and an element-kind WILDCARD ({@code V/+}) folds them all: {@code g:V/+}
      * compiles to {@code g.V()}, so the read and the walk are one traversal.
      */

@@ -927,7 +927,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
      *   <li>a graph whose converse is {@code id} keeps a product's order and fails anti_distributive, and with no meet
      *       declared it over-claims modular;</li>
      *   <li>rec's walks keep their middles, so a product met back through the converse meets none of the left factor's
-     *       walks: with the walks' meet in its relation algebra, rec fails modular. The equation is pinned as written,
+     *       walks: with the walks' meet in its relation algebra, rec fails modular. The equation is stated as written,
      *       since no carrier today holds modular with a converse that is not the identity;</li>
      *   <li>int declares no graph, so neither law is checked on it: the over-claim.</li>
      * </ul>
@@ -1396,7 +1396,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     /**
      * THE NUMERIC PIN — a law's report carries the OBJs each side evaluated to, one per side, so the verdict can be
      * read instead of trusted. int's addition commutes as {@code 23+12 = 12+23 = 35}, and the pair says exactly that;
-     * a {@code str} on either side would fail the pin. Then the same claim over a probe that is NOT an int (the
+     * a {@code str} on either side would fail the assertion. Then the same claim over a probe that is NOT an int (the
      * {@code verify(plus?int<=int, …) "got"=>'12'} bug) is REFUSED as {@code uncheckable} with the carrier mismatch
      * named, because two sides agreeing over a str operand are no evidence about int's addition.
      */
@@ -1448,7 +1448,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
      * ABSORPTION IS A PROPERTY OF THE OPERATION, NOT A BROKEN PROBE — bool's {@code or} absorbs its probe
      * ({@code true ∨ false = true}), and the claim is still TRUE. A precondition that refuses a law whenever
      * {@code a·b = a} (the retired {@code "the operand does not reach the operation"} reason) turned this holding
-     * claim into {@code uncheckable}; this test is the pin that the rule stays gone, so the claim is JUDGED with both
+     * claim into {@code uncheckable}; this test is the assertion that the rule stays gone, so the claim is JUDGED with both
      * evaluated sides rendering {@code true}.
      */
     @Test

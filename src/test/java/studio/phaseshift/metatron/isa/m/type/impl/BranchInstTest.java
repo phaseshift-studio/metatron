@@ -44,7 +44,7 @@ public class BranchInstTest extends AbstractMetatronTest {
 
     /**
      * THE MERGE HOLDS A LATE LANE'S FAILURE IN ITS PLACE AND STOPS IT, and goes on to await every lane after it: each lane
-     * the merge gave up on answers its failure, is stopped, and does nothing after (its write never lands), so no lane
+     * the merge gave up on answers its failure, is stopped, and does nothing after (its write never is received), so no lane
      * is left running.
      */
     @Test

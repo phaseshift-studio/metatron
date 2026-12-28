@@ -53,7 +53,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *
  * <p>The value's <em>type</em> decides how it is written (§2): a {@code uri} is one designator, a {@code lst} is a
  * set of uniform shares, a {@code rec} is the weighted form ({@code designator => count}). {@link #toObj()} writes the
- * canonical spelling for a set: the uniform set as a {@code lst}, the weighted one as a {@code rec} (the only form
+ * canonical written form for a set: the uniform set as a {@code lst}, the weighted one as a {@code rec} (the only form
  * that can carry a zero demand — a zero coefficient collapses to {@code noobj} in mtron, so
  * {@code {0}//abc:45} is no object at all).
  *
@@ -211,7 +211,7 @@ public final class PlaceSet {
 
     /**
      * Classify a designator by the form it is written in: the two value tokens ({@code local}, {@code peer}), the
-     * wildcard ({@code #}), an addressed redirect ({@code //host[:port]}), or a spelled authority
+     * wildcard ({@code #}), an addressed redirect ({@code //host[:port]}), or a written authority
      * ({@code scheme://host:port}). A designator that is none of these is refused, never silently read as local.
      * {@code //local}, the current authority, is {@code local}, never a host to look up.
      */
@@ -311,7 +311,7 @@ public final class PlaceSet {
     /**
      * The value a {@code place} key holds: the uniform set as a {@code lst} of designators, the weighted set as a
      * {@code rec} ({@code designator => count}) — the only form that can carry a zero demand, since a zero coefficient
-     * collapses to {@code noobj} in mtron. A band demand has no {@code rec} spelling (a rec's count is an exact int),
+     * collapses to {@code noobj} in mtron. A band demand has no {@code rec} written form (a rec's count is an exact int),
      * so it is written on the designator itself, which is the form a band is read back from.
      */
     public Obj toObj() {
@@ -331,7 +331,7 @@ public final class PlaceSet {
      * A set is order-free: two place sets are equal when they name the same designators with the same demands.
      */
     /**
-     * Whether a demand is one number rather than a band — the {@code rec} spelling's count is an exact int.
+     * Whether a demand is one number rather than a band — the {@code rec} written form's count is an exact int.
      */
     private static boolean exact(final cInt demand) {
         return null != demand.min() && demand.min().equals(demand.max());

@@ -73,7 +73,7 @@ public class MachineSwarmMigrationTest extends AbstractMetatronTest {
         try {
             // ONE shared mailbox space, visible to every machine that participates. A write resolves against the
             // machine the writing thread stands in, so a space registered only on root is invisible to a peer's
-            // processor thread -- and its report lands where nobody is subscribed.
+            // processor thread -- and its report is received where nobody is subscribed.
             final memSpace mailboxes = memSpace.of(rec(
                     uri(PATTERN), uri("/usr/marko/#"),
                     uri(QPROC), lst(QCollection.subQ())), f("/usr/marko"));
@@ -229,7 +229,7 @@ public class MachineSwarmMigrationTest extends AbstractMetatronTest {
     /**
      * A REPORT IN FLIGHT -- past the broadcast, not yet stored -- while the barrier subscribes and reads. The guard
      * holds the report where a preempted writer used to sit: declared after subq, it ran after a broadcast that
-     * preceded the store, so the publication went to nobody and the store landed after the read. A broadcast that
+     * preceded the store, so the publication went to nobody and the store was received after the read. A broadcast that
      * waits for the store sees the subscription instead.
      */
     @Test
@@ -256,7 +256,7 @@ public class MachineSwarmMigrationTest extends AbstractMetatronTest {
 
     /**
      * A REPORT STORED BETWEEN THE SUBSCRIBE AND THE READ reaches the barrier twice -- published to the subscription,
-     * and found by the read -- and is ONE report. The pause lets the publication land first, so a barrier that counted
+     * and found by the read -- and is ONE report. The pause lets the publication is received first, so a barrier that counted
      * both deliveries would show it.
      */
     @Test

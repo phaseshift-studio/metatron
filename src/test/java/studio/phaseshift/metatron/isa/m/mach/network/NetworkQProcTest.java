@@ -122,7 +122,7 @@ public class NetworkQProcTest extends AbstractMetatronTest {
 
     /**
      * A q-proc attached AFTER boot at the network's own {@code q} address: {@code @~::net/q >>= mult([analq::[=>]])}
-     * lands on the LIVE network's processor list, and the layer then records the level's accesses into its analyzer.
+     * is received at the LIVE network's processor list, and the layer then records the level's accesses into its analyzer.
      * No peer is needed: the read is addressed at an unreachable authority, which the network declines locally. An
      * address that never asked to be measured answers {@code analysis::[=>]} at {@code ?analq}.
      */
@@ -131,7 +131,7 @@ public class NetworkQProcTest extends AbstractMetatronTest {
         final Network network = Machine.current().network();
         assertFalse(network.hasQ(ANALQ_PATTERN), "no analq processor yet");
         Machine.evaluate("@~::net/q >>= mult([analq::[=>]])");
-        assertTrue(network.hasQ(ANALQ_PATTERN), "the update landed on the LIVE network's q");
+        assertTrue(network.hasQ(ANALQ_PATTERN), "the update was received at the LIVE network's q");
         try {
             Machine.read(f(UNREACHABLE + "/probe"));
             final Obj analysis = Analyzer.Helper.analysis(network.analq());

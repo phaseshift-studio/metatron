@@ -130,7 +130,7 @@ public class PushPopInstTest extends AbstractMetatronTest {
     }
 
     /**
-     * A CODE THAT POPS ITS CALLER'S MACHINE leaves the thread where that pop landed, a machine that stands, and the
+     * A CODE THAT POPS ITS CALLER'S MACHINE leaves the thread where that pop was received, a machine that stands, and the
      * child is popped all the same: the thread neither stands in the popped machine nor fails its next push.
      */
     @StatefulParametrizedTest

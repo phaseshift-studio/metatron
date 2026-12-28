@@ -49,7 +49,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * <p>
  * It is a UNION because a child's vocabulary is its own level over the enclosing machine's — the same shape as
  * {@link studio.phaseshift.metatron.isa.m.mach.type.memory.MemoryUnion}, and for the same reason: a component belongs
- * to the machine that holds it, so a write made in a child lands in the child's level and the enclosing machine's
+ * to the machine that holds it, so a write made in a child is received in the child's level and the enclosing machine's
  * vocabulary is untouched. What is unioned here is {@link #previous()}; see {@link ComponentUnion}.
  * <p>
  * It is a FACADE because the instruction sets it uses are stored in Memory (imported ISAs are spaces), and a user
@@ -420,7 +420,7 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
             this.gather(pattern, candidates, seen, visiting, declared);
             // A SHORT NAME IS AN ADDRESS IN DISGUISE. Memory's small→big tables are what turn `plus` into
             // `/m/inst/plus`, and an ISA's tables are keyed by the FULL address — so asking only the pattern as
-            // written answered full names and nothing else. Ask the routed spelling too (identity dedupe collapses
+            // written answered full names and nothing else. Ask the routed written form too (identity dedupe collapses
             // the overlap). Routing names stays Memory's job: a name is not something an ISA resolves about itself.
             final fURI routed = Machine.current().memory().redirect(pattern, true);
             if (!routed.equals(pattern)) this.gather(routed, candidates, seen, visiting, declared);
@@ -477,7 +477,7 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
      * own entry of its identity and overrides what the level inherits, while the very entry this level inherits adds
      * nothing, and noobj clears this level's entries of that name, so a read written back changes nothing. A relative
      * name is an access point or nothing: any other would be filed as a declaration (a const answering every bare name of its
-     * spelling) that no access point reads back and no noobj removes, so it is refused.
+     * written form) that no access point reads back and no noobj removes, so it is refused.
      */
     @Override
     public Obj write(final fURI vid, final Obj obj) {
@@ -579,7 +579,7 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
     /**
      * A MERGE AND THE ISA VERSION IT WAS TAKEN AT. The insts and rewrites a union answers are asked on every rewrite
      * pass and every law gate, so each is merged once per {@link AbstractInstSet#isaVersion()}. The version is read
-     * before the merge, so a change that lands during it leaves the merge stale at once.
+     * before the merge, so a change that is received during it leaves the merge stale at once.
      */
     private record View<T>(long version, T value) {}
 

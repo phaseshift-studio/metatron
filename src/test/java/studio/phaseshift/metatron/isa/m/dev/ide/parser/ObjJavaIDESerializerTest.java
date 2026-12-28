@@ -163,27 +163,27 @@ public class ObjJavaIDESerializerTest extends AbstractJavaSerializerTest {
                                                   * license header
                                                   */
                                                  package com.example.model;
-                                                 
+
                                                  import java.util.List;
                                                  import java.util.Objects;
-                                                 
+
                                                  /**
                                                   * A person.
                                                   */
                                                  public class Person implements Comparable<Person> {
-                                                 
+
                                                      private final String name;
                                                      private final int age;
-                                                 
+
                                                      public Person(String name, int age) {
                                                          this.name = name;
                                                          this.age = age;
                                                      }
-                                                 
+
                                                      public String getName() {
                                                          return name;
                                                      }
-                                                 
+
                                                      @Override
                                                      public int compareTo(Person other) {
                                                          return Integer.compare(this.age, other.age);
@@ -398,7 +398,7 @@ public class ObjJavaIDESerializerTest extends AbstractJavaSerializerTest {
         assertEquals("apply", slot.first().uriValue().toString(), "the wrapper key names the member");
         final Rec viaAddress = slot.second().asRec();
         assertSame(findMember(cls, "method", "apply"), viaAddress,
-                "dereferencing the wrapper lands on the very rec the name names");
+                "dereferencing the wrapper is received at the very rec the name names");
         assertTrue(viaAddress.at(uri("text")).strValue().contains("int apply(int a)"));
     }
 

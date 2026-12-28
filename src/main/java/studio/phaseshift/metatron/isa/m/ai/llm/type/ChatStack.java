@@ -95,7 +95,7 @@ public class ChatStack implements FrameService {
     public Frame push(final Frame frame) {
         final fURI parent = this.stack.peek();
         // d<depth> carries the recursion level (1-based, from agent.chatDepth()) plus the
-        // shadow-stack position, so a top-level turn lands at d1 and a within-turn shadow at
+        // shadow-stack position, so a top-level turn is received at d1 and a within-turn shadow at
         // d2 — the same depth the message ledger stamps (SpaceChatSessionStore.sessionRels).
         final int frameDepth = this.depth + this.stack.size();
         final fURI uri = this.frameURI(frameDepth);

@@ -156,7 +156,7 @@ public class TypeBuilderTest extends AbstractMetatronTest {
         assertEquals(neg.tid().basePath(), roleAddress(ringBlock, INV).basePath(), "the inv role binds neg");
         assertEquals(jnt(0), ringBlock.at(uri(ZERO)), "zero holds the literal the chain stated");
         assertEquals(jnt(1), ringBlock.at(uri(ONE)), "one holds the literal the chain stated");
-        // add_group: the additive side alone (no multiplicative side), spelled op/id/inv as the algebras spell it
+        // add_group: the additive side alone (no multiplicative side), written op/id/inv as the algebras write it
         final Type group = TypeBuilder.build()
                 .tid(INT_TID)
                 .vid(TEST_NAMESPACE.extend("group"))
@@ -245,7 +245,7 @@ public class TypeBuilderTest extends AbstractMetatronTest {
         assertTrue(PendingWrites.has(vid), "the type's own write is published AND retained for the next mount");
         assertTrue(PendingWrites.has(PendingWrites.decq(vid)), "the algebra's write is published and retained");
         final Obj read = Machine.read(vid);
-        assertEquals(vid, read.vid(), "the type landed at the address it was written at, got " + read);
+        assertEquals(vid, read.vid(), "the type was received at the address it was written at, got " + read);
         assertTrue(read.isType(), "a type written at its vid reads back as a type, got " + read);
         final Obj law = Machine.read(PendingWrites.decq(vid));
         assertTrue(law.isRec() && law.asRec().atDirect(uri(THEORY)).asRec().has(RING_FORM),

@@ -334,7 +334,7 @@ public class machInstSetTest extends AbstractInstSetTest {
     @CsvSource(value = {
             "1.move(//abc)                                 % <ERROR>",
             // the authority is dropped and the PATH is shipped, so with no peer this used to run locally: the
-            // pathless form landed on the local root and answered the lhs, this one looked like `move(/a)` at home
+            // pathless form was received at the local root and answered the lhs, this one looked like `move(/a)` at home
             // ("move(/a) found no machine: resolved /a is empty")
             "1.move(//abc/a)                               % <ERROR>",
             "1.move(//nowhere.invalid/abc)                 % <ERROR>",

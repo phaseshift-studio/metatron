@@ -218,7 +218,7 @@ public class mcpMessageServerTest extends AbstractMcpHandlerTest {
 
     // json wire arguments — an mcp client may deliver tool_requests as a json
     // string; add_message decodes it with the json serializer (the mtron
-    // parser garbles json: list-of-recs lands as objs, not recs)
+    // parser garbles json: list-of-recs is received as objs, not recs)
     @ParameterizedTest(name = "add_message decodes json tool_requests: {0}")
     @CsvSource(value = {
             "a lone call  % [{\"name\":\"m_tble_inst_sql\",\"contents\":\"call_tide_1\"}] % call_tide_1",
@@ -319,10 +319,10 @@ public class mcpMessageServerTest extends AbstractMcpHandlerTest {
     /**
      * The bus writes tool groups through the same gate the native loop writes
      * through: the ai message is held until every request has its result, then
-     * the ai message and its results land together, in request order — a
+     * the ai message and its results is received together, in request order — a
      * mirrored ledger is exactly as valid as a native one.
      */
-    @ParameterizedTest(name = "a tool group of {0} call(s) lands whole")
+    @ParameterizedTest(name = "a tool group of {0} call(s) is received whole")
     @CsvSource(value = {
             "1 % tide",
             "2 % buoy",
@@ -410,8 +410,8 @@ public class mcpMessageServerTest extends AbstractMcpHandlerTest {
         final String published = addMessage(aiWithCalls(root, session, List.of("call_early_tide")));
         assertTrue(published.contains("status=>published"), "the arriving ai message completes the group: " + published);
         final String ledger = ledger(root, session);
-        assertTrue(ledger.contains("the tide came in early"), "the held result landed with its ai message: " + ledger);
-        assertTrue(ledger.contains(AI_TEXT), "the ai message landed with its result: " + ledger);
+        assertTrue(ledger.contains("the tide came in early"), "the held result was received with its ai message: " + ledger);
+        assertTrue(ledger.contains(AI_TEXT), "the ai message was received with its result: " + ledger);
     }
 
     /** A tool result with no call id can never be paired — it is refused, not orphaned. */

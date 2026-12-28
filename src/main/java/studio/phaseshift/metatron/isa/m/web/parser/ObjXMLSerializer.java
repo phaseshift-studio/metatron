@@ -68,7 +68,7 @@ public class ObjXMLSerializer extends AbstractObjSerializer<Document> {
         super(serializerId, serializerId);
     }
 
-    // Markup permits names and URL spellings outside the mtron address grammar.
+    // Markup permits names and URL written forms outside the mtron address grammar.
     private static Obj uriOrString(final String text) {
         try {
             final Obj address = uri(text);
@@ -79,7 +79,7 @@ public class ObjXMLSerializer extends AbstractObjSerializer<Document> {
         return str(text);
     }
 
-    private static String spelling(final Obj value) {
+    private static String writtenForm(final Obj value) {
         return value.isStr() ? value.strValue() : value.uriValue().toString();
     }
 
@@ -220,7 +220,7 @@ public class ObjXMLSerializer extends AbstractObjSerializer<Document> {
     }
 
     private void appendElement(final Element parent, final Rec child, final String role) {
-        final String name = spelling(child.at(uri(TAG)).orElse(uri(role.equals(HEAD) ? "meta" : DIV)));
+        final String name = writtenForm(child.at(uri(TAG)).orElse(uri(role.equals(HEAD) ? "meta" : DIV)));
         writeElement(child, parent.appendElement(name), "");
     }
 
@@ -281,7 +281,7 @@ public class ObjXMLSerializer extends AbstractObjSerializer<Document> {
         record.at(uri("prolog"))
                 .ifPresent(nodes -> nodes.asLst().elements().forEach(node -> appendNode(document, node)));
         if (tag.isUri() || tag.isStr()) {
-            writeElement(record, document.appendElement(spelling(tag)), "");
+            writeElement(record, document.appendElement(writtenForm(tag)), "");
         } else if (html.isRec()
                 && !html.asRec().at(uri("node")).isLst()
                 && (!html.asRec().at(uri("attr")).isRec()

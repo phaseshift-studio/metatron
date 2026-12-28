@@ -59,9 +59,9 @@ import studio.phaseshift.metatron.isa.m.mach.type.Component;
 
 /**
  * THE BOUNDARY MATRIX: every invariant that decides whether a {@code move} stays here, where the boundary is when it does
- * not, and what the boundary is made of. The FEATURE suites pin the mechanisms — {@link MoveRemoteTest} the rewrite and
+ * not, and what the boundary is made of. The FEATURE suites assert the mechanisms — {@link MoveRemoteTest} the rewrite and
  * its values, {@link NetworkPrefixTest} the name table's storage access point, {@code NetworkConnectTest} the client contract —
- * and this file pins the BOUNDARIES BETWEEN them, one test per row, so a change to any one of the four can be read off the
+ * and this file asserts the BOUNDARIES BETWEEN them, one test per row, so a change to any one of the four can be read off the
  * table instead of rediscovered:
  *
  * <table border="1">
@@ -70,7 +70,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Component;
  *   <tr>
  *     <td rowspan="2">crossing</td>
  *     <td>target has <b>no host</b> ({@code a}, {@code ..}, {@code loop:a})</td>
- *     <td>cut here (Law.nomadic: the tail is compiled in the machine the move lands in), no shipped tail; a host-less
+ *     <td>cut here (Law.nomadic: the tail is compiled in the machine the move is received in), no shipped tail; a host-less
  *     move re-homes THIS thread and persists</td>
  *     <td>{@link #aSchemeWithNoHostIsCutHereAndFailsByAddress}, {@link #aHostlessMoveRehomesAndPersists}</td>
  *   </tr>
@@ -197,7 +197,7 @@ public class MoveBoundariesTest extends AbstractMetatronTest {
     /**
      * A HOST-LESS MOVE IS NOT A BOUNDARY: it re-homes THIS thread and it persists past the expression. That is the
      * state a boundary ISOLATES (where the other half keeps it), which is why the distinction is worth a test at all.
-     * A move with a tail is the cut, which moves the thread as the move does and runs the tail where it landed; a
+     * A move with a tail is the cut, which moves the thread as the move does and runs the tail where it was received; a
      * timeout's code runs on the caller's thread, so a move in it persists once the code answers in time. Each row: the
      * expression % its answer.
      */
@@ -225,7 +225,7 @@ public class MoveBoundariesTest extends AbstractMetatronTest {
 
     /**
      * A MOVE'S TAIL SHIPS TYPED (Marko, 2026-12-02: "type the post-parse code::T instructions, just don't rewrite
-     * them"). The machine a move lands on compiles the tail, and reads its lhs type off the objs it is handed, so a stream
+     * them"). The machine a move is received at compiles the tail, and reads its lhs type off the objs it is handed, so a stream
      * the chain emptied before the move typed nothing there: a sum of reals or of recs folded the int overload's 0. The
      * tail of a chain grounded in its seed now states the types this machine resolved, and its sum folds its own seed,
      * at a machine of this server's tree and at a dialed peer alike. Each row: the expression % its answer.
@@ -278,8 +278,8 @@ public class MoveBoundariesTest extends AbstractMetatronTest {
 
     /**
      * A SPAN WALKS UP A TREE OF MACHINES AND A POINT MULTIPLIES (Marko, 2026-11-24): from /walk/up/top,
-     * {@code {2}move(<~::..>)} lands two levels up, each step resolved from where the last one landed, and a point is
-     * the value's, so a fold in the tail counts it. Each row: the expression % its answer % where the caller lands.
+     * {@code {2}move(<~::..>)} is received two levels up, each step resolved from where the last one was received, and a point is
+     * the value's, so a fold in the tail counts it. Each row: the expression % its answer % where the caller is received.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -288,14 +288,14 @@ public class MoveBoundariesTest extends AbstractMetatronTest {
             "5.move{3}(<~::..>).count()     % 3    % <::walk::up::>",
             "5.{2}move{3}(<~::..>).plus(1)  % {3}6 % <::walk::>",
     }, delimiter = '%')
-    void aSpanWalksAndAPointMultiplies(final String mtron, final String answer, final String landed) {
+    void aSpanWalksAndAPointMultiplies(final String mtron, final String answer, final String received) {
         final Machine before = Machine.current();
         Machine.current().push(f("~::walk::"));
         Machine.current().push(f("~::up::"));
         Machine.current().push(f("~::top::"));
         try {
             assertEquals(ObjmtronSerializer.parse(answer.trim()), Machine.evaluate(mtron.trim()));
-            assertEquals(f(landed.trim()), Machine.current().vid().resolve(), "the walk lands where its span says");
+            assertEquals(f(received.trim()), Machine.current().vid().resolve(), "the walk is received where its span says");
         } finally {
             Machine.current(before);
             for (final String frame : new String[]{"::walk::up::top::", "::walk::up::", "::walk::"})
@@ -363,7 +363,7 @@ public class MoveBoundariesTest extends AbstractMetatronTest {
     // ======================== the boundary ========================
 
     /**
-     * PERSPECTIVE: the caller is not re-homed by a crossing move, however far the tail wanders. The landing frame is
+     * PERSPECTIVE: the caller is not re-homed by a crossing move, however far the tail wanders. The arrival frame is
      * minted here so the assertion has teeth — move to the root and the caller looks right even when the boundary leaks,
      * because it was standing there already.
      */
@@ -448,8 +448,8 @@ public class MoveBoundariesTest extends AbstractMetatronTest {
 
     /**
      * A NAMED HOST KEEPS ITS MACHINE PART: the name is replaced by the origin it denotes and everything after it rides,
-     * the machine part included, so {@code //mp::a::} names the machine {@code ::a::} at that origin, as the spelled-out
-     * twin does. Each row: the spelling % what it aligns to.
+     * the machine part included, so {@code //mp::a::} names the machine {@code ::a::} at that origin, as the written-out
+     * twin does. Each row: the written form % what it aligns to.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -458,11 +458,11 @@ public class MoveBoundariesTest extends AbstractMetatronTest {
             "//mp::a::/x    % loop://named::a::/x",
             "//mp::a::b::   % loop://named::a::b::",
     }, delimiter = '%')
-    void testANamedHostKeepsItsMachinePart(final String spelling, final String aligned) {
+    void testANamedHostKeepsItsMachinePart(final String writtenForm, final String aligned) {
         final Machine root = Machine.root();
         root.network().registerPrefix(f("mp"), f("loop://named"));
         try {
-            assertEquals(f(aligned.trim()), root.network().alignPrefix(f(spelling.trim())));
+            assertEquals(f(aligned.trim()), root.network().alignPrefix(f(writtenForm.trim())));
         } finally {
             root.network().unregisterPrefix(f("mp"));
         }

@@ -135,7 +135,7 @@ public class NetworkSpaceScriptTest extends NetworkScriptTest {
     /**
      * A WILDCARD KEY IS A KEY. The web gateway keys as {@code http/#}, and hanging it up retracts that member alone —
      * as a pattern, the same address would take every http member with it — while {@code http/+} takes the one segment
-     * the gateway's key spells, read literally (fURI.matches, Marko 2026-12-24: stored keys keep the literal matcher). The map stays the level's to construct:
+     * the gateway's key writes, read literally (fURI.matches, Marko 2026-12-24: stored keys keep the literal matcher). The map stays the level's to construct:
      * neither a member's field nor the map itself takes a written value, and the Java accessor reads the entry the
      * space holds.
      */
@@ -150,7 +150,7 @@ public class NetworkSpaceScriptTest extends NetworkScriptTest {
             "*<::network_lab::net/peer>.>>.>>host                 % <http://quarry:8777>        [-- the gateway alone left: its key is literal, not a pattern --]",
             "[DIAL_SILENT http://#]",
             "[STATE] <::network_lab::net/peer/http/+> -> noobj",
-            "*<::network_lab::net/peer>.>>.>>host                 % <http://quarry:8777>        [-- a + takes the one segment the gateway's key spells, #, and not quarry/8777 --]",
+            "*<::network_lab::net/peer>.>>.>>host                 % <http://quarry:8777>        [-- a + takes the one segment the gateway's key writes, #, and not quarry/8777 --]",
             "[STATE] <::network_lab::net/peer/http/quarry/8777/host> -> <http://elsewhere:1>",
             "*<::network_lab::net/peer/http/quarry/8777/host>     % <http://quarry:8777>        [-- a member's field is not written --]",
             "[STATE] <::network_lab::net/peer> -> [quarry=>1]",

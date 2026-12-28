@@ -68,7 +68,7 @@ import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
 
 /**
- * A DISCOVERY PROTOCOL'S WHOLE CONTRACT, pinned: it is live because it exists, dead because it was closed, its
+ * A DISCOVERY PROTOCOL'S WHOLE CONTRACT, stated: it is live because it exists, dead because it was closed, its
  * published surface is exactly what the type declares, and its only product is {@code roster/machine}.
  * <ul>
  *   <li><b>construction starts it</b> — nobody calls {@code start()}, so {@code status} must go true on its own,
@@ -85,12 +85,12 @@ import studio.phaseshift.metatron.util.MTronException;
  *       wildcard or loopback bind files no row, being no address anyone dials</li>
  *   <li><b>no row ever duplicates</b> — {@code listen()} announces every authority on every responder, so
  *       anything written inside that loop arrives once per interface</li>
- *   <li><b>a heard machine lands under its own key</b> as {@code <machine> => [<protocol> => [<transport> =>
+ *   <li><b>a heard machine is received under its own key</b> as {@code <machine> => [<protocol> => [<transport> =>
  *       uri{+}]]}, several addresses in ONE list, each filed under what carries it, a re-heard instance filing
  *       nothing, its removal taking back exactly what it filed (an address another instance files stays), and
  *       {@code discover} surviving every machine write</li>
  *   <li><b>the name a machine answers to rides its record</b> — {@code host=*<::net/host>}, filed beside the
- *       addresses a hearer resolved, never a loopback spelling, an address, malformed text or the hearer's own
+ *       addresses a hearer resolved, never a loopback written form, an address, malformed text or the hearer's own
  *       name</li>
  *   <li><b>only a listener's dialable address leaves the box</b> — a backend's host and its login, a listener's
  *       query and any userinfo reach neither the TXT record nor the roster</li>
@@ -640,14 +640,14 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
     }
 
     @Test
-    public void testADiscoveredMachineLandsInRosterMachine() {
+    public void testADiscoveredMachineIsListedInRosterMachine() {
         final mdnsDiscovery handler = handler();
         try {
             assertEquals(
                     1, handler.roster("peer-ws", List.of(row(PEER, f(WS), FIRST))), "one row newly filed: " + roster());
             assertTrue(
                     holds(PEER, f(WS), FIRST),
-                    "a heard address lands under its machine, protocol and transport: " + roster());
+                    "a heard address is received under its machine, protocol and transport: " + roster());
 
             handler.roster("peer-ws", List.of(row(PEER, f(WS), FIRST), row(PEER, f(WS), SECOND)));
             assertEquals(
@@ -671,10 +671,10 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
         try {
             // what belongs in discover IS a handler, so a clobbering write shows up as a missing registration
             Machine.write(Network.ROOT_ROSTER, rec(uri(DISCOVER), handler));
-            assertFalse(discover().isNoObj(), "the seed itself landed: " + roster());
+            assertFalse(discover().isNoObj(), "the seed itself was received: " + roster());
 
             handler.roster("peer-ws", List.of(row(PEER, f(WS), FIRST)));
-            assertTrue(holds(PEER, f(WS), FIRST), "the address landed: " + roster());
+            assertTrue(holds(PEER, f(WS), FIRST), "the address was received: " + roster());
             assertTrue(
                     discover().stream().anyMatch(known -> known == handler),
                     "a machine write keeps discover, the handler itself: " + roster());
@@ -808,7 +808,7 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
     /**
      * THE NAME A MACHINE ANSWERS TO IS LISTED BESIDE ITS ADDRESSES (Marko, 2026-12-11): the responder's TXT carries
      * {@code host=*<::net/host>}, and the hearer files the endpoint at that name beside the address it resolved. The
-     * roster holds both spellings, the view lists the endpoint once, at its address, and the removal takes both back.
+     * roster holds both written forms, the view lists the endpoint once, at its address, and the removal takes both back.
      */
     @Test
     public void testTheNameAMachineAnswersToIsListedBesideItsAddresses() {
@@ -831,13 +831,13 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
     }
 
     /**
-     * A NAME IS TAKEN ONLY AS A NAME: a responder's TXT is untrusted text, so a loopback spelling (which names this
+     * A NAME IS TAKEN ONLY AS A NAME: a responder's TXT is untrusted text, so a loopback written form (which names this
      * box), an address (its A records carry those) and text that is no host name file nothing beside the address.
      */
     @ParameterizedTest
     @CsvSource(
             value = {
-                "localhost  % a loopback spelling names this box",
+                "localhost  % a loopback written form names this box",
                 "10.0.0.9   % an address is the A records' to carry",
                 "peer/box   % text that is no host name",
                 "-peerbox   % nor is a label that starts with a hyphen",
@@ -926,7 +926,7 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
 
     /**
      * THE RECORD CARRIES THE NAME THIS HOST ANSWERS TO: an announced surface's TXT holds {@code host=*<::net/host>}, the
-     * name a vid this machine sends is spelled by, and never the label mDNS names the box by.
+     * name a vid this machine sends is written by, and never the label mDNS names the box by.
      */
     @Test
     public void testTheRecordCarriesTheNameThisHostAnswersTo() {
@@ -1249,7 +1249,7 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
     }
 
     /**
-     * run {@code body} with this machine's {@code ::net/host} pinned, so no row reads the build host's name
+     * run {@code body} with this machine's {@code ::net/host} stated, so no row reads the build host's name
      */
     private static void withHost(final String host, final Runnable body) {
         final Network network = Machine.current().network();

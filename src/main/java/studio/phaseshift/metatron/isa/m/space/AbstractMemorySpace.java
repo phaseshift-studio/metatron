@@ -116,7 +116,7 @@ public abstract class AbstractMemorySpace extends AbstractSpace<TopicTrie> {
     }
 
     /**
-     * the addresses a PATTERN WRITE lands on: the stored entries it matches, else the slots of the nearest stored poly
+     * the addresses a PATTERN WRITE is received at: the stored entries it matches, else the slots of the nearest stored poly
      * above them (a row or a column of a stored lst) -- entries that are stored, never an interior address a read derives,
      * and never only the leaves a # read answers (a delete of x/# removes the containers too). A space that keeps a
      * memSpace as its cache (mqttSpace) expands its own pattern writes with this.
@@ -144,7 +144,7 @@ public abstract class AbstractMemorySpace extends AbstractSpace<TopicTrie> {
                 .flatMap(kv -> {
                     final boolean matches = kv.getKey().test(nodePattern);
                     final Stream<IdObj> entry = matches ? Stream.of(IdObj.of(kv.getKey(), kv.getValue())) : Stream.empty();
-                    // Deleting a stored record removes all its slots, including predicate keys with no URI spelling.
+                    // Deleting a stored record removes all its slots, including predicate keys with no URI written form.
                     if (!kv.getValue().isPoly() || (deleting && matches))
                         return entry;
                     return Stream.concat(entry, Space.Helper.unrollPoly(kv.getKey(), kv.getValue().as(), nodePattern).stream());

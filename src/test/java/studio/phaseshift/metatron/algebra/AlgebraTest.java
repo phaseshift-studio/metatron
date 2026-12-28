@@ -133,7 +133,7 @@ public class AlgebraTest extends AbstractMetatronTest {
     }
 
     /**
-     * A block declares its theories in its own spell order, and each name answers through both spellings — the address
+     * A block declares its theories in its own write order, and each name answers through both written forms — the address
      * the block is keyed by and the language text a reader has in hand.
      */
     @Test

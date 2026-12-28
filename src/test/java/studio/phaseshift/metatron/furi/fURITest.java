@@ -307,7 +307,7 @@ public class fURITest extends AbstractMetatronTest {
      * authority and the path /a/b/c (RFC 3986), not the path ///a/b/c. The authority prints its {@code //}, reads back
      * as itself, and names no host, so the uri is prefixed and addressed to no machine. A root-only path drops its
      * {@code /} under an authority, empty or named alike. ONLY A / OR THE END AFTER A SCHEME'S {@code ://} OPENS AN EMPTY
-     * AUTHORITY: every other spelling keeps the reading it had, so a socket origin with no host ({@code ws://:8555}) is
+     * AUTHORITY: every other written form keeps the reading it had, so a socket origin with no host ({@code ws://:8555}) is
      * no origin, and a schemeless {@code ///} is a path. Each row: the uri % its host, null where no authority opens %
      * its path % how it prints. The rows are shared with the JS port (docs/website/js/sdk/furi.js), whose test reads
      * the same file.
@@ -494,7 +494,7 @@ public class fURITest extends AbstractMetatronTest {
     /**
      * PAST THE DATA A {@code //} IS DATA (ruling 6), so a brace that ends the uri after one is the uri's own coefficient,
      * never a host name: {@code /a//{2}} is the path {@code /a//} with coefficient 2, and mParser reads it so too, its
-     * host branch taking the text but keeping the point the text spells. Each row: the uri % its path % its
+     * host branch taking the text but keeping the point the text writes. Each row: the uri % its path % its
      * coefficient.
      */
     @ParameterizedTest
@@ -511,21 +511,21 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /**
-     * A MACHINE PART REFUSES WHAT NO LOCATION SPELLS: an empty label but a machine's closing, a label crossing into
+     * A MACHINE PART REFUSES WHAT NO LOCATION WRITES: an empty label but a machine's closing, a label crossing into
      * another context, a brace that is not a whole label, a variable on a part, a crossroads that goes back past the
      * uri's own first host, and a later hop's IP literal, which the grammar reads only after the first {@code //}. The
      * rows are shared with the JS port, whose test reads the same file.
      */
     @ParameterizedTest
     @CsvFileSource(resources = "/furi/machine-refusal.csv", delimiter = '%')
-    public void testAMachinePartRefusesWhatNoLocationSpells(final String furi) {
+    public void testAMachinePartRefusesWhatNoLocationWrites(final String furi) {
         assertThrows(MTronException.class, () -> f(furi.trim()));
     }
 
     /**
      * A :: OUTSIDE A LOCATION IS DATA, read as it always was: past a machine part, in a path that leads with none, and
      * after a scheme with no authority, which names opaque data (RFC 3986). File names and links hold them
-     * ({@code Data::Dumper}), and a fixture spells a type's text as a uri ({@code uri{?}::T}). Each row: the text % its
+     * ({@code Data::Dumper}), and a fixture writes a type's text as a uri ({@code uri{?}::T}). Each row: the text % its
      * scheme % its data; the text prints back as written and holds no machine part.
      */
     @ParameterizedTest
@@ -538,7 +538,7 @@ public class fURITest extends AbstractMetatronTest {
             "fs:/usr/share/man/man3/Data::Dumper.3perl.gz     % fs     % /usr/share/man/man3/Data::Dumper.3perl.gz",
             "file:///home/me/Data::Dumper.pm                  % file   % /home/me/Data::Dumper.pm",
             "/a/{b,::c}                                       % null   % /a/{b,::c}",
-            // RFC 3986 reads a scheme's text wherever it spells no metatron location (Marko, 2026-12-04: "stick to RFC
+            // RFC 3986 reads a scheme's text wherever it writes no metatron location (Marko, 2026-12-04: "stick to RFC
             // if possible and natural"): opaque data, an empty authority, and a host with no machine part
             "fs:a//.//b                                       % fs     % a//.//b",
             "file:///home/me//./notes                         % file   % /home/me//./notes",
@@ -577,7 +577,7 @@ public class fURITest extends AbstractMetatronTest {
         assertThrows(MTronException.class, () -> f("file:///a").machine(List.of("", "b")), "an empty authority: file://::b reads no host");
         assertThrows(MTronException.class, () -> f("fs:a").machine(List.of("", "b")), "a scheme with no authority names data");
         assertThrows(MTronException.class, () -> f("//0").mult(f("//1:::c")), "a later hop's variable waits for the variables of §8");
-        // a walk past a later hop's root reaches an anti-machine a route cannot spell, as its span is the whole uri's
+        // a walk past a later hop's root reaches an anti-machine a route cannot write, as its span is the whole uri's
         assertTrue(assertThrows(MTronException.class, () -> f("//0//1").mult(f("::.."))).getMessage().contains("past a later hop's root"));
         assertTrue(assertThrows(MTronException.class, () -> f("::a:://1").mult(f("::..::.."))).getMessage().contains("past a later hop's root"));
         assertEquals(f("//0//1"), f("//0//1::a::").mult(f("::..")), "a walk within the last stop's machine is a route's");
@@ -608,7 +608,7 @@ public class fURITest extends AbstractMetatronTest {
      * that pops a branch pops each term, so the terms sum, and a {@code ..} in a branch is a term like any other. In the
      * machine part the sum is made as the uri is read, where the location is folded; a dot that meets no branch leaves it
      * a branch. A location's point follows its closing ({@code ::a::{2}}), as a path's does ({@code /a{2}}), so a sum
-     * reads back as written. Each row: the uri % the uri as read. The rows whose terms land on one uri are shared with
+     * reads back as written. Each row: the uri % the uri as read. The rows whose terms is received on one uri are shared with
      * the JS port, whose test reads the same file; the sums of uris below only this port builds.
      */
     @ParameterizedTest
@@ -685,7 +685,7 @@ public class fURITest extends AbstractMetatronTest {
      */
     @Test
     public void testABranchPoppedIsCountedAndTheAntiMachineIsATerm() {
-        assertEquals(f("::a::").p(cInt.of(2)), f("::a::{b,c}::.."), "two walks land on ::a::");
+        assertEquals(f("::a::").p(cInt.of(2)), f("::a::{b,c}::.."), "two walks is received on ::a::");
         assertEquals(cInt.of(2), f("::a::{b,c}::..").c());
         assertEquals(f("::a::").p(cInt.of(2)), f(f("::a::").p(cInt.of(2)).toString()), "a location's point reads back");
         assertEquals(cInt.of(-1), f("::..").s(), "a step past the root negates the span");
@@ -822,7 +822,7 @@ public class fURITest extends AbstractMetatronTest {
 
     /**
      * AN EMPTY AUTHORITY UNDER THE OPERATIONS: its path stays absolute when extended or prepended (a lost root would
-     * print file://a, a named host), it localizes to its path, it has no spelling without its scheme, and it names no
+     * print file://a, a named host), it localizes to its path, it has no written form without its scheme, and it names no
      * host, so it matches a pattern with none, as fs:///etc/hosts must reach the fs:# mounts. It is the uri with no
      * authority (Marko, 2026-12-24: fs:#, fs: and fs:// are all empty authorities, "one uri"): file:///a equals
      * file:/a, hashes and sorts as it, and each prints as it is written.
@@ -943,7 +943,7 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /**
-     * COMPARETO IS A TOTAL ORDER (2026-12-24): antisymmetric, zero exactly where equals holds (two spellings of one uri
+     * COMPARETO IS A TOTAL ORDER (2026-12-24): antisymmetric, zero exactly where equals holds (two written forms of one uri
      * included), and transitive over a pool of literals and patterns, located and not, so no sort meets a contradiction.
      * Over the letters, it keeps test's reading: a uri that a pattern holds, and that does not hold it back, sorts first.
      * The text reads the rest, where test reads otherwise, so a uri with a query, a bracket, a point, a span, an open span
@@ -1349,7 +1349,7 @@ public class fURITest extends AbstractMetatronTest {
             "loop:/sys/tmp           | false | false | true",
             "mtron:                  | false | false | true",
             // THE SLOTS THE RESOLVER DISPATCHES ON. a name-shaped authority (//ginger) is ADDRESSED -- it names a
-            // service through a table -- and a scheme-only spelling (boo:) is PREFIXED, i.e. the vocabulary's slot,
+            // service through a table -- and a scheme-only written form (boo:) is PREFIXED, i.e. the vocabulary's slot,
             // never the network's. An explicit port makes the authority literal.
             "//ginger                | false | true  | false",
             "//ginger/a              | false | true  | false",
@@ -1409,10 +1409,10 @@ public class fURITest extends AbstractMetatronTest {
             "2001:db8::1  % [2001:db8:0:0:0:0:0:1]",
     }, delimiter = '%')
     void testHostOfASocketAddress(final String address, final String host) throws Exception {
-        final String spelled = fURI.hostOf(new InetSocketAddress(InetAddress.getByName(address), 8555));
-        assertEquals(host, spelled);
-        // the authority it spells reads back as that host and port
-        final fURI authority = f("ws://" + spelled + ":8555/mtron");
+        final String written = fURI.hostOf(new InetSocketAddress(InetAddress.getByName(address), 8555));
+        assertEquals(host, written);
+        // the authority it writes reads back as that host and port
+        final fURI authority = f("ws://" + written + ":8555/mtron");
         assertEquals(host, authority.host());
         assertEquals(8555, authority.port());
     }
@@ -1781,10 +1781,10 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /*
-     * The sentinel/equality contract. Parsing KEEPS `.` and `..` (see testKeepSentinelOnParse), so a spelling
-     * and its canonical form are different values that must compare EQUAL — otherwise the spellings become
+     * The sentinel/equality contract. Parsing KEEPS `.` and `..` (see testKeepSentinelOnParse), so a written form
+     * and its canonical form are different values that must compare EQUAL — otherwise the written forms become
      * distinct keys in every hashed structure (spaces, routes, the type-graph memo) and a write under one
-     * spelling is unreachable from the other. These pin the three parts of that contract: equal spellings,
+     * written form is unreachable from the other. These assert the three parts of that contract: equal written forms,
      * equal hashes, and the canonical form as the hash source.
      */
     @ParameterizedTest
@@ -1802,29 +1802,29 @@ public class fURITest extends AbstractMetatronTest {
         final fURI a = idemf(f1);
         final fURI b = idemf(f2);
         LOG.debug("testing canonical equality {{b}}%s{{X}} == {{b}}%s{{X}}", a, b);
-        assertEquals(b, a, "spellings of one address must compare equal");
+        assertEquals(b, a, "written forms of one address must compare equal");
         assertEquals(a, b, "and symmetrically");
         assertEquals(a.hashCode(), b.hashCode(), "equal uris MUST share a hashCode — the hash contract");
         assertEquals(a.resolve().hashCode(), a.hashCode(), "the canonical form's hash is the value's hash");
     }
 
     /**
-     * the machine's actual use of a uri as a key: two spellings, one slot
+     * the machine's actual use of a uri as a key: two written forms, one slot
      */
     @Test
     public void testCanonicalKeying() {
         final Map<fURI, String> index = new HashMap<>();
         index.put(idemf("a/b/c"), "here");
-        assertEquals("here", index.get(idemf("a/b/c/.")), "an alternate spelling must reach the slot");
+        assertEquals("here", index.get(idemf("a/b/c/.")), "an alternate written form must reach the slot");
         assertEquals("here", index.get(idemf("a/x/../b/c")), "and so must an interior ..");
         index.put(idemf("a/b/c/."), "again");
-        assertEquals(1, index.size(), "two spellings of one address must NOT create two keys");
+        assertEquals(1, index.size(), "two written forms of one address must NOT create two keys");
     }
 
     /*
      * The invariant AbstractfURI.equals rests on: equality resolves ONLY when a sentinel is present, otherwise
      * it compares components directly, while hashCode ALWAYS resolves. If resolve() could change a
-     * sentinel-free spelling, equals would compare the spelling while hashCode hashed the canonical form — a
+     * sentinel-free written form, equals would compare the written form while hashCode hashed the canonical form — a
      * value that hashes as one thing and compares as another, which breaks hash maps silently, with a miss
      * rather than an error. This asserts on the REPRESENTATION, not on equals, because equals is insensitive to
      * resolution and would hide exactly this defect.
@@ -1843,32 +1843,32 @@ public class fURITest extends AbstractMetatronTest {
     public void testResolveIsIdentityWithoutSentinel(final String furi) {
         final fURI f = idemf(furi);
         assertEquals(f.toString(), f.resolve().toString(),
-                "resolve() must not alter a sentinel-free spelling, or equals and hashCode disagree");
+                "resolve() must not alter a sentinel-free written form, or equals and hashCode disagree");
     }
 
     /*
-     * The deliberate split, pinned so it cannot drift silently: equality is canonical, path() keeps the
-     * spelling. That means path()-derived operations (retract, pretract, extend, test) are NOT substitutable
-     * across equal values — Memory.mostSpecific pattern-tests the path, so a spelled vid can select a
+     * The deliberate split, stated so it cannot drift silently: equality is canonical, path() keeps the
+     * written form. That means path()-derived operations (retract, pretract, extend, test) are NOT substitutable
+     * across equal values — Memory.mostSpecific pattern-tests the path, so a written vid can select a
      * different space than its canonical form would. If this assertNotEquals ever fails, path() became
      * canonical and this test should be DELETED, not "fixed".
      */
     @Test
-    public void testPathKeepsSpellingWhileEqualsIsCanonical() {
-        final fURI spelled = idemf("a/b/..");
+    public void testPathKeepsWrittenFormWhileEqualsIsCanonical() {
+        final fURI written = idemf("a/b/..");
         final fURI canonical = idemf("a");
-        assertEquals(canonical, spelled, "they compare equal");
-        assertEquals(canonical.hashCode(), spelled.hashCode(), "and hash alike");
-        assertNotEquals(canonical.path(), spelled.path(), "path() keeps the spelling while equals is canonical");
+        assertEquals(canonical, written, "they compare equal");
+        assertEquals(canonical.hashCode(), written.hashCode(), "and hash alike");
+        assertNotEquals(canonical.path(), written.path(), "path() keeps the written form while equals is canonical");
     }
 
     /*
-     * TWO SPELLINGS OF ONE SUM ARE ONE URI (Marko, 2026-12-11, of <{/a,/b,…}> against /a + /b + …: "why are the two
-     * results not the same in mtron?", reversing his 2026-11-08 "two spellings of one sum are two uris until
-     * resolve()"). Equality compares a uri that spells a sum by its normal form, the canonical sum of its terms, so
-     * two spellings of one sum, and a literal and the sum + builds of its terms, compare equal and hash alike, while
-     * each keeps its spelling, as a dotted path does (a/b/.. is a). A pattern, a span, a point, a poly and a query ride
-     * along. Each row: a spelling % the sum's normal form.
+     * TWO WRITTEN FORMS OF ONE SUM ARE ONE URI (Marko, 2026-12-11, of <{/a,/b,…}> against /a + /b + …: "why are the two
+     * results not the same in mtron?", reversing his 2026-11-08 "two written forms of one sum are two uris until
+     * resolve()"). Equality compares a uri that writes a sum by its normal form, the canonical sum of its terms, so
+     * two written forms of one sum, and a literal and the sum + builds of its terms, compare equal and hash alike, while
+     * each keeps its written form, as a dotted path does (a/b/.. is a). A pattern, a span, a point, a poly and a query ride
+     * along. Each row: a written form % the sum's normal form.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -1884,31 +1884,31 @@ public class fURITest extends AbstractMetatronTest {
             "ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{south,north}[real]{2}?hop=0 % ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{north,south}[real]{2}?hop=0",
             "/usr/{b,a}/#                                % /usr/{a,b}/#",
     }, delimiter = '%')
-    public void testTwoSpellingsOfOneSumAreOneUri(final String spelling, final String normal) {
-        final fURI spelled = idemf("<" + spelling + ">");
+    public void testTwoWrittenFormsOfOneSumAreOneUri(final String writtenForm, final String normal) {
+        final fURI written = idemf("<" + writtenForm + ">");
         final fURI canonical = f("<" + normal + ">");
-        LOG.debug("testing two spellings of one sum {{b}}%s{{X}} == {{b}}%s{{X}}", spelled, canonical);
-        assertEquals(canonical, spelled, "two spellings of one sum are one uri");
-        assertEquals(spelled, canonical, "and symmetrically");
-        assertEquals(canonical.hashCode(), spelled.hashCode(), "equal uris must share a hashCode, the hash contract");
-        assertEquals(normal, spelled.resolve().toString(), "the normal form is the canonical sum of its terms");
-        assertEquals(spelled, spelled.branches().reduce(fURI::plus).orElseThrow(), "the sum + builds of its terms");
+        LOG.debug("testing two written forms of one sum {{b}}%s{{X}} == {{b}}%s{{X}}", written, canonical);
+        assertEquals(canonical, written, "two written forms of one sum are one uri");
+        assertEquals(written, canonical, "and symmetrically");
+        assertEquals(canonical.hashCode(), written.hashCode(), "equal uris must share a hashCode, the hash contract");
+        assertEquals(normal, written.resolve().toString(), "the normal form is the canonical sum of its terms");
+        assertEquals(written, written.branches().reduce(fURI::plus).orElseThrow(), "the sum + builds of its terms");
     }
 
     /**
-     * a literal keeps its spelling, a sum's as a dotted path's does
+     * a literal keeps its written form, a sum's as a dotted path's does
      */
     @ParameterizedTest
     @ValueSource(strings = {"{y,x}", "a/{c,b}/d", "//{other}/a", "{0}a/b", "a/{1,5}d", "a/{c,b}/..",
             "/a/Data::{x,..}", "::a::{c,b}", "a/{c,b}{0}"})
-    public void testALiteralKeepsItsSpelling(final String literal) {
+    public void testALiteralKeepsItsWrittenForm(final String literal) {
         assertEquals(literal, f("<" + literal + ">").toString());
     }
 
     /**
-     * the bug this closes: two spellings of one sum were two keys, and + did not commute inside a literal. A dotted
-     * spelling is its fold, a cancelling sum is the zero, and a machine's labels sum as a host's names do; a brace of
-     * one member is a grouping, and {0}a is the identity span, no zero point (Marko, 2026-11-23). Each row: a spelling %
+     * the bug this closes: two written forms of one sum were two keys, and + did not commute inside a literal. A dotted
+     * written form is its fold, a cancelling sum is the zero, and a machine's labels sum as a host's names do; a brace of
+     * one member is a grouping, and {0}a is the identity span, no zero point (Marko, 2026-11-23). Each row: a written form %
      * another % whether they are one uri.
      */
     @ParameterizedTest
@@ -1926,17 +1926,17 @@ public class fURITest extends AbstractMetatronTest {
             "/m/inst/as?dom=int&rng=str % /m/inst/as?rng=str&dom=int % true",
             "/m/inst/as?dom=int&rng=str % /m/inst/as?dom=str&rng=int % false",
     }, delimiter = '%')
-    public void testWhetherTwoSpellingsAreOneUri(final String spelling, final String other, final boolean one) {
-        final fURI a = f("<" + spelling.trim() + ">");
+    public void testWhetherTwoWrittenFormsAreOneUri(final String writtenForm, final String other, final boolean one) {
+        final fURI a = f("<" + writtenForm.trim() + ">");
         final fURI b = f("<" + other.trim() + ">");
-        assertEquals(one, a.equals(b), spelling + " against " + other);
+        assertEquals(one, a.equals(b), writtenForm + " against " + other);
         assertEquals(one, b.equals(a), "and symmetrically");
         if (one) {
             assertEquals(a.hashCode(), b.hashCode(), "equal uris must share a hashCode, the hash contract");
             assertEquals("here", new HashMap<>(Map.of(a, "here")).get(b), "one sum, one slot");
         } else if (a.basePath().equals(b.basePath()) && !a.qMap().equals(b.qMap()))
             // the query is hashed (2026-12-26): two uris that differ there alone, as an operation's overloads do, hash apart
-            assertNotEquals(a.hashCode(), b.hashCode(), "a query is part of the hash: " + spelling + " against " + other);
+            assertNotEquals(a.hashCode(), b.hashCode(), "a query is part of the hash: " + writtenForm + " against " + other);
     }
 
     /**
@@ -1947,7 +1947,7 @@ public class fURITest extends AbstractMetatronTest {
     @CsvSource(value = {
             "<{/a/x,/a/y}>.eq(</a/x> + </a/y>)                    % true",
             "<a/x/../{c,b}>.eq(<a/{b,c}>)                         % true",
-            "<https://jpl.example.org:8443/{missions,plans}/{landings,flybys}>.eq(<https://jpl.example.org:8443/missions/landings> + <https://jpl.example.org:8443/plans/landings> + <https://jpl.example.org:8443/plans/flybys> + <https://jpl.example.org:8443/missions/flybys>) % true",
+            "<https://jpl.example.org:8443/{missions,plans}/{arrivals,flybys}>.eq(<https://jpl.example.org:8443/missions/arrivals> + <https://jpl.example.org:8443/plans/arrivals> + <https://jpl.example.org:8443/plans/flybys> + <https://jpl.example.org:8443/missions/flybys>) % true",
             "<{/a/x,/a/y}>.eq(</a/x>)                             % false",
     }, delimiter = '%')
     public void testASumEqualsTheSumOfItsTerms(final String code, final String expected) {
@@ -2109,7 +2109,7 @@ public class fURITest extends AbstractMetatronTest {
 
     /**
      * a long host branch reads in runs, never one regex iteration per character, which overflowed the stack on a long
-     * path branch (FURI_PATTERN's possessive runs): a sum of hosts that Helper.sum spells can be read back. Each row: how
+     * path branch (FURI_PATTERN's possessive runs): a sum of hosts that Helper.sum writes can be read back. Each row: how
      * many names the branch holds.
      */
     @ParameterizedTest
@@ -2142,9 +2142,9 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /*
-     * Relativity must survive the spelling, because it is what decides frame-chain vs space-index resolution
+     * Relativity must survive the written form, because it is what decides frame-chain vs space-index resolution
      * (Memory.isAbsolute). A leading `/` is the absolute marker; a leading `.`, `..` or `~` is a relative base.
-     * Neither may be consumed while the uri is only a spelling — this is the prerequisite for `~`, `~/..`,
+     * Neither may be consumed while the uri is only a written form — this is the prerequisite for `~`, `~/..`,
      * `*./` and every frame address.
      */
     @ParameterizedTest
@@ -2156,10 +2156,10 @@ public class fURITest extends AbstractMetatronTest {
             "/a/b/..          |  false",
             "/a/b/../../..    |  false",
     }, delimiter = '|')
-    public void testRelativitySurvivesSpelling(final String furi, final boolean relative) {
+    public void testRelativitySurvivesWrittenForm(final String furi, final boolean relative) {
         final fURI f = f(furi);
         LOG.debug("testing {{b}}%s{{X}} isRelative [expected: %s]", f, relative);
-        assertEquals(relative, f.isRelative(), "relativity must survive an unresolved spelling");
+        assertEquals(relative, f.isRelative(), "relativity must survive an unresolved written form");
         assertEquals(!relative, f.isAbsolute(), "isAbsolute is the complement of isRelative");
     }
 
@@ -2326,7 +2326,7 @@ public class fURITest extends AbstractMetatronTest {
         final fURI furi2 = f(f2);
         final fURI sum = furi1.plus(furi2);
         checkEquals(f(expected), sum);
-        // one spelling per sum, whichever term comes first, and that spelling reads back as itself
+        // one written form per sum, whichever term comes first, and that written form reads back as itself
         checkEquals(sum, furi2.plus(furi1));
         checkEquals(sum, idemf("<" + sum + ">"));
         // the sum is sound: its branches are the terms of both, like terms added and zero terms dropped
@@ -2948,7 +2948,7 @@ public class fURITest extends AbstractMetatronTest {
      * instantiation parameter — never a keyed map. A {@code key=>value} pair inside {@code [ ]} is a category error,
      * and so is a nested list there; both are rejected at construction with the rule, the offending element and the
      * fURI named.
-     * The nested spellings are rejected by the grammar (which cannot capture a closed inner list) and still carry the
+     * The nested written forms are rejected by the grammar (which cannot capture a closed inner list) and still carry the
      * same rule message rather than a generic parse failure.
      */
     @ParameterizedTest
@@ -3078,7 +3078,7 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /**
-     * The wildcard ENTRIES, spelled through the setter because the poly grammar cannot capture a bare {@code +}
+     * The wildcard ENTRIES, written through the setter because the poly grammar cannot capture a bare {@code +}
      * element (the leading run of {@code POLY_PATTERN} excludes it): {@code +} accepts exactly one claim, {@code #}
      * accepts this claim and the rest.
      */
@@ -3320,7 +3320,7 @@ public class fURITest extends AbstractMetatronTest {
 
     /**
      * A poly argument is a TYPE, not a string: {@code A} stays generic through the component, and the coefficient
-     * spelling of a generic ({@code A{*}}) survives beside it.
+     * written form of a generic ({@code A{*}}) survives beside it.
      */
     @Test
     void testArgsPoly() {
@@ -3330,7 +3330,7 @@ public class fURITest extends AbstractMetatronTest {
         assertEquals(f("B"), signature.args().getFirst());
         // parsed in dom-then-rng, rendered in the canonical order: rng, dom, then args
         assertEquals("/m/inst?rng=B{*}&dom=A{*}&args=[B]", signature.toString());
-        // dom/rng order in the query is not semantic, so a uri spelling them the other way is the SAME signature
+        // dom/rng order in the query is not semantic, so a uri written form them the other way is the SAME signature
         assertEquals(signature, f("/m/inst?rng=B{*}&dom=A{*}").args(f("B")));
     }
 
@@ -3661,11 +3661,11 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /**
-     * THE NORMAL FORM is spelled only on request ({@code resolve()} folds a uri into the one spelling of its terms), but
-     * two spellings of one sum are one uri as they are read (Marko 2026-12-11, reversing 2026-11-08's "two uris until
-     * resolve()"): equality compares a sum by its normal form ({@link fURI.Helper#spellsASum}), a dotted spelling by its
+     * THE NORMAL FORM is written only on request ({@code resolve()} folds a uri into the one written form of its terms), but
+     * two written forms of one sum are one uri as they are read (Marko 2026-12-11, reversing 2026-11-08's "two uris until
+     * resolve()"): equality compares a sum by its normal form ({@link fURI.Helper#writesASum}), a dotted written form by its
      * fold's. A point marker outside a branch still waits for resolve(). A span never moves, and a bracket is a sequence
-     * of slots, not a sum, so those stay apart. Each row: the spelling % another % the normal form % one sum % one uri as
+     * of slots, not a sum, so those stay apart. Each row: the written form % another % the normal form % one sum % one uri as
      * read.
      */
     @ParameterizedTest
@@ -3689,16 +3689,16 @@ public class fURITest extends AbstractMetatronTest {
             "<a/{b,c}>                         % <a/{b,{2}c}>           % a/{b,c}              % false % false",
             "a/b                               % b/a                    % a/b                  % false % false",
     }, delimiter = '%')
-    void testResolveNormalForm(final String spelling, final String other, final String normal, final boolean same,
+    void testResolveNormalForm(final String writtenForm, final String other, final String normal, final boolean same,
             final boolean one) {
-        // two spellings of one sum are one uri as they are read, a dotted one as its fold; a point marker waits for resolve()
-        assertEquals(one, f(spelling).equals(f(other)));
-        final fURI resolved = f(spelling).resolve();
+        // two written forms of one sum are one uri as they are read, a dotted one as its fold; a point marker waits for resolve()
+        assertEquals(one, f(writtenForm).equals(f(other)));
+        final fURI resolved = f(writtenForm).resolve();
         checkEquals(f(normal), resolved);
         assertEquals(resolved, resolved.resolve());
         assertEquals(same, resolved.equals(f(other).resolve()));
         // the normal form is the same sum: its terms with their points
-        assertEquals(points(f(spelling).branches()), points(resolved.branches()));
+        assertEquals(points(f(writtenForm).branches()), points(resolved.branches()));
     }
 
     /**
@@ -3744,7 +3744,7 @@ public class fURITest extends AbstractMetatronTest {
             "ws://left:80/x?hop=0 | ws://right:80/x?hop=0         % ws://{left,right}:80/x?hop=0",
             "ws://left:80/x | ws://right:81/x                    % {ws://left:80/x,ws://right:81/x}",
             "//left/x?hop=0 | //right/x?hop=1                    % {//left/x?hop=0,//right/x?hop=1}",
-            // A SUM THAT IS A PRODUCT OF BRANCHES IS SPELLED AS IT (issue 6 of the probe, Marko 2026-12-10: data and
+            // A SUM THAT IS A PRODUCT OF BRANCHES IS WRITTEN AS IT (issue 6 of the probe, Marko 2026-12-10: data and
             // locations factor "consistently"): the shortest left factor first, a point every term shares the uri's own,
             // otherwise the left factor carrying the points and the right primitive, gcd 1 and its first point positive.
             // A sum that is no product, points of no rank one, a range and the empty word on both sides stay flat
@@ -3807,7 +3807,7 @@ public class fURITest extends AbstractMetatronTest {
 
     /**
      * A HOST'S NAME CARRIES NO POINT THAT HOLDS A {@code ?}, which would open the query: a sum whose host branch would
-     * need one branches at the root, and every spelling reads back as itself. A bare host takes such a point only by
+     * need one branches at the root, and every written form reads back as itself. A bare host takes such a point only by
      * computation, as its text cannot carry it ({@code //a{?}} reads the host {@code a{}).
      */
     @Test
@@ -3826,7 +3826,7 @@ public class fURITest extends AbstractMetatronTest {
      * words is a sum of words: each member is a route, read under the transport's scheme and behind its point, and its
      * own braces expand in turn, so the trie of a topology reads as the routes it holds. A brace of names is a host
      * branch as before, and a later hop's brace of routes reads alike. The sum of the terms, printed, reads back as
-     * itself. Each row: the uri % its terms. The JS port refuses the spelling, a sum of uris it does not build.
+     * itself. Each row: the uri % its terms. The JS port refuses the written form, a sum of uris it does not build.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -3901,7 +3901,7 @@ public class fURITest extends AbstractMetatronTest {
 
     /**
      * THE HOSTED SLOT — no scheme, a host, no port — is the one the network's name table owns. It is {@code isAddressed}
-     * NARROWED, and the cases below are the difference: a spelled transport or an explicit port already names the
+     * NARROWED, and the cases below are the difference: a written transport or an explicit port already names the
      * service, so a binding must not touch them.
      */
     @ParameterizedTest
@@ -3923,7 +3923,7 @@ public class fURITest extends AbstractMetatronTest {
 
     /**
      * {@code %} is the one character no other fURI token claims, so it carries the special characters a query
-     * component could not spell: {@code +}, {@code &}, {@code =}, a literal {@code %}, whitespace, non-ASCII.
+     * component could not write: {@code +}, {@code &}, {@code =}, a literal {@code %}, whitespace, non-ASCII.
      * <p>
      * The negative half of the contract matters as much as the positive one: {@code +} is NOT form encoding — it is
      * the metatron wildcard/plus, so it stays a plus — and a {@code %} that opens no valid escape stays literal.
@@ -3945,7 +3945,7 @@ public class fURITest extends AbstractMetatronTest {
 
     /**
      * The other direction is deliberately NOT symmetric. Metatron never percent-ENCODES its own components: an
-     * internal address such as {@code /m/mult/a?rng=+&dom=+} must keep that spelling on render. {@code %} is an
+     * internal address such as {@code /m/mult/a?rng=+&dom=+} must keep that written form on render. {@code %} is an
      * input-only escape — a caller writes {@code %2B} to get a literal {@code +}, and the literal comes back as
      * itself. The consequence is that a value carrying {@code &} or {@code =} cannot be re-read unambiguously;
      * that is the price of keeping internal uris literal.

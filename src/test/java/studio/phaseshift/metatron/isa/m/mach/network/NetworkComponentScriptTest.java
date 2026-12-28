@@ -72,13 +72,13 @@ public class NetworkComponentScriptTest extends AbstractMetatronTest {
     @StatefulCSVSource({
         "*~::net/q.>>.?~analq::T.count()                % 0                  [-- no analq processor yet --]",
         "[STATE] @~::net/q >>= mult([analq::T])",
-        "*~::net/q.>>.?~analq::T.count()                % 1                  [-- the update landed on the live network --]",
+        "*~::net/q.>>.?~analq::T.count()                % 1                  [-- the update was received at the live network --]",
         "*~::net/q?analq.?/m/mach/analysis::T.count()    % 1                  [-- the attached processor answers at the branch --]",
         "[STATE] ::net/q -> noobj",
         "*~::net/q.>>.?~analq::T.count()                % 0                  [-- the deletion retracts it --]"
     })
-    @Disabled("the qproc does not land: lhs range does not match inst domain (measured 2026-12-08)")
-    void testAQProcLandsOnTheLiveNetwork() {}
+    @Disabled("the qproc does not is received: lhs range does not match inst domain (measured 2026-12-08)")
+    void testAQProcIsWrittenToTheLiveNetwork() {}
 
     /**
      * The roster and the peer table are ADDRESSES below the branch — the roster a rec (the {@code roster::T} the

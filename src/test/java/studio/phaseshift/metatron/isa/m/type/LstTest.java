@@ -361,7 +361,7 @@ public class LstTest extends AbstractObjTest {
                     "[x,{[a,b],[a,b]}] + [x,a,b]                                                  % [{3}x,a,b]",
                     "[x,{2}[a,b]] + [x,{-2}[a,b]]                                                 % [noobj]",
                     "[x,{[a,b],[a,b]},y] + [x,c,y]                                                % [x,{{2}[a,b],c},y]",
-                    // the point coefficient never lands on a lst letter: the letter is wrapped as the sub-word that holds it
+                    // the point coefficient never is received at a lst letter: the letter is wrapped as the sub-word that holds it
                     "[[1,2],3] + [[1,2],3]                                                        % [{2}[[1,2]],3]",
                     "[[1,2],3] + [[1,2],3] + [{-1}[[1,2]],3]                                      % [[1,2],3]",
                     "[[1,2],3].plus([[1,2],3].plus([{-1}[[1,2]],3]))                              % [[1,2],3]",
@@ -411,7 +411,7 @@ public class LstTest extends AbstractObjTest {
                     "[1,noobj].neq([noobj])                                                       % false",
                     "[{[a,b],[{-1}a,b]}].eq([noobj])                                              % true",
                     "[1,2].eq([noobj])                                                            % false",
-                    // ... and only within one carrier: a lst spells a uri but is none, and a bag of lsts is no sum
+                    // ... and only within one carrier: a lst writes a uri but is none, and a bag of lsts is no sum
                     "[a,b].eq(<a/b>)                                                              % false",
                     "[1,{2,5},3].eq({[1,2,3],[1,5,3]})                                            % false",
                     // so a lst against anything else builds no word, and against a lst it builds them within the typer's
@@ -427,7 +427,7 @@ public class LstTest extends AbstractObjTest {
     /**
      * ... AND ONLY eq READS THE WORDS (Marko, 2026-12-23): a lst's slots are also read one by one, by >-, at(), select
      * and the counts order() writes, which its words do not decide, so Java's equality keeps a lst as written and a bag
-     * holds both spellings, each read slot by slot. Two of order()'s multisets of one word twice are equal under eq, as
+     * holds both written forms, each read slot by slot. Two of order()'s multisets of one word twice are equal under eq, as
      * their sum already merges them.
      */
     @ParameterizedTest
@@ -645,11 +645,11 @@ public class LstTest extends AbstractObjTest {
     }
 
     /**
-     * URI IS THE ORACLE (Marko, 2026-11-24): uri::T is already the word ring over segments, and a lst of atoms spells
-     * a path (its as(uri), a brace the sum of its members), so the spelling commutes with the ring:
+     * URI IS THE ORACLE (Marko, 2026-11-24): uri::T is already the word ring over segments, and a lst of atoms writes
+     * a path (its as(uri), a brace the sum of its members), so the written form commutes with the ring:
      * (l + m).as(uri) is l.as(uri) + m.as(uri), and (l * m).as(uri) is l.as(uri) * m.as(uri). Each side is read in the
      * uri sum's normal form, sum(), since a uri holds a point coefficient in two places: its product puts the argument's point on
-     * the uri, {2}<a/b/c>, and its sum in the path, <a/b/c{2}>, which is where a lst's spelling puts it.
+     * the uri, {2}<a/b/c>, and its sum in the path, <a/b/c{2}>, which is where a lst's written form puts it.
      */
     @ParameterizedTest
     @CsvSource(
@@ -684,10 +684,10 @@ public class LstTest extends AbstractObjTest {
     }
 
     /**
-     * A LST SPELLS A URI (the inverse of as?lst<=uri, Uri.Helper.asLst): a word is the product of its letters, each
+     * A LST WRITES A URI (the inverse of as?lst<=uri, Uri.Helper.asLst): a word is the product of its letters, each
      * letter a component the path holds — a uri letter is itself, a str an int a real or a bool writes the uri its
      * text reads, and a lst letter is the WORD it is, for an lst is concatenative where a brace is additive (Marko,
-     * 2026-11-29: [a,[b,c],d] spells a/b/c/d, where [a,{b,c},d] spells a/{b,c}/d). A sum of words is a sum of uris,
+     * 2026-11-29: [a,[b,c],d] writes a/b/c/d, where [a,{b,c},d] writes a/{b,c}/d). A sum of words is a sum of uris,
      * a word's point is a uri's, and a lst with no live word is the hole, the zero.
      */
     @ParameterizedTest
@@ -711,7 +711,7 @@ public class LstTest extends AbstractObjTest {
                     "<http://a.com/b/c>.as(lst::T).as(uri::T)                           % <http://a.com/b/c>",
                     "<http://dev.local:8080/v1/search?q=metatron&debug=true>.as(lst::T).as(uri::T)          % <http://dev.local:8080/v1/search?q=metatron&debug=true>",
                     // a brace is the choice its members stand for: the branch a path writes where the words differ, and a
-                    // sum of words sums, a sum that is a product of branches spelled as it (issue 6 of the probe, Marko
+                    // sum of words sums, a sum that is a product of branches written as it (issue 6 of the probe, Marko
                     // 2026-12-10: data factors as locations do)
                     "[a,{b,d},c].as(uri::T)                                             % <a/{b,d}/c>",
                     "[a,b].plus([a,c]).as(uri::T)                                       % <a/{b,c}>",
@@ -723,20 +723,20 @@ public class LstTest extends AbstractObjTest {
                     "[a,[b,[c,d]],e].as(uri::T)                                         % <a/b/c/d/e>",
                     "[[http://,<a.com>],b].as(uri::T)                                   % <http://a.com/b>",
                     "[x,{[a,b],[c,d]}].as(uri::T)                                       % <x/{a/b,c/d}>",
-                    // a word's point coefficient stays the uri's it spells: a point on the word, on its letters, on a span in place
+                    // a word's point coefficient stays the uri's it writes: a point on the word, on its letters, on a span in place
                     "{2}[a,b,c].as(uri::T)                                              % {2}<a/b/c>",
                     "{2}[http://,<a.com>,b].as(uri::T)                                  % {2}<http://a.com/b>",
                     "[233{2},c].as(uri::T)                                              % <233/233/c>",
-                    // a lst with no live word says nothing: the lst's unity spells the empty uri, a hole the zero
+                    // a lst with no live word says nothing: the lst's unity writes the empty uri, a hole the zero
                     "[,].as(uri::T)                                                     % <>",
                     "[noobj].as(uri::T)                                                 % <noobj>",
                     "[a,noobj,b].as(uri::T)                                             % <noobj>",
-                    // a letter that holds no path text spells no component: a rec, an inst, a code
+                    // a letter that holds no path text writes no component: a rec, an inst, a code
                     "[a,[b=>c],d].as(uri::T)                                            % <ERROR>",
                     "[a,plus(1),d].as(uri::T)                                           % <ERROR>",
             },
             delimiter = '%')
-    public void testLstSpellsItsLettersAsUri(final String code, final String expected) {
+    public void testLstWritesItsLettersAsUri(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 

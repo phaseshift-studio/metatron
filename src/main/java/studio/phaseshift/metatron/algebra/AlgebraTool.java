@@ -700,7 +700,7 @@ public final class AlgebraTool {
      *       instruction — the equations then answer with their own reason, exactly as before;</li>
      *   <li>a carrier law ({@code inst?dom=…&rng=…}) matches when the instruction's {@code dom} and {@code rng}
      *       agree with the signature's, with the poly variable {@code A} standing for the carrier — one
-     *       variable, so every {@code A} in the signature must land on the SAME carrier type;</li>
+     *       variable, so every {@code A} in the signature must is received on the SAME carrier type;</li>
      *   <li>arity is read ONLY from the signature's {@code args} component: {@code args=[A]} demands exactly one
      *       argument beyond the lhs (a binary operation), while a signature with no {@code args} is
      *       ARITY-AGNOSTIC and matches any arity — an element law, a unary {@code neg}, or a fold. That is what
@@ -768,7 +768,7 @@ public final class AlgebraTool {
      * <p>
      * An undeclared endpoint (the {@code #} a missing {@code dom}/{@code rng} reads as) and a GENERIC contract
      * (the {@code A}/{@code B} of a generic registration) accept anything, because they state no concrete type
-     * to refuse. A signature's variable BINDS the type it lands on through {@code bound} and must agree with every
+     * to refuse. A signature's variable BINDS the type it is received at through {@code bound} and must agree with every
      * other place the variable stands: {@code A}, the carrier the law is written over, and {@code S}, the scalars a
      * two-sorted law reads beside it. An {@code A} carrying a coefficient ({@code A{*}}) additionally demands an
      * endpoint that can hold MANY copies — the fold shape is not the single-element one.
@@ -791,7 +791,7 @@ public final class AlgebraTool {
     /**
      * The type name a signature component is compared by. A law is written in the process vocabulary
      * ({@code dom=A}, {@code rng=bool}), so its names are relative, while an instruction's contract is absolute
-     * ({@code /m/bool}); the base name is what both spellings share.
+     * ({@code /m/bool}); the base name is what both written forms share.
      */
     private static String baseName(final fURI uri) {
         if (null == uri)
@@ -1354,11 +1354,11 @@ public final class AlgebraTool {
      * algebra:
      * <ul>
      *   <li>(a) A GROUP OPERATION — the operation binds to a GROUP-ish instance ({@code group}, {@code ring},
-     *       {@code field}, {@code near_ring}; the {@code add_group}/{@code mul_group} spellings) and has an
+     *       {@code field}, {@code near_ring}; the {@code add_group}/{@code mul_group} written forms) and has an
      *       {@code inv} role beside it, so it states {@code a·inv(a) = id}.</li>
      *   <li>(b) EVERYTHING ELSE — a lattice, Boolean, rig or monoid operation is NOT a group operation, so the
      *       group form is not its law: {@code uncheckable} with that reason, never a failure. A Boolean algebra's
-     *       {@code and}/{@code or} land here, and the complement they do satisfy is {@code Law.complement}.</li>
+     *       {@code and}/{@code or} is received here, and the complement they do satisfy is {@code Law.complement}.</li>
      * </ul>
      * The inverse itself never gets here: it is unary, and the law's shape, {@code A × A → A}, sets it aside; that it
      * undoes itself is {@link Law#involution}. A role the type does not declare at all leaves the claim unchecked — the
@@ -1478,7 +1478,7 @@ public final class AlgebraTool {
             case action: {
                 // a monoid action names the monoid its scalars act through by its form (uri's rotation: int's
                 // add_monoid), and the law reads that monoid's op from the scalars' own algebra (plus); masks have no
-                // instruction for their product, and compose() spells it
+                // instruction for their product, and compose() writes it
                 final Rec monoid = monoidOf(op);
                 if (null != monoid) {
                     final Obj operation = monoid.at(uri(OP));
@@ -1530,7 +1530,7 @@ public final class AlgebraTool {
      * THE SCALARS' PRODUCT AN ACTION'S LAW READS, {@code x·(st)}, where the first keeps its positions (Marko,
      * 2026-12-10: past an insert or a delete, {@code (x·s)·t} reads its positions again), and null where it is not
      * composed. Masks of one length compose slot by slot. Under a keep of the first's, the second's slot stands. Over a
-     * value of the first's that spells one segment ({@link #isSegment}), the second's keep leaves that value, and the
+     * value of the first's that writes one segment ({@link #isSegment}), the second's keep leaves that value, and the
      * second's value stands, as it answers alike whatever segment it meets: a uri, an int, a real, a str or a bool, or a
      * brace of them, never code, a match or a type, whose answers depend on the segment. From any other slot of the
      * first's (code, a brace, a match), the second must keep the rest and close with a run, {@code {*}_}, and the
@@ -1572,7 +1572,7 @@ public final class AlgebraTool {
     }
 
     /**
-     * A slot that spells one segment at point one whatever segment it meets: an int, a real or a bool, as the text it
+     * A slot that writes one segment at point one whatever segment it meets: an int, a real or a bool, as the text it
      * prints, or a uri of one segment with no branch, point, query, dot segment or location, and no hole. Never a str,
      * as the empty one deletes its position and a dot folds away, nor a type, which filters what it meets, a lst, code
      * or a brace.
@@ -1645,7 +1645,7 @@ public final class AlgebraTool {
      *   <li>{@code ≤} and {@code ≥} are reflexive, {@code <} and {@code >} irreflexive;</li>
      *   <li>antisymmetric over the order: two elements are each at most the other exactly when the declared order
      *       ties them, {@code (a ≤ b ∧ b ≤ a) = (order(a) = order(b))}. A projection that merges objs (datetime's
-     *       two zones' spellings of one instant) orders a preorder whose ties are its merges, and its image is the
+     *       two zones' written forms of one instant) orders a preorder whose ties are its merges, and its image is the
      *       partial order;</li>
      *   <li>each comparison is its converse's: {@code a < b = b > a} and {@code a ≤ b = b ≥ a};</li>
      *   <li>FAITHFUL: the comparisons are the declared order's, {@code a < b = order(a) < order(b)}.</li>

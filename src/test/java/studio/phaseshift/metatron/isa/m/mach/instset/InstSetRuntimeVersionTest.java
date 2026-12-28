@@ -39,7 +39,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 /**
  * The instruction set's version — {@link InstSet#runtimeVersion()} — and the access points that advance it.
  * <p>
- * The claim being pinned is narrow and heavily leveraged: a version must ADVANCE at every access point that can change what a
+ * The claim being stated is narrow and heavily leveraged: a version must ADVANCE at every access point that can change what a
  * level contributes to a union, because a memoized derived view (a union's merged rule list is the one that matters)
  * decides whether to trust itself by comparing the version it stored with the version it now sees. An access point that
  * forgets to bump does not fail loudly — it serves an answer derived from tables that have since changed, which is
@@ -81,7 +81,7 @@ public class InstSetRuntimeVersionTest extends AbstractMetatronTest {
     }
 
     /**
-     * A write into a table is the access point the version exists for. The const is deliberate: whatever table a write lands
+     * A write into a table is the access point the version exists for. The const is deliberate: whatever table a write is received
      * in ({@code write} files a code-dom rule as an INST — see the prompt), the version must advance with it.
      */
     @Test
@@ -89,11 +89,11 @@ public class InstSetRuntimeVersionTest extends AbstractMetatronTest {
         final InstSet level = new BasicInstSet();
         final long before = level.runtimeVersion();
         level.write(f("/probe/const/quebec"), jnt(42));
-        assertEquals(1, level.consts().size(), "the write landed in the const table");
+        assertEquals(1, level.consts().size(), "the write was received in the const table");
         final long written = level.runtimeVersion();
         assertNotEquals(before, written, "a write into a table is a change the version must report");
         level.write(f("/probe/const/romeo"), jnt(43));
-        assertEquals(2, level.consts().size(), "the second write landed too");
+        assertEquals(2, level.consts().size(), "the second write was received too");
         assertNotEquals(written, level.runtimeVersion(), "and a second write is a second change");
     }
 
@@ -120,7 +120,7 @@ public class InstSetRuntimeVersionTest extends AbstractMetatronTest {
 
     /**
      * The mount-time access point: {@code setup} fills the tables directly, migrates a rule into the level that owns it and
-     * drains the builders' algebra — all of it landing in a level that is ALREADY a union member. That is the case a
+     * drains the builders' algebra — all of it arrival in a level that is ALREADY a union member. That is the case a
      * membership-only version cannot see, so it is the bump that has to be explicit.
      */
     @Test

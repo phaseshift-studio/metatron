@@ -63,14 +63,14 @@ public class MemoryScriptTest extends AbstractMetatronTest {
     @StatefulCSVSource({
             "*~::mem/q.>>.?~analq::T.count()                 % 0                  [-- no analq processor yet --]",
             "[STATE] @~::mem/q >>= mult([analq::T])",
-            "*~::mem/q.>>.?~analq::T.count()                 % 1                  [-- the update landed on the live memory --]",
+            "*~::mem/q.>>.?~analq::T.count()                 % 1                  [-- the update was received at the live memory --]",
             "*~::mem/q?analq.?/m/mach/analysis::T.count()     % 1                  [-- the attached processor answers at the branch --]",
             "[STATE] ::mem/q -> noobj",
             "*~::mem/q.>>.?~analq::T.count()                 % 0                  [-- the deletion retracts it --]"
     })
     @Disabled("BasicMemory is a rec beside a private index map, not a space: the qproc reads back 0, expected 1 "
             + "(measured 2026-12-08)")
-    void testAQProcLandsOnTheLiveMemory() {
+    void testAQProcIsWrittenToTheLiveMemory() {
     }
 
     /**

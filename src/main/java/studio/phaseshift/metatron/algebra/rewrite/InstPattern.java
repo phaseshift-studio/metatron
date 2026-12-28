@@ -87,7 +87,7 @@ public final class InstPattern {
     }
 
     /**
-     * Kleene star: zero or more — the multiplicity is the coefficient, {@code {*}} in the mtron spelling.
+     * Kleene star: zero or more — the multiplicity is the coefficient, {@code {*}} in the mtron written form.
      */
     public InstPattern star() {
         this.min = 0;
@@ -96,7 +96,7 @@ public final class InstPattern {
     }
 
     /**
-     * at least {@code n} — {@code {n,}} in the mtron spelling.
+     * at least {@code n} — {@code {n,}} in the mtron written form.
      */
     public InstPattern min(final int n) {
         this.min = n;

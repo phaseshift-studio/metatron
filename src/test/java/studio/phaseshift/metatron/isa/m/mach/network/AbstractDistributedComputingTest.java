@@ -154,7 +154,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  *
  * <p>The cluster is a small DIAL GRAPH, not a star, because a tree follows it (row E): this machine dials peers 1 and 2,
  * and they dial each other and peer 3, which dials no one. A place handed a lane with budget left re-plans it over the
- * peers IT dialed, so peers 1 and 2 are interior nodes wherever a budget of two or more lands them, and peer 3 is a leaf
+ * peers IT dialed, so peers 1 and 2 are interior nodes wherever a budget of two or more is received them, and peer 3 is a leaf
  * whatever it is handed. No peer mounts the category: law_shard is /m's, so a bare peer re-plans what it is handed,
  * and the tree rows prove it. A row that states no budget plans one level (the star), so every lane it ships is a
  * leaf.
@@ -218,7 +218,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
         InstSet.importInstSet(CAT_ISA_TID);
         // Machine.current().compiler(CatTheoryCompiler.single());
         Typer.CHECKS.forEach(flag -> Typer.Helper.set(flag, Typer.defaultsOn(flag)));
-        // no peer mounts the category: law_shard is /m's, so a lane with budget left is re-planned wherever it lands. Each
+        // no peer mounts the category: law_shard is /m's, so a lane with budget left is re-planned wherever it is received. Each
         // peer holds data of its own at /n/data, {i,10i,100i}, which the addressed rows (B, C) read where it lives, and
         // {i,10i} at /n/kv/i, which a co-located partition's lanes read where their keys live
         cluster = builder.bootAll("src/test/resources/boot/space/grph/peer.boot.mtron").create();
@@ -230,7 +230,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
         for (int i = 1; i <= 3; i++) {
             cluster.node(i).script("{" + i + "," + (10 * i) + "," + (100 * i) + "}.to?<=int{*}(/n/data)");
             cluster.node(i).script("{" + i + "," + (10 * i) + "}.to?<=int{*}(/n/kv/" + i + ")");
-            // the checkout at fs:, as a server mounts it, so a tail that lands here reads a .mtron bag file (T). The
+            // the checkout at fs:, as a server mounts it, so a tail that is received here reads a .mtron bag file (T). The
             // line is parsed on this machine (RemotePeerNode.script), which mounts it here too: stopPeers removes it
             cluster.node(i).script("fsspace::[pattern=>fs:#,route=>[fs:=><.>]]@::mem/space/fs");
         }
@@ -371,7 +371,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     }
 
     /**
-     * THE NAMES A ROW SPELLS PEERS 1 AND 2 BY, bound around the row and unbound after it: an addressed row's owners
+     * THE NAMES A ROW WRITES PEERS 1 AND 2 BY, bound around the row and unbound after it: an addressed row's owners
      * ({@link #NAMES}, {@code //east} and {@code //west}, every name {@code //+} sums) or a partition row's places
      * ({@link #NUMBERS}), and a row whose literal is dealt: a literal is hashed over the places' names, the same on
      * every run, where over their authorities a port changed with each peer started, and a row expecting a member in
@@ -389,7 +389,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     }
 
     // ================================================================================================
-    // ROUTES — a route reads where it lands (docs/design/furi-location-data.md §4, rulings 6 and 7). Each hop is named by
+    // ROUTES — a route reads where it is received (docs/design/furi-location-data.md §4, rulings 6 and 7). Each hop is named by
     // the host before it: this machine names peers 1 and 2 //east and //west, while each peer names them //1 and //2,
     // so //east//2 is peer 2 as peer 1 names it, a name this machine does not know. A crossroads folds where the uri is
     // read, and the row answers what the place its normal form names holds. Peer i holds {i,10i,100i} at /n/data.
@@ -413,11 +413,11 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             // a sum of routes, and a sum of hops past a route's first host
             "*<{//east//2/n/data,//west/n/data}>.sum()              % 444",
             "*//east//{1,2}/n/data.sum()                            % 333",
-            // a write through a route, or through a crossroads, lands where a read of its place finds it
+            // a write through a route, or through a crossroads, is received where a read of its place finds it
             "5.to(<//east//2/n/routed>).map(*//west/n/routed)       % 5",
             "6.to(<//east/n/crossed//.//2>).map(*//west/n/crossed)  % 6",
     })
-    void test_routes_read_where_they_land(final String code, final String expected) {
+    void test_routes_read_where_they_are_written(final String code, final String expected) {
         named(NAMES, () -> checkCodeParseApply(LOG, code, expected));
     }
 
@@ -579,7 +579,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "{1,2,3,4,5,6,7,8}.plus(1).sum?hop={2}2()                 % branch().sum()                % {2}1  % 44  % [depth=>2,leaf=>4,level=>[2,4]]",
             // an arity of one is the chain: the root ships all eight to one peer, which ships them to one of its own
             "{1,2,3,4,5,6,7,8}.plus(1).sum?hop=[2,1]()                % branch().sum()                % [1,1] % 44  % [depth=>2,leaf=>1,level=>[1,1]]",
-            // height 3: a lane that lands on peer 1 or 2 re-plans once more, and one that lands on peer 3 is a leaf of two.
+            // height 3: a lane that is received at peer 1 or 2 re-plans once more, and one that is received at peer 3 is a leaf of two.
             // Each connection between peers 1 and 2 carries an interior lane and then the leaf the other's lane waits for,
             // which a peer answers only because it evaluates each program on a thread of its own (wsServer)
             "{1,2,3,4,5,6,7,8}.plus(1).sum?hop=3()                    % branch().sum()                % 2     % 44  % [depth=>3,leaf=>6,level=>[2,4,4]]",
@@ -589,7 +589,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "start?hop=2({1,2,3,4,5,6,7,8}).plus(1).sum()             % branch().sum()                % 1     % 44  % [depth=>2,leaf=>4,level=>[2,4]]",
             "start?hop=2({1,2,3,4,5,6,7,8}).plus(1).sum?hop=1()       % branch().sum()                % 1     % 44  % [depth=>2,leaf=>4,level=>[2,4]]",
             "start?hop=1({1,2,3,4,5,6,7,8}).plus(1).sum?hop=2()       % branch().sum()                % 0     % 44  % [depth=>1,leaf=>2,level=>[2]]",
-            // the deprecated spelling plans the same tree and the lanes state the singular key; at one position ?hop wins
+            // the deprecated written form plans the same tree and the lanes state the singular key; at one position ?hop wins
             "{1,2,3,4,5,6,7,8}.plus(1).sum?hops=2()                   % branch().sum()                % 1     % 44  % [depth=>2,leaf=>4,level=>[2,4]]",
             "{1,2,3,4,5,6,7,8}.plus(1).sum?hop=1&hops=2()             % branch().sum()                % 0     % 44  % [depth=>1,leaf=>2,level=>[2]]",
             // every combiner recombines at every interior node: count's through sum, order's through kmerge
@@ -601,7 +601,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             // only a lane that starts from its own part, so the second fan, dealt the fold's answer when it runs, plans as
             // two leaves beside the first fan's subtrees
             "{1,2,3,4,5,6,7,8}.plus(1).sum?hop=2().{0,3}plus(1).sum() % branch().sum().branch().sum() % 1     % 182 % [depth=>2,leaf=>6,level=>[4,4]]",
-            // height 0 is the point, and so is an arity of zero at any height, in either spelling: nothing ships
+            // height 0 is the point, and so is an arity of zero at any height, in either written form: nothing ships
             "{1,2,3,4,5,6,7,8}.plus(1).sum?hop=0()                    % start().plus().sum()          %       % 44  %",
             "{1,2,3,4,5,6,7,8}.plus(1).sum?hop={0}2()                 % start().plus().sum()          %       % 44  %",
             "{1,2,3,4,5,6,7,8}.plus(1).sum?hop=[2,0]()                % start().plus().sum()          %       % 44  %",
@@ -611,7 +611,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
         // COLUMNS 2 AND 4 -- THE LAYOUT AND THE VALUE: the master's op sequence, and one answer sharded or whole (Thm 19)
         checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true);
         // COLUMN 3 -- THE FORM IS RESTATED, NEVER THE NUMBER: every lane of every branch the root emits states the budget
-        // on its head, and no other instruction states one under either spelling
+        // on its head, and no other instruction states one under either written form
         final List<Inst> master = Machine.parse(code).asCode().rewrite().asCode().insts();
         final List<DistributedSweep.Lane> lanes = IntStream.range(0, master.size())
                 .filter(i -> BranchInst.isLayout(master.get(i)))
@@ -684,7 +684,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
      * H, REDUNDANT SHARDS (2026-11-22): sup and inf are a join and a meet, commutative monoid folds that are idempotent, so a copy
      * ships the whole seed to every lane and the replies fold to the answer of one. Every lane answers the same
      * extremum, the branch's merge adds the copies' point coefficients ({k}9), and the extremum of copies is itself. A sum would
-     * answer k times its total; SplitLegalityTest#testCopyOnSumDeclines pins that it declines instead. Hedging a fold that
+     * answer k times its total; SplitLegalityTest#testCopyOnSumDeclines asserts that it declines instead. Hedging a fold that
      * is not idempotent (the first reply wins, the rest are dropped) is not written yet.
      */
     @ParameterizedTest
@@ -760,7 +760,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
      * mean weighted by its count, {@code {n}m} ({@code split?<=int{*}([mean(),count()]).cc(_>>1)>>0}). Every lane runs
      * {@code ℓ} in the mean's place, the branch's merge adds the weights of equal summaries, and home runs the weighted
      * mean, the equation's own last fold (Law.Helper#lifted), so Σnᵢmᵢ/Σnᵢ is the mean of the whole. Each form names
-     * the instructions in every lane, so a row pins the rewrite, not only its answer: a lane is its share, the floatable
+     * the instructions in every lane, so a row asserts the rewrite, not only its answer: a lane is its share, the floatable
      * run, then the lift's split, cc and projection.
      * <ul>
      *   <li>A bulked member weighs its copies: {@code {1,1,1,5}} deals {@code {3}1} to one lane whole, the lanes answer
@@ -770,7 +770,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
      *   <li>A filter may empty a lane: its books weigh zero, {@code {0}0.0} is noobj, and nothing of it reaches home.</li>
      *   <li>Home runs the equation's fold, never the cut as written ({@code mean?<=int{*}()} would refuse the lanes'
      *       reals); what follows the mean runs home after it; and a point on the mean rides home's mean.</li>
-     *   <li>A lane with budget left ({@code ?hop=2}) is planned again where it lands. The lift is a split and a
+     *   <li>A lane with budget left ({@code ?hop=2}) is planned again where it is received. The lift is a split and a
      *       projection, no cut, so the lane ships only its floatable run a level down and lifts what comes back.
      *       {@code checkCodeRewrite} rewrites each lane it recurses into, so the form shows that level too.</li>
      * </ul>
@@ -935,7 +935,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15}.sum().explain()>>ext/topology/flow>>1>-.>>stage>>1                 % {2}'{1}'",
             "{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15}.sum().explain()>>ext/topology/flow>>2                              % ['{2}','{1}']",
             // a map keeps its lane's count and the fold leaves one: start, plus and sum in each lane (the count is the hash's,
-            // and the run-axis rows below pin a map keeping an exact one)
+            // and the run-axis rows below assert a map keeping an exact one)
             "{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15}.plus(1).sum().explain()>>ext/topology/flow>>1>-.>>stage>-.count() % 6",
             "{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15}.plus(1).sum().explain()>>ext/topology/flow>>1>-.>>stage>>2        % {2}'{1}'",
             // a span range is a sum of terms, one per exponent: each lane holds the one seed and turns it into its share of
@@ -1030,14 +1030,14 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     @CsvSource(value = {
             "{1,2,3}.plus(5).move(//host::a::).plus(2).sum()   % start().plus().cut() % 27",
     }, delimiter = '%')
-    @Disabled("the move boundary is pinned by MoveBoundariesTest/MoveRemoteTest; the faithful row here needs a per-peer //host alias that a forked cluster can name")
+    @Disabled("the move boundary is stated by MoveBoundariesTest/MoveRemoteTest; the faithful row here needs a per-peer //host alias that a forked cluster can name")
     void test_T_reference_frame_migration(final String code, final String expectedRewriteForm, final String expectedResult) {
         checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true);
     }
 
     /**
      * T, A MOVE'S TAIL SHIPS TYPED (Marko, 2026-12-02: "type the post-parse code::T instructions, just don't rewrite
-     * them"). A move to a peer ships cut(<~::landing::>, tail), and with nothing to hand on no start ships before it, so the
+     * them"). A move to a peer ships cut(<~::arrival::>, tail), and with nothing to hand on no start ships before it, so the
      * peer has no objs to type the tail by. Each tail instruction states the types this machine resolved, so a fold over
      * a stream emptied before the move folds its own seed at the peer, 0.0 for reals, where untyped it folded the int 0.
      * Recs a step computed reach the peer as that many recs, each as itself, never joined into one, and an emptied rec
@@ -1122,7 +1122,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
      * frame dials nothing, and a cut from it is refused for that reason rather than for the body's.
      * <p>
      * A user instruction cannot ship yet even when its body is pure: its peers would have to run it (context distribution),
-     * so this row holds only the negative case. {@code InstTest#testAnUndeclaredInstructionIsAsPureAsItsBody} pins the
+     * so this row holds only the negative case. {@code InstTest#testAnUndeclaredInstructionIsAsPureAsItsBody} asserts the
      * body walk both ways.
      */
     @Test
@@ -1157,7 +1157,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "{1,2,3,4}.partition(<//${mod(2).plus(1)}> => {//1 => plus(*/n/data.sum()), _ => plus(*/n/data.sum())})                   % {113,115,223,225}",
             // ... unless the route brings it home, where the odds read this machine's {7,8}
             "{1,2,3,4}.partition(<//${mod(2).plus(1)}> => {//1 => plus(*/n/data.sum()), _ => <~> => plus(*/n/data.sum())})            % {113,115,16,18}",
-            // a route with no place of its own runs at the place its key template spells
+            // a route with no place of its own runs at the place its key template writes
             "{1,2,3,4}.partition(<//${mod(2).plus(1)}> => {_ => plus(*/n/data.sum())})                                            % {113,115,223,225}",
             // TAG => PLACE => CODE: a route names its place after its key (Marko, 2026-11-27) ...
             "{1,2,3,4}.partition(mod(2) => {?0 => //1 => plus(*/n/data.sum()), ?1 => //2 => plus(*/n/data.sum())})                    % {113,115,223,225}",
@@ -1175,7 +1175,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "{a=>b}.partition(_ => //1 => id())                                                                                         % a=>b",
             "{a=>b}.partition(_ => //1 => mult({b=>c, b=>d}))                                                                           % {a=>c,a=>d}",
             // ... and two places answer bags of rels at once: no one trip is outstanding, so each reply is matched by the
-            // tag its rels carry, which lands on each rel's last element (Marko's live trace, 2026-11-27)
+            // tag its rels carry, which is received at each rel's last element (Marko's live trace, 2026-11-27)
             "{a=>b, x=>y}.partition(rshift() => {b => //1 => mult({b=>c, b=>d}), y => //2 => mult({y=>z, y=>w})})                    % {a=>c,a=>d,x=>z,x=>w}",
             // ... and one place answers two bags of rels at once, so its socket holds two trips and no fallback can tell
             // them apart: each reply is matched by the tag on its rels' last elements (Marko's live trace, 2026-11-28)
@@ -1314,7 +1314,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     // needs a premise the emitter does not hold yet, which is why the interpreter DECLINES it to the identity
     // rather than approximating a layout. These stubs WARN rather than fail: "not implemented" is a logged
     // target, not a silent absence, and a red suite is reserved for behaviour that regressed. When a row's
-    // lowering lands, replace its body with that row's parameterized test in the three-column shape above.
+    // lowering is received, replace its body with that row's parameterized test in the three-column shape above.
 
     /**
      * I -- span/route interpreter (infrastructure): plan ↦ layout. {@code PlanInterpreter} lowering
@@ -1363,7 +1363,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
 
     /**
      * A BULKED MEMBER KEEPS ITS COUNT ON A REMOTE LANE: {@code {1,1,2}} is {@code {{2}1,2}}, so one lane of plus(1) answers
-     * {@code {{2}2,3}}. The peer the lane lands on has dialed peers of its own, so it re-plans the lane and deals
+     * {@code {{2}2,3}}. The peer the lane is received at has dialed peers of its own, so it re-plans the lane and deals
      * {@code {2}1} to one leaf, which answers {@code {2}2} alone, addressed by the trip's tag. The client's router took
      * that reply through a {@code #{?}} lambda, and while inst_dom is checked the processor compressed the coefficient
      * away before the router filled its waiter, so the answer came home as {@code {2,3}} (traced 2026-11-22: the peer
@@ -1410,7 +1410,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     }
 
     /**
-     * A POINT ON THE CUT IS CONSERVED (the landing review, 2026-11-22): {@code r{c}} answers {@code {c}} copies of
+     * A POINT ON THE CUT IS CONSERVED (the arrival review, 2026-11-22): {@code r{c}} answers {@code {c}} copies of
      * {@code r}'s answer, so no lane carries the point and home's combiner does. A self-combining fold re-applies the
      * cut as written; a derived combiner ({@code count ↦ sum}) and a lifted one ({@code mean}) take the point onto
      * their own last instruction. Sharded, {@code count{2}()} answered 4 and {@code mean{2}()} 2.5, where home
@@ -1532,11 +1532,11 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
      * the master's header, leads with the summary over the root's places, and names every place.
      * <p>
      * THE TREE IS E's (and {@link TreeShardTransportTest}'s). These rows state no budget, so every lane the root ships is
-     * a leaf: the plan states {@code ?hop=0} on each lane's place, no budget left, so the peer it lands on runs the lane
+     * a leaf: the plan states {@code ?hop=0} on each lane's place, no budget left, so the peer it is received at runs the lane
      * as the leaf the plan made it instead of re-planning it over its own places. A route key that names a place keeps
      * its qualifiers as its lane's place ({@code PartitionInst}), which is what carries that budget to the receiving
      * peer. A computed seed's lanes are dealt by the partition when it runs, so each is seeded with its share; each is a
-     * leaf either way. This machine listens on nothing, so it has no local place ({@code ?place=[local,peer]} lands both
+     * leaf either way. This machine listens on nothing, so it has no local place ({@code ?place=[local,peer]} is received both
      * lanes on the peers) and none of its own lanes can be an interior node.
      */
     @ParameterizedTest
@@ -1677,7 +1677,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
      * is, the network marking an access a function route places before it ships it (a write too), so *<//{1,2}/r/g> is the sum of
      * the parts and *</r/g> answers it too. A peer sent an access without the mark routes it again; the peers name no //1 or
      * //2, so here a lost mark is a refusal, never a loop. A ROUTE RUNS ON THE ACCESS (Marko, 2026-12-17), so the route
-     * spelled hash(<//{1,2}>) * /r/g, the places times the set's path, keeps the same parts: the set, run on its every
+     * written hash(<//{1,2}>) * /r/g, the places times the set's path, keeps the same parts: the set, run on its every
      * entry, is at every place, where its text once named only /r/g, this machine's, and the whole was written here.
      */
     @ParameterizedTest
@@ -1842,7 +1842,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             // and its inbox entry part ways, so the product is planned as a copy and answers what home computes
             "*/q/c.conv() * */i/w1                                                           % *cl.conv().mult(*cl.conv())",
             // a lane reads in its read's place, so it carries the read's copies (Marko, 2026-12-11)
-            // twice the record is the record plus itself: the count lands on its arrows
+            // twice the record is the record plus itself: the count is received at its arrows
             "*({2}</d/g>) * */d/g.sum()                                   % *de.sum().mult(*de.sum()).plus(*de.sum().mult(*de.sum()))",
             "*({2}</q/c>).conv() * */i/w1                                 % *cl.conv().mult(*cl.conv()).plus(*cl.conv().mult(*cl.conv()))",
             // ... on either read of a colocated join's lanes (Parts) and of a placed join's
@@ -2025,7 +2025,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     /**
      * V, A MUTATION THROUGH THE NETWORK NAME WRITES BACK: the anchored answer comes home named by the peer's
      * {@code ::net/host} at its listener's port, while this machine dialed the peer as {@code localhost}. The name is a
-     * spelling of this box at that port ({@link Network.Helper#sameService}), so the write reaches the peer it came from.
+     * written form of this box at that port ({@link Network.Helper#sameService}), so the write reaches the peer it came from.
      * An answer named with no port (an mcp tool's, which cannot tell the listener that carries it) names no process, and
      * a mutation through it leaves the peer as it was.
      */

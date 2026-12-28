@@ -141,7 +141,7 @@ public final class MousePointer {
         final StatusLine bar = this.console.getStatus();
         if (null != bar && bar.clickAt(row, col))
             return true;
-        // A CLICK OUTSIDE AN OPEN POPUP DISMISSES IT, and still lands where it was aimed — the popup is transient
+        // A CLICK OUTSIDE AN OPEN POPUP DISMISSES IT, and still is received where it was aimed — the popup is transient
         // chrome, not a focus owner.
         this.console.getFloatingSurface().dismissPopupsOutside(row, col);
         final Widget<?> hit = this.console.getFloatingSurface().widgetAt(row, col);
@@ -268,7 +268,7 @@ public final class MousePointer {
                     this.dragWidth + (col - this.dragCol),
                     this.dragHeight + (row - this.dragRow));
         else
-            // the corner lands where the pointer is — placeAt clamps so the handle itself
+            // the corner is received where the pointer is — placeAt clamps so the handle itself
             // can never be dragged off screen and out of reach
             this.console.getFloatingSurface().placeAt(widget, row, col);
         if (null != before) this.console.repairRows(before[0], before[1]);
@@ -429,7 +429,7 @@ public final class MousePointer {
      * The same release, on every path the process goes away by (quit, ctrl-c,
      * the launcher restarting the VM, a signal).  Here the terminal may
      * already be given back — jline refuses writes on a closed terminal — so
-     * a release the terminal's own writer will not take lands on the
+     * a release the terminal's own writer will not take is received at the
      * process's stdout instead: if that is still the channel to the terminal
      * the modes come off, and if it is not, the bytes are harmlessly
      * discarded (they are only ever disables).

@@ -31,7 +31,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 
 /**
- * SYS isolation as a stateful script — the fourth of the machine-isolation suite, beside the instset, memory and network scripts, and the one that pins the {@code ~/sys} directory the machine now owns.
+ * SYS isolation as a stateful script — the fourth of the machine-isolation suite, beside the instset, memory and network scripts, and the one that asserts the {@code ~/sys} directory the machine now owns.
  */
 public class SysIsolationScriptTest extends AbstractMetatronTest {
 
@@ -59,14 +59,14 @@ public class SysIsolationScriptTest extends AbstractMetatronTest {
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
-            // the root machine IS the process, so the two spellings name one address
+            // the root machine IS the process, so the two written forms name one address
             "[STATE] ~/sys/iso -> 1",
             "*~/sys/iso % */sys/iso % true",
             // a frame's ~/sys is a different address: the same key written there is not the root's
             "[STATE] *~.push(~::xyz::)",
             "[STATE] ~/sys/iso -> 2",
             "*~/sys/iso % 2 % true",
-            "*<::xyz::/sys/iso> % 2 % true                  [-- the ~ spelling and the absolute one are one address --]",
+            "*<::xyz::/sys/iso> % 2 % true                  [-- the ~ written form and the absolute one are one address --]",
             "*/sys/iso % 1 % true                      [-- and the PROCESS's copy is untouched --]",
             // no leak up, and the frame's own went with the frame
             "[STATE] *~.pop(_)",
@@ -86,7 +86,7 @@ public class SysIsolationScriptTest extends AbstractMetatronTest {
             "*~/sys/log/level % noobj % false",
             "[STATE] *~.push(~::xyz::)",
             "*~/sys/log % noobj % false",
-            "*~/sys/log % *<::xyz::/sys/log> % true        [-- the frame's sink is ITS address, spelled both ways --]",
+            "*~/sys/log % *<::xyz::/sys/log> % true        [-- the frame's sink is ITS address, written both ways --]",
             "*~/sys/log/level.count() % */sys/log/level.count() % true [-- seeded from the enclosing machine --]",
             // OWN: a key written into a frame's sys stays there and is NOT inherited by a frame inside it
             "[STATE] ~/sys/iso -> 1",
@@ -165,8 +165,8 @@ public class SysIsolationScriptTest extends AbstractMetatronTest {
     }
 
     /**
-     * A fail lands in the machine's processor — an evaluation's under the computer that ran it — and the addresses it
-     * used to land at stay empty.
+     * A fail is received in the machine's processor — an evaluation's under the computer that ran it — and the addresses it
+     * used to is received at stay empty.
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
@@ -185,6 +185,6 @@ public class SysIsolationScriptTest extends AbstractMetatronTest {
             "*~::proc/fail/+ % noobj % true",
             "[STATE] *~.pop(_)"
     })
-    void testFailsLandInTheMachinesProcessor() {
+    void testFailsAreReceivedInTheMachinesProcessor() {
     }
 }

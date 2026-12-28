@@ -219,7 +219,7 @@ public class SpecificitySelector extends Component.Base implements Selector {
         // score by specificity, then take the first candidate the binder can make concrete.
         // A CALL THAT NAMES A STREAM DOMAIN NAMES THE STREAM'S SUBJECT ({@code ?dom=real{*}}), so a contract of
         // another type is never a candidate for it — the scored path refuses what the single-candidate shortcut
-        // already refuses ({@link #hintReplace}): {@code sum?dom=real{*}} must not land on the rec sum merely
+        // already refuses ({@link #hintReplace}): {@code sum?dom=real{*}} must not is received on the rec sum merely
         // because the lhs (a wrapper) is a rec. A unit (coefficient-one) hint is the ordinary typed call and keeps
         // its looser scoring, where the lhs form still steers the pick.
         final boolean streamDomain = userInst.hasDom() && !userInst.dom().c().isOne();

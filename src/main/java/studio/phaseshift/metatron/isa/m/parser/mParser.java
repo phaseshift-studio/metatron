@@ -222,7 +222,7 @@ public class mParser {
      * in this set a bare uri swallowed the {@code @} of its own vid — {@code /wire/noobj@<tag>} read back as ONE uri
      * whose value ended in {@code @}, so an addressed uri could not survive a round trip at all. A uri that really
      * carries an {@code @} (user-info in an authority, {@code user@host}) is written wrapped — the brackets read it
-     * ({@link #BRACKETED_URI_CHAR}) — so the two spellings stay distinguishable. (Temporary: when user-info is used for real, the
+     * ({@link #BRACKETED_URI_CHAR}) — so the two written forms stay distinguishable. (Temporary: when user-info is used for real, the
      * postfix needs a delimiter that is unambiguous in both positions.)
      */
     private static final String REDUCED_FURI_CHARS = "~/%$!#_-+:*";
@@ -940,7 +940,7 @@ public class mParser {
         /**
          * The source offset of {@code index} in {@link #text}. An index at or past the end
          * of the prepared text is clamped to {@link #endOffset}, so a failure at end of input
-         * lands where the last character of the expression sat.
+         * is received where the last character of the expression sat.
          */
         int toOriginal(final int index) {
             return index < this.offsets.length ? this.offsets[index] : this.endOffset;
@@ -1496,7 +1496,7 @@ public class mParser {
     private static Parser m_furi_internal(final Parser furiCharacter, final boolean polynomial,
                                           final boolean coefficient, final boolean query, final boolean allowLeadingBranch,
                                           final boolean value) {
-        // a quoted uri reads every spelling of a location, :: included (<::a::{b,c}>, </a/b::x>); bare, a :: is a
+        // a quoted uri reads every written form of a location, :: included (<::a::{b,c}>, </a/b::x>); bare, a :: is a
         // type's (nat::29), so a bare location is read from its anchor (m_furi_location)
         final Parser element =
                 (allowLeadingBranch ? m_furi_machine_branch().or(m_furi_ip_literal()) : m_furi_ip_literal()).or(
@@ -1514,7 +1514,7 @@ public class mParser {
         // a bare uri never leads with a -, which is a negative number's or the minus sugar's, while a quoted one may
         // (<-ism>, Marko, 2026-12-25), as no sugar reads inside the brackets
         final Parser leadingDashGuard = allowLeadingBranch ? of("") : of('-').not();
-        // A POINT THE TEXT ITSELF SPELLS STANDS when none follows it here: past the data a // is data, so the brace
+        // A POINT THE TEXT ITSELF WRITES STANDS when none follows it here: past the data a // is data, so the brace
         // after it is the uri's own point (</a//{2}> is /a// with {2}), though the host branch took its text
         return new FuriPolyRuleParser(seq(leadingDashGuard, leadingBraceGuard, contentParser,
                                           opt(polynomial ? m_furi_poly_type() : none(), null),
@@ -1528,7 +1528,7 @@ public class mParser {
                 }));
     }
 
-    /** A value's path coefficients have the opposite spelling to the coefficients of a type slot. */
+    /** A value's path coefficients have the opposite written form to the coefficients of a type slot. */
     public static Parser m_value_furi() {
         return m_furi(FULL_FURI_CHARS, true, true, true, true);
     }
@@ -1598,7 +1598,7 @@ public class mParser {
         final Parser element = m_furi_machine_branch().or(m_furi_ip_literal()).or(m_furi_host_branch()).or(word())
                 .or(m_furi_template()).or(m_furi_branch_literal()).or(m_furi_coefficient_marked_atom())
                 .or(m_furi_character(furiCharacterSet));
-        // a point the text itself spells stands when none follows it, as in m_furi_internal (//0::a/x//{2})
+        // a point the text itself writes stands when none follows it, as in m_furi_internal (//0::a/x//{2})
         return new FuriPolyRuleParser(seq(seq(anchor, (value ? element.or(m_furi_coefficient()) : element).star()).flatten(),
                                           opt(polynomial ? m_furi_poly_type() : none(), null),
                                           opt(coefficient ? m_furi_coefficient() : none(), null), opt(query ? FuriRules.QUERY : none(), null)).map(
@@ -1868,7 +1868,7 @@ public class mParser {
 
     /**
      * A TYPE ALONE IS NO DOMAIN (Marko, 2026-12-19): in {@code abc?x{*}()} the {@code x} could be the domain's type or a
-     * query key, so the spelling is refused, and the domain is written {@code abc?<=x{*}()}. A coefficient alone is still
+     * query key, so the written form is refused, and the domain is written {@code abc?<=x{*}()}. A coefficient alone is still
      * the domain ({@code abc?{*}()}), as no key is one, and a plain word is still the query key it is ({@code ?block}).
      * This rule reads nothing: it fails, so the query's keys read what follows, or it refuses the whole parse.
      */
@@ -2061,7 +2061,7 @@ public class mParser {
             // each preceding bracket becomes the outer fail of the
             // one built so far
             // A LEVEL'S MESSAGE IS THE STR'S VALUE when the bracket holds a str (what writeFail emits, so
-            // any diagnostic text can travel); the older raw spelling — fail::[a] — still reads through the
+            // any diagnostic text can travel); the older raw written form — fail::[a] — still reads through the
             // obj's own text, so both parses agree on the message a reader sees.
             MTronException chain = MTronException.of(messageOf(objs.get(n - 1)));
             for (int i = n - 2; i >= 0; i--) chain = MTronException.of(chain, messageOf(objs.get(i)));
@@ -2160,7 +2160,7 @@ public class mParser {
         // left/left/left/left + left/left/left/left/left, the zeroth power the unit <>, an open range refused but on the
         // hole), realized here by Uri.Helper.power, before the uri is made, so a vid stores the power (a span a uri takes
         // later is realized by MUri). Inside the brackets a data segment takes its point before its name and its span
-        // after it. FuriRules.ADDRESS retains the type and instruction spelling for signatures.
+        // after it. FuriRules.ADDRESS retains the type and instruction written form for signatures.
         return seq(m_type_prefix(Tokens.URI_TID),
                    choice(seq(of('<').and(), FuriRules.URI_VALUE, opt(m_furi_coefficient(), null)).map(
                                   t -> null == pick(t, 2) ? pick(t, 1) :
@@ -2242,7 +2242,7 @@ public class mParser {
      * separates it — or a bare value after a dot, which is a {@code map} of that value.
      * <p>
      * {@code 1.plus(2).445.plus(4)} parses to {@code start(1).plus(2).map(445).plus(4)}. A value
-     * in the middle of a chain has nowhere else to land, and "apply this constant" is exactly
+     * in the middle of a chain has nowhere else to is received, and "apply this constant" is exactly
      * what {@code map} means, so the surface form needs no new concept — only a place in the
      * chain for a non-inst obj. The dot is REQUIRED on that branch: whitespace adjacency is not
      * a chain, so {@code 1 2} must stay an error rather than becoming {@code start(1).map(2)}.
@@ -2283,7 +2283,7 @@ public class mParser {
         // before this, _/knows::[…]\_ took _/knows for the code's type and failed
         // (docs/design/smooth-crumple-relations.md)
         // A CODE IS ITS CHAIN, one element at least and no brackets around it (Marko, 2026-11-24: the |[…]| brackets
-        // are gone, and an empty code is the unit, spelled id())
+        // are gone, and an empty code is the unit, written id())
         final Parser prefixed = seq(seq(FuriRules.TYPE, of("://").not(),
                                         of(":").repeat(2, Integer.MAX_VALUE)).pick(0), m_chain_element().plus(), FuriRules.VID_POSTFIX);
         final Parser plain = seq(of("").map(t -> Tokens.CODE_TID), m_chain_element().plus(), FuriRules.VID_POSTFIX);
@@ -2328,7 +2328,7 @@ public class mParser {
     private static Parser sugar_call_query(final boolean allowBareFlag) {
         final Parser query = seq(FuriRules.QUERY, of('(').trim().and()).pick(0);
         // +?eq(1) already means plus(isa(eq(1))). A lone flag or empty query has exactly that
-        // spelling. Dereference has accepted the full named-call grammar since its original query form.
+        // written form. Dereference has accepted the full named-call grammar since its original query form.
         final Parser predicate = seq(of('?'), opt(m_furi_query_key(), null), of('(').trim());
         return allowBareFlag ? query : seq(predicate.not(), query).pick(1);
     }

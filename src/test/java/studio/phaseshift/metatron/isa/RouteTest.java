@@ -55,7 +55,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * and what a write returns and what a read returns look the same in both. A space may encode a placed value as it
  * pleases, split by place or whole, so long as the value it hands back is the value it was given.
  * <p>
- * THE TWO PLACES ARE THIS MACHINE, NAMED TWICE: it listens, and {@code //routeone} and {@code //routetwo} spell its
+ * THE TWO PLACES ARE THIS MACHINE, NAMED TWICE: it listens, and {@code //routeone} and {@code //routetwo} write its
  * listener two ways, so {@code hash} sees two places and splits the keys between them, and each place's part is kept
  * in this space under its own new prefix ({@code $$/one/+} and {@code $$/two/+}). No peer is dialed, so any space whose
  * addresses are paths below {@code $$} can run the contract.
@@ -97,7 +97,7 @@ public interface RouteTest {
             "$$/r/g -> [marko=>1,josh=>2,peter=>3,vadas=>4]                     % $$/r/g/marko -> 7            % *$$/r/g",
             "$$/r/g/marko -> 7                                                  %                              % *$$/r/g/marko",
             // a keyed value written at the branch is a merge, at every place it is placed: written at two places, the keys it
-            // names and the rest it keeps read as they do at one (mInstSetTest's /zm rows pin the merge itself)
+            // names and the rest it keeps read as they do at one (mInstSetTest's /zm rows assert the merge itself)
             "$$/r/g -> [marko=>1,josh=>2,peter=>3]                              % $$/r/g/ -> [josh=>4,vadas=>5] % *$$/r/g",
             "$$/r/g/ -> [lop=>(josh=>marko)]                                    % $$/r/g/ -> [lop=>(marko=>ripple)] % *$$/r/g",
     }, delimiter = '%')
@@ -135,7 +135,7 @@ public interface RouteTest {
     }
 
     /**
-     * this machine, listening, and named twice: //routeone and //routetwo are its listener by two spellings
+     * this machine, listening, and named twice: //routeone and //routetwo are its listener by two written forms
      */
     private <A> A atTwoPlaces(final Supplier<A> test) {
         InstSet.importInstSet(WEB_ISA_TID);

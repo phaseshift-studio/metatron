@@ -135,7 +135,7 @@ public final class mTypes {
     }
 
     /**
-     * THE MACHINE'S ADDRESS — {@code machInstSet.MACH_MACHINE_TID} is exactly this expression, spelled here rather
+     * THE MACHINE'S ADDRESS — {@code machInstSet.MACH_MACHINE_TID} is exactly this expression, written here rather
      * than imported. It is the one address this file does not read from {@code Tokens}, and the reason is the same
      * class-initialisation cycle {@link #declareAlgebras()} exists to avoid, one instset over: reading that class's
      * constant while this set initialises observes the field at its default, because the machine's own set has not
@@ -162,7 +162,7 @@ public final class mTypes {
      */
     public static void declareAlgebras() {
         // int: a ring — an add_group (plus/neg) and a mul_monoid (mult/1, no mul_group: integer division
-        // truncates, so 5.div(2).mult(2) is 4) — with the monoid constituents spelled out. Each key is a
+        // truncates, so 5.div(2).mult(2) is 4) — with the monoid constituents written out. Each key is a
         // theory_form::T: a theory's own name, or add_/mul_ for the instruction family a one-op theory binds. And a
         // poset ordered as itself: its order projection is id(), so the comparator reads the int (as real, str and bool)
         declare(INT_TYPE, rec(mutableMap(
@@ -225,7 +225,7 @@ public final class mTypes {
                                              uri(ORDER), id_().tryToInst()),
                                      POSET_THEORY_TID, null))));
         // bool: a Boolean algebra — or=join(PLUS), and=meet(MULT), not=complement — a complemented distributive
-        // lattice and a rig (idempotent semiring) with bottom=false / top=true, with the monoid constituents spelled
+        // lattice and a rig (idempotent semiring) with bottom=false / top=true, with the monoid constituents written
         // out: a theory refines no other, so each structure a carrier models is its own instance
         declare(BOOL_TYPE, rec(mutableMap(
                 uri(BOOLEAN_FORM), rec(mutableMap(
@@ -304,7 +304,7 @@ public final class mTypes {
                                                   uri(OP), auto_from_(MULT_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
                                                   uri(ID), uri()),
                                           MONOID_THEORY_TID, null),
-                // THE MASKS ACT ON THE PATH RING (Marko, 2026-12-10): select?uri<=uri[lst] spells a uri's data segment by
+                // THE MASKS ACT ON THE PATH RING (Marko, 2026-12-10): select?uri<=uri[lst] writes a uri's data segment by
                 // segment, additive in the uri and in the mask; the hole absorbs every mask, and the mask that keeps
                 // every segment, [{*}_], is the one. The action names its contract whole, its args too: the projection
                 // through a rec is a select over uri as well

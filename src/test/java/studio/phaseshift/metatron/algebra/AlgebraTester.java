@@ -93,7 +93,7 @@ public final class AlgebraTester {
     /**
      * THE TEMPLATES, WRITTEN OUT — each row {@code lhs % rhs % needs}: what the type must declare for the row to be
      * about it, the operations it binds ({@code plus}, {@code neg}), the theory instances it models ({@code poset}) or
-     * a role one of its instances holds, spelled {@code role:converse}; {@code -} for nothing.
+     * a role one of its instances holds, written {@code role:converse}; {@code -} for nothing.
      */
     private static final List<String> TEMPLATES = List.of(
             // THE ADDITIVE GROUP: a + (-a) = 0, …
@@ -127,7 +127,7 @@ public final class AlgebraTester {
             // evaluation time, uniformly over every element of the ring. one()/zero() do not depend on the element they
             // are asked of (Reynolds' parametricity): one polymorphic instruction covers what would otherwise need an
             // infinite enumeration (the universal diagonal relation for rel). The zero-on-the-left annihilator (0·a = 0)
-            // is pinned per type where it renders canonically: rel splits the top-level zero render (noobj vs
+            // is stated per type where it renders canonically: rel splits the top-level zero render (noobj vs
             // noobj=>noobj), see RelTest.testRelZeroSink
             "*a.one().zero()                                          % *a.zero()                                  % plus mult",
             "*a.zero().one()                                          % *a.one()                                   % plus mult",
@@ -370,8 +370,8 @@ public final class AlgebraTester {
                 final Set<String> lacks = new TreeSet<>();
                 for (final String template : TEMPLATES) {
                     final String[] row = template.split("%");
-                    // a need is an operation the type binds or an instance it models, or, spelled role:<name>, a role an
-                    // instance holds: spelled out, because a name can be both (inv is the multiplicative inverse
+                    // a need is an operation the type binds or an instance it models, or, written role:<name>, a role an
+                    // instance holds: written out, because a name can be both (inv is the multiplicative inverse
                     // instruction and the role every additive group binds to neg)
                     final List<String> lacking = Arrays.stream(row[2].trim().split(" +")).filter(need -> !"-".equals(need)
                             && (need.startsWith(ROLE_NEED)

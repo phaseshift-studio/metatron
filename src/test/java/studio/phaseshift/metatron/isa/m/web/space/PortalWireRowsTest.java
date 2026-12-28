@@ -33,11 +33,11 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
 
 /**
- * THE PORTAL'S WIRE SHAPES ARE SPELLED ONE WAY: each row of src/test/resources/portal/wire.csv is an obj the portal
- * reads (a page, a session record, the session's notification, the roster), spelled as the machine's x-mtron writer
- * spells it. Java's reader and writer give each one back as the same text, and so must the portal's JS serializer, whose
- * suite reads the same rows (docs/website/js/test/portal_app_test.js): a change that respells one of them on either
- * side breaks that side. The rows are written by hand: they pin the spelling, not what PortalSpace writes.
+ * THE PORTAL'S WIRE SHAPES ARE WRITTEN ONE WAY: each row of src/test/resources/portal/wire.csv is an obj the portal
+ * reads (a page, a session record, the session's notification, the roster), written as the machine's x-mtron writer
+ * writes it. Java's reader and writer give each one back as the same text, and so must the portal's JS serializer, whose
+ * suite reads the same rows (docs/website/js/test/portal_app_test.js): a change that rewrites one of them on either
+ * side breaks that side. The rows are written by hand: they pin the written form, not what PortalSpace writes.
  */
 public class PortalWireRowsTest extends AbstractMetatronTest {
 
@@ -48,15 +48,15 @@ public class PortalWireRowsTest extends AbstractMetatronTest {
 
     @ParameterizedTest
     @CsvFileSource(resources = "/portal/wire.csv", delimiter = '%')
-    void testAWireShapeIsSpelledOneWay(final String spelling, final String what) {
-        final Obj obj = ObjmtronSerializer.parse(spelling.trim());
+    void testAWireShapeIsWrittenOneWay(final String writtenForm, final String what) {
+        final Obj obj = ObjmtronSerializer.parse(writtenForm.trim());
         final String written = ObjmtronSerializer.single().write(obj);
-        assertEquals(spelling.trim(), written, what);
+        assertEquals(writtenForm.trim(), written, what);
         checkEquality(LOG, ObjmtronSerializer.parse(written), obj, true);
     }
 
     /**
-     * THE PAGE ASKS FOR THE MACHINE'S NAMES AS src/test/resources/portal/names.csv SPELLS IT (readers.js NAMES and
+     * THE PAGE ASKS FOR THE MACHINE'S NAMES AS src/test/resources/portal/names.csv WRITES IT (readers.js NAMES and
      * NAMES_VERSION, held to the rows by portal_app_test.js): the table, and its version counter, which the page asks
      * again after the console evaluates, and which a registration moves (RedirectTableTest holds every write to the
      * table to it).

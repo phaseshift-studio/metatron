@@ -235,7 +235,7 @@ public interface ObjSerializer<T> extends Rec, Serializer<Obj, T> {
 
         /**
          * THE FIELDS OF A REC THAT TRAVEL. A BUILT OBJ TRAVELS AS ITS DATA: reading it re-runs its type's constructor
-         * wherever it lands, so the Java bodies that constructor derived (a client's status and send, its rec of
+         * wherever it is received, so the Java bodies that constructor derived (a client's status and send, its rec of
          * overrides) are left out and derived again there, against that machine. An instset leaves its q table out.
          * Every other rec travels whole.
          *

@@ -40,7 +40,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Network;
  * CONCURRENT MOVES INTO ONE FRAME. The loop peer is this VM, so threads that move through it share the machine tree,
  * its memory and its spaces: {@code Network.Helper.boundary} scopes THREAD state (perspective, arg frames, thread
  * object), never data. This stress asks the DATA half the question the boundary matrix leaves open — do concurrent shipped
- * programs land their writes, and does one thread's move stay out of every other thread's perspective?
+ * programs is received their writes, and does one thread's move stay out of every other thread's perspective?
  * <p>
  * The two assertions are deliberately different in kind:
  * <ul>
@@ -49,7 +49,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Network;
  *   <li><b>no loss</b> — every shipped write is readable afterwards. The writes go to distinct keys under ONE space
  *   ({@code /sys/concurrent}), so a lost write means the shared tree's write path is not concurrency-safe, which no
  *   single-threaded test can see. (A machine's own rec refuses stray keys — measured — so the shared space is the
- *   place a raw shipped write can actually land.)</li>
+ *   place a raw shipped write can actually is received.)</li>
  * </ul>
  * A failure here is a finding, not a flake to retry: the loop peer's data is shared by construction, so if the write
  * path races, a real deployment sees it only when two machines share a backend.

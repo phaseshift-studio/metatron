@@ -87,7 +87,7 @@ public final class WatermarkUtil {
      * Matches {@code <<TAG:KEY>>...<</TAG:KEY>>}.  The body is lazy so the
      * first matching closer ends the span, and {@code (.*?)} (not {@code .+?})
      * so an empty body is still a watermark — one that carries no argument rec,
-     * which is how a feature's zero-arg call is spelled.
+     * which is how a feature's zero-arg call is written.
      *
      * <p>Attribute-free tags ({@code \w+} on both sides of the colon) only, and
      * the closer must repeat the opener's tag and key.
@@ -444,7 +444,7 @@ public final class WatermarkUtil {
      * not be shown to anyone yet.
      *
      * <p>A stream arrives in chunks that do not respect marker boundaries, so an
-     * opener can land in one chunk and its closer several chunks later.  Everything
+     * opener can is received in one chunk and its closer several chunks later.  Everything
      * from the last opener that has not resolved is held back and prepended to the
      * next chunk — the same contract as
      * {@code Str.pendingTemplateTail(String)}, which does this for {@code ${...}}

@@ -44,11 +44,11 @@ public class TypeRedefinitionTest extends AbstractMetatronTest {
     void redefinitionReplacesTheNameWhileRefusalIsOff() {
         MType.REFUSE_REDEFINITION = false;
         this.define("a", INT_TID);
-        // THE DECLARATION IS SNAPSHOT AS TEXT: the registered Type is a shared object, and a redefinition lands by
+        // THE DECLARATION IS SNAPSHOT AS TEXT: the registered Type is a shared object, and a redefinition is received by
         // re-typing it in place, so object identity cannot tell before from after -- the rendered definition can.
         final String before = String.valueOf(T(VID));
         this.define("b", STR_TID);
-        assertNotEquals(before, String.valueOf(T(VID)), "with refusal off the new definition lands (warned, not refused)");
+        assertNotEquals(before, String.valueOf(T(VID)), "with refusal off the new definition is received (warned, not refused)");
     }
 
     @Test
@@ -61,7 +61,7 @@ public class TypeRedefinitionTest extends AbstractMetatronTest {
         // the escape hatch: clear the name, then the next definition is the first one
         ObjmtronSerializer.parse(KILL).apply();
         this.define("b", STR_TID);
-        assertNotEquals(first, String.valueOf(T(VID)), "after the kill the new definition lands");
+        assertNotEquals(first, String.valueOf(T(VID)), "after the kill the new definition is received");
     }
 
     @Test
@@ -70,7 +70,7 @@ public class TypeRedefinitionTest extends AbstractMetatronTest {
         this.define("a", INT_TID);
         final String first = String.valueOf(T(VID));
         this.define("a", INT_TID);   // the SAME declaration, re-parsed (distinct lambda bodies)
-        assertEquals(first, String.valueOf(T(VID)), "a declaration that spells the same type is a no-op, not a redefinition");
+        assertEquals(first, String.valueOf(T(VID)), "a declaration that writes the same type is a no-op, not a redefinition");
     }
 
     /**

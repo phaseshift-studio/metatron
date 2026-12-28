@@ -41,7 +41,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * coefficient is the part count ({@code {2}block}), and the <em>bare</em> kind is that kind's default — as many parts
  * as lanes ({@code cInt.ANY()}), which is what the emitter does today. A part count below the lane count makes the
  * surplus lanes carry the same part, which is exactly hedging; {@code copy} is that at one part. (A zero part count,
- * "decline", has no spelling: a zero coefficient is {@code noobj}.)
+ * "decline", has no written form: a zero coefficient is {@code noobj}.)
  *
  * <p>One kind earns its place in the obligations derivation: a {@code key} partition co-locates equal keys, so a
  * verdict is folded per bucket and never merged across a place boundary — it demands {@code monoidic} alone. Every
@@ -102,7 +102,7 @@ public final class Partition {
 
     /**
      * The default: stride division into as many parts as there are lanes — today's emitter, and the bare
-     * {@code stream} spelling.
+     * {@code stream} written form.
      */
     public static Partition stream() {
         return new Partition(Kind.STREAM, cInt.ANY());
@@ -136,8 +136,8 @@ public final class Partition {
      *
      * <p><b>A bare kind is that kind's OWN default, never "one":</b> {@code stream} is as many parts as lanes (today's
      * emitter, the design's default) and so is every other kind that partitions a stream — except {@code copy}, whose
-     * whole meaning is one part, the seed whole on every lane. So a bare spelling can never turn a default into a
-     * broadcast: one part is the {@code copy} kind, and a stated one on another kind has no spelling at all
+     * whole meaning is one part, the seed whole on every lane. So a bare written form can never turn a default into a
+     * broadcast: one part is the {@code copy} kind, and a stated one on another kind has no written form at all
      * ({@link #toObj()} refuses it) because mtron normalizes a coefficient of one away.
      */
     public static Partition of(final Obj value) {
@@ -172,7 +172,7 @@ public final class Partition {
     /**
      * The value a {@code split} key holds: the bare kind for its own default count ({@code stream} is as many parts
      * as lanes, {@code copy} the whole seed on every lane), the counted uri for a stated count ({@code {2}block},
-     * {@code {2,4}stream}). A stated ONE on a stream-family kind is unspellable — {@code {1}stream} normalizes to
+     * {@code {2,4}stream}). A stated ONE on a stream-family kind is unwritable — {@code {1}stream} normalizes to
      * {@code stream}, which is the default — so it is refused and named for what it is: the {@code copy} kind.
      */
     public Obj toObj() {
@@ -183,7 +183,7 @@ public final class Partition {
                     + "one normalizes away in mtron, so `{1}%s` would read back as `%s`, the default", this.kind.name().toLowerCase(), this.kind.name().toLowerCase());
         final Obj value = uri(this.kind.name().toLowerCase()).c(this.parts);
         if (value.isNoObj())
-            throw MTronException.of("a part count of %s has no spelling: a zero coefficient is noobj in mtron", this.parts);
+            throw MTronException.of("a part count of %s has no written form: a zero coefficient is noobj in mtron", this.parts);
         return value;
     }
 

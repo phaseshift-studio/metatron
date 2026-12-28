@@ -266,7 +266,7 @@ public final class CommonUtil {
     }
 
     /**
-     * A hex literal, {@code 0x} and one or more hex digits: {@code 0x23456}. The round trip's tag is spelled so, as the
+     * A hex literal, {@code 0x} and one or more hex digits: {@code 0x23456}. The round trip's tag is written so, as the
      * last segment of the answer's vid, and the client's air lock strips a last segment that is one (Marko, 2026-11-22).
      */
     public static boolean isHex(final String s) {
@@ -440,9 +440,9 @@ public final class CommonUtil {
     }
 
     /**
-     * A short id under {@code baseURI}, optionally spelled as a hex literal: {@code 0xa3f91c2b}, the round trip's tag,
+     * A short id under {@code baseURI}, optionally written as a hex literal: {@code 0xa3f91c2b}, the round trip's tag,
      * which rides an answer's vid as its last segment and which the client's air lock recognizes by {@link #isHex}
-     * (Marko, 2026-11-22). The collision check reads the id as spelled.
+     * (Marko, 2026-11-22). The collision check reads the id as written.
      */
     public static fURI mintShortUUID(final fURI baseURI, final boolean retryIfCollision, final boolean prefixHexCode) {
         return mintShortUUID(baseURI, retryIfCollision, prefixHexCode, 8);

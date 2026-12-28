@@ -68,7 +68,7 @@ public class MachinePerspectiveTest extends AbstractMetatronTest {
         Machine.evaluate("pop()");
         assertNotNull(MachinePerspective.last(), "a pop publishes too");
         assertEquals(Machine.root(), MachinePerspective.last().machine(),
-                "and the frame it landed on is what the bar shows again");
+                "and the frame it was received at is what the bar shows again");
     }
 
     /**
@@ -101,14 +101,14 @@ public class MachinePerspectiveTest extends AbstractMetatronTest {
 
     @ParameterizedTest
     @CsvSource(value = {
-            // the value flows through every move spelling: move is a re-homing identity
+            // the value flows through every move written form: move is a re-homing identity
             "5.move(<~>)            % 5",
             "push(~::flow_a::)..5.move()                    % 5",
             "push(~::flow_b::)..5.move(<~::..>)             % 5",
             // up from the root pops past it (ruling 18)
             "5.move()               % <ERROR>",
             "5.move(<~::..>)        % <ERROR>",
-            // the path spellings of here and up name no machine (ruling 10)
+            // the path written forms of here and up name no machine (ruling 10)
             "5.move(<.>)            % <ERROR>",
             "5.move(<..>)           % <ERROR>",
             "push(~::abc::)..34.to(~/sys/temp).move(<::>).<::abc::>.move(_).from(~/sys/temp)     % 34",

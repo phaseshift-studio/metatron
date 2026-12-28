@@ -721,7 +721,7 @@ public class mcp_mtronTest extends AbstractMcpMtronHandlerTest {
      * server through them as it reaches any peer:
      * <ul>
      *   <li>a read ships {@code from(</path>)} through eval_mtron and answers what it read, its type kept;</li>
-     *   <li>a write ships {@code start(obj).to(</path>)} through eval_mtron and lands at the address it names;</li>
+     *   <li>a write ships {@code start(obj).to(</path>)} through eval_mtron and is received at the address it names;</li>
      *   <li>an eval ships its lhs code to eval_mtron, which evaluates it there.</li>
      * </ul>
      * Server and client share this VM, so what the server reads and writes is this class's test space. Closing the

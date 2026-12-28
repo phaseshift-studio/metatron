@@ -172,7 +172,7 @@ public class WireTraceTest extends AbstractMetatronTest {
 
     /**
      * Detail objs are a window inside the window: the newest {@link WireTrace#DETAIL_DEPTH} keep their request and
-     * reply as objs, the rest keep text only (objs pin a peer's frame graph alive).
+     * reply as objs, the rest keep text only (objs assert a peer's frame graph alive).
      */
     @Test
     void shouldKeepDetailObjsOnlyForTheNewestExchanges() {

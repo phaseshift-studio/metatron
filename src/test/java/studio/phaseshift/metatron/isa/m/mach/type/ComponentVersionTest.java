@@ -115,7 +115,7 @@ public class ComponentVersionTest extends AbstractMetatronTest {
             // an instruction set's access point written
             "instset  % parent % none % *~::instset/rewrite/filter_float.inactive().to(~::instset/rewrite/filter_float) % true  % true",
             "instset  % child  % none % *~::instset/rewrite/filter_float.inactive().to(~::instset/rewrite/filter_float) % true  % false",
-            // a name bound to a set already mounted: a compile aligns its spellings through it (Marko, 2026-12-26)
+            // a name bound to a set already mounted: a compile aligns its written forms through it (Marko, 2026-12-26)
             "instset  % parent % none % import(/m, vprobem)                                                % true  % true",
             "instset  % child  % none % import(/m, vprobem)                                                % true  % false",
             // ... and the same name bound again to the set it names moves nothing
@@ -248,7 +248,7 @@ public class ComponentVersionTest extends AbstractMetatronTest {
 
     /**
      * A NAME UNBOUND MOVES THE INSTRUCTION SET, AS ONE BOUND DOES (Marko, 2026-12-26: the prefix table counts in the
-     * version): after it the spelling aligns to nothing, so a compile that aligned it holds no longer. A name the set never
+     * version): after it the written form aligns to nothing, so a compile that aligned it holds no longer. A name the set never
      * bound unbinds nothing and moves nothing.
      */
     @Test

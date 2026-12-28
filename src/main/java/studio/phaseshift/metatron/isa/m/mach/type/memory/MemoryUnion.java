@@ -42,14 +42,14 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * <p>
  * The union rule is the space rule: a space is the atomic unit of access. A read answers from the nearest level
  * that declares the address; a write to an address an ancestor already declares is written through to that
- * ancestor; a write to a new address materializes this level's own memory and lands there. Popping the frame
+ * ancestor; a write to a new address materializes this level's own memory and is received there. Popping the frame
  * closes only {@link #current()}, so the ancestor's spaces (and any write-through) survive.
  * <p>
  * <b>A name is not an address.</b> The walk above is for <em>addresses</em> — vids that are absolute, or that
  * carry a scheme or an authority. A <em>relative</em> vid is a NAME: it is bound in this level's own frame (the
  * thread's arg stack, whose root frame is this machine's), and it is answered here and nowhere else. Letting a
  * relative vid into the walk is what published a machine-local binding to an enclosing machine: the ancestor's
- * catch-all {@code /#} space claims every relative vid, so {@code who -> 1} written in a child landed in the
+ * catch-all {@code /#} space claims every relative vid, so {@code who -> 1} written in a child was received in the
  * root's space and was readable from a sibling. The split is the one {@link Memory#write} already makes.
  */
 public class MemoryUnion extends Component.Base implements Memory, ComponentUnion<Memory> {
@@ -196,7 +196,7 @@ public class MemoryUnion extends Component.Base implements Memory, ComponentUnio
         final Space space = this.findSpace(vid);
         if (null == space)
             return this.own().write(vid, obj);
-        // a write to an address through a level's space tells the type graphs once it has landed, as Memory.write does (a
+        // a write to an address through a level's space tells the type graphs once it has been received, as Memory.write does (a
         // write the own level takes is its, which tells them there): this level's and every level's above it, where the
         // address's type may have been resolved
         try {
@@ -249,7 +249,7 @@ public class MemoryUnion extends Component.Base implements Memory, ComponentUnio
         return null != this.current ? this.current.typeGraph() : this.previous.typeGraph();
     }
 
-    // ======================== writes land in this level ========================
+    // ======================== writes is received in this level ========================
 
     @Override
     public Rec prefixes() {

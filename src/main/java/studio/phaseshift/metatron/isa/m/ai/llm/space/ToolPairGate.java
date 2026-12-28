@@ -357,7 +357,7 @@ public final class ToolPairGate {
      * <p>This is not bookkeeping.  A result is built when its tool <em>returns</em>,
      * which for a slow tool is not when its turn is running: an interrupted turn
      * unwinds to the idle depth before the last results are staged, and a result
-     * stamped then lands in a scope its own request is not in.  The store projects
+     * stamped then is received in a scope its own request is not in.  The store projects
      * the ledger per {@code session}/{@code depth}, so a group split across scopes
      * is <em>torn</em> in the model's window — the assistant message keeps its
      * {@code tool_calls} and loses the tool messages that answer them, and every

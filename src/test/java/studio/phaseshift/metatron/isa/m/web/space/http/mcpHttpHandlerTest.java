@@ -97,6 +97,6 @@ public class mcpHttpHandlerTest extends AbstractMetatronTest {
     public void testRequestIsStillAnswered() throws Exception {
         final HttpResponse<String> response = this.post("{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"ping\"}");
         assertEquals(200, response.statusCode(), "a request is answered: " + response.body());
-        assertTrue(response.body().contains("\"result\""), "a ping should still answer with a result: " + response.body());
+        assertTrue(response.body().contains("\"result\""), "an assertiong should still answer with a result: " + response.body());
     }
 }

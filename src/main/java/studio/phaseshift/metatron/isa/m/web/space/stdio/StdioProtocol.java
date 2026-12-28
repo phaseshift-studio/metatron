@@ -42,7 +42,7 @@ import java.nio.charset.StandardCharsets;
  * {@code print} instruction, {@code mSystem.out()}, {@code CommonUtil.Spinner}, and whatever a widget
  * {@code display()} renders. Rather than chase them, this class takes stdout the way a host does: the protocol
  * stream is claimed privately over {@link FileDescriptor#out} and {@code System.out} is re-pointed at stderr,
- * so everything that is not the protocol lands on the diagnostic channel the client shows as server logs.
+ * so everything that is not the protocol is received at the diagnostic channel the client shows as server logs.
  * <p>
  * The console solved the same problem in the other direction ({@code Console.installStdoutCapture} takes stdout
  * for its screen); this is the inverse discipline for a protocol host.

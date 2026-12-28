@@ -271,8 +271,8 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
 
     /**
      * THE UNITY OF THE WALK JOIN: the identity arrow {@code _=>_}, the walk of length zero at every object, as a rec,
-     * {@code [_=>_]}, spelled as {@code _} parses (an {@code id()} of no args), so it is the rec ring's declared one.
-     * {@link Rel#one()} spells its {@code id()} over {@code A}, and the join reads either as the identity, since
+     * {@code [_=>_]}, written as {@code _} parses (an {@code id()} of no args), so it is the rec ring's declared one.
+     * {@link Rel#one()} writes its {@code id()} over {@code A}, and the join reads either as the identity, since
      * {@link Rel#isOne()} compares paths.
      */
     default Rec one() {
@@ -892,7 +892,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
 
         /**
          * an object as the lookup's converse moves it ({@link #lshiftRec}): a relative path of more than one segment is
-         * the word its segments spell, so it moves as its own converse, reversed as uri's {@code {-1}} reverses it
+         * the word its segments write, so it moves as its own converse, reversed as uri's {@code {-1}} reverses it
          * ({@code <b/c>{-1}} is {@code c/b}; Marko, 2026-12-15), and any other object as a letter ({@link #letter})
          */
         private static Obj letterConverse(final Obj obj) {
@@ -924,7 +924,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          * an end that is one meets only a term's key it bimatches, and a term's key that is one only an end it
          * bimatches, never an address that runs through it or under it. Between two of them bimatching is equality, so
          * the converse lists one as a letter ({@link #letter}). A key below a term's key is read only by an end that runs
-         * through that key, a relative path of more than one segment, which is no letter. It is a plain path, spelled as
+         * through that key, a relative path of more than one segment, which is no letter. It is a plain path, written as
          * its path alone as {@link Space.Helper#anchor(Obj, Obj, Obj)} reads a step: a node with a segment, no scheme,
          * host, query, bracket or point, no pattern, branch or dot segment, so {@code <>}, {@code //h/m/x} and
          * {@code /m/x?a=1} are none.
@@ -1222,7 +1222,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                 return objs(lhs.elements().map(entry -> Space.Helper.anchor(entry.second(), lhs, entry.first())));
             return objs(arg.stream().map(key -> {
                 // Uri lookup handles selector points itself. A bulked scalar repeats an ordinary lookup
-                // when its exact spelling names no stored key.
+                // when its exact written form names no stored key.
                 final cInt point = key.tid().p();
                 if (!key.isUri() && !point.isOne() && !lhs.jvm().containsKey(key))
                     return lhs.at(key.p(cInt.ONE())).c(c -> c.mult(point));

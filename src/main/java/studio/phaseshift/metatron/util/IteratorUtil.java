@@ -29,8 +29,8 @@ public final class IteratorUtil {
     }
 
     /**
-     * THE MOST WORDS A SHUFFLE SPELLS: two terms of m and n segments interleave C(m+n, m) ways, so two of twenty
-     * would spell about 1.4e11 words, more than a heap holds. A shuffle past this many is refused.
+     * THE MOST WORDS A SHUFFLE WRITES: two terms of m and n segments interleave C(m+n, m) ways, so two of twenty
+     * would write about 1.4e11 words, more than a heap holds. A shuffle past this many is refused.
      */
     private static final long MOST_INTERLEAVINGS = 1L << 20;
 
@@ -40,7 +40,7 @@ public final class IteratorUtil {
         for (int i = 1; i <= u.size(); i++) {
             count = count * (v.size() + i) / i;
             if (count > MOST_INTERLEAVINGS)
-                throw MTronException.of("a shuffle of %s and %s segments spells more than %s words", u.size(),
+                throw MTronException.of("a shuffle of %s and %s segments writes more than %s words", u.size(),
                                         v.size(), MOST_INTERLEAVINGS);
         }
         interleave(u, v, new ArrayList<>(), visit);

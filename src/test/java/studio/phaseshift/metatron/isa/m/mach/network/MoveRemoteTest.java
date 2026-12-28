@@ -55,11 +55,11 @@ import studio.phaseshift.metatron.isa.m.mach.type.Network;
  * reply scatters.
  * The loop peer is the identity client, so a shipped program evaluates against the local machine.
  * <p>
- * WHICH HALF RESOLVES WHAT — the distinction these rows exist to pin. Only the <b>cut's target</b> is this
+ * WHICH HALF RESOLVES WHAT — the distinction these rows exist to assert. Only the <b>cut's target</b> is this
  * machine's to resolve, because only that is what this machine DIALS: {@code move(<//self::a::>)} ships to
- * {@code loop://self::a::}, never to the bare name, which the machine that lands the tail has never heard of. The
- * <b>tail ships verbatim</b>: it is a program, re-planned where it lands, so a nested {@code move(<//self::b::>)}
- * keeps its spelling and is resolved by the receiving machine's own tables. Aligning it here would bake THIS
+ * {@code loop://self::a::}, never to the bare name, which the machine that is received the tail has never heard of. The
+ * <b>tail ships verbatim</b>: it is a program, re-planned where it is received, so a nested {@code move(<//self::b::>)}
+ * keeps its written form and is resolved by the receiving machine's own tables. Aligning it here would bake THIS
  * machine's denotation into a program meant to be re-homed — a peer whose {@code self} means something else (or
  * nothing) would then run a place its tables never named. The boundaries AROUND this rewrite — the crossing rule, the
  * state boundary, the refusal, and the name table that decides — are the matrix in {@link MoveBoundariesTest}.
@@ -76,9 +76,9 @@ public class MoveRemoteTest extends AbstractMetatronTest {
 
     @BeforeEach
     void connect() {
-        // TWO TABLES, TWO SLOTS, ONE PLACE. A name can be spelled in the SCHEME slot (`self:/a` — the ISA keeps
-        // import spellings) or in the AUTHORITY slot (`//self/a` — the network keeps peer names), and each table
-        // resolves only the slot it owns. Both answer loop://self, so the rows below spell one place three ways.
+        // TWO TABLES, TWO SLOTS, ONE PLACE. A name can be written in the SCHEME slot (`self:/a` — the ISA keeps
+        // import written forms) or in the AUTHORITY slot (`//self/a` — the network keeps peer names), and each table
+        // resolves only the slot it owns. Both answer loop://self, so the rows below write one place three ways.
         Machine.current().instset().registerPrefix(f("self"), f("loop://self"));
         Machine.current().network().registerPrefix(f("self"), f("loop://self"));
         // A THIRD THING AGAIN IS REACH: a name is denotation, a dial is reach, and a cut can only ship to a peer
@@ -92,7 +92,7 @@ public class MoveRemoteTest extends AbstractMetatronTest {
     }
 
     @TestData(value = {
-            // THE SAME NAME DECLARED AS DATA, in the spelling the access point validates: the table is ::net/prefix and
+            // THE SAME NAME DECLARED AS DATA, in the written form the access point validates: the table is ::net/prefix and
             // its rows are keyed by the marked name the accessor shows (`//self`), stored under the bare label.
             "::net/prefix -> [//self=>loop://self]",
             "push(~::a::)",
@@ -106,13 +106,13 @@ public class MoveRemoteTest extends AbstractMetatronTest {
             "5.move(<//self::a::>).mult(2).plus(1)                                                                                  % start(5).cut?<=int(<loop://self::a::>,mult?int<=int(2).plus?int<=int(1))                                                                                  % 11",
             "{1,2,3}.move(<//self::a::>).mult(2).plus(1).sum()                                                                      % start({1,2,3}).cut?<=int{3}(<loop://self::a::>,mult?int<=int(2).plus?int<=int(1).sum?int<=int{*}())                                                                      % 15",
             // THE TAIL SHIPS AS WRITTEN, nested moves and all, each instruction typed as this machine typed it
-            // (Marko, 2026-12-02): `move(<//self::b::>)` keeps the name, because the machine that lands the tail is the one
+            // (Marko, 2026-12-02): `move(<//self::b::>)` keeps the name, because the machine that is received the tail is the one
             // that resolves it. Here the loop peer IS this machine, so the name
             // resolves against the same table and /b is the seeded frame -- the answer is unchanged either way.
             "{1,2,3}.move(<//self::a::>).mult(2).plus(1).sum().move(<//self::b::>).plus(7).plus(1)                                % start({1,2,3}).cut?<=int{3}(<loop://self::a::>,mult?int<=int(2).plus?int<=int(1).sum?int<=int{*}().move?int{*}<=int{?}(<//self::b::>).plus?int<=int(7).plus?int<=int(1))                                % 23",
             // ... INCLUDING ONE NESTED IN A CODE ARGUMENT, which the extractor never walks: a branch's arguments
-            // are the receiver's to re-plan too. The `loop://self::c::` beside it is spelled out, so this row pins
-            // that BOTH spellings survive untouched.
+            // are the receiver's to re-plan too. The `loop://self::c::` beside it is written out, so this row asserts
+            // that BOTH written forms survive untouched.
             "{1,2,3}.move(<//self::a::>).branch(move(<//self::b::>).mult(2),plus(7).move(<loop://self::c::>).plus(1)).plus(8).prod() % start({1,2,3}).cut?<=int{3}(<loop://self::a::>,branch(move(<//self::b::>).mult(2),plus(7).move(<loop://self::c::>).plus(1)).plus(8).prod()) % 9767520",
             // A MEMBER THAT IS ONE CUT ANSWERS THE PEER'S RESULT: the rewriter descends into a branch's members, so
             // move(<//self::b::>).mult(2).plus(1) becomes the lone inst cut(<loop://self::b::>,mult(2).plus(1)), and the branch
@@ -123,16 +123,16 @@ public class MoveRemoteTest extends AbstractMetatronTest {
             // handed the whole lhs (a key's ?split, the deal it once stated, is retired: a deal is a partition's)
             "5.branch(<//self::a::> => plus(1),<//self::b::> => mult(2))                                                                    % start(5).branch(cut(<loop://self::a::>,plus(1)),cut(<loop://self::b::>,mult(2)))                                                % {6,10}",
             // THE CUT'S TARGET IS THE SENDER'S TO RESOLVE -- the one thing that IS aligned: `self:/a` (the ISA slot)
-            // and `//self/a` (the network slot) are two spellings of one place, and both ship as loop://self/a. That
-            // place is the peer's data /a (rulings 6 and 10), and a cut lands in a machine, so the sender refuses it
-            // before anything ships: a machine is spelled with its labels, //self::a::, which the ISA slot spells as no
+            // and `//self/a` (the network slot) are two written forms of one place, and both ship as loop://self/a. That
+            // place is the peer's data /a (rulings 6 and 10), and a cut is received in a machine, so the sender refuses it
+            // before anything ships: a machine is written with its labels, //self::a::, which the ISA slot writes as no
             // machine yet (§8)
             "5.move(<self:/a>).plus(1).mult(2)                                                                                        % start(5).cut?<=int(<loop://self/a>,plus?int<=int(1).mult?int<=int(2))                                                                                        % <ERROR>",
-            // ... AND THE SAME TARGET FROM THE OTHER SLOT: the authority spelling resolves through the network's
+            // ... AND THE SAME TARGET FROM THE OTHER SLOT: the authority written form resolves through the network's
             // table (`self:` through the ISA's), so `//self/a` ends at the very same cut.
             "5.move(<//self/a>).plus(1).mult(2)                                                                                        % start(5).cut?<=int(<loop://self/a>,plus?int<=int(1).mult?int<=int(2))                                                                                        % <ERROR>",
             // ... AND A LOCAL MOVE IS A CUT TOO (Law.nomadic, Marko 2026-11-24): code is never compiled past a machine
-            // change, so the tail is the cut's, compiled by the machine the move lands in. Every row starts at the root
+            // change, so the tail is the cut's, compiled by the machine the move is received in. Every row starts at the root
             // (checkCodeRewrite re-stands the caller's machine before each evaluation, so no earlier row can leave the
             // thread somewhere else), and up from the root pops past it (ruling 18): the move compiles to its cut, which
             // the root refuses
@@ -153,7 +153,7 @@ public class MoveRemoteTest extends AbstractMetatronTest {
             // move was made in, the root here, and a move closed where it is made goes nowhere, so the pair is dropped
             "5.move(<~::a::>).plus(1).back().plus(2)                                                                                       % start(5).cut?<=int(<~::a::>,plus?int<=int(1)).cut(<::>,plus(2))                                                                     % 8",
             "5.move(<~::a::>).back().plus(1)                                                                                               % start(5).plus(1)                                                                                                                % 6",
-            // a chain that ends at a back() lands where the move was made
+            // a chain that ends at a back() is received where the move was made
             "5.move(<~::a::>).plus(1).back()                                                                                               % start(5).cut?<=int(<~::a::>,plus?int<=int(1)).cut(<~>,move(<::>))                                                                 % 6",
             // a cut written after a move that stays a move is not the one the extractor gave it: what follows is cut again
             "5.move{2}(<~::..>).cut(<~>,plus(1)).plus(2)                                                                                 % start(5).move{2}(<~::..>).cut(<~>,cut?<=int{*}(<~>,plus(1)).plus(2))                                                              % <ERROR>",
@@ -171,7 +171,7 @@ public class MoveRemoteTest extends AbstractMetatronTest {
         // evalAt puts the thread back before the row runs.
         for (final String frame : List.of("::a::", "::b::", "::c::"))
             Machine.Helper.evalAt(f(frame), () -> Network.Helper.connect(Machine.current().network(), f("loop://self")));
-        // A NAME ONLY /b DECLARED: a prefix row lands in its own level's table, so the root has no //only
+        // A NAME ONLY /b DECLARED: a prefix row is received in its own level's table, so the root has no //only
         Machine.Helper.evalAt(f("::b::"), () -> Machine.current().network().registerPrefix(f("only"), f("loop://self")));
         checkCodeRewrite(LOG, code, expected, expectedResult, false);
     }
@@ -249,7 +249,7 @@ public class MoveRemoteTest extends AbstractMetatronTest {
     }
 
     /**
-     * A CUT DISTRIBUTES OVER THE SUM ITS PLACE SPELLS (Marko, 2026-12-10): {@code cut(<//{0,1}>, tail)} is
+     * A CUT DISTRIBUTES OVER THE SUM ITS PLACE WRITES (Marko, 2026-12-10): {@code cut(<//{0,1}>, tail)} is
      * {@code cut(<//0>, tail) + cut(<//1>, tail)}, so a move to a sum of places is a lane at each term, the lanes run at
      * once, each handed the whole lhs and answering from its own machine ({@code ~/who}), through a peer or in this
      * server's tree, and a keyed branch's sum key is the same lanes. The thread follows none of them: what follows the
@@ -431,7 +431,7 @@ public class MoveRemoteTest extends AbstractMetatronTest {
     }
 
     /**
-     * A destination computed from the input has the same routing and return semantics as its literal spelling.
+     * A destination computed from the input has the same routing and return semantics as its literal written form.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -474,8 +474,8 @@ public class MoveRemoteTest extends AbstractMetatronTest {
     /**
      * A ROUTE IS READ AND WRITTEN HOP BY HOP (Marko, 2026-11-28: one access point for one hop and many): the machine each
      * authority names is handed the rest of the route ({@code localize()}) and reads or writes it through its own access point,
-     * so {@code //self//self/tmp/route/a} takes two trips through the loop peer, and a three-hop route three, landing
-     * where a local write lands.
+     * so {@code //self//self/tmp/route/a} takes two trips through the loop peer, and a three-hop route three, arrival
+     * where a local write is received.
      */
     @Test
     void testARouteIsReadAndWrittenHopByHop() {
@@ -505,7 +505,7 @@ public class MoveRemoteTest extends AbstractMetatronTest {
 
     /**
      * A BAG IS WRITTEN WHOLE THROUGH A PEER (Marko, 2026-11-30): the loop peer's to() runs the write here by the barrier
-     * call a bag is written by (Network.Helper.to), so every name lands at the address, as a local write stores them,
+     * call a bag is written by (Network.Helper.to), so every name is received at the address, as a local write stores them,
      * where a plain to() kept only the last. A plain to() over a stream still writes one obj at a time.
      */
     @Test

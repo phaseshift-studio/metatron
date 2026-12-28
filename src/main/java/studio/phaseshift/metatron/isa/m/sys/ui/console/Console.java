@@ -443,7 +443,7 @@ public class Console extends MRec implements Closeable, Runnable {
             // depending on Console/Terminal directly.
             Graphitty.init(terminal.output());
             // ...and take the process's own stdout too, so text that never went
-            // through Graphitty still lands in the screen (see the method).
+            // through Graphitty still is received in the screen (see the method).
             this.screenView.installStdoutCapture();
             // and its input, which the console owns while it runs: mSystem hands out a stream over
             // this console's reader, so sys:stdin and a human chat model read what is typed at the
@@ -452,7 +452,7 @@ public class Console extends MRec implements Closeable, Runnable {
             // ...and give the terminal back when this process goes away.  Mouse tracking is a mode
             // the terminal keeps until something turns it off: quitting with it armed leaves the
             // shell reporting every drag as mouse bytes, so nothing outside metatron can be selected
-            // and the escape sequences land in whatever is typed next.
+            // and the escape sequences is received in whatever is typed next.
             this.releaseTerminalOnExit();
             // The console owns the screen from its first frame, so it starts with a clean one:
             // whatever was printed above (a launcher's banner, a shell prompt) is cleared and the
@@ -718,7 +718,7 @@ public class Console extends MRec implements Closeable, Runnable {
             }
             // Hand the terminal back with the cursor on a fresh line.  In screen mode the
             // rows are painted at absolute positions and the render thread's save/restore
-            // can leave the cursor mid-transcript, so a bare newline lands there and the
+            // can leave the cursor mid-transcript, so a bare newline is received there and the
             // shell's prompt interleaves with the closing text.  Drop the cursor to the
             // bottom of the terminal first, then down a line.  In non-screen mode jline
             // already leaves the cursor on a fresh line, so nothing is added.
@@ -1012,7 +1012,7 @@ public class Console extends MRec implements Closeable, Runnable {
 
     /**
      * The console's execution engine: a line is submitted to it and run as one
-     * act, and every answer lands on its ledgers; {@link #execute(String)}
+     * act, and every answer is received at its ledgers; {@link #execute(String)}
      * shows this console's own (see {@link Executor}).
      */
     private final Executor executor;
@@ -1110,7 +1110,7 @@ public class Console extends MRec implements Closeable, Runnable {
 
     /**
      * Focus the given floating widget (pass null to clear the focus).
-     * Triggers a re-render so the focus marker lands immediately.
+     * Triggers a re-render so the focus marker is received immediately.
      */
     public void focusWidget(final Widget<?> widget) {
         this.widgetsNav.focusWidget(widget);
@@ -1583,7 +1583,7 @@ public class Console extends MRec implements Closeable, Runnable {
      * Scroll the console's own transcript by {@code delta} rows (negative goes back into
      * history, positive towards the newest) and repaint it.
      *
-     * <p>The wheel over the transcript lands here rather than handing the pointer back to
+     * <p>The wheel over the transcript is received here rather than handing the pointer back to
      * the terminal: the rows are the console's now, so a terminal scrollback is not where
      * this transcript lives, and releasing the pointer cost the widgets the mouse (a click
      * on one then needed {@code alt}+{@code w} to get it back).  A wheel that reaches the
@@ -1720,7 +1720,7 @@ public class Console extends MRec implements Closeable, Runnable {
                     this.getActivePane().machine(mach);
                 }
                 // <alt>+b detaches it: the machine keeps its own thread and keeps running (widgets stay live), its
-                // answer lands on the executor's ledger when it halts, and this turn is over
+                // answer is received at the executor's ledger when it halts, and this turn is over
                 if (!this.awaitForeground(mach, mach.future(), line)) {
                     final Obj value = mach.future().get();
                     // THE SESSION ADOPTS WHERE THE WORK ENDED. The worker started where this thread stood and
@@ -1728,8 +1728,8 @@ public class Console extends MRec implements Closeable, Runnable {
                     // prompt persists between statements, so it is the thing that must adopt it. Without this
                     // the move is real but invisible here -- and with it, no console special-casing of results,
                     // no auto_xxx hook: the boundary is the thread, and the session is this thread.
-                    if (mach instanceof AbstractThread worker && null != worker.landedPerspective())
-                        Machine.current(worker.landedPerspective());
+                    if (mach instanceof AbstractThread worker && null != worker.receivedPerspective())
+                        Machine.current(worker.receivedPerspective());
                     value.stream().forEach(this::printResult);
                 }
             } else {
@@ -2115,7 +2115,7 @@ public class Console extends MRec implements Closeable, Runnable {
                         // showing the one line that was typed, and a brace would vanish as a
                         // rule.  The prompt is markup and is resolved here; the line is
                         // syntax-highlighted and appended verbatim.  The newline is the Enter
-                        // itself, ending the echoed line so the result lands on the next row.
+                        // itself, ending the echoed line so the result is received at the next row.
                         this.screenView.screen().appendAnsi(Graphitty.string(PROMPT) + Highlighter.line(line) + "\n");
                     }
                     this.execute(line);

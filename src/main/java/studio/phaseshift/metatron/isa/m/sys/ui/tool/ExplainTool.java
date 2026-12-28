@@ -167,7 +167,7 @@ public class ExplainTool extends AbstractTool<ExplainTool, ExplainTool.Action> {
     protected void onEnter() {
         // No leading newline here: CommandPalette's <tab> path already writes one, so the
         // table starts immediately below the expression (a second newline left a blank line
-        // and, on exit, contributed to the cursor landing at the top of the screen).
+        // and, on exit, contributed to the cursor arrival at the top of the screen).
         this.pushLevel(this.rootCode, 0, 0, -1, -1, -1);   // the root has no parent spawn position
     }
 
@@ -274,7 +274,7 @@ public class ExplainTool extends AbstractTool<ExplainTool, ExplainTool.Action> {
      * column is an in-order cursor over the args tree: {@code rng → divider → arg0 →
      * elem0 → … → arg n-1 → f}. The divider ({@code selectedArg == -1}) is the args
      * Poly as a whole; RIGHT descends into a non-empty poly's first element, LEFT
-     * ascends back out. Entering from the left lands on the divider, from the right
+     * ascends back out. Entering from the left is received at the divider, from the right
      * on the last arg.
      */
     private void moveColumn(final ExplainLevel current, final int dir) {

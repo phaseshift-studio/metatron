@@ -362,7 +362,7 @@ public class fsSpace extends AbstractSpace<FileSystem> {
     }
 
     /**
-     * The bounds of a range cut by weights: each cut lands on the first member's start at or past its share of the
+     * The bounds of a range cut by weights: each cut is received at the first member's start at or past its share of the
      * range's bytes, so a part may be empty where a member is longer than a share.
      */
     private static int[] cut(final String text, final int from, final int to, final long[] weights) {
@@ -542,7 +542,7 @@ public class fsSpace extends AbstractSpace<FileSystem> {
      * known from the names alone, so a walk opens no file, and a file is read -- a program in it evaluated -- only when
      * its own key is (a directory read once evaluated every program below it, and reading the web root re-ran the
      * boot helpers in it). A reference is the same data as the obj it reads; only its rendering differs. A pattern
-     * WRITE reads the files it reaches, and lands in the slots of each stored poly ({@code unroll}), so a write fills a
+     * WRITE reads the files it reaches, and is received in the slots of each stored poly ({@code unroll}), so a write fills a
      * stored row or column in place.
      */
     private List<IdObj> walk(final fURI key, final boolean unroll) {
@@ -566,7 +566,7 @@ public class fsSpace extends AbstractSpace<FileSystem> {
                     })
                     .map(p -> {
                         final fURI routed = Space.Helper.routeToSpace(f(p.toString()), this.routes());
-                        // A scheme root accepts both test:x and test:/x. Return the spelling the walk started with.
+                        // A scheme root accepts both test:x and test:/x. Return the written form the walk started with.
                         final fURI at = nodePattern.isAbsolute() ? routed.asAbsolute() : routed;
                         final fURI reference = fURI.Helper.literalTagPath(at, true);
                         return IdObj.of(
@@ -734,7 +734,7 @@ public class fsSpace extends AbstractSpace<FileSystem> {
     public BiFunction<fURI, Obj, Obj> directWriter() {
         return (pattern, obj) -> {
             if (pattern.hasPattern()) {
-                // a pattern write lands on what is stored -- the files and, filling them in place, their slots -- and a
+                // a pattern write is received at what is stored -- the files and, filling them in place, their slots -- and a
                 // delete on every file and directory it matches, each removed whole (deleting the slots of a lst one by
                 // one would shrink it under its own indices); a directory holds no value to write otherwise
                 this.walk(pattern, !obj.isNoObj()).stream()

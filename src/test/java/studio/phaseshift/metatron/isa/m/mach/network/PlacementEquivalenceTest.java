@@ -191,7 +191,7 @@ public class PlacementEquivalenceTest extends AbstractMetatronTest {
     /**
      * THE ALIAS IS STRIPPED TOO — a budget stated with the deprecated {@code ?hops} on a copied body instruction is
      * read by the root (2, so the slave's FOLD states 1) and stripped from every copied instruction: a slave handed
-     * to a peer never carries the level above's budget under either spelling, or it would re-plan with 2.
+     * to a peer never carries the level above's budget under either written form, or it would re-plan with 2.
      */
     @Test
     void testAliasedBudgetReadByRootAndStrippedFromSlave() {

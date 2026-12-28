@@ -38,7 +38,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
  * answers at {@code *<::instset/prefix>} and nowhere else.
  * <p>
  * The rows below are the live form of the (never-subclassed, therefore never-run) {@code AbstractRouterTest}: a
- * prefixed spelling denotes exactly what its aligned form denotes, and the short name inside the prefix is placed by
+ * prefixed written form denotes exactly what its aligned form denotes, and the short name inside the prefix is placed by
  * memory's redirect — {@code math:cos} is {@code /m/math/inst/cos}, not {@code /m/math/cos}.
  */
 public class InstSetPrefixTest extends AbstractMetatronTest {
@@ -56,13 +56,13 @@ public class InstSetPrefixTest extends AbstractMetatronTest {
                 "math:inst/cos | /m/math/inst/cos", // a full path — naive extension under the prefix's root
             },
             delimiter = '|')
-    void testTheSpellingDenotesTheAlignedAddress(final String small, final String big) {
+    void testTheWrittenFormDenotesTheAlignedAddress(final String small, final String big) {
         assertEquals(Machine.read(f(big)), Machine.read(f(small)), small + " denotes " + big);
     }
 
     /**
      * BOTH DIRECTIONS OF THE TABLE'S LIFE: a name binds, the binding is addressable where it is kept, and unbinding is
-     * the universal close — after it the spelling denotes nothing rather than denoting somewhere else.
+     * the universal close — after it the written form denotes nothing rather than denoting somewhere else.
      */
     @TestData(
             value = {"import(/m/math,math)"},

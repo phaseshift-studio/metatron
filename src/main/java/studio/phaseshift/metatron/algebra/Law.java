@@ -109,7 +109,7 @@ public enum Law {
      * the machine axis (Marko, 2026-11-24): applying it changes {@code Machine.current()}, so what follows it runs in
      * another machine, with that machine's compiler, spaces, instruction set and processor. It is a compilation
      * boundary: no stage of this machine compiles past it, and the rest of the chain is cut off as written and compiled
-     * where it lands ({@code nomadic_extract}). {@code move}, {@code push}, {@code pop} and {@code cut} declare it.
+     * where it is received ({@code nomadic_extract}). {@code move}, {@code push}, {@code pop} and {@code cut} declare it.
      * The cut-off stretch ends at {@code explain()} and {@code profile()}, the return home: they stay after the cut and
      * analyze the chain where the expression began
      */
@@ -254,7 +254,7 @@ public enum Law {
     /**
      * THE LAW VOCABULARY'S ADDRESS — {@code /m/law}. The nominal type {@code law::T} is registered at exactly this
      * address ({@code mInstSet.LAW_TYPE}), and every constant's value is written at {@link #address()} beneath it: one
-     * constant for the spelling, so the storage address and the type address can never drift apart.
+     * constant for the written form, so the storage address and the type address can never drift apart.
      */
     public static final fURI LAW_TID = f("/m/law");
 
@@ -269,11 +269,11 @@ public enum Law {
      * A signature for an operation on a carrier — {@code A → A}: the carrier to itself, with the operand types
      * stated only by the {@code args} component.
      * <p>
-     * With NO {@code args} this is the ARITY-AGNOSTIC shape, and that is a property of the spelling, not an
+     * With NO {@code args} this is the ARITY-AGNOSTIC shape, and that is a property of the written form, not an
      * omission: the law is about an element of the carrier ({@code zero}, {@code one}, {@code id}) or about an
      * operation on it at ANY arity — a unary {@code neg}, a binary {@code and}, a stream reduction, and the bare
-     * element laws an operation's identity/annihilator/atomicity are. A law whose claims today land on more than
-     * one arity MUST use this shape: spelling it with {@code args=[A]} makes every nullary claim a category error.
+     * element laws an operation's identity/annihilator/atomicity are. A law whose claims today is received on more than
+     * one arity MUST use this shape: written form it with {@code args=[A]} makes every nullary claim a category error.
      */
     private static final fURI ENDO = f("inst?dom=A&rng=A");
 
@@ -317,7 +317,7 @@ public enum Law {
     /**
      * THE ADDRESS THIS LAW'S VALUE IS STORED AT — {@code /m/law/<label>}, the one place the runtime asks whether the
      * vocabulary holds a law. The label is the enum constant's name, so the address, the stored value's label and the
-     * name a declaration spells are all the same string.
+     * name a declaration writes are all the same string.
      *
      * @return the law's address under {@link #LAW_TID}
      */
@@ -402,14 +402,14 @@ public enum Law {
      * match this signature is a category error, not a counterexample — such an instruction is not the kind of thing
      * the law can be about, so it neither confirms nor refutes it.
      * <p>
-     * The spellings are canonical: {@code A} (never {@code #}, which would flip {@link fURI#hasPattern()} for a query
+     * The written forms are canonical: {@code A} (never {@code #}, which would flip {@link fURI#hasPattern()} for a query
      * value), no {@code args} key at all when there are no arguments, and one {@code args=[...]} key carrying the
      * element types in order otherwise ({@code inst?rng=A&dom=A&args=[A]}).
      * <p>
      * THE {@code args} COMPONENT IS ARITY, AND ITS ABSENCE IS A CLAIM: {@code args=[A]} says the operation takes
      * exactly one argument beyond its lhs, while no {@code args} at all says the law is arity-agnostic — an element
      * law, or one an operation may obey at any arity. That is why a law whose declarations span an idempotent
-     * {@code zero} and an idempotent {@code or} must be spelled {@code inst?rng=A&dom=A}: the binary spelling would
+     * {@code zero} and an idempotent {@code or} must be written {@code inst?rng=A&dom=A}: the binary written form would
      * make the nullary claim a category error.
      * <p>
      * A law answers the SET of shapes it is admissible on: most answer one, and the operation laws answer the two
@@ -466,7 +466,7 @@ public enum Law {
      * {@code ?docq} and its admissible shapes at {@code ?decq}, all staged through {@link PendingWrites}.
      * <p>
      * WHY THE QUEUE: this runs from {@code mInstSet.setup()} just before the drain that publishes {@code /m}, so the
-     * writes land in the same mount as the space that owns {@code /m/law} — the values, their documentation and their
+     * writes is received in the same mount as the space that owns {@code /m/law} — the values, their documentation and their
      * shape declarations are all in the law's jurisdiction. The log is retained and keyed by address, so a second call
      * (or a re-mount) re-stages the same addresses rather than appending duplicates: registration is IDEMPOTENT.
      * <p>
@@ -500,7 +500,7 @@ public enum Law {
          * equation keyed by the address it is declared at, each law's claimants ({@link #claimants}) and each
          * theory's rules as its carriers' instances bind them ({@link #rules}), with each instruction's claim as the walk read it
          * ({@link Claim}, keyed by its tid), and the staging revision and the claim writes it was taken at. Retaken when
-         * a builder stages anything (the revision moves), when a {@code ?decq} write lands ({@link #evict}), or while
+         * a builder stages anything (the revision moves), when a {@code ?decq} write is received ({@link #evict}), or while
          * the machine was not yet up; a retake re-reads only the claims a change can have reached ({@link #claims}).
          */
         private record Claims(Map<fURI, Rec> derivations, Map<fURI, List<Rec>> contractions, Map<Law, List<Inst>> claimants,
@@ -522,7 +522,7 @@ public enum Law {
         private static final AtomicLong CLAIM_WRITES = new AtomicLong();
 
         /**
-         * WHERE A RETAKE MUST READ AGAIN — the base paths a {@code ?decq} write landed under since the last retake
+         * WHERE A RETAKE MUST READ AGAIN — the base paths a {@code ?decq} write was received under since the last retake
          * ({@link #evict}), and every base path a claim was ever staged or written under ({@code CLAIMED}, guarded by
          * itself, the retake's lock). The store answers an instruction whose own claim it does not hold by subsumption
          * over the claims under its base path, and type definitions decide that, so such an instruction is read again on
@@ -592,7 +592,7 @@ public enum Law {
          * sharing an op share the term. The theories' rules are bound per carrier instance ({@link #rules}).
          * <p>
          * A RETAKE READS AGAIN ONLY WHERE A CHANGE CAN REACH: an instruction under a base path a builder staged anything
-         * at, or a {@code ?decq} write landed under, since the last walk, and one the store answers without its own claim
+         * at, or a {@code ?decq} write was received under, since the last walk, and one the store answers without its own claim
          * under a base path that holds claims ({@code CLAIMED}). Every other instruction keeps its {@link Claim} — a
          * builder stages per test, and a walk of every claim per retake cost about half a second (2026-11-08). One
          * retake at a time, so each change is taken once; the tables are rebuilt from the claims in the instset's order.
@@ -706,7 +706,7 @@ public enum Law {
          * {@code add_group}, is {@code plus(a)·minus(a)}, since {@code minus ≡ plus∘neg}. Null when the instance leaves a
          * role the rule names unbound (a pointer whose target is not registered, an inverse that is no operation), when
          * nothing defines the composite, or when a role binds {@code branch}, whose operands are lanes rather than a chain:
-         * code's {@code add_monoid} means {@code branch(a, end) = a}, which no chain rule spells yet.
+         * code's {@code add_monoid} means {@code branch(a, end) = a}, which no chain rule writes yet.
          */
         private static List<Inst> bind(final List<Inst> insts, final Rec instance, final Map<fURI, Rec> derivations) {
             final List<Inst> out = new ArrayList<>();
@@ -770,7 +770,7 @@ public enum Law {
          * <p>
          * THE STORE ANSWERS FOR THE QUERIED CONTRACT ONLY. A read of an address it holds no claim for falls back to
          * subsumption, so plus?imperial answers real's plus claim (an imperial is a real) -- but a claim is inherited
-         * through the contract deduce() lands the operand on, never through the store: an ancestor's claim is refused.
+         * through the contract deduce() is received the operand on, never through the store: an ancestor's claim is refused.
          */
         private static Rec declaredRow(final fURI instTid) {
             if (null == instTid)
@@ -1001,7 +1001,7 @@ public enum Law {
         }
 
         /**
-         * The registered contract this type lands on, or null when the machine registers none (an unbooted machine
+         * The registered contract this type is received at, or null when the machine registers none (an unbooted machine
          * included) — see {@link Typer.Helper#deduceTypeInst}.
          */
         private static Inst deduce(final fURI base, final Type operand) {
@@ -1098,7 +1098,7 @@ public enum Law {
 
         /**
          * WHETHER EVERY CONTRACT THE OP DECLARES STATES THE LAW — the answer for an instruction that names no contract (a
-         * bare chain instruction, before resolution), because the law then holds wherever dispatch lands it. A law is
+         * bare chain instruction, before resolution), because the law then holds wherever dispatch is received it. A law is
          * never guessed across types: this asks it of all of them. False when the op declares nothing, so an undeclared
          * op fails closed.
          */

@@ -92,7 +92,7 @@ public class AddressableQProcTest extends AbstractMetatronTest {
     }
 
     /**
-     * A declaration is a property of every source, and it lands in the source's own rec so it is reflected into
+     * A declaration is a property of every source, and it is received in the source's own rec so it is reflected into
      * mtron and travels with the source.
      */
     @ParameterizedTest
@@ -145,8 +145,8 @@ public class AddressableQProcTest extends AbstractMetatronTest {
 
     /**
      * The write pipeline: a pre_write answer stands in for the source's own write; a qless GUARD runs before it and,
-     * answering, stands in for it too; a qless BROADCAST runs only once it has landed, and never for a write a guard
-     * refused; a post_write lands after it. {@code seen} is how many of the source's writes had happened when a qless
+     * answering, stands in for it too; a qless BROADCAST runs only once it has been received, and never for a write a guard
+     * refused; a post_write is received after it. {@code seen} is how many of the source's writes had happened when a qless
      * handler ran (-1: none ran) -- the column that says before or after.
      */
     @ParameterizedTest
@@ -155,7 +155,7 @@ public class AddressableQProcTest extends AbstractMetatronTest {
             "post      % 7  % 1 % 0 % -1 % the post_write sees the write after it happened",
             "guard     % 7  % 1 % 1 % 0  % a guard runs before the write and, answering noobj, lets it through",
             "veto      % 13 % 0 % 1 % 0  % a guard that answers stands in for the write, which never happens",
-            "broadcast % 7  % 1 % 1 % 1  % the broadcast runs once the write has landed and does not consume it",
+            "broadcast % 7  % 1 % 1 % 1  % the broadcast runs once the write has been received and does not consume it",
             "refused   % 13 % 0 % 0 % -1 % a write a guard refused is never broadcast, whatever the declaration order",
             "none      % 7  % 1 % 0 % -1 % with no handler the source's own write is the answer",
     }, delimiter = '%')

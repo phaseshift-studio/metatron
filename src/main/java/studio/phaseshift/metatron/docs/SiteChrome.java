@@ -75,7 +75,7 @@ public final class SiteChrome {
         String content = rewrite(read("header.html"), depth);
 
         // Title: prefer the {{TITLE}} token; if the header lost it, replace whatever
-        // <title> is already present so the per-page title still lands.
+        // <title> is already present so the per-page title still is received.
         if (content.contains(TITLE_TOKEN)) {
             content = content.replace(TITLE_TOKEN, title);
         } else {

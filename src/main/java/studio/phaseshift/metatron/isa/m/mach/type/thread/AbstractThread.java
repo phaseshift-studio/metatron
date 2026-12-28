@@ -66,7 +66,7 @@ public abstract class AbstractThread extends MRec implements mThread, Closeable,
     private final boolean named;
     protected final FutureObj<Obj> future = new FutureObj<>();
 
-    private Machine landedPerspective;
+    private Machine receivedPerspective;
     /**
      * WHAT THE THREAD IS DOING, as the thread itself says (Marko, 2026-12-09): run once it is started, pause once it has
      * parked at a cycle boundary, run again once it wakes, and stop once its task has ended (and before it ever starts).
@@ -102,22 +102,22 @@ public abstract class AbstractThread extends MRec implements mThread, Closeable,
      * client) that persists between statements. The worker therefore PUBLISHES the machine it ended in, and a
      * caller that represents a continuing session adopts it.
      */
-    public Machine landedPerspective() {
-        return this.landedPerspective;
+    public Machine receivedPerspective() {
+        return this.receivedPerspective;
     }
 
-    public void landedPerspective(final Machine machine) {
-        this.landedPerspective = machine;
+    public void receivedPerspective(final Machine machine) {
+        this.receivedPerspective = machine;
     }
 
     /**
-     * Complete this thread's future with {@code result}, recording where the worker landed FIRST. The landing is
+     * Complete this thread's future with {@code result}, recording where the worker was received FIRST. The arrival is
      * captured on the worker thread before the future is done, so a caller blocked in {@link FutureObj#get()} that
-     * then reads {@link #landedPerspective()} observes the landing and never null — there is no race window. This
+     * then reads {@link #landedPerspective()} observes the arrival and never null — there is no race window. This
      * is the single completion point: a future this thread hands back is only ever done through here.
      */
     protected final void complete(final Obj result) {
-        this.landedPerspective = Machine.current();
+        this.receivedPerspective = Machine.current();
         this.future.setObj(result);
     }
 
@@ -332,7 +332,7 @@ public abstract class AbstractThread extends MRec implements mThread, Closeable,
                     // An uncompleted future turns a raised error into silence -- get() waits out its timeout and
                     // the fail::T never reaches the caller's catch.
                     if (null != this.future && !this.future.isDone()) {
-                        this.landedPerspective = Machine.current();
+                        this.receivedPerspective = Machine.current();
                         this.future.setObj(fail(e));
                     }
                 }

@@ -453,7 +453,7 @@ public interface TypeQTest extends QProcTest {
     }
 
     /**
-     * A PATTERN WRITE LANDS ON EVERY ADDRESS IT MATCHES AT ONCE: each level it lands on is judged with all of it, so a
+     * A PATTERN WRITE IS RECEIVED AT EVERY ADDRESS IT MATCHES AT ONCE: each level it is received at is judged with all of it, so a
      * delete of every child is refused where the level's total would fall below its point, a write of every child where
      * a value is not the level's type or the child's own declaration refuses it, and then nothing is written.
      */
@@ -654,7 +654,7 @@ public interface TypeQTest extends QProcTest {
         assertFalse(this.apply("$$/pl/1 -> 'b'").isFail());
         assertTrue(this.apply("$$/pl/1 -> 6").isFail());
         assertEquals(this.apply("[5,'b']"), this.apply("*$$/pl"));
-        // a name no index spells lies beside the lst, no part of it; a delete of a part, and a pattern write over every
+        // a name no index writes lies beside the lst, no part of it; a delete of a part, and a pattern write over every
         // part, are judged by what the lst holds after them
         assertFalse(this.apply("$$/pl/note -> 'n'").isFail());
         assertEquals(this.apply("'n'"), this.apply("*$$/pl/note"));

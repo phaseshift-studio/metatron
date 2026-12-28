@@ -45,7 +45,7 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
  * they are asked directly in {@code NetworkIdentityTest} rather than scripted. These scripts drive the
  * KNOWN-SERVER ROSTER ({@code ::net/roster}) — the list of machines the system knows about, one shared address
  * rather than per-machine state. The CONNECTIONS a machine holds are a different question and live on the
- * component ({@code network.peer}); that is what {@code NetworkWireScriptTest} pins.
+ * component ({@code network.peer}); that is what {@code NetworkWireScriptTest} asserts.
  * <p>
  * The invariants proven here:
  * <ol>
@@ -70,10 +70,10 @@ public class NetworkIsolationScriptTest extends NetworkScriptTest {
      * A REC IN SPACE IS ITS PARTS. The roster is an address rather than a field on the component, so a
      * discovery handler declares a peer by writing {@code <roster>/<name>} and the roster reads back as the
      * map — the same "a read recurses into what was written underneath and rebuilds the tree" that a
-     * distributed row depends on. Both spellings must land in ONE map, or a handler writing entry-by-entry
+     * distributed row depends on. Both written forms must is received in ONE map, or a handler writing entry-by-entry
      * would be invisible to a reader that got the whole rec.
      * <p>
-     * This is pinned rather than assumed because the competing behaviour is SILENT: a writer that no-ops
+     * This is stated rather than assumed because the competing behaviour is SILENT: a writer that no-ops
      * (the machine claims part of /sys and its default writer drops writes) leaves a roster that reads
      * empty forever, with nothing to see in a log.
      */
@@ -91,7 +91,7 @@ public class NetworkIsolationScriptTest extends NetworkScriptTest {
         assertEquals(
                 uri("ws://192.168.1.43:8555"),
                 roster.asRec().at(uri("byfield")),
-                "and the entry written by address lands in the SAME map");
+                "and the entry written by address is received in the SAME map");
     }
 
     /**
@@ -228,7 +228,7 @@ public class NetworkIsolationScriptTest extends NetworkScriptTest {
         "*/m/networkProbe/peercount % 0                  [-- REACH IS NOT INHERITED: the parent's dials are not the child's --]",
         "[CONNECT loop://machine_b]",
         "[PROBE_PEERCOUNT]",
-        "*/m/networkProbe/peercount % 1                  [-- the child's dial lands on the child's level --]",
+        "*/m/networkProbe/peercount % 1                  [-- the child's dial is received at the child's level --]",
         "[DECLARE ws://declared-inside-b:1111]",
         "[PROBE_MACHINES]",
         "*/m/networkProbe/machines % 1                     [-- knowledge declared while standing in machine_b --]",
@@ -251,7 +251,7 @@ public class NetworkIsolationScriptTest extends NetworkScriptTest {
     /**
      * A CHILD'S ROSTER IS THE ROOT'S, AT THE CHILD'S OWN ADDRESS. Knowledge is one listing, so a machine that is not
      * the root answers {@code ~::net/roster/x/y/z} as {@code *<::net/roster/x/y/z>} — read, written and walked by
-     * the uri tree there — and a declaration made from the child lands in the root's roster and outlives the frame.
+     * the uri tree there — and a declaration made from the child is received in the root's roster and outlives the frame.
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
@@ -262,7 +262,7 @@ public class NetworkIsolationScriptTest extends NetworkScriptTest {
         "*<::machine_b::net/roster/machine>       % *::net/roster/machine      % true   [-- and everything below it --]",
         "<::machine_b::net/roster>.>>             % <::machine_b::net/roster/machine>    [-- the uri tree walks it from the child's branch --]",
         "[STATE] <::machine_b::net/roster/machine/lab/mtron/ws> -> <ws://lab:8555>",
-        "*<::net/roster/machine/lab/mtron/ws>    % <ws://lab:8555>                        [-- knowledge declared from the child lands in the root's roster --]",
+        "*<::net/roster/machine/lab/mtron/ws>    % <ws://lab:8555>                        [-- knowledge declared from the child is received in the root's roster --]",
         "[PROBE_MACHINES]",
         "*/m/networkProbe/machines % 2",
         "[STATE] *~.pop(_)",

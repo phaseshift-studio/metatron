@@ -36,14 +36,14 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
  * <p>
  * A law is a statement about a <em>shape</em> of operation on a set, so the signature is the shape and nothing else:
  * a binary operation on a carrier declares one operand type, an operation on the carrier with no operand types
- * declared declares none — that spelling is ARITY-AGNOSTIC, so it covers an element law and an operation at any
+ * declared declares none — that written form is ARITY-AGNOSTIC, so it covers an element law and an operation at any
  * arity — a relation answers a {@code bool}, a fold consumes many copies, and an effect or a form law has no
  * operation on a carrier to point at.
  * <p>
  * This is a pure enum test: nothing here leaves the fURI layer. The two properties that matter
- * are that the table is COMPLETE (no constant is left without a signature) and that every spelling is one the parser
+ * are that the table is COMPLETE (no constant is left without a signature) and that every written form is one the parser
  * accepts and renders back byte for byte, the {@code args=[...]} component included: these uris are meant to be
- * compared against an instruction's contract, so a spelling the parser cannot round trip would be a claim nobody could
+ * compared against an instruction's contract, so a written form the parser cannot round trip would be a claim nobody could
  * read.
  */
 public class LawTest extends AbstractMetatronTest {
@@ -57,7 +57,7 @@ public class LawTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
             // an OPERATION on the carrier: a binary op OR a fold. The arity is a claim, so both shapes are named
-            // and the arity-agnostic spelling is deliberately absent — a commutative neg or a monoidic element is
+            // and the arity-agnostic written form is deliberately absent — a commutative neg or a monoidic element is
             // a category error, not an example.
             // an action reads two sorts too, scalars acting on a carrier (A × S → A, Marko 2026-12-10)
             "action                 % inst?rng=A&dom=A&args=[A] | inst?rng=A&dom=A{*} | inst?rng=A&dom=A&args=[S]",
@@ -74,7 +74,7 @@ public class LawTest extends AbstractMetatronTest {
             "modular                % inst?rng=A&dom=A&args=[A]",
             "right_distributive     % inst?rng=A&dom=A&args=[A] | inst?rng=A&dom=A&args=[S]",
             // the carrier to itself, the arity stated only by `args` — an ELEMENT law, or a law whose claims
-            // span arities: no `args` key at all is the arity-agnostic spelling
+            // span arities: no `args` key at all is the arity-agnostic written form
             "absorbing              % inst?rng=A&dom=A",
             "idempotent             % inst?rng=A&dom=A",
             "involution             % inst?rng=A&dom=A",
@@ -99,7 +99,7 @@ public class LawTest extends AbstractMetatronTest {
                 law + " answers a different set of shapes");
         for (final fURI signature : signatures) {
             final String rendered = signature.toString();
-            assertEquals(rendered, f(rendered).toString());   // the table itself is parseable, spelled as written
+            assertEquals(rendered, f(rendered).toString());   // the table itself is parseable, written as written
             // the args component, which is where the operand types live, survives the parser
             final List<String> expectedArgs = rendered.contains("args=[S]") ? List.of("S")
                     : rendered.contains("args=[") ? List.of("A") : List.<String>of();
@@ -109,7 +109,7 @@ public class LawTest extends AbstractMetatronTest {
     }
 
     /**
-     * The table is COMPLETE, and every entry obeys the canonical spelling rules: the carrier is the poly variable
+     * The table is COMPLETE, and every entry obeys the canonical written form rules: the carrier is the poly variable
      * {@code A} (never {@code #}, which would flip {@link fURI#hasPattern()} for a query value), no {@code args} key is
      * written when there are no arguments, and a uri carrying arguments writes exactly one {@code args=[...]} key.
      */
@@ -119,7 +119,7 @@ public class LawTest extends AbstractMetatronTest {
             assertFalse(law.wrt().isEmpty(), law + " answers no signature");
             for (final fURI signature : law.wrt()) {
             final String rendered = signature.toString();
-            assertFalse(rendered.contains("#"), law + " spells its carrier with #, which flips hasPattern()");
+            assertFalse(rendered.contains("#"), law + " writes its carrier with #, which flips hasPattern()");
             assertFalse(signature.hasPattern(), law + " should declare no wildcard: " + rendered);
             assertFalse(rendered.contains("args=[]"), law + " writes an empty args component: " + rendered);
             assertFalse(rendered.contains("args=]"), law + " writes a malformed args component: " + rendered);
@@ -139,7 +139,7 @@ public class LawTest extends AbstractMetatronTest {
     }
 
     /**
-     * A fold is spelled with the many-copies coefficient on its DOMAIN and none on its range — the one place a
+     * A fold is written with the many-copies coefficient on its DOMAIN and none on its range — the one place a
      * signature states how many of the carrier arrive, so it is asserted apart from the table's arity cases.
      */
     @Test

@@ -105,8 +105,8 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
                         .allMatch(o -> T(f("/m/int")).pathIncludes(o.asInst().dom())),
                 "and nothing off int's path: " + exact);
 
-        // THE LATTICE CASE: a nat query admits the int contract. nat lives at /m/math/nat — the language spells it
-        // short, the read routes the short name to that address, and both spellings must ask the same question.
+        // THE LATTICE CASE: a nat query admits the int contract. nat lives at /m/math/nat — the language writes it
+        // short, the read routes the short name to that address, and both written forms must ask the same question.
         final Type nat = T(f(NAT_TID.name()));
         final Obj admitted = Machine.read(f("plus").dom(f(NAT_TID.name())));
         assertFalse(admitted.isNoObj(), "plus?nat<=nat must admit a contract: " + admitted);
@@ -279,7 +279,7 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
     /**
      * THE REWRITE ACCESS POINT (Marko, 2026-11-10) — mtron reaches a machine's rewrites at {@code ~::instset/rewrite}. A read there
      * answers the effective pool, and {@code rewrite/<name>} a rewrite by its name, walked as a path or projected with
-     * {@code >>}. A write there lands in the machine's own level. So a rewrite is switched off and back on in mtron, in a
+     * {@code >>}. A write there is received in the machine's own level. So a rewrite is switched off and back on in mtron, in a
      * child and only there. And a set's own path walks its rec as {@code >>} projects it. An argument that is an
      * instruction is code, applied to the lhs, so a LITERAL instruction is written blocked, {@code addr -> |inst}
      * ({@code addr.ref(block(inst))}). A COMPUTED one is not: {@code |} takes the next element only, so in

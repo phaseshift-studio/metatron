@@ -254,7 +254,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
      * ?INCRQ ATTACHES THE ID IT SECURED BY selfVID (QCollection.stamped; Marko, 2026-12-23): MongoDB generates the
      * document's ObjectId, a rec given {@code <mongo:incrq_people/_?incrq>} is then the document's, read back at its own vid
      * ($vid), and a value written there by {@code ->} is answered by a copy at the document's address, so a literal a code
-     * writes once per run is answered each run at its own document. A collection-level ?incrq lands in its collection.
+     * writes once per run is answered each run at its own document. A collection-level ?incrq is received in its collection.
      * Each row is {@code how the document is created % a code, $vid the created obj's vid % its answer}.
      */
     @Training.SkipTraining(
@@ -1945,7 +1945,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
      * the count plan read it as db/collection and counted all of rewrite_test. {@code *amongo:+} reads every entry of
      * collection {@code amongo}. After a flat write the read lists the flat entry, and the plans read the absent
      * collection: mql_count counted 0, mql_sum summed 0 and mql_mean answered 0.0, and mql_limit read it too. After a
-     * document write mql_count counts it, which pins the plan's parse: the parse before 84bf76158 read the source as
+     * document write mql_count counts it, which asserts the plan's parse: the parse before 84bf76158 read the source as
      * collection {@code +} and declined it. The rows are {@code the write % code % what the walk answers % the op the
      * plan reads with}, and the plan is applied on its own as well.
      */

@@ -207,7 +207,7 @@ public class MachineComponentScriptTest extends AbstractMetatronTest {
     /**
      * THE COMPILER IS FORKED AT THE PUSH, read and written through its address, with the typer's check points as the
      * example: INHERIT the parent's state at the push, OWN writes, NO LEAK UP, the parent's later writes are its own
-     * (the fork), a grandchild forks its parent, NO LEAK ACROSS to a sibling, and the update spelling is a write too.
+     * (the fork), a grandchild forks its parent, NO LEAK ACROSS to a sibling, and the update written form is a write too.
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
@@ -218,7 +218,7 @@ public class MachineComponentScriptTest extends AbstractMetatronTest {
         "*~::compiler/process/typer/check/inst_rng % false                 [-- INHERIT: the clone carries it --]",
         "[STATE] ~::compiler/process/typer/check/inst_rng -> true          [-- OWN --]",
         "*~::compiler/process/typer/check/inst_rng % true",
-        "*::fork_root::fork_a::compiler/process/typer/check/inst_rng % true  [-- one address, spelled absolutely --]",
+        "*::fork_root::fork_a::compiler/process/typer/check/inst_rng % true  [-- one address, written absolutely --]",
         "*::fork_root::compiler/process/typer/check/inst_rng % false        [-- NO LEAK UP --]",
         "[STATE] @~::compiler/process/typer/check >>= [obj_write=>false]   [-- an update is a write too --]",
         "*~::compiler/process/typer/check/obj_write % false",

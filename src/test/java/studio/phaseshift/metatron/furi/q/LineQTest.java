@@ -106,7 +106,7 @@ public interface LineQTest extends QProcTest {
                 // ?lineq=2 (the line count) appends a single line
                 "$$/xyz?lineq=2 -> \"line3\"            % \"line3\"",
                 "*$$/xyz                                 % \"\"\"line1\nline2\nline3\"\"\"",
-                // appending beyond the line count also lands at the end
+                // appending beyond the line count also is received at the end
                 "$$/xyz?lineq=99 -> \"line4\"           % \"line4\"",
                 "*$$/xyz                                 % \"\"\"line1\nline2\nline3\nline4\"\"\""}) {
             final Obj resultObj = ObjmtronSerializer.parse(make(source.split("%")[0])).apply();

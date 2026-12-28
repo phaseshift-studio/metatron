@@ -323,7 +323,7 @@ public class StatusLineTest extends AbstractMetatronTest {
 
     /**
      * THE MACHINE SEGMENT OPENS THE FRAME TREE: a bordered popup whose bottom border sits one row above the bar and
-     * whose rows are the VM's frame tree, rooted at the root machine the bar spells {@code /.}. It is the same
+     * whose rows are the VM's frame tree, rooted at the root machine the bar writes {@code /.}. It is the same
      * popup rule as the message history — a click outside dismisses it — so the only way it changes what you see is
      * a click on one of its nodes.
      */

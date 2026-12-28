@@ -41,7 +41,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * THE NANORC IS THE STANDARD OF TRUTH — the question these assertions answer is whether the
  * generated browser grammar means what the terminal engine means.
  * <p>
- * The pipeline is pinned at both ends: the regex dialect is jline's posix-to-java fixup
+ * The pipeline is stated at both ends: the regex dialect is jline's posix-to-java fixup
  * ({@code fixRegexes}/{@code replaceClass}), and the applied result is the span structure the
  * terminal's own jline highlighter produces for probe lines — the browser grammar's emitted rules,
  * reversed and simulated with highlight.js's first-mode-wins scan, must paint the same spans in the
@@ -165,13 +165,13 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
             "'(?<n>x)' % '(?<n>[xX])'",
             "'(?:(?<=<=)|(?<=&))[a-z]' % '(?:(?<=<=)|(?<=&))[a-zA-Z]'"
     })
-    public void anIcolorRegexSpellsOutBothCases(final String js, final String expected) {
+    public void anIcolorRegexWritesOutBothCases(final String js, final String expected) {
         assertEquals(expected, NanorcToHljs.foldCase(js));
     }
 
     /**
      * the fold's oracle: highlight.js drops a mode's own i flag, so an icolor rule's browser regex
-     * spells its case out, and compiled with no flag it finds what the rule finds under the
+     * writes its case out, and compiled with no flag it finds what the rule finds under the
      * CASE_INSENSITIVE flag jline compiles icolor with, rule by rule over the real nanorc
      */
     @Test
@@ -240,7 +240,7 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
             assertFalse(js.contains("[[:alnum:]]"));
             assertFalse(js.contains("\\p{"));
             // no mode carries a flag: highlight.js compiles every mode with its own, m among them, so an
-            // anchored rule reads line by line as jline's does, and an icolor rule spells its case out
+            // anchored rule reads line by line as jline's does, and an icolor rule writes its case out
             assertTrue(js.contains("(true|false)([^\\/]|$)/, relevance: 0"));
             assertTrue(js.contains("[Ee][-+]?[0-9]+"));
             assertFalse(Pattern.compile("/[a-z]+(, relevance|, end: | },)").matcher(full + subset).find());
@@ -405,7 +405,7 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
     /**
      * the color names jline 4.4.8's nanorc style compiler resolves — "gray" and "grey" are NOT
      * among them (probe-proven: rules carrying them never paint); "bright-black" (or the
-     * unhyphenated "brightblack") is the spelling that works
+     * unhyphenated "brightblack") is the written form that works
      */
     private static final java.util.Set<String> JLINE_COLORS = java.util.Set.of(
             "blue", "yellow", "red", "green", "cyan", "magenta", "bright-black", "brightblack");
@@ -433,7 +433,7 @@ public class NanorcToHljsTest extends AbstractMetatronTest {
      * emission order (the reversed nanorc list — nano's later-wins), and each mode CONSUMES its
      * match; regions consume to their end. Each mode runs the regex the grammar emits, with no
      * flag, as highlight.js compiles it. The paint-model parity probes cannot see this side.
-     * These probes pin the nanorc's own documented repaint contracts (its X=> marker block): the cyan
+     * These probes assert the nanorc's own documented repaint contracts (its X=> marker block): the cyan
      * X=> repaint beats the earlier red rule, a bare X=> stays red, and a comment is one gray
      * region (gray works in the browser even though jline's compiler refuses the name). A uri
      * branch's members are blue between its green braces and commas, while a poly's, a point's

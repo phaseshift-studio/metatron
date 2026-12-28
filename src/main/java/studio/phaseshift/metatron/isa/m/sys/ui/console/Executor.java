@@ -61,7 +61,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
  * The execution engine behind a prompt — or behind anything else that has code to run, an agent sharing the console
- * included. No console in it: {@link #submit} puts a line on the {@link #history} and runs it, and every answer lands
+ * included. No console in it: {@link #submit} puts a line on the {@link #history} and runs it, and every answer is received
  * on the {@link #history} after it.
  * <p>
  * ONE FUNNEL (Marko, 2026-12-03). Every event — a submit, an answer, a chat line — enters through {@link #post}: it
@@ -84,7 +84,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * A bare value is not a program, so it is shown, not consumed. When a redirect target sits on {@link #input}, a line
  * is handed on to it as written, so nothing this machine compiled runs elsewhere.
  * <p>
- * The console is one consumer of it — the {@code <alt>}+{@code b} detach question, the join, the landing machine's
+ * The console is one consumer of it — the {@code <alt>}+{@code b} detach question, the join, the arrival machine's
  * perspective, and the status bar, panes and turns all live on the console side, in
  * {@link Console#execute(String)}.
  */
@@ -116,13 +116,13 @@ public final class Executor extends MRec {
     /**
      * The started machines still running, by vid: the live handle a halt needs, and what each has printed. A machine's
      * address cannot serve: the processor files a re-coded copy there once the run starts, and stopping the copy stops
-     * nothing. A job is let go in the same act its answer lands: always running or answered.
+     * nothing. A job is let go in the same act its answer is received: always running or answered.
      */
     private final Map<fURI, Job> running = new HashMap<>();
 
     /**
      * A RUNNING JOB: its machine, and its stdout, a capture bound for its whole run (its threads too), read while it
-     * runs ({@link #printed(fURI)}) and taken with its answer when it lands, as {@code std:out}.
+     * runs ({@link #printed(fURI)}) and taken with its answer when it is received, as {@code std:out}.
      */
     private record Job(Computer computer, mSystem.Capture printed) {
     }
@@ -130,7 +130,7 @@ public final class Executor extends MRec {
     /**
      * THE PROMISES, by address, in the order they were made: a job that outlives its kickoff budget is pinned here
      * instead of being waited on. The SLOT holds a {@code [state=>run, at=><address>]} rec while the job runs and
-     * the WHOLE answer once it lands (the ledger keeps a clipped preview), so a read never blocks on a future.
+     * the WHOLE answer once it is received (the ledger keeps a clipped preview), so a read never blocks on a future.
      * The live future and its job stay in Java, where {@link #resolve(fURI, long)} and {@link #halt(fURI)} find
      * them: a rec resolves a FutureObj the moment it is put in one, which is why the future never sits in space.
      */
@@ -144,8 +144,8 @@ public final class Executor extends MRec {
     private long seq = 0;
 
     /**
-     * The console's address space, {@code <console>/#}: an answer whose vid lies in it lands as a pointer to that vid,
-     * never a copy (see {@link #land}). The executor itself lives below the machine's processor
+     * The console's address space, {@code <console>/#}: an answer whose vid lies in it is received as a pointer to that vid,
+     * never a copy (see {@link #is received}). The executor itself lives below the machine's processor
      * ({@code ~/proc/executor}); this space is the console it serves. Null without a console.
      */
     private fURI console;
@@ -176,7 +176,7 @@ public final class Executor extends MRec {
     }
 
     /**
-     * ADOPT A CONSOLE. The console this executor serves names the address space an answer read from it lands at as a
+     * ADOPT A CONSOLE. The console this executor serves names the address space an answer read from it is received at as a
      * pointer, and the user a submit without one is tagged as. An executor is adopted once (see {@link #served()});
      * one no console adopts keeps answering with no space of its own and a noobj user.
      */
@@ -198,7 +198,7 @@ public final class Executor extends MRec {
     }
 
     /**
-     * The console's address space, {@code <console>/#}: an answer whose vid lies in it lands as a pointer to where
+     * The console's address space, {@code <console>/#}: an answer whose vid lies in it is received as a pointer to where
      * it was read, never a copy. Null for an executor no console has adopted.
      */
     fURI consoleSpace() {
@@ -207,7 +207,7 @@ public final class Executor extends MRec {
 
     /**
      * The access points answer the ledgers AS THEY STAND, a copy: what a reader read stays what it read, and it never holds
-     * the answer of the job that read it, which lands after the read.
+     * the answer of the job that read it, which is received after the read.
      */
     @Override
     public <O extends Obj> O at(final Obj key) {
@@ -231,7 +231,7 @@ public final class Executor extends MRec {
 
     /**
      * An access point's copy, carrying the access point's address as its vid: stamped, never written (a write would file the copy at
-     * the access point), so a job that answers an access point read lands as a pointer to the access point (see {@link #land}).
+     * the access point), so a job that answers an access point read is received as a pointer to the access point (see {@link #is received}).
      */
     private Lst access(final String key, final Stream<Obj> entries) {
         final Lst copy = lst(entries.toArray(Obj[]::new));
@@ -246,12 +246,12 @@ public final class Executor extends MRec {
      *
      * <ul>
      * <li>a value, or a line the compiler leaves a value ({@code 5.plus(0)} compiles to {@code start(5)}) — answered as
-     * itself; its answer lands at once.</li>
-     * <li>a line with a redirect target — read and applied on the target; its answer lands at once.</li>
+     * itself; its answer is received at once.</li>
+     * <li>a line with a redirect target — read and applied on the target; its answer is received at once.</li>
      * <li>otherwise — compiled in the frame the thread stands in and started through the machine's processor; the
-     * started machine is answered here, and its own answer lands when it halts.</li>
+     * started machine is answered here, and its own answer is received when it halts.</li>
      * </ul>
-     * A line that cannot run answers the fail that stopped it, and that lands like any answer.
+     * A line that cannot run answers the fail that stopped it, and that is received like any answer.
      * <p>
      * THE LINE IS HANDED TO THE COMPILER AS TEXT, as {@link Machine#evaluate(String)} hands it (Marko, 2026-12-25:
      * "let Machine.evaluate(String) do it"): the compiler's parse stage reads it, and a line compiled before, where
@@ -277,7 +277,7 @@ public final class Executor extends MRec {
                 final Obj read = Machine.parse(line);
                 // answered here, at once: what it prints goes to the submitter's own stdout too (an agent's tool call)
                 final mSystem.Capture printed = this.capture(who, mSystem.Helper.bound() ? mSystem.out() : null);
-                return this.land(submit, who, printed.call(() -> read.isCode() || read.isInst() ? this.input.apply(read) :
+                return this.receive(submit, who, printed.call(() -> read.isCode() || read.isInst() ? this.input.apply(read) :
                         Obj.Helper.construct(read).apply()), null, printed);
             }
             // WHERE THE THREAD STANDS.  Not a vid: that RESOLVES (to the root's machine), so
@@ -286,11 +286,11 @@ public final class Executor extends MRec {
             // a move cannot persist across lines: the consumer would keep asking where it started.
             final Machine machine = Machine.current();
             // THE LINE IS COMPILED BEFORE ANYTHING READS ITS RESOLUTION, as the ws eval compiles a program: read
-            // first, a tail's instructions, the landing machine's to resolve, were reported here.
+            // first, a tail's instructions, the arrival machine's to resolve, were reported here.
             final Obj program = Machine.compile(line);
             // a line that does not parse or compile answers its fail as it came
             if (program.isFail())
-                return this.land(submit, who, program, null, null);
+                return this.receive(submit, who, program, null, null);
             final Code compiled = program.asCode();
             final Call head = compiled.tryToInst();
             if (head.isInst() && START_INST_TID.equals(head.tid().basePath())
@@ -301,7 +301,7 @@ public final class Executor extends MRec {
                 // disagreed), so a value short-circuits here and answers as itself. The compiler lifts a value to
                 // start(value) (Parser.Helper.toCode), so a program that starts values and does nothing else is a
                 // value, run as Machine.evaluate runs a program of one instruction.
-                return this.land(submit, who, head.asInst().apply(noobj()), null, null);
+                return this.receive(submit, who, head.asInst().apply(noobj()), null, null);
             final List<Inst> unresolved = Call.Helper.getUnresolvedInsts(compiled);
             if (!unresolved.isEmpty()) {
                 if (Typer.Helper.codeResolve())
@@ -318,7 +318,7 @@ public final class Executor extends MRec {
             started = mach;
             printed.run(mach::applyAsync);
             // THE MACHINE ANSWERS WHEN IT HALTS, on a thread of its own: whoever started it may detach it or never
-            // wait for it (an agent's slow job), and its answer still lands, after everything that landed first
+            // wait for it (an agent's slow job), and its answer still is received, after everything that was received first
             FutureObj.async(instLambda((lhs, inst) -> {
                 Obj halted;
                 try {
@@ -327,17 +327,17 @@ public final class Executor extends MRec {
                     // the fail that ended it: an interrupt (a halt), a cancel, a raise
                     halted = fail(e);
                 }
-                this.land(submit, who, halted, mach, null);
+                this.receive(submit, who, halted, mach, null);
                 this.settle(mach.future(), halted);
                 return noobj();
             }));
             return mach;
         } catch (final Exception | StackOverflowError e) {
             // A JOB WHOSE ANSWER CANNOT LAND IS NO JOB: started without its watcher, it would run unseen and stay
-            // listed as running forever, so it is stopped and its fail lands in its place
+            // listed as running forever, so it is stopped and its fail is received in its place
             if (null != started)
                 started.stop();
-            return this.land(submit, who, e instanceof StackOverflowError ? fail("stack overflow evaluating console input at %s", MTronException.originOf(e)) : fail(e), started, null);
+            return this.receive(submit, who, e instanceof StackOverflowError ? fail("stack overflow evaluating console input at %s", MTronException.originOf(e)) : fail(e), started, null);
         }
     }
 
@@ -383,7 +383,7 @@ public final class Executor extends MRec {
 
     /**
      * Keep the promise table the size of the ledgers, letting go of the OLDEST SETTLED promise first: a running
-     * one is never evicted, or its answer would have no slot to land in.
+     * one is never evicted, or its answer would have no slot to is received in.
      */
     private void trimPromises() {
         for (final Iterator<fURI> addresses = this.slots.keySet().iterator();
@@ -397,7 +397,7 @@ public final class Executor extends MRec {
     }
 
     /**
-     * SETTLE a pinned promise: the slot answers the WHOLE answer once the job lands, and the job is let go.
+     * SETTLE a pinned promise: the slot answers the WHOLE answer once the job is received, and the job is let go.
      */
     private void settle(final FutureObj<?> future, final Obj answer) {
         final fURI address = future.vid();
@@ -413,7 +413,7 @@ public final class Executor extends MRec {
     }
 
     /**
-     * THE ANSWER AT A PROMISE'S ADDRESS: the value once it landed, the future itself while it runs (or when the
+     * THE ANSWER AT A PROMISE'S ADDRESS: the value once it was received, the future itself while it runs (or when the
      * wait expires), and a fail when the job halted with one. An unknown address answers noobj.
      */
     public Obj resolve(final fURI address, final long millis) {
@@ -482,36 +482,36 @@ public final class Executor extends MRec {
      * <li>a fail CAUGHT: an obj the ledger's readers can interact with, not a poisoning fail;</li>
      * <li>an answer read from the console's own space (the console, this executor, its access points) as a LAZY POINTER to
      * where it was read: a copy would nest every earlier read of the console in every later one, so k reads of an access point
-     * rendered 2<sup>k</sup> times over, and a read of the executor would keep changing after it landed. An {@code @}
+     * rendered 2<sup>k</sup> times over, and a read of the executor would keep changing after it was received. An {@code @}
      * read anchors, so its vid says where it lives ({@code <console>/#}); a {@code *} read clones, so its vid is gone
      * and {@link #readOf} finds the place by Java identity;</li>
      * <li>anything else as itself.</li>
      * </ul>
      * <p>
-     * NOTHING IS RENDERED HERE. A landing runs on whatever thread answered (a job's watcher, an agent's MCP call), and
+     * NOTHING IS RENDERED HERE. An arrival runs on whatever thread answered (a job's watcher, an agent's MCP call), and
      * the console's renderer pages a render taller than the terminal through {@code less} on the console's own
      * terminal: a render check here opened the pager under the person's prompt, which then read their keys and left
      * its mouse reports ({@code <;68;2M}) in their input.
      *
      * @return the answer as it came, for the submitter
      */
-    private synchronized Obj land(final Obj submit, final Uri user, final Obj answer, final Computer machine,
+    private synchronized Obj receive(final Obj submit, final Uri user, final Obj answer, final Computer machine,
                                   final mSystem.Capture printed) {
         // where in the console the answer was read, if it was: an @ read keeps its vid, a * read is found by identity
         final fURI read = answer.isFail() ? null
                 : null != this.consoleSpace() && null != answer.vid() && answer.vid().test(this.consoleSpace())
                 ? answer.vid()
                 : this.readOf(answer);
-        final Obj landed = answer.isFail() ? answer.asFail().caught()
+        final Obj received = answer.isFail() ? answer.asFail().caught()
                 : null != read ? auto_from_(read).tryToInst()
                 : clip(answer);
-        // WHAT THE JOB PRINTED LANDS WITH ITS ANSWER, as std:out: a started job is let go as it lands, and its capture
+        // WHAT THE JOB PRINTED LANDS WITH ITS ANSWER, as std:out: a started job is let go as it is received, and its capture
         // closes (a thread it started that outlives it prints to the terminal)
         final Job job = null == machine ? null : this.running.remove(machine.vid());
         final mSystem.Capture kept = null == job ? printed : job.printed();
         final String text = null == kept ? "" : kept.take();
         final Obj[] fields = {uri(SUBMIT), submit, uri(USER), user,
-                uri(MACHINE), null == machine ? noobj() : uri(machine.vid()), uri(OBJ), landed};
+                uri(MACHINE), null == machine ? noobj() : uri(machine.vid()), uri(OBJ), received};
         this.post(this.history, HISTORY, text.isEmpty() ? fields : Stream.concat(
                 Arrays.stream(fields), Stream.of(uri(STD_OUT), clipPrinted(text))).toArray(Obj[]::new));
         return answer;
@@ -534,7 +534,7 @@ public final class Executor extends MRec {
     }
 
     /**
-     * What the job running at {@code machine} has printed so far: nothing once it has landed (its answer's
+     * What the job running at {@code machine} has printed so far: nothing once it has been received (its answer's
      * {@code std:out} then holds it), or when this executor never ran it.
      */
     public synchronized String printed(final fURI machine) {
@@ -554,13 +554,13 @@ public final class Executor extends MRec {
     /**
      * How large an answer may serialize before the stream keeps a clipped preview instead of the obj: a job that
      * answered a fat obj (a whole transcript, a big doc) is a bounded preview on the ledger, never the obj itself.
-     * The submitter is still handed the answer whole ({@link #land} returns it); the stream — history, chat, the
+     * The submitter is still handed the answer whole ({@link #is received} returns it); the stream — history, chat, the
      * shared panel, an agent's window — reads the clipped form.
      */
     private static final int LANDED_CLIP = 4096;
 
     /**
-     * The value the stream keeps for a landed answer: the obj itself while it renders small, else a clipped preview
+     * The value the stream keeps for a was received answer: the obj itself while it renders small, else a clipped preview
      * (the diagnostic serializer's clip limits, hard-cut to {@link #LANDED_CLIP} so a fat top-level string cannot
      * pass through the nested clip). A fail and a lazy pointer are never clipped — the fail must stay a fail (a
      * reader asks {@code isCaughtFail}), and a pointer is already lazy.
@@ -651,22 +651,22 @@ public final class Executor extends MRec {
     }
 
     /**
-     * The answer the job at {@code machine} landed, its ledger entry, waiting up to {@code millis} for it to land:
+     * The answer the job at {@code machine} was received, its ledger entry, waiting up to {@code millis} for it to is received:
      * whoever is handed it then finds it on the ledger too, and every later entry after it. The entry, not its obj, so a
-     * job that answered nothing has still landed.
+     * job that answered nothing has still was received.
      *
-     * @return the landed entry, or the empty rec when none landed in time (the job still runs, this executor never
+     * @return the was received entry, or the empty rec when none was received in time (the job still runs, this executor never
      * ran it, or its answer is older than the history keeps)
      */
     public synchronized Rec answered(final fURI machine, final long millis) throws InterruptedException {
         final long deadline = System.currentTimeMillis() + millis;
         while (true) {
-            final Rec landed = this.history.lstValue().stream().map(Obj::asRec)
+            final Rec received = this.history.lstValue().stream().map(Obj::asRec)
                     .filter(answer -> uri(machine).equals(answer.at(uri(MACHINE))))
                     .findFirst().orElse(rec0());
             final long remaining = deadline - System.currentTimeMillis();
-            if (!landed.isEmpty() || remaining <= 0)
-                return landed;
+            if (!received.isEmpty() || remaining <= 0)
+                return received;
             this.wait(remaining);
         }
     }

@@ -71,7 +71,7 @@ public class httpServerTest extends AbstractMetatronTest {
     private static Listener SERVER;
 
     /**
-     * Isolated copy of test resources — writes land here, not in src/test/resources/.
+     * Isolated copy of test resources — writes is received here, not in src/test/resources/.
      */
     private static final Path WEB_DATA_DIR = Path.of("target", "test-web-data");
 
@@ -182,7 +182,7 @@ public class httpServerTest extends AbstractMetatronTest {
         // THE CONNECTION URI CARRIES ITS ?q PROCESSORS TO THE SERVER. A RAW jdk http client makes the
         // proof decisive: no client-side space exists to consume the processor, so whatever changes in
         // the response changed on the SERVER, driven solely by the query param. The contract being
-        // pinned is the handler's: web_httpHandler reads with qprocLess() and spends ?mimeq on the
+        // stated is the handler's: web_httpHandler reads with qprocLess() and spends ?mimeq on the
         // RESPONSE — the processor negotiates the serialization, it never alters the far side's read.
         final java.net.http.HttpClient client = java.net.http.HttpClient.newHttpClient();
         final java.net.http.HttpResponse<String> plain = client.send(
@@ -217,7 +217,7 @@ public class httpServerTest extends AbstractMetatronTest {
     /**
      * A json POST used to fail before the client connected: the writer re-parsed the serialized body and called
      * {@code JsonElement.getAsString()} on it, which throws for the JsonObject a rec serializes to. These rows
-     * pin the bytes that actually reach the socket, for the shapes a body comes in as — a rec (the document), a
+     * assert the bytes that actually reach the socket, for the shapes a body comes in as — a rec (the document), a
      * str already typed json (a document too), and a plain str (a JSON string) — and for the two things a body
      * must survive on the way: a quote inside a <em>value</em> (escaped once, as JSON requires — the document
      * itself is never quoted again) and non-ASCII text (the bytes must not go through a decode/encode pair).
@@ -279,7 +279,7 @@ public class httpServerTest extends AbstractMetatronTest {
         assertNotEquals(noobj(), Machine.read(BASE_URL + "/index.html"), "the socket serves a request");
         final fURI analysisAddress = f("::net/listener").extend(f(BASE_URL).pathEncoding()).addQ("analq");
         assertTrue(Machine.read(analysisAddress).isRec(), "the socket's analysis is read by its registry key");
-        // the request is answered on a socket thread, so the meter may land a moment after the client returns
+        // the request is answered on a socket thread, so the meter may is received a moment after the client returns
         // a timer counts an observation before it adds its nanos, and its max is the last it writes: wait on the max
         for (int waited = 0; waited < 5_000
                 && Machine.read(analysisAddress).asRec().at(uri("read")).asRec().at(uri("max")).intValue() <= 0L

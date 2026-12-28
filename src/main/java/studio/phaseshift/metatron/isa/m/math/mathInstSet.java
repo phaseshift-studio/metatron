@@ -344,7 +344,7 @@ public class mathInstSet extends AbstractInstSet {
      */
     public static Uri nowDatetime() {
         // the one datetime construction: it lays the absolute path (a relative one renders the day glued to the
-        // hour, //2026.11:1804/...) and spells UTC +0000 where ZoneOffset.getId() answers Z
+        // hour, //2026.11:1804/...) and writes UTC +0000 where ZoneOffset.getId() answers Z
         return buildDatetimeUri(ZonedDateTime.now());
     }
 
@@ -884,7 +884,7 @@ public class mathInstSet extends AbstractInstSet {
                         return inst.arg(0);
                     })
                     // ORDERED BY ITS INSTANT, the epoch millis: as uri text the 10th sorts before the 9th (the day is the
-                    // unpadded port), and two zones' spellings of one instant are each at least the other
+                    // unpadded port), and two zones' written forms of one instant are each at least the other
                     .poset(as_(INT_TYPE).tryToInst().asInst())
                     .create();
         this.jvm().putAll(mutableMap(
@@ -1275,7 +1275,7 @@ public class mathInstSet extends AbstractInstSet {
                                     // machine and the evaluation's state stay its own, and its answer is collected within the time
                                     // (a lazy stream would outlive it). The code settling and the alarm firing race for `settled`:
                                     // an alarm that lost is stopped, and one that won is waited out (its future completes once its
-                                    // interrupt has landed) and the interrupt consumed, so the thread, a pooled one most often, is
+                                    // interrupt has been received) and the interrupt consumed, so the thread, a pooled one most often, is
                                     // never left interrupted. The alarm is a metatron thread, listed under /sys/thread/executor,
                                     // and A STOPPED ALARM FIRES: a stop from anywhere but the settled code brings the deadline
                                     // forward to now, and never takes it away.

@@ -48,7 +48,7 @@ import studio.phaseshift.metatron.util.CommonUtil;
  * The NETWORK's two membership questions, kept apart.
  * <p>
  * "Is this address <em>mine</em>?" and "is this address a <em>declared peer</em>?" are different questions with
- * different answers, and blurring them is what left the authority guard with no answer at all. This suite pins:
+ * different answers, and blurring them is what left the authority guard with no answer at all. This suite asserts:
  *
  * <ul>
  *   <li><b>mine is derived, not declared</b> — the authorities this machine answers on come from the {@code host}
@@ -153,7 +153,7 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
 
     /**
      * ALIASES COLLAPSE. The boot binds the wildcard while a peer addresses loopback; if those are not one service,
-     * the boundary forwards a request to itself — so this is a loop guard, not a nicety. Pinned on
+     * the boundary forwards a request to itself — so this is a loop guard, not a nicety. Stated on
      * {@link Network.Helper#sameService} itself: it is the comparison every reach decision goes through
      * ({@code peerOf}, {@code isPeer}, the ensure-peered scan).
      */
@@ -164,7 +164,7 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
                 "ws://0.0.0.0:19193 % ws://127.0.0.1:19193/x % true  % and so is 127.0.0.1",
                 "ws://0.0.0.0:19193 % ws://[::1]:19193/x     % true  % and the IPv6 loopback",
                 "ws://[::]:19193    % ws://localhost:19193/x % true  % and the IPv6 wildcard bind",
-                "ws://[0:0:0:0:0:0:0:0]:19193 % ws://127.0.0.1:19193/x % true % spelled uncompressed, as a socket reports it",
+                "ws://[0:0:0:0:0:0:0:0]:19193 % ws://127.0.0.1:19193/x % true % written uncompressed, as a socket reports it",
                 "ws://0.0.0.0:19193 % ws://localhost:19194/x % false % a different port is a different service",
                 "ws://0.0.0.0:19193 % ws://elsewhere:19193/x % false % and a different host certainly is",
             },
@@ -175,9 +175,9 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
     }
 
     /**
-     * THIS HOST'S NAME IS A SPELLING OF THIS BOX TOO: {@code ::net/host}, the name a vid leaves by, is the loopback's
+     * THIS HOST'S NAME IS A WRITTEN FORM OF THIS BOX TOO: {@code ::net/host}, the name a vid leaves by, is the loopback's
      * service at a port both state. Every JVM on a box shares the box's name, so the port is what tells them apart,
-     * and a name that states none is no service of this box's. The name is pinned, so no row reads the build host's.
+     * and a name that states none is no service of this box's. The name is stated, so no row reads the build host's.
      */
     @ParameterizedTest
     @CsvSource(
@@ -192,7 +192,7 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
                 "ws://booger:19193    % ws://elsewhere:19193/x % false % nor are two names, neither of them loopback",
             },
             delimiter = '%')
-    public void testThisHostsNameIsALoopbackSpelling(
+    public void testThisHostsNameIsALoopbackWrittenForm(
             final String bound, final String addressed, final boolean same, final String desc) {
         final Network network = Machine.current().network();
         final Obj named = network.read(f(HOST));
@@ -252,7 +252,7 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
 
     /**
      * A NAME TWO ROWS LIST IS NO MACHINE'S: two machines that announce one name (two boxes left at a default host name)
-     * make it name neither, so a vid spelled by it reaches no peer, never whichever machine was heard first. Each is still
+     * make it name neither, so a vid written by it reaches no peer, never whichever machine was heard first. Each is still
      * found at its address.
      */
     @Test
@@ -309,7 +309,7 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
      * reports, declared and never emergent.
      * <p>
      * A DETACHED cluster is used on purpose: it has real server addresses and a real roster written by
-     * {@link PeerCluster#connect()}, but no processes and no sockets, so this pins membership and identity without
+     * {@link PeerCluster#connect()}, but no processes and no sockets, so this asserts membership and identity without
      * going near the wire. Reaching a peer is the next slice, and that is what {@code NetworkTest} asserts.
      */
     @Test
@@ -384,7 +384,7 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
      * <p>
      * That is now the deliberate difference between the two homes: the CONNECTIONS a machine holds live on the
      * component's {@code peer} field (which is what {@code NetworkUnion} makes
-     * frame-local: never inherited, never shared), while the known servers stay one list for the whole system. Pinned so the split
+     * frame-local: never inherited, never shared), while the known servers stay one list for the whole system. Stated so the split
      * stays a decision rather than an accident.
      */
     @Test
@@ -414,7 +414,7 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
     /**
      * A PEER KEY IS A LEGAL PATH: the dial's scheme, every label of its host, its port and its route, one segment
      * each — no dot and no colon survives into a segment, no {@code ?q} reaches the key, and a loopback alias is
-     * spelled {@code localhost}, so the aliases of one service share one member. Each row: the dial % its key.
+     * written {@code localhost}, so the aliases of one service share one member. Each row: the dial % its key.
      */
     @ParameterizedTest
     @CsvSource(

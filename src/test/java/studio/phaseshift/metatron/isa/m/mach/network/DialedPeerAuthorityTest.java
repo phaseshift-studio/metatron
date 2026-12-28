@@ -53,7 +53,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * THE DIALED PEER, ACROSS A REAL PROCESS BOUNDARY. A console dials with a {@code ws_client}, whose peer is reached
  * through the instructions that client declares (its {@code inst}). The adapter that once stood between them used to
  * compute the outbound message HERE — a read
- * answered this machine's memory and a write landed in it — and no loopback suite could see it, because inside
+ * answered this machine's memory and a write was received in it — and no loopback suite could see it, because inside
  * one JVM the near store and the far store are the same store. A forked peer is the only example, and a value
  * planted on each side of the same path is the only proof of which side answered.
  */
@@ -92,7 +92,7 @@ public class DialedPeerAuthorityTest extends AbstractMetatronTest {
     }
 
     /**
-     * the peer's address for a path, as a console spells it: ws://host:port/root/path
+     * the peer's address for a path, as a console writes it: ws://host:port/root/path
      */
     private static fURI there(final String path) {
         return cluster.node(1).authority().origin().extend(PeerCluster.ROOT).extend(path);
@@ -118,9 +118,9 @@ public class DialedPeerAuthorityTest extends AbstractMetatronTest {
     }
 
     @Test
-    void testWriteLandsOnTheDialedPeer() {
+    void testWriteIsReceivedByTheDialedPeer() {
         Machine.write(there("d"), jnt(42));
-        assertEquals(jnt(42), heldThere("d"), "a ws:// write through a dialed peer must land in the peer's store");
+        assertEquals(jnt(42), heldThere("d"), "a ws:// write through a dialed peer must is received in the peer's store");
         assertEquals(noobj(), Machine.read(here("d")), "and must leave this machine's own store untouched");
     }
 

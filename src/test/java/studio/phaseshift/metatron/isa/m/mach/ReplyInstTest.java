@@ -42,7 +42,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * THE ROUND-TRIP ANCHOR, at the language level — the half a forked peer cannot show.
  * <p>
  * {@code anchor} is wire vocabulary: a round-tripping client WRAPS the program it ships, so the frame's root is the
- * anchor and the program is its blocking argument. Two things follow, and both are pinned here. The anchor applies
+ * anchor and the program is its blocking argument. Two things follow, and both are stated here. The anchor applies
  * the tag to the ANSWER, so an absent answer still leaves with an address — as {@link machInstSet#NOOBJ_SENTINEL},
  * because {@code noobj} is the coefficient-zero singleton and no writer will render it with a vid. And it addresses
  * the answer by CLONING it ({@code clone().selfVID}), never by {@code vid()}, which clones and then WRITES the obj at
@@ -139,7 +139,7 @@ public class ReplyInstTest extends AbstractMetatronTest {
 
     /**
      * The client's reply read: the frame evaluated with {@link Obj.Helper#SELF_VID} bound, as
-     * {@code WebSocketRecClient.onMessage} reads it ({@code mtron_wsHandlerEvaluationTest} pins that the client binds it).
+     * {@code WebSocketRecClient.onMessage} reads it ({@code mtron_wsHandlerEvaluationTest} asserts that the client binds it).
      */
     private static Obj replyRead(final String frame) {
         return ScopedValue.where(Obj.Helper.SELF_VID, true).call(() -> ObjmtronSerializer.single().read(frame));

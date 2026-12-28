@@ -92,7 +92,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 public class AnalyzerTest extends AbstractMetatronTest {
 
     /**
-     * how long to wait for a publication: several steps, so a scheduled one has surely landed
+     * how long to wait for a publication: several steps, so a scheduled one has surely was received
      */
     private static final long PUBLISHED_MS = 4 * BasicAnalyzer.DEFAULT_STEP;
 
@@ -379,7 +379,7 @@ public class AnalyzerTest extends AbstractMetatronTest {
             analyzer.incr(f(WIRE).extend(f(SENT)), 2L);
             final fURI at = f("~::" + component).extend(ANALYZER);
             Machine.write(at.extend(STEP), jnt(400));
-            assertEquals(400L, analyzer.atDirect(uri(STEP)).intValue(), "a field write lands in the analyzer itself");
+            assertEquals(400L, analyzer.atDirect(uri(STEP)).intValue(), "a field write is received in the analyzer itself");
             assertEquals(400L, Machine.read(at.extend(STEP)).intValue(), "and is read back at its address");
             Machine.write(at, rec(uri(STEP), jnt(300)));
             assertSame(analyzer, machine.<Component>at(uri(component)).analyzer(), "a write at the analyzer never replaces it");
@@ -388,7 +388,7 @@ public class AnalyzerTest extends AbstractMetatronTest {
             Machine.write(at.extend(ANALYSIS), jnt(5));
             assertEquals(2L, Machine.read(at.extend(ANALYSIS).extend(WIRE).extend(SENT)).intValue(),
                     "an analysis is derived from its meters, and takes no write");
-            // the mtron spelling of the same declaration: an update of the analyzer read where it lives
+            // the mtron written form of the same declaration: an update of the analyzer read where it lives
             ObjmtronSerializer.parse("@~::" + component + "/analyzer >>= [step => 200]").apply();
             assertEquals(200L, machine.<Component>at(uri(component)).analyzer().atDirect(uri(STEP)).intValue(),
                     "an update declares a setting");
@@ -1341,7 +1341,7 @@ public class AnalyzerTest extends AbstractMetatronTest {
         try {
             final Analyzer processor = machine.processor().analyzer();
             ObjmtronSerializer.parse("~::proc/analyzer/analysis?subq -> sub::[code=>>>1.to(/usr/analyzer_observer)]").apply();
-            // the subscription's own evaluation is a change; its delivery is counted as it starts, before its write lands
+            // the subscription's own evaluation is a change; its delivery is counted as it starts, before its write is received
             await(() -> !Machine.read(heard).isNoObj(), "the first delivery");
             final long settled = quiet(() -> read(processor.analysis(), "eval"), "the processor's eval");
             final int computers = machine.processor().computers().jvm().size();

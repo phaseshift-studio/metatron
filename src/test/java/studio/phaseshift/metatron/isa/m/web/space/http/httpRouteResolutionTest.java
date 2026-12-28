@@ -64,7 +64,7 @@ class httpRouteResolutionTest extends AbstractMetatronTest {
     }
 
     /**
-     * Resolving a route value <em>against a request</em> — the two templated spellings, and the distinction the
+     * Resolving a route value <em>against a request</em> — the two templated written forms, and the distinction the
      * templating turns on: a templated value has seen the request path, so the uri it produces <em>is</em> the
      * address ({@code address}), while an untemplated uri names a root the mount still extends ({@code webRoot}).
      * Exactly one of the two is ever set, which is what tells the handler whether to append the request path.

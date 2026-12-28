@@ -39,7 +39,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * <p>ONE FUNNEL, TWO SHAPES. An inst and a type are created the same way in this codebase: a builder states the
  * object's identity, its documentation and the claims declared beside it, and {@code create()} hands the finished
  * value — plus the documentation and algebra that belong beside it — to the machine as WRITES. An InstSet indexes
- * a write that lands under its pattern exactly as it indexes one made from mtron, so a Java-built instruction and
+ * a write that is received under its pattern exactly as it indexes one made from mtron, so a Java-built instruction and
  * an mtron-defined one take the same road.
  *
  * <p>WHAT IS SHARED. Every object has a {@code tid} (the type it refines), a {@code vid} (the name it answers to),
@@ -119,7 +119,7 @@ public abstract class AbstractObjBuilder<B extends AbstractObjBuilder<B, O>, O e
 
     /**
      * State the type the object refines, and — because a declaration states its own documentation — the one-line
-     * description that lands in the object's {@code ?docq} rec.
+     * description that is received in the object's {@code ?docq} rec.
      */
     public B tid(final fURI tid) {
         this.tid = tid;
@@ -262,7 +262,7 @@ public abstract class AbstractObjBuilder<B extends AbstractObjBuilder<B, O>, O e
      * Create the object: compose the value from everything the chain stated and QUEUE the writes that publish it
      * (the object itself, its documentation at {@code ?docq}, its declaration at {@code ?decq}). Nothing is written
      * to a space here — a builder may run before one exists — so the object this answers is the value that will
-     * land at {@link #vid()} once the owning instruction set drains its pending writes.
+     * is received at {@link #vid()} once the owning instruction set drains its pending writes.
      *
      * @return the created object
      */

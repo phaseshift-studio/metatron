@@ -94,7 +94,7 @@ public class AppPageGeneratorTest extends AbstractMetatronTest {
 
     /**
      * Three gaps: two fixed, one open. Gap 1's merge is written in UTC, as a reflog may record it, and is the
-     * same instant as 14:49:19-07:00, so every row that shows it pins the page's one clock.
+     * same instant as 14:49:19-07:00, so every row that shows it asserts the page's one clock.
      */
     private static final String GAPS = """
             [ { "id": 1, "title": "a uri with an en dash does not round-trip", "status": "fixed",

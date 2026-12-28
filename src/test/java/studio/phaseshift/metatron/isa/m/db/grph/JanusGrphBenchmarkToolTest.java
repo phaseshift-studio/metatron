@@ -96,7 +96,7 @@ public class JanusGrphBenchmarkToolTest extends AbstractGrphBenchmarkToolTest {
 
     /**
      * An address names the element by the id JanusGraph gave it ({@code g:V/1} is {@code g:V/4232}), and a script's
-     * seed by that id as a script spells it ({@code g.E(7)} is {@code g.E('1l0-39k-1lh-3bc')}).
+     * seed by that id as a script writes it ({@code g.E(7)} is {@code g.E('1l0-39k-1lh-3bc')}).
      */
     @Override
     protected String ids(final grphSpace graph, final String text) {

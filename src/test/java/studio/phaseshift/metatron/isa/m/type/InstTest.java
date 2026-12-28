@@ -257,7 +257,7 @@ public class InstTest extends AbstractObjTest {
             // B. A SEQUENCE: the first instruction's argument binds B, and the second's must match it ...
             "1           % test(true).test(true)      % test?A<=A(B::T).test?A<=A(B::T)              % test?int<=int(bool::T).test?int<=int(bool::T)",
             "1           % test(true).test('hello')   % test?A<=A(B::T).test?A<=A(B::T)              % null",
-            //    ... although that second instruction binds on its own: the pin belongs to the sequence
+            //    ... although that second instruction binds on its own: the assertion belongs to the sequence
             "1           % test('hello')              % test?A<=A(B::T)                              % test?int<=int(str::T)",
             // C. A CALL ARGUMENT is compiled later (true.type() parses as map(true).type()), so it is not checked
             "1           % test(true.type())          % test?A<=A(A::T)                              % test?int<=int(int::T)",
@@ -277,7 +277,7 @@ public class InstTest extends AbstractObjTest {
             // F. COEFFICIENTS. The dom keeps its own coefficient, and the lhs must fit it ...
             "{1,2}       % test()                     % test?A<=A{*}()                               % test?int<=int{*}()",
             "{1,2}       % test()                     % test?A<=A{+}()                               % test?int<=int{+}()",
-            //    ({*} is {0,}, zero or more, and {+} is {1,}, one or more: the same coefficients, spelled out)
+            //    ({*} is {0,}, zero or more, and {+} is {1,}, one or more: the same coefficients, written out)
             "{1,2}       % test()                     % test?A<=A{0,}()                              % test?int<=int{*}()",
             "{1,2}       % test()                     % test?A<=A{1,}()                              % test?int<=int{+}()",
             "{1,2}       % test()                     % test?A<=A{2}()                               % test?int<=int{2}()",
@@ -904,7 +904,7 @@ public class InstTest extends AbstractObjTest {
      * <p>
      * The typed call resolves through the binder; the UNTYPED one ({@code [2.0,3.5].nudge(5.6)}) falls through to the
      * global-read fallback in {@code Inst.resolve}, which used to attach the caller's list verbatim — leaving
-     * {@code delta} unbound and making the body's {@code *delta} read nothing. Both spellings, and the keyed one,
+     * {@code delta} unbound and making the body's {@code *delta} read nothing. Both written forms, and the keyed one,
      * must answer the same.
      */
     @Training(

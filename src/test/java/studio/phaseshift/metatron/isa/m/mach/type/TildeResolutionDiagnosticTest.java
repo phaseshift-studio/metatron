@@ -29,7 +29,7 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 
 /**
- * WHAT {@code ~} RESOLVES TO, pinned. {@code ~} IS THE CURRENT MACHINE: every memory impl resolves it against
+ * WHAT {@code ~} RESOLVES TO, stated. {@code ~} IS THE CURRENT MACHINE: every memory impl resolves it against
  * {@code Machine.current().vid()} BEFORE the relative/absolute split, so {@code ~/person} becomes the ordinary
  * absolute address {@code <current-vid>/person}. There is NO FALL-THROUGH to an enclosing frame — a parent's
  * ~-addressed value is INVISIBLE from a child, and so is a name.
@@ -40,7 +40,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
  * {@code Memory.read}. It matters because a vocabulary projection over {@code ~/inst}, {@code ~/type},
  * {@code ~/rewrite} and {@code ~/sugar} would NOT inherit for free — inheritance must be BUILT, by re-binding
  * {@code ~} at each level of the walk or by walking frames in the projection. This test must change when that
- * lands, which is exactly its job.
+ * is received, which is exactly its job.
  */
 public class TildeResolutionDiagnosticTest extends AbstractMetatronTest {
 
@@ -62,11 +62,11 @@ public class TildeResolutionDiagnosticTest extends AbstractMetatronTest {
                 + " read(/sys/person)=" + Machine.read(rootAddress)
                 + " read(childAddress)=" + (null == childAddress ? "n/a" : Machine.read(childAddress)));
 
-        // THE FINDING, pinned as an invariant. `~` resolves against Machine.current().vid() and the result is then
+        // THE FINDING, stated as an invariant. `~` resolves against Machine.current().vid() and the result is then
         // an ORDINARY ABSOLUTE ADDRESS: there is no fall-through to an enclosing frame, so a parent's ~-addressed
         // value is INVISIBLE from a child. Inheritance therefore has to be BUILT — re-bind ~ at each level of the
         // walk, or walk frames in the projection — and does not come for free with the address walk. This test
-        // must change when that lands, which is exactly its job.
+        // must change when that is received, which is exactly its job.
         assertEquals(noobj(), Machine.read(f("~/sys/person")),
                 "in the child, ~/sys/person resolves to this level's own /diag/sys/person and MISSES — no fall-through");
         assertEquals(jnt(7), Space.Helper.detach(Machine.read(rootAddress)),

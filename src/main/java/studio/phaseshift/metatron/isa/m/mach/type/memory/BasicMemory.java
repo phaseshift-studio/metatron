@@ -77,7 +77,7 @@ public class BasicMemory extends Component.Base implements Memory {
     private final ObjectMap<fURI, Set<fURI>> smallToBigRoutes;
 
     /**
-     * THE REVERSE, raw as well: {@code path => the short name it is spelled by} — what {@code small()} answers.
+     * THE REVERSE, raw as well: {@code path => the short name it is written by} — what {@code small()} answers.
      */
     private final ObjectMap<fURI, fURI> bigToSmallRoutes;
 
@@ -139,7 +139,7 @@ public class BasicMemory extends Component.Base implements Memory {
             return super.self(jvm, tid, vid);
         }
     };
-    // SHARED ACROSS THREADS: every thread's relative write lands here while others read it (variableStack), so the
+    // SHARED ACROSS THREADS: every thread's relative write is received here while others read it (variableStack), so the
     // map is concurrent. A put into a plain map broke another thread's Rec.at walk with a
     // ConcurrentModificationException (ten threads defining @names in one machine, CodeUpdateTest).
     private final Rec rootFrame = rec(new ConcurrentHashMap<>());
@@ -290,7 +290,7 @@ public class BasicMemory extends Component.Base implements Memory {
         // the own level's machine is reached through the union (this level is never parented), exactly as
         // vocabulary() does -- this.machine() answers mach0() here and would key the mount under the wrong address
         final Machine machine = null != this.union ? this.union.machine() : this.machine();
-        // a machine-relative mount (~::mem/space/dev) is resolved before keying: the constructor receives the spelling
+        // a machine-relative mount (~::mem/space/dev) is resolved before keying: the constructor receives the written form
         // the mount expression used, and an unresolved ~ would key the space beside its own address
         final fURI vid = null != Machine.current() && null != Machine.current().vid()
                 ? Machine.Helper.locate(Machine.current().vid(), mountVID)
@@ -450,7 +450,7 @@ public class BasicMemory extends Component.Base implements Memory {
             return furi;
         fURI temp;
         if (external) {
-            // NO ROUTE MEANS THE SPELLING STANDS: the default is the spelling itself, so every address the table does
+            // NO ROUTE MEANS THE WRITTEN FORM STANDS: the default is the written form itself, so every address the table does
             // not name (an absolute path, a wildcard, a relative one) answers as written. This is also what keeps the
             // resolver off the spaces: a space's redirect reads its route table, that rec read builds a uri, and a
             // uri asks big() for its home -- which is this line again.
@@ -549,8 +549,8 @@ public class BasicMemory extends Component.Base implements Memory {
         if (Machine.Helper.fromHere(vid))
             return this.read(Machine.Helper.locate(Machine.current().vid(), vid));
 
-        // the gatekeeper aligned the spelling once (Machine.Helper.align), so what reaches here is already canonical
-        // and only the coefficient is normalized -- a prefixed spelling can no longer match an ISA's tables by a
+        // the gatekeeper aligned the written form once (Machine.Helper.align), so what reaches here is already canonical
+        // and only the coefficient is normalized -- a prefixed written form can no longer match an ISA's tables by a
         // second, private alignment that the instruction-memory fallback never got
         final fURI readableVID = vid.one();
         /// ///////////////////

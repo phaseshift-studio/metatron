@@ -69,7 +69,7 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
     }
 
     /**
-     * AN ADDRESSED URI SURVIVES THE WIRE. The inherited corpus is TEXT IN, TEXT OUT, so it can only contain spellings
+     * AN ADDRESSED URI SURVIVES THE WIRE. The inherited corpus is TEXT IN, TEXT OUT, so it can only contain written forms
      * the parser already accepts — and a bare uri carrying a vid was not one of them: {@code @} was a legal bare-uri
      * character, so {@code /wire/noobj@<a3f91c2b>} read back as ONE uri whose value ended in {@code @}, the address
      * swallowed into the value. That is a wire-wide hole (any uri read from an address and re-sent lost its vid) that
@@ -107,7 +107,7 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
     }
 
     /**
-     * THE TWO POSITIONS ARE ONE SPELLING: a value that carries an {@code @} is written wrapped, and the vid postfix
+     * THE TWO POSITIONS ARE ONE WRITTEN FORM: a value that carries an {@code @} is written wrapped, and the vid postfix
      * goes OUTSIDE the brackets — {@code <user@mail>@abc}. The wrapped form closes at {@code >}, so the postfix can
      * never be read as part of the value: no {@code @} fighting, and user-info comes back without the bare-uri
      * charset having to allow it.
@@ -163,7 +163,7 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
      * A LOCATION CROSSES THE WIRE AS IT READS (docs/design/furi-location-data.md): a machine part is written in the normal
      * form, bare when it leads with its anchor ({@code ::}, {@code ~::}, {@code //host::}), so a location, a variable and
      * a vid naming a machine read back as written. One led by a transport, a span, a point, a branch and data holding a
-     * {@code ::} (a file name, {@code Data::Dumper}) are bracketed, and a name before {@code ::} is still a type. A vid the writer spelled and the parser
+     * {@code ::} (a file name, {@code Data::Dumper}) are bracketed, and a name before {@code ::} is still a type. A vid the writer written and the parser
      * misread would silently retype its obj, so every row round-trips strictly ({@link #idem}). Each row: what a human
      * types % the wire.
      */
@@ -257,7 +257,7 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
             "!a                                % <!a>",
             "_id                               % <_id>",
     }, delimiter = '%')
-    void testAUriIsWrittenWithAnUnambiguousSpelling(final String value, final String expected) {
+    void testAUriIsWrittenWithAnUnambiguousWrittenForm(final String value, final String expected) {
         final Obj written = ObjmtronSerializer.parse(expected).apply();
         checkEquality(LOG, uri(f(value)), written, true);
         assertEquals(expected, ObjmtronSerializer.single().write(uri(f(value))));
@@ -268,7 +268,7 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
     /**
      * STRINGS ON THE WIRE: every quoting shape a str can be written in has to survive {@code write()}→{@code read()}.
      * <p>
-     * A str is carried by QUOTING, not by escaping, so the whole risk is a value that can spell its own closing
+     * A str is carried by QUOTING, not by escaping, so the whole risk is a value that can write its own closing
      * delimiter: {@code """} in the content must not end the render early, and a quote at the very end must not leave
      * it unbalanced. The corpus is the mtron LITERAL itself — empty, one character, blank space at either end, an
      * apostrophe, a double quote, both at once, and the wire's own triple-quote delimiter inside the value — because
@@ -309,7 +309,7 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
 
     /**
      * THE CASE NO LITERAL CAN EXPRESS: a value carrying an apostrophe, a double quote, AND the triple-quote delimiter
-     * — {@code it's """ here}. No single-, double- or triple-quoted literal spells it (that is why it cannot be a CSV
+     * — {@code it's """ here}. No single-, double- or triple-quoted literal writes it (that is why it cannot be a CSV
      * row: the corpus is literals, and this is the value Python's <code>'''</code>/<code>"""</code> problem leaves to
      * escaping). The writer must still render a value the reader gets back unchanged; if it cannot, this is the row
      * that says so.
@@ -361,7 +361,7 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
      * and under a span; a span exact, negative, ranged and open; and either inside a branch, a rec value, a lst and a
      * nested code, which is where a lane is held. The written fragment, where a row states one, must appear in the text
      * as written: a point trails the name and precedes the query, the one place the parser reads it back. A ranged
-     * coefficient states none, as its spelling is the coefficient's own to choose; the round trip still pins it.
+     * coefficient states none, as its written form is the coefficient's own to choose; the round trip still asserts it.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -485,10 +485,10 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
             "int{3}::T",
             "lst[{2}int]::T",
             "lst[int{2}]::T",
-            // A TYPE'S PREDICATE STACK SURVIVES THE WIRE, in the spelling Marko writes and in the spelling the writer
+            // A TYPE'S PREDICATE STACK SURVIVES THE WIRE, in the written form Marko writes and in the written form the writer
             // emits for it. Both rows are percent::T's description — percent is a VID on this int type, and the
-            // strict-typer check that died on 2026-11-25 read exactly this stack (its FILTER behavior is pinned in
-            // mathInstSetTest, in the same two spellings). A writer that dropped the bracket would answer a bare
+            // strict-typer check that died on 2026-11-25 read exactly this stack (its FILTER behavior is stated in
+            // mathInstSetTest, in the same two written forms). A writer that dropped the bracket would answer a bare
             // int::T, a DIFFERENT type, so idem's type comparison fails rather than passing on a name that parses.
             "int::T[is(and(gte(0),lte(100)))]",
             "int::T[?is(and(gte(0),lte(100)))]",
@@ -506,9 +506,9 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
     }
 
     /**
-     * A BULKED FAIL KEEPS ITS COUNT ACROSS THE WIRE (Marko, 2026-12-21): the writer spells three fails of one message as
+     * A BULKED FAIL KEEPS ITS COUNT ACROSS THE WIRE (Marko, 2026-12-21): the writer writes three fails of one message as
      * {@code fail{3}::[…]}, and the reader took that for a type it could not build ("is not a fail{3}::T"), so the fails
-     * a peer answered in bulk reached the caller as a parse error. Read, written and read again, each spelling of the
+     * a peer answered in bulk reached the caller as a parse error. Read, written and read again, each written form of the
      * name is the same fail, its count kept.
      */
     @ParameterizedTest
@@ -560,7 +560,7 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
      * of a span (Marko reads {@code a/b/c{2}} as {@code a/b/c/a/b/c}), and the writer never puts a point there. The
      * point a uri's path carries, a sum's point coefficient among them ({@code /a + /a}), is written as the fURI writes it, inside
      * {@code < >}, and the obj's coefficient stays before the brackets. The parser still reads a bare uri's trailing
-     * brace as its point, so the bare spelling reads back as the same obj and a round trip alone could not tell the two
+     * brace as its point, so the bare written form reads back as the same obj and a round trip alone could not tell the two
      * apart: the whole text is asserted.
      */
     @ParameterizedTest
@@ -586,7 +586,7 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
             "'a.b'{3}.as(uri::T)       % <a.b/a.b/a.b>",
             "'ab'{3}.as(uri::T)        % ab/ab/ab",
             "<a/b>{2}                  % a/b/a/b",
-            // a span range is the sum of its powers, whose spellings the writer brackets: a factored sum, a point on
+            // a span range is the sum of its powers, whose written forms the writer brackets: a factored sum, a point on
             // each power, the obj's point before the brackets, and the unit as an empty member
             "<a>{1,2}                  % <a{,/a}>",
             "<a/{2}b>{1,2}             % <a/b{{2},{4}/a/b}>",
@@ -630,7 +630,7 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
      * with the code's coefficient as its point, as {@code FixPointRewriter.descend} writes a member that cancels to
      * nothing. Its instructions joined to nothing, so it was written as nothing at all: a ws client wraps each shipped
      * program as {@code reply(program, tag)}, and a peer handed an empty one read {@code reply(,<0x91cc5da9>)}, a parse
-     * error. No literal spells an empty code, so a row is what it must read back as: each id() in a slot of the row is
+     * error. No literal writes an empty code, so a row is what it must read back as: each id() in a slot of the row is
      * swapped for an empty code of the id()'s point, built in Java as a cut's tail and an empty lane are, and what holds
      * it must be written as text that reads back as the row's own obj, which round-trips strictly ({@link #idem}).
      */

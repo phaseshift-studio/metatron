@@ -115,7 +115,7 @@ public final class TypeGraph {
      * through, {@link #onWrite(fURI)} retires the label so the next resolution
      * yields the registered form -- see {@link #replaceEphemeralBy(fURI)}
      * <p>
-     * generation-stamped: if an invalidation lands while {@code resolve} is running,
+     * generation-stamped: if an invalidation is received while {@code resolve} is running,
      * the (possibly stale) result is returned to this caller but never cached.
      * <p>
      * a PROFILED run ({@link Analyzer#PROFILE}) counts each lookup's hit or miss into its analyzer
@@ -135,7 +135,7 @@ public final class TypeGraph {
         }
         Analyzer.Helper.incr(profile, CACHE_MISSES, 1L);
         final long gen = this.generation();
-        // WATCH BEFORE RESOLVING: a registration that lands while resolve runs must not lose to it. with
+        // WATCH BEFORE RESOLVING: a registration that is received while resolve runs must not lose to it. with
         // the watch in place first, that write's onWrite finds the key watched and bumps the generation,
         // so the stale result -- an ephemeral husk for the very name just registered -- is returned to
         // this caller but never cached. watching early costs at most one spurious invalidation; caching
@@ -154,7 +154,7 @@ public final class TypeGraph {
      * a write aliases a watched type path in full fURI form, by base path --
      * registration writes commonly arrive raw-relative or scheme-qualified,
      * and the base path is the one component that is stable across those
-     * spellings -- or, for a pattern (wildcard) write, through the router's
+     * written forms -- or, for a pattern (wildcard) write, through the router's
      * redirect onto a watched big path.
      * <p>
      * a write also <em>replaces</em> ephemeral labels: an ephemeral entry (a
@@ -191,7 +191,7 @@ public final class TypeGraph {
      * <p>
      * the match is order-independent: through the router's redirect
      * ({@code big()}) when it is already registered, and by leaf-name otherwise
-     * (registration writes land as full paths while the cached key is the bare
+     * (registration writes is received as full paths while the cached key is the bare
      * name -- the redirect binding them may not exist until the very next
      * instant). this errs on dropping: a same-name collision between different
      * families costs one re-resolution, never a stale label.
@@ -247,7 +247,7 @@ public final class TypeGraph {
     /**
      * watch the key's type paths -- those are the paths a later write would alias
      * the cached value through -- plus their base paths so raw-relative and
-     * scheme-qualified spellings of the same path match.
+     * scheme-qualified written forms of the same path match.
      */
     private void watch(final Key key) {
         this.addWatched(key.tid());

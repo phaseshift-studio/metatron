@@ -569,7 +569,7 @@ public class webInstSet extends AbstractInstSet {
                                 /////////////////////////////////////////////////////////////////////////////////////////////////////
                                 docWrap(TypeBuilder.build().tid(SPACE_TID).vid(PORTAL_TID)
                                                 .constructor(config -> PortalSpace.of(config.asRec())).create(),
-                                        "a routed space for portal card definitions and live session records; each session pins its renderer sources. "
+                                        "a routed space for portal card definitions and live session records; each session keeps its renderer sources. "
                                                 + "write a session record to /portal/snapshot/<name>, then reconnect with ?snapshot=<name> to restore it"),
                                 docWrap(WS_WEBSOCKET_TYPE, "a generic websocket obj which can be refined with useful behaviors"),
                                 docWrap(WS_HANDLER_TYPE, "a websocket server which should be refined to implement protocol specs"),
@@ -712,7 +712,7 @@ public class webInstSet extends AbstractInstSet {
                                 MCP_CLIENT_TYPE = TypeBuilder.build()
                                         .tid(MCP_TID)
                                         .vid(MCP_CLIENT_TID)
-                                        // the keys an mcp client config spells (mcp.json: url, type, command, env) keep
+                                        // the keys an mcp client config writes (mcp.json: url, type, command, env) keep
                                         // the protocol's names, but for header (mcp.json's headers); tool, resource,
                                         // resources and status are installed by the constructor
                                         .isaPredicate(rec(
@@ -756,11 +756,11 @@ public class webInstSet extends AbstractInstSet {
                                                         uri(PATTERN).maybe(),
                                                         "the client's claim, the remote address space it reaches (ws://localhost:8555/mcp/#): the endpoint is the pattern retracted, ahead of url and host",
                                                         uri(URL).maybe(),
-                                                        "the mcp server endpoint as an mcp.json spells it; it wins over host",
+                                                        "the mcp server endpoint as an mcp.json writes it; it wins over host",
                                                         uri(TRANSPORT).maybe(),
                                                         "specify the transport if host schema resolution isn't sufficient (streamable-http)",
                                                         uri(TYPE).maybe(),
-                                                        "the transport as an mcp.json spells it; transport wins over it",
+                                                        "the transport as an mcp.json writes it; transport wins over it",
                                                         uri(HEADER).maybe(),
                                                         "the http headers sent with every request to an http(s) server (Authorization => 'Bearer <token>'); a ws(s) server is sent none, and a stdio server's process (command) runs with them in its environment, under env",
                                                         uri(COMMAND).maybe(),

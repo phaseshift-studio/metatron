@@ -224,7 +224,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
      * {@code {discover, machine}} and probes a discovery handler as though it were a peer.
      * <p>
      * A NAME IS NO SECOND ENDPOINT: discovery lists an endpoint at each address it resolved and again at the name its
-     * machine announces ({@code ::net/host}), one service under two spellings, so the view keeps the address, which
+     * machine announces ({@code ::net/host}), one service under two written forms, so the view keeps the address, which
      * any box can dial, and counts the endpoint once. The name is what {@link #peerOf} reads the listing for.
      */
     default Rec machines() {
@@ -297,11 +297,11 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         // ::a:: ... then //local is ::a::"), so it aligns to here, which is located where it is used, as ~ is: //local
         // is ~, //local/x is ~/x, and a machine part is this host's own, //local::b:: being ::b::. A hop to the current
         // authority is no hop, so a route that leaves from //local is its next hops, //local//1/x being //1/x; a route
-        // that leaves from one of this host's machines has no spelling, as no host names it, and is refused.
+        // that leaves from one of this host's machines has no written form, as no host names it, and is refused.
         // //LOCAL'S DATA IS THIS MACHINE'S PART (Marko, 2026-12-20: "if it is a data node, then *//local/data/g/+ should
         // work"): an address a route places aligns placed (?hop=0, Space.Helper.placed), as one shipped to its place
-        // does, so this store serves it rather than the route, a read its own part and a write landing here. The route
-        // is asked of the address as its place spells it (localize), as ~ is located only where it is used, and the
+        // does, so this store serves it rather than the route, a read its own part and a write arrival here. The route
+        // is asked of the address as its place writes it (localize), as ~ is located only where it is used, and the
         // mark rides the ~. A ?hop the address states is kept as stated
         if (Helper.fromLocal(vid)) {
             final List<fURI> hops = vid.splitByAuthority();
@@ -339,10 +339,10 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         final fURI full = origin.uriValue();
         if (LOCAL_AUTHORITY.equals(full)) return this.alignPrefix(vid.host(LOCAL));
         // THE VALUE MUST BE A FULL ORIGIN, or the wire dispatch will never claim what this expands to. A half-binding
-        // is ignored rather than half-applied, so the spelling keeps its fail-closed meaning. A PORT IS NOT REQUIRED:
+        // is ignored rather than half-applied, so the written form keeps its fail-closed meaning. A PORT IS NOT REQUIRED:
         // the wire's own gate is the HOST (Network.read), and `loop:` has none besides.
         if (!full.hasScheme() || !full.hasHost()) return vid;
-        // THE WHOLE TAIL RIDES, and so do the qualifiers: an aligned spelling means what the spelled-out twin
+        // THE WHOLE TAIL RIDES, and so do the qualifiers: an aligned written form means what the written-out twin
         // means, coefficient, poly and query included. THE ORIGIN ALONE IS SPLICED: the row keeps the route its dial
         // was declared with (/mtron), and kept in front of every tail it read //ginger/a at /mtron/a. The MACHINE PART
         // rides with the tail: //ginger::a:: names the machine ::a:: there, as ws://ginger.local:8555::a:: does, and a
@@ -369,7 +369,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
 
     /**
      * BIND A NAME to an address — the declaration side of {@link #alignPrefix(fURI)}, and the reason a peer can be
-     * spelled {@code //ginger} instead of {@code ws://ginger.local:8555/mtron}.
+     * written {@code //ginger} instead of {@code ws://ginger.local:8555/mtron}.
      * <p>
      * <b>THE DIAL IS NOT THE DECLARATION.</b> A connection is REACH — per frame, retractable, one member per surface —
      * while a name is DENOTATION: a row that accumulates by shadowing, so a {@code pop} gives a shadowed meaning back.
@@ -380,16 +380,16 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
      *   network().registerPrefix(&lt;ginger&gt;, &lt;ws://ginger.local:8555/mtron&gt;);   [-- the name --]
      *   ws_client::[pattern= &gt;&lt;ws://ginger.local:8555/mtron&gt;];                [-- the reach --]
      * </pre>
-     * The row lands in THIS level's table, so a declaration made in a frame is that frame's to shadow, and one made at
+     * The row is received in THIS level's table, so a declaration made in a frame is that frame's to shadow, and one made at
      * the root is inherited by every frame below it.
      */
     default Obj registerPrefix(final fURI name, final fURI origin) {
         if ((!origin.hasScheme() || !origin.hasHost()) && !LOCAL_AUTHORITY.equals(origin) && !Helper.alias(origin))
             throw MTronException.of(
                     "a network prefix names a bare authority or a full origin (scheme://host[:port]): %s => %s", name, origin);
-        // EITHER SPELLING, ONE ROW: the accessor takes the name a caller calls a peer by (`//ginger`) or the label the
+        // EITHER WRITTEN FORM, ONE ROW: the accessor takes the name a caller calls a peer by (`//ginger`) or the label the
         // table is stored under (`ginger`), and binds exactly one row -- under the LABEL, which is the key resolution
-        // asks for. A spelling that is not a name at all is refused here rather than filed somewhere no read reaches.
+        // asks for. A written form that is not a name at all is refused here rather than filed somewhere no read reaches.
         final fURI label = Helper.label(name)
                 .orElseThrow(() ->
                                      MTronException.of(
@@ -401,7 +401,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         synchronized (this) {
             // THE FIELD IS REWRITTEN WHOLE, never addressed entry by entry -- the roster's own rule, and for the same
             // reason: a nested write leaves the component rec in a shape its type has to re-admit on every write. It
-            // goes in through the ACCESS POINT, in the spelling the access point validates, so the strip happens in exactly one place
+            // goes in through the ACCESS POINT, in the written form the access point validates, so the strip happens in exactly one place
             // (and a legacy row the table still holds is repaired by the same pass).
             final Map<Obj, Obj> rows = new LinkedHashMap<>(this.prefixes().jvm());
             // THE ROW KEEPS WHAT WAS DECLARED, its route included (ws://ginger.local:8555/mtron): a dial by name needs
@@ -421,7 +421,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
      * makes an unshadowing declaration give the shadowed meaning back.
      */
     default Obj unregisterPrefix(final fURI name) {
-        // the spelling a caller gave may be marked or not; the row it removes is the one filed under the label
+        // the written form a caller gave may be marked or not; the row it removes is the one filed under the label
         final Optional<fURI> label = Helper.label(name);
         // the same read-merge-write as registerPrefix, under the same lock (see its note)
         synchronized (this) {
@@ -599,7 +599,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
      * means the view reports on the component it was minted from.
      * <p>
      * An {@code auto} inst, so the field behaves as a method rather than as data: dereferencing it evaluates it
-     * ({@code *x/status} yields the report). The <em>fluent</em> spelling does not work for a stored instance —
+     * ({@code *x/status} yields the report). The <em>fluent</em> written form does not work for a stored instance —
      * {@code *x.status()} goes through the resolver, which looks for an {@code inst-f} on the stored inst and
      * reports {@code unable to locate inst-f}. That is not a tid choice: it fails identically with a plain inst
      * (measured). Invoke it from Java, or read it by path.
@@ -819,26 +819,26 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         }
 
         /**
-         * THE DIALECT, IN ONE PLACE: a name is SPELLED {@code //name} and STORED {@code name}. The marked spelling is
+         * THE DIALECT, IN ONE PLACE: a name is WRITTEN {@code //name} and STORED {@code name}. The marked written form is
          * what a caller calls a peer by and what the access point shows; the label is what the table is filed under — and the
          * key resolution asks for, since {@link Network#alignPrefix(fURI)} looks the address's {@code host} up. A row
-         * stored in the other spelling is therefore a row no read ever asks for.
+         * stored in the other written form is therefore a row no read ever asks for.
          * <p>
-         * EITHER SPELLING IS ANSWERED AS THE LABEL. An empty answer means the spelling is not a name at all: a scheme
+         * EITHER WRITTEN FORM IS ANSWERED AS THE LABEL. An empty answer means the written form is not a name at all: a scheme
          * (a transport, already named), a port (a service, already specified), a dotted host (a hostname a binding
          * must not shadow), a path with more than one segment, or a pattern rather than a label.
          */
-        public static Optional<fURI> label(final fURI spelling) {
-            if (null == spelling
-                    || !spelling.poly().isEmpty()
-                    || !spelling.qMap().isEmpty()) return Optional.empty();
-            final String tail = spelling.pathString();
-            if (spelling.hasHost()) // the MARKED spelling: //label, with nothing after it
-                return spelling.isHosted() && tail.isEmpty() && Helper.plainLabel(spelling.host())
-                        ? Optional.of(f(spelling.host()))
+        public static Optional<fURI> label(final fURI writtenForm) {
+            if (null == writtenForm
+                    || !writtenForm.poly().isEmpty()
+                    || !writtenForm.qMap().isEmpty()) return Optional.empty();
+            final String tail = writtenForm.pathString();
+            if (writtenForm.hasHost()) // the MARKED written form: //label, with nothing after it
+                return writtenForm.isHosted() && tail.isEmpty() && Helper.plainLabel(writtenForm.host())
+                        ? Optional.of(f(writtenForm.host()))
                         : Optional.empty();
-            // the STORED spelling: one plain segment, and no scheme or port (a transport or a service is not a name)
-            return !spelling.hasScheme() && !spelling.hasPort() && Helper.plainLabel(tail)
+            // the STORED written form: one plain segment, and no scheme or port (a transport or a service is not a name)
+            return !writtenForm.hasScheme() && !writtenForm.hasPort() && Helper.plainLabel(tail)
                     ? Optional.of(f(tail))
                     : Optional.empty();
         }
@@ -864,7 +864,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         }
 
         /**
-         * A label in the spelling a peer is CALLED by — {@code self} becomes {@code //self}, and a marked spelling is
+         * A label in the written form a peer is CALLED by — {@code self} becomes {@code //self}, and a marked written form is
          * returned as it stands, so marking is idempotent and a legacy row shows the marker it already carries.
          */
         public static fURI markedName(final fURI label) {
@@ -905,7 +905,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         }
 
         /**
-         * THE TABLE AS THE ACCESS POINT SHOWS IT: every row keyed by the marked spelling, so what {@code *<::net/prefix>}
+         * THE TABLE AS THE ACCESS POINT SHOWS IT: every row keyed by the marked written form, so what {@code *<::net/prefix>}
          * answers is exactly what may be written back to it — which is what makes a legacy row (a marked key stored
          * beside the component, resolvable by nothing) repairable by writing back what the access point shows.
          */
@@ -922,17 +922,17 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         }
 
         /**
-         * THE TABLE AS IT IS STORED, from the spelling a caller wrote — {@code //name => origin} becomes
+         * THE TABLE AS IT IS STORED, from the written form a caller wrote — {@code //name => origin} becomes
          * {@code name => origin}, once. Empty (a REFUSAL) when a key is not a marked name: a table written that way
-         * would be stored under spellings resolution never asks for, which is the silent, unresolvable table this
+         * would be stored under written forms resolution never asks for, which is the silent, unresolvable table this
          * dialect exists to prevent.
          */
         public static Optional<Rec> storedTable(final Obj written) {
             if (!written.isRec()) return Optional.empty();
             final Map<Obj, Obj> rows = new LinkedHashMap<>();
             for (final Map.Entry<Obj, Obj> row : written.asRec().jvm().entrySet()) {
-                // THE ACCESS POINT TAKES THE SPELLING, NOT THE KEY: an unmarked `svc` asks for a relative path, not a name, so
-                // it is refused here rather than stripped into one -- the two spellings are one strip apart, never
+                // THE ACCESS POINT TAKES THE WRITTEN FORM, NOT THE KEY: an unmarked `svc` asks for a relative path, not a name, so
+                // it is refused here rather than stripped into one -- the two written forms are one strip apart, never
                 // one guess apart.
                 final Optional<fURI> label =
                         row.getKey().isUri() && row.getKey().uriValue().hasHost()
@@ -1287,19 +1287,19 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         }
 
         /**
-         * Two uris denote the same service: the same origin, or two spellings of THIS BOX at one port. A loopback
-         * spelling is one ({@code localhost}, {@code 0.0.0.0}, …), and so is this machine's own name,
+         * Two uris denote the same service: the same origin, or two written forms of THIS BOX at one port. A loopback
+         * written form is one ({@code localhost}, {@code 0.0.0.0}, …), and so is this machine's own name,
          * {@code ::net/host}, the name {@link #networkNormalize} gives a vid (Marko, 2026-12-10): a name this machine
          * hands out is a name it answers to, so on booger {@code ws://booger:1111} is the peer dialed at
          * {@code ws://localhost:1111}. THE PORT IS THE PROCESS: every JVM on a box shares the box's name, so the name
-         * spells a service only at a port it states, and a name with none ({@code //booger}) is no service here.
+         * writes a service only at a port it states, and a name with none ({@code //booger}) is no service here.
          */
         public static boolean sameService(final fURI a, final fURI b) {
             if (null == a || null == b) return false;
             if (Objects.equals(a.origin(), b.origin())) return true;
             if (a.port() != b.port()) return false;
             if (a.isLoopbackHost() && b.isLoopbackHost()) return true;
-            // the name is read only where a loopback spelling meets another host at a port both state
+            // the name is read only where a loopback written form meets another host at a port both state
             if (-1 == a.port() || a.isLoopbackHost() == b.isLoopbackHost()) return false;
             final Machine here = Machine.current();
             return null != here
@@ -1317,7 +1317,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         }
 
         /**
-         * WHETHER A HOST IS SPELLED BY A NAME, never an address: a name has a letter in it and no colon, where an IPv4
+         * WHETHER A HOST IS WRITTEN BY A NAME, never an address: a name has a letter in it and no colon, where an IPv4
          * address has no letter and an IPv6 one has colons.
          */
         public static boolean isHostName(final String host) {
@@ -1325,7 +1325,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         }
 
         /**
-         * THE ROSTER'S LISTING, every spelling kept: each machine's {@code mtron} addresses whose transport is their own
+         * THE ROSTER'S LISTING, every written form kept: each machine's {@code mtron} addresses whose transport is their own
          * scheme, by the key of the row that lists them. {@link Network#machines()} counts each endpoint once; a filer
          * asking whether its own row is still listed reads this.
          */
@@ -1396,7 +1396,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * listing an address at its origin, answers its key and the host of every address it lists, the name the
          * machine announces among them ({@code host=} in mDNS's TXT record). EMPTY WHERE THE NAME IS NO OTHER
          * MACHINE'S FOR CERTAIN: a service that states no port names no process; this host's own name and a loopback
-         * spelling name this box ({@link #sameService}); and a name two rows list names two machines, so it reaches
+         * written form name this box ({@link #sameService}); and a name two rows list names two machines, so it reaches
          * neither, rather than whichever was heard first.
          */
         static Set<String> namesOf(final Network network, final fURI service) {
@@ -1451,7 +1451,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * stream in turn, and never what an obj holds ("let's not recurse into an object"). ONLY PLAIN DATA IS RENAMED
          * ({@link Space.Helper#plain}, Marko 2026-12-11): its vid only says where it was written, a place on this host,
          * while a type's, an instruction set's, a space's or a call's vid is its name, the same on either side, and
-         * travels as written. A plain obj's vid spelled by a loopback host ({@code ws://localhost:1111/x}) takes this
+         * travels as written. A plain obj's vid written by a loopback host ({@code ws://localhost:1111/x}) takes this
          * host's {@code ::net/host} at its own scheme and port ({@code ws://ginger.lan:1111/x}). One that names this host,
          * written from {@code ~} or {@code //local} or rooted with no host ({@code ::a::/x}, {@code /x}), is located
          * and named by {@code ::net/host} over the transport the obj leaves by, at the scheme and port of this
@@ -1499,7 +1499,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             private Obj normalize(final Obj obj) {
                 final fURI vid = obj.vid();
                 if (null == vid || !Space.Helper.plain(obj)) return obj;
-                // A LOOPBACK SPELLING NAMES THIS BOX TOO (Marko, 2026-12-11): ws://localhost:1111/x leaves as
+                // A LOOPBACK WRITTEN FORM NAMES THIS BOX TOO (Marko, 2026-12-11): ws://localhost:1111/x leaves as
                 // ws://<::net/host>:1111/x, its scheme, port and path kept, as the service it names is one of this box's
                 final boolean loopback = vid.isLoopbackHost();
                 if (!loopback
@@ -1509,7 +1509,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                     return obj;
                 // A NAME TWO MACHINES ANSWER TO NAMES NEITHER (Marko, 2026-12-11: "fail on shipping"): while another
                 // machine announces the name an obj would leave by (contested), nothing leaves named by it, as a far
-                // side could not tell the two apart and a write back would land on whichever it reached; the fail says
+                // side could not tell the two apart and a write back would is received on whichever it reached; the fail says
                 // why. The name is this host at a port, so machines on one box, each at its own, never contest it
                 // (Marko, 2026-12-16)
                 final fURI leaving = loopback ? vid.host(this.host()) : this.name();
@@ -1582,7 +1582,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * ({@link #authorities()}) — its bind dialed back as written, or by a loopback alias of it or this host's
          * {@code ::net/host} ({@link #sameService}) — is the machine itself. A lane shipped there is a round trip home,
          * and a tree would plan that lane into itself again. Not caught: an interface address of this machine dialed
-         * behind a wildcard bind ({@code ws://203.0.113.7:8555} against {@code ws://0.0.0.0:8555}), which spells no
+         * behind a wildcard bind ({@code ws://203.0.113.7:8555} against {@code ws://0.0.0.0:8555}), which writes no
          * loopback and no name.
          */
         public static boolean reachesSelf(final fURI address, final Collection<fURI> authorities) {
@@ -1755,7 +1755,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * <p>
          * THE CODE IS A PAYLOAD, NOT A COMPUTATION. An inst's args are computed against the lhs before its function
          * runs, so unless the call BLOCKS the code is evaluated HERE and only its result is shipped: a read answers this
-         * machine's value and a write lands in this machine's memory (measured across two hosts: on ginger,
+         * machine's value and a write is received in this machine's memory (measured across two hosts: on ginger,
          * *<ws://booger.local:8555/x/y> answered the value planted at ginger's own /x/y). ?block keeps the args raw --
          * the processor's own switch, exactly as bindQ applies it -- so the far side is the one that evaluates what it
          * is sent. {@code from} and {@code to} need no block: their argument is an address, which computes to itself.
@@ -1821,12 +1821,12 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             if (!read && !submit && !TO_INST_TID.equals(base)) return resolved;
             final Machine machine = Machine.current();
             if (null == machine || null == machine.network()) return resolved;
-            // A SPELLING IS CANONICALIZED BEFORE IT IS BOUND. `from(<self:/x>)` and `from(<//self/x>)` name a peer as
-            // surely as the spelled-out origin does, and binding the RAW spelling would miss every one of them --
+            // A WRITTEN FORM IS CANONICALIZED BEFORE IT IS BOUND. `from(<self:/x>)` and `from(<//self/x>)` name a peer as
+            // surely as the written-out origin does, and binding the RAW written form would miss every one of them --
             // leaving explain() showing a native call for a call that actually runs over the wire.
-            final Obj spelled = resolved.arg(0);
-            if (!spelled.isUri()) return resolved;
-            final fURI address = Machine.Helper.align(machine, spelled.uriValue());
+            final Obj written = resolved.arg(0);
+            if (!written.isUri()) return resolved;
+            final fURI address = Machine.Helper.align(machine, written.uriValue());
             // A sum of locations stays native. The read or write dispatches each term, but binding still checks
             // reachability for every destination, whether the sum branches at the root or in a location slot.
             final fURI location = address.hasHost() ? address.path(List.of()) : null;
@@ -1902,7 +1902,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * {@link #connect(Network, fURI)} with the dialer named explicitly.
          */
         public static Obj connect(final Network network, final fURI dialURI, final fURI handler) {
-            // A DIAL IS A SPELLING TOO: an alias names the origin to dial, and the key the peer is indexed under is
+            // A DIAL IS A WRITTEN FORM TOO: an alias names the origin to dial, and the key the peer is indexed under is
             // that origin's path encoding — so both the ensure-peered lookup and the dial ask the ONE access point. The table
             // is the NETWORK'S LEVEL, not whatever thread happens to be current: a name means what the level that
             // holds the connection says it means.

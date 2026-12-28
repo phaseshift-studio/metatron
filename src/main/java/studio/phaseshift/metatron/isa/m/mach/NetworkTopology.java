@@ -237,7 +237,7 @@ public final class NetworkTopology {
 
     private static LinkedHashSet<fURI> endpoints(final Rec bindings) {
         if (Network.Helper.storedTable(bindings).isEmpty())
-            throw MTronException.of("network prefixes must be spelled //name: %s", bindings);
+            throw MTronException.of("network prefixes must be written //name: %s", bindings);
         final var endpoints = new LinkedHashSet<fURI>();
         for (final Obj listener : bindings.jvm().values()) {
             final fURI address = listener.uriValue();

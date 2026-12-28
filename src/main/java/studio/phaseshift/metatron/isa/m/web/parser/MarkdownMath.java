@@ -37,7 +37,7 @@ import java.util.List;
  * {@code docs/website/includes/header.html} — owns {@code \(…\)} and
  * {@code \[…\]}/{@code $$…$$} by default and deliberately does <em>not</em>
  * define {@code $…$} (dollar signs are too common in prose). So the authored
- * spelling has to be translated into the rendered one.</li>
+ * written form has to be translated into the rendered one.</li>
  *
  * <li><strong>Markdown actively corrupts LaTeX.</strong> CommonMark's
  * backslash-escape rule applies to punctuation inside a math span before any
@@ -53,7 +53,7 @@ import java.util.List;
  * <p><strong>Authored → rendered.</strong> {@code $…$} and {@code \(…\)} become
  * inline {@code \(…\)}; {@code $$…$$} and {@code \[…\]} become display
  * {@code \[…\]}. Authored math therefore stays in the GitHub-readable dollar
- * spelling while the site typesets it with the engine it already ships — no
+ * written form while the site typesets it with the engine it already ships — no
  * client-side configuration change and no second renderer.
  *
  * <p><strong>What is not math.</strong> The pass is deliberately conservative,
@@ -226,7 +226,7 @@ public final class MarkdownMath {
     }
 
     /**
-     * Put the authored math back into {@code html} in the spelling the site's math
+     * Put the authored math back into {@code html} in the written form the site's math
      * engine renders: inline {@code \(…\)}, display {@code \[…\]}. The TeX is
      * html-escaped ({@code &}, {@code <}, {@code >}) because it is substituted
      * after the markdown parse, which would otherwise have escaped it — MathJax
@@ -315,7 +315,7 @@ public final class MarkdownMath {
     }
 
     /**
-     * {@code \(…\)} (inline) and {@code \[…\]} (display) — MathJax's own spelling,
+     * {@code \(…\)} (inline) and {@code \[…\]} (display) — MathJax's own written form,
      * which markdown would otherwise flatten to {@code (…)}.
      */
     private static int matchLatex(final String line, final int open, final List<Span> spans) {
@@ -403,7 +403,7 @@ public final class MarkdownMath {
         return PLACEHOLDER_OPEN + Integer.toString(index) + PLACEHOLDER_CLOSE;
     }
 
-    /** The span as the site's MathJax spelling: {@code \(…\)} inline, {@code \[…\]} display. */
+    /** The span as the site's MathJax written form: {@code \(…\)} inline, {@code \[…\]} display. */
     private static String render(final Span span) {
         final String tex = escapeHTML(span.tex());
         return span.display() ? "\\[" + tex + "\\]" : "\\(" + tex + "\\)";

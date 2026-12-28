@@ -266,7 +266,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
      * A SUM OF A PROPERTY THAT HOLDS NO NUMBER FAILS LOUDLY (2026-11-26, Marko: a plan over values it cannot add fails
      * rather than answering a wrong number). TinkerPop's sum takes each value as a number, so gremlin_sum over the
      * persons' names or the software's langs fails ("unable to convert str::T to number", on Tinker and on Janus alike),
-     * where the walk adds strs. The plan must read with gremlin_sum, or the row would pin the walk, and the failure must
+     * where the walk adds strs. The plan must read with gremlin_sum, or the row would assert the walk, and the failure must
      * be that conversion, not any failure the native frame wraps.
      */
     @ParameterizedTest
@@ -488,7 +488,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     protected boolean supportsLosslessFlatMigration() {
         // A graph vertex is a labeled Rec — a bare mono/list flat entry can't be
         // promoted to it (unlike a schemaless document).  Migration of monos is
-        // therefore not lossless; a grphSpace-specific migration test lands in
+        // therefore not lossless; a grphSpace-specific migration test is received in
         // Phase 3 alongside edge writes.
         return false;
     }
@@ -909,7 +909,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
 
     /**
      * AN ELEMENT WRITTEN AT {@code _?incrq} TAKES AN ID THE GRAPH MINTS, and the write answers what it wrote at the
-     * address it landed at, the element's, as a tble row's write does (2026-12-23). An edge's {@code outV} and
+     * address it was received at, the element's, as a tble row's write does (2026-12-23). An edge's {@code outV} and
      * {@code inV} name its endpoints by their ids, looked up as every grph read looks an id up
      * ({@link grphSpace#coerceId}), and the rec's other fields are its properties (the edge kept none). A row is
      * {@code write % read % answer}: a vertex named in braces in the write is its id, and {element} in the read and the
@@ -928,7 +928,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             "/g/E/_?incrq -> [LABEL=>likes,outV=>{josh},inV=>{lop},stars=>5]    % *{element}>>+.count()                                             % 1",
             "/g/V/_?incrq -> person::[name=>'gremlin',age=>10]                  % */g/V/+.?[name=>'gremlin'].vid()                                  % <{element}>",
     })
-    void testAnIncrqWriteAnswersWhereItLanded(final String write, final String read, final String answer) {
+    void testAnIncrqWriteAnswersWhereItWasWritten(final String write, final String read, final String answer) {
         final String element = String.valueOf(ObjmtronSerializer.parse(ids(write)).apply().vid());
         AbstractMetatronTest.checkCodeParseApply(LOG, read.replace("{element}", element), answer.replace("{element}", element));
     }
@@ -1802,7 +1802,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     private static final String ARROW_PROJECTION = ".project('tail','head','tailRoute','headRoute').by(outV().id()).by(inV().id())"
             + ".by(outV().values('!route').fold()).by(inV().values('!route').fold())";
 
-    /** an edge named by its ends and its label, {marko-knows->josh}, as a Gremlin script spells its id */
+    /** an edge named by its ends and its label, {marko-knows->josh}, as a Gremlin script writes its id */
     private static String gremlinIds(final String script) {
         final grphSpace graph = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
         return Pattern.compile("\\{([a-z]+)-([a-z]+)->([a-z]+)}").matcher(script).replaceAll(edge -> Matcher.quoteReplacement(

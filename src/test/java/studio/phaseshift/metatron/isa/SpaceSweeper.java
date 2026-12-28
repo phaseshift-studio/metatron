@@ -47,7 +47,7 @@ import java.util.stream.Stream;
 public final class SpaceSweeper {
 
     /**
-     * a shape of value: its name, its mtron spelling, and the key a read and a write below it address
+     * a shape of value: its name, its mtron written form, and the key a read and a write below it address
      */
     public record Shape(String name, String value, String key) {
     }
@@ -91,7 +91,7 @@ public final class SpaceSweeper {
      * kept at x itself is keyed by the empty path ({@code <>}). A KEYED value (a rec, a lst by index, a rel, a bag of
      * keyed members) has its keys as the addresses below it, so a write below it replaces the parts its key names, every
      * arrow of a key held twice, and a new key adds a part. A KEYLESS value (a mono, {1,3,3}), and a lst under a name no
-     * index spells, is the address's own, and a write below it lies beside it: the value reads on, the listing shows
+     * index writes, is the address's own, and a write below it lies beside it: the value reads on, the listing shows
      * both, and a delete of the address leaves what lies beside it. A write at the address replaces it, and a delete
      * leaves nothing of a keyed value.
      */

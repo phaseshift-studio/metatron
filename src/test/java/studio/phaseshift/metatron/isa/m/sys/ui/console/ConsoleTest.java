@@ -153,15 +153,15 @@ public class ConsoleTest extends AbstractMetatronTest {
                     3L,
                     executor.at(uri("submit")).asLst().count(),
                     "every executed line stands on the history, read through the submit access point");
-            // a job's answer lands when it halts, on a thread of its own: wait for all three
-            assertTrue(awaits(() -> executor.at(uri("result")).asLst().count() >= 3, 2000), "every answer lands");
+            // a job's answer is received when it halts, on a thread of its own: wait for all three
+            assertTrue(awaits(() -> executor.at(uri("result")).asLst().count() >= 3, 2000), "every answer is received");
             // each answer names the submit it answers, whatever order the jobs halted in
             final Map<Obj, Obj> answers = new HashMap<>();
             executor.at(uri("result"))
                     .asLst()
                     .lstValue()
-                    .forEach(landed -> answers.put(
-                            landed.asRec().at(uri(SUBMIT)), landed.asRec().at(uri(OBJ))));
+                    .forEach(received -> answers.put(
+                            received.asRec().at(uri(SUBMIT)), received.asRec().at(uri(OBJ))));
             final List<Obj> submits = executor.at(uri("submit")).asLst().lstValue().stream()
                     .map(submit -> submit.asRec().<Obj>at(uri(SEQ)))
                     .toList();
@@ -302,7 +302,7 @@ public class ConsoleTest extends AbstractMetatronTest {
 
     @Test
     void anAgentsWorkShowsInlineAndTheConsolesOwnDoesNot() {
-        // out console (the default): the agent's line and its job's answer, landed on the job's own thread, are shown
+        // out console (the default): the agent's line and its job's answer, was received at the job's own thread, are shown
         // as they happened; the console's own line was its turn's to show
         final List<String> shown = Collections.synchronizedList(new ArrayList<>());
         final Console console = recording(VID, shown);
@@ -391,7 +391,7 @@ public class ConsoleTest extends AbstractMetatronTest {
             final Executor executor = new Executor(f("/usr/marko"), f("/t/nosubq/console/executor"));
             final Obj answer = executor.submit("6.mult(7)", uri("/usr/claude"));
             assertTrue(answer instanceof Computer, "the line started: " + answer);
-            assertTrue(awaits(() -> executor.at(uri(RESULT)).asLst().count() == 1, 2000), "its answer landed");
+            assertTrue(awaits(() -> executor.at(uri(RESULT)).asLst().count() == 1, 2000), "its answer was received");
             checkEquality(
                     this.LOG,
                     executor.at(uri(RESULT))

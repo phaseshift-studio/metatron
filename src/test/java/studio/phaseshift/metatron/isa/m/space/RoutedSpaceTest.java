@@ -54,7 +54,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * below /r/g at the place the call answers for it, the same route mounted at every place. This machine listens, and is
  * named //me; //notme is a closed port, which no peer serves. Rendezvous hashing over {@code <//{me,notme}>} places
  * lop, kuppitz, stephen, marko, josh and ripple at //me, and peter and vadas at //notme, each by its name (the hash
- * rows pin it).
+ * rows assert it).
  */
 public class RoutedSpaceTest extends AbstractMetatronTest {
 
@@ -158,7 +158,7 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
     @CsvSource(value = {
             "5.to(</r/g/ua>); </r/g/ua?update> -> |plus(2); */r/g/ua                    % 7",
             "5.to(</r/g/ub>); </r/g/ub?update>.ref(|plus(2)).vid()                      % </r/g/ub>",
-            // a route that names another path: the update lands at the place's own address
+            // a route that names another path: the update is received at the place's own address
             "5.to(</r/n/uc>); </r/n/uc?update> -> |plus(2); *</r/m/uc?hop=0>            % 7",
             "5.to(</r/n/ud>); </r/n/ud?update>.ref(|plus(2)).vid()                      % </r/m/ud>",
             "5.to(</r/g/ue>); </r/g/ue?update> -> |count()                              % 1",
@@ -176,7 +176,7 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
     @CsvSource(value = {
             "[a=>{1}].to(</r/g/?merge>); [a=>{2}].to(</r/g/?merge>); */r/g/a          % {1,2}",
             "5.to(</r/n/mb>); 6.to(</r/n/mb?merge>); *</r/m/mb?hop=0>                 % {5,6}",
-            // a replace that names its condition holds at the place, and answers what landed there
+            // a replace that names its condition holds at the place, and answers what was received there
             "5.to(</r/g/qa>); 3.to(</r/g/qa?replace=min>); */r/g/qa                    % 3",
             "[a=>5,b=>5].to(</r/g/>); [a=>3,b=>7].to(</r/g/?replace=min>)               % [a=>3]",
     }, delimiter = '%')
@@ -185,7 +185,7 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
     }
 
     /**
-     * TWO PLACES, ONE OF THEM NO PEER: a key placed at //me lands in this store, a key placed at //notme is sent
+     * TWO PLACES, ONE OF THEM NO PEER: a key placed at //me is received in this store, a key placed at //notme is sent
      * through the access point and refused loudly (never dropped), the whole fans out to both places and is refused with
      * notme, while the part read at //me is this store's own, never fanned out. A whole rec scatters each entry to its
      * place, and an access marked placed is this store's whatever the call answers. Each row: the expression % its
@@ -243,12 +243,12 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
     }
 
     /**
-     * BOTH SPELLINGS OF A HASH ROUTE PLACE ALIKE: hash(<//{me,notme}>) * /r/c answers, for the set, its branch, a pattern
+     * BOTH WRITTEN FORMS OF A HASH ROUTE PLACE ALIKE: hash(<//{me,notme}>) * /r/c answers, for the set, its branch, a pattern
      * below it, a key, a field and a key's branch, the places hash(<//{me,notme}/r/h>) answers, each at its own prefix,
      * and the set's are every place, in the route's order.
      */
     @Test
-    void testBothSpellingsOfAHashRoutePlaceAlike() {
+    void testBothWrittenFormsOfAHashRoutePlaceAlike() {
         final Space space = (Space) Machine.read(f("::mem/space/r"));
         assertEquals(List.of("//me/r/c?hop=0", "//notme/r/c?hop=0"),
                 Space.Helper.places(space.routes(), f("/r/c"), true).stream().map(Object::toString).toList());
@@ -258,11 +258,11 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
     }
 
     /**
-     * A KEY PLACES ITS MEMBER BY THE ADDRESS IT SPELLS (Marko, 2026-12-17): an int, str or bool key spells its jvm value,
+     * A KEY PLACES ITS MEMBER BY THE ADDRESS IT WRITES (Marko, 2026-12-17): an int, str or bool key writes its jvm value,
      * so 0=>a written at /r/h/ is placed where a written at /r/h/0 is, and a set of such keys splits by its keys as a set of
      * uri keys does. The ints 0 and 1 hash to //me and 5 to //notme, and true and lop to //me. A set written at the branch
      * is a merge, so a place given no key is not written, and a key placed at notme is refused there while me keeps its
-     * own share, never the whole. The store lays each key out at the address it spells, so a read of the place answers
+     * own share, never the whole. The store lays each key out at the address it writes, so a read of the place answers
      * the address (the int 0 as the uri 0), and a read through the route by that address answers the value. Each row:
      * the expression % its answer.
      */
@@ -282,13 +282,13 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
             "[0=>a,5=>b].to(</r/h/>)                                           % <ERROR>",
             "[0=>a,5=>b].to(</r/h/>).catch(0).map(*//me/r/h)                   % [<0>=>a]",
     }, delimiter = '%')
-    void testASetIsPlacedByTheAddressesItsKeysSpell(final String mtron, final String answer) {
+    void testASetIsPlacedByTheAddressesItsKeysWrite(final String mtron, final String answer) {
         checkCodeParseApply(LOG, mtron.trim(), answer.trim());
     }
 
     /**
-     * A KEY THAT SPELLS NO ONE ADDRESS REFUSES THE WRITE BEFORE ANY PLACE IS WRITTEN (Marko, 2026-12-17): a placed key is
-     * an int, str, uri or bool whose spelling is a path of plain segments. A real or a rec key, and a spelling that is
+     * A KEY THAT WRITES NO ONE ADDRESS REFUSES THE WRITE BEFORE ANY PLACE IS WRITTEN (Marko, 2026-12-17): a placed key is
+     * an int, str, uri or bool whose written form is a path of plain segments. A real or a rec key, and a written form that is
      * empty, a dot segment, a pattern (a str's or a uri's), a branch, a trailing /, a scheme, a host or a query, fail the
      * set, so //me, where 0 is placed, keeps nothing. Each row: the expression % this place's part after the write.
      */
@@ -308,13 +308,13 @@ public class RoutedSpaceTest extends AbstractMetatronTest {
             "[0=>a,'//x'=>b].to(</r/h/>).catch(0).map(*//me/r/h)               % noobj",
             "[0=>a,'x?y=z'=>b].to(</r/h/>).catch(0).map(*//me/r/h)             % noobj",
     }, delimiter = '%')
-    void testAKeyThatSpellsNoAddressRefusesTheWrite(final String mtron, final String answer) {
+    void testAKeyThatWritesNoAddressRefusesTheWrite(final String mtron, final String answer) {
         checkCodeParseApply(LOG, mtron.trim(), answer.trim());
     }
 
     /**
-     * A REFUSED KEY IS NAMED, with the set it was written to. A bytes key is refused until bytes have a spelling: a
-     * ByteBuffer's text names the buffer, not its bytes, so two bytes keys of one length would spell one address.
+     * A REFUSED KEY IS NAMED, with the set it was written to. A bytes key is refused until bytes have a written form: a
+     * ByteBuffer's text names the buffer, not its bytes, so two bytes keys of one length would write one address.
      */
     @Test
     void testARefusedKeyIsNamed() {

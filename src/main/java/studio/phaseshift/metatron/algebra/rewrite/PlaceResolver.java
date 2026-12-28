@@ -38,7 +38,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * PlaceResolver — <em>the one place resolver</em>: a {@link PlaceSet} and an {@link Env}, answered as the ordered list
- * of places a distribution's shares may land on, each with the demand it carries. This is §7 of
+ * of places a distribution's shares may is received on, each with the demand it carries. This is §7 of
  * {@code distributed-computing-qparams.md} as code, and it is the boundary the emitter reads instead of
  * {@code Machine.current()} (C4 of {@code distributed-qparams-implementation.md}).
  *
@@ -46,20 +46,20 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *
  * <ol>
  *   <li><b>Exclusions first</b> — {@link #resolve}: a designator whose demand is exactly zero ({@code local=>0}, the
- *       {@code rec} spelling, or a leading {@code {0}} read back as {@code cInt.ZERO()}) is expanded <em>before</em>
+ *       {@code rec} written form, or a leading {@code {0}} read back as {@code cInt.ZERO()}) is expanded <em>before</em>
  *       anything else and its places are subtracted from every other designator's answer, so neither an enum nor the
  *       wildcard can resurrect a place an exclusion removed.</li>
  *   <li><b>Expand</b> — {@link #named}: the one place a designator names. {@code local} → this machine's own place
  *       ({@link #self}: {@code Places.self()}'s reading, taken from the snapshot's authorities); {@code peer} → the
  *       dialed set ({@link #dialed}); {@code #} → every remaining reachable place ({@link #reachable}); an address →
- *       the transports that host answers at ({@link #address}); a spelled authority → itself ({@link #authority}). A
+ *       the transports that host answers at ({@link #address}); a written authority → itself ({@link #authority}). A
  *       demand applies <em>per resolved place</em>, so {@code peer{2}} is each peer asking two shares.</li>
  *   <li><b>Specificity, not summation</b> — {@link #resolve}'s three passes and {@link #specificity}: an explicit
  *       address is resolved before an enum, and an enum before the pattern, and each pass <em>claims</em> the places it
  *       answered. So {@code [{2}//ginger:8555,#]} gives ginger exactly 2 and the pattern the rest — never 3. (The
- *       counted spelling is the <em>leading</em> one: a trailing coefficient has no projection onto the obj's
+ *       counted written form is the <em>leading</em> one: a trailing coefficient has no projection onto the obj's
  *       {@code c}, measured.) <em>Within</em> a pass, two designators of the same form that name the same place
- *       <em>sum</em> their demands on it, which is the brace-free spelling of the same weight:
+ *       <em>sum</em> their demands on it, which is the brace-free written form of the same weight:
  *       {@code [//ginger,//ginger,//booger]} is ginger{2}, booger{1}. Specificity decides <em>across</em> forms;
  *       a duplicate of one form is a weight, not a second place.</li>
  *   <li><b>Reach, never knowledge</b> — {@link #reachable}: the wildcard's universe is the dialed set ∪ the local
@@ -67,7 +67,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *       is the accepted-twin failure. Knowledge is reachable only when the author names it, which is exactly what an
  *       explicit {@code //host} address is.</li>
  *   <li><b>No frame paths</b> — {@link #address} selects on {@link fURI#host()} alone, and {@link #origin} strips the
- *       path and the query off a spelled authority. A place is a host and its authority; {@code //host/a/b} names the
+ *       path and the query off a written authority. A place is a host and its authority; {@code //host/a/b} names the
  *       same place as {@code //host}, and the port is not a selector either ({@code //host:9999} resolves through the
  *       host's transports — {@code Places.place}'s own reading). The one exception is an alias whose prefix row states
  *       a port ({@code //0 => ws://localhost:1111}): it names that transport, since peers spawned on one host differ
@@ -177,7 +177,7 @@ public final class PlaceResolver {
         // STEP 3 — SPECIFICITY, NOT SUMMATION: explicit address, then enum, then pattern, and each PASS claims what it
         // answered, so a less specific designator cannot count a place twice. Inside a pass the written order decides,
         // and two designators of the SAME form that name the same place SUM their demands on it (step 3's other half):
-        // `[//ginger,//ginger,//booger]` is ginger{2}, booger{1} — the brace-free spelling of the weight a leading
+        // `[//ginger,//ginger,//booger]` is ginger{2}, booger{1} — the brace-free written form of the weight a leading
         // coefficient states (`[{2}//ginger,//booger]`), which is the same 2:1 bias over three lanes.
         final Set<fURI> claimed = new LinkedHashSet<>();
         final List<List<ResolvedPlace>> resolved = new ArrayList<>(designators.size());
@@ -186,8 +186,8 @@ public final class PlaceResolver {
         for (int pass = 0; 3 > pass; pass++) {
             // what the MORE SPECIFIC passes claimed: a place a narrower designator named is not this pass's to count
             final Set<fURI> claimedEarlier = new LinkedHashSet<>(claimed);
-            // where each authority landed IN THIS PASS, so a duplicate designator accumulates instead of being starved
-            final Map<fURI, int[]> landed = new LinkedHashMap<>();
+            // where each authority was received IN THIS PASS, so a duplicate designator accumulates instead of being starved
+            final Map<fURI, int[]> received = new LinkedHashMap<>();
             final Set<fURI> answered = new LinkedHashSet<>();
             for (int i = 0; i < designators.size(); i++) {
                 final PlaceSet.Designator designator = designators.get(i);
@@ -197,10 +197,10 @@ public final class PlaceResolver {
                 for (final fURI authority : named) {
                     if (excluded.contains(authority) || claimedEarlier.contains(authority))
                         continue;
-                    final int[] at = landed.get(authority);
+                    final int[] at = received.get(authority);
                     if (null == at) {
                         resolved.get(i).add(new ResolvedPlace(authority, designator.demand()));
-                        landed.put(authority, new int[]{i, resolved.get(i).size() - 1});
+                        received.put(authority, new int[]{i, resolved.get(i).size() - 1});
                     } else if (at[0] == i) {
                         // a REPEATED PLACE INSIDE ONE DESIGNATOR is two places, not one: two dials of one service are
                         // two lanes, exactly as they always were
@@ -241,7 +241,7 @@ public final class PlaceResolver {
     }
 
     /**
-     * The specificity class of a designator form: {@code 0} explicit (an address or a spelled authority), {@code 1}
+     * The specificity class of a designator form: {@code 0} explicit (an address or a written authority), {@code 1}
      * enum ({@code local}, {@code peer}), {@code 2} pattern ({@code #}). The design's "explicit address beats an enum
      * beats a pattern".
      */

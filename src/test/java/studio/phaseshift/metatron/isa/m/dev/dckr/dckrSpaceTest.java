@@ -780,11 +780,11 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
     }
 
     /**
-     * a {@code +} entry write lands on every entry the cache stores at that level, and never on an interior node a read
+     * a {@code +} entry write is received at every entry the cache stores at that level, and never on an interior node a read
      * derives (fanout/deep holds only the entry below it); fanout is a cache-only collection, so no container is touched
      */
     @Test
-    void testEntryWildcardWriteLandsOnStoredEntries() {
+    void testEntryWildcardWriteIsReceivedOnStoredEntries() {
         try {
             ObjmtronSerializer.parse("dtest:fanout/a -> [tag => 1]").apply();
             ObjmtronSerializer.parse("dtest:fanout/b -> [tag => 2]").apply();

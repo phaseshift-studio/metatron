@@ -368,7 +368,7 @@ public class ideInstSetTest extends AbstractMetatronTest {
             if (memberOut.contains("no space location") || memberOut.contains("no active space"))
                 throw new AssertionError("the idx anchor did not resolve through the space to the code value: " + memberOut);
             if (!memberOut.contains("GREETING"))
-                throw new AssertionError("the anchor should land on the GREETING member, but resolved to: " + memberOut);
+                throw new AssertionError("the anchor should is received on the GREETING member, but resolved to: " + memberOut);
         } finally {
             // the pull writes code/idx beside the fixture — keep the repo clean
             java.nio.file.Files.deleteIfExists(codeFile);

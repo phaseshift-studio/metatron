@@ -116,7 +116,7 @@ public class RelTest extends AbstractObjTest {
 
     ///
     /// zero-sink laws — the zero of rel::T is noobj: noobj=>noobj, an arrow with no object at either end, is no
-    /// arrow (Rel.isNoObj). Pinned in the space-bearing ring syntax (spaceless * is pointer-deref, not mult):
+    /// arrow (Rel.isNoObj). Stated in the space-bearing ring syntax (spaceless * is pointer-deref, not mult):
     ///   (a=>b) + (noobj=>noobj) = (a=>b)          plus-identity, zero on the right
     ///   {(noobj=>noobj),(a=>b)} = (a=>b)          plus-identity, zero on the left — the sum written as a stream,
     ///                                             as noobj on the left of + takes no instruction
@@ -157,7 +157,7 @@ public class RelTest extends AbstractObjTest {
     ///   rel : (a=>1).zero() = noobj=>noobj (?== noobj)
     ///   lst : [,].zero()? / [1].zero() = [,] (?== noobj)
     /// and does noobj act as an additive identity across types: noobj + 5 = 5 ?
-    /// (These are EXPECTED-TO-DIVERGE probes: they pin, type by type, whether noobj IS the zero
+    /// (These are EXPECTED-TO-DIVERGE probes: they assert, type by type, whether noobj IS the zero
     ///  or merely the value a zero renders/carries.)
     @ParameterizedTest
     @CsvSource(value = {
@@ -168,7 +168,7 @@ public class RelTest extends AbstractObjTest {
             "[1,2].zero()                                               % noobj",
             "noobj + 5                                                   % 5",
     }, delimiter = '%')
-    @Disabled("probes that pin, type by type, whether noobj is the zero; its rows contradict each other (5.zero() is "
+    @Disabled("probes that assert, type by type, whether noobj is the zero; its rows contradict each other (5.zero() is "
             + "both 0 and noobj), and 4 of 6 fail (measured 2026-12-08)")
     public void testNoobjIsUniversalZero(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -1463,7 +1463,7 @@ public class RelTest extends AbstractObjTest {
     }
 
     /**
-     * THE DOM CHECK CHANGES NO ANSWER ON A TYPED ARROW (Marko, 2026-12-09), as TyperTest pins it for values: with the
+     * THE DOM CHECK CHANGES NO ANSWER ON A TYPED ARROW (Marko, 2026-12-09), as TyperTest asserts it for values: with the
      * check off, as the shipped boot sets it, the processor runs a lhs of copies as one copy and puts its copies back on
      * the answer, and an arrow's copies are its point. Read as span times point, the -1 of a converse arrow negated the
      * answer, so conv twice came back as the additive inverse.
@@ -1856,7 +1856,7 @@ public class RelTest extends AbstractObjTest {
     /**
      * A PATH HAS AT LEAST ONE HOP, SO {@code rel[V]} IS ILLEGAL. A rel poly names the vertices of a chain, and a
      * chain of one vertex is not a chain: the declaration is rejected where the poly is VALIDATED — at type
-     * construction, before any value can be held to it — so both spellings fail.
+     * construction, before any value can be held to it — so both written forms fail.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -1875,7 +1875,7 @@ public class RelTest extends AbstractObjTest {
      * holds uris, so its entries are written as values, {@code {point}value{span}} (Marko, 2026-11-18). No
      * coefficient and {@code {1}} are exactly one value at that vertex, and {@code {?}} is ZERO OR ONE, so
      * {@code rel[A,{?}B,C]} accepts both {@code A=>C} (B skipped) and {@code A=>B=>C} (B present). The multiplicity
-     * reading is pinned by {@link #testVertexCoefficientIsTheValueMultiplicity}.
+     * reading is stated by {@link #testVertexCoefficientIsTheValueMultiplicity}.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -1883,7 +1883,7 @@ public class RelTest extends AbstractObjTest {
             "rel[A,{?}B,C]::(a=>(b=>c))                          % rel[A,{?}B,C]::(a=>(b=>c))",
             // ... and ABSENT: the chain closes straight from A to C
             "rel[A,{?}B,C]::(a=>c)                               % rel[A,{?}B,C]::(a=>c)",
-            // an explicit {1} is exactly one, so the same poly spelled with {1} still insists on the middle vertex
+            // an explicit {1} is exactly one, so the same poly written with {1} still insists on the middle vertex
             "rel[A,{1}B,C]::(a=>(b=>c))                          % rel[A,{1}B,C]::(a=>(b=>c))",
             "rel[A,{1}B,C]::(a=>c)                               % <ERROR>",
             "rel[A,{?}B,C]::(a=>c)                               % rel[uri,uri]::(a=>c)",
@@ -1929,11 +1929,11 @@ public class RelTest extends AbstractObjTest {
      * ({@code person{2}} types two people, not one person twice).
      * <p>
      * A nominal vertex type is matched by name, so the {@code person{2}} rows below (one person rejected, two
-     * accepted) pin that the value test still judges its multiplicity; the {@code pilgrim} rows pin the same for a
+     * accepted) assert that the value test still judges its multiplicity; the {@code pilgrim} rows assert the same for a
      * predicated vertex type.
      * <p>
      * A ZERO-ADMITTING ENTRY IS NULLABLE: {@code {?}} (zero or one) and {@code {*}} (zero or more) may be OMITTED, so
-     * a middle vertex spelled either way is a vertex a shorter chain legitimately skips, and {@code {*}person} accepts
+     * a middle vertex written either way is a vertex a shorter chain legitimately skips, and {@code {*}person} accepts
      * a two-value vertex as a MULTIPLICITY of two. The poly splitter keeps
      * {@code {2,3}} (comma and all) as one entry, which is why the type is readable at all.
      */
@@ -2011,7 +2011,7 @@ public class RelTest extends AbstractObjTest {
     }
 
     /**
-     * THE REPORT SAYS WHAT FAILED. A bare `<ERROR>` row proves only that something failed, so this pins the
+     * THE REPORT SAYS WHAT FAILED. A bare `<ERROR>` row proves only that something failed, so this asserts the
      * diagnostics themselves: a path that does not match its poly is the ordinary poly verdict ("obj does not match
      * … predicate apply failed on poly"); a NEGATIVE vertex coefficient is not a multiplicity, so it is named and
      * rejected where the type is constructed; and the illegal one-vertex poly is rejected at construction too, so

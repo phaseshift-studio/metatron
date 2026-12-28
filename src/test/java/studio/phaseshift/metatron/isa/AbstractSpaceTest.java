@@ -890,7 +890,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
                 "*$$/x/a/b >>= * [7=>3,2=>5]                                          %  *$$/x/a/b                                                       % [c=>7,d=>2]",
                 "@$$/x/a/b >>= * [7=>3,2=>5]                                          %  *$$/x/a/b                                                       % [c=>[7=>3],d=>[2=>5]]",
                 "@$$/x/a/b >>= [1=>3,2=>5]                                            %  *$$/x/a/b                                                       % [c=>[7=>3],d=>[2=>5],1=>3,2=>5]",
-                // A FAILED UPDATE WRITES NOTHING (Marko, 2026-12-02): ints concatenated onto a lst[int{*}] land, and strs fail
+                // A FAILED UPDATE WRITES NOTHING (Marko, 2026-12-02): ints concatenated onto a lst[int{*}] is received, and strs fail
                 // its type, which the update once answered with the unchanged lst, written back as a silent no-op
                 "@$$/ints >>= * [7,8]                                                 %  *$$/ints                                                        % lst[int{*}]::[1,2,3,4,6,7,8]",
                 "@$$/ints >>= * [a,b,c]                                               %  *$$/ints                                                        % lst[int{*}]::[1,2,3,4,6,7,8]",
@@ -1195,7 +1195,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
 
     /**
      * the rec of uri.adoc ("The Algebraic Structure of Data"): nested, partly and fully path-keyed, flat keys, and split
-     * across writes (the second write lands in the rec the first stored)
+     * across writes (the second write is received in the rec the first stored)
      */
     private static final List<Map.Entry<String, String[]>> REC = List.of(
             Map.entry("nested", new String[]{"$$/x -> [a=>[b=>[c=>1,d=>2],e=>[c=>3,d=>4,f=>5]],g=>[b=>[c=>6]]]"}),
@@ -1292,7 +1292,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
      * a value at an interior address with an entry below it (uri.adoc's n/m/r -> 1 and n/m/r/s -> 2): every read keeps
      * every term (Marko, 2026-11-25, "keep every term"), so the address holds the value and its entries, and its parent
      * holds both at it, as the merge's normal form does. No layout writes the entry below into a poly holding the value:
-     * a write there lands in the poly, and a rec write replaces the value it lands on (open). The entry layout's two
+     * a write there is received in the poly, and a rec write replaces the value it is received at (open). The entry layout's two
      * interior reads wait on a space-level sum of terms (open: skipped in this class's header)
      */
     private static final List<Map.Entry<String, String[]>> VALUE_AND_BELOW = List.of(
@@ -2162,7 +2162,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
 
     static Stream<UpdateTestCase> provideRecWriteCases() {
         return Stream.of(
-                tc("M06", "ADD: a named field lands in an empty LHS", s("$$/a06/b0->[=>]"), "@$$/a06/b0>>=[ca=>1]", "*$$/a06/b0", "[ca=>1]", t("rec", "__A")),
+                tc("M06", "ADD: a named field is received in an empty LHS", s("$$/a06/b0->[=>]"), "@$$/a06/b0>>=[ca=>1]", "*$$/a06/b0", "[ca=>1]", t("rec", "__A")),
                 tc("M07", "Merge rec: field replace", s("$$/a07/b0->[ca=>0,cb=>2]"), "@$$/a07/b0>>=[ca=>1]", "*$$/a07/b0==[ca=>_,cb=>_]", "[ca=>1,cb=>2]", t("rec", "C__")),
                 tc("M08", "Replace single field", s("$$/a08/b0->[ca=>0]"), "@$$/a08/b0>>=[ca=>1]", "*$$/a08/b0", "[ca=>1]", t("rec", "C__")),
                 tc("M09", "Compute field from existing", s("$$/a09/b0->[ca=>0]"), "@$$/a09/b0>>=[ca=>+1]", "*$$/a09/b0", "[ca=>1]", t("rec", "C__")),
@@ -2171,7 +2171,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
                 tc("M12a", "ADD: an RHS-only field is added", s("$$/a120/b0->[ca=>0,cc=>3]"), "@$$/a120/b0>>=[ca=>1,cb=>2]", "*$$/a120/b0", "[ca=>1,cb=>2,cc=>3]", t("rec", "C_A")),
                 tc("M12b", "MERGE: + adds fields, overlap → Objs", s("$$/a121/b0->[ca=>0,cc=>3]"), "@$$/a121/b0>>=+[ca=>1,cb=>2]", "*$$/a121/b0==[ca=>_,cb=>_,cc=>_]", "[ca=>{0,1},cb=>2,cc=>3]", t("rec", "C_A")),
                 tc("M13", "String concat on field", s("$$/a13/b0->[cname=>'Alice']"), "@$$/a13/b0>>=[cname=>+' Specialist']", "*$$/a13/b0", "[cname=>'Alice Specialist']", t("rec", "C__")),
-                tc("M14", "ADD: a named sub-rec lands in an empty LHS", s("$$/a14/b0->[=>]"), "@$$/a14/b0>>=[ca=>[cb=>1]]", "*$$/a14/b0", "[ca=>[cb=>1]]", t("rec", "__A")),
+                tc("M14", "ADD: a named sub-rec is received in an empty LHS", s("$$/a14/b0->[=>]"), "@$$/a14/b0>>=[ca=>[cb=>1]]", "*$$/a14/b0", "[ca=>[cb=>1]]", t("rec", "__A")),
                 tc("M15a", "ADD: a field named in a sub-rec is added", s("$$/a150/b0->[ca=>[cc=>2]]"), "@$$/a150/b0>>=[ca=>[cb=>1]]", "*$$/a150/b0/ca", "[cb=>1,cc=>2]", t("rec", "__A")),
                 tc("M15b", "Merge sub-rec (+ prefix)", s("$$/a151/b0->[ca=>[cc=>2]]"), "@$$/a151/b0>>=[ca=>+[cb=>1]]", "*$$/a151/b0/ca==[cb=>_,cc=>_]", "[cb=>1,cc=>2]", t("rec", "__A")),
                 tc("M16", "Deep compute on nested leaf", s("$$/a16/b0->[ca=>[cb=>0]]"), "@$$/a16/b0>>=[ca=>[cb=>+1]]", "*$$/a16/b0/ca", "[cb=>1]", t("rec", "C__")),
@@ -2311,7 +2311,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
 
     /**
      * THE WAY BACK: {@code routeToSpace} maps a vid that already lives under a route's TARGET back to the space-relative
-     * address, so a write through a routed space lands where the route says it should. Two things must hold.
+     * address, so a write through a routed space is received where the route says it should. Two things must hold.
      */
     @Test
     void testTheMostSpecificTargetWinsForWrites() {

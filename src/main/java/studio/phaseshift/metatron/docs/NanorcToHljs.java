@@ -38,7 +38,7 @@ import java.util.regex.Pattern;
  * and {@code start=}/{@code end=} regions. (2) fix each regex the way jline does — posix classes to
  * {@code \p{…}}, {@code \<}/{@code \>} to {@code \b}, the bracket-expression escape quirks — so the
  * browser grammar matches what the terminal actually matches. (3) expand the {@code \p{…}} names to
- * classes the browser regex engine has (it has no {@code Alnum} property escape), and spell an
+ * classes the browser regex engine has (it has no {@code Alnum} property escape), and write an
  * {@code icolor} rule's case-insensitivity into its regex (highlight.js compiles every mode with flags of its own). (4) emit the
  * rules with their declaration order REVERSED: nano's "later rules win" is highlight.js's "first
  * mode wins", so the last nanorc rule becomes the first browser mode. (5) splice in the
@@ -334,7 +334,7 @@ public class NanorcToHljs {
     }
 
     /**
-     * An {@code icolor} rule's case-insensitivity, spelled into its browser regex. highlight.js compiles
+     * An {@code icolor} rule's case-insensitivity, written into its browser regex. highlight.js compiles
      * every mode with flags of its own, so a mode's {@code i} is dropped and an {@code icolor} rule would
      * match one case in the browser. Java's {@code CASE_INSENSITIVE}, which jline compiles {@code icolor}
      * with, folds ASCII letters, and so does this: a letter becomes a class of both cases ({@code E} is
@@ -500,7 +500,7 @@ public class NanorcToHljs {
         return "                { className: '" + className + "', begin: /" + browserRegex(rule, rule.start()) + "/, end: /" + browserRegex(rule, rule.end()) + "/ },\n";
     }
 
-    /** a rule's regex as the browser runs it: jline's dialect fixed, the posix classes expanded and an icolor rule's case spelled out */
+    /** a rule's regex as the browser runs it: jline's dialect fixed, the posix classes expanded and an icolor rule's case written out */
     static String browserRegex(final Rule rule, final String regex) {
         final String js = toJsRegex(fixRegexes(regex));
         return rule.ignoreCase() ? foldCase(js) : js;

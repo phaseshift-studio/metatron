@@ -232,7 +232,7 @@ public class NoObjTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(value = {
             // plus(int::T) takes one int: nothing fills it, whatever payload the zero carries. type checking stays on
-            // kind and type ({2}3 still fills it); computed operands are checked when computed. nothing is spelled noobj
+            // kind and type ({2}3 still fills it); computed operands are checked when computed. nothing is written noobj
             // here: in an argument, {0} is the stream holding one 0, so 1.plus({0}) is 1.plus(0)
             "1.plus(2)                  % 3",
             "1.plus(plus(1))            % 3",

@@ -35,7 +35,6 @@ import static studio.phaseshift.metatron.Tokens.MTRON;
 import static studio.phaseshift.metatron.Tokens.PEER;
 import static studio.phaseshift.metatron.Tokens.WS;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.mInstSet.MUTABLE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
@@ -95,7 +94,7 @@ public class PlaceTest extends AbstractInstSetTest {
     }
 
     /**
-     * Two loopback spellings of one service are one place: a peer dialed at {@code 127.0.0.1} links the place whose
+     * Two loopback written forms of one service are one place: a peer dialed at {@code 127.0.0.1} links the place whose
      * roster row says {@code localhost} — the {@code sameService} alias quotient.
      */
     @Test

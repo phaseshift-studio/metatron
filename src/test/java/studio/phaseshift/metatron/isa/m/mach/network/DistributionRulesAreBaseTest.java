@@ -158,8 +158,8 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
      * A MACHINE CHANGE IS A COMPILATION BOUNDARY ({@code Law.nomadic}): the nomadic extractor cuts the chain at its
      * first move, push or pop, ahead of every rule, so neither law_shard nor law_bsp sees the tail. A move becomes the
      * cut to its target; a push or a pop stays and is followed by the cut to {@code ~}. The tail is the cut's argument,
-     * as written, and is compiled where it lands: no rule of this machine rewrites it, and each of its instructions
-     * states the dom and rng this machine's typing resolved it to, so the machine it lands on compiles it from the type of
+     * as written, and is compiled where it is received: no rule of this machine rewrites it, and each of its instructions
+     * states the dom and rng this machine's typing resolved it to, so the machine it is received at compiles it from the type of
      * what it is handed, an empty stream included (Marko, 2026-12-02: "type the post-parse code::T instructions, just
      * don't rewrite them"). Each row: the chain % its compiled form's instructions before the cut % the cut's target % the
      * tail as it ships.
@@ -226,7 +226,7 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
 
     /**
      * A NOMADIC INSTRUCTION THAT ENDS THE CHAIN has no tail and stays as written, except a move to a host: the move
-     * instruction never leaves this server, so the move becomes a cut with nothing to run where it lands. Each row:
+     * instruction never leaves this server, so the move becomes a cut with nothing to run where it is received. Each row:
      * the chain % whether it ends in a cut.
      */
     @ParameterizedTest
@@ -379,8 +379,8 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
 
     /**
      * WHAT A COMPILED LINE LEAVES OPEN HERE, AND ONLY THAT (the console's dynamic-resolution report): a plus on a
-     * variable of no known type runs unresolved, while the same instructions as a move's tail are the landing
-     * machine's, and a blocking instruction applies its arguments itself (a cut's tail where it lands, a profile's
+     * variable of no known type runs unresolved, while the same instructions as a move's tail are the arrival
+     * machine's, and a blocking instruction applies its arguments itself (a cut's tail where it is received, a profile's
      * program on each timed run). The console compiles a line before it reads this; read first, the move's tail was
      * reported. Each row: the line % whether anything is left open.
      */
@@ -435,7 +435,7 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
      * that compilation deals it over the peer the root dialed; the fold answers its value either way.
      */
     @Test
-    void testACutsTailCompilesWhereItLands() {
+    void testACutsTailCompilesWhereItIsWritten() {
         Network.Helper.connect(Machine.current().network(), SIBLING);
         checkCodeParseApply(LOG, "{1,2,3,4}.move(<::>).plus(1).sum()", "14");
     }

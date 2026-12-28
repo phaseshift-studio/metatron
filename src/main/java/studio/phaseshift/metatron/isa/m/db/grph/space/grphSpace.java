@@ -128,7 +128,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
      /**
       * Whether the graph keys its vertices, and its edges, on longs alone, refusing any other id: a TinkerGraph's LONG id
       * managers (grphSpace opens it with them unless its config names others), and the remote JanusGraph's vertices. A
-      * JanusGraph spells its edge ids itself ({@code e8sl-loo8-wet-mtv4}).
+      * JanusGraph writes its edge ids itself ({@code e8sl-loo8-wet-mtv4}).
       */
      private final boolean longVertexIds;
      private final boolean longEdgeIds;
@@ -233,7 +233,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                  Space.Helper.routeToSpace(f("E/" + element.id().toString()), this.routes());
      }
 
-     /** The address of the vertex with this id, as the space's routes spell it ({@code /g/V/1}, {@code g:V/1}). */
+     /** The address of the vertex with this id, as the space's routes write it ({@code /g/V/1}, {@code g:V/1}). */
      public fURI vertexVID(final Object id) {
          return Space.Helper.routeToSpace(f("V").extend(String.valueOf(id)), this.routes());
      }
@@ -387,7 +387,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
       * THE ID AN ENTRY NAMES, as reads and writes look an element up alike: a number is a long (Marko, 2026-12-23:
       * "mtron's int::T is backed by a Java long. so we should use long as the canonical ID type"), the id a JanusGraph
       * keys on its vertices and the one a TinkerGraph's LONG id managers convert any number to. Any other entry is
-      * answered as it is: the id as a graph spells it, a JanusGraph edge's {@code e8sl-loo8-wet-mtv4}.
+      * answered as it is: the id as a graph writes it, a JanusGraph edge's {@code e8sl-loo8-wet-mtv4}.
       */
      public static Object coerceId(final Object entry) {
          if (entry instanceof Number number)
@@ -403,7 +403,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 
      /**
       * WHETHER AN ENTRY IS A VERTEX'S, OR AN EDGE'S, ID HERE: a number is (an id is a long), and any other entry only where
-      * the graph spells those ids itself, as a JanusGraph does its edges'. Where they are longs alone the graph refuses
+      * the graph writes those ids itself, as a JanusGraph does its edges'. Where they are longs alone the graph refuses
       * it, so {@code V/marko} names no vertex and its read answers nothing.
       */
      public boolean isId(final String entry, final Class<? extends Element> kind) {
@@ -998,7 +998,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          final boolean edge = this.isEdgeCollection(dp.collection())
                  || (!"V".equals(dp.collection()) && !this.isVertexLabel(dp.collection()) && this.edgeAt(dp));
          // A rec at a non-integer entry is no vertex id: park it in the flat namespace so the >> spine walk can still
-         // descend into it. An edge entry is looked up as the graph spells its edge ids (isId; JanusGraph's are relation
+         // descend into it. An edge entry is looked up as the graph writes its edge ids (isId; JanusGraph's are relation
          // ids, no numbers), and an entry that is no edge id names no edge
          if (!edge && !CommonUtil.isInt(dp.entry())) {
              this.writeFlat(relativePath, obj);

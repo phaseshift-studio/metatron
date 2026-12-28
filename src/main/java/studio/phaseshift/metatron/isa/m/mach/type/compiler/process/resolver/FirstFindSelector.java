@@ -40,7 +40,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * one that matches the call's arity and that its binder can make concrete, and returns it.
  * Selection is therefore order-dependent — declaration/read order decides, not specificity.
  *
- * The pre-scoring strategy, kept as the A/B counterpart of {@link SpecificitySelector}: it pins the
+ * The pre-scoring strategy, kept as the A/B counterpart of {@link SpecificitySelector}: it fixes the
  * original first-match behavior, and being a Selector it composes with any Binder.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)

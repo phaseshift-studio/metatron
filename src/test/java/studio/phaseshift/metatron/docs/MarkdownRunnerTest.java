@@ -165,7 +165,7 @@ public class MarkdownRunnerTest extends AbstractMetatronTest {
                 "authored $…$ must reach the page as \\(…\\) with its LaTeX intact: " + html);
         assertTrue(html.contains("\\(O\\)"), "every authored span must convert: " + html);
         assertFalse(html.contains("$V = U"),
-                "the authored dollar spelling must not survive into the page: " + html);
+                "the authored dollar written form must not survive into the page: " + html);
         assertTrue(html.contains("${_}"), "the metatron ${…} splice must stay verbatim: " + html);
         assertTrue(html.contains("mathjax"),
                 "the page must load the engine that renders \\(…\\): " + html);

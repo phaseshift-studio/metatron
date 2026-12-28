@@ -833,7 +833,7 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
      * any integer key column, an int being a long (Marko, 2026-12-24), so the cell may be wider than an INTEGER key it
      * refers to, and text for any other. A table not made yet is typed as its first row will key it
      * ({@link #createTableFromRecord}): by the row being written when the reference is to its own table, else by the
-     * key the reference spells. An INTEGER column for every key threw NumberFormatException on
+     * key the reference writes. An INTEGER column for every key threw NumberFormatException on
      * {@code !*</laplace/t1>}
      */
     private int referenceType(final Obj reference, final String table, final String rowId) {

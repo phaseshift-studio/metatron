@@ -95,7 +95,7 @@ public final class mcpMetatronBuilder {
     public static final fURI MCP_MTRON_SERVER_TID = WEB_ISA_TID.extend("mcp").extend("mcp_mtron");
     /**
      * the tool a client of this server declares a metatron node's primitives through (mcpClient): eval_mtron is its
-     * eval, and carries its from and to as programs. One spelling for both sides, so a rename here cannot silently leave
+     * eval, and carries its from and to as programs. One written form for both sides, so a rename here cannot silently leave
      * a client without them.
      */
     public static final fURI EVAL_MTRON_TID = MCP_MTRON_SERVER_TID.extend("eval_mtron");
@@ -230,8 +230,8 @@ public final class mcpMetatronBuilder {
      * WHAT A LANDED JOB PRINTED (its answer's std:out on the shared console's stream) printed again on this tool call's
      * stdout, so the call's answer leads with it as any tool's answer leads with what it printed (mcpServer).
      */
-    private static void printedBy(final Rec landed) {
-        final Obj printed = landed.at(uri(STD_OUT));
+    private static void printedBy(final Rec received) {
+        final Obj printed = received.at(uri(STD_OUT));
         if (printed.isStr()) mSystem.out().print(printed.strValue());
     }
 
@@ -408,7 +408,7 @@ public final class mcpMetatronBuilder {
                                 if (!Machine.loaded()) return str("no machine loaded");
                                 final Machine machine = Machine.current();
                                 // COUNTS AND NAMES, NEVER THE TABLES. 500+ redirect rows in a tool result would burn an
-                                // agent's whole budget; the actionable facts are the spellings it may write and the
+                                // agent's whole budget; the actionable facts are the written forms it may write and the
                                 // short
                                 // names that are AMBIGUOUS, because those are the ones that bite.
                                 final Obj isaPrefix = Machine.read(f("::instset/prefix"));
@@ -419,9 +419,9 @@ public final class mcpMetatronBuilder {
                                         jnt(Memory.spaces(
                                                         machine.memory().spaces())
                                                     .size()),
-                                        // the spellings the vocabulary answers to (math:cos, web:…), and their homes
+                                        // the written forms the vocabulary answers to (math:cos, web:…), and their homes
                                         uri(PREFIX), isaPrefix.isRec() ? isaPrefix : rec(),
-                                        // the peers this machine can NAME instead of dial (//ginger/a) — the SPELLING,
+                                        // the peers this machine can NAME instead of dial (//ginger/a) — the WRITTEN FORM,
                                         // so a
                                         // reader copies a name it may write rather than the key the table stores
                                         uri(PEER), machine.network().prefixes(),
@@ -558,22 +558,22 @@ public final class mcpMetatronBuilder {
                                                         rec(uri(STATE), uri(STOP), uri(RESULT), answer),
                                                         inst.arg(MIME_ARG, 3));
                                             // MOST JOBS ANSWER QUICKLY (Marko, 2026-12-02): waiting SUBMIT_WAIT for the
-                                            // answer to land saves the
+                                            // answer to is received saves the
                                             // agent a status round trip, and a job still running then hands back its
                                             // machine. Landed, not
                                             // merely computed: a history read next holds the answer, and the agent's
                                             // next line comes after it
-                                            final Rec landed = exec.answered(job.vid(), SUBMIT_WAIT);
-                                            if (landed.isEmpty()) {
-                                                // WHAT THE JOB HAS PRINTED SO FAR leads the handle, as a landed job's
+                                            final Rec received = exec.answered(job.vid(), SUBMIT_WAIT);
+                                            if (received.isEmpty()) {
+                                                // WHAT THE JOB HAS PRINTED SO FAR leads the handle, as a was received job's
                                                 // std:out leads its answer (the tool call's capture, mcpServer)
                                                 mSystem.out().print(exec.printed(job.vid()));
                                                 return mimeRender(
                                                         rec(uri(MACHINE), uri(job.vid()), uri(STATE), uri(RUN)),
                                                         inst.arg(MIME_ARG, 3));
                                             }
-                                            printedBy(landed);
-                                            final Obj value = landed.at(uri(OBJ));
+                                            printedBy(received);
+                                            final Obj value = received.at(uri(OBJ));
                                             // A FAILED JOB LANDED ITS FAIL CAUGHT, inert on the ledger: to the agent it
                                             // is still this
                                             // call's failure, answered as a fresh, unfiled fail of the same cause
@@ -628,13 +628,13 @@ public final class mcpMetatronBuilder {
                                             final fURI machine =
                                                     inst.arg(MACHINE, 0).uriValue();
                                             // THE LIVE JOB READ FIRST: the executor lets a job go in the same act its
-                                            // answer lands, so a job
+                                            // answer is received, so a job
                                             // held here and not yet answered still runs, and one let go has answered
                                             final Obj job = exec.running(machine);
-                                            final Rec landed = exec.answered(machine, 0);
-                                            if (!landed.isEmpty()) {
-                                                printedBy(landed);
-                                                final Obj answer = landed.at(uri(OBJ));
+                                            final Rec received = exec.answered(machine, 0);
+                                            if (!received.isEmpty()) {
+                                                printedBy(received);
+                                                final Obj answer = received.at(uri(OBJ));
                                                 return answer.isCaughtFail()
                                                         ? transientFail(answer.jvm())
                                                         : mimeRender(
@@ -678,7 +678,7 @@ public final class mcpMetatronBuilder {
                             "check a submitted job: whether it still runs, and its answer once it halted"),
                     MUTABLE);
 
-            // console_halt — stop a job still running on the shared console; its answer then lands as any job's does.
+            // console_halt — stop a job still running on the shared console; its answer then is received as any job's does.
             // Refused unless the console allows it (:collab +halt): an agent that can halt can stop the person's own
             // job.
             tools.at(

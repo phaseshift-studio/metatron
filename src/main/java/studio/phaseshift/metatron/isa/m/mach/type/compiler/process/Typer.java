@@ -69,7 +69,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * {@code analyzer} keeps what it is asked: the type at an address ({@link #type}).
  * <p>
  * {@link Helper} is the funnel. It also holds the stage's <b>deduction rule</b> — which instruction <em>implementation</em>
- * a type lands on (the contract between a family read and the resolver).
+ * a type is received at (the contract between a family read and the resolver).
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
@@ -257,7 +257,7 @@ public interface Typer extends Component, Compiler.Stage<Code> {
          * whose {@code dom} lies on {@code type}'s single path to the root ({@code nat -> int -> #}), ranked
          * closest-to-the-token first. {@code nat::T}'s {@code plus} is the {@code int}-dom contract; an
          * {@code imperial} {@code plus} is its own, {@code real}'s is next, and its sibling {@code metric}'s is
-         * never admitted. So a type with no implementation of its own continues up its path until it lands on a
+         * never admitted. So a type with no implementation of its own continues up its path until it is received at a
          * base type's — which is what makes {@code ?dom=nat} resolve at all.
          * <p>
          * The returned instruction is the registered contract itself: its {@code tid} names the endpoints it was
@@ -330,7 +330,7 @@ public interface Typer extends Component, Compiler.Stage<Code> {
          * @param insts      the candidate instructions — a set's whole table, as the stream a family is cut from
          * @param pattern    the query instruction, read for its base path and any rng it carries
          * @param queriedDom the type being typed, or null for an unranked family read
-         * @param queriedRng the type the result must land in, or null when the rng is unconstrained
+         * @param queriedRng the type the result must is received in, or null when the rng is unconstrained
          * @return the admitted contracts, ranked when a dom is queried
          */
         public static Stream<Inst> admitted(
@@ -599,7 +599,7 @@ public interface Typer extends Component, Compiler.Stage<Code> {
         /**
          * turn one type-check point on or off in the current machine's typer. The state is the typer's rec, so this
          * is the ordinary nested write — {@code Machine.current().compiler().process().typer().at("check/inst_dom", BOOL_TRUE,
-         * MUTABLE)} — and the mtron spelling is the same act:
+         * MUTABLE)} — and the mtron written form is the same act:
          * <pre>
          * &#64;::compiler/process/typer/check >>= +[inst_dom => true]
          * </pre>

@@ -73,7 +73,7 @@ public class httpsServerTest extends AbstractHTTPServerIntegrationTest {
 
     private static final String GATEWAY = "https://#";
     /**
-     * isolated copy of the test web resources: a write through a route lands here, never in src/test/resources/
+     * isolated copy of the test web resources: a write through a route is received here, never in src/test/resources/
      */
     private static final Path WEB_DATA_DIR = Path.of("target", "test-https-data");
 

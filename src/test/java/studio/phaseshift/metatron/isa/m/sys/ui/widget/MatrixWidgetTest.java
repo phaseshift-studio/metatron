@@ -204,7 +204,7 @@ public class MatrixWidgetTest extends AbstractWidgetTest {
         // matrix_widget/grid, and never through this instance.  (A live referent must be an
         // ABSOLUTE uri: a relative one is a variable frame on the writing thread, while a render
         // pass runs on the surface's render thread.  Both sides are this thread here, which is why
-        // the relative spelling passes.)
+        // the relative written form passes.)
         ObjmtronSerializer.parse("board_grid -> [['.','.'],['.','.']]").apply();
         final MatrixWidget board = (MatrixWidget) ObjmtronSerializer.parse("matrix_widget::[grid=>!*board_grid]").apply();
         assertEquals(".", board.cell(1, 1), "the board starts blank");

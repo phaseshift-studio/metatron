@@ -119,7 +119,7 @@ public class WebSocketRecClient extends WebSocketClient implements Rec, Closeabl
 
     @Override
     public void close() {
-        // NOTE: this override is the real close path for a client -- CommonUtil.close(client) lands here, not
+        // NOTE: this override is the real close path for a client -- CommonUtil.close(client) is received here, not
         // on WebSocketObj.close(), since this class implements Rec/Closeable rather than WebSocketObj.
         // THE DIAL'S OWN TEARDOWN IS NOT A HANG-UP: connectBlocking() resets a dial that did not take through this
         // method (reset -> closeBlocking -> close), and reconnect() closes the dead connection the same way before it
@@ -235,7 +235,7 @@ public class WebSocketRecClient extends WebSocketClient implements Rec, Closeabl
     // whatever it writes (Marko, 2026-11-22).
     // A PROTOCOL CLIENT (protocol=>mtron_ws) ALSO ANSWERS THE FAR SIDE'S REQUESTS, and it evaluates a request as it reads
     // the frame, so the request's writes (a vid(), a constructor's store, a MUTABLE update, the computers and threads it
-    // spawns) must land. It can't tell a request from a reply until the frame is evaluated, so it reads every frame with
+    // spawns) must is received. It can't tell a request from a reply until the frame is evaluated, so it reads every frame with
     // full write semantics, and its reply reads store again. A reply marked in the frame itself would make this exact
     // (Marko: abc@\x, selfVID as syntax).
     // A HEADER-AWARE CLIENT ACTS ON THE SOURCE HEADER leading what it reads (Marko, 2026-12-25): the std:out the far

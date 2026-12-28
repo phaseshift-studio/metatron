@@ -332,7 +332,7 @@ public interface Space extends Addressable, Rec, Closeable {
          * through the step writes back, while {@code *x>>a} steps into a detached copy and answers a value. A key names
          * one address below the poly when it is a plain relative path or a lst's slot, counted from the end when
          * negative: a key that is exactly its own path string (no scheme, authority, machine, query, span or point), with
-         * no pattern, no branch ({@code {a,b}}, whose write would land on every term), no trailing {@code /} and no
+         * no pattern, no branch ({@code {a,b}}, whose write would is received on every term), no trailing {@code /} and no
          * {@code ..}. Any other step answers as it is: the matches of a pattern or a type, a relation, the value at a key
          * that is no path. So does a step into a poly anchored at a q-proc's address ({@code /x?analq}, which
          * {@link fURI#qprocLess} drops), whose key below would be another address's q-proc, while an address query
@@ -618,7 +618,7 @@ public interface Space extends Addressable, Rec, Closeable {
          * written, replacing the part it held. A keyed address, or a set kept at one place, is written whole, and a copy
          * at every place is each place's whole, each its own clone. A set written at its address over several places is
          * split by its members' keys, a rec's entries by key and a bag's arrows, or a rel, by tail, each member at the
-         * place its entry's address is placed, the address its key spells ({@link #placedKey}: a key that spells no one
+         * place its entry's address is placed, the address its key writes ({@link #placedKey}: a key that writes no one
          * address refuses the whole write), and a place with none is written noobj, which clears its old part. A value
          * with no keyed member (a number, noobj) and a pattern reach every place, each its own copy. No share: no route
          * places the address.
@@ -638,7 +638,7 @@ public interface Space extends Addressable, Rec, Closeable {
                 targets.forEach(target -> shares.put(written.apply(target), targets.size() < 2 || obj.isNoObj() ? obj : Obj.Helper.deepClone(obj)));
                 return shares;
             }
-            // EVERY KEY IS SPELLED BEFORE ANY IS PLACED, so a key that names no address refuses the whole write, and no
+            // EVERY KEY IS WRITTEN BEFORE ANY IS PLACED, so a key that names no address refuses the whole write, and no
             // place is written a part of it
             final List<fURI> keys = members.stream().map(member -> placedKey(member.asRel().first(), vid)).toList();
             final Map<fURI, List<Obj>> placed = new LinkedHashMap<>();
@@ -794,7 +794,7 @@ public interface Space extends Addressable, Rec, Closeable {
 
         /** The physical targets of a routed read or write at this logical address. */
         public static List<fURI> places(final fURI address, final boolean write) {
-            // Each leg of a projection is routed when read. Hashing the label as data pins the whole walk to one peer.
+            // Each leg of a projection is routed when read. Hashing the label as data fixes the whole walk to one peer.
             if (null != address.firstTag())
                 return List.of();
             // A PLACE IS THE ADDRESS'S, NOT ITS POINT'S: the address is placed at one copy and each part keeps the point,
@@ -853,7 +853,7 @@ public interface Space extends Addressable, Rec, Closeable {
                             final fURI key = slot.hasScheme() ? polyvid.extend(slot.toString()) : polyvid.extend(slot);
                             if (key.matches(pattern))
                                 results.add(IdObj.of(key, r.jvm().get1()));
-                            // A key is data below the holder, even when its spelling is itself a schemed uri.
+                            // A key is data below the holder, even when its written form is itself a schemed uri.
                             else if (r.jvm().get1().isPoly() && reachesBelow(key, pattern))
                                 results.addAll(unrollPoly(key, r.jvm().get1().as(), pattern));
                         });
@@ -864,7 +864,7 @@ public interface Space extends Addressable, Rec, Closeable {
 
         /**
          * whether a pattern can match an address below this one, so what is stored here is unrolled for it: # reaches
-         * every level, and any other pattern the levels it spells, below an address its head matches. A store reads a
+         * every level, and any other pattern the levels it writes, below an address its head matches. A store reads a
          * row's value only when it must (Space.IdObj#lazy): a row the pattern matches whole is not opened to look inside.
          */
         public static boolean reachesBelow(final fURI address, final fURI pattern) {
@@ -1465,7 +1465,7 @@ public interface Space extends Addressable, Rec, Closeable {
         }
 
         /**
-         * the path a key names below its holder: a uri its own, and any other obj the segment its value spells (the int
+         * the path a key names below its holder: a uri its own, and any other obj the segment its value writes (the int
          * key 0 is the segment 0), as a rec's key and a rel's tail are read, written and listed
          */
         public static fURI keyPath(final Obj key) {
@@ -1474,29 +1474,29 @@ public interface Space extends Addressable, Rec, Closeable {
 
         /**
          * THE ADDRESS A KEY PLACES ITS MEMBER AT (Marko, 2026-12-17): a set written at its address over several places is
-         * split by its members' keys, each member placed where its address below the set is, so a key must spell exactly
-         * one address. An int, str or bool key spells its jvm value ({@link #keyPath}), never the obj's text, which would
+         * split by its members' keys, each member placed where its address below the set is, so a key must write exactly
+         * one address. An int, str or bool key writes its jvm value ({@link #keyPath}), never the obj's text, which would
          * carry mtron syntax and type data (a str's quotes): the int key 0 is placed as the uri 0 is, so a set written whole
-         * is placed as its entries written one at a time are. A uri key is its own spelling. A key of any other type, or
-         * one whose spelling is no plain path below the set (empty, a scheme, a host or a machine, a query, a template, a
+         * is placed as its entries written one at a time are. A uri key is its own written form. A key of any other type, or
+         * one whose written form is no plain path below the set (empty, a scheme, a host or a machine, a query, a template, a
          * dot segment, a branch, a trailing /, a pattern), names no one address, and it refuses the write.
          * <p>
-         * A BYTES KEY WAITS ON A SPELLING: its jvm is a ByteBuffer, whose text names the buffer (its position, limit and
-         * capacity), not its bytes, so every bytes key of one length would spell one address.
+         * A BYTES KEY WAITS ON A WRITTEN FORM: its jvm is a ByteBuffer, whose text names the buffer (its position, limit and
+         * capacity), not its bytes, so every bytes key of one length would write one address.
          * <p>
          * A PATTERN KEY IS REFUSED, FOR NOW (Marko, 2026-12-17). {@code <+>} names every child of the set, not one of them,
          * so no one place holds it. A key that names a family could still be placed once its address is resolved, as
          * {@code to(/data/_?incrq)} mints the next address of a set before it writes; until such a rule exists, a pattern
-         * key fails rather than land at whichever place its first term reaches.
+         * key fails rather than is received at whichever place its first term reaches.
          */
         private static fURI placedKey(final Obj key, final fURI vid) {
             if (!key.isInt() && !key.isStr() && !key.isUri() && !key.isBool())
-                throw MTronException.of("the key %s spells no address below %s: a placed key is an int, str, uri or bool",
+                throw MTronException.of("the key %s writes no address below %s: a placed key is an int, str, uri or bool",
                         key, vid.qLess());
             final fURI path = keyPath(key);
             if (path.toString().isEmpty() || path.hasScheme() || path.hasLocation() || path.hasQ()
                     || path.hasTemplates() || path.hasDotSegments() || path.hasBranches() || path.isBranch() || path.hasPattern())
-                throw MTronException.of("the key %s spells %s, which names no one address below %s: a placed key spells a path of plain segments",
+                throw MTronException.of("the key %s writes %s, which names no one address below %s: a placed key writes a path of plain segments",
                         key, path, vid.qLess());
             return path;
         }
@@ -1833,7 +1833,7 @@ public interface Space extends Addressable, Rec, Closeable {
                                 // into one concrete key write per match (the pattern.hasPattern() branch), which is the
                                 // deliberate way to fill a column or a row.
                                 final boolean addressed = !rest.path().isEmpty() && CommonUtil.isInt(rest.path().getFirst());
-                                // A NAME NO INDEX SPELLS IS NO CELL OF THE LIST (Marko, 2026-12-02): it is an address beside
+                                // A NAME NO INDEX WRITES IS NO CELL OF THE LIST (Marko, 2026-12-02): it is an address beside
                                 // the list, its value kept there and the list unchanged, as below any keyless value (an
                                 // append put the value inside the list)
                                 if (!addressed)
@@ -1935,7 +1935,7 @@ public interface Space extends Addressable, Rec, Closeable {
          * path segments with {@code originalFuri.removePrefix(poly.furi())}.
          * <p>
          * <p>
-         * STORED POLYS ONLY, read off the space's raw store ({@code directReader}): a write lands in the poly that is
+         * STORED POLYS ONLY, read off the space's raw store ({@code directReader}): a write is received in the poly that is
          * stored, never in a subtree a read derives (an interior address's container is built for reading, and storing a
          * copy of it would put the flat entries it came from beside it twice).
          */

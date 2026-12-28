@@ -160,12 +160,12 @@ public class TheoryHelper extends MRec {
         // memoized; and a read a declaration write overlapped is not, or it could restore what that write evicted
         if (null != key && memoizable(algebra, spaceAnswered) && key.isAbsolute() && written == WRITES.get()) {
             // a declaration whose obj does not name this type may be an ancestor's: a type that declares nothing reads the
-            // first declaration on its path (QCollection.decQ), so a declaration landing anywhere on it must drop this one
+            // first declaration on its path (QCollection.decQ), so a declaration arrival anywhere on it must drop this one
             final Obj declarer = declared.asRec().atDirect(uri(OBJ));
             final Memo memo = new Memo(algebra,
                     !declarer.isType() || null == declarer.asType().vid() || !key.equals(declarer.asType().vid().basePath()));
             ALGEBRAS.putIfAbsent(key, memo);
-            // a declaration that landed between the check and the put evicted before the put: take the put back
+            // a declaration that was received between the check and the put evicted before the put: take the put back
             if (written != WRITES.get())
                 ALGEBRAS.remove(key, memo);
         }

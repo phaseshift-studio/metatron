@@ -144,7 +144,7 @@ public final class WidgetNavigator {
 
     /**
      * Focus the given floating widget (pass null to clear the focus).
-     * Triggers a re-render so the focus marker lands immediately.
+     * Triggers a re-render so the focus marker is received immediately.
      */
     public void focusWidget(final Widget<?> widget) {
         if (null == widget) {

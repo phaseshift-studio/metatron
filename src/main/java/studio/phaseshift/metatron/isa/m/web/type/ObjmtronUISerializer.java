@@ -140,7 +140,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
 
     /**
      * The column past which a collection that begins a line no longer carries its first entry
-     * on the opening line.  A poly whose {@code [} lands further right than this — deep
+     * on the opening line.  A poly whose {@code [} is received further right than this — deep
      * nesting, a run of long entry keys — starts its entries on lines of their own, one level
      * in from the line's own indent, instead of dragging them out to a column no reader can
      * follow.  A collection nested inside one that already broke does not carry at all — it
@@ -503,7 +503,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
         final String ds = Double.toString(real.jvm());
         // a non-finite real has no mantissa to shorten: "NaN" has no '.' at all, so the digit rule
         // below read indexOf(".") + 5 == 4 and sliced past the end (Range [0, 5) for length 3), while
-        // "Infinity"/"-Infinity" were silently cut to "Infin". spell them whole instead.
+        // "Infinity"/"-Infinity" were silently cut to "Infin". write them whole instead.
         final String ds2;
         if (!Double.isFinite(real.jvm())) {
             ds2 = ds;
@@ -755,7 +755,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
                 column = indent;
                 onLine = 0;
                 // the instruction starts the line now, so its arguments measure breaks against
-                // the line-start column, not the column it almost landed at
+                // the line-start column, not the column it almost was received at
                 start = indent;
                 text = this.generateInstText(part, depth, start);
             }
@@ -824,7 +824,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
      * The name and typing an instruction is drawn by — {@code λ} alone, or
      * {@code plus?str<=int&a=b} — everything before the opening parenthesis.  Split out of
      * {@link #generateInst} because {@link #isNestedInst} has to count exactly these columns:
-     * the measure it used before was the plain serializer's render, which spells the tid out in
+     * the measure it used before was the plain serializer's render, which writes the tid out in
      * full ({@code λ?rng=#{*}&dom=#{?}}) and names every type argument by its whole path, so
      * columns no reader ever sees were spent against {@link #NESTED_STRING_THRESHOLD} — a
      * twenty-seven column {@code λ(#::T,lst[law{*}]::T){<j>}} broke over two lines.
@@ -843,7 +843,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
             sb.append("{").append(tid.p().toString()).append("}");
         // the typing pair — rng<=dom — is written around its defaults.  The syntax lets either side
         // stand empty (xyz?A<=(), xyz?<=A()) and an empty side means the default typing, so a side
-        // that IS the default is left empty rather than spelled out: writing #{*} or #{?} there
+        // that IS the default is left empty rather than written out: writing #{*} or #{?} there
         // says nothing a reader needs AND re-reading it types the instruction explicitly.  A pair
         // default on both sides is not written at all — xyz?<=() reads xyz(), which is what the tid
         // of an untyped instruction carries, so plus(1,2) reads plus(1,2).  The other q params are
@@ -938,7 +938,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
     protected String writeUriExtension(final Uri uri, final String color, final boolean big, final boolean address) {
         // THE QUOTING DECISION BELONGS TO THE VALUE. Asking super.writeUri and testing "starts with < and ends with >"
         // read the VALUE PLUS ITS VID — an addressed value ends with the vid, so the answer was FALSE and the
-        // brackets were dropped: `<user@mail>@abc` was drawn as `user@mail`, a spelling that does not parse.
+        // brackets were dropped: `<user@mail>@abc` was drawn as `user@mail`, a written form that does not parse.
         final boolean quoted = requiresQuoting(uri.uriValue());
         // THE VALUE'S OWN POINT IS PART OF THE VALUE: a uri sum counts in its value (</a/{{6}a/b,b/c}>, and a split
         // hands back /a/a/b{6}), while the obj's coefficient is drawn by handleTID. Drawing one() dropped the count.
@@ -953,7 +953,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
             sb.append("{{").append(color).append("}}").append(text).append("{{/").append(color).append("}}");
 
         sb.append(quoted ? ">" : "");
-        // THE VID IS PART OF THE VALUE'S SPELLING, so the renderer appends it exactly as every other type's does —
+        // THE VID IS PART OF THE VALUE'S WRITTEN FORM, so the renderer appends it exactly as every other type's does —
         // it was simply never emitted here, which is why an addressed uri printed without its address while the
         // obj still carried it (a read at that address answered it back).
         this.handleVID(sb, uri);
@@ -1026,7 +1026,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
 
     /**
      * The columns an instruction's parenthesized arguments occupy on one line — the two parens,
-     * every argument in its plain spelling, and the commas between them.
+     * every argument in its plain written form, and the commas between them.
      */
     private int argsWidth(final Inst inst) {
         int width = 2;   // '(' and ')'
@@ -1087,7 +1087,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
      * opening line, they line up under it — at the column it begins at.  With the first entry
      * dropped to a line of its own, they sit one level in from {@code anchor}: the column the
      * parent's own entries occupy, threaded down from the caller, so the block shape is
-     * independent of the physical line the collection happens to land on.  A run of same-level
+     * independent of the physical line the collection happens to is received on.  A run of same-level
      * siblings therefore lines up instead of swaying right one column per sibling.
      * <p>
      * Never less than one nesting level in: where a poly is rendered into a buffer whose final

@@ -213,9 +213,9 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
          * a walk's monomials, each step one obj: a rel's arrows ({@link Rel.Helper#arrows}), and a rel at an arrow's end
          * expanded too, as b·(c+d) is b·c + b·d: {@code a=>({b,c}=>d)} is {@code a=>(b=>d) + a=>(c=>d)}. A plain rec at an
          * arrow's end is expanded the same way, each step a rec of one key (Marko, 2026-12-19: "nested rec::T
-         * throughout"), so the walk join's free form and its factored postfix land on one trie: {@code [a=>[b=>d,c=>d]]}
+         * throughout"), so the walk join's free form and its factored postfix is received on one trie: {@code [a=>[b=>d,c=>d]]}
          * and {@code [a=>[{b,c}=>d]]}. A typed rec keeps its type, an atom of the walk. A monomial's count goes onto its
-         * outermost arrow, so every rendering lands on one. The ends are read raw, as arrows() leaves them:
+         * outermost arrow, so every rendering is received at one. The ends are read raw, as arrows() leaves them:
          * firstDirect() and secondDirect() would scale them by the arrow's point a second time, and [a=>{2}(b=>c)] read
          * as {8}.
          */
@@ -565,7 +565,7 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
         }
 
         /**
-         * A PATH RULE IS THE NESTED RULE IT SPELLS, as flat, path-keyed and nested recs are one term (Marko, 2026-11-24:
+         * A PATH RULE IS THE NESTED RULE IT WRITES, as flat, path-keyed and nested recs are one term (Marko, 2026-11-24:
          * [a/b=>35]>>a is [b=>35]): {@code q/tz=>'+0000'} is {@code q=>[tz=>'+0000']}, so it updates what q holds as
          * q's own update does, a lst or a bundle at q too, and the rules below one key gather into one. A rule stays as
          * written where its path is a key of the rec, where its first key holds no poly ({@code [a=>5] >>= [a/b=>6]}
@@ -635,7 +635,7 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
             // A DIRECT UPDATE ADDS WHAT IT NAMES (Marko, 2026-12-02: "let's do the @x >>= [not_there => 34]"): a key the rec
             // lacks, named as a value, is put with its value, as a longer rhs grows a list. A pattern (+, #), a predicate
             // or _ (calls) names no key, and a call on a missing key has nothing to apply to, so neither adds one; a rec
-            // named under a missing key is added as an update of the empty rec, so only what it names as values lands
+            // named under a missing key is added as an update of the empty rec, so only what it names as values is received
             rhs.jvm().forEach((rKey, rValue) -> {
                 final Obj key = rKey.c(cInt::one);
                 if (rhsApplied.containsKey(key) || rKey.isType() || rKey.isCall() || (rKey.isUri() && rKey.uriValue().hasPattern())

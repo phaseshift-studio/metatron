@@ -130,7 +130,7 @@ public class mInstSetRewriteTest extends AbstractInstSetTest {
 
     /**
      * EACH RULE, APPLIED ONCE. The first eleven rows are PlanBuilderTest's emitted-code snapshot: the chain each plan
-     * lowered to is the chain the pool's rewrite of the same name leaves. The rest pin where a rule holds and where it
+     * lowered to is the chain the pool's rewrite of the same name leaves. The rest assert where a rule holds and where it
      * must not. The unit law compares the operand, and end is composition's zero, never its identity. A declared inverse
      * cancels either way round, but it is one-sided (int's div truncates) and a type's zero never cancels. A derivation
      * folds back only where its contract runs. Rules that no plan ever named are in the pool too. A rule leaves the
@@ -390,10 +390,10 @@ public class mInstSetRewriteTest extends AbstractInstSetTest {
 
     /**
      * LAW_SHARD RESTATES ITS HOP, ONE HEIGHT DOWN. The budget is read in chain order: {@code ?hop}, or its deprecated
-     * read-only alias {@code ?hops}, on any instruction of the fold. The earliest statement wins, and the new spelling is
+     * read-only alias {@code ?hops}, on any instruction of the fold. The earliest statement wins, and the new written form is
      * preferred at one position. A chain that states neither takes the plan's one level, the star. Each lane's FIRST
      * instruction restates the budget one height down — the code says where its metadata lives — so the lane is planned
-     * again where it lands, and a height of one leaves the leaf's bare {@code 0}. The counted spelling's leading
+     * again where it is received, and a height of one leaves the leaf's bare {@code 0}. The counted written form's leading
      * coefficient is the arity, and it rides along. A loop peer is dialed, since a silent machine has no place of its
      * own to shard over. PlanBuilderTest read the budget off the plan ({@code PlanInterpreter.hop}); here it is read off
      * the code the rewrite emits. Each row: the chain % the budget every lane's head states.
@@ -468,7 +468,7 @@ public class mInstSetRewriteTest extends AbstractInstSetTest {
     }
 
     /**
-     * AN EMPTY STATED BUDGET IS REFUSED TOO. The source grammar cannot spell it ({@code ?hop=} is a pair with no value),
+     * AN EMPTY STATED BUDGET IS REFUSED TOO. The source grammar cannot write it ({@code ?hop=} is a pair with no value),
      * so the key is stated on the instruction directly.
      */
     @Test

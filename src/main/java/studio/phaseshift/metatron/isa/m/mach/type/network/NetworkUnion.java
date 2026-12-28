@@ -37,7 +37,7 @@ import studio.phaseshift.metatron.util.IteratorUtil;
  *     <li><b>knowledge is shared</b> — the roster is ONE listing, the root's (like Memory's base frame, but
  *     machine-global rather than per variable stack), so this level keeps none of its own: a call at or below its
  *     {@code roster} is the root's, {@code ~::net/roster/x/y/z} answered as {@code ::net/roster/x/y/z} — read,
- *     written, and walked by the uri tree there. A declaration made from a child lands in the one listing and
+ *     written, and walked by the uri tree there. A declaration made from a child is received in the one listing and
  *     outlives the frame.</li>
  *     <li><b>reach is not</b> — peers are neither inherited from the parent (not even shadowed) nor
  *     shared with children. A connection belongs to exactly the machine that dialed it: a pop
@@ -90,7 +90,7 @@ public class NetworkUnion extends BasicNetwork {
 
     @Override
     public Obj write(final fURI vid, final Obj obj) {
-        // a child DECLARES knowledge, it never shadows it: the write lands in the one listing
+        // a child DECLARES knowledge, it never shadows it: the write is received in the one listing
         final fURI at = this.rostered(vid);
         return null == at
                 ? super.write(vid, obj)

@@ -65,7 +65,7 @@ public class InstSetIsolationScriptTest extends AbstractMetatronTest {
      * suite needs {@code [CLUSTER]}. {@code [IMPORT]} is the operation itself, not a test hook. The write/read
      * directives are the same kind of thing: a declaration is a Java-side write into the union, and the READ is
      * asked of the union rather than of an address, so the script can pose questions about membership and
-     * shadowing that an mtron line cannot spell.
+     * shadowing that an mtron line cannot write.
      */
     @Override
     protected Map<String, Directive> directives() {
@@ -206,7 +206,7 @@ public class InstSetIsolationScriptTest extends AbstractMetatronTest {
      * THE SAME ADDRESS DECLARED AT EVERY LEVEL ANSWERS ONCE, with the nearest level's declaration — the union read
      * is a tree walk with per-identity shadowing, not "the first level that answers, wins" (that would erase an
      * import whenever a frame extended a name) and not an accumulation of duplicates either. WHICH level won is
-     * pinned in InstSetUnionReadTest, where two contracts can be told apart by their args; here the count is the
+     * stated in InstSetUnionReadTest, where two contracts can be told apart by their args; here the count is the
      * statement, at every depth and after each pop.
      */
     @StatefulParametrizedTest

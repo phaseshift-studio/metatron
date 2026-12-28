@@ -40,10 +40,10 @@ import java.util.function.Predicate;
  *
  * <p>WHY A QUEUE AT ALL: creating a type or an instruction ultimately means WRITING {@code (address, obj)} through
  * {@link Machine#write(fURI, Obj)}, because the instruction set that owns the address is what indexes it — an
- * instruction lands in its set's inst table, a type in its type table, and a declaration in the q-proc region beside
+ * instruction is received in its set's inst table, a type in its type table, and a declaration in the q-proc region beside
  * the thing it describes. A builder, however, runs during its set's static initialization: the root machine does not
  * exist yet (so {@code Machine.loaded()} is false) and no space is mounted in the frame that owns the address. A write
- * made then has nowhere to land, and dropping it would lose the type or the instruction the whole boot is building.
+ * made then has nowhere to is received, and dropping it would lose the type or the instruction the whole boot is building.
  * So the write is remembered here, in arrival order, and REPLAYED once a machine and that address's owner exist.
  *
  * <p>THE ADDRESSED FORM IS THE STORE OF RECORD: a declaration is written at {@link #decq(fURI)} and an
@@ -114,7 +114,7 @@ public final class PendingWrites {
     private static final Queue<fURI> ORDER = new ConcurrentLinkedQueue<>();
 
     /**
-     * THE REVISION counter — bumped AFTER a write lands, never before, so a reader that sees a revision has also seen
+     * THE REVISION counter — bumped AFTER a write is received, never before, so a reader that sees a revision has also seen
      * everything that revision counts. It is how the cached ordered view learns that the log changed without the log
      * being copied on every read.
      */
@@ -135,7 +135,7 @@ public final class PendingWrites {
     }
 
     /**
-     * ONE PENDING WRITE: the address it will land at and the value it will land with. A record rather than a live
+     * ONE PENDING WRITE: the address it will is received at and the value it will is received with. A record rather than a live
      * action, because the value must survive EXACTLY as the builder made it — it is already stamped with the vid, tid
      * and any q the declaration carries, and translating it on the way out would publish something other than what
      * was declared.
@@ -158,8 +158,8 @@ public final class PendingWrites {
      * the path every instruction set's static initialization runs through, where a missing address is a builder bug
      * worth finding but not worth failing a boot over, and a null value has nothing to publish at any address.
      *
-     * @param address the address the write will land at
-     * @param value the obj the write will land with
+     * @param address the address the write will is received at
+     * @param value the obj the write will is received with
      * @return the staged write, or null when either argument was null
      */
     public static Write write(final fURI address, final Obj value) {
@@ -177,7 +177,7 @@ public final class PendingWrites {
 
     /**
      * EVERY PENDING WRITE, in arrival order, as an UNMODIFIABLE snapshot — the log a drain replays and the residue a
-     * boot-complete check inspects. It is a snapshot, not a live view: a write that lands while a caller walks it is
+     * boot-complete check inspects. It is a snapshot, not a live view: a write that is received while a caller walks it is
      * not in that walk (it belongs to the next drain), and nothing can be written through the list.
      *
      * @return the pending writes, in the order their addresses first arrived
@@ -193,7 +193,7 @@ public final class PendingWrites {
                 view.add(write);
         }
         final List<Write> snapshot = List.copyOf(view);
-        // publish the snapshot only if nothing landed while it was being built: a write that landed after the
+        // publish the snapshot only if nothing was received while it was being built: a write that was received after the
         // revision was read must not be frozen out by a view that claims to be current
         if (REVISION.get() == revision) {
             VIEW = snapshot;
@@ -278,7 +278,7 @@ public final class PendingWrites {
         // the admitting hook: a declaration that states a law outside law::T, or an equation that cannot run both ways, is
         // refused before the store holds it
         QCollection.VALIDATE = Law.Helper::validate;
-        // and the writer hook: a declaration that lands evicts what the algebra memos derived from the one it replaced
+        // and the writer hook: a declaration that is received evicts what the algebra memos derived from the one it replaced
         QCollection.EVICT = (address, declaration) -> {
             TheoryHelper.evict(address);
             Law.Helper.evict(address);
@@ -291,7 +291,7 @@ public final class PendingWrites {
         // A DECLARATION PUBLISHES WITH ITS SIBLINGS: a read at ANY address of an operation (bare, subsumed, or a
         // contract's own) publishes every contract the log stages under the operation's base path. The store answers a
         // contract it holds no claim for by subsumption, so a sibling left staged would be pre-empted for good: once a
-        // specialization is published, it answers its generic's own address, and the generic's claim never lands (a
+        // specialization is published, it answers its generic's own address, and the generic's claim never is received (a
         // since-removed int order did this to order?A{*}).
         if (address.hasQ(QCollection.DECQ)) {
             final fURI base = address.removeQ(QCollection.DECQ).basePath();
@@ -405,7 +405,7 @@ public final class PendingWrites {
     }
 
     /**
-     * THE DECLARATION WRITE ADDRESS FOR AN OBJECT ADDRESS — {@code address?decq}, the store-of-record spelling of "the
+     * THE DECLARATION WRITE ADDRESS FOR AN OBJECT ADDRESS — {@code address?decq}, the store-of-record written form of "the
      * declaration this type or instruction makes". The queue stages the write at this address, and a later boot reads
      * the declaration back through the same q, so the address is the identity of the claim. A null address answers
      * null, matching {@link #write(fURI, Obj)}'s tolerance.
@@ -418,7 +418,7 @@ public final class PendingWrites {
     }
 
     /**
-     * THE DOC WRITE ADDRESS FOR AN OBJECT ADDRESS — {@code address?docq}, the store-of-record spelling of "the
+     * THE DOC WRITE ADDRESS FOR AN OBJECT ADDRESS — {@code address?docq}, the store-of-record written form of "the
      * documentation beside this instruction or obj". It is the sibling of {@link #decq(fURI)}: the declaration is data
      * written beside the thing it describes, and this is the address that data is written at. A null address answers
      * null, matching {@link #write(fURI, Obj)}'s tolerance.

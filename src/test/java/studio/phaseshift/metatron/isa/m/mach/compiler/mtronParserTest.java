@@ -48,7 +48,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 /**
  * The parse stage of {@code compiler::T} — {@code mtron_parser::T}.
  * <p>
- * Three things are being pinned here, and they are different. The first is the stage contract: a
+ * Three things are being stated here, and they are different. The first is the stage contract: a
  * parser reads a {@code str}, emits {@code code::T}, and never re-reads what is not source text. The
  * second is that the stage is WIRED — that {@code compiler::[=>]} carries it as a rec entry and that
  * the compiler's schedule actually runs it, so source text is compiled rather than rejected; a stage

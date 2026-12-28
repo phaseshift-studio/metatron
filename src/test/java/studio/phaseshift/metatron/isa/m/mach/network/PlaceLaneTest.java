@@ -174,7 +174,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
      * THE LANES — {@code ?place=[local,local,local,local]} on a <b>peerless</b> machine: four home shares are four home
      * lanes of one share each, each its own label in the hash that deals the seed (local/0 … local/3), so the four run
      * concurrently, recombined at home through the same combiner. A hash deals by content, not by position, so the
-     * eight members land 3, 1, 1 and 3 ({1,4,8}, {3}, {7}, {2,5,6}), where the stride dealt two apiece. The value is
+     * eight members is received 3, 1, 1 and 3 ({1,4,8}, {3}, {7}, {2,5,6}), where the stride dealt two apiece. The value is
      * the local fold's. Each row: the fold % its value.
      */
     @ParameterizedTest
@@ -210,7 +210,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
 
     /**
      * DUPLICATES SUM — {@code ?place=[loop://localhost:8557,loop://localhost:8557,loop://localhost:8558]} over two loop
-     * peers: two lanes, the first peer's weighted two shares. The brace-free spelling of the same 2:1 weight
+     * peers: two lanes, the first peer's weighted two shares. The brace-free written form of the same 2:1 weight
      * {@code [{2}loop://localhost:8557,loop://localhost:8558]} states, so the second 8557 is a share, not a starved
      * duplicate: 8557 weighs two in the hash that deals the seed, and draws four of the six. Each row: the fold % its
      * value.
@@ -324,8 +324,8 @@ public class PlaceLaneTest extends AbstractMetatronTest {
 
     /**
      * THE DEFAULT — no {@code ?place}: the plan's own distributing set (the dialed peers), one lane per peer, no home
-     * lane, and the master chain every literal seed emits ({@code branch·<combiner>}). This is C0's pin, re-read where
-     * the place axis lands, so a change to the default would be a diff here and not only in the suites that pin it too.
+     * lane, and the master chain every literal seed emits ({@code branch·<combiner>}). This is C0's assertion, re-read where
+     * the place axis is received, so a change to the default would be a diff here and not only in the suites that assert it too.
      */
     @Test
     void testTheDefaultEmitsTheLayoutItAlwaysDid() {
@@ -392,7 +392,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
     /**
      * EVERY NODE TAKES AT MOST {@code w} CHILDREN — the cap is the axis, not the root's arithmetic: re-planning the
      * lane the root emitted answers two children again, with the form restated one height further down. The lane is
-     * re-planned as the machine it lands on plans it, over that machine's peers, which never include itself: a hash
+     * re-planned as the machine it is received at plans it, over that machine's peers, which never include itself: a hash
      * re-deals a part over the place set that dealt it to one place, its own.
      */
     @Test
@@ -436,7 +436,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(value = {
             "start?hop=0({1,2,3,4}).plus(1).sum()",
-            // an arity of zero in both spellings, on the seed and on the fold: the coefficient ({0}3, read as {2}2 is now
+            // an arity of zero in both written forms, on the seed and on the fold: the coefficient ({0}3, read as {2}2 is now
             // that {x}y is tried before the bare {0}; before, {0}3 ended at the {0} and parsed `3(…)` as an instruction, so
             // the row passed only because the broken chain typed no cut) and the pair ([3,0])
             "start?hop={0}3({1,2,3,4}).plus(1).sum()",
@@ -539,7 +539,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
      * THE SEED AXIS WINS WHEN THE SEED HAS MEMBERS — the two multiplicities are one funnel, but v1 factors one axis per
      * application: a seed of two members is dealt two ways and each lane runs the whole span, so the value is
      * {@code (0+…+4) + (2+…+6)}. The members differ because a hash deals by content: two equal members are one place's
-     * ({0,0} once landed one at each place, by position), and 0 hashes home while 2 hashes to the peer.
+     * ({0,0} once was received ate at each place, by position), and 0 hashes home while 2 hashes to the peer.
      */
     @Test
     void testTheSeedAxisIsFactoredBeforeTheRunAxis() {
@@ -552,7 +552,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
     }
 
     /**
-     * EQUAL MEMBERS ARE ONE PLACE'S: a hash deals by content, so a seed of two equal members lands at one place, and a
+     * EQUAL MEMBERS ARE ONE PLACE'S: a hash deals by content, so a seed of two equal members is received at one place, and a
      * deal that leaves every member at the one home lane is the code that already stands here: it declines.
      */
     @Test

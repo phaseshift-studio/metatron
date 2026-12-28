@@ -37,7 +37,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * V1's contract: a job that halts inside its budget answers the manifest; one that does not is pinned at
- * {@code <executor>/future/<id>}, answers that address as a handle, and lands its whole answer in the same slot
+ * {@code <executor>/future/<id>}, answers that address as a handle, and is received its whole answer in the same slot
  * when it finishes. A pinned future travels as its address on the wire.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -70,7 +70,7 @@ public class ExecutorPromiseTest extends AbstractMetatronTest {
                 "the slot says run while the job runs: " + pending);
         assertTrue(executor().halt(handle), "and its handle halts it");
         assertTrue(awaits(() -> Machine.read(handle).isFail() || Machine.read(handle).isCaughtFail(), 5000),
-                "the slot answers the fail once the halted job lands");
+                "the slot answers the fail once the halted job is received");
     }
 
     @Test
@@ -79,7 +79,7 @@ public class ExecutorPromiseTest extends AbstractMetatronTest {
         final fURI handle = ((FutureObj<?>) answer).vid();
         checkEquality(this.LOG, executor().resolve(handle, 5000), jnt(42), true);
         assertTrue(awaits(() -> jnt(42).equals(Machine.read(handle)), 3000),
-                "the slot answers the whole answer once it lands");
+                "the slot answers the whole answer once it is received");
     }
 
     @Test

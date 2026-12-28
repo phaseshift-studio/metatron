@@ -100,7 +100,7 @@ public class MidChatFeatureTest extends AbstractMetatronTest {
      * outside the turn, so folding the payload over the features is the agent's to
      * perform (see {@code Agent.dispatchToolResult}, called by {@code mToolExecutor}).
      *
-     * <p>Two things are being pinned here.  The hook exists only because the feature
+     * <p>Two things are being stated here.  The hook exists only because the feature
      * was built through its type constructor — that is what wires every stage, this
      * one included.  And a feature with no {@code on_tool_result} at all, like the
      * ToolFeature riding along here, must pass the payload through rather than erase

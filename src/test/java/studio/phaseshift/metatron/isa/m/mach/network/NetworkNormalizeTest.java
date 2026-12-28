@@ -71,11 +71,11 @@ public class NetworkNormalizeTest extends AbstractMetatronTest {
             "~:::x             % //HOST:::x",
             "//local:::x       % //HOST:::x",
             ":::g:V/1          % //HOST:::g:V/1",
-            // a loopback spelling names this box: its scheme, port and path stay (Marko, 2026-12-11)
+            // a loopback written form names this box: its scheme, port and path stay (Marko, 2026-12-11)
             "ws://localhost:1111/x % ws://HOST:1111/x",
             "ws://127.0.0.1:1111/x % ws://HOST:1111/x",
             // any other vid stays: a host's, a vocabulary's, and a relative one, as a reply's trip tag is, and the loop
-            // client's, whose self is no loopback spelling
+            // client's, whose self is no loopback written form
             "ws://peer:1/x     % ws://peer:1/x",
             "loop://self/x     % loop://self/x",
             "g:V/1             % g:V/1",
@@ -106,7 +106,7 @@ public class NetworkNormalizeTest extends AbstractMetatronTest {
     }
 
     /**
-     * NAMED AT THE LISTENER IT LEAVES BY: a reply leaves by one of this machine's own listeners (a server's, spelled
+     * NAMED AT THE LISTENER IT LEAVES BY: a reply leaves by one of this machine's own listeners (a server's, written
      * here by a loopback alias of its bind) and a request by the peer a client reaches, named at this machine's listener
      * for that scheme, so the far side can reach back; with no listener of the transport's scheme, by the bare host.
      * Each row: the transport % the vid {@code ~/x} leaves with, {@code PORT} the listener's port.

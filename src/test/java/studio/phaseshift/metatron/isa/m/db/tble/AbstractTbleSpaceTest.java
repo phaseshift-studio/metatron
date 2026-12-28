@@ -133,7 +133,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
      * ?INCRQ ATTACHES THE KEY IT SECURED BY selfVID (QCollection.stamped; Marko, 2026-12-23): a rec given
      * {@code <$base/_?incrq>} is then the new row's, read back at its own vid ($vid), and a value written there by
      * {@code ->} is answered by a copy at the row's address, so a literal a code writes once per run is answered each run
-     * at its own row. A collection-level ?incrq ({@code $base?incrq}) lands below its table. Each row is
+     * at its own row. A collection-level ?incrq ({@code $base?incrq}) is received below its table. Each row is
      * {@code how the row is created % a code, $base the incrq table, $vid the created obj's vid % its answer}.
      */
     @Training.SkipTraining(
@@ -2292,7 +2292,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     };
 
     /**
-     * A seed write must land. The rows below count kv_store rows, so a seed that answers a fail (and stores nothing)
+     * A seed write must is received. The rows below count kv_store rows, so a seed that answers a fail (and stores nothing)
      * would read as a count of zero rather than as the broken fixture it is.
      */
     private static void seedKVData() {
@@ -2305,7 +2305,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
 
     /**
      * noobj deletes the row, so each case counts only its own seed. Writing {@code none} stored the uri {@code none}
-     * instead, and those leftover rows kept every case after the first passing once the seed had stopped landing.
+     * instead, and those leftover rows kept every case after the first passing once the seed had stopped arrival.
      */
     private static void cleanKVData() {
         for (final String[] kv : KV_SEED)
@@ -3998,11 +3998,11 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     /**
-     * a wildcard write lands on the keys stored at the level, never on a level a deeper key passes through: an interior
+     * a wildcard write is received at the keys stored at the level, never on a level a deeper key passes through: an interior
      * node holds nothing, and a row planted there would hide its subtree
      */
     @Test
-    public void testKVPlusWriteLandsOnStoredKeys() {
+    public void testKVPlusWriteIsReceivedOnStoredKeys() {
         seedKVData();
         try {
             ObjmtronSerializer.parse(KV_PREFIX + "/+ -> 'nine'").apply();

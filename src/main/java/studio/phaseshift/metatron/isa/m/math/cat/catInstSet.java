@@ -67,7 +67,7 @@ public class catInstSet extends AbstractInstSet {
     public static final fURI PLACE_TID = CATEGORY_TID.extend("place");
     // the algebra vocabulary lives with the instruction set (mInstSet.THEORY_TID ...): the category RENDERS it.
     // law::T relocates with its data: the vocabulary is stored under /m/law, so the type is the base set's
-    // (mTypes.LAW_TYPE) and this is the same address — one constant, never a second /m/law spelling.
+    // (mTypes.LAW_TYPE) and this is the same address — one constant, never a second /m/law written form.
     public static final fURI LAW_TID = Law.LAW_TID;
     public static final fURI CLASS_TID = CAT_ISA_TID.extend("class");
 
@@ -195,7 +195,7 @@ public class catInstSet extends AbstractInstSet {
      * weights), one for each home lane and for each lane of a branch, whose lanes hold the parts the plan dealt them
      * when it was planned — after the emitter's clamps
      * ({@code k = min(Σ demands, seed)} and the hop arity), not what the plan asked for. A band {@code //ginger{2,5}}
-     * that could only fill three shares records {@code //ginger=>3}. The rec is the weighted {@code ?place} spelling,
+     * that could only fill three shares records {@code //ginger=>3}. The rec is the weighted {@code ?place} written form,
      * so a realized {@code where} can be read back as a place set directly.
      * <p>
      * A HOME LANE IS THE LOCAL PLACE (no move, a path rather than a host, the lane at distance zero): it ran part

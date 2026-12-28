@@ -114,7 +114,7 @@ class EndChainTest extends AbstractMetatronTest {
     }
 
     /**
-     * A write lands, whichever statement makes it: a to() after a ';' was lost once the planner fed its statement
+     * A write is received, whichever statement makes it: a to() after a ';' was lost once the planner fed its statement
      * from the one before. The write is read in the next frame. Each row: dial the peers? % the frame % the read %
      * what it reads.
      */
@@ -128,7 +128,7 @@ class EndChainTest extends AbstractMetatronTest {
             "false % vD -> 5; 1+199.to(vD)       % *vD % 200",
             "false % 1+199.to(vC); 2+3           % *vC % 200",
     }, delimiter = '%')
-    void testAWriteLandsInWhicheverStatement(final boolean peers, final String frame, final String read, final String value) {
+    void testAWriteIsReceivedInWhicheverStatement(final boolean peers, final String frame, final String read, final String value) {
         if (peers)
             dial();
         frame(frame);

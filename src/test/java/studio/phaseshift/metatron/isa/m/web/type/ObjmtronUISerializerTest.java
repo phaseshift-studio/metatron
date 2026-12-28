@@ -244,8 +244,8 @@ public class ObjmtronUISerializerTest extends AbstractMetatronTest {
             "plus(application/json::'{\"title\":\"the console card the page opens with, its layout, its label and its view\"}') % "
                     + "plus(\\n'{\"title\":\"the console card the page opens with, its layout,...'\\n\\n)",
             "plus(application/json::'{\"title\":\"home\"}') % plus(\\napplication/json::'{\"title\":\"home\"}'\\n\\n)"})
-    public void testAStrInALanguageIsSetInOneSyntaxBlock(final String spelling, final String text) {
-        final String written = ObjmtronUISerializer.single().write(ObjmtronSerializer.parse(spelling));
+    public void testAStrInALanguageIsSetInOneSyntaxBlock(final String writtenForm, final String text) {
+        final String written = ObjmtronUISerializer.single().write(ObjmtronSerializer.parse(writtenForm));
         Assertions.assertEquals(List.of(1L, 1L), Stream.of("{{syntax:json}}", "{{/syntax:json}}")
                 .map(tag -> Pattern.compile(Pattern.quote(tag)).matcher(written).results().count()).toList(), written);
         Assertions.assertEquals(text.replace("\\n", "\n"), Graphitty.strip(written), "the text a person reads");
@@ -260,13 +260,13 @@ public class ObjmtronUISerializerTest extends AbstractMetatronTest {
     }
 
     @Test
-    public void testNonFiniteRealIsSpelledWhole() {
+    public void testNonFiniteRealIsWrittenWhole() {
         ObjmtronUISerializer ui = ObjmtronUISerializer.blackWhite();
         String nan = ui.writeReal(MReal.real(Double.NaN));
         String pos = ui.writeReal(MReal.real(Double.POSITIVE_INFINITY));
         String neg = ui.writeReal(MReal.real(Double.NEGATIVE_INFINITY));
         this.LOG.debug("non-finite reals => %s %s %s", new Object[]{nan, pos, neg});
-        Assertions.assertTrue(nan.endsWith("NaN"), String.format("a NaN real is spelled NaN: %s", nan));
+        Assertions.assertTrue(nan.endsWith("NaN"), String.format("a NaN real is written NaN: %s", nan));
         Assertions.assertTrue(pos.endsWith("Infinity"), String.format("an infinite real keeps its sign word: %s", pos));
         Assertions.assertTrue(neg.endsWith("-Infinity"), String.format("a negative infinite real too: %s", neg));
     }

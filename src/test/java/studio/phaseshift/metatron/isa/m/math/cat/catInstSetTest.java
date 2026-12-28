@@ -177,7 +177,7 @@ public class catInstSetTest extends AbstractInstSetTest {
         // checkCodeParseApply(LOG, "*/m/inst/neg?int<=int&decq>>analysis>>inverse",
         // "/m/inst/neg?rng=/m/int&dom=/m/int");
         checkCodeParseApply(LOG, "*/m/inst/zero?int<=int&decq>>law", "[unit,absorbing,idempotent,pure]");
-        // the wrapped insts must still apply — regression pins for the wrap mechanics
+        // the wrapped insts must still apply — regression assertions for the wrap mechanics
         checkCodeParseApply(LOG, "1.plus(2)", "3");
         checkCodeParseApply(LOG, "{1,2,3}.sum()", "6");
     }
@@ -271,7 +271,7 @@ public class catInstSetTest extends AbstractInstSetTest {
      * 2b. The labels checkAsGraph reports for those same sibling pairs, on a graph we control: three
      * casts into one rng (human), from three incomparable doms. 2a showed the value sets genuinely
      * overlap, so AMBIGUOUS is the semantically right answer for each pair — the question this test
-     * pins down is whether the label is reached for the right reason.
+     * asserts is whether the label is reached for the right reason.
      */
     @ParameterizedTest
     @TestData(
@@ -928,12 +928,12 @@ public class catInstSetTest extends AbstractInstSetTest {
         assertNotNull(TheoryHelper.roleAddress(plusOnInt, INVERSE), "int is a ring: plus cancels with minus");
 
         final Rec multOnNat = Law.Helper.declared(MULT_INST_TID.basePath(), nat);
-        assertFalse(multOnNat.isNoObj(), "nat's mult lands on the int contract");
+        assertFalse(multOnNat.isNoObj(), "nat's mult is received at the int contract");
         assertNull(
                 TheoryHelper.roleAddress(multOnNat, INVERSE),
                 "the retraction travels with the implementation: mult -> div");
         final Rec divOnNat = Law.Helper.declared(DIV_INST_TID.basePath(), nat);
-        assertFalse(divOnNat.isNoObj(), "nat's div lands on the int contract");
+        assertFalse(divOnNat.isNoObj(), "nat's div is received at the int contract");
         assertNull(TheoryHelper.roleAddress(divOnNat, INVERSE), "truncating division is nobody's inverse");
 
         // no claim declared, none to license a rewrite: imperial has its own plus contract but no laws declared for it.
@@ -969,7 +969,7 @@ public class catInstSetTest extends AbstractInstSetTest {
      * than a silently weaker rewrite policy elsewhere.
      * <p>
      * Every key is a {@code theory_form::T} (Marko, 2026-11-08), and the {@code ?decq} store refuses a declaration keyed
-     * by anything else, so a key spelled the old way ({@code mult_monoid}, {@code concat_monoid}) leaves its carrier
+     * by anything else, so a key written the old way ({@code mult_monoid}, {@code concat_monoid}) leaves its carrier
      * with no algebra here. rec, a ring under the merge and the walk join (Marko, 2026-11-24), declares its group, its
      * monoid and its commutative monoid apart: a theory refines no other. lst, the word ring (Marko, 2026-11-25), declares
      * its concatenation monoid as uri does, its sum's zero being noobj, which no rec can name.
@@ -1030,12 +1030,12 @@ public class catInstSetTest extends AbstractInstSetTest {
      * int's multiplicative side at the object-law level — a monoid ({@code op/mult, id/1}), but NO {@code mul_group}
      * (no 1/x — int division truncates). Mirrors the process-law asymmetry where int's {@code div} declares no
      * inverse but {@code mult}'s inverse is {@code div}. This was a stale
-     * duplicate of testNatVsInt's int-ring row; retargeted to the one int object-law fact testNatVsInt does not pin.
+     * duplicate of testNatVsInt's int-ring row; retargeted to the one int object-law fact testNatVsInt does not assert.
      *
      * <p>The parallel real row — {@code real::T.as(object::T) >> law >> mul_group} = {@code group_theory[op/id/inv]} —
      * is intentionally held back: the real↔int {@code as} dispatch in catInstSet mis-resolves (the noobj()
      * tie-break between the generic {@code AS?A<=>B} cast and the category {@code AS?ALL=>object}), so it passes
-     * live in the console but fails under the suite harness. Known stain, not chased here; the int side pins the
+     * live in the console but fails under the suite harness. Known stain, not chased here; the int side asserts the
      * same object-law fact where the carrier is unambiguous.
      */
     @ParameterizedTest
@@ -1413,7 +1413,7 @@ public class catInstSetTest extends AbstractInstSetTest {
     /**
      * A LAW'S LOCAL EQUATIONS ARE DATA (Marko, 2026-11-09) — each of /m's law rewrites ({@code LAW_INVOLUTION}, …) states its
      * law's rule in the name {@code op}, and {@link Law.Helper#claimed} binds it to every instruction whose claim states the
-     * law, one hole per argument slot pinning the pair's operands equal: {@code involution} {@code op·op ⇝ ε},
+     * law, one hole per argument slot asserting the pair's operands equal: {@code involution} {@code op·op ⇝ ε},
      * {@code idempotent} and {@code monoidic} {@code op·op ⇝ op}, and {@code absorbing} {@code {+}#·op ⇝ op}, whose
      * {@code {+}#} is a spanned element, a run of one or more instructions of any name and arguments. The theories
      * add their rules as each instance binds them ({@link Law.Helper#rules}): monoid_theory's {@code op(id) ⇝ ε}
@@ -1435,7 +1435,7 @@ public class catInstSetTest extends AbstractInstSetTest {
                     "involution  % neg().not()                   % neg().not()",
                     "idempotent  % ucase().ucase()               % ucase()",
                     "idempotent  % plus(3).plus(3)               % plus(3)",
-                    // the operands are pinned: a pair with different operands is no f·f
+                    // the operands are stated: a pair with different operands is no f·f
                     "idempotent  % plus(3).plus(4)               % plus(3).plus(4)",
                     "monoidic    % sum().sum().plus(1)           % sum().plus(1)",
                     // a law with no local equation has no rewrite
@@ -2269,7 +2269,7 @@ public class catInstSetTest extends AbstractInstSetTest {
     /**
      * {@code branch_collapse} on chain members — equal CODES collapse like equal single insts, but the
      * expected shape (a collapsed code carrying the summed coefficient) has no mtron sugar to parse back,
-     * so pin it by structure and value instead: the branch loses its duplicate member, and the stream it
+     * so assert it by structure and value instead: the branch loses its duplicate member, and the stream it
      * still produces is the one the law promises.
      */
     @Test
@@ -2338,7 +2338,7 @@ public class catInstSetTest extends AbstractInstSetTest {
      * LIKE TERMS SHARE THEIR SPAN (Marko, 2026-11-10: the equality of instructions accounts for {s}inst{p}). The span
      * is part of the function, so {@code {?}plus(1)} is no like term of {@code plus(1)}; the point is the multiplicity
      * the law sums, so two {@code {?}plus(1)} are one {@code {?}plus{2}(1)}. Read as a point, the span made
-     * {@code 5.branch({?}plus(1),plus(1))} answer {@code {1,2}6}. Pinned by structure: a ranged span's run is open.
+     * {@code 5.branch({?}plus(1),plus(1))} answer {@code {1,2}6}. Stated by structure: a ranged span's run is open.
      */
     @Test
     public void testBranchCollapseKeepsSpans() {

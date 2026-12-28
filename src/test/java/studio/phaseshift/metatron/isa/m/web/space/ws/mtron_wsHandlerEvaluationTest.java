@@ -189,7 +189,7 @@ public class mtron_wsHandlerEvaluationTest extends AbstractMetatronTest {
      * A COEFFICIENT CROSSES THE WIRE. The handler is applied to the message, and with a {@code #{?}} domain a
      * {@code {3}34} message did not match it: while {@code inst_dom} is checked the processor compresses the
      * coefficient away, so the handler saw and sent {@code 34}. Checked against the in-JVM endpoint with
-     * {@code inst_dom} pinned on; the forked peer's rows in {@link #testAFrameIsEvaluatedOnce} run with every type
+     * {@code inst_dom} stated on; the forked peer's rows in {@link #testAFrameIsEvaluatedOnce} run with every type
      * check off.
      * <p>
      * A NEGATIVE POINT CROSSES IT TOO, AND A SPAN WITH IT. {@code #{*}} takes zero to unbounded, so a negative
@@ -226,7 +226,7 @@ public class mtron_wsHandlerEvaluationTest extends AbstractMetatronTest {
      * domain decides what the caller receives. A negative point lay outside its {@code #{*}} and came back as one
      * copy, {@code 5} for {@code start({-5}5)}, and outside the round trip's own range, also {@code #{*}}, which
      * failed it while {@code inst_rng} is checked; both are {@code #{**}}, as the server handler's domain is.
-     * {@code inst_dom} is pinned on in the client's JVM; the forked peer runs unchecked.
+     * {@code inst_dom} is stated on in the client's JVM; the forked peer runs unchecked.
      * <p>
      * A counted VALUE never carries its count across: the round trip runs on one copy of the message and the client
      * multiplies its count back onto the answer, so a value row passes whatever the wire does to a count. The rows that
@@ -291,10 +291,10 @@ public class mtron_wsHandlerEvaluationTest extends AbstractMetatronTest {
      * AN EMPTY PROGRAM TRAVELS AS THE UNIT, id() (Marko, 2026-11-24). The client wraps each shipped program as
      * {@code reply(program, tag)}, and an empty code was written as nothing, {@code reply(,<0x…>)}, which the peer's
      * parser refused. Written as id(), the peer runs it as the identity: an empty program answers nothing, and a cut
-     * whose tail is empty answers its lhs, as both do where they are built. No literal spells an empty code, so both are
+     * whose tail is empty answers its lhs, as both do where they are built. No literal writes an empty code, so both are
      * built in Java, as the client and the cut build them.
      */
-    @Training.SkipTraining(reason = "the scenario is a Java client's round trip of a code no literal spells")
+    @Training.SkipTraining(reason = "the scenario is a Java client's round trip of a code no literal writes")
     @Test
     void testAnEmptyProgramTravelsAsTheUnit() {
         try (final RoundTripClient client = this.roundTripClient()) {

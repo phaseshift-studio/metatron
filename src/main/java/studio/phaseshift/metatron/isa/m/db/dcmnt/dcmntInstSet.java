@@ -193,7 +193,7 @@ public class dcmntInstSet extends AbstractInstSet {
                                     // *mongo:rewrite_test/+/value.mean() answered 1.0 for 5.5. A field no document holds, and a
                                     // collection with no document, give $avg null: the mean of nothing, noobj, as the walk answers.
                                     // MongoDB averages decimals to a Decimal128, which getDouble refused; mongo-java-server
-                                    // averages them to a double, so no row of the tests can pin it
+                                    // averages them to a double, so no row of the tests can assert it
                                     final Number average = fieldAggregate(space, dp, "$avg");
                                     return null == average ? null : average.doubleValue();
                                 },

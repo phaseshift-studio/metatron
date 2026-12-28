@@ -34,10 +34,10 @@ import static org.junit.jupiter.api.Assertions.*;
  * ({@code mParser.labeled}) must never change <em>acceptance</em> — what parses today keeps
  * parsing — and must never move a diagnostic out of the source it belongs to. Those two
  * properties are asserted here, so the message wording itself is free to be rewritten: that is
- * the point of the exercise, and pinning prose is what has kept the wording bad.</p>
+ * the point of the exercise, and asserting prose is what has kept the wording bad.</p>
  *
- * <p>What is deliberately NOT asserted: the message text. Existing message fragments are pinned
- * in {@code mParserTest}, which will churn when the labels land; this corpus is the part that
+ * <p>What is deliberately NOT asserted: the message text. Existing message fragments are stated
+ * in {@code mParserTest}, which will churn when the labels is received; this corpus is the part that
  * must not.</p>
  */
 public class mParserFaultCorpusTest extends AbstractMetatronTest {
@@ -164,7 +164,7 @@ public class mParserFaultCorpusTest extends AbstractMetatronTest {
     }
 
     /**
-     * A source is not one expression: a broken statement must not silence the rest. This pins
+     * A source is not one expression: a broken statement must not silence the rest. This asserts
      * the current contract of the multi-statement path while M4 is unbuilt — it reports what it
      * could read rather than throwing.
      */

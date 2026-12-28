@@ -55,13 +55,13 @@ public class TyperTest extends AbstractMetatronTest {
         assertTrue(Typer.Helper.objWrite(), "obj_write is on by default");
         assertFalse(Typer.Helper.codeResolve(), "code_resolve is the one check point the boot leaves off");
 
-        // the java spelling: one nested write into the typer's state
+        // the java written form: one nested write into the typer's state
         Machine.current().compiler().process().typer().at("check/inst_dom", BOOL_FALSE, Poly.MUTABLE);
         assertFalse(Typer.Helper.instDom(), "the java write turns a check point off");
         Machine.current().compiler().process().typer().at("check/inst_dom", BOOL_TRUE, Poly.MUTABLE);
         assertTrue(Typer.Helper.instDom(), "and on again");
 
-        // the mtron spelling: the same act through the space
+        // the mtron written form: the same act through the space
         ObjmtronSerializer.parse("@::compiler/process/typer/check >>= [inst_dom => false]")
                 .apply();
         assertFalse(Typer.Helper.instDom(), "the mtron write turns a check point off");

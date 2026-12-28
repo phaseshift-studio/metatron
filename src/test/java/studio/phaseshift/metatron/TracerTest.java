@@ -49,7 +49,7 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 /**
  * THE TRACER IS THE PROCESSOR'S, IN THE TYPER'S FORM (Marko, 2026-11-10): its state is its rec at
- * {@code ~::proc/tracer/stack}, as the typer's is at {@code ~::compiler/process/typer/check}. There are two spellings of one
+ * {@code ~::proc/tracer/stack}, as the typer's is at {@code ~::compiler/process/typer/check}. There are two written forms of one
  * nested write, java and mtron; every trace point is off by default; and a pushed machine's processor carries a copy
  * of its parent's tracer, so the child traces as its parent did at the push and a later change stays on its side.
  */
@@ -64,11 +64,11 @@ public class TracerTest extends AbstractMetatronTest {
             assertFalse(Tracer.Helper.javaStack(), "java_stack is off by default");
             assertFalse(Tracer.Helper.mtronStack(), "and so is mtron_stack");
 
-            // the java spelling: one nested write into the tracer's state
+            // the java written form: one nested write into the tracer's state
             machine.processor().tracer().traces(Tracer.JAVA_STACK, true);
             assertTrue(Tracer.Helper.javaStack(), "the java write turns a trace point on");
 
-            // the mtron spelling: the same act through the space
+            // the mtron written form: the same act through the space
             ObjmtronSerializer.parse("@~::proc/tracer/stack >>= [java_stack => false]")
                     .apply();
             assertFalse(Tracer.Helper.javaStack(), "the mtron write turns it off");

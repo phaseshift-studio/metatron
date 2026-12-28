@@ -41,7 +41,7 @@ import static java.util.List.of;
 
 /**
  * The est breakdown of a chat's usage rides on the listener's
- * {@code onRequest} — and the real models are all streaming.  This pins the
+ * {@code onRequest} — and the real models are all streaming.  This asserts the
  * premise: a streaming model fires the request listener before its first
  * network attempt (driven through the publisher the streaming contract
  * returns, against a refused endpoint so no provider call is ever made),

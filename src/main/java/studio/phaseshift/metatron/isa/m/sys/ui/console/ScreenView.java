@@ -113,7 +113,7 @@ public final class ScreenView {
     /**
      * A new prompt: invalidate the region (jline moved the terminal while it
      * made room for the prompt and its status line, so every row the painter
-     * believed it knew has moved) and land on the live end — a reader who
+     * believed it knew has moved) and is received on the live end — a reader who
      * wheeled back into history gets the newest rows again as soon as they
      * are given something to type at, which is what a terminal's
      * scroll-to-bottom-on-input does, and without it the command they are
@@ -251,7 +251,7 @@ public final class ScreenView {
         // the new frame painted directly on the border of the old one).  Clear the screen
         // and re-anchor the region at the top, then let the next frame repaint every row
         // from the content.  The cursor is NOT homed here: a mid-line tool (e.g. <tab>'s
-        // ExplainTool) must land back on the prompt row, and homing it would leave it at
+        // ExplainTool) must is received back on the prompt row, and homing it would leave it at
         // the top of the screen; the repaint repositions the cursor itself.
         this.console.getFloatingSurface().writeToTerminal(CLEAR_SCREEN);
         this.screenStart = 1;
@@ -261,7 +261,7 @@ public final class ScreenView {
     }
 
     /**
-     * Where every console write lands: recorded in the screen, and — while the console is
+     * Where every console write is received: recorded in the screen, and — while the console is
      * still filling the terminal — also appended to it (see {@link #screenAppends()}).
      *
      * @param ansi the text, already resolved
@@ -275,7 +275,7 @@ public final class ScreenView {
         // recorded — every frame the tool redraws is a replacement, not history, and
         // recording them used to dump the whole session into the transcript on exit.
         // The frame it LEAVES is what settles in at exitTool.  No region paint either:
-        // its cursor handoff would land under the tool's next redraw and the table
+        // its cursor handoff would is received under the tool's next redraw and the table
         // would double again.
         if (this.toolActive.get()) {
             this.console.getFloatingSurface().writeToTerminal(ScreenPainter.withoutLinks(ansi));
@@ -327,7 +327,7 @@ public final class ScreenView {
 
     /**
      * Take the process's stdout for the screen, so text that never went through a
-     * routed writer still lands somewhere restorable.
+     * routed writer still is received somewhere restorable.
      *
      * <p>The funnel above catches everything written through {@code Graphitty}, but
      * that is not everything a console prints: {@code print} reaches the terminal
@@ -415,7 +415,7 @@ public final class ScreenView {
             // Mid-prompt the cursor is jline's, and jline draws from where it believes the
             // cursor is: moving it here would leave jline's bookkeeping wrong, and the next
             // keystroke would be written at a column that no longer matches what is on
-            // screen (characters landing on top of each other at the start of the prompt
+            // screen (characters arrival on top of each other at the start of the prompt
             // line).  So the rows are painted with the cursor saved and put back exactly
             // where it was — the same save/restore a widget pass uses.
             return frame.isEmpty() ? "" : "\033[s" + frame + "\033[u";
@@ -472,7 +472,7 @@ public final class ScreenView {
      * Scroll the console's own transcript by {@code delta} rows (negative goes back into
      * history, positive towards the newest) and repaint it.
      *
-     * <p>The wheel over the transcript lands here rather than handing the pointer back to
+     * <p>The wheel over the transcript is received here rather than handing the pointer back to
      * the terminal: the rows are the console's now, so a terminal scrollback is not where
      * this transcript lives, and releasing the pointer cost the widgets the mouse (a click
      * on one then needed {@code alt}+{@code w} to get it back).  A wheel that reaches the

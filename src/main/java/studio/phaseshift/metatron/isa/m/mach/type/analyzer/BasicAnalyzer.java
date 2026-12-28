@@ -287,7 +287,7 @@ public class BasicAnalyzer extends MRec implements Analyzer {
         });
         // WHAT A MUTED PROBE COUNTED IS DROPPED, as it is muted and again as the mute is lifted: a recording that
         // passed the
-        // gate as the mute landed can leave a count behind, and a probe written back counts from zero. A lift that
+        // gate as the mute was received can leave a count behind, and a probe written back counts from zero. A lift that
         // lifts
         // nothing drops nothing. A sampled gauge stays registered, hidden while muted, because nothing registers it
         // again
@@ -395,7 +395,7 @@ public class BasicAnalyzer extends MRec implements Analyzer {
      * A CHANGE PUBLISHES A STEP LATER, on a thread of its own, in the machine the change was recorded in — an analyzer is
      * reached through {@code Machine.current()}, so that machine's space holds its subscriptions, and the executor
      * starts the thread where its caller stands. The pending flag is cleared before the analysis is read, so a change
-     * landing during the publication schedules the next one: the last change of a burst is never left unpublished.
+     * arrival during the publication schedules the next one: the last change of a burst is never left unpublished.
      * <p>
      * The thread is a metatron one, listed under {@code /sys/thread/executor} while it waits out its step, and it is the
      * ANALYZER'S: its source is the analyzer's address, never the thread that recorded the change. That thread may be an

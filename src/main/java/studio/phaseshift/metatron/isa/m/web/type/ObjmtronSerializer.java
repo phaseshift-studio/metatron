@@ -232,7 +232,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
     public String writeFail(final Fail fail) {
         final StringBuilder sb = new StringBuilder();
         // Serialization is data-only: it does NOT emit the stack trace.  Emitting
-        // here fired the tracer in the middle of toString() — the [ERROR] line landed
+        // here fired the tracer in the middle of toString() — the [ERROR] line was received
         // before the fail text it describes, and a space write (the tracer's own fail
         // registration) happened during what should be a pure read.  The reporting
         // boundary (console result line, headless -e, WS/MCP reply) emits the trace
@@ -259,7 +259,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
     public String writeStr(final Str str) {
         final String string = str.jvm();
         if (null == string) return null;
-        // QUOTING CARRIES THE VALUE; escaping is the fallback. A form is safe when the value cannot spell its own
+        // QUOTING CARRIES THE VALUE; escaping is the fallback. A form is safe when the value cannot write its own
         // closing delimiter, so the delimiter is the one the value does NOT hold, and triple quotes — for a value
         // carrying both quote kinds or spanning lines — only when the value cannot close that either (its own `"""`
         // run, or a quote at the very end, which would leave the render unbalanced).
@@ -274,7 +274,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
     /**
      * The value with the two characters the reader decodes made unambiguous: the delimiter it would close early and
      * the escape character itself. A backslash is left alone unless the next character is one of those (or the value
-     * ends on it), so a regex's {@code \s} and a path's {@code C:\temp} keep the spelling their author wrote.
+     * ends on it), so a regex's {@code \s} and a path's {@code C:\temp} keep the written form their author wrote.
      */
     private static String escaped(final String string, final char quote) {
         final StringBuilder sb = new StringBuilder(string.length() + 2);
@@ -315,7 +315,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
     }
 
     /**
-     * Whether a uri VALUE has to be written in the bracketed spelling. The decision is the value's alone — never the
+     * Whether a uri VALUE has to be written in the bracketed written form. The decision is the value's alone — never the
      * value-plus-vid text — so a renderer that draws the brackets itself can ask the same question instead of
      * inferring it from a text that already has the vid appended.
      */
@@ -349,7 +349,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
                 // a value whose path carries its own point (a sum's point coefficient: /a + /a is </a{2}>): in the notation a value
                 // is {point}value{span}, so a bare trailing {n} is a span's place, and the point is written inside the
                 // brackets, which delineate the locus of the coefficient (Marko, 2026-11-24). The parser reads a bare
-                // uri's trailing brace as its point and a span only after the brackets, so both spellings of the point
+                // uri's trailing brace as its point and a span only after the brackets, so both written forms of the point
                 // read back alike, and a uri retyped onto an exact span holds its power instead (MUri.clone)
                 !furi.p().isOne() || CommonUtil.isInt(uriString.substring(0, 1)) || uriString.contains(" ") ||
                 startChar == 'T' || startChar == '+' || startChar == '#' ||
@@ -567,7 +567,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         final StringBuilder sb = new StringBuilder();
         this.handleTID(sb, rec, true);
         // A BUILT OBJ TRAVELS AS ITS DATA (ObjSerializer.Helper.dataFields): its constructor's Java bodies are left out
-        // and derived again where it lands; every other rec is written whole
+        // and derived again where it is received; every other rec is written whole
         final Map<Obj, Obj> fields = this.recordFields(rec);
         if (fields.isEmpty()) {
             sb.append("[=>]");
@@ -635,7 +635,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         if (null != tid.p() && !tid.p().isOne()) sb.append("{").append(tid.p().toString()).append("}");
         // the typing pair — rng<=dom — is written around its defaults.  The syntax lets either side
         // stand empty (xyz?A<=(), xyz?<=A()) and an empty side means the default typing, so a side
-        // that IS the default is left empty rather than spelled out: writing #{*} or #{?} there
+        // that IS the default is left empty rather than written out: writing #{*} or #{?} there
         // says nothing a reader needs AND re-reading it types the instruction explicitly.  A pair
         // default on both sides is not written at all — xyz?<=() reads xyz(), which is what the tid
         // of an untyped instruction carries, so plus(1,2) reads plus(1,2).  The other q params are
@@ -679,7 +679,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
     protected StringBuilder generateInstBody(final StringBuilder sb, final Inst inst, final int depth) {
         // A SUGAR IS ITS INSTRUCTION WITH NO COEFFICIENT: *a, !*a, !@a and !a have no place to write a span or a point,
         // so an instruction carrying either ({2}*a, from{3}(a)) is written canonically, {2}from(a), where the head
-        // writes both. Sugared, it read back as the bare instruction (the landing review of 6e7122f3d, Marko
+        // writes both. Sugared, it read back as the bare instruction (the arrival review of 6e7122f3d, Marko
         // 2026-11-23)
         final boolean sugar =
                 null != inst.tid() && inst.tid().s().isOne() && (null == inst.tid().p() || inst.tid().p().isOne());

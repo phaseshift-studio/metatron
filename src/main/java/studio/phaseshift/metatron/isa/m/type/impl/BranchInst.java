@@ -307,7 +307,7 @@ public class BranchInst extends MInst {
 
     /**
      * THE MERGE: every lane's answer, each awaited once all were submitted (its rhs, once its thread has stopped). A
-     * partition merges its lanes the same way ({@link PartitionInst}), and so does a cut whose place spells a sum, a
+     * partition merges its lanes the same way ({@link PartitionInst}), and so does a cut whose place writes a sum, a
      * lane at each of its terms ({@code machInstSet}).
      */
     public static Obj await(final List<Run> runs) {
@@ -346,7 +346,7 @@ public class BranchInst extends MInst {
 
     /**
      * A LANE STARTED: {@code code} on a {@code virtual::T} of its own, submitted and not awaited, with the wait the merge
-     * gives it read off {@code member} before anything runs. A branch's lane and each lane of a cut whose place spells
+     * gives it read off {@code member} before anything runs. A branch's lane and each lane of a cut whose place writes
      * a sum ({@code machInstSet}) start here.
      */
     public static Run run(final Obj member, final Obj code) {

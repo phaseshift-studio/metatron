@@ -60,7 +60,7 @@ public interface Uri extends Mono, Comparable<Uri> {
     // THE ZERO OF THE URI RING, {1}noobj, the uri of a hole (Marko, 2026-11-25: "<noobj> might have to be a sentinel",
     // "{1}noobj"), as lst::T's is [noobj]: it adds nothing to a sum and is what a sum answers when its terms cancel
     // (plus, and the sum instruction), and it absorbs a product on either side (mult, prod, pow). It is no uri, so
-    // never a component of one (Marko, 2026-11-26: "noobj + a/b/c is a/b/c not {noobj, a/b/c}"): only the uri spelled
+    // never a component of one (Marko, 2026-11-26: "noobj + a/b/c is a/b/c not {noobj, a/b/c}"): only the uri written
     // noobj alone is the hole (Helper.isHole), a sum that holds it as a term reads without it (Helper.withoutHoles), and
     // a path through a segment named noobj is an address like any other. At point 1 it is no noobj ({0} is, and stays
     // the stream's zero), so a rec names it and it flows as an operand
@@ -138,7 +138,7 @@ public interface Uri extends Mono, Comparable<Uri> {
     /**
      * THE ADDITIVE INVERSE: the value's point negated ({@link fURI#neg}, {@code /a/b} at -1), because the sum
      * ({@link #plus}) counts the argument's terms by their points while this uri's own coefficient floats, so a term
-     * and its negation cancel on either side. The spelling is kept, a hole a sum holds as a term too, so a negation of
+     * and its negation cancel on either side. The written form is kept, a hole a sum holds as a term too, so a negation of
      * a negation is the uri as it was written, as the rewriter's involution leaves it, and the hole adds nothing to the
      * sum it is negated into ({@link Helper#sum}). The uri of a hole is its own negation, as zero is.
      */
@@ -334,7 +334,7 @@ public interface Uri extends Mono, Comparable<Uri> {
             }
         }
         // An authority implies an ABSOLUTE path: `scheme://host:port/path` separates authority from path with `/`,
-        // and a template can spell one WITHOUT that slash — `http://api.com:${>>port}${>>version}` — which leaves the
+        // and a template can write one WITHOUT that slash — `http://api.com:${>>port}${>>version}` — which leaves the
         // path relative, so the rendering glues the port to the path (`:9000v1`). The marker goes back in here.
         // This is the THIRD site of one rule (also buildDatetimeUri and the rec round trip in UriTest.testSelect):
         // the general enforcement was tried in fURI.of and is DISABLED there — see the note in that file, it
@@ -436,7 +436,7 @@ public interface Uri extends Mono, Comparable<Uri> {
 
         /**
          * Whether a uri is the hole, the ring's zero ({@link #ZERO}), at any point but zero: a zero address is noobj,
-         * not the hole. Only the uri spelled noobj alone is, as written, not as its dot segments fold: a path through a
+         * not the hole. Only the uri written noobj alone is, as written, not as its dot segments fold: a path through a
          * segment named noobj ({@code noobj/x/..}, the wire's absent-answer mark, {@code http://h/noobj}) is an address
          * like any other, so no product of two addresses is the hole. A sum holding the hole as a term is a sum, which
          * {@link #sum} and {@link #withoutHoles} read.
@@ -446,7 +446,7 @@ public interface Uri extends Mono, Comparable<Uri> {
         }
 
         /**
-         * THE WORD A URI SPELLS (Marko, 2026-11-28: a ring homomorphism onto lst::T): the uri read as a lst of letters,
+         * THE WORD A URI WRITES (Marko, 2026-11-28: a ring homomorphism onto lst::T): the uri read as a lst of letters,
          * the inverse of {@link Lst.Helper#asUri}, so a uri goes to its lst and back unchanged. Each term of the uri's sum
          * is one word: its PLACE first when it has one -- the scheme and the authority ({@code <ws://h:1>},
          * {@code <//0>}), the scheme alone ({@code <fs:>}) or the root ({@code </>}) -- then each segment, each hop of a
@@ -457,9 +457,9 @@ public interface Uri extends Mono, Comparable<Uri> {
          * whenever the right factor names no root, no scheme and no hop, which a product never reads on its right. A uri
          * is a pair, its location and its data (ruling 20), so a hop on the right goes in before the data while lsts
          * multiply as words: there the lst turned back into a uri sorts each letter into its part (ruling 21, Marko
-         * 2026-12-05), and {@code [<//a>,b,c,<//d>]} spells {@code <//a//d/b/c>}, the product. An empty segment of the
+         * 2026-12-05), and {@code [<//a>,b,c,<//d>]} writes {@code <//a//d/b/c>}, the product. An empty segment of the
          * data has no letter of its own (its letter is the product's unit), so a uri whose data holds one does not come
-         * back from its word: {@code <a//b>} spells {@code [a,<>,b]}, which is {@code <a/b>}.
+         * back from its word: {@code <a//b>} writes {@code [a,<>,b]}, which is {@code <a/b>}.
          */
         public static Lst asLst(final Uri uri) {
             if (isHole(uri.uriValue()))
@@ -494,7 +494,7 @@ public interface Uri extends Mono, Comparable<Uri> {
          * A URI AS A PRODUCT'S OPERAND READS IT, WITHOUT ITS HOLES: a sum that holds the hole as a term
          * ({@code {a,noobj}}) is the sum of its other terms ({@link #sum}), as {@code noobj + a/b/c} is {@code a/b/c},
          * and the hole when none is left. A uri with no hole term is kept as it is written. mult and a power past the
-         * first read their operands so; the unit, a first power and a negation keep the spelling, as the rewriter does.
+         * first read their operands so; the unit, a first power and a negation keep the written form, as the rewriter does.
          */
         public static fURI withoutHoles(final fURI uri) {
             return uri.hasBranches() && uri.branches().anyMatch(Helper::isHole) ? sum(Stream.of(uri)) : uri;
@@ -516,7 +516,7 @@ public interface Uri extends Mono, Comparable<Uri> {
          * span-and-point Definition 3), realized as a quoted uri is parsed ({@code mParser.m_uri}): an exact span is the
          * path's power ({@link fURI.Helper#power}), and a range [m,n] the {@link #sum} of the powers k = m to n, as plus
          * adds them, so {@code <left>{3,5}} is {@code left/left/left + left/left/left/left + left/left/left/left/left},
-         * which the sum spells {@code <left/left/left{,/left,/left/left}>}. A negative power is the converse's, so a range
+         * which the sum writes {@code <left/left/left{,/left,/left/left}>}. A negative power is the converse's, so a range
          * across zero walks both ways ({@code <a/b>{-1,1}} is {@code <{,a/b,b/a}>}, Corollary 10), and the zeroth is the
          * unit, the sum's empty member ({@code <rev>{0,2}} is {@code <{,rev,rev/rev}>}). A uri that holds no word, the
          * hole or a sum whose terms cancel or count zero, has the ring's zero, the hole, for every power but the unit, as
@@ -629,8 +629,8 @@ public interface Uri extends Mono, Comparable<Uri> {
                 final List<String> walk = new ArrayList<>(u.letters());
                 walk.set(walk.size() - 1, "+".equals(tail) ? head : tail);
                 walk.addAll(v.letters().subList(1, v.letters().size()));
-                final fURI result = u.spelled(walk).p(cInt.ONE());
-                if (!result.equals(v.spelled(walk).p(cInt.ONE())))
+                final fURI result = u.written(walk).p(cInt.ONE());
+                if (!result.equals(v.written(walk).p(cInt.ONE())))
                     return Stream.empty();
                 return Stream.of(result.p(point));
             }));
@@ -731,7 +731,7 @@ public interface Uri extends Mono, Comparable<Uri> {
                 final List<String> data = fURI.Helper.positions(rest);
                 if ((prefix.isAbsolute() && !rest.isAbsolute()) || letters.size() > data.size()
                         || !data.subList(0, letters.size()).equals(letters)) return Stream.empty();
-                rest = fURI.Helper.respelled(rest, data.subList(letters.size(), data.size()));
+                rest = fURI.Helper.rewritten(rest, data.subList(letters.size(), data.size()));
             }
             final List<String> remainingPoly = poly.subList(consumed, poly.size());
             if (!rest.poly().equals(remainingPoly)) rest = rest.poly(remainingPoly);
@@ -880,17 +880,17 @@ public interface Uri extends Mono, Comparable<Uri> {
 
         /**
          * One term of a uri met by one word of a mask: the term's location, then each position's answer in turn, then
-         * its query and its branch marker, at the term's point times the word's. It spells the terms its answers
+         * its query and its branch marker, at the term's point times the word's. It writes the terms its answers
          * multiply out to, and none when an answer is nothing.
          */
         private static Stream<fURI> act(final fURI term, final List<Obj> word, final cInt coefficient) {
             final List<String> data = fURI.Helper.positions(term);
             final List<Obj> slots = Lst.Helper.lay(Lst.Helper.laid(word), data.size());
-            List<Spelled> spelled = List.of(new Spelled(List.of(), cInt.ONE(), Map.of()));
+            List<Written> written = List.of(new Written(List.of(), cInt.ONE(), Map.of()));
             for (int i = 0; i < slots.size(); i++) {
                 final String segment = data.get(i);
                 if (Lst.Helper.isKeep(slots.get(i))) {
-                    spelled = spelled.stream().map(prefix -> prefix.then(List.of(segment), cInt.ONE(), Map.of()))
+                    written = written.stream().map(prefix -> prefix.then(List.of(segment), cInt.ONE(), Map.of()))
                             .toList();
                     continue;
                 }
@@ -898,41 +898,41 @@ public interface Uri extends Mono, Comparable<Uri> {
                 if (null == answer)
                     return Stream.empty();
                 final List<fURI> terms = answer.branches().toList();
-                spelled = spelled.stream().flatMap(prefix -> terms.stream()
+                written = written.stream().flatMap(prefix -> terms.stream()
                         .map(each -> prefix.then(data(each), each.p(), each.qMap()))).toList();
             }
-            return spelled.stream().map(spelling -> fURI.Helper.respelled(term, spelling.data())
-                    .p(term.p().mult(coefficient).mult(spelling.point())).addQ(spelling.query()));
+            return written.stream().map(writtenForm -> fURI.Helper.rewritten(term, writtenForm.data())
+                    .p(term.p().mult(coefficient).mult(writtenForm.point())).addQ(writtenForm.query()));
         }
 
         /**
-         * The data a term's positions have spelled so far, its point and the query its answers carried.
+         * The data a term's positions have written so far, its point and the query its answers carried.
          */
-        private record Spelled(List<String> data, cInt point, Map<String, String> query) {
+        private record Written(List<String> data, cInt point, Map<String, String> query) {
 
-            Spelled then(final List<String> more, final cInt times, final Map<String, String> carried) {
+            Written then(final List<String> more, final cInt times, final Map<String, String> carried) {
                 final List<String> longer = new ArrayList<>(this.data);
                 longer.addAll(more);
                 final Map<String, String> query = new LinkedHashMap<>(this.query);
                 query.putAll(carried);
-                return new Spelled(longer, this.point.mult(times), query);
+                return new Written(longer, this.point.mult(times), query);
             }
         }
 
         /**
          * WHAT A SLOT ANSWERS AT A POSITION, the factor of the product there: a match keeps what its position shares
          * with its pattern ({@link #shared}), and any other slot is applied to the segment as its argument reads it
-         * ({@link #read}), its answer spelled as a uri ({@link #spelled}). Null when it answers nothing, which sends the
+         * ({@link #read}), its answer written as a uri ({@link #written}). Null when it answers nothing, which sends the
          * term to the zero.
          */
         private static fURI answer(final Obj slot, final String segment) {
             final fURI at = segment(segment);
-            return isMatch(slot) ? shared(at, slot.asInst().arg(0)) : spelled(slot.apply(read(at, slot)));
+            return isMatch(slot) ? shared(at, slot.asInst().arg(0)) : written(slot.apply(read(at, slot)));
         }
 
         /**
          * A segment as a uri of its own, built rather than parsed, so it reads as itself ({@code temp:A} names no
-         * scheme); an empty one is the unit, as its word spells it ({@link #asLst}).
+         * scheme); an empty one is the unit, as its word writes it ({@link #asLst}).
          */
         private static fURI segment(final String segment) {
             return segment.isEmpty() ? ONE.uriValue() : fURI.of(cInt.ONE(), null, null, -1, List.of(),
@@ -990,15 +990,15 @@ public interface Uri extends Mono, Comparable<Uri> {
         }
 
         /**
-         * A slot's answer as the uri it spells at its position: a uri as it is, its point coefficient in its point; an int, a real, a
+         * A slot's answer as the uri it writes at its position: a uri as it is, its point coefficient in its point; an int, a real, a
          * str or a bool as the segment it prints to; a stream as the sum of its members; nothing (noobj, or the hole) as
          * null.
          */
-        private static fURI spelled(final Obj answer) {
+        private static fURI written(final Obj answer) {
             if (answer.isNoObj())
                 return null;
             if (answer.isObjs()) {
-                final fURI sum = sum(answer.stream().map(Helper::spelled).filter(Objects::nonNull));
+                final fURI sum = sum(answer.stream().map(Helper::written).filter(Objects::nonNull));
                 return isHole(sum) ? null : sum;
             }
             if (answer.isUri()) {

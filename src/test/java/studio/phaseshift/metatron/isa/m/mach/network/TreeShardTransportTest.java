@@ -70,9 +70,9 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
     private static WebSocketRecClient client;
     /**
      * A SEED OF SIXTY-FOUR, as the literal a branch deals. A literal seed is dealt by HASH at plan time (Marko,
-     * 2026-11-28), and the forked peers' ports — a fact of the run — decide where each member lands. A seed this large
+     * 2026-11-28), and the forked peers' ports — a fact of the run — decide where each member is received. A seed this large
      * makes every lane of the tree open (a lane opens only where a member hashes, and a place dealt none opens none),
-     * so the topology and the profile pin the tree's SHAPE, and no row reads a lane's share.
+     * so the topology and the profile assert the tree's SHAPE, and no row reads a lane's share.
      */
     private static final String SIXTY_FOUR = java.util.stream.IntStream.rangeClosed(1, 64)
             .mapToObj(String::valueOf).collect(java.util.stream.Collectors.joining(",", "{", "}"));
@@ -85,7 +85,7 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
         Machine.current().compiler(CatTheoryCompiler.single());
         Typer.CHECKS.forEach(flag -> Typer.Helper.set(flag, Typer.defaultsOn(flag)));
         // the state belongs to the compiler stage, so it is set AFTER the compiler is installed
-        // no peer mounts the category: law_shard is /m's, so a part re-plans wherever it lands on a bare peer
+        // no peer mounts the category: law_shard is /m's, so a part re-plans wherever it is received at a bare peer
         cluster = PeerCluster.build(3).wsServers().create();
         cluster.scriptAll("import(/m/math)");
         for (int i = 1; i <= 3; i++)

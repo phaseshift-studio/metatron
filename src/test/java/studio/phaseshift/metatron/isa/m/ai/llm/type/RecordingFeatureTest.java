@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * The {@link RecordingFeature} — the framework's "which hooks fired" fixture.  One {@code @CsvSource}
  * row per stage verifies that dispatching a hook records its phase; the inherited free tests run the
  * recording feature through the whole structural/lifecycle gauntlet, and
- * {@code AbstractAgentTest.hooksDispatchInDeclarationOrder} uses it to pin the dispatch order.
+ * {@code AbstractAgentTest.hooksDispatchInDeclarationOrder} uses it to assert the dispatch order.
  */
 public class RecordingFeatureTest extends AbstractFeatureTest {
 

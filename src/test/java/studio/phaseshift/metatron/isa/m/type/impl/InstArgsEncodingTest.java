@@ -90,17 +90,17 @@ public class InstArgsEncodingTest extends AbstractMetatronTest {
     @Test
     void theFlagIsOnByDefaultAndOffOnlyExplicitly() {
         // the field AGREES WITH THE PROPERTY, defaulting ON when the property is absent: `args` is the signature's
-        // argument half, so a tid that dropped it could not tell two contracts apart. The legacy spelling is the
+        // argument half, so a tid that dropped it could not tell two contracts apart. The legacy written form is the
         // opt-out, `-Dmtron.inst.args-in-tid=false`, and this assertion holds in every configuration.
         assertEquals(Boolean.parseBoolean(System.getProperty("mtron.inst.args-in-tid", "true")), MInst.ARGS_IN_TID,
                 "the args component is ON by default, disabled only by an explicit -Dmtron.inst.args-in-tid=false");
-        // and the SWITCH is what decides the spelling, whichever way the field currently answers
+        // and the SWITCH is what decides the written form, whichever way the field currently answers
         MInst.ARGS_IN_TID = true;
         assertTrue(this.probe(lst(STR_TYPE)).tid().hasArgs(), "on: the tid states its declared argument types");
         MInst.ARGS_IN_TID = false;
         final Inst off = this.probe(lst(STR_TYPE));
         assertFalse(off.tid().hasArgs(), "off: no args key at all");
-        assertEquals(this.probeTid(), off.tid(), "off: byte-identical to the legacy spelling");
+        assertEquals(this.probeTid(), off.tid(), "off: byte-identical to the legacy written form");
     }
 
     @Test
@@ -111,7 +111,7 @@ public class InstArgsEncodingTest extends AbstractMetatronTest {
         assertEquals(List.of(STR_TYPE.vid()), inst.tid().args());
         final String rendered = inst.tid().toString();
         assertTrue(rendered.contains("args=[" + STR_TYPE.vid() + "]"), rendered);
-        // the canonical render round-trips: one fURI has exactly one spelling
+        // the canonical render round-trips: one fURI has exactly one written form
         assertEquals(rendered, f(rendered).toString());
     }
 

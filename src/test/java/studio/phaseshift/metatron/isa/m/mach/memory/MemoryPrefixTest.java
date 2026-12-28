@@ -30,8 +30,8 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
- * MEMORY IS A PREFIXED COMPONENT TOO, and this pins its arm of the one algorithm: {@code registerPrefix} is the
- * redirect table's spelling, {@code prefixes()} is this level's rows, {@code alignPrefix} resolves a short name to its
+ * MEMORY IS A PREFIXED COMPONENT TOO, and this asserts its arm of the one algorithm: {@code registerPrefix} is the
+ * redirect table's written form, {@code prefixes()} is this level's rows, {@code alignPrefix} resolves a short name to its
  * home, and the parental view ({@link studio.phaseshift.metatron.isa.m.mach.type.Component.Prefix.Helper}) inherits,
  * shadows and gives back exactly as it does for a network's authorities and an ISA's scheme aliases. The generic
  * contract test {@code AbstractMetatronTest#testParentalChildPrefix} is the shared proof; these are the memory-specific
@@ -48,7 +48,7 @@ public class MemoryPrefixTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE CONTRACT'S SPELLING IS THE REDIRECT: a registerPrefix writes the name index the resolver reads, and the view
+     * THE CONTRACT'S WRITTEN FORM IS THE REDIRECT: a registerPrefix writes the name index the resolver reads, and the view
      * reports exactly that row.
      */
     @Test
@@ -65,7 +65,7 @@ public class MemoryPrefixTest extends AbstractMetatronTest {
     }
 
     /**
-     * ALIGN RESOLVES A NAME AND ECHOES A SPELLING IT DOES NOT KNOW — the same contract the network and the ISA keep.
+     * ALIGN RESOLVES A NAME AND ECHOES A WRITTEN FORM IT DOES NOT KNOW — the same contract the network and the ISA keep.
      */
     @Test
     public void testAlignPrefixResolvesANameAndEchoesAnUnknown() {
@@ -75,7 +75,7 @@ public class MemoryPrefixTest extends AbstractMetatronTest {
         try {
             memory.registerPrefix(name, HOME);
             assertEquals(HOME, memory.alignPrefix(name), "a short name aligns to its home path");
-            assertEquals(unknown.one(), memory.alignPrefix(unknown), "an unknown spelling passes through, coefficient one");
+            assertEquals(unknown.one(), memory.alignPrefix(unknown), "an unknown written form passes through, coefficient one");
         } finally {
             memory.unregisterPrefix(name);
         }

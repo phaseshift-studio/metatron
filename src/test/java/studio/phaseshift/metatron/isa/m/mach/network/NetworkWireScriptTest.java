@@ -125,7 +125,7 @@ public class NetworkWireScriptTest extends AbstractMetatronTest {
                 "PROBE_SHAPE", args -> this.probe("shape", str(this.auditPeerShape())),
                 // retraction is a DIRECTIVE, deliberately not an inst: the language's retraction is the
                 // match-write ==[<x> => close()] (write-to-noobj, the universal close), and until that
-                // lands the scripts must not speak an inst the language will not have.
+                // is received the scripts must not speak an inst the language will not have.
                 // construction IS connection now (no connect inst exists, as no add-space inst does):
                 // the directive is the java sugar for scripts, one line per dial
                 "CONNECT", args -> {
@@ -292,7 +292,7 @@ public class NetworkWireScriptTest extends AbstractMetatronTest {
             "[STATE] </t/wire/a> -> 42",
             "*<loop://self/t/wire/a> % 42                   [-- a read through the loop peer IS the local read --]",
             "[STATE] <loop://self/t/wire/b> -> 7",
-            "*/t/wire/b % 7                                  [-- and a write through it lands locally --]",
+            "*/t/wire/b % 7                                  [-- and a write through it is received locally --]",
             "[DISCONNECT loop://self]",
             "[PROBE_PEERS]",
             "*/m/networkProbe/peers % 0                     [-- disconnect retracts exactly what was dialed --]"
@@ -302,7 +302,7 @@ public class NetworkWireScriptTest extends AbstractMetatronTest {
 
     /**
      * THE WIRE: the loop equalities carried over a real websocket — read-through equals the far side\u0027s local
-     * read, write-through lands at the far side — plus the two facts the connection itself establishes: the
+     * read, write-through is received at the far side — plus the two facts the connection itself establishes: the
      * connection q is spent (never leaked into a key), and connect is ensure-peered (a second dial
      * of the same service answers the existing peer, never a second socket).
      */
@@ -314,7 +314,7 @@ public class NetworkWireScriptTest extends AbstractMetatronTest {
             "[STATE] </t/wire/x> -> 42",
             "*<{{a}}/t/wire/x> % 42                          [-- read through the wire == the far side local read --]",
             "[STATE] <{{a}}/t/wire/y> -> 7",
-            "*/t/wire/y % 7                                   [-- write through the wire lands at the far side --]",
+            "*/t/wire/y % 7                                   [-- write through the wire is received at the far side --]",
             "[AWAIT_PEERS 1]                                     [-- the sole outbound peer: the loopback listener declines its co-mount --]",
             "[PROBE_Q_LEAK]",
             "*/m/networkProbe/qleak % 0                      [-- the processor was spent, never leaked into a key --]",
@@ -370,7 +370,7 @@ public class NetworkWireScriptTest extends AbstractMetatronTest {
             "<{{a}}/t/wire/r> -> [x=>1,y=>2]                  % [x=>1,y=>2]",
             "*<{{a}}/t/wire/r/x> % 1                          [-- a rec written whole is field-addressable through the wire --]",
             "<{{a}}/t/wire/r/y> -> 9                          % 9",
-            "*/t/wire/r/y % 9                                  [-- a field written through the wire lands in the same map --]",
+            "*/t/wire/r/y % 9                                  [-- a field written through the wire is received in the same map --]",
             "<{{a}}/t/wire/i> -> 43                           % 43",
             "*<{{a}}/t/wire/i> % 43                           [-- an overwrite wins --]",
             "[STATE] <{{a}}/t/wire/i> -> noobj",
@@ -410,7 +410,7 @@ public class NetworkWireScriptTest extends AbstractMetatronTest {
      * {@code reply(program, tag)}: an empty one was written as nothing, {@code reply(,<tag>)}, which the peer could not
      * parse, and is written {@code id()} now, the unit (Marko, 2026-11-24). It ships {@code start()}, which the peer
      * answers with nothing. Here {@code a} compiles the bare move to {@code b} (a
-     * lone move is compiled by a console, or by the machine a tail lands in, never by a test's one-instruction apply);
+     * lone move is compiled by a console, or by the machine a tail is received in, never by a test's one-instruction apply);
      * the lhs alone ships as its start, and a tail as the cut its move compiles to.
      */
     @StatefulParametrizedTest

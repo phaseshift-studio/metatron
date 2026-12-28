@@ -167,7 +167,7 @@ public class BspRuleTest extends AbstractMetatronTest {
     /**
      * A TREE OF SUPERSTEPS (Marko, 2026-11-22: tree BSP unites E and N): the superstep's budget is read as law_shard
      * reads a run's, the earliest {@code ?hop} on the repeat or its code, else one level. Each lane states the height
-     * one level down on its place, which the peer it lands on reads and plans its part over its own peers, and the
+     * one level down on its place, which the peer it is received at reads and plans its part over its own peers, and the
      * arity caps the lanes: a binary tree ({2}) over three dialed peers takes two of them, and a chain ([n,1]) one. Each
      * row: the program % the lanes % the budget each lane's head states.
      */

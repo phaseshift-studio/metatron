@@ -721,7 +721,7 @@ public class mcpServer extends MRec {
          *   instruction, as a tool", and the only stable name for that is the instruction's flattened tid
          *   ({@code m_inst_eval}) — the same name it has on every other server it is mounted on.</li>
          * </ul>
-         * Either way the name it lands under is the name {@code tools/list} advertises, so a client that
+         * Either way the name it is received under is the name {@code tools/list} advertises, so a client that
          * follows the listing can always call what it saw.
          */
         private static void keyed(final Rec tools, final Obj key, final Obj value, final boolean derived) {

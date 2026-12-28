@@ -183,7 +183,7 @@ public final class TypeHelper {
     /**
      * THE POLY A DECLARATION HOLDS AT A HEAD THAT HOLDS AN ADDRESS BELOW IT AS ITS PART, the declaration read at the
      * head (its own address, or a level its span sweeps, {@link #below}) (Marko, 2026-12-05:
-     * "they need not write a lst[int,str]::T to edit index 0"): a lst type holds its indices, a name no index spells
+     * "they need not write a lst[int,str]::T to edit index 0"): a lst type holds its indices, a name no index writes
      * lying beside the lst (Space.Helper.resolveWrite), and a rec or rel type each key. A write to the part is a write to
      * the poly, which judges it.
      *
@@ -332,7 +332,7 @@ public final class TypeHelper {
     /**
      * A rel type's slot one step down, past its first vertex, as a rel lays out below its address ((a=>b) at x puts b at
      * x/a, and a=>b=>c puts b=>c there): its other vertex, or the rel of the vertices past the first. Any step reads so:
-     * a segment does not say which domain value it spells (a str and a uri both read as a word), so the domain is the
+     * a segment does not say which domain value it writes (a str and a uri both read as a word), so the domain is the
      * data's to judge. A vertex that is a run of vertices ({@code rel[int,person{2}]}) leaves the step to the data.
      */
     private static Obj relSlot(final Type rel) {

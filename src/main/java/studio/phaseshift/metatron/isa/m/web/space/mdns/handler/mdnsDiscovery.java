@@ -149,7 +149,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
      * GUARDED BY THE ROSTER'S OWN ADDRESS ({@link Network#ROOT_ROSTER}), the one monitor every writer holds that reads,
      * merges and writes the roster back: this handler, whose JmDNS per local address hear one peer on several threads,
      * and RemotePeerNode. So no Java writer drops a row another wrote between its read and its write. A Java monitor binds
-     * only Java writers: an mtron write to the roster takes none, and one that lands between a read and its write is
+     * only Java writers: an mtron write to the roster takes none, and one that is received between a read and its write is
      * dropped.
      */
     private final Map<String, List<Obj>> filed = new HashMap<>();
@@ -543,7 +543,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
      * the {@code ?query} dropped. A listener's query is configuration — a parameter today, a token tomorrow — and
      * what is announced is multicast to every box on the link, cached by each of them and filed in the roster.
      * <p>
-     * USERINFO IS REFUSED, NOT STRIPPED. A fURI has no userinfo component, so a {@code user:pass@} lands welded
+     * USERINFO IS REFUSED, NOT STRIPPED. A fURI has no userinfo component, so a {@code user:pass@} is received welded
      * into another one: {@code archivist@0.0.0.0} parses as the host, and in {@code archivist:7341@0.0.0.0:8555}
      * the password parses as the PORT. Nothing can be stripped back out of that, so an address carrying an
      * {@code @} is not announced at all — and neither is one without a host and a port, which nothing can dial.
@@ -570,7 +570,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
      * WHAT IT IS AND WHAT CARRIES IT: {@code protocol=mtron} and the transport, so a hearer files the address under
      * {@code machine/<host>/<protocol>/<transport>} without guessing from a scheme that carries several.
      * <p>
-     * AND THE NAME IT ANSWERS TO: {@code host=*<::net/host>} (Marko, 2026-12-11), the name a vid it sends is spelled
+     * AND THE NAME IT ANSWERS TO: {@code host=*<::net/host>} (Marko, 2026-12-11), the name a vid it sends is written
      * by ({@link Network.Helper#networkNormalize}), which a hearer lists beside the addresses it resolved the surface
      * at, so the name and the addresses are one machine there.
      */
@@ -632,13 +632,13 @@ public class mdnsDiscovery extends MRec implements Closeable {
      * is the SRV TARGET — the machine identity mDNS already carries — and below it are every address it answers at,
      * each under the protocol it speaks and the transport that carries it, so a machine reachable over http and ws,
      * or on three interfaces, is ONE row rather than three that overwrite. Beside them, the endpoint at the name the
-     * machine answers to ({@link #named}): one service, two spellings.
+     * machine answers to ({@link #named}): one service, two written forms.
      * <p>
      * The per-surface instance NAME is deliberately not the key: DNS-SD permits the same name on two hosts, so a
      * name-keyed roster silently collapses every responder onto a single entry (measured, and the bug that
      * started this).
      * <p>
-     * THE WHOLE BODY RUNS AS {@link #owner}: {@link #ours} reads this machine's authorities and the write lands
+     * THE WHOLE BODY RUNS AS {@link #owner}: {@link #ours} reads this machine's authorities and the write is received
      * in this machine's roster, and the JmDNS callback thread stands in neither.
      * <p>
      * VISIBLE FOR TESTING, like {@link #roster}: a test hands in a {@code ServiceInfoImpl} that carries its addresses.
@@ -672,7 +672,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
                 rows.add(row(machine, protocol, transport, dialable(address.getHostAddress(), info.getPort(), scheme, route)));
             }
             // THE NAME THE MACHINE ANSWERS TO IS LISTED BESIDE ITS ADDRESSES (Marko, 2026-12-11: "we aren't adding it
-            // to the value listing"): a vid it sends is spelled by its ::net/host, and the row that lists both is what
+            // to the value listing"): a vid it sends is written by its ::net/host, and the row that lists both is what
             // tells this machine the name and the addresses are one (Network#peerOf). Only beside an address heard
             // from another machine
             final String named = this.named(info);
@@ -725,7 +725,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
     /**
      * THE NAME A RESPONDER'S MACHINE ANSWERS TO, its TXT's {@code host} ({@code ::net/host}), or null. A responder's
      * TXT is untrusted text, so only a host name is taken: DNS characters with a letter among them, never an address,
-     * which its A records carry, and never a loopback spelling, which would name this box. This machine's own name is
+     * which its A records carry, and never a loopback written form, which would name this box. This machine's own name is
      * taken too, and filed as any announced name is: another machine that answers to it at a port this machine serves
      * is a collision ({@link #admit} warns of it), and Network.Helper.contested keeps a name another machine answers to
      * off what this machine ships.
@@ -777,7 +777,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
      * <p>
      * AN INSTANCE TAKES BACK ONLY WHAT IT FILED, and only while it is still listed: a row taken back twice — or after
      * the table was wiped — leaves a negative count that the next filing cancels, and the address would be filed and
-     * absent at once. Every row it takes back and files lands in ONE write.
+     * absent at once. Every row it takes back and files is received in ONE write.
      * <p>
      * The levels a host's last address leaves stay, an empty rec: its addresses net to nothing, and
      * {@link Network#machines()} lists no machine without one.

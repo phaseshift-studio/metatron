@@ -475,7 +475,7 @@ public class InstSetDocGenerator {
         }
         consts.removeAll(constsToMove);
 
-        // THE AUTHOR'S LIST — the contracts declared here, whether they landed at this address or another's.
+        // THE AUTHOR'S LIST — the contracts declared here, whether they was received at this address or another's.
         final List<Inst> declared = declaredInsts(is).stream()
                 .filter(inst -> inst.tid() != null)
                 .sorted(Comparator.comparing(inst -> inst.tid().toString()))
@@ -1002,7 +1002,7 @@ public class InstSetDocGenerator {
         final Obj lifted = catInstSet.OBJECT_TYPE.constructor().apply(t);
         final String id = "algebra-" + typeAnchor;
         // TWO TABS, NOT ONE LONG SCROLL: the structured read says which structures the type models and what
-        // each role is bound to; the mtron rec is the same fact in the language's own spelling. They are the
+        // each role is bound to; the mtron rec is the same fact in the language's own written form. They are the
         // same information at two densities, so they are offered side by side rather than stacked.
         final String body = algebraTabs(id,
                                         algebraTheories(algebra, built),
@@ -1112,7 +1112,7 @@ public class InstSetDocGenerator {
     /**
      * ONE ROLE'S BOUND VALUE. An operation role dereferences to the instruction that plays it — linked to
      * that instruction's card, because that is the next thing a reader wants to see — and every other role is
-     * a literal, printed as the language spells it.
+     * a literal, printed as the language writes it.
      */
     static String roleValueHtml(final Obj value, final Set<String> built) {
         final Obj deref = value.dereference();
@@ -1129,7 +1129,7 @@ public class InstSetDocGenerator {
     }
 
     /**
-     * The SAME algebra in the language's own spelling — the {@code as(object::T)} rec, in the panel's second
+     * The SAME algebra in the language's own written form — the {@code as(object::T)} rec, in the panel's second
      * tab. It scrolls inside its own box (with the site's slim dark-red scrollbar) rather than growing the
      * dialog, because a deep rec is long and the reader is here for the structure.
      */
@@ -1140,7 +1140,7 @@ public class InstSetDocGenerator {
 
     /**
      * THE PANEL ITSELF — the trigger chip and the dialog that holds the body. Split from
-     * {@link #algebraModal(Type, String, Set)} so the SHAPE can be pinned by a test without a booted VM: the
+     * {@link #algebraModal(Type, String, Set)} so the SHAPE can be stated by a test without a booted VM: the
      * stacking-context escape is a markup fact, not an algebra fact.
      */
     static String algebraDialogHtml(final String id, final String title, final String body) {
@@ -1530,7 +1530,7 @@ public class InstSetDocGenerator {
     /**
      * THE INVERSE, clickable when the instruction it names is documented on a page of this build: the inverse
      * is a sibling CONTRACT, so its own card is the target (anchored by its operation, which is where the link
-     * lands even when the inverse is another specialization of the same name).
+     * is received even when the inverse is another specialization of the same name).
      */
     private static String inverseHtml(final fURI inverse, final Set<String> built) {
         final Obj resolved = Machine.read(inverse);
@@ -1563,7 +1563,7 @@ public class InstSetDocGenerator {
                     <div class="d-flex align-items-center gap-2">
                         <input type="search" id="instset-inst-filter"
                             class="form-control form-control-sm instset-inst-filter-input"
-                            placeholder="filter by keyword" autocomplete="off" spellcheck="false"
+                            placeholder="filter by keyword" autocomplete="off" writecheck="false"
                             aria-controls="instructions" aria-describedby="instset-inst-filter-count">
                         <span id="instset-inst-filter-count" class="instset-inst-filter-count text-muted"
                             aria-live="polite" aria-atomic="true">showing %d of %d</span>

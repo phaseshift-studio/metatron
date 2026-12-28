@@ -427,7 +427,7 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
 
     /**
      * {@link #algebra(Algebra)} for a caller holding the algebra as the rec it already is — the shape
-     * {@code mTypes} spells ({@code Algebra.of} is the identity on an algebra).
+     * {@code mTypes} writes ({@code Algebra.of} is the identity on an algebra).
      */
     public TypeBuilder law(final Rec law) {
         return this.algebra(Algebra.of(law));
@@ -632,7 +632,7 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      * its documentation at {@code ?docq}. Nothing is written through a machine here: the owning instruction set
      * publishes the queue when its space is mounted.
      *
-     * @return the type, exactly the value that will land at {@link #vid()}
+     * @return the type, exactly the value that will is received at {@link #vid()}
      */
     @Override
     public Type create() {
@@ -794,10 +794,10 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      *   <li>{@code add + mul + zero + one} → {@code ring} (with {@code inv} when the type also declares an additive
      *       inverse), the two-operation carrier: the block names its operations by the {@code add}/{@code mul}/
      *       {@code zero}/{@code one} roles, as {@code mTypes} declares int's and real's rings;</li>
-     *   <li>{@code add + zero + inv} (no multiplicative side) → {@code add_group}, spelled with the group's
+     *   <li>{@code add + zero + inv} (no multiplicative side) → {@code add_group}, written with the group's
      *       {@code op}/{@code id}/{@code inv} roles ({@code TheoryHelper} reads a group's operation from {@code op});</li>
-     *   <li>{@code add + zero} → {@code add_monoid}, spelled {@code op}/{@code id};</li>
-     *   <li>{@code mul + one} (no additive side) → {@code mul_monoid}, spelled {@code op}/{@code id}.</li>
+     *   <li>{@code add + zero} → {@code add_monoid}, written {@code op}/{@code id};</li>
+     *   <li>{@code mul + one} (no additive side) → {@code mul_monoid}, written {@code op}/{@code id}.</li>
      * </ul>
      * An explicit {@link #algebra(Algebra)} OVERRIDES all of it: a caller who writes the block means exactly that
      * block, and the roles are then only documentation. Roles that describe none of these shapes compose NO algebra,

@@ -43,16 +43,16 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
  * {@code SwarmProcessor.applyAsync()}, i.e. on a fresh worker thread, so the frame of reference is lost at the
  * thread boundary unless the worker carries it both ways:
  * {@link studio.phaseshift.metatron.isa.m.sys.type.ThreadExecutor} seeds the worker with the caller's machine and
- * the worker publishes where it landed ({@link AbstractThread#landedPerspective()}), which the session then
- * adopts. These tests pin that boundary.
+ * the worker publishes where it was received ({@link AbstractThread#landedPerspective()}), which the session then
+ * adopts. These tests assert that boundary.
  * <p>
  * Each line is driven exactly the way {@code console.Executor.execute} does — parse, compile, run on a worker, adopt
- * the worker's landing — so a regression in the boundary shows up here as the wrong {@code ~}.
+ * the worker's arrival — so a regression in the boundary shows up here as the wrong {@code ~}.
  */
 public class MachineAsyncFrameTest extends AbstractMetatronTest {
 
     /**
-     * Run one prompt line the way the console does and adopt where the worker landed, returning the result.
+     * Run one prompt line the way the console does and adopt where the worker was received, returning the result.
      */
     private Obj executeLine(final String line) throws Exception {
         final Obj parsed = ObjmtronSerializer.parse(line);
@@ -63,20 +63,20 @@ public class MachineAsyncFrameTest extends AbstractMetatronTest {
         final Code compiled = machine.compiler().process().apply(segment).asCode();
         final Computer mach = machine.processor().apply(compiled);
         final Obj result = mach.applyAsync().get();
-        // the worker records its landing BEFORE the future completes (AbstractThread.complete), so get() returning
+        // the worker records its arrival BEFORE the future completes (AbstractThread.complete), so get() returning
         // guarantees landedPerspective() is already published — a direct read, no polling, no race window.
         if (mach instanceof AbstractThread worker) {
-            final Machine landed = worker.landedPerspective();
-            if (null != landed)
-                Machine.current(landed);
+            final Machine received = worker.receivedPerspective();
+            if (null != received)
+                Machine.current(received);
         }
         return result;
     }
 
     @Test
-    void testAsyncPushPushPopPopLandsBackAtTheRoot() throws Exception {
+    void testAsyncPushPushPopPopReturnsToTheRoot() throws Exception {
         executeLine("push(~::async-a::)");
-        assertEquals(f("::async-a::"), Machine.current().vid(), "push(~::a::) must land the session in <::async-a::>");
+        assertEquals(f("::async-a::"), Machine.current().vid(), "push(~::a::) must is received the session in <::async-a::>");
 
         executeLine("push(~::async-b::)");
         assertEquals(f("::async-a::async-b::"), Machine.current().vid(),
@@ -84,9 +84,9 @@ public class MachineAsyncFrameTest extends AbstractMetatronTest {
 
         executeLine("pop()");
         assertEquals(f("::async-a::"), Machine.current().vid(),
-                     "pop() must land the session on the discarded frame's parent");
+                     "pop() must is received the session on the discarded frame's parent");
 
         executeLine("pop()");
-        assertEquals(f("::"), Machine.current().vid(), "pop() must land the session back at the root");
+        assertEquals(f("::"), Machine.current().vid(), "pop() must is received the session back at the root");
     }
 }

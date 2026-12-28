@@ -128,7 +128,7 @@ public class SpaceStampTest extends AbstractMetatronTest {
                 "/stamp/wk/k -> [5,6]; @/stamp/wk/k.>>.vid()                             % {</stamp/wk/k/0>,</stamp/wk/k/1>}",
                 // a key that names no one address steps as it is: a pattern's match, a relation, a branch (whose write
                 // would
-                // land on every term: [a=>1] became [a=>2,b=>2]), a key with a query, an ascent
+                // is received on every term: [a=>1] became [a=>2,b=>2]), a key with a query, an ascent
                 "/stamp/wk/l -> [a=>1]; @/stamp/wk/l>><+>.vid()                          % noobj",
                 "/stamp/wk/m -> [a=>1]; @/stamp/wk/m>><a/>.vid()                         % noobj",
                 "/stamp/wk/n -> [a=>1]; @/stamp/wk/n>><{a,b}> + 1; */stamp/wk/n          % [a=>1]",
@@ -141,7 +141,7 @@ public class SpaceStampTest extends AbstractMetatronTest {
     }
 
     /**
-     * {@code ?update} applies the written code where the write lands (Machine.Helper#update): to the slot, read anchored
+     * {@code ?update} applies the written code where the write is received (Machine.Helper#update): to the slot, read anchored
      * as {@code @x} reads it, and the anchored answer writes itself back, so only a change of the slot's value is
      * written.
      */
@@ -151,7 +151,7 @@ public class SpaceStampTest extends AbstractMetatronTest {
                 "/stamp/ua -> 2; </stamp/ua?update> -> |plus(2); */stamp/ua                   % 4",
                 // the answer is the slot's, anchored there as @/stamp/ub.plus(2) answers
                 "/stamp/ub -> 2; </stamp/ub?update>.ref(|plus(2)).vid()                       % </stamp/ub>",
-                // _ is the slot's value, bound where the update lands
+                // _ is the slot's value, bound where the update is received
                 "/stamp/uc -> 2; </stamp/uc?update> -> |plus(_); */stamp/uc                   % 4",
                 "/stamp/ud -> 2; </stamp/ud?update> -> |plus(0); */stamp/ud                   % 2",
                 // count maps the slot to an int: it answers, and the slot is left as it was
@@ -166,12 +166,12 @@ public class SpaceStampTest extends AbstractMetatronTest {
                 "svq -> 2; <svq?update> -> |plus(2); *svq                                     % 4",
             },
             delimiter = '%')
-    void testAnUpdateAppliesWhereItLands(final String code, final String expected) {
+    void testAnUpdateAppliesWhereItIsWritten(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
     /**
-     * {@code ?merge} appends where the write lands (Machine.Helper#merge): the slot keeps its value plus the written one,
+     * {@code ?merge} appends where the write is received (Machine.Helper#merge): the slot keeps its value plus the written one,
      * the sum the rec ring's plus is, so two parts of one key's value both stay, where a write keeps the last.
      */
     @ParameterizedTest
@@ -193,14 +193,14 @@ public class SpaceStampTest extends AbstractMetatronTest {
                 "</stamp/mf/?merge> -> [536=>{542,600}]; </stamp/mf/?merge> -> [536=>{700},537=>{1}]; */stamp/mf/536.count() % 3",
             },
             delimiter = '%')
-    void testAMergeAppendsWhereItLands(final String code, final String expected) {
+    void testAMergeAppendsWhereItIsWritten(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
     /**
      * A {@code ?replace} that names its condition writes only where it holds (Machine.Helper#replace): min and max
      * compare with the slot's value, and a point coefficient counts the values the slot holds. A write that holds
-     * answers its obj, one that does not answers noobj, and a branch answers the keys that landed.
+     * answers its obj, one that does not answers noobj, and a branch answers the keys that was received.
      */
     @ParameterizedTest
     @CsvSource(
@@ -214,7 +214,7 @@ public class SpaceStampTest extends AbstractMetatronTest {
                 "</stamp/qf?replace=noobj> -> 1; </stamp/qf?replace=noobj> -> 2; */stamp/qf      % 1",
                 "/stamp/qg -> 5; </stamp/qg?replace={1,}_> -> 6; */stamp/qg                     % 6",
                 "</stamp/qh?replace={1,}_> -> 6; */stamp/qh                                     % noobj",
-                // each key by its own condition: the answer is the keys that landed
+                // each key by its own condition: the answer is the keys that was received
                 "/stamp/qi/a -> 5; /stamp/qi/b -> 5; </stamp/qi/?replace=min> -> [a=>3,b=>7]     % [a=>3]",
                 "/stamp/qj/a -> 5; /stamp/qj/b -> 5; </stamp/qj/?replace=min> -> [a=>3,b=>7]; */stamp/qj % [a=>3,b=>5]",
                 // a variable holds its condition where it is bound; a plain ?replace binds x, never a second x
@@ -227,9 +227,9 @@ public class SpaceStampTest extends AbstractMetatronTest {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
-    /** A store applies its merges one at a time (Machine.Helper#merge): every thread's merges land. */
+    /** A store applies its merges one at a time (Machine.Helper#merge): every thread's merges is received. */
     @Test
-    void testConcurrentMergesOfOneSlotAllLand() throws Exception {
+    void testConcurrentMergesOfOneSlotAllWrite() throws Exception {
         final int threads = 8;
         final int rounds = 50;
         final Machine machine = Machine.current();
@@ -253,10 +253,10 @@ public class SpaceStampTest extends AbstractMetatronTest {
 
     /**
      * A store applies its updates one at a time (Machine.Helper#update): threads that each add one to a single slot
-     * never read the same old value, so every addition lands.
+     * never read the same old value, so every addition is received.
      */
     @Test
-    void testConcurrentUpdatesOfOneSlotAllLand() throws Exception {
+    void testConcurrentUpdatesOfOneSlotAllWrite() throws Exception {
         final int threads = 8;
         final int rounds = 50;
         final Machine machine = Machine.current();
@@ -358,7 +358,7 @@ public class SpaceStampTest extends AbstractMetatronTest {
     /**
      * A WRITE THROUGH A PEER LANDS AS A LOCAL WRITE DOES: the peer's store keeps no vid, and a read there stamps the
      * address it answered from. A loop peer is this machine and serializes nothing, so the far side is read back here;
-     * that what crosses a wire carries no vid is pinned over a real socket (NetworkWsDialTest).
+     * that what crosses a wire carries no vid is stated over a real socket (NetworkWsDialTest).
      */
     @Test
     void testAWriteThroughAPeerStoresNoVid() {

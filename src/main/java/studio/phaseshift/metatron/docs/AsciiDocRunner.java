@@ -278,7 +278,7 @@ public class AsciiDocRunner {
     /**
      * The standalone ("chrome") pages rendered in book mode at the website root:
      * {@code index} (homepage) and {@code start} (quick start). The tractatus is no
-     * longer one super-page: {@link #renderTractatus} renders its landing grid plus
+     * longer one super-page: {@link #renderTractatus} renders its arrival grid plus
      * one page per section under {@code tractatus/}.
      */
     private static final List<String> CHROME_PAGES = List.of("index", "start");
@@ -288,14 +288,14 @@ public class AsciiDocRunner {
     /** The heading of a tractatus section (its own page title), e.g. {@code == Coefficients}. */
     private static final Pattern SECTION_HEADING = Pattern.compile("^={1,6}\\s+(.+?)\\s*$", Pattern.MULTILINE);
 
-    /** The {@code :card-file: <name>} values from the tractatus landing source, in grid order. */
+    /** The {@code :card-file: <name>} values from the tractatus arrival source, in grid order. */
     private static final Pattern CARD_FILE = Pattern.compile("^:card-file:\\s*([\\w./-]+)\\s*$");
 
     /**
      * The attribute header prepended to a tractatus section before it is rendered as
      * its own page: the section .adoc files carry no header (they are fragments the
      * old single-page {@code tractatus.adoc} used to {@code include::}), so the same
-     * header the landing page declares is reproduced here. Keep in sync with the
+     * header the arrival page declares is reproduced here. Keep in sync with the
      * header block in {@code docs/website/adoc/tractatus.adoc}.
      */
     private static final String SECTION_HEADER = """
@@ -345,22 +345,22 @@ public class AsciiDocRunner {
     }
 
     /**
-     * The tractatus, split into a landing grid ({@code tractatus/index.html}) and one
-     * page per section ({@code tractatus/<name>.html}). The landing source is the
+     * The tractatus, split into an arrival grid ({@code tractatus/index.html}) and one
+     * page per section ({@code tractatus/<name>.html}). The arrival source is the
      * single source of truth: each {@code :card-file: <name>} names the section .adoc
      * to render, in grid order.
      */
     private static void renderTractatus(final Asciidoctor asciidoctor, final Path outputPath,
                                         final Path htmlPath) throws IOException {
-        final Path landing = outputPath.resolve("tractatus.adoc");
-        if (!Files.exists(landing)) {
+        final Path arrival = outputPath.resolve("tractatus.adoc");
+        if (!Files.exists(arrival)) {
             LOG.warn("[docs-runner] tractatus.adoc not found — skipping the tractatus");
             return;
         }
         final Path tractatusDir = htmlPath.resolve("tractatus");
         Files.createDirectories(tractatusDir);
-        renderChromePage(asciidoctor, landing, tractatusDir.resolve("index.html"), outputPath, "..");
-        for (final String file : tractatusSections(landing)) {
+        renderChromePage(asciidoctor, arrival, tractatusDir.resolve("index.html"), outputPath, "..");
+        for (final String file : tractatusSections(arrival)) {
             final Path source = outputPath.resolve(file + ".adoc");
             if (!Files.exists(source)) {
                 LOG.warn("[docs-runner] tractatus section missing: " + source.getFileName());
@@ -370,10 +370,10 @@ public class AsciiDocRunner {
         }
     }
 
-    /** The {@code :card-file: <name>} values from the landing source, in grid order. */
-    private static List<String> tractatusSections(final Path landing) throws IOException {
+    /** The {@code :card-file: <name>} values from the arrival source, in grid order. */
+    private static List<String> tractatusSections(final Path arrival) throws IOException {
         final List<String> files = new ArrayList<>();
-        for (final String line : Files.readAllLines(landing)) {
+        for (final String line : Files.readAllLines(arrival)) {
             final Matcher m = CARD_FILE.matcher(line);
             if (m.find()) files.add(m.group(1));
         }

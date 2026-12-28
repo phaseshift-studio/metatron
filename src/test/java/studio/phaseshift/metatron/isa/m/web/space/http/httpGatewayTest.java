@@ -213,10 +213,10 @@ public class httpGatewayTest extends AbstractMetatronTest {
     }
 
     /**
-     * the boots' spelling: a client constructed from mtron with a wildcard host registers itself as the gateway peer
+     * the boots' written form: a client constructed from mtron with a wildcard host registers itself as the gateway peer
      */
     @Test
-    public void testTheBootsSpellingConstructsTheGateway() {
+    public void testTheBootsWrittenFormConstructsTheGateway() {
         final fURI web = f("http://#");
         try {
             checkCodeEvaluate(LOG, "http_client::[host=><http://#>]", "noobj", "noobj");
@@ -246,7 +246,7 @@ public class httpGatewayTest extends AbstractMetatronTest {
     }
 
     /**
-     * A SITE'S CLIENT ANSWERS BEFORE THE GATEWAY, WITH ITS HEADERS: built for one site from the mtron spelling, the client
+     * A SITE'S CLIENT ANSWERS BEFORE THE GATEWAY, WITH ITS HEADERS: built for one site from the mtron written form, the client
      * sends the headers that site needs with its every request (the read's GET, the write's POST, the HEAD its status
      * asks), a server's handler reads them in its request rec under header, a redirect within the site keeps them and one
      * to another origin goes without them, and the gateway, once the site's client is gone, sends none of them.

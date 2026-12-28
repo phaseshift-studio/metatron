@@ -37,7 +37,7 @@ import studio.phaseshift.metatron.util.MTronException;
  * {@link #writeAToB(Object)} and {@link #writeBToA(Object)} are self-documenting
  * aliases of the same two directions (they delegate to {@code write}/{@code read}).
  *
- * <p>The Obj serializer family pins {@code A} to {@code Obj}:
+ * <p>The Obj serializer family fixes {@code A} to {@code Obj}:
  * {@code ObjSerializer<T> extends Serializer<Obj, T>} — every concrete Obj
  * serializer ({@code ObjJSONSerializer<JsonElement>}, {@code ObjMarkdownSerializer<Node>},
  * ...) is a {@code Serializer<Obj, X>}. A serializer whose two sides are not

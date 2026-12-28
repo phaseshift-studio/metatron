@@ -257,7 +257,7 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
         /**
          * THE LCD OF A STREAM OF SEVERAL TYPES, at the stream's coefficient, or null when the token is one type: what a
          * call that takes the stream an obj at a time meets (Marko, 2026-12-13: a mixed bag's element type is the lcd of
-         * its terms). Each term is read for its type alone, never for its spelled count, which the token's own carries
+         * its terms). Each term is read for its type alone, never for its written count, which the token's own carries
          */
         private static Obj lcd(final Obj token) {
             if (!token.isType()) return null;

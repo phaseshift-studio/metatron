@@ -530,7 +530,7 @@ public final class wsServer extends Listener {
     }
 
     /**
-     * A frame's landing: the session on this connection now stands at {@code location}, recorded before the frame's
+     * A frame's arrival: the session on this connection now stands at {@code location}, recorded before the frame's
      * answer leaves (the connection's next frame may already be on its way).
      */
     public void stand(final WebSocket conn, final fURI location) {

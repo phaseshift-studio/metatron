@@ -165,7 +165,7 @@ public interface InstSet extends Space, Component.Prefix {
     /**
      * THE VERSION OF THIS LEVEL — a value that moves whenever what this level contributes to a union changes (its
      * {@link #insts()}, {@link #rewrites()}, {@link #types()}, {@link #consts()}, and the names its prefix table binds,
-     * as a name bound or unbound changes how a compile aligns a spelling): the next component version, kept only
+     * as a name bound or unbound changes how a compile aligns a written form): the next component version, kept only
      * when it is larger ({@link Component.Helper#advance}), so a union's version is the largest of its levels'
      * ({@link #version()}). Every
      * level's bump also advances the ISA version ({@code AbstractInstSet.isaVersion()}), the one number a union's
@@ -187,10 +187,10 @@ public interface InstSet extends Space, Component.Prefix {
 
     /**
      * BIND A SHORT NAME to a vid — the one act behind {@code import(/m/math, math)}, and the reason a prefixed
-     * spelling ({@code math:cos}) denotes the same resource as its aligned form ({@code /m/math/cos}).
+     * written form ({@code math:cos}) denotes the same resource as its aligned form ({@code /m/math/cos}).
      * <p>
      * Bound once, on purpose: an import name that silently retargeted would make every existing {@code math:…}
-     * spelling mean something else, so a rebind to a DIFFERENT vid is refused rather than obeyed. Unbinding is
+     * written form mean something else, so a rebind to a DIFFERENT vid is refused rather than obeyed. Unbinding is
      * {@link #unregisterPrefix(fURI)}, the deletion side of the same relation.
      *
      * @param prefix the short name, without the colon ({@code math} for {@code math:cos})
@@ -201,7 +201,7 @@ public interface InstSet extends Space, Component.Prefix {
 
     /**
      * UNBIND a short name — the deletion side of {@link #registerPrefix(fURI, fURI)}, and the universal close applied
-     * to a name: after it the spelling denotes nothing rather than denoting somewhere else.
+     * to a name: after it the written form denotes nothing rather than denoting somewhere else.
      *
      * @param prefix the short name to remove
      */
@@ -209,14 +209,14 @@ public interface InstSet extends Space, Component.Prefix {
     Obj unregisterPrefix(final fURI prefix);
 
     /**
-     * RESOLVE a prefixed spelling against this level's table, then the enclosing level's: {@code math:cos} becomes
+     * RESOLVE a prefixed written form against this level's table, then the enclosing level's: {@code math:cos} becomes
      * {@code /m/math/cos}. A vid with no scheme, or one whose scheme names no bound prefix, is answered as its
      * coefficient-one form — the caller decides whether that is "unchanged" (see {@code Machine.Helper.align}).
      * <p>
      * The prefix supplies the ROOT only: the short name inside it ({@code cos} in {@code math:cos}) is memory's
      * redirect to place, which is why the two tables compose rather than compete.
      *
-     * @param vid the address as spelled
+     * @param vid the address as written
      * @return the aligned address, or {@code vid}'s coefficient-one form when no prefix holds its scheme
      */
     @Override
@@ -240,7 +240,7 @@ public interface InstSet extends Space, Component.Prefix {
 
     /**
      * Whether any bound prefix DENOTES AN ANCESTOR of this address — the reason a redirect collision is expected
-     * rather than reported: {@code math:cos} and {@code /m/math/cos} are one resource under two spellings, so the
+     * rather than reported: {@code math:cos} and {@code /m/math/cos} are one resource under two written forms, so the
      * routes that serve both are not a mistake. Only the diagnostic path reads this.
      *
      * @param target an address a redirect registered

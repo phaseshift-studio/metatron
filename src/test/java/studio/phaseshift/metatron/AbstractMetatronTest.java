@@ -82,7 +82,7 @@ public abstract class AbstractMetatronTest {
 
     /**
      * EVERY TEST METHOD STARTS AND ENDS WHERE IT BEGAN. {@code move} re-homes the thread by design, so a method that
-     * leaves the machine elsewhere used to leak that landing into the NEXT method's fixtures (measured: a row that
+     * leaves the machine elsewhere used to leak that arrival into the NEXT method's fixtures (measured: a row that
      * moved to {@code /a} made the following row's {@code @BeforeEach} dial from {@code /a}). This is the invocation
      * boundary, deliberately coarser than the helpers': a {@code script} or a method that chains two expressions is
      * stateful WITHIN itself (push in one line, observe in the next), so only the method boundary may restore it.
@@ -280,7 +280,7 @@ public abstract class AbstractMetatronTest {
 
     /**
      * Wait up to {@code millis} for {@code condition} to hold, polling every 10 ms: for state another thread settles,
-     * such as an executor's answer, which lands when its job halts, on a thread of its own.
+     * such as an executor's answer, which is received when its job halts, on a thread of its own.
      */
     public static boolean awaits(final BooleanSupplier condition, final long millis) {
         final long deadline = System.currentTimeMillis() + millis;
@@ -428,7 +428,7 @@ public abstract class AbstractMetatronTest {
      * The {@code [THREAD …]} directive — a named cursor into the machine tree, so a script can stand several "threads"
      * at once and move between them. {@code [THREAD CREATE <name>]} opens a fresh cursor at the root and switches onto
      * it; {@code [THREAD <name>]} switches onto {@code <name>} (created at the root if absent); {@code [THREAD DROP
-     * <name>]} pops {@code <name>}'s chain and forgets it, landing back at the root. Switching away always saves the
+     * <name>]} pops {@code <name>}'s chain and forgets it, arrival back at the root. Switching away always saves the
      * cursor being left, so each thread's submachines and spaces stay put until it is switched back onto.
      */
     private void thread(final String[] parts) {
@@ -450,7 +450,7 @@ public abstract class AbstractMetatronTest {
             return;
         }
         if (3 == parts.length && "DROP".equals(parts[1])) {
-            // [THREAD DROP <name>] — pop the cursor's chain, forget it, land back at the root
+            // [THREAD DROP <name>] — pop the cursor's chain, forget it, is received back at the root
             final Machine at = this.threadCursors.remove(parts[2]);
             if (null != at) {
                 Machine.current(at);

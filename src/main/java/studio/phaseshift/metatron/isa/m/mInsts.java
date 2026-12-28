@@ -645,7 +645,7 @@ public final class mInsts {
                         .law(Law.involution, Law.pure)
                         .create(),
                 // bool->str is sound ("true"/"false" reads back to the same bool), so it declares the opposing
-                // edge; str->bool is lossy (it answers false for every str that does not spell true), so it
+                // edge; str->bool is lossy (it answers false for every str that does not write true), so it
                 // declares none.
                 InstBuilder.build()
                         .tid(AS_INST_TID, "map the bool to 'true' or 'false'")
@@ -858,7 +858,7 @@ public final class mInsts {
                 // the five as pairs str is on, declared beside their instructions (the human's ruling). str is the
                 // sound side of exactly one: str->bytes, whose bytes read back as the same str -- that direction
                 // declares the opposing edge. its other four are lossy (a str is not the type it names: only some
-                // strs parse as an int/real, only the two spellings read back as a bool, and only a legal uri is a
+                // strs parse as an int/real, only the two written forms read back as a bool, and only a legal uri is a
                 // uri), so they declare no inverse at all.
                 InstBuilder.build()
                         .tid(AS_INST_TID, "read the bytes of the lhs str")
@@ -870,7 +870,7 @@ public final class mInsts {
                         .inverse(AS_INST_TID.dom(BYTES_TID).rng(STR_TID))
                         .create(),
                 InstBuilder.build()
-                        .tid(AS_INST_TID, "read the lhs str as a bool — true when it spells true")
+                        .tid(AS_INST_TID, "read the lhs str as a bool — true when it writes true")
                         .dom(STR_TID, "the str to convert")
                         .rng(BOOL_TID, "the lhs str as a bool")
                         .argLst(BOOL_TYPE, "the bool type that receives the value")
@@ -1336,7 +1336,7 @@ public final class mInsts {
                 InstBuilder.build()
                         .tid(SELECT_INST_TID, "select the data segments of the lhs uri through the argument lst of slots")
                         .dom(URI_TID, "the uri whose data segments are selected")
-                        .rng(URI_TID.maybe(), "the uri the slots spell, its location and its query kept")
+                        .rng(URI_TID.maybe(), "the uri the slots write, its location and its query kept")
                         .argLst(LST_TYPE, "the slots, one per data segment: _ keeps it, a uri replaces it (<> deletes it), a value replaces it with the text it prints ('' deletes it), ?(u) keeps what it shares with u, and code computes it, an int a segment; {n}_ keeps n segments, and {*}_ as many as the slots after it leave")
                         .body((lhs, inst) -> {
                             // a computed argument is selected by its value, as the projection's is: rules in a rec
@@ -1350,7 +1350,7 @@ public final class mInsts {
                         .law(Law.pure, Law.action, Law.unit, Law.absorbing, Law.left_distributive,
                              Law.right_distributive)
                         .create(),
-                // the word a uri spells, the ring homomorphism onto the word ring (Marko, 2026-11-28): its place, its
+                // the word a uri writes, the ring homomorphism onto the word ring (Marko, 2026-11-28): its place, its
                 // segments and its hops as letters, its sum the lst's, so <a/{b,d}/c> is [a,{b,d},c] and
                 // <//0//1/data/g>
                 // is [<//0>,<//1>,data,g]. the inverse of as?uri<=lst (Uri.Helper.asLst, Lst.Helper.asUri)
@@ -2156,16 +2156,16 @@ public final class mInsts {
                         .body((lhs, inst) -> Lst.Helper.power(lhs.asLst(), cInt.of(inst.arg(0).intValue())))
                         .law(Law.pure)
                         .create(),
-                // the path a lst of atoms spells, the word ring's embedding in the uri ring ([a,b,c].as(uri) is a/b/c):
+                // the path a lst of atoms writes, the word ring's embedding in the uri ring ([a,b,c].as(uri) is a/b/c):
                 // the uri sum of its words, each word the product of its letters with its coefficient for the point, so
-                // the sum a lst factors is the sum a uri factors, [a,{b,d},c] spelling <a/{b,d}/c>, a place or a hop
+                // the sum a lst factors is the sum a uri factors, [a,{b,d},c] written form <a/{b,d}/c>, a place or a hop
                 // letter roots or routes the path, an open authority is a slot its next name names ([http://,a.com,b]
-                // spelling http://a.com/b), a mono letter holds its text as a segment (233 is 233), and an lst letter
-                // the word it is ([a,[b,c],d] spelling a/b/c/d). the inverse of as?lst<=uri (Lst.Helper.asUri,
+                // written form http://a.com/b), a mono letter holds its text as a segment (233 is 233), and an lst letter
+                // the word it is ([a,[b,c],d] written form a/b/c/d). the inverse of as?lst<=uri (Lst.Helper.asUri,
                 // Uri.Helper.asLst)
                 InstBuilder.build()
-                        .tid(AS_INST_TID, "spell the lhs lst as a uri: the uri sum of its words, each word the product of its letters")
-                        .dom(LST_TID, "the lst to spell")
+                        .tid(AS_INST_TID, "write the lhs lst as a uri: the uri sum of its words, each word the product of its letters")
+                        .dom(LST_TID, "the lst to write")
                         .rng(URI_TID, "the uri sum of the lst's words")
                         .argLst(T(URI_TID), "the uri type")
                         .body((lhs, inst) -> Lst.Helper.asUri(lhs.asLst()))
@@ -3105,7 +3105,7 @@ public final class mInsts {
                                 // ({1,'a',2.5}.sup(tid().name())), and the bare form compares the members themselves.
                                 // they are
                                 // sup and inf, never max and min: an instruction's name shadows an unbound name of the
-                                // same spelling,
+                                // same written form,
                                 // and an optional {?}max read as *max would have read the
                                 // instruction.
                                 InstBuilder.build()
@@ -3414,7 +3414,7 @@ public final class mInsts {
                                         // which never inspects
                                         // its lanes for its own law (monoidic, pure), yet a branch call with an
                                         // effectful lane now reads
-                                        // impure. kept as is for now (InstTest's purity rows pin today's behavior).
+                                        // impure. kept as is for now (InstTest's purity rows assert today's behavior).
                                         .law(Law.pure)
                                         .create(),
                                 InstBuilder.build()
@@ -3435,7 +3435,7 @@ public final class mInsts {
                                         // entry, not three), and equals share one index even where a projection's ties
                                         // would sort them apart
                                         .body((lhs, inst) -> {
-                                            // a declared order may tie two objs (two zones' spellings of one instant),
+                                            // a declared order may tie two objs (two zones' written forms of one instant),
                                             // and a tie must not
                                             // fall to whichever came first: a bag has no first, and kmerge, the sharded
                                             // sort's combiner,
@@ -3734,7 +3734,7 @@ public final class mInsts {
                                                         ? uri(arg.uriValue())
                                                         : uri(fURI.Helper.sum(places.stream().map(Map.Entry::getKey)));
                                             // a uri is placed by its name (Marko, 2026-11-30), its last segment, so a
-                                            // key lands at one
+                                            // key is received at one
                                             // place in every data set a route places by it (/data/g/marko and
                                             // /data/g2/marko together),
                                             // and any other obj by its text

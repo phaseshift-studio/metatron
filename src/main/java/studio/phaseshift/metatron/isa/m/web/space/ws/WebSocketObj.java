@@ -209,7 +209,7 @@ public interface WebSocketObj extends Rec, Closeable {
     long DEFAULT_SEND_RECV_MS = 30_000L;
 
     /**
-     * A ROUND TRIP IN FLIGHT — the slot its reply lands in, keyed by the vid the request was sent under, and whether an
+     * A ROUND TRIP IN FLIGHT — the slot its reply is received in, keyed by the vid the request was sent under, and whether an
      * observation made it ({@link Analyzer#OBSERVING}, read where the trip is made): its reply is then the observer's work.
      */
     record Waiter(AtomicReference<Obj> obj, CountDownLatch latch, boolean observing, PrintStream out) {
@@ -431,7 +431,7 @@ public interface WebSocketObj extends Rec, Closeable {
     }
 
     /**
-     * THE VID A FRAME'S TRIP RIDES ON: its own, or, as no spelling puts a vid on a rel, the trip tag where a rel's lands,
+     * THE VID A FRAME'S TRIP RIDES ON: its own, or, as no written form puts a vid on a rel, the trip tag where a rel's is received,
      * on its last element (a=>b@<0x…> reads back with the vid on b). Only a hex tag is read off an element, where
      * {@link #untagged} takes it. Read off the frame alone, a rel answer matched its trip only while it was its socket's
      * one outstanding trip (2026-11-28).
@@ -452,7 +452,7 @@ public interface WebSocketObj extends Rec, Closeable {
      */
     static Obj untagged(final Obj reply) {
         // A REL'S TAG LANDS ON ITS LAST ELEMENT: the peer writes the tagged answer a=>b@<0x…>, which reads back with the vid
-        // on b, as no spelling puts one on a rel, so the trip's tag is taken off the end it landed on (Marko, 2026-11-27:
+        // on b, as no written form puts one on a rel, so the trip's tag is taken off the end it was received at (Marko, 2026-11-27:
         // "you are getting back the send/recv tag vid ... its leaking")
         // ... AND A BAG'S ON EACH MEMBER, as reply tags a bag member by member: each is untagged as one answer is
         if (reply.isObjs() && null == reply.vid())
@@ -588,7 +588,7 @@ public interface WebSocketObj extends Rec, Closeable {
                     // AN ABSENT ANSWER ARRIVES AS THE MARK, NOT AS noobj. Nothing can carry an address (noobj is the
                     // coefficient-zero singleton, which no writer renders with a vid), so a trip whose answer was
                     // nothing is answered with the mark that stands for it — see machInstSet#NOOBJ_SENTINEL. The
-                    // slot is filled with what the peer actually answered, never with the wire's spelling of it.
+                    // slot is filled with what the peer actually answered, never with the wire's written form of it.
                     waiter.fill(machInstSet.isNoobjSentinel(lhs) ? noobj() : lhs);
                     return lhs;
                 }

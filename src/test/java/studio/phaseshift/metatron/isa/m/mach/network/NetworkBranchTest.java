@@ -55,7 +55,7 @@ import studio.phaseshift.metatron.util.MTronException;
 /**
  * THE NETWORK BRANCH IS THE NETWORK'S OWN SPACE. A machine's {@code <vid>/network/#} is answered by its network — handed
  * there by the machine's own space (MachineSpace, mounted in memory; the network is no space in memory) — from the
- * memSpace cache behind it, so a field written there lands in the network the machine holds (never a rebuilt copy), the
+ * memSpace cache behind it, so a field written there is received in the network the machine holds (never a rebuilt copy), the
  * root's {@code ::net/roster} is the root network's own roster, and the component itself is not a value an address
  * can overwrite. An address under no network branch is still the authority dispatch's.
  */
@@ -145,7 +145,7 @@ public class NetworkBranchTest extends AbstractMetatronTest {
             // gate (pattern) is untouched, so reads keep answering through the network itself
             this.script("[STATE] <~::net/host> -> <ws://lab.example:8555>");
             assertEquals(
-                    host, child.network().read(f(HOST)).uriValue(), "the write lands on the network the machine holds");
+                    host, child.network().read(f(HOST)).uriValue(), "the write is received at the network the machine holds");
             this.script("*<~::net/host> % <ws://lab.example:8555>");
             this.script("[STATE] <~::net/host> -> noobj");
             assertTrue(child.network().read(f(HOST)).isNoObj(), "a noobj write is the field's deletion");
@@ -469,15 +469,15 @@ public class NetworkBranchTest extends AbstractMetatronTest {
     }
 
     /**
-     * A LEVEL'S OWN ADDRESSES ARE TWO SPELLINGS OF ONE ENTRY: relative, as its own methods write it, or below its
-     * branch, as its machine's space hands it. Any other spelling is the authority dispatch's, which files nothing here:
+     * A LEVEL'S OWN ADDRESSES ARE TWO WRITTEN FORMS OF ONE ENTRY: relative, as its own methods write it, or below its
+     * branch, as its machine's space hands it. Any other written form is the authority dispatch's, which files nothing here:
      * another level's branch, a {@code ~} path (the machine's address, not the component's) and another machine's
      * address all answer noobj and leave the entry as it was.
      */
     @ParameterizedTest
     @CsvSource(
             value = {
-                // address                       % lands
+                // address                       % is received
                 "host                            % true",
                 "::branch_child::net/host      % true",
                 "::net/host                   % false",
@@ -486,20 +486,20 @@ public class NetworkBranchTest extends AbstractMetatronTest {
                 "ws://localhost:1/host           % false",
             },
             delimiter = '%')
-    void testALevelAnswersAtItsRelativeAndItsBranchAddresses(final String address, final boolean lands) {
+    void testALevelAnswersAtItsRelativeAndItsBranchAddresses(final String address, final boolean written) {
         final Machine child = Machine.current().push(f("~::branch_child::"));
         final Obj probe = uri("ws://peer.example:8555");
         try {
             final Network network = child.network();
             final Obj before = network.read(f(HOST));
-            checkEquality(LOG, network.write(f(address), probe), lands ? probe : noobj(), true);
+            checkEquality(LOG, network.write(f(address), probe), written ? probe : noobj(), true);
             checkEquality(
-                    LOG, Space.Helper.detach(network.read(f(HOST))), lands ? probe : Space.Helper.detach(before), true);
+                    LOG, Space.Helper.detach(network.read(f(HOST))), written ? probe : Space.Helper.detach(before), true);
             checkEquality(
                     LOG,
                     Space.Helper.detach(
                             network.read(Machine.Helper.part(child.vid(), NET).extend(HOST))),
-                    lands ? probe : Space.Helper.detach(before),
+                    written ? probe : Space.Helper.detach(before),
                     true);
         } finally {
             child.pop();

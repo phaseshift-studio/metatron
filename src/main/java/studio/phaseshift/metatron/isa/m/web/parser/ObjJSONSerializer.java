@@ -551,7 +551,7 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
 
     private JsonElement value(final Obj obj) {
         if (obj.isFail() || obj.isCaughtFail()) {
-            // a caught fail writes as its fail: caught-ness has no part here, as it has no x-mtron spelling (m_fail)
+            // a caught fail writes as its fail: caught-ness has no part here, as it has no x-mtron written form (m_fail)
             final JsonArray levels = new JsonArray();
             ObjSerializer.Helper.failLevels((Fail) obj).forEach(levels::add);
             return levels;
@@ -659,7 +659,7 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
     private static cInt coefficient(final JsonElement bounds) {
         final JsonElement min = bounds.getAsJsonArray().get(0);
         final JsonElement max = bounds.getAsJsonArray().get(1);
-        // a named bound reads through the coefficient's own spelling (min,max), the one way cInt carries a name
+        // a named bound reads through the coefficient's own written form (min,max), the one way cInt carries a name
         if (named(min) || named(max)) return cInt.of(boundText(min) + "," + boundText(max));
         return cInt.of(min.isJsonNull() ? null : min.getAsLong(), max.isJsonNull() ? null : max.getAsLong());
     }

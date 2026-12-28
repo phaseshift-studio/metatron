@@ -18,7 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.web.space.http;
 
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -39,7 +38,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
- * Characterization of {@code http_server}'s route dispatch — the three-lane ladder — pinned *before* it is
+ * Characterization of {@code http_server}'s route dispatch — the three-lane ladder — stated *before* it is
  * replaced by protocol projections (P1). One route per lane, asserted by the lane's observable consequence:
  * <ul>
  *   <li>{@code /mcp} — a {@code Type} target resolves (as an {@code mcp_server} type it is materialized) and is
@@ -47,7 +46,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *   <li>{@code /content} — a uri target becomes a web root and serves;</li>
  * </ul>
  * Handler *behaviour* is not re-characterized — {@code mcp_mtronTest}, {@code web_httpHandlerTest} and
- * {@code mtron_httpHandlerTest} own that. This pins only what the ladder wires up, which is exactly what P1
+ * {@code mtron_httpHandlerTest} own that. This asserts only what the ladder wires up, which is exactly what P1
  * replaces: if a lane changes which handler a mount gets, one of these four fails.
  * <p>
  * Two constraints learned the hard way. (1) A route value must be uri-convertible *and* its vid must fall
@@ -97,7 +96,7 @@ class httpRouteLadderTest extends AbstractHTTPServerIntegrationTest {
                         uri(ROUTE), rec(
                                 uri(f("/mcp")), uri(f("mcp_mtron")),
                                 uri(f("/content")), uri(f("/m/web/helper")),
-                                // two templated mounts, addressing the same leaf by two different spellings
+                                // two templated mounts, addressing the same leaf by two different written forms
                                 uri(f("/name")), ObjmtronSerializer.parse("</m/web/${name()}>"),
                                 uri(f("/pos")), ObjmtronSerializer.parse("</m/web/${as(rec::T).>>path/2}>"),
                                 // a templated mount over real data: /person/34 => /data/person/34

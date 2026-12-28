@@ -87,7 +87,7 @@ public class CodeUpdateTest extends AbstractMetatronTest {
             "[plus(map(3).neg().neg())]==[update([plus(map(int::T@m).neg())=>minus(${*m})])]                         % [plus(map(3).neg().neg())]",
             // an all-caps name is a generic, a type and not a value (Marko, 2026-11-08): it captures nothing of the 5
             "[plus(5).mult(2)]==[update([plus(int::T@A)=>plus(${*A})])]                                               % [plus(A::T).mult(2)]",
-            // a run binds the pattern as any instruction binds its declaration (Code.Helper.bind): a generic is pinned for
+            // a run binds the pattern as any instruction binds its declaration (Code.Helper.bind): a generic is stated for
             // the run's length, so A, bound to int by plus, refuses mult's 'x' ...
             "[plus(2).mult(3).plus(1)]==[update([plus(int::T@A).mult(A::T)=>mult(9)])]                                 % [mult(9).plus(1)]",
             "[plus(2).mult('x').plus(1)]==[update([plus(int::T@A).mult(A::T)=>mult(9)])]                               % [plus(2).mult('x').plus(1)]",

@@ -136,8 +136,8 @@ public class DecisionModelTest extends AbstractInstSetTest {
      * laws its axes derive.
      *
      * <p>Eight rows derive their declared set exactly. The ninth is the recorded exception: <b>{@code space}</b>. A
-     * landing ships a durable result and recombines nothing at home, so it demands nothing of the cut — but the axes
-     * cannot say "landing" (the design defers SPACE past them), and an address at no depth derives the fan-out set.
+     * arrival ships a durable result and recombines nothing at home, so it demands nothing of the cut — but the axes
+     * cannot say "arrival" (the design defers SPACE past them), and an address at no depth derives the fan-out set.
      * Its declared {@code {}} therefore stands, and no fourth axis is invented to force the equality.
      */
     @ParameterizedTest
@@ -159,7 +159,7 @@ public class DecisionModelTest extends AbstractInstSetTest {
         final Set<Law> declared = Placement.Shape.valueOf(shape.toUpperCase()).obligations();
         if ("space".equals(shape))
             assertNotEquals(declared, derived,
-                    "SPACE is the recorded exception: a landing is not a fan-out, and the axes cannot say so");
+                    "SPACE is the recorded exception: an arrival is not a fan-out, and the axes cannot say so");
         else
             assertEquals(declared, derived, "the derivation reproduces obligations(" + shape + ")");
     }
@@ -172,7 +172,7 @@ public class DecisionModelTest extends AbstractInstSetTest {
      * <ul>
      *   <li>{@code star} projects as {@code peer} — one named address at no depth is both a one-slave shard and a move
      *       fan-out, and what separates them (the cut, and the fact that a move has none) is not in the placement;</li>
-     *   <li>{@code space} projects as {@code peer} too — a landing has no axis spelling yet, so a rec that states the
+     *   <li>{@code space} projects as {@code peer} too — an arrival has no axis written form yet, so a rec that states the
      *       axes alone does not say it (the recorded token does).</li>
      * </ul>
      */
@@ -200,7 +200,7 @@ public class DecisionModelTest extends AbstractInstSetTest {
 
     /**
      * A placement's decision as the axes alone — the same three keys with the recorded enum token removed, which is
-     * what {@link Placement#of(Rec)} leaves when a plan speaks the axes (C9's spelling).
+     * what {@link Placement#of(Rec)} leaves when a plan speaks the axes (C9's written form).
      */
     private static Placement axesOnly(final Placement placement) {
         return Placement.of(rec(
@@ -213,7 +213,7 @@ public class DecisionModelTest extends AbstractInstSetTest {
      * THE LEGACY REC → AXES → THE SAME ANSWERS. Each row: a rec written in the old encoding % the shape it records %
      * the address it names % its hop budget. {@link Placement#of(Rec)} migrates the rec into the axes, and the shape,
      * the target and the hop budget answer what they answered before the axes existed — including the pre-singular
-     * {@code hops} spelling.
+     * {@code hops} written form.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -287,14 +287,14 @@ public class DecisionModelTest extends AbstractInstSetTest {
         final PlaceSet places = PlaceSet.of(ObjmtronSerializer.parse(written));
         assertEquals(List.of(names.split(",")), places.names(), "the designators of " + written);
         assertEquals(distributes, places.distributes(), "distributes(" + written + ")");
-        // the canonical spelling reads back to the same set
+        // the canonical written form reads back to the same set
         final PlaceSet reread = PlaceSet.of(PlaceSet.of(places.toObj()).toObj());
-        assertEquals(places, reread, "the place set round-trips through its own spelling: " + written);
+        assertEquals(places, reread, "the place set round-trips through its own written form: " + written);
     }
 
     /**
-     * THE DEMANDS ARE THE COEFFICIENTS — a designator's demand survives both spellings (the {@code lst}'s counted
-     * designator and the {@code rec}'s weight), and an exclusion is a zero demand the {@code rec} spelling is the only
+     * THE DEMANDS ARE THE COEFFICIENTS — a designator's demand survives both written forms (the {@code lst}'s counted
+     * designator and the {@code rec}'s weight), and an exclusion is a zero demand the {@code rec} written form is the only
      * one that can carry.
      */
     @Test
@@ -306,7 +306,7 @@ public class DecisionModelTest extends AbstractInstSetTest {
         assertEquals(cInt.of(4L), weighted.designators().getFirst().demand(), "a rec's weight is the demand");
         final PlaceSet exclusion = PlaceSet.of(ObjmtronSerializer.parse("[local=>0,peer=>1]"));
         assertEquals(cInt.ZERO(), exclusion.designators().getFirst().demand(), "an omission stated as a zero demand");
-        assertEquals(exclusion, PlaceSet.of(exclusion.toObj()), "the weights spelling round-trips");
+        assertEquals(exclusion, PlaceSet.of(exclusion.toObj()), "the weights written form round-trips");
     }
 
     /**
@@ -335,7 +335,7 @@ public class DecisionModelTest extends AbstractInstSetTest {
         assertEquals(height, hop.height(), "the height of " + written);
         assertEquals(arity, hop.arity().toString(), "the arity of " + written);
         assertEquals(sequential, hop.sequential(), "sequential(" + written + ")");
-        assertEquals(hop, Hop.of(hop.toObj()), "the hop round-trips through its own spelling: " + written);
+        assertEquals(hop, Hop.of(hop.toObj()), "the hop round-trips through its own written form: " + written);
     }
 
     /**
@@ -344,7 +344,7 @@ public class DecisionModelTest extends AbstractInstSetTest {
      *
      * <p><b>A bare kind is that kind's OWN default, never "one":</b> {@code stream} is as many parts as lanes — the
      * design's default and today's emitter — and so is every other stream-partitioning kind; {@code copy} is the one
-     * exception, because the whole seed on every lane IS its meaning. A bare spelling therefore cannot silently turn
+     * exception, because the whole seed on every lane IS its meaning. A bare written form therefore cannot silently turn
      * a default into a broadcast (which would bypass {@code copy}'s idempotence gate in C7).
      */
     @ParameterizedTest
@@ -361,7 +361,7 @@ public class DecisionModelTest extends AbstractInstSetTest {
         final Partition split = Partition.of(ObjmtronSerializer.parse(written));
         assertEquals(kind, split.kind().name().toLowerCase(), "the kind of " + written);
         assertEquals(parts, split.parts().toString(), "the part count of " + written);
-        assertEquals(split, Partition.of(split.toObj()), "the partition round-trips through its own spelling: " + written);
+        assertEquals(split, Partition.of(split.toObj()), "the partition round-trips through its own written form: " + written);
     }
 
     /**
@@ -372,9 +372,9 @@ public class DecisionModelTest extends AbstractInstSetTest {
      *   <li><b>the no-regroup clause is about ORDER, not about leaving home</b>: {@code [local]} is the local fold
      *       (nothing is regrouped ⇒ nothing demanded), but the design's peerless-lanes case — four concurrent home
      *       lanes, {@code [local{4}]} — is gathered after the fact, and a stream split permutes the shares, so k > 1
-     *       demands {@code monoidic} and {@code commutative} exactly as a fan-out does. (The row spells it
+     *       demands {@code monoidic} and {@code commutative} exactly as a fan-out does. (The row writes it
      *       {@code [{4}local]} / {@code [local=>4]}: a TRAILING coefficient on a path-only designator is not read by
-     *       the object grammar — measured — while the leading and weighted spellings are.)</li>
+     *       the object grammar — measured — while the leading and weighted written forms are.)</li>
      *   <li><b>a keyed split</b> folds per bucket: {@code monoidic} alone;</li>
      *   <li><b>a sequential hop</b> (arity one) preserves order: {@code monoidic} alone;</li>
      *   <li><b>everything else</b> that regroups demands both;</li>
@@ -461,7 +461,7 @@ public class DecisionModelTest extends AbstractInstSetTest {
     /**
      * THE AXES ARE A VALID {@code plan::T} — with COUNTED values, which is the point: a plain {@code <#>} rejects a
      * counted mono ({@code {2}4}, {@code {2}block}, {@code {**}stream} are all {@code /m/int{..}} / {@code /m/uri{..}}),
-     * so the predicate's axis types carry {@code cInt.ANY()}. This row is what pins that widening.
+     * so the predicate's axis types carry {@code cInt.ANY()}. This row is what asserts that widening.
      */
     @Test
     public void testTheAxesArePlanT() {
@@ -471,7 +471,7 @@ public class DecisionModelTest extends AbstractInstSetTest {
                 .where(Placement.peers(Span.seed().partition()))
                 .create();
         assertTrue(plan.test(machInstSet.MACH_PLAN_TYPE), "counted axes are still a plan::T: " + plan);
-        // the hop rides the pair form (arity two IS a coefficient, so this one is the counted spelling) and the split
+        // the hop rides the pair form (arity two IS a coefficient, so this one is the counted written form) and the split
         // its coefficient; both are counted objects, which is exactly what the widening admits
         assertEquals(2, plan.where().getFirst().hopAxis().height());
         assertEquals(Partition.Kind.BLOCK, plan.where().getFirst().split().kind());

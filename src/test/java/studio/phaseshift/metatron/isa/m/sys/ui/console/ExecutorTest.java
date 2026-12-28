@@ -65,8 +65,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
- * The console-free executor: a line is submitted and run as one act, and every answer lands on the result ledger.
- * A value answers as itself, a code line as the started machine (whose own answer lands when it halts), and a
+ * The console-free executor: a line is submitted and run as one act, and every answer is received at the result ledger.
+ * A value answers as itself, a code line as the started machine (whose own answer is received when it halts), and a
  * redirected line goes on to its target. The console's join, detach and display are not reachable from here.
  */
 public class ExecutorTest extends AbstractMetatronTest {
@@ -100,11 +100,11 @@ public class ExecutorTest extends AbstractMetatronTest {
     }
 
     /**
-     * The result ledger once it holds {@code count} answers: a started machine's lands when it halts, on a thread of
+     * The result ledger once it holds {@code count} answers: a started machine's is received when it halts, on a thread of
      * its own, so this waits for it (two seconds at most).
      */
-    private static List<Rec> landed(final Executor executor, final long count) {
-        assertTrue(awaits(() -> executor.at(uri(RESULT)).asLst().count() >= count, 2000), "every answer lands on the history");
+    private static List<Rec> received(final Executor executor, final long count) {
+        assertTrue(awaits(() -> executor.at(uri(RESULT)).asLst().count() >= count, 2000), "every answer is received at the history");
         return executor.at(uri(RESULT)).asLst().lstValue().stream().map(Obj::asRec).toList();
     }
 
@@ -135,19 +135,19 @@ public class ExecutorTest extends AbstractMetatronTest {
     }
 
     @Test
-    void aLineThatDoesNotParseAnswersItsFailAndLandsIt() {
+    void aLineThatDoesNotParseAnswersItsFailAndRecordsIt() {
         final Executor executor = new Executor();
         final Obj answer = executor.submit("7.mult(", uri_noobj());
         assertTrue(answer.isUncaughtFail(), "the submitter is handed the parse fail as it came: " + answer);
-        assertTrue(landed(executor, 1).getFirst().at(uri(OBJ)).isCaughtFail(),
+        assertTrue(received(executor, 1).getFirst().at(uri(OBJ)).isCaughtFail(),
                    "the ledger holds it caught: an obj its readers can interact with, not a poisoning fail");
         assertEquals(1L, executor.at(uri(SUBMIT)).asLst().count(), "the line still stands on the history");
     }
 
     @ParameterizedTest
     @CsvSource(value = {"false", "true"}, delimiter = '%')
-    void aLineThatThrowsLandsItsFailUnderItsSubmit(final boolean overflow) {
-        // the parse fail above is a value; a line that THROWS reaches submit's catch: its fail lands under the submit's
+    void aLineThatThrowsRecordsItsFailUnderItsSubmit(final boolean overflow) {
+        // the parse fail above is a value; a line that THROWS reaches submit's catch: its fail is received under the submit's
         // seq, and the next line's seq follows with no gap (console_history pages by position on that)
         final Executor executor = new Executor();
         executor.input = instLambda((lhs, inst) -> {
@@ -165,22 +165,22 @@ public class ExecutorTest extends AbstractMetatronTest {
         assertEquals(List.of(0L, 1L, 2L, 3L), stream.stream().map(entry -> entry.at(uri(SEQ)).intValue()).toList(),
                      "the thrown line's fail took its place in the stream");
         checkEquality(this.LOG, stream.get(1).at(uri(SUBMIT)), jnt(0), true);
-        assertTrue(stream.get(1).at(uri(OBJ)).isCaughtFail(), "the fail landed, caught, as the thrown line's answer");
+        assertTrue(stream.get(1).at(uri(OBJ)).isCaughtFail(), "the fail was received, caught, as the thrown line's answer");
         checkEquality(this.LOG, stream.get(3).at(uri(SUBMIT)), jnt(2), true);
         checkEquality(this.LOG, stream.get(3).at(uri(OBJ)), jnt(8), true);
     }
 
     @Test
-    void aFailedJobsAnswerLandsCaught() {
-        // a job that fails as it runs answers its fail through its future; the watcher lands it caught
+    void aFailedJobsAnswerArrivesCaught() {
+        // a job that fails as it runs answers its fail through its future; the watcher is received it caught
         final Executor executor = new Executor();
         final Obj answer = executor.submit("7.nosuchinst_zq()", uri_noobj());
         if (answer instanceof Computer job)
             assertTrue(get(job.future()).isFail(), "the job answers its fail");
         else
             assertTrue(answer.isUncaughtFail(), "a line that cannot start answers its fail as it came: " + answer);
-        final Obj landed = landed(executor, 1).getFirst().at(uri(OBJ));
-        assertTrue(landed.isCaughtFail(), "the ledger holds the job's fail caught: " + landed);
+        final Obj received = received(executor, 1).getFirst().at(uri(OBJ));
+        assertTrue(received.isCaughtFail(), "the ledger holds the job's fail caught: " + received);
     }
 
     @Test
@@ -188,7 +188,7 @@ public class ExecutorTest extends AbstractMetatronTest {
         final Executor executor = new Executor();
         executor.input = instLambda((lhs, inst) -> str("redirected"));
         checkEquality(this.LOG, executor.submit("7.mult(6)", uri_noobj()), str("redirected"), true);
-        final Rec answer = landed(executor, 1).getFirst();
+        final Rec answer = received(executor, 1).getFirst();
         checkEquality(this.LOG, answer.at(uri(OBJ)), str("redirected"), true);
         assertTrue(answer.at(uri(MACHINE)).isNoObj(), "the target answered it: no machine was started");
     }
@@ -206,29 +206,29 @@ public class ExecutorTest extends AbstractMetatronTest {
     }
 
     @Test
-    void aJobsAnswerLandsWhenItHaltsNeverTheMachine() {
+    void aJobsAnswerArrivesWhenItHaltsNeverTheMachine() {
         final Executor executor = new Executor();
         final Computer job = (Computer) executor.submit("1.sleep(millis::300.0).mult(42)", uri_noobj());
         assertSame(job, executor.running(job.vid()), "a running job is held live, by its vid");
         assertEquals(0L, executor.at(uri(RESULT)).asLst().count(), "a job still running has answered nothing");
-        final Rec answer = landed(executor, 1).getFirst();
+        final Rec answer = received(executor, 1).getFirst();
         checkEquality(this.LOG, answer.at(uri(OBJ)), jnt(42), true);
         assertFalse(answer.at(uri(OBJ)) instanceof Computer, "the ledger holds the answer, never the machine");
         checkEquality(this.LOG, answer.at(uri(MACHINE)), uri(job.vid()), true);
         checkEquality(this.LOG, answer.at(uri(SUBMIT)), jnt(0), true);
-        // the job is let go in the same act its answer lands: always running or answered, never neither
-        assertTrue(executor.running(job.vid()).isNoObj(), "a halted job is let go once its answer landed");
+        // the job is let go in the same act its answer is received: always running or answered, never neither
+        assertTrue(executor.running(job.vid()).isNoObj(), "a halted job is let go once its answer was received");
     }
 
     @Test
-    void anAnswerIsAwaitedUntilItLandsAndNoLonger() throws InterruptedException {
+    void anAnswerIsAwaitedUntilItArrivesAndNoLonger() throws InterruptedException {
         final Executor executor = new Executor();
         final Computer job = (Computer) executor.submit("1.sleep(millis::300.0).mult(42)", uri_noobj());
-        assertTrue(executor.answered(job.vid(), 0).isEmpty(), "a job still running has landed no answer");
-        // the landing wakes the waiter: a 300 ms job awaited for up to 10 s answers in well under that
+        assertTrue(executor.answered(job.vid(), 0).isEmpty(), "a job still running has been received no answer");
+        // the arrival wakes the waiter: a 300 ms job awaited for up to 10 s answers in well under that
         final long asked = System.currentTimeMillis();
         checkEquality(this.LOG, executor.answered(job.vid(), 10_000).at(uri(OBJ)), jnt(42), true);
-        assertTrue(System.currentTimeMillis() - asked < 5_000, "the waiter woke when the answer landed, not at its budget's end");
+        assertTrue(System.currentTimeMillis() - asked < 5_000, "the waiter woke when the answer was received, not at its budget's end");
         assertEquals(1L, executor.at(uri(RESULT)).asLst().count(), "whoever is handed the answer finds it on the ledger too");
         assertTrue(executor.answered(f("~::proc/comp/987654321"), 50).isEmpty(), "a job this executor never ran never answers");
     }
@@ -239,13 +239,13 @@ public class ExecutorTest extends AbstractMetatronTest {
         executor.submit("7", uri("/usr/marko"));                                                                // 0, answered at 1
         final Computer job = (Computer) executor.submit("1.sleep(millis::300.0)", uri("/usr/claude")); // 2
         executor.submit("8", uri("/usr/marko"));                                                                // 3, answered at 4
-        landed(executor, 3);                                                                                       // the job's: 5
+        received(executor, 3);                                                                                       // the job's: 5
         final List<Rec> stream = stream(executor);
         assertEquals(List.of(0L, 1L, 2L, 3L, 4L, 5L), stream.stream().map(entry -> entry.at(uri(SEQ)).intValue()).toList(),
                      "one count numbers every entry of both ledgers, each once");
         assertEquals(List.of("submit", "answer", "submit", "submit", "answer", "answer"),
                      stream.stream().map(entry -> entry.at(uri(CODE)).isNoObj() ? "answer" : "submit").toList(),
-                     "a turn reads submit then answer, and the slow job's answer lands after the line that came after it");
+                     "a turn reads submit then answer, and the slow job's answer is received after the line that came after it");
         checkEquality(this.LOG, stream.get(4).at(uri(SUBMIT)), jnt(3), true);
         checkEquality(this.LOG, stream.get(5).at(uri(SUBMIT)), jnt(2), true);
         checkEquality(this.LOG, stream.get(5).at(uri(MACHINE)), uri(job.vid()), true);
@@ -311,7 +311,7 @@ public class ExecutorTest extends AbstractMetatronTest {
 
     @Test
     void twoSubmittersNeverCrossJobs() throws InterruptedException {
-        // the same race with started machines: each submitter is handed its own job, and each job's answer lands
+        // the same race with started machines: each submitter is handed its own job, and each job's answer is received
         // beside its own machine (a sleep is a job: i.plus(0) compiles to start(i), a value, which starts none)
         final Executor executor = new Executor();
         final Map<fURI, Long> jobs = new ConcurrentHashMap<>();
@@ -333,9 +333,9 @@ public class ExecutorTest extends AbstractMetatronTest {
         for (final Thread submitter : submitters)
             submitter.join();
         assertEquals(List.of(), crossed, "no submitter is handed another's job");
-        for (final Rec answer : landed(executor, 20))
+        for (final Rec answer : received(executor, 20))
             assertEquals(jnt(jobs.get(answer.at(uri(MACHINE)).uriValue())), answer.<Obj>at(uri(OBJ)),
-                         "each job's answer lands beside its own machine");
+                         "each job's answer is received beside its own machine");
     }
 
     @Test
@@ -408,7 +408,7 @@ public class ExecutorTest extends AbstractMetatronTest {
             release.countDown();
             hung.join();
         }
-        final List<Rec> answers = landed(executor, 2);
+        final List<Rec> answers = received(executor, 2);
         checkEquality(this.LOG, answers.getLast().at(uri(OBJ)), str("redirected"), true);
         checkEquality(this.LOG, answers.getLast().at(uri(SUBMIT)), jnt(0), true);
     }

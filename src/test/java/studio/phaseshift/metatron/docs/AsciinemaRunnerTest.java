@@ -35,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /*
  * The script→recording compiler, and the fence attributes that make a doc
- * block a demo. Nothing is evaluated here: these pin the SHAPE of the emitted
+ * block a demo. Nothing is evaluated here: these assert the SHAPE of the emitted
  * asciicast (v3 header, RELATIVE intervals, generated keystrokes) and the
  * parse failures a typo must produce — the evaluated-content side lives in
  * MtronPreprocessorTest.

@@ -114,7 +114,7 @@ public interface QProc extends Rec {
         /**
          * WHAT the qless handler is, which decides WHEN it runs ({@link Layer#write}). A GUARD (lockq, constq, typeq)
          * judges the write, may answer for it, and so runs before the access. A BROADCAST (subq) only tells others
-         * that a write happened, so it runs once the write has landed: a subscriber that registers and then reads
+         * that a write happened, so it runs once the write has been received: a subscriber that registers and then reads
          * must find the write in one place or the other.
          *
          * @return true when the qless handler is a broadcast rather than a guard
@@ -393,7 +393,7 @@ public interface QProc extends Rec {
         }
 
         /**
-         * The qless BROADCASTS, once the access has landed. They have no answer to give: the write already happened.
+         * The qless BROADCASTS, once the access has been received. They have no answer to give: the write already happened.
          */
         public static void processQlessBroadcasts(final Lst qs, final fURI vid, final Obj obj) {
             processQless(qs, vid, obj, QProc.OnWrite::broadcasts);
@@ -476,7 +476,7 @@ public interface QProc extends Rec {
             }
 
             /**
-             * The qless handler as a BROADCAST: it runs once the access has landed, and its answer is ignored (see
+             * The qless handler as a BROADCAST: it runs once the access has been received, and its answer is ignored (see
              * {@link OnWrite#broadcasts()}).
              */
             public Builder broadcast(final BiFunction<fURI, Obj, Obj> broadcast) {
@@ -603,7 +603,7 @@ public interface QProc extends Rec {
          * {@code qless_write} broadcasts → {@code post_write}.
          * <p>
          * A GUARD runs BEFORE the access, because it may refuse it. A BROADCAST runs AFTER it, because only a
-         * landed write is news. Broadcasting first lost writes: a subscriber that registered and then read between
+         * was received write is news. Broadcasting first lost writes: a subscriber that registered and then read between
          * a writer's broadcast and its store found the write in neither place, so a barrier's subscribe-then-read
          * could wait forever on a report sitting in its mailbox (MachineSwarmMigrationTest). It also published
          * writes a guard went on to refuse. A source that orders its write differently ({@code mqttSpace} runs

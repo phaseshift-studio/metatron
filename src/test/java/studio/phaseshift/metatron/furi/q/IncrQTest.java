@@ -31,7 +31,6 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.WILD_ONE;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.*;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
@@ -43,7 +42,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  */
 
 /**
- * Contract for spaces with write-capable {@code incrQ} QProc — {@code _} in the address is the counter's slot, so each write lands at the next value rather than at the pattern.
+ * Contract for spaces with write-capable {@code incrQ} QProc — {@code _} in the address is the counter's slot, so each write is received at the next value rather than at the pattern.
  */
 public interface IncrQTest extends QProcTest {
 
@@ -97,7 +96,7 @@ public interface IncrQTest extends QProcTest {
     }
 
     /**
-     * The {@code _} segment is REPLACED by the counter, and the write answers with the address it actually landed at.
+     * The {@code _} segment is REPLACED by the counter, and the write answers with the address it actually was received at.
      */
     @TestCategory.Write
     @Test
@@ -112,7 +111,7 @@ public interface IncrQTest extends QProcTest {
         // the claim is that the three writes are CONSECUTIVE — parsing the tail also proves the `_` was consumed
         final List<Integer> counters = vids.stream().map(vid -> Integer.parseInt(vid.name())).toList();
         assertEquals(List.of(counters.get(0), counters.get(0) + 1, counters.get(0) + 2), counters,
-                "each write must land at the next counter value, with `_` consumed rather than part of the address");
+                "each write must is received at the next counter value, with `_` consumed rather than part of the address");
     }
 
     /**
@@ -140,7 +139,7 @@ public interface IncrQTest extends QProcTest {
         aCounters.add(Integer.parseInt(space.write(a, rec(mutableMap(uri("n"), jnt(2)))).vid().name()));
         final fURI bVID = space.write(b, rec(mutableMap(uri("n"), jnt(1)))).vid();
         aCounters.add(Integer.parseInt(space.write(a, rec(mutableMap(uri("n"), jnt(3)))).vid().name()));
-        assertEquals(this.incrQSecondCollectionURI(), bVID.retract(1), "b's write lands in b's own collection");
+        assertEquals(this.incrQSecondCollectionURI(), bVID.retract(1), "b's write is received in b's own collection");
         assertEquals(List.of(aCounters.get(0), aCounters.get(0) + 1, aCounters.get(0) + 2), aCounters,
                 "an interleaved write into another collection does not advance this one's counter");
     }
@@ -155,12 +154,12 @@ public interface IncrQTest extends QProcTest {
         final Space space = this.incrQSpace();
         final fURI base = this.incrQBaseURI();
         // create the collection the way the direct test does, so a schema-fixed backend (tble) has the table the
-        // mtron write lands in — and count from there, since the backend owns the collection's starting state
+        // mtron write is received in — and count from there, since the backend owns the collection's starting state
         space.write(base.extend(INCRQ_INCR_PATTERN).addQ(INCRQ), rec(mutableMap(uri("n"), jnt(0))));
         final long before = count(space, base);
         for (int i = 1; i <= 2; i++)
             ObjmtronSerializer.parse(base + "/_?incrq -> [n=>" + i + "]").apply();
         assertEquals(before + 2, count(space, base),
-                "two mtron incrq writes must land at two addresses");
+                "two mtron incrq writes must is received at two addresses");
     }
 }

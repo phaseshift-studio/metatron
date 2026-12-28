@@ -61,12 +61,12 @@ public class ProcessorScriptTest extends AbstractMetatronTest {
     @StatefulCSVSource({
             "*~::proc/q.>>.?~analq::T.count()               % 0                  [-- no analq processor yet --]",
             "[STATE] @~::proc/q >>= mult([analq::T])",
-            "*~::proc/q.>>.?~analq::T.count()               % 1                  [-- the update landed on the live processor --]",
+            "*~::proc/q.>>.?~analq::T.count()               % 1                  [-- the update was received at the live processor --]",
             "*~::proc/q?analq.?/m/mach/analysis::T.count()   % 1                  [-- the attached processor answers at the branch --]",
             "[STATE] ::proc/q -> noobj",
             "*~::proc/q.>>.?~analq::T.count()               % 0                  [-- the deletion retracts it --]"
     })
-    void testAQProcLandsOnTheLiveProcessor() {
+    void testAQProcIsWrittenToTheLiveProcessor() {
     }
 
     /**

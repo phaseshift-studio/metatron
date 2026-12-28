@@ -102,7 +102,7 @@ public class ConsoleWidgetMousePointerTest extends AbstractMetatronTest {
 
     @Test
     public void shouldFocusOnAHeaderClickWithoutFolding() {
-        // The header is where a pointer naturally lands on a widget, so a
+        // The header is where a pointer naturally is received at a widget, so a
         // header click must focus — folding on the way in is how a live widget
         // ends up looking empty (a folded accordion draws only its header).
         assertFalse(this.console.clickAt(2, 2), "the title text is not an affordance");
@@ -115,7 +115,7 @@ public class ConsoleWidgetMousePointerTest extends AbstractMetatronTest {
     }
 
     @Test
-    public void shouldDropTheFocusWhenTheClickLandsOnEmptyTerminal() {
+    public void shouldDropTheFocusWhenTheClickTargetsEmptyTerminal() {
         this.console.clickAt(4, 2);
         assertSame(this.notes, this.console.getActiveWidget(), "the widget is focused");
 

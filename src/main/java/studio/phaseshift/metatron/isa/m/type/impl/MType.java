@@ -122,7 +122,7 @@ public class MType extends MObj implements Type {
      * it? The rule is "clear the name first": {@code name -> noobj()}, then redefine.
      * <p>
      * OFF BY DEFAULT, because the test fixtures (and, for now, parts of the instsets) re-declare names with a
-     * different predicate and rely on the replacement landing — e.g. {@code mortal} as
+     * different predicate and rely on the replacement arrival — e.g. {@code mortal} as
      * {@code human::T[?<120]@mortal} over an earlier {@code mortal}. With the flag on, the registered type is
      * kept and the attempt is warned; the kill then lets the next definition through. The warning fires either way,
      * so the offenders are findable before the switch is turned on.
@@ -185,8 +185,8 @@ public class MType extends MObj implements Type {
                 // a name is registered without a span ({2}nat is two nats in a row), so it is read without one
                 Obj obj = Machine.read(checkID.s(null));
                 // THE BRACKET IS AN ARGUMENT LIST, NOT AN ADDRESS. a declaration is registered under its NAME
-                // (person), while an instantiation spells its type arguments (person[ninja]). The address carries no
-                // bracket, so the read of the spelled form answers nothing for a name the registry does hold, and
+                // (person), while an instantiation writes its type arguments (person[ninja]). The address carries no
+                // bracket, so the read of the written form answers nothing for a name the registry does hold, and
                 // the branches below would never run: their whole job is to substitute the request's bracket into the
                 // declaration's ({@code Type.Helper.instantiate(registered.vid(), checkID)}). Ask again with the
                 // bracket erased -- exactly the erasure the bracket rule already defines for a type name.

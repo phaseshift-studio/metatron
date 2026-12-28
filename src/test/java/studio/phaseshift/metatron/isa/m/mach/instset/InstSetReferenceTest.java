@@ -146,7 +146,7 @@ public class InstSetReferenceTest extends AbstractMetatronTest {
                     union.at(uri(REFERENCE)).isNoObj(),
                     "the membership is reflectively readable inside a frame: " + union.at(uri(REFERENCE)));
             assertFalse(
-                    Machine.read(f("~::instset/reference")).isNoObj(), "and so is the address spelling inside a frame");
+                    Machine.read(f("~::instset/reference")).isNoObj(), "and so is the address written form inside a frame");
         } finally {
             child.pop();
         }

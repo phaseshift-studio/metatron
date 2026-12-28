@@ -53,11 +53,11 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.OBJ_SERIALIZER_TID
  * {@code =>}, {@code -<}, {@code >=}, {@code <=} and {@code >>=} pass through
  * verbatim — flexmark only HTML-escapes them when required and never
  * typographically "compresses" them into single Unicode look-alikes
- * ({@code ≥}, {@code ≤}, {@code ⇒}, …). A regression test pins this down.
+ * ({@code ≥}, {@code ≤}, {@code ⇒}, …). A regression test asserts this down.
  *
  * <p><strong>Math.</strong> The one place where typography <em>is</em> the point
  * is authored LaTeX: {@code $…$} / {@code $$…$$} (and the {@code \(…\)} /
- * {@code \[…\]} spelling) is lifted out of the markdown by {@link MarkdownMath}
+ * {@code \[…\]} written form) is lifted out of the markdown by {@link MarkdownMath}
  * <em>before</em> the parse and restored afterwards as {@code \(…\)} /
  * {@code \[…\]} — the delimiters the site's global MathJax renders. Two reasons
  * the lift exists rather than a server-side render: markdown has no math, so

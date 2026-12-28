@@ -36,7 +36,7 @@ import java.util.function.Predicate;
  * {@code hashCode}, {@code toString}, {@code basePath}) shared instead of rebuilt per copy.
  * <p>
  * <b>It lives here rather than inside {@code fURI.Singleton} because it is a policy, not a grammar rule:</b> the
- * interface owns how a uri is spelled, this owns how many of them are remembered and what happens when it runs out.
+ * interface owns how a uri is written, this owns how many of them are remembered and what happens when it runs out.
  * {@link fURI.Singleton#of(String)} is its only caller.
  * <p>
  * <b>Bounded, and bounded as a policy rather than just a number.</b> An address can carry data

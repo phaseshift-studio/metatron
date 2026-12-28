@@ -99,7 +99,7 @@ public class UriTest extends AbstractObjTest {
      * {@code //a//b} the child {@code //b} of {@code //a}, and a uri with no data walks its hops, so the last hop on the
      * left meets the first on the right and the linked route writes it once. The hop names are distinct, so a link that
      * read the wrong end of either route answers the zero, and a name repeated away from the junction stays. A route
-     * meets no data, and both spellings reach one instruction. Each row: the expression % its answer.
+     * meets no data, and both written forms reach one instruction. Each row: the expression % its answer.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -206,8 +206,8 @@ public class UriTest extends AbstractObjTest {
     }
 
     /**
-     * EVERY URI THIS TEST MINTS GOES TO ITS WORD AND BACK (Marko, 2026-11-28): the lst a uri spells
-     * ({@link Uri.Helper#asLst}) spells the uri again ({@link Lst.Helper#asUri}), so every value the rows build checks
+     * EVERY URI THIS TEST MINTS GOES TO ITS WORD AND BACK (Marko, 2026-11-28): the lst a uri writes
+     * ({@link Uri.Helper#asLst}) writes the uri again ({@link Lst.Helper#asUri}), so every value the rows build checks
      * the map. A literal held off its normal form, a sum that holds the hole as a term, is minted as written, since its
      * word is the normal form's.
      */
@@ -241,7 +241,7 @@ public class UriTest extends AbstractObjTest {
     }
 
     /**
-     * THE WORD A URI SPELLS (Marko, 2026-11-28), {@code as?lst<=uri}, and the uri a lst spells, {@code as?uri<=lst}: a
+     * THE WORD A URI WRITES (Marko, 2026-11-28), {@code as?lst<=uri}, and the uri a lst writes, {@code as?uri<=lst}: a
      * uri's place, its segments and its hops are letters, and the map keeps the ring. It keeps the sum always and the
      * product when the right factor names no root, which a product never reads on its right, while the lst keeps every
      * letter: the last two rows are that boundary. A uri is a pair, its location and its data (ruling 20), so its word
@@ -285,7 +285,7 @@ public class UriTest extends AbstractObjTest {
             "<a>.mult(</b>).as(lst::T)                         % [a,b]",
             "[a].mult([</>,b])                                 % [a,</>,b]",
     }, delimiter = '%')
-    public void testTheWordAUriSpells(final String code, final String expected) {
+    public void testTheWordAUriWrites(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
@@ -438,8 +438,8 @@ public class UriTest extends AbstractObjTest {
             "<noobj>.neg()                               % <noobj>",
             // a negative point on any segment negates its term (Marko: /a/b/c + /a/{-1}b/c), so the ring has its
             // inverses in the points, and the cancelled sum still flows: on a zero address, noobj, the /x would be lost.
-            // neg negates the whole value's point, written last, and keeps the path as spelled: /a/{-1}b/c is another
-            // spelling of the same term, which a sum reads alike and equality keeps apart until resolve() (Marko,
+            // neg negates the whole value's point, written last, and keeps the path as written: /a/{-1}b/c is another
+            // written form of the same term, which a sum reads alike and equality keeps apart until resolve() (Marko,
             // 2026-11-08)
             "</a/b/c>.plus(</a/{-1}b/c>)                 % <noobj>",
             "</a/b/c>.plus(</a/{-1}b/c>).plus(</x>)      % </x>",
@@ -459,7 +459,7 @@ public class UriTest extends AbstractObjTest {
             "<a/{2}b>.mult(<a/{2}b>)                     % <a/b/a/{4}b>",
             "<{2}a>.mult(<{3}b>)                         % <a/{6}b>",
             // the algebra is on the path (Marko, 2026-11-26): this uri's scheme, authority and root stay, the
-            // argument's scheme and root are not read, and a product keeps the spelling of both paths. The argument's
+            // argument's scheme and root are not read, and a product keeps the written form of both paths. The argument's
             // authority is a hop (Marko, 2026-11-28), // switching machines, its scheme left to the prefix table
             "<http://h>.mult(<a>)                        % <http://h/a>",
             "<http://h/x>.mult(<a>.neg())                % <http://h/x/{-1}a>",
@@ -547,7 +547,7 @@ public class UriTest extends AbstractObjTest {
             "<//0>.mult(<//1>.plus(<//2>))               % <//0//1>.plus(<//0//2>)",
             "<//0>.plus(</c/d>).mult(<//1>)              % <//0//1>.plus(<//1/c/d>)",
             // a sum on the left whose terms carry roots of their own distributes against a location: the data follows
-            // the location's root, where a term's root would spell a hop (//2/{/0,/1} holds the routes //2//0 and //2//1)
+            // the location's root, where a term's root would write a hop (//2/{/0,/1} holds the routes //2//0 and //2//1)
             "<{/0,/1}>.mult(<//2>)                       % <//2/0>.plus(<//2/1>)",
             "</x>.plus(<y>).mult(<//2>)                  % <//2/x>.plus(<//2:::y>)",
             "<{,/a}>.mult(<//2>)                         % <//2>.plus(<//2/a>)",
@@ -583,7 +583,7 @@ public class UriTest extends AbstractObjTest {
             "<//1/a/../x>.mult(<//2>).eq(<//1//2/x>)                % true",
             "<//0>.mult(<noobj>)                         % <noobj>",
             "<noobj>.mult(<//0>)                         % <noobj>",
-            // only the uri spelled noobj alone is the hole: a path through a segment named noobj is an address, kept
+            // only the uri written noobj alone is the hole: a path through a segment named noobj is an address, kept
             // by the unity and the negation as the rewriter keeps it, and so is a product that folds onto noobj, as the
             // product is associative on what it writes: (noobj/x)(..)(b) is noobj/x/../b however it is grouped
             "<a/noobj>.mult(<a>.one())                   % <a/noobj>",
@@ -594,7 +594,7 @@ public class UriTest extends AbstractObjTest {
             "<noobj/x>.mult(<../b>).as(str::T)           % 'noobj/x/../b'",
             // noobj is no uri, never a component (Marko, 2026-11-26: noobj + a/b/c is a/b/c, not {noobj, a/b/c}): a
             // hole a sum holds as a term adds nothing to it, so it is gone from a sum, a product and a power past the
-            // first, while a literal, a negation and the unit keep the spelling, as the rewriter does
+            // first, while a literal, a negation and the unit keep the written form, as the rewriter does
             "<{a,noobj}>.as(str::T)                      % '{a,noobj}'",
             "'{a,noobj}'.as(uri::T).eq(<{a,noobj}>)      % true",
             "<{a,noobj}>.plus(<b>)                       % <{a,b}>",
@@ -678,9 +678,9 @@ public class UriTest extends AbstractObjTest {
     /**
      * THE QUOTIENT IS LINEAR ON EITHER SIDE (Marko, 2026-12-11; Definition 2 of The Functional URI): each path of the
      * divisor comes off every term that ends with it, segment for segment, and a term that ends with none is zero, so
-     * two spellings of one uri have one quotient. Over {b,c}/y, x/{a,b,c}/y is x twice, x/a/y being the remainder, and
+     * two written forms of one uri have one quotient. Over {b,c}/y, x/{a,b,c}/y is x twice, x/a/y being the remainder, and
      * over {a,b,c}/y it is x three times. A suffix is whole segments, never text, and a divisor of one path that the
-     * spelling ends with keeps the rest of the spelling and its points. The converse turns it into the left quotient.
+     * written form ends with keeps the rest of the written form and its points. The converse turns it into the left quotient.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -703,7 +703,7 @@ public class UriTest extends AbstractObjTest {
      * THE EMPTY URI IS THE PRODUCT'S UNIT IN A BRANCH TOO (ruling 18, Marko 2026-12-05: the empty path is "the
      * multiplicative identity path"): the unit times {@code c} is {@code c}, never {@code /c}, so a sum on the left
      * whose last branch holds the unit is multiplied term by term and summed
-     * again, {@code <{,b}>} times {@code <c>} being {@code c + b/c}, which the sum spells {@code {,b/}c}. The products of
+     * again, {@code <{,b}>} times {@code <c>} being {@code c + b/c}, which the sum writes {@code {,b/}c}. The products of
      * such sums are convolutions: {@code (1+b)} squared and cubed are the binomial's, and
      * {@code (1+b+b²)(1+b+b²+b³)} counts {@code b⁰} to {@code b⁵} 1, 2, 3, 3, 2 and 1 times. So does a term that ends
      * at a separator, the root or a directory, which the separator the right's data brings would double. What was a
@@ -765,7 +765,7 @@ public class UriTest extends AbstractObjTest {
      * A MACHINE PART THAT STEPS UP IS A WALK from the machine the left stands at (ruling 18, Marko 2026-12-05, and the
      * product's pop, Marko 2026-12-10): {@code ::..} is the anti-machine {@code {-1}::}, whose span pops a label, so
      * {@code ::a::b::} times {@code ::..} is {@code ::a::}, as {@code ::a::b::..} reads, and past the root the walk
-     * reaches the anti-machine. A pop and a push associate, and a route's later hop cannot spell an anti-machine.
+     * reaches the anti-machine. A pop and a push associate, and a route's later hop cannot write an anti-machine.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -788,7 +788,7 @@ public class UriTest extends AbstractObjTest {
 
     /**
      * A URI IS NOOBJ ONLY WHEN NO TERM SURVIVES (Marko, 2026-11-26), its like terms cancelled, not when its terms'
-     * points add to zero: a difference of unlike terms is two terms and flows as one uri, as a literal spelling it does
+     * points add to zero: a difference of unlike terms is two terms and flows as one uri, as a literal written form it does
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -831,7 +831,7 @@ public class UriTest extends AbstractObjTest {
     /**
      * A HOLE A SUM HOLDS AS A TERM ADDS NOTHING TO IT, so the ring's operations read the sum without it and never write
      * noobj as a component of a product or a power (Marko, 2026-11-26), called on a value the parser did not make. The
-     * unit, a first power and a negation keep the spelling, as the rewriter's unit removal and involution leave it, and
+     * unit, a first power and a negation keep the written form, as the rewriter's unit removal and involution leave it, and
      * the negated hole adds nothing to a sum
      */
     @Test
@@ -984,7 +984,7 @@ public class UriTest extends AbstractObjTest {
             "a/b/c.pow(2)                % a/b/c/a/b/c",
             "a/b/c.pow(-1)               % c/b/a",
             "a/b/c.pow(-2)               % c/b/a/c/b/a",
-            // the converse reads the value, not the spelling (dot segments fold first), and it is additive
+            // the converse reads the value, not the written form (dot segments fold first), and it is additive
             "<a/x/../b/c>{-1}            % c/b/a",
             "<a/x/../b/c>.pow(-1)        % c/b/a",
             "<a/{b/c,d}>{-1}             % <{c/b,d}/a>",
@@ -1077,7 +1077,7 @@ public class UriTest extends AbstractObjTest {
      * A SPAN RANGE IS BOUNDED BEFORE ITS POWERS ARE BUILT, by the typer's unfold for uris: its farthest power and the
      * copies of the path its powers hold together, both sides of zero (Typer.Helper.unfolds), then the words their sum
      * expands into, in copies of the uri's own words, as a lst's range is (LstTest). An open side has no farthest power,
-     * so it is refused at any bound. A refusal is pinned by the copies it names, {@code <BOUND n>}, so a row fails if the
+     * so it is refused at any bound. A refusal is stated by the copies it names, {@code <BOUND n>}, so a row fails if the
      * bound that refuses it is gone; any other row is checked as it answers.
      */
     @ParameterizedTest
@@ -1412,7 +1412,7 @@ public class UriTest extends AbstractObjTest {
      * positions present in both survive, a branched position is one uri that keeps its point coefficient, a match keeps what a
      * position shares with its pattern (the slot-level Hadamard product, points multiplied), dots fold first, a run of
      * {@code _} covers positions, and code may answer an int, which is a segment. Each row: the expression % its answer.
-     * The rows number Marko's behaviors; an answer whose literal spelling is no canonical sum is computed (#13d's
+     * The rows number Marko's behaviors; an answer whose literal written form is no canonical sum is computed (#13d's
      * {@code </flybys/{1,2}>} reads {@code {1,2}} as a range point, and #28's {@code <{a/x,c/x}>} factors to
      * {@code <{a,c}/x>}), and #28's operand is a uri sum, {@code <{a/b,c/d/e}>}, where a bare brace is a stream.
      */
@@ -1535,7 +1535,7 @@ public class UriTest extends AbstractObjTest {
      * segments, summed, at one place: a side at no place (none, or the root alone) takes the other's (a route rides
      * along), the root and the branch marker are kept if either has one, and two places (two schemes, hosts, ports,
      * machines or queries) interleave nothing. The root is no part of a place, so the grouping never decides the zero,
-     * and each word is spelled from the term whose place it takes, so a variable stays relative. Two routes with no
+     * and each word is written from the term whose place it takes, so a variable stays relative. Two routes with no
      * data interleave their hops (Marko, 2026-12-23), each word the last component its term defines, while a route and
      * data, two components, interleave nothing, and so do two machines, a stack. It is bilinear (a sum shuffles term
      * by term, a sign or a point coefficient scales, the hole absorbs), commutative and associative, and {@code <>} is its one. Dot
@@ -1609,7 +1609,7 @@ public class UriTest extends AbstractObjTest {
             "<//h::a::>.shuffle(<//h::b::>)    % <a>.zero()",
             "<//a>.shuffle(<//h::b::>)         % <a>.zero()",
             "*uri?decq.>>theory/shuffle_ring.verify(carrier=>[uri::T],sample=>[[<//a>,<//b//c/>,<d>,</>]]) % true",
-            // a word is spelled from the term whose place it takes: a variable stays relative, a route keeps its marker
+            // a word is written from the term whose place it takes: a variable stays relative, a route keeps its marker
             "<a>.mult(<//1>).shuffle(<>)       % <//1:::a>",
             "<::m:::b>.shuffle(<>)             % <::m:::b>",
             "<a>.mult(<//1>).shuffle(<b>.mult(<//1>)) % <a/b>.mult(<//1>).plus(<b/a>.mult(<//1>))",
@@ -1631,7 +1631,7 @@ public class UriTest extends AbstractObjTest {
 
     /**
      * THE SHUFFLE'S NEGATIVE CONTROLS: each row is an answer the shuffle must not give. The concatenation alone is one
-     * interleaving of many, a word two interleavings spell counts twice, and no interleaving reorders one uri's own
+     * interleaving of many, a word two interleavings write counts twice, and no interleaving reorders one uri's own
      * segments. Each row: the expression % the answer it is not.
      */
     @ParameterizedTest
@@ -2109,8 +2109,8 @@ public class UriTest extends AbstractObjTest {
      * THE URI SUM is one uri whose value counts its terms (Marko 2026-11-08, option A): a point the terms share and a
      * point they do not both stay in the value, the argument counts as often as its coefficient, and the uri's own
      * coefficient floats over the sum (Thm 6). A split hands every term back with its point, so {@code (x + y).-<} is x
-     * and y again. {@code *} concatenates the values and multiplies the coefficients, an argument's point landing
-     * inside the product's brackets as it lands inside the sum's (2026-12-01): the ring's scalar, which a later sum adds.
+     * and y again. {@code *} concatenates the values and multiplies the coefficients, an argument's point arrival
+     * inside the product's brackets as it is received inside the sum's (2026-12-01): the ring's scalar, which a later sum adds.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -2146,8 +2146,8 @@ public class UriTest extends AbstractObjTest {
             "<::a::b::/x> + <::a::c::/x>          % <::a::{b,c}::/x>",
             "<//0::a::/x>.plus(<//1::b::/x>).plus(<//0::b::/x>).plus(<//1::a::/x>).-< % {<//0::a::/x>,<//0::b::/x>,<//1::a::/x>,<//1::b::/x>}",
             // a location with no data sums to a root branch of whole terms, a route whose path is all hops too: a branch
-            // after a location's root spells its terms' roots as hops (//2/{,/a} read //2//a). Data under a route is
-            // factored as data under a host is, as the product spells it, its path cut as the parser cuts one (parsed as a
+            // after a location's root writes its terms' roots as hops (//2/{,/a} read //2//a). Data under a route is
+            // factored as data under a host is, as the product writes it, its path cut as the parser cuts one (parsed as a
             // uri, its leading //1 read as an authority). Each sum splits back into what was added, and a product
             // distributes over it
             "<//2>.plus(<//2/a>)                         % <{//2,//2/a}>",
@@ -2170,7 +2170,7 @@ public class UriTest extends AbstractObjTest {
             "<::b:://1>.plus(<::b:://1/x>).-<            % {<::b:://1>,<::b:://1/x>}",
             "<//me//g:V/marko>.plus(<//me//g:V/josh>).-< % {<//me//g:V/josh>,<//me//g:V/marko>}",
             "<//2/b>.plus(<//2/a>)                       % <//2/{a,b}>",
-            // a sum that is a product of branches is spelled as it (issue 6 of the probe, Marko 2026-12-10), and a route,
+            // a sum that is a product of branches is written as it (issue 6 of the probe, Marko 2026-12-10), and a route,
             // a word of stops, branches on whole stops (issue 7); a sum that is no product stays as it was
             "<a/c> + <a/d> + <b/c> + <b/d>               % <{a,b}/{c,d}>",
             "</mars/orbiter> + </mars/lander> + </jupiter/orbiter> + </jupiter/lander> % </{jupiter,mars}/{lander,orbiter}>",

@@ -168,7 +168,7 @@ public class MachineSpaceTest extends AbstractMetatronTest {
             })
     public void testTheRootsSpaceCoversOnlyItsOwnParts(final String address, final boolean covered) {
         // a scheme or a host is refused on its own: a peer's ::net or /sys is the peer's, never one of this machine's
-        // parts; and a child's location is its own space's, while a bare label (::a) is spelled as a part of the root
+        // parts; and a child's location is its own space's, while a bare label (::a) is written as a part of the root
         assertEquals(covered, spaceOf(Machine.root()).covers(f(address)), address);
     }
 
@@ -279,7 +279,7 @@ public class MachineSpaceTest extends AbstractMetatronTest {
 
     @Test
     public void testAWriteUnderAComponentThatIsNoPartOfItReadsBack() {
-        // ~::mem/note is no field of the memory: the write lands in the space's store, and the read finds it there
+        // ~::mem/note is no field of the memory: the write is received in the space's store, and the read finds it there
         // once the component has no answer
         final fURI note = Machine.Helper.part(Machine.root().vid(), MEM).extend("note");
         try {
@@ -347,7 +347,7 @@ public class MachineSpaceTest extends AbstractMetatronTest {
         final Machine child = Machine.current().push(f("~::space_copy::"));
         try {
             Machine.write(f("~/sys/tally"), jnt(9));
-            // a copy is the same machine — what move reads back at its address, or a pop lands on — so it reaches the
+            // a copy is the same machine — what move reads back at its address, or a pop is received at — so it reaches the
             // same space through the memory it shares; only a pushed child mounts a space of its own
             final Machine copy = ((AbstractMachine) child).clone(null, child.tid(), child.vid());
             assertSame(spaceOf(child), spaceOf(copy), "a copy reaches the machine's space");
@@ -455,7 +455,7 @@ public class MachineSpaceTest extends AbstractMetatronTest {
     /**
      * A FRAME BELOW A POPPED ONE IS ROUTED NOWHERE TOO: frames move across threads, so an ancestor may be popped while
      * its descendants still stand. A push from one is refused, not a NullPointerException through the missing route,
-     * and leaves the thread where it stood; a pop below it lands on its parent with no route left to delete.
+     * and leaves the thread where it stood; a pop below it is received at its parent with no route left to delete.
      */
     @Test
     public void testAFrameBelowAPoppedOneIsRoutedNowhere() {
@@ -471,7 +471,7 @@ public class MachineSpaceTest extends AbstractMetatronTest {
                     MTronException.class, () -> mid.push(f("~::lost::")), "a frame below a popped one routes no child");
             assertSame(mid, Machine.current(), "and the thread stays where it stood");
             Machine.current(low);
-            assertSame(mid, low.pop(), "a pop below a popped frame lands on its parent");
+            assertSame(mid, low.pop(), "a pop below a popped frame is received at its parent");
             checkEquality(LOG, noobj(), Machine.read(mid.vid()), true);
         } finally {
             Machine.current(mid);
@@ -587,8 +587,8 @@ public class MachineSpaceTest extends AbstractMetatronTest {
     /**
      * THE INSTSET IS WRITTEN AT ITS DECLARATION TABLES (BasicInstSet, Marko 2026-11-10: {@code ~::instset/<table>/<name>}): the
      * instset takes every write below {@code ::instset} and refuses one at any other name, as it would file it as a
-     * declaration (a const answering every bare name of its spelling) that no access point reads back and no noobj removes.
-     * Nothing of it lands anywhere: not in the instset, not under its bare name, not in the machine's store. What the
+     * declaration (a const answering every bare name of its written form) that no access point reads back and no noobj removes.
+     * Nothing of it is received anywhere: not in the instset, not under its bare name, not in the machine's store. What the
      * instset's rec does not hold, its own read answers (ruling 17), so {@code ::instset/plus} reads the plus vocabulary.
      */
     @Test
@@ -664,11 +664,11 @@ public class MachineSpaceTest extends AbstractMetatronTest {
      * BELOW A LABEL IS THE MOUNT'S OWN (ruling 17: once a / happens, it is "under the control of the last reference ::obj
      * to handle it"): a rec takes a path, and a rec written at a branch below the label merges into it, as it does into
      * data (the label's own branch is the label: fURI drops a / that follows a label, so {@code ~::notes/} mounts); a
-     * lst takes its cells and refuses a name no index spells; a mono holds nothing below it, and neither does the
+     * lst takes its cells and refuses a name no index writes; a mono holds nothing below it, and neither does the
      * pattern, which the machine mounts itself. A walk lists a mount's members at their addresses, and a walk of a
      * child's data reads each key back at the child's location. A query on a label reads the mount, never the datum of
-     * its spelling, and a lock on a label guards its mount. A label a child is routed under mounts nothing, and a label
-     * that holds a mount names no child. A pattern over the labels lands on every mount it matches, never on a
+     * its written form, and a lock on a label guards its mount. A label a child is routed under mounts nothing, and a label
+     * that holds a mount names no child. A pattern over the labels is received at every mount it matches, never on a
      * component.
      */
     @StatefulParametrizedTest
@@ -733,9 +733,9 @@ public class MachineSpaceTest extends AbstractMetatronTest {
      * WHAT A LABEL MOUNTS IS ITS OWN, AND NO NAME: a space mounted at a label is read, written and walked below it
      * through itself, at the path past the label, and what it answers is stamped where it was asked, so an anchor taken
      * there writes back into the space, which answers a query below the label itself; a mounted lst refuses a name no
-     * index spells; push refuses a mount's label as a part's; noobj unmounts what was mounted and closes it, as a
+     * index writes; push refuses a mount's label as a part's; noobj unmounts what was mounted and closes it, as a
      * store's delete does, but never a machine, which its own holder closes; and a mount is no key of the machine's
-     * rec, so a bare name of its spelling never reads it (the root's rec is memory's last answer for a bare name,
+     * rec, so a bare name of its written form never reads it (the root's rec is memory's last answer for a bare name,
      * Memory.readAbsolute, in every child too).
      */
     @Test
@@ -767,7 +767,7 @@ public class MachineSpaceTest extends AbstractMetatronTest {
             final Obj noCell = Machine.write(f("~::row/x"), jnt(9));
             assertTrue(
                     noCell.isFail() && noCell.toString().contains("which holds nothing at"),
-                    "a name no index spells is no cell of a mounted lst: " + noCell);
+                    "a name no index writes is no cell of a mounted lst: " + noCell);
             Machine.write(f("~::lamp"), lamp);
             Machine.write(f("~::lamp"), noobj());
             assertEquals(1, lamp.closes.get(), "an unmount closes what was mounted");
