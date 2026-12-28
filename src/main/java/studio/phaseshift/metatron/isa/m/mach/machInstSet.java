@@ -2190,7 +2190,8 @@ public class machInstSet extends AbstractInstSet {
                 // return ends at home too: an explain() or profile() after the back() stays after the return, and
                 // analyzes the whole chain with nothing run
                 final fURI origin = null == Machine.current().vid() ? ROOT_MACHINE_VID : Machine.current().vid();
-                final int away = IntStream.range(0, home.size()).filter(k -> isHome(home.get(k))).findFirst().orElse(home.size());
+                final int returns = returnHome(home);
+                final int away = 0 > returns ? home.size() : returns;
                 final List<Inst> returned = !closed ? home : Stream.concat(Stream.of(0 == away
                                 ? instB(MOVE_INST_TID, lst(uri(origin)))
                                 : instB(CUT_INST_TID, lst(uri(origin), code(new ArrayList<>(home.subList(0, away))).tryToInst()))),
@@ -2345,6 +2346,14 @@ public class machInstSet extends AbstractInstSet {
             final fURI base = inst.tid().basePath();
             return EXPLAIN_INST_TID.equals(base) || PROFILE_INST_TID.equals(base)
                     || (PROFILE_COLLATE_TID.equals(base) && inst.args().isEmpty());
+        }
+
+        /**
+         * The first return home in {@code insts} ({@link #isHome}), or -1. No plan starts a run past it (Shard, Bsp):
+         * what follows it reads its report, and a report's format is a Java body the wire does not carry.
+         */
+        public static int returnHome(final List<Inst> insts) {
+            return IntStream.range(0, insts.size()).filter(i -> isHome(insts.get(i))).findFirst().orElse(-1);
         }
 
         /**

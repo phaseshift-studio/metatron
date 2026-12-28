@@ -23,6 +23,7 @@ import studio.phaseshift.metatron.algebra.rewrite.InstPattern;
 import studio.phaseshift.metatron.algebra.rewrite.LocationResolver;
 import studio.phaseshift.metatron.algebra.rewrite.LocationResolver.ResolvedLocation;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.machInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Rewriter;
 import studio.phaseshift.metatron.isa.m.type.*;
@@ -105,11 +106,20 @@ public final class Bsp {
         if (peers.isEmpty())
             return code;
         final List<Type> carriers = carriers(code);
+        // the chain's statements as law_shard reads them (Shard.statements), the chain's size last
+        final List<Integer> statements = Shard.statements(insts, Rewriter.Helper.contracts(code));
         final List<Inst> rewritten = new ArrayList<>(insts.size());
         boolean dealt = false;
+        int statement = 0;
         for (int i = 0; i < insts.size(); i++) {
             final Inst inst = insts.get(i);
+            while (statements.get(statement + 1) <= i)
+                statement++;
+            // A REPEAT PAST ITS STATEMENT'S RETURN HOME STAYS HOME (machInstSet.Helper.returnHome): it reads the report
+            // of the explain() or profile() before it, and a report's Java bodies do not travel. One in a later
+            // statement reads no report
             final Inst superstep = wholeFrontier(inst) && i < carriers.size()
+                    && 0 > machInstSet.Helper.returnHome(insts.subList(statements.get(statement), i))
                     ? deal(inst, carriers.get(i), peers) : null;
             rewritten.add(null == superstep ? inst : superstep);
             dealt |= null != superstep;

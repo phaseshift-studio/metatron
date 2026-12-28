@@ -113,6 +113,8 @@ public class BspRuleTest extends AbstractMetatronTest {
             "{1,2,3}.repeat?<=int{*}(code=>plus(1),until=>loop()?>3)          % plus",
             // THE GRAPH WALK (Marko, 2026-11-22): a space read is untyped (#), and both() is declared pure, so it deals
             "*g:V/+.repeat?<=A{*}(code=>both(),until=>loop()?>4)              % both",
+            // a ';' starts a statement afresh: an explain() before it is no return home for a repeat after it
+            "{1,2,3}.explain();{1,2,3}.repeat?<=int{*}(code=>plus(1),until=>loop()?>3) % plus",
     }, delimiter = '%')
     public void testAWholeFrontierRepeatDealsItsCodeOverThePeers(final String mtron, final String step) {
         final Code before = program(mtron.trim());
@@ -158,6 +160,11 @@ public class BspRuleTest extends AbstractMetatronTest {
             // a gathering repeat inside the code needs the whole frontier, like a fold: dealt, each lane's inner superstep
             // would sum only its share (4 and 2), never pass gt(5), and never return, where home answers 6
             "{1,2,3}.repeat?<=int{*}(code=>repeat?<=int{*}(code=>sum(),until=>is(gt(5))),until=>loop()?>0)",
+            // past its statement's return home (machInstSet.Helper.returnHome), a repeat reads the report of the
+            // explain() or profile() before it, which stays home: dealt, the report went to the peers, and its format is
+            // a Java body the wire does not carry
+            "{1,2,3}.explain().repeat?<=A{*}(code=>rshift(format),until=>loop()?>0)",
+            "{1,2,3}.profile().repeat?<=A{*}(code=>rshift(format),until=>loop()?>0)",
     })
     public void testWhatIsNotDealtIsLeftAsWritten(final String mtron) {
         final Code before = program(mtron);

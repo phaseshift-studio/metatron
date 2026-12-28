@@ -26,6 +26,7 @@ import studio.phaseshift.metatron.algebra.rewrite.LocationResolver;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.m.mach.machInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
@@ -205,7 +206,8 @@ public final class Shard {
      * WHERE THIS MACHINE'S PLAN ENDS: the first instruction that changes the current machine ({@link Law#nomadic}:
      * move, push, pop, cut), or -1. The nomadic extractor leaves a cut last, or before the explain() or profile() that
      * analyze the chain at home (Marko, 2026-11-24), so a cut can stand inside a run this rule would ship, and copied
-     * into lanes its machine change would run at every peer.
+     * into lanes its machine change would run at every peer. No run of a statement starts past its return home
+     * ({@link machInstSet.Helper#returnHome}), which {@link #apply} reads once the statement is split from the others.
      */
     public static int departure(final List<Inst> insts) {
         final List<fURI> nomadic = Law.Helper.claimants(Law.nomadic).stream().map(term -> term.tid().basePath()).toList();
@@ -213,6 +215,20 @@ public final class Shard {
             if (nomadic.contains(insts.get(i).tid().basePath()))
                 return i;
         return -1;
+    }
+
+    /**
+     * WHERE THE STATEMENTS OF A CHAIN START, its size last: ';' writes a boundary as an end() followed by an initial
+     * form (mParser.startAfterEnd), read off the {@code contracts} the chain's typing resolved. law_shard plans each
+     * statement alone ({@link #apply}), and law_bsp reads a repeat's return home in its own ({@link Bsp#apply}).
+     */
+    static List<Integer> statements(final List<Inst> insts, final List<Inst> contracts) {
+        return Stream.of(Stream.of(0), IntStream.range(1, insts.size())
+                        .filter(i -> END_INST_TID.equals(insts.get(i - 1).tid().basePath())
+                                && null != contracts.get(i) && contracts.get(i).isInitial())
+                        .boxed(), Stream.of(insts.size()))
+                .flatMap(bound -> bound)
+                .toList();
     }
 
     /**
@@ -275,12 +291,7 @@ public final class Shard {
         // (capped, below), and home keeps an end() after a statement whose cap shipped. end() absorbs, so the home one
         // only ends the statement: without it the lanes' answers flowed into the next statement, which ran once per lane
         // ({4,5}.plus(1); 1 answered {2}1). A machine change still ends what is planned here (departure, above)
-        final List<Integer> bounds = Stream.of(Stream.of(0), IntStream.range(1, insts.size())
-                        .filter(i -> END_INST_TID.equals(insts.get(i - 1).tid().basePath())
-                                && null != contracts.get(i) && contracts.get(i).isInitial())
-                        .boxed(), Stream.of(insts.size()))
-                .flatMap(bound -> bound)
-                .toList();
+        final List<Integer> bounds = statements(insts, contracts);
         if (2 < bounds.size()) {
             final List<Inst> planned = new ArrayList<>(insts.size());
             for (int k = 0; k + 1 < bounds.size(); k++) {
@@ -291,6 +302,13 @@ public final class Shard {
             }
             return planned.equals(insts) ? code : code(planned);
         }
+        // NO RUN STARTS PAST THE RETURN HOME (Marko, 2026-11-24: explain() and profile() are the return home): they
+        // analyze the chain before them where it began, and what follows them reads their report, whose format is a
+        // Java body the wire does not carry, so emit keeps a run that would start past them home, as written. A
+        // statement capped with ; is planned whole, so a cutless run that starts before its return home carries the
+        // cap into the lanes (Marko, 2026-12-27: "end() needs to stay remote", so the peers do not send their data home
+        // only to have home sink it to {0})
+        final int home = machInstSet.Helper.returnHome(insts);
         if (null == contracts.getFirst())
             return code;
         // the placement that ships — the plan's distributing route — states what its targets must serve
@@ -315,7 +333,7 @@ public final class Shard {
         final List<Boolean> paged = IntStream.range(0, insts.size())
                 .mapToObj(i -> 0 < i && paged(insts.get(i), typed.get(i)))
                 .toList();
-        final Chain chain = new Chain(insts, typed, contracts, carriers, plan.cut().laws().toArray(Law[]::new), route, env, owners, paged);
+        final Chain chain = new Chain(insts, typed, contracts, carriers, plan.cut().laws().toArray(Law[]::new), route, env, owners, paged, home);
         // EVERY CUT PLANS THE RUN BEFORE IT. A cut is a fold whose partials recombine through a fold declaring the cut's
         // laws: its run ships, and its combiner brings the computation home, where the next run starts. A run states its
         // own axes; one that states none keeps the axes the run before it resolved, else the plan's, so a budget or a
@@ -405,6 +423,10 @@ public final class Shard {
         while (runIndex > first && chain.floats(runIndex - 1))
             runIndex--;
         runIndex = expanded(chain, from, cut, runIndex);
+        // NO RUN STARTS PAST THE RETURN HOME: such a run reads the report, and its format, a Java body, does not travel,
+        // so the stretch stays home, as written. Neither explain() nor profile() floats, so no run reaches back past them
+        if (0 <= chain.home() && runIndex > chain.home())
+            return null;
         // a self-combining fold re-applies the chain's own instruction; a fold defined by derivation recombines through
         // the fold its definition names; a keyed fold through the chain its pointwise combiner computes. A FOLD THAT
         // RECOMBINES THROUGH ITSELF AFTER A LIFT (J, mean ↦ ℓ·mean) has every lane run the lift in its place, so a lane
@@ -786,10 +808,11 @@ public final class Shard {
     /**
      * THE CHAIN a traversal plans over, read once: its instructions, each one typed at the carrier flowing into it, the
      * contract each resolved to, the carriers, the cut's laws, the plan's distributing route, the snapshot, the owner
-     * reads of an addressed seed, empty for any other head, and which instructions are paged folds ({@link #paged}).
+     * reads of an addressed seed, empty for any other head, which instructions are paged folds ({@link #paged}), and
+     * the statement's return home ({@link machInstSet.Helper#returnHome}), or -1: no run starts past it ({@link #emit}).
      */
     private record Chain(List<Inst> insts, List<Inst> typed, List<Inst> contracts, List<Type> carriers, Law[] laws,
-                         Placement route, Env env, Lst owners, List<Boolean> paged) {
+                         Placement route, Env env, Lst owners, List<Boolean> paged, int home) {
 
         /**
          * whether the instruction at {@code i} floats: its form is floatable, or it is a paged fold, which recombines
