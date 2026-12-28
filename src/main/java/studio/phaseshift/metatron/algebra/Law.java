@@ -99,11 +99,14 @@ public enum Law {
      */
     blocked,
     /**
-     * the effect axis: applying it changes no state — no write, no print, no spawn. Purity is about the mutation of
-     * state, not its reading (Marko, 2026-12-27): a read of the state it runs in, as a uri's >> lists the addresses below
-     * it, is pure, so a pure step dealt to a peer reads that peer's state. Declared, never inferred: an instruction that
-     * does not declare {@code pure} is effectful, so a rule that moves, drops or replicates code ({@code law_absorbing}'s
-     * swallowed prefix, {@code law_shard}'s floatable run) admits only declared-pure instructions
+     * the effect axis: it reads and writes no state outside the stream (Marko, 2026-12-28), so the result is a function
+     * of the lhs and args alone, and applying it changes nothing else — no write, no print, no spawn. A read of the
+     * machine it runs in is a read outside the stream: from() and a uri's >>, which lists the addresses below it, are
+     * not pure, while a >> into a rec the stream carries is. A reference stored in that rec ({@code !*a}) is read where
+     * the step that reaches it runs, in a peer's lane too: refs do not resolve before shipping (Marko, 2026-12-28).
+     * Declared, never inferred: an instruction that does not declare {@code pure} is effectful, so a rule that moves,
+     * drops or replicates code ({@code law_absorbing}'s swallowed prefix, {@code law_shard}'s floatable run) admits only
+     * declared-pure instructions
      */
     pure,
     /**
@@ -341,10 +344,11 @@ public enum Law {
             case floatable ->
                     "commutes through the stream ring's parallel/serial structure — the coefficient floats off F\\Fr";
             case blocked -> "cannot float past a barrier — a reduce anchors the coefficient in place";
-            case pure -> "the effect axis: applying it changes no state — no write, no print, no spawn. Purity is about "
-                    + "the mutation of state, not its reading: a read of the state it runs in, as a uri's >> lists the "
-                    + "addresses below it, is pure, so a pure step dealt to a peer reads that peer's state. Declared, "
-                    + "never inferred: an instruction that does not "
+            case pure -> "the effect axis: it reads and writes no state outside the stream, so the result is a function "
+                    + "of the lhs and args alone, and applying it changes nothing else — no write, no print, no spawn. A "
+                    + "read of the machine it runs in is a read outside the stream: from() and a uri's >> are not pure, "
+                    + "while a >> into a rec the stream carries is, and a reference stored in that rec is read where the "
+                    + "step that reaches it runs. Declared, never inferred: an instruction that does not "
                     + "declare pure is effectful, so a rule that moves, drops or replicates code (law_absorbing's swallowed "
                     + "prefix, law_shard's floatable run) admits only declared-pure instructions";
             case nomadic -> "the machine axis: applying it changes the current machine, so what follows it runs, and "
@@ -576,7 +580,8 @@ public enum Law {
          * unresolved chain instruction with (its coefficient structure made legible). The INVERSE is the OPERAND's algebra, as
          * its {@code ?decq} answers it ({@link #algebraFor}): nat's rig subtracts int's add_group, and a type that declares
          * nothing answers with the first declaration on its path. When dispatch names no contract, the op's generic claim
-         * answers; {@code noobjRec} when nothing declares the op.
+         * answers; {@code noobjRec} when nothing declares the op, and when the specialization dispatch names declares
+         * nothing.
          */
         public static Rec declared(final fURI op, final Type operand) {
             if (null == op || null == op.basePath())
@@ -586,6 +591,11 @@ public enum Law {
                 return universalDeclared(base);
             final Inst contract = deduce(base, operand);
             final Rec row = null == contract ? noobjRec() : declaredRow(contract.tid());
+            // A SPECIALIZATION THAT DECLARES NOTHING DECLARES NOTHING (2026-12-28): it runs a body of its own, so the
+            // generic's laws are no claim about it, purity least of all. uri's rshift, a read of the uri graph, took the
+            // generic's pure here, and law_shard shipped a traversal of home's uri graph to a peer
+            if (row.isNoObj() && null != contract && !isUniversal(contract.tid().dom()))
+                return noobjRec();
             return row.isNoObj() ? universalDeclared(base) : algebraic(contract.tid(), row.at(OBJ, contract), operand);
         }
 

@@ -46,6 +46,7 @@ import java.util.function.Function;
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.INST_TYPE;
+import static studio.phaseshift.metatron.isa.m.mInstSet.RSHIFT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.rec;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -1076,16 +1077,60 @@ public class InstTest extends AbstractObjTest {
             "5        % plus(pure_from(<ws://localhost:1111/a>))    % true",
             "5        % plus(*a)                                    % false",
             "5        % plus(*/a)                                   % false",
-            // RSHIFT IS PURE, AND SO IS URI'S TRAVERSAL OF THE URI GRAPH, its own contract (Marko, 2026-12-27: "purity is
-            // about mutation of state, not the reading of state")
-            "<a/b>    % rshift()               % true",
-            "<a/b>    % rshift(2)              % true",
+            // URI'S TRAVERSAL OF THE URI GRAPH IS NOT PURE, its own contract of rshift (Marko, 2026-12-28: pure reads and
+            // writes no state outside the stream, and the uri graph is the machine's), so neither is a bare rshift, whose
+            // every contract would have to be
+            "<a/b>    % rshift()               % false",
+            "<a/b>    % rshift(2)              % false",
     }, delimiter = '%')
     public void testAnInstructionIsPureWhenDeclaredOrComposedOfPureInstructions(final String lhs, final String code, final boolean pure) {
         final Call parsed = ObjmtronSerializer.parse(code.trim()).as();
         assertEquals(pure, parsed.isPure(), () -> "parsed: " + parsed);
         final Call resolved = parsed.resolve(ObjmtronSerializer.parse(lhs.trim())).as();
         assertEquals(pure, resolved.isPure(), () -> "resolved: " + resolved);
+    }
+
+    /**
+     * A CALL IS AS PURE AS THE CONTRACT IT IS BOUND TO (Marko, 2026-12-28: pure reads and writes no state outside the
+     * stream). rshift's step into a rec or a lst the stream carries is pure, and uri's traversal of the uri graph, its own
+     * contract, is not, so a bare rshift, which dispatch may resolve to either, is not pure as parsed, and is as pure as
+     * its lhs's contract once resolved.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "[a=>1]   % rshift(a)    % false   % true",
+            "[a=>1]   % rshift()     % false   % true",
+            "[1,2]    % rshift(0)    % false   % true",
+            "<a/b>    % rshift()     % false   % false",
+            "<a/b>    % rshift(c)    % false   % false",
+    }, delimiter = '%')
+    public void testACallIsAsPureAsTheContractItIsBoundTo(final String lhs, final String code, final boolean parsedPure,
+                                                          final boolean resolvedPure) {
+        final Call parsed = ObjmtronSerializer.parse(code.trim()).as();
+        assertEquals(parsedPure, parsed.isPure(), () -> "parsed: " + parsed);
+        final Call resolved = parsed.resolve(ObjmtronSerializer.parse(lhs.trim())).as();
+        assertEquals(resolvedPure, resolved.isPure(), () -> "resolved: " + resolved);
+    }
+
+    /**
+     * A STEP THE COMPILER BINDS BY ITS LHS'S TYPE IS AS PURE AS THAT TYPE'S CONTRACT, and one whose lhs it cannot see
+     * (a read typed {@code #}) may run any contract, so it is pure only where every contract is: a step into the recs a
+     * stream carries ships to a lane, and a step after a read of the machine stays home (Marko, 2026-12-28).
+     */
+    @Test
+    public void testACompiledStepIsAsPureAsTheContractItsLhsTypeSelects() {
+        final Inst records = rshiftStep("{[a=>1],[a=>2]}.rshift(a)");
+        assertTrue(records.isPure(), () -> "a step into the stream's recs: " + records);
+        final Inst unseen = rshiftStep("*x.rshift(a)");
+        assertFalse(unseen.isPure(), () -> "a step after a read typed #: " + unseen);
+        final Inst uri = rshiftStep("<a/b>.rshift()");
+        assertFalse(uri.isPure(), () -> "a uri's traversal: " + uri);
+    }
+
+    private static Inst rshiftStep(final String source) {
+        return Machine.compile(source).asCode().insts().stream()
+                .filter(inst -> RSHIFT_INST_TID.equals(inst.tid().basePath()))
+                .findFirst().orElseThrow();
     }
 
     /**

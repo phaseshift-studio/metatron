@@ -1421,8 +1421,11 @@ public class mathInstSet extends AbstractInstSet {
                         docWrap(instC(AS_INST_TID.dom(STR_TID).rng(MATH_DATETIME_TID), lst(DATETIME_TYPE), (lhs, inst) -> parseDatetime(lhs.strValue())), "parse an ISO-8601 or docker-style timestamp str into a datetime", "'2026-08-07T19:48:02Z'.as(datetime::T)   [-- datetime::<//2026.08:7/19/48/02/000?tz=+0000> --]"),
                         // A DATETIME'S >> SELECTS ITS FIELDS, its own contract of rshift (Marko, 2026-12-27): a datetime is a
                         // uri, and uri's rshift traverses the uri graph, so datetime's field selection is declared here. A
-                        // value is a datetime by its type, never by its shape: a bare uri its predicate admits is
-                        // selected here when it runs, and it is traversed as the uri it is
+                        // value is a datetime by its type, never by its structure: a bare uri its predicate admits is
+                        // selected here when it runs, and it is traversed as the uri it is. A datetime's fields are read
+                        // off the value the stream carries, so its field selection is pure (Marko, 2026-12-28: pure reads
+                        // and writes no state outside the stream); a call that cannot name its lhs a datetime is judged
+                        // by every contract of rshift, uri's traversal among them, and is not
                         InstBuilder.build().tid(RSHIFT_INST_TID, "the fields of the lhs datetime")
                                 .dom(MATH_DATETIME_TID, "a datetime")
                                 .rng(ALL.maybeSome(), "the fields selected: an int from year to millis, the tz a str")

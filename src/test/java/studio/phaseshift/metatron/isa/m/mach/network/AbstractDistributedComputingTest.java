@@ -1418,6 +1418,36 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     }
 
     /**
+     * A URI'S >> READS THE MACHINE IT RUNS IN, so it is not pure and stays home (Marko, 2026-12-28: pure reads and writes
+     * no state outside the stream): the uris below /rs/a and /rs/b are home's, the count after the traversal is dealt over
+     * the peers, and its lanes count the traversal's uris, never the peers' own uri graphs, which hold none.
+     */
+    @Test
+    void test_conservation_a_uri_traversal_reads_at_home() {
+        ObjmtronSerializer.parse("/rs/a/x -> 1").apply();
+        ObjmtronSerializer.parse("/rs/a/y -> 2").apply();
+        ObjmtronSerializer.parse("/rs/b/z -> 3").apply();
+        conserved("{</rs/a>,</rs/b>}.rshift().count()", "start?hop=0({</rs/a>,</rs/b>}).rshift().count()");
+        checkCodeParseApply(LOG, "{</rs/a>,</rs/b>}.rshift().count()", "3");
+    }
+
+    /**
+     * A REFERENCE A REC STORES IS READ WHERE THE STEP THAT REACHES IT RUNS (Marko, 2026-12-28: "refs don't resolve before
+     * shipping"): a step into a rec the stream carries is pure, so it runs in the lanes, and the {@code !*} reference it
+     * reaches reads the lane's peer, which holds nothing at /rs/ref, where home holds 5.
+     */
+    @Test
+    void test_a_stored_reference_is_read_where_the_step_runs() {
+        ObjmtronSerializer.parse("/rs/ref -> 5").apply();
+        final String seed = "{[i=>1,r=>!*/rs/ref],[i=>2,r=>!*/rs/ref],[i=>3,r=>!*/rs/ref],[i=>4,r=>!*/rs/ref]}";
+        final String program = seed + ".rshift(r).count()";
+        final Code planned = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(program)).asCode();
+        assertTrue(distributes(planned.insts()), "the step into the recs must ship, or the row tests nothing: " + planned);
+        checkCodeParseApply(LOG, "start?hop=0(" + seed + ").rshift(r).count()", "4");
+        checkCodeParseApply(LOG, program, "0");
+    }
+
+    /**
      * A POINT ON THE CUT IS CONSERVED (the arrival review, 2026-11-22): {@code r{c}} answers {@code {c}} copies of
      * {@code r}'s answer, so no lane carries the point and home's combiner does. A self-combining fold re-applies the
      * cut as written; a derived combiner ({@code count ↦ sum}) and a lifted one ({@code mean}) take the point onto

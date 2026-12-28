@@ -60,6 +60,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.noobjRec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
@@ -280,15 +281,18 @@ public interface Inst extends Call {
      *   <li>it has an mtron body: pure when that body is, because a composition of pure instructions is pure. An
      *       instruction made of instructions is deduced, never declared (Marko, 2026-12-03), so a body that writes is
      *       not pure whatever its ?law= says;</li>
-     *   <li>it names no contract (a bare instruction, before resolution): pure when every contract its op declares is,
-     *       since dispatch may resolve to any of them; an undeclared op fails closed.</li>
+     *   <li>it is bound to a domain its tid states apart from any contract's (a hint, {@code rshift?dom=/m/rec}): pure
+     *       when the contract dispatch selects for that domain declares {@code pure} ({@link Helper#boundLaws});</li>
+     *   <li>it names no contract (a bare instruction, before resolution), or is bound against {@code #}: pure when every
+     *       contract its op declares is, since dispatch may resolve to any of them; an undeclared op fails closed.</li>
      * </ul>
      * Either way every argument must be pure too ({@link Helper#isPure(Obj)}): an instruction that runs code is only as
      * pure as that code, so {@code is(gt(1))} is pure and {@code is(to(x).gt(1))} is not.
      */
     @Override
     default boolean isPure() {
-        final Rec declared = Law.Helper.lawsOf(this.tid());
+        final Rec named = Law.Helper.lawsOf(this.tid());
+        final Rec declared = named.isNoObj() ? Helper.boundLaws(this) : named;
         final Obj body = this.getMtronFunctionObj();
         // noobj is a call too (the code ring's zero) and has no body of its own, so only a body that is there is read
         final boolean itself = !body.isNoObj() && body.isCall() ? body.<Call>as().isPure() :
@@ -1126,6 +1130,21 @@ public interface Inst extends Call {
             if (lhs.isNoObj()) return true; // noobj lhs means "any domain is acceptable"
             return (lhs.testByID(dom) && vouches(lhs, dom)) || lhs.test(dom) ||
                     (Helper.appliesPerObject(lhs, dom) && lhs.c(cInt.ONE()).testByID(dom) && vouches(lhs, dom));
+        }
+
+        /**
+         * THE LAWS OF THE CONTRACT A CALL IS BOUND TO (2026-12-28): the definition dispatch selects for the domain the
+         * call's tid states, as that contract declares them, so a step into a rec bound to rshift's generic contract is
+         * pure where a uri's traversal, uri's own contract, is not (Marko, 2026-12-28: pure reads and writes no state
+         * outside the stream). None for a call bound to no domain or against {@code #}, whose lhs may meet any contract
+         * (the generic hands a uri on to uri's), nor for a contract that declares nothing: the law is then asked of every
+         * contract ({@link Law.Helper#declaresAtEveryContract}).
+         */
+        private static Rec boundLaws(final Inst call) {
+            if (!call.hasDom() || call.dom().isRootType() || call.dom().isGeneric() || !Machine.loaded())
+                return noobjRec();
+            final Inst contract = Typer.Helper.deduceTypeInst(call.dom(), call.tid().basePath());
+            return null == contract ? noobjRec() : Law.Helper.lawsOf(contract.tid());
         }
 
         /**
