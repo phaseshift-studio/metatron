@@ -626,6 +626,8 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "*/g/V/1.out().count()                                 % 3",
                     "*/g/V/1.outE(knows).prop()>>weight                    % {1.0,0.5}",
                     "*/g/V/1.outE(knows).inV()>>name                       % {'vadas','josh'}",
+                    // a label computed as the step runs is the step's, never left out of a pushed-down run
+                    "*/g/V/1.outE(*/g/E/7.label()).inV()>>name             % {'vadas','josh'}",
                     "*/g/V/1.outE(created).inV()>>name                     % \"lop\"",
                     "*/g/V/1.outE(created).outV()>>name                    % \"marko\"",
                     "*/g/V/1.outE(created).prop()>>weight.sum?real<=real{*}() % 0.4",

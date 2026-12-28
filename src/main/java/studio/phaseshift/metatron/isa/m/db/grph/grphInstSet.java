@@ -536,7 +536,9 @@ public class grphInstSet extends AbstractInstSet {
             for (; end < insts.size(); end++) {
                 final Inst inst = insts.get(end);
                 final Obj row = gremlinStep(inst);
-                if (row.isNoObj() || isExternalLabel(inst)) break;
+                // AN ARGUMENT COMPUTED AS THE STEP RUNS IS NO GREMLIN LITERAL: quotedArguments writes literal labels and
+                // keys only, so a fused outE(*l) traversed every edge, its label left out
+                if (row.isNoObj() || isExternalLabel(inst) || inst.args().orElse(lst()).values().anyMatch(Obj::isCall)) break;
                 if (end == start && !ADJACENCY_STEPS.contains(inst.tid().basePath())) break;
                 final String template = row.strValue();
                 final String last = lastStep(template);
