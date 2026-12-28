@@ -263,10 +263,11 @@ public interface Type extends Obj {
     default List<Type> getUnionPredicate() {
         if (this.isUnionPredicate())
             return this.predicate().asCall().insts().getFirst().args().lstValue().stream().map(Obj::asType).toList();
-        // each term is its type alone: the sum's own span and point stand on the sum, where a reader multiplies them in
-        return this.tid().hasBranches()
-                ? this.tid().branches().map(term -> T(term.s(cInt.ONE()).cLess())).toList()
-                : List.of(this);
+        if (!this.tid().hasBranches())
+            return List.of(this);
+        final List<Type> terms = new ArrayList<>();
+        Helper.openSum(this, new HashSet<>(), terms);
+        return List.copyOf(terms);
     }
 
     /**
@@ -944,6 +945,25 @@ public interface Type extends Obj {
         }
 
         /**
+         * A SUM'S TERMS, OPENED ONCE ({@link Type#getUnionPredicate}): each term its type at its own point, the sum's own
+         * span and point standing on the sum ({@link #unit}), where a reader multiplies them in; a term that is a sum opened
+         * in turn, and a sum met again (one that names itself, {@code <{x,int}>::T@x}) adding no term, its least fixpoint,
+         * as {@link #termsHolding} reads one. So a reader that reads a term's terms in turn ends.
+         */
+        static void openSum(final Type sum, final Set<fURI> seen, final List<Type> terms) {
+            final fURI bare = sum.tid().cLess().s(null);
+            if (!seen.add(bare))
+                return;
+            bare.branches().forEach(name -> {
+                final Type term = T(name);
+                if (term.tid().hasBranches())
+                    openSum(term, seen, terms);
+                else
+                    terms.add(term);
+            });
+        }
+
+        /**
          * THE TERMS OF A SUM THAT HOLD ONE OF AN OBJ as it is, untagged and with no vid: the sum without its own count,
          * each term at its point, its nested sums opened ({@code <{sum_n,nat_a}>} holds 1 as a {@code nat_a} once), and a
          * sum met again (one that names itself) adding no term. Construction narrows a value built under a sum to the one
@@ -1236,7 +1256,8 @@ public interface Type extends Obj {
          * A pathed rel is a right-nested chain through the vertices its bracket names ({@code rel[A,B,C]} is
          * {@code A => (B => C)}). The rel's point counts the chain, which its count is held to, never its vertices, though
          * each end carries it ({@link Rel#firstDirect}): {@code rel[int,str]{2}::(1=>'tally')} is two of the path, not a
-         * chain of two ints to two strs, so the chain is walked without it.
+         * chain of two ints to two strs, so the chain is traversed without it, at point one and at no address: a copy
+         * through {@link Obj#p} ({@link Obj.Helper#oneCopy}) is written at the rel's vid, and a type check writes nothing.
          */
         public static boolean testPaths(final Rel rel, final Type pathedRel) {
             return pathTested(rel.tid().p().isOne() ? rel : rel(rel.jvm().get0(), rel.jvm().get1()), pathedRel.relPaths());

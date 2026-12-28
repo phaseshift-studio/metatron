@@ -234,7 +234,10 @@ public interface TypeQTest extends QProcTest {
     /**
      * A SUM READS AS ITS TERMS, AS A UNION DOES ITS MEMBERS (Marko, 2026-12-27): {@code </sumq/{named,aged}>::T} at a
      * level is read there as its terms, a part below it as the union of its terms' parts, and a write there is type
-     * checked by them, a part no term declares refused.
+     * checked by them: a part a term declares by that term, and one no term declares by the terms' rec types, which are
+     * open ({@code ?[..]}) and admit it. Each term keeps its own point, the sum's own standing on the sum, and a sum that
+     * names itself is read as its other terms, its least fixpoint, so a part below it reads nothing and a write there asks
+     * it once.
      */
     @Test
     default void testASumReadsAsItsTerms() {
@@ -248,6 +251,20 @@ public interface TypeQTest extends QProcTest {
         assertFalse(this.apply("$$/sm/a -> [name=>'ada']").isFail());
         assertTrue(this.apply("$$/sm/a/name -> 5").isFail(), "a part a term declares is type checked by it");
         assertFalse(this.apply("$$/sm/a/name -> 'bo'").isFail());
+        assertFalse(this.apply("$$/sm/a/color -> 'red'").isFail(), "a part no term declares is one the open terms admit");
+        // a term keeps its own point, the sum's own standing on the sum
+        final Map<String, Long> points = new LinkedHashMap<>();
+        ObjmtronSerializer.parse("</sumq/{named,{3}aged}>::T").asType().getUnionPredicate()
+                .forEach(term -> points.put(term.vid().name(), term.tid().p().min()));
+        assertEquals(Map.of("named", 1L, "aged", 3L), points, "a term keeps its own point");
+        // a sum that names itself holds what its other terms hold
+        assertFalse(this.apply("<{/sumq/selfish,int}>::T@/sumq/selfish").isFail());
+        assertFalse(this.apply("$$/ss?typeq -> /sumq/selfish::T").isFail());
+        assertEquals(List.of(INT_TID), this.apply("*$$/ss?typeq").stream().map(term -> term.tid().basePath()).toList(),
+                     "a sum met again adds no term");
+        final Obj below = this.apply("*$$/ss/x?typeq");
+        assertFalse(below.isFail(), () -> "a part below it is read once, the sum met again adding no term: " + below);
+        assertFalse(this.apply("$$/ss/x -> 1").isFail(), "a write below it asks the sum once");
     }
 
     /**

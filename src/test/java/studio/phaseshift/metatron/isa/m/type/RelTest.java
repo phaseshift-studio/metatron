@@ -1857,8 +1857,10 @@ public class RelTest extends AbstractObjTest {
     /**
      * A COUNTED PATH IS THAT MANY OF ITS PATH TYPE: a rel's point counts the chain, never its vertices, though each end
      * carries it (Rel.firstDirect), so {@code rel[int,str]{2}::(1=>'tally')} is held to {@code rel[int,str]} as two of
-     * it, never as a chain of two ints to two strs. A range check reads a bag so, as a read of two edges of one label that
-     * are equal values ({@code knows{2}::(..)}) is held to its label's relation type.
+     * it, never as a chain of two ints to two strs, and a range check reads a bag of them so. Its count is held to the
+     * type's point, so it is no one {@code rel[int,str]} and no three; a vertex the path does not hold refuses it; and an
+     * inner rel keeps its own point, the outer one counting the whole: {@code 1=>{2}('tally'=>true)} is two strs and two
+     * bools at its later vertices, whatever the count of the chain.
      */
     @Test
     void testACountedPathIsItsPathTypeCounted() {
@@ -1866,11 +1868,18 @@ public class RelTest extends AbstractObjTest {
         final Obj two = ObjmtronSerializer.eval("rel[int,str]{2}::(1=>'tally')");
         assertFalse(two.isFail(), two::toString);
         assertTrue(two.test(path), () -> two + " is two of " + path);
+        assertFalse(two.test(ObjmtronSerializer.eval("rel[int,str]::T").asType()), () -> two + " is no one path");
+        assertFalse(two.test(ObjmtronSerializer.eval("rel[int,str]{3}::T").asType()), () -> two + " is no three paths");
+        assertTrue(ObjmtronSerializer.eval("rel[int,str]{2}::('x'=>'tally')").isFail(), "a str is no int vertex");
         final Obj bag = objs(two, ObjmtronSerializer.eval("rel[int,str]::(2=>'mark')"));
         assertTrue(Typer.Helper.domRngMatch(bag, path), () -> bag + " is a stream of " + path);
         final Obj chain = ObjmtronSerializer.eval("rel[int,str,bool]{3}::(1=>('tally'=>true))");
         assertFalse(chain.isFail(), chain::toString);
         assertTrue(chain.test(ObjmtronSerializer.eval("rel[int,str,bool]{*}::T").asType()), chain::toString);
+        final Obj inner = ObjmtronSerializer.eval("rel[int,{2}str,{2}bool]{3}::(1=>{2}('tally'=>true))");
+        assertFalse(inner.isFail(), () -> "the inner rel keeps its point: " + inner);
+        assertTrue(ObjmtronSerializer.eval("rel[int,str,bool]{3}::(1=>{2}('tally'=>true))").isFail(),
+                   "two strs are no one str vertex");
     }
 
     /**
