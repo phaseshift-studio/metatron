@@ -305,9 +305,10 @@ public final class Shard {
         // NO RUN STARTS PAST THE RETURN HOME (Marko, 2026-11-24: explain() and profile() are the return home): they
         // analyze the chain before them where it began, and what follows them reads their report, whose format is a
         // Java body the wire does not carry, so emit keeps a run that would start past them home, as written. A
-        // statement capped with ; is planned whole, so a cutless run that starts before its return home carries the
-        // cap into the lanes (Marko, 2026-12-27: "end() needs to stay remote", so the peers do not send their data home
-        // only to have home sink it to {0})
+        // statement capped with ; is planned whole (Marko, 2026-12-27: "end() needs to stay remote", so the peers do not
+        // send their data home only to have home sink it to {0}), save that THE RETURN HOME WINS (Marko, 2026-12-28): a
+        // cutless run that starts before it stops there, and the return home runs at home with the cap after it, so the
+        // lanes never carry explain() or profile() to a peer, which holds no report of its own
         final int home = machInstSet.Helper.returnHome(insts);
         if (null == contracts.getFirst())
             return code;
@@ -370,7 +371,7 @@ public final class Shard {
             // first k of the merge, so combiner(r·t) = combiner(r)·t -- computed from the combiner's law, never declared
             final boolean absorbs = 0 <= cut && !profiling && insts.size() > cut + 1
                     && keepsPrefix(insts.get(cut + 1)) && causalCombiner(typed.get(cut), chain.laws());
-            final int end = 0 > cut ? (capped ? insts.size() : runEnd(chain, run))
+            final int end = 0 > cut ? (capped ? (0 <= home && run < home ? home : insts.size()) : runEnd(chain, run))
                     : profiling ? insts.size() : absorbs ? cut + 2 : cut + 1;
             final List<Inst> own = insts.subList(from, end);
             axes = new Axes(hopAxis(own, axes.hop()), split(own, axes.split()), place(own, axes.place()));

@@ -1964,11 +1964,11 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "*/d/c.conv() * */i/w1.to(</i/w9/>);   % branch()   % noobj",
             // one rec times a placed set, capped: the lanes carry the write and its end(), so nothing follows the branch
             "*cl.sum() * */d/c.to(/d/cy);              % from().sum().branch()   % noobj",
-            // explain() before the cap is no return home: the lanes carry it and the end() (Marko, 2026-12-27: "end()
-            // needs to stay remote"), so no peer sends its data home only to have home sink it to {0}. Only the plan is
-            // asserted: a lane's explain() fails at its peer ("unable to locate inst-f explain_report::T =>
-            // /m/inst/explain/ext/topology"), and the cap returns the fail, as on main before the return home was a rule
-            "{1,2,3,4}.plus(1).explain();               % branch()                % ",
+            // THE RETURN HOME WINS (Marko, 2026-12-28): a capped run that starts before explain() stops there, so the
+            // lanes run plus(1) and explain() runs at home over the branch, the cap after it. Carried into the lanes,
+            // explain() failed at every peer ("unable to locate inst-f explain_report::T => /m/inst/explain/ext/topology")
+            // and the cap returned the fail
+            "{1,2,3,4}.plus(1).explain();               % /m/inst/explain_analysis()./m/inst/explain/ext/topology()./m/inst/explain/equation().end()   % noobj",
             // ... and no run starts past the return home, capped or not: a cut after explain() (count()) shipped the
             // steps that read its report, a cutless capped run (print) the rest of the statement, and the report's
             // format, a Java body, does not travel. Both stay home, as written, past explain_analysis and its extensions
