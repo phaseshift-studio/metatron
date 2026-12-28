@@ -55,8 +55,8 @@ mtron> *bash?docq
           dom=>'maybe an obj',
           rng=>'a lst[str] of results',
           args=>[
-           cmd=>"the terminal command to evaluate (uses bash('-c',${cmd}) be...",
-           {?}timeout=>'a real number denoting timeout of the process (default: /m/...'],
+           {?}timeout=>'a real number denoting timeout of the process (default: /m/...',
+           cmd=>"the terminal command to evaluate (uses bash('-c',${cmd}) be..."],
           desc=>'evaluate bash command. *important* the timeout argument tak...',
           example=>["bash('ls')                                           [-- re..."]]
 ```
@@ -79,12 +79,12 @@ mtron> bash('df -h')
 ==>['Filesystem             Size  Used Avail Use% Mounted on',
     'tmpfs                  6.1G  6.9M  6.1G   1% /run',
     'efivarfs               128K   42K   82K  34% /sys/firmware/...',
-    '/dev/nvme1n1p2         916G  679G  190G  79% /',
-    'tmpfs                   31G  175M   31G   1% /dev/shm',
+    '/dev/nvme1n1p2         916G  680G  190G  79% /',
+    'tmpfs                   31G  274M   31G   1% /dev/shm',
     'tmpfs                  5.0M   20K  5.0M   1% /run/lock',
     'tmpfs                   31G     0   31G   0% /run/qemu',
     '/dev/nvme1n1p1         511M  6.2M  505M   2% /boot/efi',
-    'tmpfs                  6.1G  316K  6.1G   1% /run/user/1000',
+    'tmpfs                  6.1G  324K  6.1G   1% /run/user/1000',
     '/dev/nvme0n1p2         932G  240G  692G  26% /media/hdd0',
     ...(1 more)]
 ```
@@ -279,17 +279,17 @@ One read each: the environment, the thread count, and the executor's own summary
 mtron> */sys/env/HOME
 ==>'/home/killswitch'
 mtron> */sys/thread/+.count()
-==>257
+==>267
 mtron> sys_stat()
-==>[total_mem_jvm=>mB::240.0,
-    free_mem_jvm=>mB::61.7742,
+==>[total_mem_jvm=>mB::328.0,
+    free_mem_jvm=>mB::91.5967,
     max_mem_mach=>gB::15.1562,
-    used_mem_jvm=>mB::178.2257,
+    used_mem_jvm=>mB::236.4032,
     jvm=>'Java HotSpot(TM) 64-Bit Server VM 25.0.4.1.1',
     os=>'Linux 7.0.0-44-generic',
     arch=>'amd64',
     processor=>16,
-    free_jvm=>percent::25,
+    free_jvm=>percent::27,
     free_mach=>percent::98,
     ...(9 more)]
 ```

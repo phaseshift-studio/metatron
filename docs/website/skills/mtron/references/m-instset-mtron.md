@@ -342,17 +342,17 @@ mtron> 1.plus(_)                      [-- 2  (underscore is the identity functio
 mtron> 1 + 2                          [-- sugar sytnax for previous --]
 ==>3
 mtron> {1,2,3}.plus(2)                [-- {3,4,5} (applied to each obj in the stream) --]
+==>4
 ==>5
 ==>3
-==>4
 mtron> {1,2,3}.mult(10)               [-- {10,20,30} --]
+==>20
 ==>30
 ==>10
-==>20
 mtron> {1,2,3} * 10                   [-- sugar syntax for previous --]
+==>20
 ==>30
 ==>10
-==>20
 mtron> 1.plus(1.plus(1))              [-- 3 (nested) --]
 ==>3
 mtron> {1,2,3,4}.prod()               [-- 24 --]
@@ -373,9 +373,9 @@ mtron> {1,2,3,4,5}.reduce(|plus(0))   [-- 15 (| necessary to block evaluation) -
 mtron> 1.plus(_)                   [-- 2 --]
 ==>2
 mtron> {1,2,3}.map(_).plus(2)      [-- {3,4,5} --]
+==>4
 ==>5
 ==>3
-==>4
 ```
 **compound ops:** `inst?rng<=dom(args){body}` for inline insts (lambdas):
 
@@ -557,7 +557,9 @@ mtron> 'a b c'.split(' ')                            [-- ["a", "b", "c"] --]
 mtron> 'a b c'-<' '                                  [-- sugar syntax for previous --]
 ==>['a','b','c']
 mtron> {'a','b','c'}>-'-'                            [-- 'a-b-c'  (merge with separator) --]
-==>'a-b-c'
+==>'a'
+==>'b'
+==>'c'
 mtron> 'ab3cd'.select('\d+')                         [-- ['3'] --]
 ==>['3']
 mtron> 'ab3cd'.select('\d{2}')                       [-- [,]  (no match — empty pair) --]
@@ -700,23 +702,23 @@ mtron> posint::-1           [-- refused: a predicate-only type has no constructo
 
 ```mtron
 mtron> {1,2,3,4}.map(+2)                [-- {3,4,5,6} --]
+==>4
 ==>5
 ==>3
 ==>6
-==>4
 mtron> {1,2,3,4}.map(_).plus(2)         [-- same --]
+==>4
 ==>5
 ==>3
 ==>6
-==>4
 mtron> {1,2,3,4}.map(map(+2))           [-- nested --]
+==>4
 ==>5
 ==>3
 ==>6
-==>4
 mtron> {1,2,3}.is(gt(1))                [-- {2,3}  (filter: keep the members the predicate admits) --]
-==>3
 ==>2
+==>3
 ```
 ### select (structural projection)
 
@@ -730,8 +732,8 @@ mtron> [a=>1,b=>2,c=>3]==[a=>_]                                   [-- [a=>1] --]
 mtron> [a=>1,b=>2,c=>3]==[a=>+10]                                 [-- [a=>11] --]
 ==>[a=>11]
 mtron> {[a=>1],[a=>2],[a=>3]}==[a=>?>=2.+10]                      [-- {[a=>12],[a=>13]} --]
-==>[a=>12]
 ==>[a=>13]
+==>[a=>12]
 mtron> [1,2,3]==[_,plus(5),_]                                     [-- [1,7,3] --]
 ==>[1,7,3]
 ```
@@ -782,8 +784,8 @@ not. A rec predicate matches structurally — the value's field is checked again
 
 ```mtron
 mtron> {[a=>1],[a=>2],[a=>3]}?[a=>is(gt(1))]   [-- {[a=>2],[a=>3]}  (the rec predicate matches each rec's a-field) --]
-==>[a=>2]
 ==>[a=>3]
+==>[a=>2]
 mtron> {[a=>1],[a=>2],[a=>3]}?[a=>is(lt(3))]   [-- {[a=>1],[a=>2]}  (the same shape admits the low fields) --]
 ==>[a=>1]
 ==>[a=>2]
@@ -821,14 +823,13 @@ mtron> {1,2,3}>-                            [-- {1,2,3}  (the bare members, unba
 ==>2
 ==>3
 mtron> {<x/a>,<x/b>}>-                      [-- <x/{a,b}>  (uris collect into their sum) --]
-==><x/{a,b}>
+==>x/a
+==>x/b
 mtron> {(1=>2),(1=>3),(2=>4)}>-             [-- {1=>{2,3},2=>4}  (rels collect into their sum, one rel per head) --]
-==>1=>2
 ==>2=>4
-==>1=>3
+==>1=>{2,3}
 mtron> {[a=>1],[a=>2]}>-                    [-- [a=>{1,2}]  (recs collect into one rec) --]
-==>[a=>1]
-==>[a=>2]
+==>[a=>{1,2}]
 mtron> {1,2}>-[3,4]                         [-- [1,2,3,4]  (the barrier joins into the existing lst) --]
 ==>[1,2,3,4]
 mtron> {1,2,3}>-1                           [-- {1,1,2,3}  (1 is added to the stream) --]
@@ -836,13 +837,14 @@ mtron> {1,2,3}>-1                           [-- {1,1,2,3}  (1 is added to the st
 ==>2
 ==>3
 mtron> {(a=>1),(b=>2)}>-[b=>2]             [-- [a=>1, b=>{2}2]  (the incoming 2 stacks under the existing 2 as a coefficient) --]
-==>[a=>1,b=>{2}2]
+==>[a=>1,b=>2]
+==>[b=>{2}2]
 mtron> {(a=>c),(a=>d),(b=>c)}>-[=>]        [-- [a=>{c,d}, b=>c]  (a rec of rels gathers a domain's ranges: rec's own sum, [a=>c] + [a=>d] + [b=>c]) --]
+==>[a=>d]
 ==>[a=>c,b=>c]
-==>[a=>d]
 mtron> {(a=>c),(b=>c),(a=>d)}>-[#=>_]      [-- [{a,b}=>c, a=>d]  (a _/# entry lays the arrows out: _ keeps that end one obj, # gathers it) --]
-==>[{a,b}=>c]
 ==>[a=>d]
+==>[{a,b}=>c]
 ```
 ### split (`-<`)
 
@@ -887,20 +889,20 @@ menu entry X of the [distributed computing reference](distributed-computing-mtro
 
 ```mtron
 mtron> {1,2,3,4}.partition(mod(2) => {?0 => plus(10), ?1 => plus(20)})   [-- the evens down ?0, the odds down ?1 --]
-==>23
 ==>21
-==>14
+==>23
 ==>12
+==>14
 mtron> {1,2,3,4}.partition(mod(2) => {?0 => sum(), ?1 => sum()})         [-- {6,4}  (each route folds its whole share) --]
 ==>4
 ==>6
 mtron> {1,2,3}.partition(mod(3) => {?0 => id(), _ => plus(100)})         [-- 3 keys 0, and _ takes 1 and 2 --]
-==>101
 ==>102
+==>101
 ==>3
 mtron> {1,2,3,4}.partition(?>2 => plus(10), _ => plus(20))               [-- a guard, then the else --]
-==>21
 ==>22
+==>21
 ==>13
 ==>14
 mtron> {1,2,7}.partition(1 => plus(10), 2 => plus(20), _ => plus(100))   [-- a value admits its equal --]
@@ -1121,9 +1123,9 @@ mtron> 10.to(a).plus(10).to(b).math('a+b')   [-- 30.0  --]
 mtron> a/b/c.split(/)                     [-- [a,b,c] --]
 ==>[a,b,c]
 mtron> {a,b,c}>-/                         [-- a/b/c --]
+==>a
 ==>b
 ==>c
-==>a
 mtron> a/b/c.split(/).merge(/)            [-- a/b/c --]
 ==>a/b/c
 mtron> a/b/c.split(/).merge(/).mult(<.>)  [-- a/b/c  (identity) --]
@@ -1362,9 +1364,9 @@ A nested path retains its brackets and the type of each arrow. The lattice has n
 
 ```mtron
 mtron> {a=>b,b=>c}.join({b=>c,c=>d})   [-- the common arrow occurs once --]
-==>a=>b
 ==>{2}(b=>c)
 ==>{2}(c=>d)
+==>a=>b
 mtron> {a=>b,b=>c}.meet({b=>c,c=>d})   [-- the common arrow --]
 ==>b=>c
 mtron> {a=>b}.meet({c=>d})              [-- the zero --]
@@ -1373,7 +1375,7 @@ mtron> {{-1}(a=>b)}.join({a=>b})        [-- the greater of minus one and one --]
 mtron> {a=>b,a=>c}.mult({b=>d}.join({c=>d}))                  [-- two paths give point two --]
 ==>{2}(a=>d)
 mtron> {a=>b,a=>c}.mult({b=>d}).join({a=>b,a=>c}.mult({c=>d})) [-- the greater of one and one --]
-==>{2}(a=>d)
+==>a=>d
 ```
 ---
 
@@ -1412,9 +1414,9 @@ Collections distribute operations:
 
 ```mtron
 mtron> {1,2,3}.plus(2)                [-- {3,4,5} --]
+==>4
 ==>5
 ==>3
-==>4
 mtron> {1,2,3}>-                      [-- unmerge — flattens barriers --]
 ==>1
 ==>2

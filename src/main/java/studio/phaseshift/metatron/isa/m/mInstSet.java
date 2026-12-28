@@ -1800,7 +1800,7 @@ public class mInstSet extends AbstractInstSet {
                                         final Type flowing = head.tid(declared.atDirect(OBJ).tid()).rng();
                                         final Inst factored = inst.args(lst(remainders));
                                         out.add(inst.tid().hasDom() || Inst.Helper.takesOneObj(remainders, flowing) ? factored
-                                                : factored.tid(factored.tid().dom(InstSet.A.maybe())));
+                                                        : factored.tid(factored.tid().dom(InstSet.A.maybe())));
                                     }
                                     return changed ? MCode.code(out) : code;
                                 }),
@@ -3476,6 +3476,7 @@ public class mInstSet extends AbstractInstSet {
                 Sugar.prefix(">=<", List.of(MAPP_INST_TID), 1),
                 Sugar.prefix("%==", List.of(GROUP_INST_TID), 1),
                 Sugar.prefix("=o=", List.of(HMULT_INST_TID), 1),
+                // Sugar.prefix("=*=", List.of(MMULT_INST_TID), 1),
                 Sugar.prefix("==", List.of(SELECT_INST_TID), 1),
                 Sugar.prefix("??", List.of(SORTA_INST_TID), 1),
                 Sugar.prefix("?~", List.of(IS_INST_TID, SORTA_INST_TID), 1),

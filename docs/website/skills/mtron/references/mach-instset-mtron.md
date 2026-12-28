@@ -386,8 +386,8 @@ mtron> [a=>b,b=>c]{+}
 mtron> */m/mach/component/processor?docq
 ==>docs::[obj=>processor::T,
           args=>[
-           {?}tracer=>"the processor's diagnostics (tracer::T), as the compiler's ...",
            {?}analyzer=>"the processor's statistics (analyzer::T), the machine's eva...",
+           {?}tracer=>"the processor's diagnostics (tracer::T), as the compiler's ...",
            {?}comp=>'the computers this processor minted, one per evaluation, by...',
            {?}fail=>"the machine's fail stack: an uncaught fail raised outside a..."],
           desc=>"the processor contract of machine::T — a machine's executio..."]
@@ -525,11 +525,11 @@ mtron> ~::net/analyzer/total -> !*~::net/analyzer/analysis/wire/sent.plus(*~::ne
 mtron> */m/mach/thread?docq
 ==>docs::[obj=>/m/mach/thread::T,
           args=>[
-           {?}source=>'what spawned the thread, pointed to by its vid: the thread ...',
            {?}loop=>'delay to repeat code evaluation (default is evaluate once)',
            {?}time=>'the datetime::T when the thread was started',
            code=>"the thread's executing code",
-           {?}rhs=>'the right-hand side: the last result the thread produced, p...'],
+           {?}rhs=>'the right-hand side: the last result the thread produced, p...',
+           {?}source=>'what spawned the thread, pointed to by its vid: the thread ...'],
           desc=>'the thread base type']
 ```
 | key    | value                                                            |
@@ -751,10 +751,10 @@ while its dispatch answers a ping, a server while its socket is bound. `*~::net/
 mtron> */m/mach/network_supervisor?docq
 ==>docs::[obj=>network_supervisor::T,
           args=>[
-           last=>'check: time the latest check began; failure: peer and time ...',
            {?}retrying=>'active redials by peer key: failures completed, status wait...',
            status=>"the supervisor thread's state: run, pause, or stop",
-           retry=>'maximum consecutive failed redials per peer (default 5, zer...'],
+           retry=>'maximum consecutive failed redials per peer (default 5, zer...',
+           last=>'check: time the latest check began; failure: peer and time ...'],
           desc=>"the per-level reconciler that keeps a network's index true:...",
           example=>['network_supervisor::[=>] [-- start supervising the current ...']]
 ```

@@ -414,11 +414,12 @@ no write updates one. A write is type checked by the type checker alone (its con
 checks): a write at a label's address by the label's declaration, and one at `g:V/<id>` or `g:E/<id>` by no declaration;
 an update there (`@g:V/1>>=[age=>'old']`) is still refused by its construction under the element's type. A label's kind,
 vertex or edge, is type information the schema states (`InstSet.Helper.isMember`: the label's prop type is one of the
-terms of the schema's `V/prop`, or its type one of the types `E` is the union of, `Type.getUnionPredicate`, which reads a
-union predicate's members and a sum's terms alike), never the graph, so a compile whose rewrite guard
-asks it of a schema's label reads no data and is kept for its text (`Cache`). A label the schema names no kind of is
-read as both kinds; whether its data lies among the elements or in the flat namespace is a query of the data
-(`grphSpace.carries`, which touches the cache), and a pushdown plan reads it as one traversal of both kinds (`g.union`).
+terms of the schema's `V/prop`, or its type one of the terms of `E`, the sum of its edge labels' relation types, read by
+`Type.getUnionPredicate`, which reads a union predicate's members and a sum's terms alike), never the graph, so a
+compile whose rewrite guard asks it of a schema's label reads no data and is kept for its text (`Cache`). A label the
+schema names no kind of is read as both kinds; whether its data lies among the elements or in the flat namespace is a
+query of the data (`grphSpace.carries`, which touches the cache), and a pushdown plan reads it as one traversal of both
+kinds (`g.union`).
 The address `Typer.type` is handed is the one a read names, its prefix aligned and `~` located (the selector names it
 so). The selector reads the data where several types may hold (a union or a sum, as below `g:V`, typeq reading either as
 its members, `Type.isUnion`): typed by the sum `/tp3/modern/{person,software}/prop`, a read admits a value one of its

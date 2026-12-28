@@ -566,10 +566,10 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <p class="instset-desc">from vertex to vertex, the edge of the metatron is traversed</p>
     </div>
     <div class="instset-masthead-meta">
-        <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">1</span><span class="instset-stat-l">types</span></div><div class="instset-stat"><span class="instset-stat-n">13</span><span class="instset-stat-l">insts</span></div><div class="instset-stat"><span class="instset-stat-n">1</span><span class="instset-stat-l">spaces</span></div><div class="instset-stat"><span class="instset-stat-n">12</span><span class="instset-stat-l">rewrites</span></div></div>
+        <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">1</span><span class="instset-stat-l">types</span></div><div class="instset-stat"><span class="instset-stat-n">14</span><span class="instset-stat-l">insts</span></div><div class="instset-stat"><span class="instset-stat-n">1</span><span class="instset-stat-l">spaces</span></div><div class="instset-stat"><span class="instset-stat-n">12</span><span class="instset-stat-l">rewrites</span></div></div>
         <div class="instset-meta-foot">
             
-            <span class="instset-built">built December 27, 2026</span>
+            <span class="instset-built">built December 28, 2026</span>
         </div>
     </div>
 </header><div class="instset-subnav" id="instset-subnav">
@@ -606,21 +606,22 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
              constq=&gt;[/m/web/serializer/obj_tp3::[=&gt;]@/m/web/serializer/obj_tp3],
              type=&gt;[
               /m/space::T[?[{?}schema=&gt;uri::T,{?}config=&gt;rec::T]][ctor?grphspace&lt;=(rec::T){&lt;j&gt;}]@/m/db/grph/space/grphspace,
-              rec::T[?[V=&gt;rec{*}::T,E=&gt;rec{*}::T]]@/m/db/grph/pgrph],
+              rec::T[?[V=&gt;rec{*}::T,E=&gt;rel{*}::T]]@/m/db/grph/pgrph],
              inst=&gt;[
               gremlin?&lt;=rec(str::T){&lt;j&gt;},
               label?uri&lt;=rec(){&lt;j&gt;},
               values?&lt;=rec(uri{*}::T){&lt;j&gt;},
-              inV?rec{?}&lt;=rec(uri{*}::T){&lt;j&gt;},
-              outV?rec{?}&lt;=rec(uri{*}::T){&lt;j&gt;},
-              bothV?rec{*}&lt;=rec(uri{*}::T){&lt;j&gt;},
+              inV?rec{?}&lt;=#(uri{*}::T){&lt;j&gt;},
+              outV?rec{?}&lt;=#(uri{*}::T){&lt;j&gt;},
+              bothV?rec{*}&lt;=#(uri{*}::T){&lt;j&gt;},
               out?rec{*}&lt;=rec(uri{*}::T){&lt;j&gt;},
               in?rec{*}&lt;=rec(uri{*}::T){&lt;j&gt;},
               both?rec{*}&lt;=rec(uri{*}::T){&lt;j&gt;},
-              outE?rec{*}&lt;=rec(uri{*}::T){&lt;j&gt;},
-              inE?rec{*}&lt;=rec(uri{*}::T){&lt;j&gt;},
-              bothE?rec{*}&lt;=rec(uri{*}::T){&lt;j&gt;},
-              addE?rec{*}&lt;=#(uri::T,#{+}::T,rec{?}::T){&lt;j&gt;}],
+              outE?&lt;=rec(uri{*}::T){&lt;j&gt;},
+              inE?&lt;=rec(uri{*}::T){&lt;j&gt;},
+              bothE?&lt;=rec(uri{*}::T){&lt;j&gt;},
+              prop?rec{?}&lt;=#(){&lt;j&gt;},
+              addE?rel{*}&lt;=#(uri::T,#{+}::T,rec{?}::T){&lt;j&gt;}],
              rewrite=&gt;[
               /m/db/grph/inst/rewrite/gremlin_count?code{?}&lt;=code(){&lt;j&gt;},
               /m/db/grph/inst/rewrite/gremlin_sum?code{?}&lt;=code(){&lt;j&gt;},
@@ -692,6 +693,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </a><a href="#__m__db__grph__inst__outV" class="d-inline-flex justify-content-between align-items-center bg-dark text-light border border-secondary text-decoration-none px-2 py-1 me-1 mb-1" style="min-width:180px;font-size:0.8rem;">
     <span class="code" style="font-size:1.2rem;">outV</span>
     <span class="pill-label badge bg-success ms-2">I</span>
+</a><a href="#__m__db__grph__inst__prop" class="d-inline-flex justify-content-between align-items-center bg-dark text-light border border-secondary text-decoration-none px-2 py-1 me-1 mb-1" style="min-width:180px;font-size:0.8rem;">
+    <span class="code" style="font-size:1.2rem;">prop</span>
+    <span class="pill-label badge bg-success ms-2">I</span>
 </a><a href="#__m__db__grph__inst__values" class="d-inline-flex justify-content-between align-items-center bg-dark text-light border border-secondary text-decoration-none px-2 py-1 me-1 mb-1" style="min-width:180px;font-size:0.8rem;">
     <span class="code" style="font-size:1.2rem;">values</span>
     <span class="pill-label badge bg-success ms-2">I</span>
@@ -747,7 +751,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         </span>
         <small class="text-muted code">/m/db/grph/pgrph</small>
     </div>
-    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">rec::T[?[V=&gt;rec{*}::T,E=&gt;rec{*}::T]]@/m/db/grph/pgrph</code></pre></div>
+    <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">rec::T[?[V=&gt;rec{*}::T,E=&gt;rel{*}::T]]@/m/db/grph/pgrph</code></pre></div>
     <div class="card-body py-2">
     <button type="button" class="law-chip theory-chip algebra-open" onclick="document.getElementById('algebra-__m__db__grph__pgrph').showModal();" title="show the whole algebra">algebra</button>
 </div>
@@ -846,7 +850,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </div>
 </div>
 </div><div class="container-xxl mb-4" id="instructions">
-    <h3 class="text-primary mb-3">insts <span class="pill-label badge bg-success">13</span></h3>
+    <h3 class="text-primary mb-3">insts <span class="pill-label badge bg-success">14</span></h3>
     <p class="text-muted instset-doc-small-code" style="max-width:1100px;">
         An inst::T contributed by another instruction set is documented at the set that declared it.
     </p>
@@ -858,19 +862,19 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
             placeholder="filter by keyword" autocomplete="off" writecheck="false"
             aria-controls="instructions" aria-describedby="instset-inst-filter-count">
         <span id="instset-inst-filter-count" class="instset-inst-filter-count text-muted"
-            aria-live="polite" aria-atomic="true">showing 13 of 13</span>
+            aria-live="polite" aria-atomic="true">showing 14 of 14</span>
     </div>
 </div>
     <div class="card mb-3 instset-inst-card" id="__m__db__grph__inst__addE">
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
         <span>
             <span class="code text-primary fw-bold">addE</span>
-            <span class="ms-1"><span class="instset-doc-small-code"><span class="code text-info">#</span></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__rec{*}" data-bs-toggle="tooltip" title="maybe some range" class="code text-success">rec{*}</a></span></span>
+            <span class="ms-1"><span class="instset-doc-small-code"><span class="code text-info">#</span></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__rel{*}" data-bs-toggle="tooltip" title="maybe some range" class="code text-success">rel{*}</a></span></span>
         </span>
         <small class="text-muted code">/m/db/grph/inst/addE</small>
     </div>
     <div class="card-body p-2"><div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__db__grph__inst__addE-doc-0-tab').click();document.getElementById('__m__db__grph__inst__addE-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">addE?rec{*}&lt;=#(uri::T,#{+}::T,rec{?}::T){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__db__grph__inst__addE-doc-0-tab').click();document.getElementById('__m__db__grph__inst__addE-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">addE?rel{*}&lt;=#(uri::T,#{+}::T,rec{?}::T){&lt;j&gt;}</code></pre>
 
 </div>
 </div>
@@ -904,12 +908,12 @@ maps an obj to objs (rng_c = {0,})</p>
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
         <span>
             <span class="code text-primary fw-bold">bothE</span>
-            <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__rec" data-bs-toggle="tooltip" title="domain" class="code text-info">rec</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__rec{*}" data-bs-toggle="tooltip" title="maybe some range" class="code text-success">rec{*}</a></span></span>
+            <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__rec" data-bs-toggle="tooltip" title="domain" class="code text-info">rec</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><span class="code text-success">#{*}</span></span></span>
         </span>
         <small class="text-muted code">/m/db/grph/inst/bothE</small>
     </div>
     <div class="card-body p-2"><div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__db__grph__inst__bothE-doc-0-tab').click();document.getElementById('__m__db__grph__inst__bothE-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">bothE?rec{*}&lt;=rec(uri{*}::T){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__db__grph__inst__bothE-doc-0-tab').click();document.getElementById('__m__db__grph__inst__bothE-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">bothE?&lt;=rec(uri{*}::T){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 </div>
@@ -923,12 +927,12 @@ maps an obj to objs (rng_c = {0,})</p>
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
         <span>
             <span class="code text-primary fw-bold">bothV</span>
-            <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__rec" data-bs-toggle="tooltip" title="domain" class="code text-info">rec</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__rec{*}" data-bs-toggle="tooltip" title="maybe some range" class="code text-success">rec{*}</a></span></span>
+            <span class="ms-1"><span class="instset-doc-small-code"><span class="code text-info">#</span></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__rec{*}" data-bs-toggle="tooltip" title="maybe some range" class="code text-success">rec{*}</a></span></span>
         </span>
         <small class="text-muted code">/m/db/grph/inst/bothV</small>
     </div>
     <div class="card-body p-2"><div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__db__grph__inst__bothV-doc-0-tab').click();document.getElementById('__m__db__grph__inst__bothV-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">bothV?rec{*}&lt;=rec(uri{*}::T){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__db__grph__inst__bothV-doc-0-tab').click();document.getElementById('__m__db__grph__inst__bothV-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">bothV?rec{*}&lt;=#(uri{*}::T){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 </div>
@@ -936,7 +940,7 @@ maps an obj to objs (rng_c = {0,})</p>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> returns the lhs edge&#39;s head and tail vertices, if the edge&#39;s label is among the arg labels</p>
 </div><div class="card-body py-2">
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#an edge" class="text-info">an edge</a> <span class="text-light">=&gt;</span> <a href="#both vertices: the edge's head and tail" class="text-success">both vertices: the edge&#39;s head and tail</a></pre>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#an edge: its relation, or the record a label naming another space reads" class="text-info">an edge: its relation, or the record a label naming another space reads</a> <span class="text-light">=&gt;</span> <a href="#both vertices: the edge's head and tail" class="text-success">both vertices: the edge&#39;s head and tail</a></pre>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__db__grph__inst__gremlin">
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
@@ -981,12 +985,12 @@ maps an obj to objs (rng_c = {0,})</p>
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
         <span>
             <span class="code text-primary fw-bold">inE</span>
-            <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__rec" data-bs-toggle="tooltip" title="domain" class="code text-info">rec</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__rec{*}" data-bs-toggle="tooltip" title="maybe some range" class="code text-success">rec{*}</a></span></span>
+            <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__rec" data-bs-toggle="tooltip" title="domain" class="code text-info">rec</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><span class="code text-success">#{*}</span></span></span>
         </span>
         <small class="text-muted code">/m/db/grph/inst/inE</small>
     </div>
     <div class="card-body p-2"><div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__db__grph__inst__inE-doc-0-tab').click();document.getElementById('__m__db__grph__inst__inE-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">inE?rec{*}&lt;=rec(uri{*}::T){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__db__grph__inst__inE-doc-0-tab').click();document.getElementById('__m__db__grph__inst__inE-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">inE?&lt;=rec(uri{*}::T){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 </div>
@@ -1000,12 +1004,12 @@ maps an obj to objs (rng_c = {0,})</p>
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
         <span>
             <span class="code text-primary fw-bold">inV</span>
-            <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__rec" data-bs-toggle="tooltip" title="domain" class="code text-info">rec</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__rec{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">rec{?}</a></span></span>
+            <span class="ms-1"><span class="instset-doc-small-code"><span class="code text-info">#</span></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__rec{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">rec{?}</a></span></span>
         </span>
         <small class="text-muted code">/m/db/grph/inst/inV</small>
     </div>
     <div class="card-body p-2"><div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__db__grph__inst__inV-doc-0-tab').click();document.getElementById('__m__db__grph__inst__inV-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">inV?rec{?}&lt;=rec(uri{*}::T){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__db__grph__inst__inV-doc-0-tab').click();document.getElementById('__m__db__grph__inst__inV-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">inV?rec{?}&lt;=#(uri{*}::T){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 </div>
@@ -1013,7 +1017,7 @@ maps an obj to objs (rng_c = {0,})</p>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> returns the lhs edge head vertex, if the edge&#39;s label is among the arg labels</p>
 </div><div class="card-body py-2">
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#an edge" class="text-info">an edge</a> <span class="text-light">=&gt;</span> <a href="#the incoming vertex, or nothing when the edge's label is not among the arg labels" class="text-success">the incoming vertex, or nothing when the edge&#39;s label is not among the arg labels</a></pre>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#an edge: its relation, or the record a label naming another space reads" class="text-info">an edge: its relation, or the record a label naming another space reads</a> <span class="text-light">=&gt;</span> <a href="#the incoming vertex, or nothing when the edge's label is not among the arg labels" class="text-success">the incoming vertex, or nothing when the edge&#39;s label is not among the arg labels</a></pre>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__db__grph__inst__label">
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
@@ -1058,12 +1062,12 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
         <span>
             <span class="code text-primary fw-bold">outE</span>
-            <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__rec" data-bs-toggle="tooltip" title="domain" class="code text-info">rec</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__rec{*}" data-bs-toggle="tooltip" title="maybe some range" class="code text-success">rec{*}</a></span></span>
+            <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__rec" data-bs-toggle="tooltip" title="domain" class="code text-info">rec</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><span class="code text-success">#{*}</span></span></span>
         </span>
         <small class="text-muted code">/m/db/grph/inst/outE</small>
     </div>
     <div class="card-body p-2"><div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__db__grph__inst__outE-doc-0-tab').click();document.getElementById('__m__db__grph__inst__outE-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">outE?rec{*}&lt;=rec(uri{*}::T){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__db__grph__inst__outE-doc-0-tab').click();document.getElementById('__m__db__grph__inst__outE-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">outE?&lt;=rec(uri{*}::T){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 </div>
@@ -1077,12 +1081,12 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
         <span>
             <span class="code text-primary fw-bold">outV</span>
-            <span class="ms-1"><span class="instset-doc-small-code"><a href="m.html#__m__rec" data-bs-toggle="tooltip" title="domain" class="code text-info">rec</a></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__rec{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">rec{?}</a></span></span>
+            <span class="ms-1"><span class="instset-doc-small-code"><span class="code text-info">#</span></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__rec{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">rec{?}</a></span></span>
         </span>
         <small class="text-muted code">/m/db/grph/inst/outV</small>
     </div>
     <div class="card-body p-2"><div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__db__grph__inst__outV-doc-0-tab').click();document.getElementById('__m__db__grph__inst__outV-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">outV?rec{?}&lt;=rec(uri{*}::T){&lt;j&gt;}</code></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__db__grph__inst__outV-doc-0-tab').click();document.getElementById('__m__db__grph__inst__outV-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">outV?rec{?}&lt;=#(uri{*}::T){&lt;j&gt;}</code></pre>
 <div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
 </div>
 </div>
@@ -1090,7 +1094,26 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> returns the lhs edge tail vertex, if the edge&#39;s label is among the arg labels</p>
 </div><div class="card-body py-2">
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#an edge" class="text-info">an edge</a> <span class="text-light">=&gt;</span> <a href="#the outgoing vertex, or nothing when the edge's label is not among the arg labels" class="text-success">the outgoing vertex, or nothing when the edge&#39;s label is not among the arg labels</a></pre>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#an edge: its relation, or the record a label naming another space reads" class="text-info">an edge: its relation, or the record a label naming another space reads</a> <span class="text-light">=&gt;</span> <a href="#the outgoing vertex, or nothing when the edge's label is not among the arg labels" class="text-success">the outgoing vertex, or nothing when the edge&#39;s label is not among the arg labels</a></pre>
+</div>
+</div><div class="card mb-3 instset-inst-card" id="__m__db__grph__inst__prop">
+    <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
+        <span>
+            <span class="code text-primary fw-bold">prop</span>
+            <span class="ms-1"><span class="instset-doc-small-code"><span class="code text-info">#</span></span><span class="text-muted mx-1">=&gt;</span><span class="instset-doc-small-code"><a href="m.html#__m__rec{?}" data-bs-toggle="tooltip" title="maybe range" class="code text-success">rec{?}</a></span></span>
+        </span>
+        <small class="text-muted code">/m/db/grph/inst/prop</small>
+    </div>
+    <div class="card-body p-2"><div class="variant-row">
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__db__grph__inst__prop-doc-0-tab').click();document.getElementById('__m__db__grph__inst__prop-doc-0').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">prop?rec{?}&lt;=#(){&lt;j&gt;}</code></pre>
+<div class="declared-row"><span class="law-chip law-pure">pure<span class="chip-tip"><span class="chip-tip-name">pure</span><span class="chip-tip-desc">the effect axis: the result is a function of the lhs and args alone — no write, no print, no spawn. Declared, never inferred</span></span></span></div>
+</div>
+</div>
+    
+    <div class="card-body border-top py-2">
+    <p class="mb-0 text-light"> returns the lhs element&#39;s properties: an edge&#39;s, at its prop, and a vertex&#39;s, its record</p>
+</div><div class="card-body py-2">
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#an element: an edge's relation, or a vertex's record" class="text-info">an element: an edge&#39;s relation, or a vertex&#39;s record</a> <span class="text-light">=&gt;</span> <a href="#the element's properties" class="text-success">the element&#39;s properties</a></pre>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__db__grph__inst__values">
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">

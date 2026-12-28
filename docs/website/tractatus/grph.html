@@ -657,7 +657,7 @@ mtron&gt; *g:person/+     ​5​
 <table>
 <tr>
 <td><i class="conum" data-value="1"></i><b>1</b></td>
-<td>the modern graph&#8217;s schema, an instruction set of the types of its labels (<code>person</code> and <code>software</code> vertices, uri types refining <code>V</code> whose properties are typed by their <code>prop</code> types, <code>person/prop</code> and <code>software/prop</code>, and <code>knows</code> and <code>created</code> edges; <code>V/prop</code> is the sum of the vertices' prop types and <code>E</code> the union of the edges' types) at <code>/tp3/modern</code>, read from disk.</td>
+<td>the modern graph&#8217;s schema, an instruction set of the types of its labels (<code>person</code> and <code>software</code> vertices, uri types refining <code>V</code> whose properties are typed by their <code>prop</code> types, <code>person/prop</code> and <code>software/prop</code>, and <code>knows</code> and <code>created</code> edges, relations from a person to a person or to a software whose properties are typed by <code>knows/prop</code> and <code>created/prop</code>; <code>V/prop</code> is the sum of the vertices' prop types and <code>E</code> the sum of the edges' types) at <code>/tp3/modern</code>, read from disk.</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="2"></i><b>2</b></td>
@@ -784,11 +784,11 @@ The same traversals expressed using both forms:</p>
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *g:V/1     ​1​
 ==&gt;person/prop::[name=&gt;'marko',age=&gt;29]
 mtron&gt; *g:V/1/OUT     ​2​
-==&gt;created::[weight=&gt;0.4]
-==&gt;knows::[weight=&gt;0.5]
-==&gt;knows::[weight=&gt;1.0]
+==&gt;created::(person::g:V/1=&gt;software::g:V/3)
+==&gt;knows::(person::g:V/1=&gt;person::g:V/2)
+==&gt;knows::(person::g:V/1=&gt;person::g:V/4)
 mtron&gt; *g:V/1/OUT/created     ​3​
-==&gt;created::[weight=&gt;0.4]
+==&gt;created::(person::g:V/1=&gt;software::g:V/3)
 mtron&gt; *g:V/1/OUT/created/IN     ​4​
 ==&gt;software/prop::[name=&gt;'lop',
                    lang=&gt;'java']
@@ -798,7 +798,10 @@ mtron&gt; *g:V/1/OUT/knows/IN/name     ​5​
 mtron&gt; *g:V/1/OUT/knows/IN/+.count()     ​6​
 ==&gt;2
 mtron&gt; *g:E/7/IN/name     ​7​
-==&gt;'vadas'</code></pre>
+==&gt;'vadas'
+mtron&gt; *g:V/1/OUT/knows/prop/weight     ​8​
+==&gt;0.5
+==&gt;1.0</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
@@ -807,11 +810,11 @@ mtron&gt; *g:E/7/IN/name     ​7​
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *g:V/1     ​1​
 ==&gt;person/prop::[name=&gt;'marko',age=&gt;29]
 mtron&gt; *g:V/1.outE()     ​2​
-==&gt;created::[weight=&gt;0.4]@g:E/9
-==&gt;knows::[weight=&gt;0.5]@g:E/7
-==&gt;knows::[weight=&gt;1.0]@g:E/8
+==&gt;created::(person::g:V/1=&gt;software::g:V/3)@g:E/9
+==&gt;knows::(person::g:V/1=&gt;person::g:V/2)@g:E/7
+==&gt;knows::(person::g:V/1=&gt;person::g:V/4)@g:E/8
 mtron&gt; *g:V/1.outE(created)     ​3​
-==&gt;created::[weight=&gt;0.4]@g:E/9
+==&gt;created::(person::g:V/1=&gt;software::g:V/3)@g:E/9
 mtron&gt; *g:V/1.out(created)     ​4​
 ==&gt;software/prop::[name=&gt;'lop',
                    lang=&gt;'java']@g:V/3
@@ -821,7 +824,10 @@ mtron&gt; *g:V/1.out(knows)&gt;&gt;name     ​5​
 mtron&gt; *g:V/1.out(knows).count()     ​6​
 ==&gt;2
 mtron&gt; *g:E/7.inV()&gt;&gt;name     ​7​
-==&gt;'vadas'</code></pre>
+==&gt;'vadas'
+mtron&gt; *g:V/1.outE(knows).prop()&gt;&gt;weight     ​8​
+==&gt;0.5
+==&gt;1.0</code></pre>
 </div>
 </div></div></td>
 </tr>
@@ -856,6 +862,10 @@ mtron&gt; *g:E/7.inV()&gt;&gt;name     ​7​
 <tr>
 <td><i class="conum" data-value="7"></i><b>7</b></td>
 <td>Edge 7&#8217;s incoming vertex name.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="8"></i><b>8</b></td>
+<td>The weights of vertex <code>1&#8217;s `knows</code> edges. An edge is its relation, its tail&#8217;s id to its head&#8217;s, typed by its label (<code>knows::(person::g:V/1&#8658;person::g:V/2)</code>), and its properties are below it, at its <code>prop</code>.</td>
 </tr>
 </table>
 </div>
@@ -907,7 +917,7 @@ These navigation primitives hide the graph encoding specifics, enabling the same
 <p><code>out?rec{*}&lt;=rec(uri{*}::T)</code></p>
 </div></div></td>
 <td class="tableblock halign-left valign-middle"><p class="tableblock">traverse to the outgoing adjacent vertices of the lhs vertex</p></td>
-<td class="tableblock halign-left valign-middle" rowspan="13"><div class="content"><div class="listingblock">
+<td class="tableblock halign-left valign-middle" rowspan="14"><div class="content"><div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">  vertex        edge        vertex
 ┌────────┐  ┌─────────┐   ┌────────┐
@@ -934,43 +944,49 @@ These navigation primitives hide the graph encoding specifics, enabling the same
 </tr>
 <tr>
 <td class="tableblock halign-left valign-middle"><div class="content"><div class="paragraph">
-<p><code>outE?rec{*}&lt;=rec(uri{*}::T)</code></p>
+<p><code>outE?#{*}&lt;=rec(uri{*}::T)</code></p>
 </div></div></td>
-<td class="tableblock halign-left valign-middle"><p class="tableblock">traverse to the outgoing incident edges of the lhs vertex</p></td>
+<td class="tableblock halign-left valign-middle"><p class="tableblock">traverse to the outgoing incident edges of the lhs vertex, each its relation</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-middle"><div class="content"><div class="paragraph">
-<p><code>inE?rec{*}&lt;=rec(uri{*}::T)</code></p>
+<p><code>inE?#{*}&lt;=rec(uri{*}::T)</code></p>
 </div></div></td>
-<td class="tableblock halign-left valign-middle"><p class="tableblock">traverse to the incoming incident edges of the lhs vertex</p></td>
+<td class="tableblock halign-left valign-middle"><p class="tableblock">traverse to the incoming incident edges of the lhs vertex, each its relation</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-middle"><div class="content"><div class="paragraph">
-<p><code>bothE?rec{*}&lt;=rec(uri{*}::T)</code></p>
+<p><code>bothE?#{*}&lt;=rec(uri{*}::T)</code></p>
 </div></div></td>
-<td class="tableblock halign-left valign-middle"><p class="tableblock">traverse to both the incoming and outgoing incident edges of the lhs vertex</p></td>
+<td class="tableblock halign-left valign-middle"><p class="tableblock">traverse to both the incoming and outgoing incident edges of the lhs vertex, each its relation</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-middle"><div class="content"><div class="paragraph">
-<p><code>inV?rec{?}&lt;=rec(uri{*}::T)</code></p>
+<p><code>inV?rec{?}&lt;=#(uri{*}::T)</code></p>
 </div></div></td>
 <td class="tableblock halign-left valign-middle"><p class="tableblock">traverse to the incoming incident vertex of the lhs edge</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-middle"><div class="content"><div class="paragraph">
-<p><code>outV?rec{?}&lt;=rec(uri{*}::T)</code></p>
+<p><code>outV?rec{?}&lt;=#(uri{*}::T)</code></p>
 </div></div></td>
 <td class="tableblock halign-left valign-middle"><p class="tableblock">traverse to the outgoing incident vertex of the lhs edge</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-middle"><div class="content"><div class="paragraph">
-<p><code>bothV?rec{*}&lt;=rec(uri{*}::T)</code></p>
+<p><code>bothV?rec{*}&lt;=#(uri{*}::T)</code></p>
 </div></div></td>
 <td class="tableblock halign-left valign-middle"><p class="tableblock">traverse to both the incoming and outgoing incident vertex of the lhs edge</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-middle"><div class="content"><div class="paragraph">
-<p><code>addE?rec{*}&lt;=#(uri::T,#{+}::T,rec{?}::T)</code></p>
+<p><code>prop?rec{?}&lt;=#()</code></p>
+</div></div></td>
+<td class="tableblock halign-left valign-middle"><p class="tableblock">return the lhs element&#8217;s properties: an edge&#8217;s, below it at its <code>prop</code>, and a vertex&#8217;s, its record</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-middle"><div class="content"><div class="paragraph">
+<p><code>addE?rel{*}&lt;=#(uri::T,#{+}::T,rec{?}::T)</code></p>
 </div></div></td>
 <td class="tableblock halign-left valign-middle"><p class="tableblock">add a labeled edge from the lhs vertex to each target vertex, with optional properties</p></td>
 </tr>
@@ -1230,7 +1246,7 @@ mtron&gt; *acme:customers/357     ​2​
     city=&gt;'nowhere',
     state=&gt;ND]
 mtron&gt; @g:V/1.addE(consulted,|*acme:customers/357)     ​3​
-==&gt;consulted::[=&gt;]@g:E/27
+==&gt;consulted::(person::g:V/1=&gt;g:V/25)@g:E/27
 mtron&gt; *g:V/1/OUT/consulted/IN     ​4​
 ==&gt;[name=&gt;'fhatpig',
     contact_last=&gt;'stynx',

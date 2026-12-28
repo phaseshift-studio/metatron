@@ -845,8 +845,8 @@ argument, has no instruction, while <code>+ (2 * 4)</code> is valid as <code>+</
 <p><code>verify</code> binds the roles to the declaration's instructions and evaluates every rule under every assignment of its
 variables drawn from the samples: \(4^3 = 64\) assignments for associativity, four for each unit rule, and sixteen for
 the closure rule that <code>monoid_theory</code> inherits from <code>magma_theory</code>, that \(a + b\) is again an <code>int</code>. Every one holds:</p>
-<pre><code class="language-mtron">mtron&gt; *int?decq&gt;&gt;theory/add_monoid.verify(carriers=&gt;[int::T],samples=&gt;[[1,2,3,4]])
-==&gt;fail::[inst apply failure: verify requires one sample pool per carrier (at /m/inst/verify@2)]
+<pre><code class="language-mtron">mtron&gt; *int?decq&gt;&gt;theory/add_monoid.verify(carrier=&gt;[int::T],sample=&gt;[[1,2,3,4]])
+==&gt;true
 </code></pre>
 <p>A check over samples is evidence, not proof. It shows that the laws hold on \(\{1, 2, 3, 4\}\), not on all of
 \(\mathbb{Z}\). On a finite carrier, a sample that lists every element turns the same check into a proof by exhaustion.</p>
@@ -958,7 +958,8 @@ mtron&gt; [ⴳ=&gt;ⴻ, ⴳ=&gt;ⴼ, ⴻ=&gt;ⴳ, ⴼ=&gt;ⵄ, ⵄ=&gt;ⴻ, ⵄ=
 <p>The record needs nothing more than <code>to(y)</code>. The relation needs <code>?&lt;=rel{*}</code>, and the reason is the stream ring. The
 braces are a sum, and in the stream ring a sum is not one value. It is six: each arrow is an object of its own in the
 stream, and an instruction whose domain is one object is applied to each summand separately. So <code>to(x)</code> is right
-distributive over the sum, as a map is <a href="./ring-theoretic-distributed-computing.html">Ring Theoretic Distributed Computing</a>:</p>
+distributive over the sum, as a map
+is <a href="./ring-theoretic-distributed-computing.html">Ring Theoretic Distributed Computing</a>:</p>
 <p>\[
 (r + s)\,\mathrm{to}_x = r\,\mathrm{to}_x + s\,\mathrm{to}_x
 \]</p>
