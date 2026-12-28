@@ -2203,6 +2203,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
                 tc("M28", "Bulk rec write to wildcard", s("$$/a28/b1->[cname=>'Alice',ccount=>0]", "$$/a28/b2->[cname=>'Bob',ccount=>0]"), "@<$$/a28/+> >>= [cname=>'Mickey']", "*<$$/a28/+/cname>", "{2}'Mickey'", t("wildcard", "C__")),
                 tc("M29", "Bulk toggle boolean", s("$$/a29/b1->[cactive=>true]", "$$/a29/b2->[cactive=>false]"), "@<$$/a29/+> >>= [cactive=>not(_)]", "*<$$/a29/+/cactive>", "{false,true}", t("wildcard", "C__")),
                 tc("M30", "Bulk compute on counter", s("$$/a30/b1->[ccnt=>0]", "$$/a30/b2->[ccnt=>5]"), "@<$$/a30/+> >>= [ccnt=>+1]", "*<$$/a30/+/ccnt>", "{1,6}", t("wildcard", "C__")),
+                tc("M50", "Bulk update across a branch set, each match at its own arm's address", s("$$/a50/b1->[ccnt=>0]", "$$/a51/b2->[ccnt=>5]"), "@<$$/{a50,a51}/+> >>= [ccnt=>+1]", "*<$$/{a50,a51}/+/ccnt>", "{1,6}", t("wildcard", "C__")),
                 tc("M31", "Bulk self-ref string compute", s("$$/a31/b1->[cname=>'Acme Corp',ccity=>'NYC']", "$$/a31/b2->[cname=>'Globex Inc',ccity=>'LA']"), "@<$$/a31/+> >>= (-<[cname=>-<[>>cname,' ',>>ccity]._/sum()\\_>-,ccity => >>ccity])", "*<$$/a31/+/cname>", "{'Acme Corp NYC','Globex Inc LA'}", t("wildcard", "C__"))
         );
     }

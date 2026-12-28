@@ -1968,10 +1968,16 @@ public interface Obj
                                                                    Machine.Helper.locate(Machine.current().vid(), inst.arg(0).uriValue());
                                                            if (!pattern.hasPattern())
                                                                return Space.Helper.anchor(Machine.read(pattern), pattern.p(cInt.ONE()));
-                                                           final fURI head = Space.Helper.head(pattern);
-                                                           return objs(Machine.read(pattern.asBranch()).stream()
-                                                                               .map(x -> Space.Helper.anchor(x.asRel().second(),
-                                                                                                             head.extend(x.asRel().first().uriValue()))));
+                                                           // A BRANCH SET IS READ ARM BY ARM, each match anchored below its own arm's head: a read
+                                                           // keys an arm's matches below that arm's head, and the head of the whole set names no
+                                                           // address (x/{a,b}, whose write is received on every term)
+                                                           return objs(pattern.branches()
+                                                                               .flatMap(arm -> {
+                                                                                   final fURI head = Space.Helper.head(arm);
+                                                                                   return Machine.read(arm.asBranch()).stream()
+                                                                                           .map(x -> Space.Helper.anchor(x.asRel().second(),
+                                                                                                                         head.extend(x.asRel().first().uriValue())));
+                                                                               }).toList());
                                                        }).create(),
                                                InstBuilder.build().tid(AND_INST_TID).dom(A, "any objs").rng(BOOL_TID, "true if all objs are true")
                                                        .argLst(BOOL_TYPE, BOOL_TYPE, BOOL_TYPE.maybe(), BOOL_TYPE.maybe(), BOOL_TYPE.maybe(),
