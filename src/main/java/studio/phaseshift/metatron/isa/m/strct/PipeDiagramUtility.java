@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package studio.phaseshift.metatron.util;
+package studio.phaseshift.metatron.isa.m.strct;
 
 import org.jline.utils.WCWidth;
 import studio.phaseshift.metatron.isa.m.type.Obj;
