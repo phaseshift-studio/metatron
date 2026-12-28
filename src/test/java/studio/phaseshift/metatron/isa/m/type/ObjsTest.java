@@ -348,15 +348,15 @@ public class ObjsTest extends AbstractObjTest {
 
     /**
      * A CLONE HOLDS THE MEMBERS IT IS GIVEN (review, 2026-12-28): MObjs.clone(jvm, tid, vid) cloned the bag's own members,
-     * whatever it was given, so resolve(), which hands it the members it resolved, returned the bag unresolved, and
-     * jvm(members) returned the bag the members were to replace. plus(1) and mult(2) resolved on an int are bound to their
-     * int contracts.
+     * whatever it was given, so jvm(members) returned the bag the members were to replace. A BAG'S MEMBERS ARE ITS DATA
+     * (2026-12-28): resolving it binds none of them, as resolving a rec binds none of its values, so plus(1) and mult(2)
+     * in a bag resolved on an int stay as written.
      */
     @Test
     public void testACloneHoldsTheMembersItIsGiven() {
         final Inst plus = ObjmtronSerializer.parse("plus(1)").asCode().insts().getFirst();
         final Inst mult = ObjmtronSerializer.parse("mult(2)").asCode().insts().getFirst();
-        checkEquality(LOG, objs(plus.resolve(jnt(3)), mult.resolve(jnt(3))), objs(plus, mult).resolve(jnt(3)), true);
+        checkEquality(LOG, objs(plus, mult), objs(plus, mult).resolve(jnt(3)), true);
         checkEquality(LOG, objs(jnt(3), jnt(4)), objs(jnt(1), jnt(2)).jvm(List.of(jnt(3), jnt(4))), true);
     }
 

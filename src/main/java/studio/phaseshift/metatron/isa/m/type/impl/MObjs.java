@@ -219,7 +219,11 @@ public class MObjs implements Objs, AutoCloseable {
 
     @Override
     public Obj resolve(final Obj obj) {
-        return this.clone(this.jvm.stream().map(o -> o.resolve(obj)).toList(), ALL_STAR, this.vid);
+        // A BAG'S MEMBERS ARE ITS DATA (2026-12-28): resolving a bag binds none of them, as resolving a rec binds none of
+        // its values. A call's literal argument is resolved while the call compiles, so once this kept what its members
+        // resolved to, a bag written as a value, {[cb=>0,cc=>2],plus([cb=>plus(1)])} (AbstractSpaceTest M48), was stored
+        // with its plus bound to rec's contract
+        return this.clone(this.jvm, ALL_STAR, this.vid);
     }
 
     @Override
