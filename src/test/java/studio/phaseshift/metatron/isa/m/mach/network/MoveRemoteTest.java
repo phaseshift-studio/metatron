@@ -143,7 +143,7 @@ public class MoveRemoteTest extends AbstractMetatronTest {
             // THE CUT GATHERS ITS STREAM (dom A{*}), and a tail of one instruction maps over all of it
             "{1,2,3}.move(<~::..>).plus(1)                                                                                               % start({1,2,3}).cut?<=int{3}(<~::..>,plus?int<=int(1))                                                                                         % <ERROR>",
             "{1,2,3}.move(<::>).plus(1)                                                                                                  % start({1,2,3}).cut?<=int{3}(<::>,plus?int<=int(1))                                                                                            % {2,3,4}",
-            // THE TAIL IS COMPILED BY THE MACHINE IT LANDS IN: only /b's network calls loop://self `//only`, so the
+            // THE TAIL IS COMPILED BY THE MACHINE THAT RECEIVES IT: only /b's network calls loop://self `//only`, so the
             // move inside the tail reaches the peer only because /b compiled it (the root would ship to a name it never
             // declared). A tail of one instruction too: /b compiles move(<//only::c::>) into the cut that reaches the peer,
             // where run as it was written, a move instruction cannot leave this server

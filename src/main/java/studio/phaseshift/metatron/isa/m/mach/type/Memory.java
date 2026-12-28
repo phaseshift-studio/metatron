@@ -322,7 +322,7 @@ public interface Memory extends Space, Component, Component.Prefix, Closeable {
                 obj.selfVID(resolved);
             return this.write(resolved, obj);
         }
-        // A WRITE TELLS THE TYPE GRAPH ONCE IT HAS LANDED (review, 2026-12-26): a type resolved while the write runs (by
+        // A WRITE TELLS THE TYPE GRAPH ONCE IT HAS BEEN RECEIVED (review, 2026-12-26): a type resolved while the write runs (by
         // a q-proc's guard, or by another thread) reads what the write replaces and is cached under the generation it
         // read, so only a notice after the data is received takes it back (TypeGraph.memo watches before it resolves). Told
         // before, the graph moved first, and a resolution in between kept the replaced type for good

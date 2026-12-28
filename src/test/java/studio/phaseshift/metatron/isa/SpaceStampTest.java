@@ -356,7 +356,7 @@ public class SpaceStampTest extends AbstractMetatronTest {
     }
 
     /**
-     * A WRITE THROUGH A PEER LANDS AS A LOCAL WRITE DOES: the peer's store keeps no vid, and a read there stamps the
+     * A WRITE THROUGH A PEER IS RECEIVED AS A LOCAL WRITE IS: the peer's store keeps no vid, and a read there anchors the
      * address it answered from. A loop peer is this machine and serializes nothing, so the far side is read back here;
      * that what crosses a wire carries no vid is stated over a real socket (NetworkWsDialTest).
      */

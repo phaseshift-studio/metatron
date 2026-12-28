@@ -786,8 +786,8 @@ public final class QCollection {
                 })
                 // qless write: every write to the space is judged on each level it is received at, the level of an address
                 // being its depth below its nearest declaration and the term that reaches it there. A PATTERN WRITE
-                // LANDS
-                // ON THE ADDRESSES IT MATCHES, all at once, so a level is judged with every change on it, and a BRANCH
+                // IS RECEIVED
+                // AT THE ADDRESSES IT MATCHES, all at once, so a level is type checked with every change on it, and a BRANCH
                 // on the entries it lays out (Space.Helper.resolveWrite: x/ -> [a=>1] writes x/a, the rest of x kept).
                 // A LEVEL IS CLOSED WHATEVER WRITES IT: a poly written at an address puts its parts on the levels below
                 // (x -> [a=>'s'] puts 's' at x/a, as x/a -> 's' does), so its parts are judged where a declaration

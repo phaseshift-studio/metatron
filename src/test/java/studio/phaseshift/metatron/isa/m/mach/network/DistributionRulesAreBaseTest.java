@@ -431,7 +431,7 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE TAIL IS COMPILED WHERE IT LANDS: a cut into this machine's own root compiles plus(1).sum() when it runs, and
+     * THE TAIL IS COMPILED WHERE IT IS RECEIVED: a cut into this machine's own root compiles plus(1).sum() when it runs, and
      * that compilation deals it over the peer the root connected; the fold answers its value either way.
      */
     @Test

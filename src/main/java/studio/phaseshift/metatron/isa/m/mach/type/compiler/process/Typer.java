@@ -69,7 +69,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * {@code analyzer} keeps what it is asked: the type at an address ({@link #type}).
  * <p>
  * {@link Helper} is the funnel. It also holds the stage's <b>deduction rule</b> — which instruction <em>implementation</em>
- * a type is received at (the contract between a family read and the resolver).
+ * a type resolves to (the contract between a family read and the resolver).
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
@@ -254,11 +254,11 @@ public interface Typer extends Component, Compiler.Stage<Code> {
         private Helper() {}
 
         /**
-         * THE INSTRUCTION A TYPE LANDS ON — the most specific registered contract of {@code genericInst}'s family
+         * THE INSTRUCTION A TYPE RESOLVES TO — the most specific registered contract of {@code genericInst}'s family
          * whose {@code dom} lies on {@code type}'s single path to the root ({@code nat -> int -> #}), ranked
          * closest-to-the-token first. {@code nat::T}'s {@code plus} is the {@code int}-dom contract; an
          * {@code imperial} {@code plus} is its own, {@code real}'s is next, and its sibling {@code metric}'s is
-         * never admitted. So a type with no implementation of its own continues up its path until it is received at a
+         * never admitted. So a type with no implementation of its own continues up its path until it resolves to a
          * base type's — which is what makes {@code ?dom=nat} resolve at all.
          * <p>
          * The returned instruction is the registered contract itself: its {@code tid} names the endpoints it was

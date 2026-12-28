@@ -227,7 +227,7 @@ public final class mcpMetatronBuilder {
     }
 
     /**
-     * WHAT A LANDED JOB PRINTED (its answer's std:out on the shared console's stream) printed again on this tool call's
+     * WHAT A FINISHED JOB PRINTED (its answer's std:out on the shared console's stream) printed again on this tool call's
      * stdout, so the call's answer leads with it as any tool's answer leads with what it printed (mcpServer).
      */
     private static void printedBy(final Rec received) {
@@ -560,7 +560,7 @@ public final class mcpMetatronBuilder {
                                             // MOST JOBS ANSWER QUICKLY (Marko, 2026-12-02): waiting SUBMIT_WAIT for the
                                             // answer to be received saves the
                                             // agent a status round trip, and a job still running then hands back its
-                                            // machine. Landed, not
+                                            // machine. Received, not
                                             // merely computed: a history read next holds the answer, and the agent's
                                             // next line comes after it
                                             final Rec received = exec.answered(job.vid(), SUBMIT_WAIT);
@@ -574,7 +574,7 @@ public final class mcpMetatronBuilder {
                                             }
                                             printedBy(received);
                                             final Obj value = received.at(uri(OBJ));
-                                            // A FAILED JOB LANDED ITS FAIL CAUGHT, inert on the ledger: to the agent it
+                                            // A FAILED JOB'S FAIL ARRIVES CAUGHT, inert on the ledger: to the agent it
                                             // is still this
                                             // call's failure, answered as a fresh, unfiled fail of the same cause
                                             return value.isCaughtFail()

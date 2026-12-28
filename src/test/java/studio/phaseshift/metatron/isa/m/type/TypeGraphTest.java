@@ -226,7 +226,7 @@ public class TypeGraphTest extends AbstractMetatronTest {
     }
 
     /**
-     * A TYPE RESOLVED WHILE ITS ADDRESS IS WRITTEN IS TAKEN BACK ONCE THE WRITE LANDS (review, 2026-12-26): a resolution
+     * A TYPE RESOLVED WHILE ITS ADDRESS IS WRITTEN IS TAKEN BACK ONCE THE WRITE IS RECEIVED (review, 2026-12-26): a resolution
      * made before the data is received, here by a q-proc's guard as by another thread, reads what the write replaces and is
      * cached under the generation it read, so the graph is told after the write is received. Told before it, the graph moved
      * first, and the type the write replaced stayed cached for good.

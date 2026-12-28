@@ -723,7 +723,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
         // the q-proc pipeline is every space's: its guards judge the write before it is received, and its broadcasts tell of
         // it after (QProc.Layer.write)
         return QProc.Layer.write(this, vid, obj, () -> {
-            // EVERY BRANCH BELOW LANDS IN A TABLE, so the version advances here, where the mutation
+            // EVERY BRANCH BELOW WRITES TO A TABLE, so the version advances here, where the mutation
             // begins, and once more where it ends — a version bumped per branch is a version a new
             // branch can forget.
             this.isaChanged();

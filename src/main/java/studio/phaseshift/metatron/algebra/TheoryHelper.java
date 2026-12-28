@@ -192,7 +192,7 @@ public class TheoryHelper extends MRec {
     private static final AtomicLong WRITES = new AtomicLong();
 
     /**
-     * A {@code ?decq} DECLARATION LANDED at {@code address} ({@code QCollection.EVICT}): its type's memoized algebra is
+     * A {@code ?decq} DECLARATION WRITTEN TO {@code address} ({@code QCollection.EVICT}): its type's memoized algebra is
      * dropped, so is every algebra a type inherited (the declaration may lie on its path), and a read already in flight
      * will not memoize what it saw before.
      */

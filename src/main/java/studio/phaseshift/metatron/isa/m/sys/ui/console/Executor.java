@@ -333,7 +333,7 @@ public final class Executor extends MRec {
             }));
             return mach;
         } catch (final Exception | StackOverflowError e) {
-            // A JOB WHOSE ANSWER CANNOT LAND IS NO JOB: started without its watcher, it would run unseen and stay
+            // A JOB WHOSE ANSWER CANNOT BE RECEIVED IS NO JOB: started without its watcher, it would run unseen and stay
             // listed as running forever, so it is stopped and its fail is received in its place
             if (null != started)
                 started.stop();
@@ -475,7 +475,7 @@ public final class Executor extends MRec {
     }
 
     /**
-     * Land an answer: the next entry of the stream, naming the submit it answers, who submitted it, and the machine
+     * Receive an answer: the next entry of the stream, naming the submit it responds to, who submitted it, and the machine
      * that answered it, if one did — which is let go in the same act. The submitter is handed the answer as it came;
      * the ledger holds (Marko, 2026-12-02):
      * <ul>
@@ -505,7 +505,7 @@ public final class Executor extends MRec {
         final Obj received = answer.isFail() ? answer.asFail().caught()
                 : null != read ? auto_from_(read).tryToInst()
                 : clip(answer);
-        // WHAT THE JOB PRINTED LANDS WITH ITS ANSWER, as std:out: a started job is let go as it is received, and its capture
+        // WHAT THE JOB PRINTED IS RECEIVED WITH ITS ANSWER, as std:out: a started job is let go as it is received, and its capture
         // closes (a thread it started that outlives it prints to the terminal)
         final Job job = null == machine ? null : this.running.remove(machine.vid());
         final mSystem.Capture kept = null == job ? printed : job.printed();

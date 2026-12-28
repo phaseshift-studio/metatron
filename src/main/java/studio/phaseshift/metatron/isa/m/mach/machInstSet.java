@@ -2149,7 +2149,7 @@ public class machInstSet extends AbstractInstSet {
                 final boolean moving = MOVE_INST_TID.equals(inst.tid().basePath());
                 final boolean computedMove = moving && !inst.arg(0).isNoObj()
                         && (!inst.arg(0).isUri() || inst.arg(0).uriValue().hasTemplates());
-                // WHERE A WRITTEN MOVE LANDS, aligned here, and whether the thread follows it: never to a host, whose
+                // WHERE A WRITTEN MOVE ARRIVES, aligned here, and whether the thread follows it: never to a host, whose
                 // tail runs in the peer's frame, and never to A SUM OF PLACES (<//{0,1}>, <::a::{b,c}::>), which the
                 // cut runs as a lane at each of its terms (Marko, 2026-12-10), a thread standing in one machine at a
                 // time. Such a move is cut wherever it stands in the chain, and what follows its back() runs here

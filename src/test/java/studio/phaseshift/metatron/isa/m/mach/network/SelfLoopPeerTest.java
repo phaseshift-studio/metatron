@@ -110,7 +110,7 @@ public class SelfLoopPeerTest extends AbstractMetatronTest {
     }
 
     /**
-     * A SELF-LOOP LANDS IN THE MACHINE IT NAMES: a cut whose target reaches this machine's own listener and names a
+     * A SELF-LOOP IS RECEIVED IN THE MACHINE IT NAMES: a cut whose target reaches this machine's own listener and names a
      * machine in its tree, {@code //me::kid::}, runs its tail in that machine, which reads its own data there. Here it
      * would read the root's, which holds none. A path names data, never a machine (rulings 6 and 10, phase 3 (b) retired
      * the legacy route {@code //me/kid}), so a cut there is refused rather than received somewhere else. A route that
@@ -119,7 +119,7 @@ public class SelfLoopPeerTest extends AbstractMetatronTest {
      * Each refusal is read by its reason, as {@code <ERROR>} alone would pass for any failure.
      */
     @Test
-    void testASelfLoopCutLandsInTheMachineItNames() {
+    void testASelfLoopCutIsReceivedInTheMachineItNames() {
         final Machine root = Machine.current();
         final Machine kid = root.push(f("~::self_loop_kid::"));
         Machine.write(f("~/probe"), jnt(41));

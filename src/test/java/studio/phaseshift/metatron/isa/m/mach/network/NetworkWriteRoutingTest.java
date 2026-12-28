@@ -83,7 +83,7 @@ public class NetworkWriteRoutingTest extends AbstractMetatronTest {
     }
 
     /**
-     * A DIAL ASKED FOR A FRAME LANDS IN THAT FRAME, wherever the caller stands. {@code connect} reads and writes
+     * A CONNECTION ASKED FOR A FRAME IS HELD IN THAT FRAME, wherever the caller stands. {@code connect} reads and writes
      * {@code this.peers()}, so the level that answers is the one the method was called on — not {@code current()}.
      */
     @Test

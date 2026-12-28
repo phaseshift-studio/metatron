@@ -1166,7 +1166,7 @@ public class ThreadExecutorTest extends AbstractMetatronTest {
     }
 
     /**
-     * A STOP THAT LANDS IN THE REST ENDS THE THREAD QUIETLY: no thread failure is logged, and the rhs stays the last
+     * A STOP THAT ARRIVES IN THE REST ENDS THE THREAD QUIETLY: no thread failure is logged, and the rhs stays the last
      * cycle's (the rest once raised the stop's interrupt as a failure and wrote it over the rhs).
      */
     @Test

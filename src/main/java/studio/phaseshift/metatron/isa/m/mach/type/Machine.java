@@ -1068,7 +1068,7 @@ public interface Machine extends Rec, AutoCloseable {
         }
 
         /**
-         * AN UPDATE IS APPLIED WHERE IT LANDS (Marko, 2026-12-21: "get whats at the uri, apply it to the obj, and put the
+         * AN UPDATE IS APPLIED WHERE IT IS WRITTEN (Marko, 2026-12-21: "get whats at the uri, apply it to the obj, and put the
          * result back at the uri"): {@code <x?update> -> |plus(2)} comes through the access point as any write does, and at its
          * end, past the network, applies the written code to x, read anchored as {@code @x} reads it. The anchored answer
          * writes itself back as any anchored change does ({@link Obj.Helper#objCheckAndSave}: a vid and a changed jvm), so
@@ -1088,7 +1088,7 @@ public interface Machine extends Rec, AutoCloseable {
         }
 
         /**
-         * A MERGE APPENDS WHERE IT LANDS (Marko, 2026-12-21: "?merge gives you append"): {@code <x?merge> -> v} stores
+         * A MERGE APPENDS WHERE IT IS WRITTEN (Marko, 2026-12-21: "?merge gives you append"): {@code <x?merge> -> v} stores
          * x's value plus v, the sum the rec ring's plus is ({@link Poly.Helper#mergeObjRecursion}): recs join key by key,
          * an empty slot takes v, and any other two values are both kept, so a value merged twice counts twice. Two places
          * that each wrote part of one key's value both keep their part, where a write keeps the last. A keyed value merged
