@@ -529,9 +529,12 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
                                 ? Helper.passed(before, resolvedInst)
                                 : resolvedInst.rng();
                         final fURI operation = resolvedInst.tid().basePath();
+                        // a nomadic step is known by its operation, as the nomadic extractor knows it: a generic move bound to
+                        // an int states the int in its tid, where its claim is published at the bare operation
                         declared = null == lifted && resolvedInst.hasf() && !resolvedInst.isInitial()
                                 && !FROM_INST_TID.equals(operation) && !AT_INST_TID.equals(operation)
-                                && !PURE_FROM_INST_TID.equals(operation) && !Law.Helper.declares(resolvedInst.tid(), Law.nomadic);
+                                && !PURE_FROM_INST_TID.equals(operation)
+                                && Law.Helper.claimants(Law.nomadic).stream().noneMatch(term -> operation.equals(term.tid().basePath()));
                         if (declared && !declaredIn) {
                             // the contract dispatch selects for the type the step met hands that type on where it declares
                             // a type variable for its range (dedup's A{*}), as a step no contract is found for does

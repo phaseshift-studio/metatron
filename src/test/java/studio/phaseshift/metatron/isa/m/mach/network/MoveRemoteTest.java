@@ -149,6 +149,10 @@ public class MoveRemoteTest extends AbstractMetatronTest {
             // the peer, where run as it was written, a move instruction cannot leave this server
             "5.move(<~::b::>).move(<//only::c::>).plus(1)                                                                                     % start(5).cut?<=int(<~::b::>,move(<//only::c::>).plus?int<=int(1))                                                                               % 6",
             "5.move(<~::b::>).move(<//only::c::>)                                                                                             % start(5).cut?<=int(<~::b::>,move(<//only::c::>))                                                                                       % 5",
+            // ... AND AFTER A STEP THAT DECLARES ITS RANGE: plus(1) states int, and a move's range is still no declared
+            // range (Law.nomadic), so the move after it is left for /b to compile, where //only is a name. The cut keeps
+            // #{*}, as it does after any step that answers per obj
+            "5.plus(1).move(<~::b::>).move(<//only::c::>).plus(1)                                                                             % start(5).plus(1).cut(<~::b::>,move(<//only::c::>).plus?int<=int(1))                                                                         % 7",
             // BACK() ENDS THE CUT (Marko, 2026-12-04: "back() would stop the cut()"): what follows it is cut to the machine the
             // move was made in, the root here, and a move closed where it is made goes nowhere, so the pair is dropped
             "5.move(<~::a::>).plus(1).back().plus(2)                                                                                       % start(5).cut?<=int(<~::a::>,plus?int<=int(1)).cut(<::>,plus(2))                                                                     % 8",

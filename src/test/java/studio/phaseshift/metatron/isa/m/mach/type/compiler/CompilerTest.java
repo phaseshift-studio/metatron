@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.mach.type.compiler;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.furi.fURI;
@@ -559,6 +560,19 @@ public class CompilerTest extends AbstractMetatronTest {
         assertFalse(uris.get(1).hasf(), () -> "a step after a read of uris waits for its objs: " + uris);
         final List<Inst> handed = Machine.compile("*/compiler_test_uris.dedup().rshift()").asCode().insts();
         assertFalse(handed.get(2).hasf(), () -> "a step after a step that hands the read's type on waits too: " + handed);
+    }
+
+    /**
+     * ... AND A READ PAST A DECLARED RANGE IS NONE EITHER (review, 2026-12-28): the >> before the read is bound, as its
+     * range is uri's own, and the step after the uris the address holds now waits for its objs. Each row: a read.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"from", "at"})
+    void testAReadPastADeclaredRangeIsNoDeclaredRange(final String reading) {
+        Machine.evaluate("/compiler_test_uris -> {<a/b>,<c/d>}");
+        final List<Inst> past = Machine.compile("start(/a).rshift()." + reading + "(/compiler_test_uris).rshift()").asCode().insts();
+        assertTrue(past.get(1).hasf(), () -> "the >> before the read is bound: " + past);
+        assertFalse(past.get(3).hasf(), () -> "a step after a read past a declared range waits for its objs: " + past);
     }
 
     /**
