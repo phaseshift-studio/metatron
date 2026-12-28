@@ -81,6 +81,13 @@ public class LawTest extends AbstractMetatronTest {
             "unit                   % inst?rng=A&dom=A",
             // a relation on the carrier — A × A → bool
             "poset                  % inst?rng=bool&dom=A&args=[A]",
+            // a graph's steps over its two sorts, vertices V and edges E (Marko, 2026-12-28): a vertex's adjacent vertices,
+            // its incident edges and an edge's incident vertices, a labeled step called with zero or more labels L, and an
+            // edge's one label
+            "incidence              % inst?rng=V{*}&dom=V | inst?rng=E{*}&dom=V | inst?rng=V{*}&dom=E",
+            "directed_incidence     % inst?rng=V{*}&dom=V | inst?rng=E{*}&dom=V | inst?rng=V{*}&dom=E",
+            "labeled_incidence      % inst?rng=V{*}&dom=V&args=[L{*}] | inst?rng=E{*}&dom=V&args=[L{*}] | inst?rng=V{*}&dom=E&args=[L{*}] | inst?rng=L&dom=E",
+            "boolean_adjacency      % inst?rng=V{*}&dom=V",
             // a fold — A{*} → A: the reducer's distributivity, and the closure it iterates
             "semi_right_distributive% inst?rng=A&dom=A{*}",
             // a form law — about an instruction's form, not an operation on a carrier
@@ -101,8 +108,9 @@ public class LawTest extends AbstractMetatronTest {
             final String rendered = signature.toString();
             assertEquals(rendered, f(rendered).toString());   // the table itself is parseable, written as written
             // the args component, which is where the operand types live, survives the parser
-            final List<String> expectedArgs = rendered.contains("args=[S]") ? List.of("S")
-                    : rendered.contains("args=[") ? List.of("A") : List.<String>of();
+            final List<String> expectedArgs = rendered.contains("args=[")
+                    ? List.of(rendered.substring(rendered.indexOf("args=[") + "args=[".length(), rendered.lastIndexOf(']')))
+                    : List.<String>of();
             assertEquals(expectedArgs, argText(signature.args()));
             assertEquals(argText(signature.args()), argText(f(rendered).args()));
         }

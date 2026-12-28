@@ -750,11 +750,11 @@ public class mInstSet extends AbstractInstSet {
                 // an edge step called with a label keeps the edges that carry it
                 for (final String role : List.of(OUT_E, IN_E, INC_E))
                     rules.add(graphCount("$va", "$ea", graphStep(role, true))
-                                      .eq_(graphCount("$va", "$ea", graphStep(role, false), instB(IS_INST_TID, lst(graphLabeled())))));
+                                      .eq_(graphCount("$va", "$ea", graphStep(role, false), is_(graphLabeled()).tryToInst().asInst())));
                 // an edge's end steps return its ends only when it carries the label
                 for (final String role : List.of(OUT_V, IN_V, INC_V))
                     rules.add(graphTraversal("$ea", graphStep(role, true)).group_(multiplicities)
-                                      .eq_(graphTraversal("$ea", instB(IS_INST_TID, lst(graphLabeled())), graphStep(role, false))
+                                      .eq_(graphTraversal("$ea", is_(graphLabeled()).tryToInst().asInst(), graphStep(role, false))
                                                    .group_(multiplicities)));
                 // adjacency follows the matching edges
                 rules.add(graphCount("$va", "$vb", graphStep(OUT, true))
@@ -817,7 +817,7 @@ public class mInstSet extends AbstractInstSet {
 
     /** Whether an edge carries the label {@code $l}. */
     private static Call graphLabeled() {
-        return MCode.code(List.of(graphStep(LABEL, false), instB(EQ_INST_TID, lst(from_(f("$l")).tryToInst()))));
+        return MCode.code(List.of(graphStep(LABEL, false), eq_(from_(f("$l")).tryToInst()).tryToInst().asInst()));
     }
 
     private static Code ruleTerm(final Call left, final fURI instruction, final Call right) {

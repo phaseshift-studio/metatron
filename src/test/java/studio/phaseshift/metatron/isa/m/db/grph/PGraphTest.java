@@ -27,14 +27,19 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.algebra.AlgebraTester;
 import studio.phaseshift.metatron.algebra.AlgebraTool;
+import studio.phaseshift.metatron.algebra.Law;
+import studio.phaseshift.metatron.algebra.PendingWrites;
 import studio.phaseshift.metatron.algebra.TheoryHelper;
 import studio.phaseshift.metatron.isa.AbstractObjTest;
 import studio.phaseshift.metatron.isa.m.db.grph.space.GraphLoader;
 import studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
+import studio.phaseshift.metatron.isa.m.type.Lst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.type.Type;
+import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
@@ -46,11 +51,12 @@ import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.CONFIG;
 import static studio.phaseshift.metatron.Tokens.IN;
+import static studio.phaseshift.metatron.Tokens.LAW;
 import static studio.phaseshift.metatron.Tokens.OUT;
 import static studio.phaseshift.metatron.Tokens.PATTERN;
+import static studio.phaseshift.metatron.Tokens.REASON;
 import static studio.phaseshift.metatron.Tokens.ROUTE;
 import static studio.phaseshift.metatron.Tokens.SCHEMA;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -59,7 +65,6 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.GRAPH_FORM;
 import static studio.phaseshift.metatron.isa.m.mInstSet.REC_TYPE;
 import static studio.phaseshift.metatron.isa.m.mInstSet.REL_TYPE;
 import static studio.phaseshift.metatron.isa.m.mInstSet.URI_TYPE;
-import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
@@ -150,33 +155,82 @@ public class PGraphTest extends AbstractObjTest {
 
     /**
      * A ROLE BOUND TO THE WRONG STEP FAILS THE THEORY: out bound to in() returns a vertex's in-adjacent vertices, which
-     * are no heads of its out-edges, so the theory's stored rules refuse it over the same samples.
+     * are no heads of its out-edges, so the laws that read out fail over the same samples, directed_incidence (out =
+     * outE.inV, adjV = out + in) and labeled_incidence (out(l) = outE(l).inV), and incidence, which reads no out, holds.
      */
     @Test
     public void testARoleBoundToTheWrongStepFailsTheTheory() {
         final Rec declared = TheoryHelper.instance(grphTypes.PGRPH_TYPE, GRAPH_FORM);
         final Map<Obj, Obj> roles = new LinkedHashMap<>(declared.jvm());
         roles.put(uri(OUT), declared.at(uri(IN)));
-        final AlgebraTool.GraphSamples samples = samples();
-        checkEquality(LOG, bool(false), bool(AlgebraTool.verify(rec(roles, declared.tid(), null),
-                List.of(samples.vertexCarrier(), samples.edgeCarrier(), samples.labelCarrier()),
-                List.of(samples.vertices(), samples.edges(), samples.labels()))), true);
+        final Type wrong = TypeBuilder.build().tid(REC_TYPE.tid()).vid(f("/pgraph_test/out_bound_to_in"))
+                .law(rec(uri(GRAPH_FORM), rec(roles, declared.tid(), null))).create();
+        PendingWrites.drainUnder(f("/pgraph_test"));
+        final AlgebraTool.Report report = AlgebraTool.analyzeType(wrong, GRAPH_LAWS, samples());
+        assertEquals(List.of(Law.directed_incidence.name(), Law.labeled_incidence.name()), laws(report.failed()),
+                     () -> report.toRec().toString());
     }
 
     /**
-     * A STRUCTURE'S SORTS EACH NEED A SAMPLE ({@link AlgebraTool.GraphSamples#of}): every graph law reads a vertex and an
-     * edge, and a verify draws its samples with repeats, so one vertex and one edge are samples enough, and a structure
-     * with no edge is refused by name.
+     * ONE VERTEX AND ONE EDGE ARE SAMPLES ENOUGH ({@link AlgebraTool.GraphSamples#of}): every graph law reads a vertex
+     * and an edge, and a verify draws its samples with repeats.
      */
     @Test
-    public void testAStructureWithNoEdgeIsRefused() {
+    public void testOneVertexAndOneEdgeAreSamplesEnough() {
         final AlgebraTool.GraphSamples lone = AlgebraTool.GraphSamples.of(ObjmtronSerializer.parse("[V=>[name=>'kit'],E=>(a=>b)]"),
                                                                           uri("V"), uri("E"), URI_TYPE, List.of(uri("knows")));
         assertEquals(List.of(1, 1), List.of(lone.vertices().size(), lone.edges().size()));
-        final Obj edgeless = ObjmtronSerializer.parse("[V=>[name=>'kit']]");
+    }
+
+    /**
+     * A STRUCTURE WITH NO VERTEX OR NO EDGE IS REFUSED BY NAME ({@link AlgebraTool.GraphSamples#of}), the counts it holds
+     * at each sort's key in the message. Each row: the structure % its vertices % its edges.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "[V=>[name=>'kit']]  % 1 % 0",
+            "[E=>(a=>b)]         % 0 % 1",
+    })
+    public void testAStructureWithNoVertexOrNoEdgeIsRefused(final String structure, final int vertices, final int edges) {
+        final Obj graph = ObjmtronSerializer.parse(structure);
         final MTronException refused = assertThrows(MTronException.class,
-                () -> AlgebraTool.GraphSamples.of(edgeless, uri("V"), uri("E"), URI_TYPE, List.of(uri("knows"))));
-        assertTrue(refused.getMessage().contains("a vertex and an edge"), refused::getMessage);
+                () -> AlgebraTool.GraphSamples.of(graph, uri("V"), uri("E"), URI_TYPE, List.of(uri("knows"))));
+        assertEquals(MTronException.of("a graph's samples need a vertex and an edge at least, as every graph law reads one of "
+                                               + "each: %s holds %s at %s and %s at %s", graph.tid(), vertices, uri("V"), edges, uri("E")).getMessage(),
+                     refused.getMessage());
+    }
+
+    /**
+     * SAMPLES A GRAPH LAW CANNOT READ LEAVE IT UNCHECKABLE, never failed: a labeled theory given no label, a vertex
+     * sample that is no value of the vertex carrier (an edge), and a vertex sample counted twice. Each case: the reason
+     * every law gives, and the samples.
+     */
+    @Test
+    public void testSamplesTheLawsCannotReadLeaveThemUncheckable() {
+        final AlgebraTool.GraphSamples samples = samples();
+        final List<Map.Entry<String, AlgebraTool.GraphSamples>> unreadable = List.of(
+                Map.entry("the labeled graph requires a label carrier and samples", new AlgebraTool.GraphSamples(
+                        samples.vertexCarrier(), samples.vertices(), samples.edgeCarrier(), samples.edges(), samples.labelCarrier(), List.of())),
+                Map.entry("no vertex and edge samples", new AlgebraTool.GraphSamples(
+                        samples.vertexCarrier(), List.of(samples.edges().getFirst()), samples.edgeCarrier(), samples.edges(),
+                        samples.labelCarrier(), samples.labels())),
+                Map.entry("no vertex and edge samples", new AlgebraTool.GraphSamples(
+                        samples.vertexCarrier(), List.of(samples.vertices().getFirst().c(2L)), samples.edgeCarrier(), samples.edges(),
+                        samples.labelCarrier(), samples.labels())));
+        for (final Map.Entry<String, AlgebraTool.GraphSamples> unread : unreadable) {
+            final AlgebraTool.Report report = AlgebraTool.analyzeType(grphTypes.PGRPH_TYPE, GRAPH_LAWS, unread.getValue());
+            assertEquals(GRAPH_LAWS.stream().map(Enum::name).toList(), laws(report.uncheckable()), () -> report.toRec().toString());
+            for (final Obj entry : report.uncheckable().lstValue())
+                assertEquals(unread.getKey(), entry.asRec().atDirect(uri(REASON)).strValue(), () -> report.toRec().toString());
+        }
+    }
+
+    /** the laws pgrph::T states, as directed_labeled_graph_theory refines directed_graph_theory, which refines graph_theory */
+    private static final List<Law> GRAPH_LAWS = List.of(Law.incidence, Law.directed_incidence, Law.labeled_incidence);
+
+    /** each verdict's law */
+    private static List<String> laws(final Lst verdicts) {
+        return verdicts.lstValue().stream().map(verdict -> verdict.asRec().atDirect(uri(LAW)).uriValue().name()).toList();
     }
 
     /** each element's address */

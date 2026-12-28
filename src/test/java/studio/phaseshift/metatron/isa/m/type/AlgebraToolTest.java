@@ -1057,25 +1057,36 @@ public class AlgebraToolTest extends AbstractMetatronTest {
      * A GRAPH OVER THE INTEGERS, its vertices the even integers and its edges the odd ones: an edge leaves the even
      * integer below it and enters the one above, so a vertex's out-edge is its successor and its in-edge its
      * predecessor, and its adjacent vertices are two away. A row is the offset of a vertex's adjacent vertices, the bound
-     * the edges are below, if any, the edge samples, and whether every theory the graph can state holds, every one but
-     * the labeled one, which needs labels. At an offset of zero a vertex is adjacent to itself, which none of its incident
-     * edges reaches; with the edges below 5, the vertex 4's incident edge 5 is no edge, so its incident edges leave their
-     * sort, though its converses and its adjacency hold over the same samples.
+     * the edges are below, if any, the edge samples, and the laws the graph fails, each theory the graph can state (every
+     * one but the labeled one, which needs labels) failing those of its laws. At an offset of zero a vertex is adjacent
+     * to itself, which none of its incident edges reaches (incidence), and its out-adjacent vertex is no head of its
+     * out-edge (directed_incidence); with the edges below 5, the vertex 4's incident edge 5, its out-edge, is no edge, so
+     * its incident and its out-edges leave their sort, though its converses and its adjacency hold over the same samples.
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "2 %   % 3,5 % true",
-            "0 %   % 3,5 % false",
-            "2 %   % 3   % true",
-            "2 % 5 % 3   % false"
+            "2 %   % 3,5 % ",
+            "0 %   % 3,5 % incidence,directed_incidence",
+            "2 %   % 3   % ",
+            "2 % 5 % 3   % incidence,directed_incidence"
     }, delimiter = '%')
-    void graphTheoriesOverIntegers(final long offset, final Long below, final String edges, final boolean expected) {
+    void graphTheoriesOverIntegers(final long offset, final Long below, final String edges, final String failing) {
+        final List<String> fails = null == failing ? List.of() : Stream.of(failing.split(",")).map(String::trim).toList();
         final Map<Obj, Obj> roles = integerGraph(offset);
-        final List<Type> carriers = List.of(integers(0, null), integers(1, below));
-        final List<List<Obj>> samples = List.of(List.of(jnt(2), jnt(4)),
-                                                Stream.of(edges.split(",")).map(edge -> (Obj) jnt(Long.parseLong(edge.trim()))).toList());
-        for (final fURI theory : List.of(GRAPH_THEORY_TID, DIRECTED_GRAPH_THEORY_TID, BOOLEAN_GRAPH_THEORY_TID))
-            assertEquals(expected, AlgebraTool.verify(rec(roles, theory, null), carriers, samples), theory::toString);
+        final AlgebraTool.GraphSamples samples = new AlgebraTool.GraphSamples(
+                integers(0, null), List.of(jnt(2), jnt(4)),
+                integers(1, below), Stream.of(edges.split(",")).map(edge -> (Obj) jnt(Long.parseLong(edge.trim()))).toList(),
+                null, List.of());
+        final fURI graph = f("/m/algebratool/int_graph_" + offset + "_" + below + "_" + edges.replace(',', '_'));
+        for (final fURI theory : List.of(GRAPH_THEORY_TID, DIRECTED_GRAPH_THEORY_TID, BOOLEAN_GRAPH_THEORY_TID)) {
+            final Type type = TypeBuilder.build().tid(INT_TID).vid(graph.extend(theory.name()))
+                    .law(rec(uri(GRAPH_FORM), rec(roles, theory, null))).create();
+            PendingWrites.drainUnder(f("/m/algebratool"));
+            final List<Law> claims = axiomsOf(theory);
+            final AlgebraTool.Report report = AlgebraTool.analyzeType(type, claims, samples);
+            assertEquals(claims.stream().map(Enum::name).filter(fails::contains).toList(), laws(report.failed()),
+                         () -> theory + ": " + report.toRec());
+        }
     }
 
     /** The integer graph's steps, its adjacent vertices the offset away. */
@@ -1147,9 +1158,13 @@ public class AlgebraToolTest extends AbstractMetatronTest {
      * uris of sorts of their own, an edge named by its tail, its label and its head. outE, inE, outV, inV and label are
      * read off the tables, and incE, incV, out, in and adjV are derived from them as the theories state, so a variant
      * that changes one step's results changes the steps derived from it too. A row is a variant, of the tables or of one
-     * step's results at one element (ModernGraph.changed), and the laws it fails, and each theory fails those of
-     * its laws and holds the rest. Every motif of every graph law is the one its law fails in some row, so deleting a
-     * motif turns a row red; incE's sort is graphTheoriesOverIntegers's.
+     * step's results at one element (ModernGraph.changed), and the laws it fails. Each law is checked once a row, where a
+     * theory states it: boolean_adjacency on boolean_graph_theory, and incidence, directed_incidence and
+     * labeled_incidence on directed_labeled_graph_theory, which refines the other two (catInstSetTest asserts each
+     * theory's axioms), and a law it fails meets a counterexample: its rules evaluate to false, and nothing throws. Every
+     * motif of every graph law fails alone in some row, as a model of the steps (outside the tree) and the review's hand
+     * trace (2026-12-28) found, so deleting a motif should turn a row red; no run has deleted them one at a time. incE's
+     * sort is graphTheoriesOverIntegers's.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -1218,23 +1233,42 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                                                .flatMap(Obj::stream).map(label -> label.uriValue().toString()).toList()))));
         roles.put(uri(LABEL), instC(steps.extend(LABEL).dom(URI_TID).rng(URI_TID.maybeSome()), lst(),
                                     input -> objs(graph.step(LABEL, input, List.of()))));
-        for (final fURI theory : List.of(GRAPH_THEORY_TID, DIRECTED_GRAPH_THEORY_TID, BOOLEAN_GRAPH_THEORY_TID,
-                                         DIRECTED_LABELED_GRAPH_THEORY_TID)) {
+        // each law once a row, where a theory states it; the modern graph itself registers every theory whole
+        final boolean unvaried = "modern".equals(variant);
+        final Map<fURI, List<Law>> checks = new LinkedHashMap<>();
+        if (unvaried)
+            for (final fURI theory : List.of(GRAPH_THEORY_TID, DIRECTED_GRAPH_THEORY_TID, BOOLEAN_GRAPH_THEORY_TID,
+                                             DIRECTED_LABELED_GRAPH_THEORY_TID))
+                checks.put(theory, axiomsOf(theory));
+        else {
+            checks.put(BOOLEAN_GRAPH_THEORY_TID, List.of(Law.boolean_adjacency));
+            checks.put(DIRECTED_LABELED_GRAPH_THEORY_TID, List.of(Law.incidence, Law.directed_incidence, Law.labeled_incidence));
+        }
+        assertTrue(checks.values().stream().flatMap(List::stream).map(Enum::name).toList().containsAll(fails),
+                   () -> "a row names only the graph laws it checks: " + fails);
+        for (final Map.Entry<fURI, List<Law>> check : checks.entrySet()) {
+            final fURI theory = check.getKey();
+            final List<Law> claims = check.getValue();
             final Type type = TypeBuilder.build().tid(URI_TID).vid(steps.extend(theory.name()))
                     .law(rec(uri(GRAPH_FORM), rec(roles, theory, null))).create();
             PendingWrites.drainUnder(f("/m/algebratool"));
-            final List<Law> claims = axiomsOf(theory);
             final AlgebraTool.Report report = AlgebraTool.analyzeType(type, claims, samples);
             final List<String> failed = claims.stream().map(Enum::name).filter(fails::contains).toList();
             assertEquals(failed, laws(report.failed()), () -> theory + ": " + report.toRec());
             assertEquals(failed.isEmpty(), report.ok(), () -> theory + ": " + report.toRec());
             assertEquals(List.of(), laws(report.uncheckable()), () -> report.toRec().toString());
-            if (!"modern".equals(variant))
+            // a law it fails meets a counterexample: its rules evaluate to false, where a verify that threw is reported
+            // failed with a reason and no result
+            for (final Obj counterexample : report.failed().lstValue())
+                assertEquals(List.of(bool(false), bool(true)), counterexample.asRec().atDirect(uri(GOT)).lstValue(),
+                             counterexample::toString);
+            if (!unvaried)
                 continue;
             new AlgebraTester().register(type, samples).verify();
             if (theory.equals(DIRECTED_GRAPH_THEORY_TID)) {
                 final Rec instance = TheoryHelper.instance(type, GRAPH_FORM);
-                assertTrue(AlgebraTool.verify(instance, List.of(vertexType, edgeType), List.of(samples.vertices(), samples.edges())));
+                assertTrue(AlgebraTool.verify(instance, List.of(vertexType, edgeType), List.of(samples.vertices(), samples.edges())),
+                           "the directed theory holds over its vertex and edge sorts");
                 assertThrows(MTronException.class, () -> AlgebraTool.verify(instance, List.of(vertexType), List.of(samples.vertices())));
                 // a graph's elements are no values of its type, so a graph given no samples is checked on none
                 final AlgebraTool.Report unsampled = AlgebraTool.analyzeType(type, claims);
