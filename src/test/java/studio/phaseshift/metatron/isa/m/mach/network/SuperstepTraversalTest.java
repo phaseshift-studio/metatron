@@ -51,16 +51,20 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static studio.phaseshift.metatron.Tokens.CODE;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.db.grph.grphInstSet.GRPH_ISA_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.HASH_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.PARTITION_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.REPEAT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.math.cat.catInstSet.CAT_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * A SUPERSTEP RETURNS EVERY VERTEX'S COUNT, WHEREVER ITS DEAL SENDS THE VERTEX (ring-theoretic-distributed-computing,
  * "A walk over a graph" and "A tree of supersteps"). Five passes of both() from every vertex of the modern graph end at
  * each vertex as often as A^5·1 says for the graph's undirected adjacency A: 99 times at marko, lop and josh, 41 at
- * vadas, ripple and peter, 420 in all. law_bsp deals each pass's frontier over the dialed peers by hash, each vertex's
+ * vadas, ripple and peter, 420 in all. law_bsp deals each pass's frontier over the connected peers by hash, each vertex's
  * written form scored against each peer's uri, so where a vertex is received is a fact of the peers' ports. The two
  * peers here hold the whole graph, as the article's do, and their ports are drawn until the deal leaves a vertex alone
  * in a lane.
@@ -126,7 +130,7 @@ public class SuperstepTraversalTest extends AbstractMetatronTest {
         Typer.CHECKS.forEach(flag -> Typer.Helper.set(flag, Typer.defaultsOn(flag)));
         final Path boot = Files.createTempDirectory("superstep").resolve("peer.boot.mtron");
         Files.writeString(boot, PEER_BOOT);
-        // each peer dials the other, so the part a budget of two sends a peer is planned again over the other peer
+        // each peer is connected to the other, so the part a budget of two sends a peer is planned again over the other peer
         cluster = PeerCluster.build(2).wsServers(lonePorts()).bootAll(boot.toString())
                 .prefixes(NAMES.toArray(fURI[]::new)).interconnect().create();
     }
@@ -167,9 +171,8 @@ public class SuperstepTraversalTest extends AbstractMetatronTest {
         final Inst repeat = planned.insts().stream().filter(inst -> REPEAT_INST_TID.equals(inst.tid().basePath())).findFirst().orElseThrow();
         final Inst partition = repeat.arg(f(CODE), 1).asCall().insts().getFirst();
         assertEquals(PARTITION_INST_TID, partition.tid().basePath(), "law_bsp deals each pass: " + planned);
-        final List<String> places = partition.args().asRec().jvm().keySet().iterator().next().asInst().arg(0).asLst()
-                .lstValue().stream().map(place -> place.uriValue().toString()).toList();
-        final Map<String, List<String>> deal = deal(places);
+        // the deal the partition's own key makes
+        final Map<String, List<String>> deal = deal(partition.args().asRec().jvm().keySet().iterator().next());
         assertNotEquals(List.of(), alone(deal), "the deal leaves a vertex alone in a lane: " + deal);
         LOG.info("%s deals %s", program.trim(), deal);
         final Obj traversals = ObjmtronSerializer.parse(program.trim()).apply();
@@ -179,15 +182,25 @@ public class SuperstepTraversalTest extends AbstractMetatronTest {
 
     /**
      * TWO FREE PORTS WHOSE DEAL LEAVES A VERTEX ALONE IN A LANE, drawn until a pair does: about one pair in five deals one
-     * of the six vertices apart from the other five.
+     * of the six vertices apart from the other five. law_bsp plans a deal only over connected peers, so before the peers
+     * start a pair is dealt by the key law_bsp builds over their locations ({@link #key}), and once they are connected
+     * the row reads the planned partition's own key.
      */
     private static int[] lonePorts() throws IOException {
         for (int draw = 0; draw < 100; draw++) {
             final int[] ports = {freePort(), freePort()};
-            if (ports[0] != ports[1] && !alone(deal(List.of("ws://localhost:" + ports[0], "ws://localhost:" + ports[1]))).isEmpty())
+            if (ports[0] != ports[1]
+                    && !alone(deal(key(List.of(f("ws://localhost:" + ports[0]), f("ws://localhost:" + ports[1]))))).isEmpty())
                 return ports;
         }
         throw MTronException.of("no two free ports deal a vertex of the modern graph alone");
+    }
+
+    /**
+     * the key law_bsp deals a frontier by over {@code locations}, as Bsp builds it: a hash over the peers' uris
+     */
+    private static Inst key(final List<fURI> locations) {
+        return instB(HASH_INST_TID, lst(lst(locations.stream().map(location -> (Obj) uri(location)).toList())));
     }
 
     private static int freePort() throws IOException {
@@ -197,18 +210,17 @@ public class SuperstepTraversalTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE DEAL OF THE SEED'S VERTICES over {@code places}: the address of each vertex under the place the hash law_bsp's
-     * partition deals by sends it to.
+     * THE DEAL OF THE SEED'S VERTICES by a partition's key: the address of each vertex under the location the key sends
+     * it to, the key applied to the vertex as the partition applies it (PartitionInst).
      */
-    private static Map<String, List<String>> deal(final List<String> places) {
-        final String hash = places.stream().map(place -> "<" + place + ">").collect(Collectors.joining(",", "hash([", "])"));
+    private static Map<String, List<String>> deal(final Obj key) {
         return ObjmtronSerializer.parse("@g:V/+").apply().stream().collect(Collectors.groupingBy(
-                vertex -> ObjmtronSerializer.parse(hash).apply(vertex).toString(), TreeMap::new,
+                vertex -> key.apply(vertex).toString(), TreeMap::new,
                 Collectors.mapping(vertex -> String.valueOf(vertex.vid()), Collectors.toList())));
     }
 
     /**
-     * the vertices a place is dealt alone
+     * the vertices a location is dealt alone
      */
     private static List<String> alone(final Map<String, List<String>> deal) {
         return deal.values().stream().filter(vertices -> 1 == vertices.size()).flatMap(List::stream).toList();

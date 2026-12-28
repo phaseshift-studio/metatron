@@ -77,6 +77,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -316,6 +317,27 @@ public class grphInstSet extends AbstractInstSet {
         return element.isRec() ? element : noobj();
     }
 
+    /**
+     * AN ELEMENT'S LABEL, AS ITS GRAPH WRITES IT: an edge's is its relation's type's name, as {@link #labeled} reads it,
+     * and a vertex's the label its record's type names in its graph ({@link grphSpace#label}: person for person/prop),
+     * as Gremlin's label() returns it. A record no graph holds is labeled by its LABEL, else by its type.
+     */
+    private static Obj label(final Obj element) {
+        if (element.isRel())
+            return uri(element.tid().name());
+        return element instanceof ElementRec<?> live ? uri(live.space().label(element.tid()))
+                : element.asRec().at(LABEL).orElse(uri(element.tid()));
+    }
+
+    /**
+     * AN ELEMENT'S PROPERTY VALUES, those the keys name, else all of them: a vertex's are its record's, and an edge's
+     * those {@link #properties} reads at its prop, so an edge with no address has none.
+     */
+    private static Obj propertyValues(final Obj element, final Inst inst) {
+        final Rec properties = properties(element).orElse(rec0()).asRec();
+        return inst.arg(0).isNoObj() ? properties.at(uri("+")) : objs(inst.args().valueElements().map(key -> properties.at(key)));
+    }
+
     // ── the address fallback: a value with only a vid, or a label naming another space, reads the routed address ──
 
     /**
@@ -548,7 +570,7 @@ public class grphInstSet extends AbstractInstSet {
      * takes it with a read of edges as its argument, and once a chain's stream is arrows, a read of edges that a later
      * product or sum takes as its argument is split too ({@code *g:knows.conv() * *g:knows}, {@code *g:E * *g:E * *g:E}).
      * A product or a sum of edges with anything else ({@code *g:knows * 2}, {@code *g:knows * *g:person}) is left as it
-     * is written: the rec algebra of the edges' properties.
+     * is written: rel's algebra, as an edge is its relation.
      */
     private static Code edgeArrows(final Code code) {
         final List<Inst> insts = code.insts();
@@ -853,12 +875,11 @@ public class grphInstSet extends AbstractInstSet {
 
     /**
      * Run a Gremlin expression. A script beginning with {@code g} is COMPLETE and executes on the graph space it
-     * is applied to; anything else is a TRAVERSAL SUFFIX traversed from the lhs element — from the live element, or
-     * from the routed address when the value crossed the wire as data.
+     * is applied to; anything else is a TRAVERSAL SUFFIX traversed from the lhs vertex or edge ({@link #suffixTraversal}).
      * <p>
      * The lhs may be ONE element or MANY: a wildcard read hands the suffix an {@link studio.phaseshift.metatron.isa.m.type.Objs},
-     * and {@link Obj#stream()} traversals both structures the same way, one traversal per element. Elements come back as
-     * this space's recs (and a {@code !route} vertex resolves to what it points at).
+     * and {@link Obj#stream()} traverses both structures the same way, one traversal per element. Elements come back as
+     * this space's vertices' records and edges' relations (and a {@code !route} vertex resolves to what it points at).
      */
     private static Obj gremlin(final Obj lhs, final String expression0) {
         final String expression = expression0.trim();
@@ -876,7 +897,9 @@ public class grphInstSet extends AbstractInstSet {
     }
 
     /**
-     * ONE element's suffix traversal: its live element, else the address a data rec or an edge's relation carries.
+     * ONE element's suffix traversal: a vertex from its live element, else from the address its record carries, and an
+     * edge, its relation, from the edge's address ({@code g.E(<id>)}), where the relation is anchored (Marko, 2026-12-27:
+     * an edge is its relation). A relation {@code *} read is a value at no address, and names no edge to run from.
      */
     private static Obj suffixTraversal(final Obj element, final String expression) {
         final String traversal = expression.startsWith(".") ? expression : "." + expression;
@@ -884,7 +907,7 @@ public class grphInstSet extends AbstractInstSet {
             return runGremlin(live.space(), elementSeed(live.element() instanceof Edge, String.valueOf(live.element().id())) + traversal);
         if ((element.isRec() || element.isRel()) && null != element.vid()
                 && Machine.current().memory().getSpaceFor(element.vid()) instanceof grphSpace space) {
-            // data that crossed the wire: the address still names the space and the element
+            // an edge's relation, or a record that crossed the wire: the address names the space and the element
             final DataPath dp = elementPath(element.vid());
             if (null != dp && dp.hasCollection() && dp.hasEntry())
                 return runGremlin(space, elementSeed(dp) + traversal);
@@ -982,15 +1005,16 @@ public class grphInstSet extends AbstractInstSet {
                 uri(CONSTQ), lst(ObjTP3Serializer.single()),
                 uri(TYPE), lst(docWrap(GRPH_SPACE_TYPE, "a space for graph traversal"),
                         grphTypes.PGRPH_TYPE),
-                uri(INST), lst(docWrap(instC(GREMLIN_INST_TID.dom(REC_TID).rng(ALL.maybeSome()), lst(STR_TYPE),
+                uri(INST), lst(docWrap(instC(GREMLIN_INST_TID.dom(ALL).rng(ALL.maybeSome()), lst(STR_TYPE),
                                         (lhs, inst) -> gremlin(lhs, inst.arg(0).strValue())),
-                                "a graph space or element", "the gremlin result", Map.of(),
-                                "executes a gremlin expression: a full script (\"g.V().count()\") on a graph space, or a traversal suffix (\"out('knows').values('name')\") traversed from the lhs element — the form a fused run compiles to"),
-                        docWrap(instC(LABEL_INST_TID.dom(REC_TID).rng(URI_TID), lst(), (lhs, inst) -> lhs.asRec().at(LABEL).orElse(uri(lhs.tid()))),
-                                "an element", "the element label", Map.of(), "returns the lhs element label (the tid)"),
-                        docWrap(instC(VALUES_INST_TID.dom(REC_TID).rng(ALL.maybeSome()), lst(T(URI_TID.maybeSome())), (lhs, inst) ->
-                                        inst.arg(0).isNoObj() ? lhs.asRec().at(uri("+")) : objs(inst.args().valueElements().map(key -> lhs.asRec().at(key)))),
-                                "an element", "the element values", mutableMap(jnt(0), "zero or more element property labels"), "returns the lhs element arg-labeled values"),
+                                "a graph space, a vertex or an edge", "the gremlin result", Map.of(),
+                                "executes a gremlin expression: a full script (\"g.V().count()\") on a graph space, or a traversal suffix (\"out('knows').values('name')\") traversed from the lhs vertex or edge, g.V(<id>) or g.E(<id>) — the form a fused run compiles to"),
+                        docWrap(instC(LABEL_INST_TID.dom(ALL).rng(URI_TID), lst(), (lhs, inst) -> label(lhs)),
+                                "a vertex or an edge", "its label", Map.of(),
+                                "returns the label of the lhs vertex or edge: an edge's, its relation's type's name, and a vertex's, the label its record's type names"),
+                        docWrap(instC(VALUES_INST_TID.dom(ALL).rng(ALL.maybeSome()), lst(T(URI_TID.maybeSome())), grphInstSet::propertyValues),
+                                "a vertex or an edge", "the property values", mutableMap(jnt(0), "zero or more property keys"),
+                                "returns the values of the lhs vertex's or edge's arg-keyed properties, all of them when no key is named: an edge's, below it at its prop, as prop() reads them"),
                         InstBuilder.build()
                                 .tid(INV_INST_TID)
                                 .dom(ALL, "an edge: its relation, or the record a label naming another space reads")

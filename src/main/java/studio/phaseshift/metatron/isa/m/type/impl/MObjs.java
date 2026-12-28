@@ -219,7 +219,7 @@ public class MObjs implements Objs, AutoCloseable {
 
     @Override
     public Obj resolve(final Obj obj) {
-        return this.clone(this.jvm.stream().map(o -> o.resolve(obj)), ALL_STAR, this.vid);
+        return this.clone(this.jvm.stream().map(o -> o.resolve(obj)).toList(), ALL_STAR, this.vid);
     }
 
     @Override
@@ -377,12 +377,16 @@ public class MObjs implements Objs, AutoCloseable {
     }
 
     @Override
+    @SuppressWarnings("unchecked")
     public Obj clone(final Object jvm, final fURI tid, final fURI vid) {
+        // A CLONE HOLDS THE MEMBERS IT IS GIVEN (review, 2026-12-28): resolve() hands it the members it resolved, and
+        // jvm(members) the members that replace the bag's. Cloned from the bag's own members whatever it was given, a
+        // bag resolved was the bag unresolved.
         // A BAG OF ONE IS ITS MEMBER, AND THE MEMBER KEEPS ITS OWN ADDRESS: objs() collapses the bag to its member, so a
         // clone that names no vid (resolve() hands on the bag's own, and a gathered bag has none) leaves the member's
         // vid where it is, as vid(null) does. Given the bag's absent vid, a counted vertex a cut gathered alone was
         // received at its peer with no address, and both() traversed nothing from it
-        final Obj bag = objs(this.jvm);
+        final Obj bag = objs(IteratorUtil.list(((Iterable<Obj>) jvm).iterator()));
         return null == vid ? bag : bag.vid(vid);
     }
 

@@ -535,6 +535,35 @@ public class CompilerTest extends AbstractMetatronTest {
         });
     }
 
+    /**
+     * A STEP IS LEFT FOR RUN TIME ONCE (review, 2026-12-28): a backward run is typed by what the step's converse returns
+     * (Resolver.Helper.resolveCode), and a failure there, past the step's binding, left the bound step in the code and
+     * added it again as written, two instructions at one position, where Code.nextInst finds an instruction by its
+     * number. Here the selector binds int plus's converse, minus, to a read of a machine no peer is connected to, which
+     * Network.Helper.atPeer refuses as it binds it.
+     */
+    @Test
+    void testAStepWhoseConverseIsRefusedIsLeftForRunTimeOnce() {
+        final var resolver = Machine.current().compiler().process().resolver();
+        final Selector original = resolver.selector();
+        final var refusing = new FirstFindSelector() {
+            @Override
+            public Inst apply(final Obj lhs, final Inst user, final Binder binder) {
+                return MINUS_INST_TID.equals(user.tid().basePath())
+                        ? instC(FROM_INST_TID, lst(uri("//nopeer/x")), (value, inst) -> noobj())
+                        : original.apply(lhs, user, binder);
+            }
+        };
+        try {
+            resolver.at("selector", refusing, Poly.MUTABLE);
+            final Code compiled = resolver.apply(noobj(), ObjmtronSerializer.parse("5.{-1}plus(2)").asCode());
+            checkEquality(LOG, jnt(2), jnt(compiled.insts().size()), true);
+            checkEquality(LOG, bool(true), bool(Resolver.Helper.isNumbered(compiled)), true);
+        } finally {
+            resolver.at("selector", original, Poly.MUTABLE);
+        }
+    }
+
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
             "[(1=>2),('a'=>'b'),(3=>4)]>-.-<[dom(),rng()]   % {[1,2],['a','b'],[3,4]}",

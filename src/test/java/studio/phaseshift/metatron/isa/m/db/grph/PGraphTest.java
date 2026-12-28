@@ -34,12 +34,14 @@ import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.CONFIG;
 import static studio.phaseshift.metatron.Tokens.IN_A;
 import static studio.phaseshift.metatron.Tokens.OUT_A;
@@ -50,6 +52,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.db.grph.grphInstSet.GRPH_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.GRAPH_FORM;
 import static studio.phaseshift.metatron.isa.m.mInstSet.URI_TYPE;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
@@ -97,8 +100,21 @@ public class PGraphTest extends AbstractObjTest {
         final Map<Obj, Obj> roles = new LinkedHashMap<>(declared.jvm());
         roles.put(uri(OUT_A), declared.at(uri(IN_A)));
         final AlgebraTool.GraphSamples samples = samples();
-        assertFalse(AlgebraTool.verify(rec(roles, declared.tid(), null), List.of(samples.carrier(), samples.labelCarrier()),
-                List.of(samples.elements(), samples.labels())));
+        checkEquality(LOG, bool(false), bool(AlgebraTool.verify(rec(roles, declared.tid(), null),
+                List.of(samples.carrier(), samples.labelCarrier()), List.of(samples.elements(), samples.labels()))), true);
+    }
+
+    /**
+     * A STRUCTURE'S NAMED PAIRS ARE TWO OF EACH SORT ({@link AlgebraTool.GraphSamples#of}): the first two vertices and the
+     * first two edges, so a structure with fewer than two of either is refused by name, where its second sample was an
+     * index past the end.
+     */
+    @Test
+    public void testAStructureWithFewerThanTwoOfASortIsRefused() {
+        final Obj lone = ObjmtronSerializer.parse("[V=>{[name=>'kit']},E=>{(a=>b),(b=>c)}]");
+        final MTronException refused = assertThrows(MTronException.class,
+                () -> AlgebraTool.GraphSamples.of(lone, uri("V"), uri("E"), URI_TYPE, List.of(uri("knows"))));
+        assertTrue(refused.getMessage().contains("two vertices and two edges"), refused::getMessage);
     }
 
     /** the modern graph, every vertex and every edge a sample, and knows and created its labels */

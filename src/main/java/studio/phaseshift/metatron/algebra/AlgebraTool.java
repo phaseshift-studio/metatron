@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.algebra;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
@@ -624,11 +625,16 @@ public final class AlgebraTool {
          * give it the tinkerpop modern graph and all vertices and all edges as samples"), the first two of each sort the
          * named pairs, and their carrier is the sum of the types the two keys' data have (pgrph::T's V and E: a vertex's
          * record and an edge's relation, rec + rel).
+         *
+         * @throws MTronException when the graph holds fewer than two vertices or two edges, which the named pairs need
          */
         public static GraphSamples of(final Obj graph, final Obj vertices, final Obj edges, final Type labelCarrier,
                                       final List<Obj> labels) {
             final List<Obj> vs = graph.asRec().at(vertices).stream().toList();
             final List<Obj> es = graph.asRec().at(edges).stream().toList();
+            if (vs.size() < 2 || es.size() < 2)
+                throw MTronException.of("a graph's samples need two vertices and two edges at least, its named pairs: "
+                        + "%s holds %s at %s and %s at %s", graph.tid(), vs.size(), vertices, es.size(), edges);
             final fURI carrier = Stream.concat(vs.stream(), es.stream()).map(element -> element.baseTypeID().basePath())
                     .distinct().reduce(fURI::plus).orElseThrow();
             return new GraphSamples(vs.get(0), vs.get(1), es.get(0), es.get(1), labelCarrier, labels, T(carrier),
@@ -2090,7 +2096,10 @@ public final class AlgebraTool {
         if (value.isFail() || !value.c().isExact() || value.c().min() < 0L || !isValue(type, value.c(1L)))
             throw MTronException.of("invalid graph neighbor: %s", value);
         final Obj unit = value.c().isOne() ? value : value.c(1L);
-        neighbors.putIfAbsent(unit.vid() == null ? unit : unit.vid(), unit);
+        // A NEIGHBOR IS KEYED AS ITS SLOT READS IT, at no address (a slot is read with *, which strips it): an element
+        // sampled at its address and the value a role returns of it are one neighbor, where keyed by the address the one,
+        // and by the value the other, each pgrph element was in the pool twice
+        neighbors.putIfAbsent(Space.Helper.detach(unit), unit);
     }
 
     private static void graphNeighbors(final Rec instance, final Type type, final Obj from, final String role,

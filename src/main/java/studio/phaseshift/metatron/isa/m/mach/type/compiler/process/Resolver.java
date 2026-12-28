@@ -362,6 +362,7 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
             int i = 0;
             for (final Inst inst : code.insts()) {
                 final Obj before = token;
+                final int added = resolvedCode.size();
                 try {
                     // A SUM NAMES NO ONE MEMBER (Marko, 2026-12-13): a stream of several types ({1,'a'} is int + str) meets
                     // a call that takes it an obj at a time as the lcd of its terms, which is what a bound dom reads. Bound
@@ -569,6 +570,10 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
                     unbound = (!resolvedInst.hasf() && !inst.hasRng() && !resolvedInst.isInitial())
                             || (unbound && token.isType() && token.asType().isRootType());
                 } catch (final Exception e) {
+                    // A STEP IS LEFT FOR RUN TIME ONCE (review, 2026-12-28): a failure past the step's binding (a backward
+                    // run typed by a converse whose binding is refused) drops what the step added here, so the step stands
+                    // once at its position, by which Code.nextInst finds an instruction
+                    resolvedCode.subList(added, resolvedCode.size()).clear();
                     resolvedCode.add(inst.clone().selfVID(f(i)).as());
                     LOG.debug("runtime resolution of %s required", inst);
                     fullResolution = false;

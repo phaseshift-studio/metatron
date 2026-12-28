@@ -241,9 +241,9 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
 
     /**
      * A REAL SUM IS A REAL, as on tble ({@code AbstractTbleSpaceTest}, which explains it): an edge label's weights, at
-     * its edges' props, are reals, and the label-aware gremlin_sum answered the knows weights' 1.5 as 1, then its int
-     * range refused it. The generic range answers the real the traversal answers. The rows are
-     * {@code code % what the traversal answers}; the plan applied on its own answers the traversal's real within a double's
+     * its edges' props, are reals, and the label-aware gremlin_sum returned the knows weights' 1.5 as 1, then its int
+     * range refused it. The generic range returns the real the traversal returns. The rows are
+     * {@code code % what the traversal returns}; the plan applied on its own returns the traversal's real within a double's
      * rounding.
      */
     @ParameterizedTest
@@ -278,6 +278,29 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         final Obj answer = MCode.of(plan.asCode().insts()).apply();
         assertTrue(answer.isFail() && answer.toString().contains("to number"),
                    "a sum of what is no number must fail the plan's conversion to a number, not answer " + answer + ": " + plan);
+    }
+
+    /**
+     * AN ORDER AND A DEDUP OVER EDGES ARE THE TRAVERSAL'S (Marko, 2026-12-27: an edge is its relation): a relation is no
+     * record, so select(weight) reads no field of it, and the guard of the order and dedup plans (grphInstSet's
+     * recordGuard) leaves an edge collection to the traversal. Pushed down, gremlin_order would order the edges by their
+     * weight property and gremlin_dedup keep one edge a weight, where the traversal refuses each edge's select. Each row:
+     * the code % what the traversal returns; its plan holds no gremlin_order or gremlin_dedup.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "*/g/knows/+.order(select(weight))>-.count() % <ERROR>",
+            "*/g/knows/+.dedup(select(weight)).count()   % <ERROR>",
+            "*/g/E/+.order(select(weight))>-.count()     % <ERROR>",
+            "*/g/E/+.dedup(select(weight)).count()       % <ERROR>",
+    })
+    public void testAnOrderAndADedupOverEdgesAreTheTraversals(final String code, final String expected) {
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
+        checkEquality(LOG, lst(), lst(plan.asCode().insts().stream()
+                .filter(inst -> inst.tid().name().startsWith("gremlin_"))
+                .map(inst -> (Obj) uri(inst.tid().name()))
+                .toList()), true);
+        checkCodeParseApply(LOG, code, expected);
     }
 
     /**
@@ -1049,6 +1072,11 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             final String product = "*/g/knows * */g/created";
             checkEquality(LOG, jnt(4), ObjmtronSerializer.eval("*/g/knows.mult(*/g/created).count()"), true);
             checkEquality(LOG, unfused(product), ObjmtronSerializer.eval(product), true);
+            // AN EDGE IS DELETED AT ITS ADDRESS, where it reads as its relation: the parallel edge alone is dropped
+            Machine.write(parallel.vid(), noobj());
+            checkEquality(LOG, noobj(), Machine.read(parallel.vid()), true);
+            checkEquality(LOG, jnt(3), ObjmtronSerializer.eval("*<" + marko + ">.outE().count()"), true);
+            checkEquality(LOG, uri(original), uri(ObjmtronSerializer.eval("*<" + josh + ">.inE()").vid()), true);
         } finally {
             Machine.write(parallel.vid(), noobj());
         }

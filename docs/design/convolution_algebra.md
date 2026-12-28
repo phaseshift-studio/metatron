@@ -88,8 +88,8 @@ produce it, and the mathematics only guarantees that they are sound:
 
 1. The schema says which labels are edges: `rel[person,person]::T@knows` and the `E` sum in `/tp3/modern`
    (`grphSpace.isEdgeCollection`, `grphSpace.java:528`). No data is read.
-2. `edge_arrows` (`grphInstSet.edgeArrows`, `grphInstSet.java:566`) matches the shape of the code: a read of edges that
-   `mult`, `plus` or `conv()` takes. It appends the split `-<(outV().vid() => inV().vid())`. It is sound because a
+2. `edge_arrows` (`grphInstSet.edgeArrows`, `grphInstSet.java:566`) matches the structure of the code: a read of edges
+   that `mult`, `plus` or `conv()` takes. It appends the split `-<(outV().vid() => inV().vid())`. It is sound because a
    label's relation is the sum of its edges' tail⇒head pairs.
 3. `gremlin_pushdown` (`grphInstSet.fuseGremlinRuns`, `grphInstSet.java:503`) matches a read of edges followed by that
    split, and compiles the two into one projection, inside `mult`'s argument too. The Gremlin text is Java: `slice()`
@@ -120,7 +120,7 @@ symbol by its name. It renders the code and the plan by the same rules, so it st
 ### 2.3 What a purely mathematical compilation would need *(proposed)*
 
 grph would declare its fetches as equations with a cost ("a read of edge label l = this projection"), and the rewriter
-would choose among declared identities by cost. grph would then supply facts instead of matching code shapes.
+would choose among declared identities by cost. grph would then supply facts instead of matching code structures.
 
 ---
 
@@ -181,7 +181,7 @@ points multiplying, as `tmult?rel{*}<=rel{*}(rel{*})`. The converse distributes 
 it is no `tensor_theory`, and it commutes with `mult` only when the vertices have the same number of segments.
 
 The nearest code is rel's `shuffle` (`mInsts.java:1734`), which pairs vertices with `Rel.Helper.pairVertex`
-(`Rel.java:670`):
+(`Rel.java:679`):
 
 | product | one step moves | adjacency |
 |---|---|---|
@@ -246,9 +246,14 @@ is already a matrix product without an argument.
 
 In a nested-rec matrix `[i=>[j=>0.5]]`, rec's join reads `0.5` as the path's next vertex, so a product would try to
 match it against B's row keys. Weights have to ride on the edges. For graphs that is now the case: an edge is a
-relation with an identity (`@g:E/7`), and a path of edges evaluates through `prop()>>weight`. Marko's identity ruling
-(2026-12-27: two values that both carry an identity meet only when the identities are equal) keeps parallel edges
-apart, so both weights count.
+relation with an identity (`@g:E/7`), and a path of edges evaluates through `prop()>>weight`.
+
+*(observed, 2026-12-28)* Parallel edges stay apart while they are anchored: two `knows` edges from one tail to one
+head are two relations at two addresses, values at different addresses are unequal, and each reads its own weight
+below its own address. A detached copy loses that: `*` strips the address, so the two are one value counted twice
+(`{2}knows::(..)`), and `prop()` of it reads no weight. *(proposed, not built)* Marko's identity ruling (2026-12-27:
+two values that both carry an identity meet only when the identities are equal) is not in rel's join, which tests
+values.
 
 ### 5.5 Points under evaluation
 

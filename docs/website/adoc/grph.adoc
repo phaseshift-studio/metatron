@@ -228,11 +228,11 @@ These navigation primitives hide the graph encoding specifics, enabling the same
 🧱 `++inV?rec{?}<=#(uri{*}::T)++`                 🧱 traverse to the incoming incident vertex of the lhs edge
 🧱 `++outV?rec{?}<=#(uri{*}::T)++`                🧱 traverse to the outgoing incident vertex of the lhs edge
 🧱 `++bothV?rec{*}<=#(uri{*}::T)++`               🧱 traverse to both the incoming and outgoing incident vertex of the lhs edge
-🧱 `++prop?rec{?}<=#()++`                         🧱 return the lhs element's properties: an edge's, below it at its `prop`, and a vertex's, its record
+🧱 `++prop?rec{?}<=#()++`                         🧱 return the lhs element's properties: an edge's, below it at its `prop`, and a vertex's, its record; an edge read with `*` is a value at no address, and has none
 🧱 `++addE?rel{*}<=#(uri::T,#{+}::T,rec{?}::T)++` 🧱 add a labeled edge from the lhs vertex to each target vertex, with optional properties
-🧱 `++values?<=rec(uri{*}::T)++`                  🧱 return the values of the lhs element's arg-labeled properties
-🧱 `++label?uri<=rec()++`                         🧱 return the label of the lhs element
-🧱 `++gremlin?<=rec(str::T)++`                    🧱 execute a gremlin expression: a full script on a graph space, or a traversal suffix from the lhs element
+🧱 `++values?<=#(uri{*}::T)++`                    🧱 return the values of the lhs vertex's or edge's arg-keyed properties, an edge's below it at its `prop`
+🧱 `++label?uri<=#()++`                           🧱 return the label of the lhs vertex or edge
+🧱 `++gremlin?<=#(str::T)++`                      🧱 execute a gremlin expression: a full script on a graph space, or a traversal suffix from the lhs vertex or edge
 |===
 
 [discrete]

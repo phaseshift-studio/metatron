@@ -68,6 +68,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
@@ -731,10 +732,55 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "*/g/V/4.{-1}out().{0,1}out()>>name                    % {'marko','vadas','josh','lop'}",
                     // the escape hatch, in the same suffix form a fused run compiles to
                     "*/g/V/1.gremlin('out(\"knows\").values(\"name\")')    % {'vadas','josh'}",
+                    // LABEL, VALUES AND GREMLIN TAKE A VERTEX OR AN EDGE: an edge is its relation (Marko, 2026-12-27), so
+                    // its label is its type's name, its values are its properties at its prop, as prop() reads them, and
+                    // its gremlin suffix runs from g.E(<its id>), the edge its address names
+                    "*/g/V/1.outE().label()                                % {{2}knows,created}",
+                    "*/g/V/1.outE(created).values(weight)                  % 0.4",
+                    "*/g/V/1.outE(knows).values()                          % {1.0,0.5}",
+                    "*/g/V/1.outE(knows).gremlin('label()')                % {2}'knows'",
+                    "*/g/V/1.outE(knows).gremlin('inV().values(\"name\")') % {'vadas','josh'}",
+                    "@/g/E/7.gremlin('values(\"weight\")')                 % 0.5",
+                    // ... and a vertex as before, its label the one its record's type names, as Gremlin's label() returns it
+                    "*/g/V/1.label()                                       % person",
+                    "*/g/V/3.label()                                       % software",
+                    "*/g/V/1.values(name)                                  % \"marko\"",
+                    "*/g/V/1.values()                                      % {'marko',29}",
+                    "*/g/V/1.gremlin('label()')                            % \"person\"",
+                    // AN EDGE READ WITH * IS A VALUE (Marko, 2026-12-05: * strips the address), so it has no prop below it
+                    // and no properties, where @ keeps the address that names them
+                    "*/g/E/7.prop()                                        % noobj",
+                    "@/g/E/7.prop()                                        % knows/prop::[weight=>0.5]",
+                    "*/g/E/7.values(weight)                                % noobj",
             },
             delimiter = '%')
     public void testSingleElementInstructionTraversal(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A BACKWARD RUN IS TYPED BY ITS CONVERSE (748cf2064): the resolver types {@code {-1}step} by what the step's declared
+     * converse returns on the lhs, a span that holds the zero run by the meet of that and the lhs, and a span past zero by
+     * its forward runs as well, so the step after it is resolved against what the run returns: {@code {-1}outV()} from a
+     * vertex is its out-edges, outE's range ({@code #}), where it was typed as the vertex, and {@code {-1}plus(2)} on an
+     * int is an int, minus's range. The count after the run takes the stream it is handed, so its domain names the type.
+     * Each row: the lhs's type % the run % the type the step after it is resolved against.
+     */
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                    "/m/int                  % {-1}plus(2)    % /m/int",
+                    "/m/int                  % {-1,1}plus(2)  % /m/int",
+                    "/tp3/modern/person/prop % {-1}outV()     % #",
+                    "/tp3/modern/person/prop % {-1}out()      % /m/rec",
+                    "/tp3/modern/person/prop % {-1,0}outE()   % /m/rec",
+                    "/tp3/modern/person/prop % {-1,1}outE()   % #",
+            },
+            delimiter = '%')
+    void testABackwardRunIsTypedByItsConverse(final String lhs, final String run, final String type) {
+        final Code compiled = Machine.current().compiler().process().resolver()
+                .apply(T(f(lhs.trim())), ObjmtronSerializer.parse(run.trim() + ".count()").asCode());
+        checkEquality(LOG, uri(f(type.trim())), uri(compiled.insts().getLast().tid().dom().basePath()), true);
     }
 
     /**
@@ -753,12 +799,12 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
     }
 
     /**
-     * AN EDGE THAT CROSSED THE WIRE KEEPS ITS LABEL (the 2026-11-22 arrival review): a lane that traversals edges hands
+     * AN EDGE THAT CROSSED THE WIRE KEEPS ITS LABEL (the 2026-11-22 arrival review): a lane that traverses edges hands
      * them on as values, and an endpoint step reads an edge's label off its type's name. An edge is a value, its relation
      * (Marko, 2026-12-27: "knows type's the edge"): e7 (marko knows vadas) is written as a frame and read back as a client
      * reads a reply (SELF_VID bound, so nothing is stored), and what comes back is the relation written, its type still
      * naming its label, so the endpoint steps' filter passes it for knows, and for knows among others, never for created
-     * alone. Its ends are its vertices' ids, so an endpoint step traversals it after the wire as before it.
+     * alone. Its ends are its vertices' ids, so an endpoint step traverses it after the wire as before it.
      */
     @Test
     public void testAnEdgeThatCrossedTheWireKeepsItsLabel() {
@@ -777,7 +823,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
         assertEquals(f("/g/V/1"), start_(crossed)
                 .addInsts(ObjmtronSerializer.parse("{-1}outE(knows)").asCode().insts())
                 .apply(noobj())
-                .vid(), "outV(knows) traversals a crossed knows edge to marko: " + frame);
+                .vid(), "outV(knows) traverses a crossed knows edge to marko: " + frame);
     }
 
     private static Inst step(final String mtron) {
@@ -1352,6 +1398,18 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "*</g/V/1/+/>.count()                                                           % 2",
                     "*</g/V/+/+/>.count()                                                           % 12",
                     "*</g/E/7/+/>.count()                                                           % 2",
+                    // each entry is keyed by its address below the pattern's head, and a read there returns its value
+                    "*</g/V/1/+/>.dom()                                                             % {name,age}",
+                    "*</g/V/+/+/>.dom()                                                             % {<1/name>,<1/age>,<2/name>,<2/age>,<3/name>,<3/lang>,<4/name>,<4/age>,<5/name>,<5/lang>,<6/name>,<6/age>}",
+                    "@</g/V/1/+>.vid()                                                              % {/g/V/1/name,/g/V/1/age}",
+                    "*/g/V/1/age                                                                    % 29",
+                    // e7's entries: its prop, and its relation's pair keyed by the address of its tail (/g/V/1, below
+                    // the edge as g/V/1) and holding its head
+                    "*</g/E/7/+/>.dom()                                                             % {prop,g}",
+                    "@</g/E/7/+>.vid()                                                              % {/g/E/7/prop,/g/E/7/g}",
+                    "*/g/E/7/prop                                                                   % knows/prop::[weight=>0.5]",
+                    "*/g/E/7/g                                                                      % [V=>[<1>=>person::/g/V/2]]",
+                    "*/g/E/7/g/V/1                                                                  % person::/g/V/2",
                     "/g.-<[mult(V/+).*(_).count(),mult(E/+).*(_).count()]                           % [6,6]",
             },
             delimiter = '%')
