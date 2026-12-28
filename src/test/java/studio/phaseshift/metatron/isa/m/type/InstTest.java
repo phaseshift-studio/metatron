@@ -420,6 +420,36 @@ public class InstTest extends AbstractObjTest {
         checkCodeParseApply(LOG, code, expected);
     }
 
+    /**
+     * AN ARGUMENT AFTER A STEP LEFT FOR RUN TIME IS BOUND WHERE IT RUNS (2026-12-28): {@code is(test(T))} keeps a value
+     * exactly when {@code test(T)} is true. A relative type's name reads as its subtree once a type is declared below it
+     * (edge/knows below edge), so no uri domain admits {@code edge/knows::e8} while it compiles, and the uri step /g/id,
+     * as a graph's role, is left for run time as written, once or in a run of two. The step after it was typed by the
+     * noobj that step's resolution returned, a type of no obj, which every domain admits, so the argument bound test's
+     * first registered overload, int's, which failed on the uri it was applied to ("lhs range does not match inst
+     * domain"), and a count after it returned that fail. Typed by the step as written (#), the argument binds no overload
+     * while it compiles. Each row: the code % its answer.
+     */
+    @Training(
+            instruction = "given the definitions in the test data, what does {{{code}}} evaluate to?",
+            input = "{{{@TestData}}}; {{{code}}}",
+            output = "{{{expected}}}")
+    @ParameterizedTest
+    @TestData({"uri::T@edge", "edge::T@edge/knows", "/g/id -> |inst?uri<=uri(){ id() }"})
+    @CsvSource(delimiter = '%', value = {
+            "edge/knows::e8.test(uri::T)                          % true",
+            "edge/knows::e8.is(test(uri::T))                      % edge/knows::e8",
+            "edge/knows::e8./g/id().test(uri::T)                  % true",
+            "edge/knows::e8./g/id().is(test(uri::T))              % edge/knows::e8",
+            "edge/knows::e8./g/id().test(rel::T)                  % false",
+            "edge/knows::e8./g/id().is(test(rel::T))              % noobj",
+            "edge/knows::e8./g/id().is(test(rel::T)).count()      % 0",
+            "edge/knows::e8.{2}/g/id().is(test(uri::T))           % edge/knows::e8",
+    })
+    public void testAnArgumentAfterAStepLeftForRunTimeIsBoundWhereItRuns(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
     private static List<Inst> insts(final Obj code) {
         return code.isCode() ? code.asCode().insts() : List.of(code.asInst());
     }

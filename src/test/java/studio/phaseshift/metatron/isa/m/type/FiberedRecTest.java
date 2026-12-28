@@ -672,6 +672,9 @@ public class FiberedRecTest extends AbstractMetatronTest {
             // along a chain, a written range decides at the step that writes it
             "*team.hurt(2).hurt?ninja<=(2)                             % {ninja::[hp=>96,weapon=>uzi],ninja::[hp=>46,weapon=>sai]}",
             "duo[a,b]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].hurt(2).hurt?ninja<=(2)   % {ninja::[hp=>96,weapon=>uzi],ninja::[hp=>46,weapon=>sai]}",
+            // ... and types the step after it, so the argument of that step binds by the range written, never by a guess
+            "*kai.hurt?human<=(2).is(test(rec::T))>>role>>hp           % 98",
+            "*kai.hurt?human<=(2).is(test(int::T))>>role>>hp           % noobj",
     }, delimiter = '%', quoteCharacter = '~')
     public void testAWrittenRangeDecides(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
