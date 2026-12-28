@@ -24,6 +24,8 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.isa.m.web.parser.ObjJSONSerializer;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.net.URI;
 import java.nio.file.Files;
@@ -70,7 +72,8 @@ public class LocationDatasetTest extends AbstractMetatronTest {
             checkCodeParseApply(LOG, "*//{1,2,3}/data/place/+.isa([country_code=>'gb']).count()", "10193");
             checkCodeParseApply(LOG, "*//1/data/place/1/place_id", "112226120");
             checkCodeParseApply(LOG, "*//1/data/place/1/display_name", "'" + displayName + "'");
-            checkCodeParseApply(LOG, "*//1/data/place/1/name", "'" + first + "'");
+            checkEquality(LOG, ObjJSONSerializer.simple().inputBytes(first),
+                    ObjmtronSerializer.parse("*//1/data/place/1/name").apply(), true);
         });
     }
 }
