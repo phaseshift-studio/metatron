@@ -149,16 +149,16 @@ public class ObjByteBufferSerializerTest extends AbstractSerializerTest<ByteBuff
      * spanned value stands in a rec or a rel here, which keep it.
      */
     @ParameterizedTest
-    @TestData(value = {"int::T[is(gt(0))]@nat", "rel::T@route"})
+    @TestData(value = {"int::T[is(gt(0))]@nat", "rel::T@voyage"})
     @CsvSource(delimiter = '%', quoteCharacter = '`', value = {
             // A RELATION'S TYPE, POINT, SPAN AND VID STAND AROUND ITS PARENTHESES (Marko, 2026-12-27: a type binds tighter
             // than a relation): written bare, </m/rel>::a=>b read back as the uri a typed /m/rel, and its vid as its range's
             "{2}(a=>b)",
             "(a=>b){2}",
             "((a=>b)=>c)",
-            "route::(a=>b)",
+            "voyage::(a=>b)",
             "(a=>b)@/a/b",
-            "route::(a=>b)@/a/b",
+            "voyage::(a=>b)@/a/b",
             // a span on each kind whose parser reads one, beside a point, before a vid, and inside a rec and a rel
             "2{3}",
             "-7{2}",
