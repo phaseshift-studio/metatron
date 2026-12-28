@@ -48,6 +48,7 @@ import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
@@ -472,15 +473,11 @@ public class mathInstSet extends AbstractInstSet {
      * The fields of a {@code datetime::T} that its {@code >>} selects: every field when no key is given, else each key's.
      */
     private static Obj datetimeRshift(final Uri lhs, final Obj arg) {
-        if (arg.isNoObj()) return objs(jnt(Integer.parseInt(lhs.uriValue().host().split("\\.")[0])), // year
-                                       jnt(Integer.parseInt(lhs.uriValue().host().split("\\.")[1])), // month
-                                       jnt(lhs.uriValue().port()), // day
-                                       jnt(Integer.parseInt(lhs.uriValue().path().get(lhs.uriValue().path().size() - 4))), // hour
-                                       jnt(Integer.parseInt(lhs.uriValue().path().get(lhs.uriValue().path().size() - 3))), // minute
-                                       jnt(Integer.parseInt(lhs.uriValue().path().get(lhs.uriValue().path().size() - 2))), // second
-                                       jnt(Integer.parseInt(lhs.uriValue().path().get(lhs.uriValue().path().size() - 1))), // millis
-                                       str(lhs.uriValue().qMap().get("tz"))); // tz
-        return objs(arg.stream().map(k -> {
+        // with no key, every field in its order
+        final Stream<Obj> keys = arg.isNoObj()
+                ? Stream.of("year", "month", "day", "hour", "minute", "second", "millis", "tz").<Obj>map(field -> uri(field))
+                : arg.stream();
+        return objs(keys.map(k -> {
             final String key = k.asUri().uriValue().toString();
             return switch (key) {
                 case "year" -> jnt(Integer.parseInt(lhs.uriValue().host().split("\\.")[0]));

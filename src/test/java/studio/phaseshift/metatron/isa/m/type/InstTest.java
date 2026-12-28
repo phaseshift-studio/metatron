@@ -1198,17 +1198,20 @@ public class InstTest extends AbstractObjTest {
      * A VALUE THE SELECTOR BINDS NOTHING FOR TAKES THE ONE DEFINITION THAT ADMITS IT (2026-12-27). A stream met whole binds
      * no overload of a type variable, and the fallback reads every overload when the call runs: the one whose domain
      * admits the value and whose slot takes the call's argument is bound, as a lone definition always was, and where
-     * several do, or none, the call stays unbound. Each row: the overloads' domains % whether the call on {1,2} is bound.
+     * several do, or none, the call stays unbound, and runs each obj by the overload its own type selects. Each row: the
+     * overloads' domains % whether the call on {1,2} is bound % what it returns.
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "value_admits_one   % A,uri    % true",    // the uri overload refuses the ints, so the generic one is bound
-            "value_admits_two   % A,B      % false",   // two generic overloads admit them, and neither stands in for the other
-            "value_admits_none  % str,uri  % false",
+            "value_admits_one   % A,uri    % true    % {1,2}",      // the uri overload refuses the ints, so the generic one is bound
+            "value_admits_two   % A,B      % false   % {1,2}",      // two generic overloads admit them, and neither stands in for the other
+            "value_admits_both  % A,int    % false   % {1,2}",      // the generic and the int overload both admit them: each int takes int's
+            "value_admits_none  % str,uri  % false   % <ERROR>",
     }, delimiter = '%')
-    public void testAValueTakesTheOneDefinitionThatAdmitsIt(final String name, final String doms, final boolean bound) {
+    public void testAValueTakesTheOneDefinitionThatAdmitsIt(final String name, final String doms, final boolean bound, final String answer) {
         for (final String dom : doms.split(",")) {
-            final fURI kind = "uri".equals(dom.trim()) ? Tokens.URI_TID : "str".equals(dom.trim()) ? Tokens.STR_TID : f(dom.trim());
+            final fURI kind = "uri".equals(dom.trim()) ? Tokens.URI_TID : "str".equals(dom.trim()) ? Tokens.STR_TID
+                    : "int".equals(dom.trim()) ? Tokens.INT_TID : f(dom.trim());
             final Inst overload = InstBuilder.build().tid(f("/m/inst/" + name), "an overload over " + dom.trim())
                     .dom(kind, "the lhs").rng(Tokens.INT_TID.any(), "the lhs")
                     .argLst(T(Tokens.INT_TID), "an int")
@@ -1218,6 +1221,7 @@ public class InstTest extends AbstractObjTest {
         }
         final Obj resolved = ObjmtronSerializer.<Obj>parse(name + "(1)").asInst().resolve(ObjmtronSerializer.<Obj>parse("{1,2}"));
         assertEquals(bound, resolved.isInst() && resolved.asInst().hasf(), () -> doms + " over {1,2}: " + resolved);
+        checkCodeParseApply(LOG, "{1,2}." + name.trim() + "(1)", answer.trim());
     }
 
     /**

@@ -1741,8 +1741,9 @@ public interface Obj
             else if (lhs.isObjs())
                 return objs(lhs.asObjs().stream().flatMap(o -> inst.apply(o).stream()));
             // A CALL BOUND ON A GUESS RUNS THE CONTRACT ITS OBJ'S TYPE DECLARES: after a step it could not bind, the
-            // compiler binds this contract against #, and run time does not dispatch the call again, so an obj whose type
-            // declares an rshift of its own (a uri's traversal, a datetime's field selection) is handed to that contract
+            // compiler binds this contract against #, and run time does not dispatch the call again, so an obj that is no
+            // rec, lst, rel or stream (each stepped into above, whatever its type) and whose type declares an rshift of
+            // its own (a uri's traversal, a datetime's field selection) is handed to that contract
             final Inst own = instB(RSHIFT_INST_TID, inst.args()).resolve(lhs);
             return own.hasf() && !own.f().equals(inst.f()) ? own.apply(lhs) : noobj();
         };
