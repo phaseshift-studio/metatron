@@ -1124,8 +1124,23 @@ public interface Inst extends Call {
          */
         public static boolean filterOnDomainAllowUnique(final Obj lhs, final Obj dom) {
             if (lhs.isNoObj()) return true; // noobj lhs means "any domain is acceptable"
-            return (lhs.testByID(dom) || lhs.test(dom)) ||
-                    (Helper.appliesPerObject(lhs, dom) && lhs.c(cInt.ONE()).testByID(dom));
+            return (lhs.testByID(dom) && vouches(lhs, dom)) || lhs.test(dom) ||
+                    (Helper.appliesPerObject(lhs, dom) && lhs.c(cInt.ONE()).testByID(dom) && vouches(lhs, dom));
+        }
+
+        /**
+         * A VALUE'S TYPE VOUCHES FOR IT ONLY WHEN THE VALUE IS MADE OF THAT TYPE (2026-12-28): a value whose carrier is
+         * not its type's base is one {@link Obj.Helper#objTypeCheck} refuses to construct, so the type its tid names
+         * admits it to no domain that names a type, and the value itself is judged ({@link Obj#test}), as the processor's
+         * domain check judges it. A graph that names no schema read its vertex's record as /tp3/modern/person once the
+         * modern schema was loaded, a uri type, and by that type the binder took uri's own rshift for the record, which
+         * the processor then refused ("lhs range does not match inst domain").
+         */
+        private static boolean vouches(final Obj lhs, final Obj dom) {
+            if (lhs.isType() || null == lhs.jvm() || lhs.isCall() || lhs.isObjs() || lhs.isInstSet() || lhs.isFail()
+                    || !dom.isType() || dom.asType().isGeneric() || dom.asType().isRootType())
+                return true;
+            return ObjFactory.Helper.baseTID(lhs).test(lhs.type().baseTypeID().basePath());
         }
 
         /**
