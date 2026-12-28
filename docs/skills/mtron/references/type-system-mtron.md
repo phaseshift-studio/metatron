@@ -437,9 +437,9 @@ itself).
 
 The theories are mtron's own types under `/m/theory`: `ring_theory`, `field_theory`, `rig_theory`, `group_theory`,
 `monoid_theory`, `commutative_monoid_theory`, `boolean_theory`, `lattice_theory`, `semilattice_theory`,
-`near_ring_theory`, `poset_theory`, the graph theories
-`graph_theory` with its incidence and adjacency roles, `binary_graph_theory` (`isa_edge` classifies objects, with one
-tail and head per edge),
+`near_ring_theory`, `poset_theory`, the graph theories over two sorts, vertices and edges,
+`graph_theory` with its incidence and adjacency roles, every edge joining two vertices, `directed_graph_theory` (one
+tail and one head per edge), `directed_labeled_graph_theory` (one label per edge, of a third sort)
 and `boolean_graph_theory` (at most one edge per ordered vertex pair), `tensor_theory` (a refinement of `rig_theory`
 whose walks keep their paths),
 `polynomial_theory` (a refinement of `ring_theory` whose summands are orthogonal: `expand` multiplies a polynomial out
@@ -473,7 +473,8 @@ For `int::T` that requires one integer. For `rel{*}::T` the empty bag and a bag 
 closure.
 
 A counterexample returns `false`. A sample outside the carrier, a missing witness, or a theory without
-stored rules returns `fail::`. Binary graph samples are classified by the instance's `isa_edge` instruction.
+stored rules returns `fail::`. A graph theory's sorts are its carriers, `sort=>[[V,va,vb],[E,ea]]`, its vertices and its
+edges, and a labeled graph's labels a third, `[L,l]`, so each sort has its own sample pool.
 
 A declaration is not documentation, and mtron acts on it:
 

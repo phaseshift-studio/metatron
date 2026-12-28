@@ -27,20 +27,20 @@
         \node[th] (semi) at (5.2, 2) {semilattice};
         \node[th] (ring) at (5.2, 4) {ring};
         \node[focus] (tensor) at (5.2, 5) {tensor};
-        \node[focus] (binary) at (5.2, 6.5) {binary\_graph};
+        \node[focus] (directed) at (5.2, 6.5) {directed\_graph};
         \node[th] (blattice) at (5.2, 9) {bounded\_lattice};
         \node[th] (group) at (8.75, 0) {group};
         \node[th] (cmonoid) at (8.75, 1) {commutative\_monoid};
         \node[th] (field) at (8.75, 4) {field};
-        \node[focus] (labeled) at (8.75, 6) {labeled\_binary\_graph};
+        \node[focus] (labeled) at (8.75, 6) {directed\_labeled\_graph};
         \node[th] (bgraph) at (8.75, 7) {boolean\_graph};
         \node[th] (cgroup) at (12.9, 0) {commutative\_group};
         % refinement: from a theory to each theory that refines it
         \foreach \dn in {magma, near, rig, graph, poset, lattice, boolean, action, maction}
             \draw[edge] (theory.east) -- (theory.east -| s1) |- (\dn.west);
-        \foreach \up/\dn in {magma/monoid, magma/semi, rig/ring, rig/tensor, graph/binary, lattice/blattice}
+        \foreach \up/\dn in {magma/monoid, magma/semi, rig/ring, rig/tensor, graph/directed, lattice/blattice}
             \draw[edge] (\up.east) -- (\up.east -| s2) |- (\dn.west);
-        \foreach \up/\dn in {monoid/group, monoid/cmonoid, ring/field, binary/labeled, binary/bgraph}
+        \foreach \up/\dn in {monoid/group, monoid/cmonoid, ring/field, directed/labeled, directed/bgraph}
             \draw[edge] (\up.east) -- (\up.east -| s3) |- (\dn.west);
         \draw[edge] (group.east) -- (group.east -| s4) |- (cgroup.west);
         % how to read it

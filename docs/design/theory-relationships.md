@@ -23,7 +23,7 @@ Working list for the hierarchy discussion. A refinement inherits laws. A role bi
 
 ## Existing branches to retain
 
-- graph_theory → binary_graph_theory → labeled_binary_graph_theory and boolean_graph_theory.
+- graph_theory → directed_graph_theory → directed_labeled_graph_theory and boolean_graph_theory.
 - rig_theory → tensor_theory.
 
 ## Follow-up checklist

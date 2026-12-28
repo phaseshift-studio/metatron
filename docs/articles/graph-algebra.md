@@ -1,6 +1,6 @@
 ---
 name: Graph Algebra
-description: An algebraic approach to modern graph computing. A review of binary graph theory, labeled binary graph theory, tensor theory and how they relate and can be leveraged by graph database systems.
+description: An algebraic approach to modern graph computing. A review of graph theory, directed labeled graph theory, tensor theory and how they relate and can be leveraged by graph database systems.
 author: |
   Dr. Marko A. Rodriguez
   Dr. Stynx
@@ -82,7 +82,7 @@ it is about, the operations and constants its rules name, such as `op` and `id` 
 [To be written: one theory refines another by adding roles and laws. Figure 1 shows the refinement hierarchy of the
 theories in metatron today, and the expression after it reads the same hierarchy from the machine as a sum of arrows.]
 
-```tikzd fig=fig-01 alt="The refinement hierarchy of the theories in metatron, read left to right. theory is refined by magma, near_ring, rig, graph, poset, lattice, boolean, action and monoid_action. magma is refined by monoid and semilattice, monoid by group and commutative_monoid, and group by commutative_group. rig is refined by ring and tensor, and ring by field. graph is refined by binary_graph, and binary_graph by labeled_binary_graph and boolean_graph. lattice is refined by bounded_lattice."
+```tikzd fig=fig-01 alt="The refinement hierarchy of the theories in metatron, read left to right. theory is refined by magma, near_ring, rig, graph, poset, lattice, boolean, action and monoid_action. magma is refined by monoid and semilattice, monoid by group and commutative_monoid, and group by commutative_group. rig is refined by ring and tensor, and ring by field. graph is refined by directed_graph, and directed_graph by directed_labeled_graph and boolean_graph. lattice is refined by bounded_lattice."
 \begin{equation*}
 % The refinement hierarchy of the theories under /m/theory. An arrow runs from a theory to a theory that refines it
 % (the refinement's tid => its vid, as the query after the figure reads them); siblings share one rail. Names drop the
@@ -112,20 +112,20 @@ theories in metatron today, and the expression after it reads the same hierarchy
         \node[th] (semi) at (5.2, 2) {semilattice};
         \node[th] (ring) at (5.2, 4) {ring};
         \node[focus] (tensor) at (5.2, 5) {tensor};
-        \node[focus] (binary) at (5.2, 6.5) {binary\_graph};
+        \node[focus] (directed) at (5.2, 6.5) {directed\_graph};
         \node[th] (blattice) at (5.2, 9) {bounded\_lattice};
         \node[th] (group) at (8.75, 0) {group};
         \node[th] (cmonoid) at (8.75, 1) {commutative\_monoid};
         \node[th] (field) at (8.75, 4) {field};
-        \node[focus] (labeled) at (8.75, 6) {labeled\_binary\_graph};
+        \node[focus] (labeled) at (8.75, 6) {directed\_labeled\_graph};
         \node[th] (bgraph) at (8.75, 7) {boolean\_graph};
         \node[th] (cgroup) at (12.9, 0) {commutative\_group};
         % refinement: from a theory to each theory that refines it
         \foreach \dn in {magma, near, rig, graph, poset, lattice, boolean, action, maction}
             \draw[edge] (theory.east) -- (theory.east -| s1) |- (\dn.west);
-        \foreach \up/\dn in {magma/monoid, magma/semi, rig/ring, rig/tensor, graph/binary, lattice/blattice}
+        \foreach \up/\dn in {magma/monoid, magma/semi, rig/ring, rig/tensor, graph/directed, lattice/blattice}
             \draw[edge] (\up.east) -- (\up.east -| s2) |- (\dn.west);
-        \foreach \up/\dn in {monoid/group, monoid/cmonoid, ring/field, binary/labeled, binary/bgraph}
+        \foreach \up/\dn in {monoid/group, monoid/cmonoid, ring/field, directed/labeled, directed/bgraph}
             \draw[edge] (\up.east) -- (\up.east -| s3) |- (\dn.west);
         \draw[edge] (group.east) -- (group.east -| s4) |- (cgroup.west);
         % how to read it
@@ -138,6 +138,11 @@ theories in metatron today, and the expression after it reads the same hierarchy
 
 ```mtron_pre
 */m/theory/+.-<[tid().name() => vid().name()].sum()
+```
+
+```mtron_pre
+import(/m/strct,strct)
+*/m/theory/+.-<[tid().name() => vid().name()].sum().as(strct:adj_rec::T).as(strct:pipe_str::T)
 ```
 
 ## A Simple Theory
@@ -399,9 +404,9 @@ be stored; a record's graph is a value. It is the distinction between a map and 
 ```
 
 ```mtron_pre
-*binary_graph_theory
+*directed_graph_theory
 ```
 
 ```mtron_pre
-*labeled_binary_graph_theory
+*directed_labeled_graph_theory
 ```
