@@ -20,18 +20,19 @@ package studio.phaseshift.metatron.isa.m.strct;
 
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.web.type.AbstractObjSerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 
 import static studio.phaseshift.metatron.Tokens.TYPE;
 import static studio.phaseshift.metatron.isa.m.strct.strctInstSet.MTRX_STR_TID;
 import static studio.phaseshift.metatron.isa.m.strct.strctInstSet.PIPE_STR_TID;
 import static studio.phaseshift.metatron.isa.m.strct.strctInstSet.STRCT_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
  * The serializer of the strct str types, one configuration per type ({@link #of}). An {@code adj_rec} is written as
@@ -56,9 +57,12 @@ public class ObjStrctSerializer extends AbstractObjSerializer<String> {
         throw MTronException.of("no strct serializer writes %s", type);
     }
 
+    /**
+     * The configuration is the rec the serializer is built with, so building one writes nothing: an edit of a rec at a
+     * vid is a space write, and the two configurations share their vid.
+     */
     private ObjStrctSerializer(final fURI type) {
-        super(OBJ_STRCT_SERIALIZER_TID, OBJ_STRCT_SERIALIZER_TID);
-        this.at(uri(TYPE), uri(type), Poly.MUTABLE);
+        super(mutableMap(Map.of(uri(TYPE), uri(type))), OBJ_STRCT_SERIALIZER_TID, OBJ_STRCT_SERIALIZER_TID);
     }
 
     private fURI strType() {

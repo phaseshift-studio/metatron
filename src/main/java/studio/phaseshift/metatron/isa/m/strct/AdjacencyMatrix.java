@@ -37,13 +37,14 @@ import static studio.phaseshift.metatron.isa.m.strct.strctInstSet.ADJ_REC_TID;
 import static studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty.viewLength;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /** Tabulate the coefficient of every ordered vertex pair, and read such a table back. */
 final class AdjacencyMatrix {
     /** The cell of a vertex pair with no edge. */
     private static final String NO_EDGE = "·";
     /** A label or a cell: a run of non-space characters, with the spaces of a quoted str kept. */
-    private static final Pattern TOKEN = Pattern.compile("(?:'[^']*'|\"[^\"]*\"|\\S)+");
+    private static final Pattern TOKEN = Pattern.compile("(?:\"\"\"(?:(?!\"\"\").)*\"\"\"|'[^']*'|\"[^\"]*\"|\\S)+");
 
     private AdjacencyMatrix() {}
 
@@ -52,11 +53,11 @@ final class AdjacencyMatrix {
         final Map<Obj, String> labels = new LinkedHashMap<>();
         graph.jvm().forEach((key, neighbors) -> {
             final Obj source = key.c(1L);
-            labels.computeIfAbsent(source, PipeDiagramUtility::label);
+            labels.computeIfAbsent(source, AdjacencyMatrix::label);
             final Map<Obj, cInt> row = edges.computeIfAbsent(source, ignored -> new HashMap<>());
             neighbors.stream().forEach(neighbor -> {
                 final Obj destination = neighbor.c(1L);
-                labels.computeIfAbsent(destination, PipeDiagramUtility::label);
+                labels.computeIfAbsent(destination, AdjacencyMatrix::label);
                 row.merge(destination, key.c().mult(neighbor.c()), cInt::plus);
             });
         });
@@ -84,10 +85,21 @@ final class AdjacencyMatrix {
     }
 
     /**
+     * A vertex's label: a uri is written as the mtron reader reads it back, in brackets where its bare text reads as
+     * other mtron ({@code <//ginger.local>}), and any other obj as the pipe diagram labels it.
+     */
+    private static String label(final Obj vertex) {
+        return vertex.isUri()
+                ? ObjmtronSerializer.single().write(uri(vertex.uriValue()))
+                : PipeDiagramUtility.label(vertex);
+    }
+
+    /**
      * The inverse of {@link #draw}: the outgoing neighbors of each vertex of a matrix. A cell that is not · is an edge
      * from its row's vertex to its column's, at the coefficient the cell states. Each label is read as the obj it
-     * denotes, and a row with no edge adds no source. A ragged row, a row label that is not a column label and a cell
-     * that is neither · nor a coefficient are refused.
+     * denotes, a row with no edge adds no source, and a repeated row or column adds its edges. A ragged row, a row
+     * label that is not a column label, a label that does not parse and a cell that is neither · nor a coefficient are
+     * refused. A label loses what the drawing drops: a vertex's type, and the line breaks of a str.
      */
     static Rec read(final String matrix) {
         final List<List<String>> lines = matrix.lines()
@@ -97,7 +109,7 @@ final class AdjacencyMatrix {
         final Map<Obj, Obj> rows = new LinkedHashMap<>();
         if (!lines.isEmpty()) {
             final List<String> labels = lines.getFirst();
-            final List<Obj> vertices = labels.stream().<Obj>map(ObjmtronSerializer::parse).toList();
+            final List<Obj> vertices = labels.stream().map(AdjacencyMatrix::vertex).toList();
             for (final List<String> row : lines.subList(1, lines.size())) {
                 if (row.size() != labels.size() + 1)
                     throw MTronException.of("matrix row %s is ragged: its cells %s do not match the columns %s",
@@ -114,13 +126,24 @@ final class AdjacencyMatrix {
         return rec(rows, ADJ_REC_TID, null);
     }
 
-    /** The coefficient a cell states. A named bound is refused: a pattern binds one, and a matrix of data has none. */
+    /** The obj a label denotes, read by the mtron reader. */
+    private static Obj vertex(final String label) {
+        final Obj vertex = ObjmtronSerializer.parse(label);
+        if (vertex.isFail())
+            throw MTronException.of("matrix label %s does not parse: %s", label, vertex);
+        return vertex;
+    }
+
+    /**
+     * The coefficient a cell states, written as the matrix writes it. A named bound is refused: a pattern binds one, and
+     * a matrix of data has none.
+     */
     private static cInt weight(final String cell) {
         try {
             final cInt weight = cInt.of(cell);
-            if (!weight.isVariable())
+            if (!weight.isVariable() && weight.toString().equals(cell))
                 return weight;
-        } catch (final NumberFormatException e) {
+        } catch (final NumberFormatException | MTronException e) {
             // a cell that is not a coefficient is refused below
         }
         throw MTronException.of("matrix cell %s is neither %s nor a coefficient", cell, NO_EDGE);

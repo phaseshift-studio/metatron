@@ -27,6 +27,7 @@ import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -56,7 +57,10 @@ class strctInstSetTest extends AbstractInstSetTest {
             "[//local=>{//1,//2}] % |         //1  //2  //local|//1        ·    ·        ·|//2        ·    ·        ·|//local    1    1        ·| % [//local=>{//1,//2}]",
             "['new york'=>'los angeles'] % |               'los angeles'  'new york'|'los angeles'              ·           ·|'new york'                 1           ·| % ['new york'=>'los angeles']",
             "[1=>{2,3}] % |   1  2  3|1  ·  1  1|2  ·  ·  ·|3  ·  ·  ·| % [1=>{2,3}]",
-            "[a=>{-1}b,b=>{2,3}c,c=>{*}a] % |   a   b    c|a  ·  -1    ·|b  ·   ·  2,3|c  *   ·    ·| % [a=>{-1}b,b=>{2,3}c,c=>{*}a]"
+            "[a=>{-1}b,b=>{2,3}c,c=>{*}a] % |   a   b    c|a  ·  -1    ·|b  ·   ·  2,3|c  *   ·    ·| % [a=>{-1}b,b=>{2,3}c,c=>{*}a]",
+            // a uri the bare reader reads as other mtron is labeled in brackets
+            "[<//ginger.local>=>//1] % |                  //1  <//ginger.local>|//1                 ·                 ·|<//ginger.local>    1                 ·| % [<//ginger.local>=>//1]",
+            "[\"\"\"it's \"a b\" c\"\"\"=>a] % |                    \"\"\"it's \"a b\" c\"\"\"  a|\"\"\"it's \"a b\" c\"\"\"                   ·  1|a                                    ·  ·| % [\"\"\"it's \"a b\" c\"\"\"=>a]"
     })
     void rendersMatrixAndReadsItBack(final String graph, final String expected, final String written) {
         final Obj matrix = Machine.evaluate(graph + ".as(/m/strct/adj_rec::T).as(/m/strct/mtrx_str::T)");
@@ -71,7 +75,8 @@ class strctInstSetTest extends AbstractInstSetTest {
 
     /**
      * A MATRIX WRITTEN BY HAND READS AS ONE DRAWN: spaces separate its labels and cells, a vertex with no outgoing edge
-     * needs no row, a zero cell is no edge, a repeated row adds its edges, and each label is read as the obj it denotes.
+     * needs no row, a zero cell is no edge, a repeated row or column adds its edges, and each label is read as the obj it
+     * denotes.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -79,6 +84,7 @@ class strctInstSetTest extends AbstractInstSetTest {
             "|  a b|a · 2|                     % [a=>{2}b]",
             "|  a b|a 0 1|b · ·|               % [a=>b]",
             "|  a b|a · 1|a · 1|               % [a=>{2}b]",
+            "|  a a|a 1 1|                     % [a=>{2}a]",
             "|  1 [,]|1 · 1|                   % [1=>[,]]",
             "|  \"it's\" 'a  b'|\"it's\" · 1|    % [\"it's\"=>'a  b']"
     })
@@ -98,6 +104,9 @@ class strctInstSetTest extends AbstractInstSetTest {
             "mtrx_str % |  a b|c · 1|   % matrix row label c is not a column label of [a, b]",
             "mtrx_str % |  a b|a · x|   % matrix cell x is neither · nor a coefficient",
             "mtrx_str % |  a b|a · 1.5| % matrix cell 1.5 is neither · nor a coefficient",
+            "mtrx_str % |  a b|a · 1,2,3| % matrix cell 1,2,3 is neither · nor a coefficient",
+            "mtrx_str % |  a b|a · 5,2| % matrix cell 5,2 is neither · nor a coefficient",
+            "mtrx_str % |  a b(|a · 1|  % matrix label b( does not parse",
             "pipe_str % |a|└─► b|       % unable to convert rec::T"
     })
     void refusesMalformedMatrix(final String type, final String matrix, final String refusal) {
@@ -107,19 +116,29 @@ class strctInstSetTest extends AbstractInstSetTest {
 
     /**
      * ONE SERIALIZER PER STR TYPE: the matrix configuration reads its own bytes back, the pipe configuration writes but
-     * does not read, and a type with no strct str form has no configuration.
+     * does not read, and a type with no strct str form has no configuration. A matrix read back keeps its count, and an
+     * anchored one keeps its vid without a write over the matrix stored there.
      */
     @Test
     void readsBackOnlyAMatrix() {
         final Obj graph = Machine.evaluate("[a=>{2}b,b=>{a,c}].as(/m/strct/adj_rec::T)");
         final ObjStrctSerializer matrix = ObjStrctSerializer.of(strctInstSet.MTRX_STR_TID);
-        assertEquals(graph, matrix.inputBytes(matrix.outputBytes(graph)));
         final ObjStrctSerializer pipes = ObjStrctSerializer.of(strctInstSet.PIPE_STR_TID);
-        assertNotEquals(matrix, pipes);
-        assertEquals("a /m/strct/pipe_str does not read back, only a /m/strct/mtrx_str does",
-                     assertThrows(MTronException.class, () -> pipes.read(pipes.write(graph))).getMessage());
-        assertEquals("no strct serializer writes /m/strct/adj_rec",
-                     assertThrows(MTronException.class, () -> ObjStrctSerializer.of(strctInstSet.ADJ_REC_TID)).getMessage());
+        Machine.evaluate("[a=>b].as(/m/strct/adj_rec::T).as(/m/strct/mtrx_str::T).to(/strct/matrix)");
+        final Obj anchored = Machine.evaluate("@/strct/matrix.as(/m/strct/adj_rec::T)");
+        assertAll(
+                () -> assertEquals(graph, matrix.inputBytes(matrix.outputBytes(graph))),
+                () -> assertNotEquals(matrix, pipes),
+                () -> assertEquals("a /m/strct/pipe_str does not read back, only a /m/strct/mtrx_str does",
+                                   assertThrows(MTronException.class, () -> pipes.read(pipes.write(graph))).getMessage()),
+                () -> assertEquals("no strct serializer writes /m/strct/adj_rec",
+                                   assertThrows(MTronException.class, () -> ObjStrctSerializer.of(strctInstSet.ADJ_REC_TID)).getMessage()),
+                () -> assertEquals(Machine.evaluate("{2}/m/strct/adj_rec::[a=>b]"),
+                                   Machine.evaluate("{2}/m/strct/mtrx_str::\"\"\"\n  a b\na · 1\n\"\"\".as(/m/strct/adj_rec::T)")),
+                () -> assertEquals(strctInstSet.ADJ_REC_TID, anchored.tid()),
+                () -> assertEquals(Machine.evaluate("[a=>b]").recValue(), anchored.recValue()),
+                () -> assertEquals(Machine.evaluate("@/strct/matrix").vid(), anchored.vid()),
+                () -> assertEquals(strctInstSet.MTRX_STR_TID, Machine.evaluate("*/strct/matrix").tid()));
     }
 
     @ParameterizedTest

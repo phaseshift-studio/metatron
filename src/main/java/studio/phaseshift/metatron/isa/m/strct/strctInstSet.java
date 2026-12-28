@@ -113,11 +113,12 @@ public class strctInstSet extends AbstractInstSet {
                                 .create(),
                         InstBuilder.build()
                                 .tid(AS_INST_TID, "read each cell of an adjacency matrix that is not a dot as an edge from its row to its column")
-                                .dom(MTRX_STR_TID, "a square adjacency matrix with the same vertex order on both axes")
+                                .dom(MTRX_STR_TID, "an adjacency matrix: a header of vertex labels, then a row of cells for each source")
                                 .rng(ADJ_REC_TID, "a record of outgoing neighbors keyed by source, in the order of the row labels")
                                 .argLst(T(ADJ_REC_TID))
+                                // built at no vid, then given the lhs's: a record built at a vid is written there
                                 .body((lhs, inst) -> rec(ObjStrctSerializer.of(MTRX_STR_TID).readRec(lhs.strValue()).jvm(),
-                                        inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), lhs.vid()))
+                                        inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), null).selfVID(lhs.vid()))
                                 .create())));
         docWrap(this, "a collection of poly refinement structures and instructions that leverage the constraints");
         super.setup();
