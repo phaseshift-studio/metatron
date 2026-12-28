@@ -5,7 +5,8 @@
 }
 .module-title { margin: 0 0 1rem; }
 .module-title h1 { margin: 0; overflow-wrap: anywhere; }
-.markdown-body .module-title a.module-home {
+.markdown-body .module-title a.module-home,
+.markdown-body .module-title a.module-home:hover {
     margin-left: auto;
     flex: none;
     display: flex;
@@ -14,12 +15,11 @@
     padding: .25rem;
     font: 800 1.2rem/1.2 system-ui, sans-serif;
     letter-spacing: .015em;
-    color: #e10912;
+    color: var(--mred);
     -webkit-text-stroke: 1.25px white;
     paint-order: stroke fill;
     text-decoration: none;
 }
-.markdown-body .module-title a.module-home:hover { color: #ff3038; }
 .module-home:focus-visible { outline: 2px solid currentColor; }
 .module-reference {
     --accent: #df856c;
