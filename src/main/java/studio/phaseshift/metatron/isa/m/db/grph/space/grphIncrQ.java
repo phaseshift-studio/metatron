@@ -101,7 +101,7 @@ public class grphIncrQ extends BaseQ {
                                 final boolean isV = "V".equals(collection);
                                 final boolean isE = "E".equals(collection);
                                 final boolean isEdge = isE || (!isV && !space.isVertexLabel(collection) && space.isEdgeLabel(collection));
-                                final String label = isV || isE ? extractLabel(rec) : collection;
+                                final String label = isV || isE ? extractLabel(space, rec) : collection;
                                 final GraphTraversal<?, ? extends Element> insert;
                                 if (isEdge) {
                                     final Obj outV = rec.at(OUT_V);
@@ -153,9 +153,9 @@ public class grphIncrQ extends BaseQ {
      * Extract the element label from a Rec — either from the explicit
      * {@code label} field or from the label its type names ({@link grphSpace#label}).
      */
-    private static String extractLabel(final Rec rec) {
+    private static String extractLabel(final grphSpace space, final Rec rec) {
         if (rec.jvm().containsKey(grphInstSet.LABEL))
             return rec.jvm().get(grphInstSet.LABEL).uriValue().toString();
-        return grphSpace.label(rec.tid());
+        return space.label(rec.tid());
     }
 }

@@ -285,8 +285,8 @@ public interface InstSet extends Space, Component.Prefix {
          * WHETHER A TYPE IS ONE OF A UNION'S, as the instruction sets declare them: the type named {@code type} is one of
          * the types the type named {@code union} is the union of ({@link Type#getUnionPredicate}), each resolved by its
          * name, the registry's own read (MType.T), never by the data they type (Marko, 2026-12-26: "You have the instset.
-         * You simply query the instruction set. It's tiny."). A schema's {@code person} is one of its {@code V}'s, so a
-         * person is a vertex.
+         * You simply query the instruction set. It's tiny."). A schema's {@code person/prop} is one of the terms of its
+         * {@code V/prop}, so person names vertices.
          *
          * @param type  the name of the type asked about
          * @param union the name of the type it may be one of

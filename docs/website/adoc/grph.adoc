@@ -90,7 +90,7 @@ A graph never writes the schema it names: to change a schema, copy it to a locat
 <1> the `person` label's type, a uri type refining `V`, read through the graph's schema route.
 <2> `V` is typed at its `?typeq` by the sum of its labels' prop types, its vertices the level below `V`, any number of them.
 <3> a vertex reads as its properties, typed by its label's prop type (`person/prop`), named by its location in the schema.
-<4> a write the label's type does not hold is refused.
+<4> a write the label's prop type does not hold is refused.
 <5> vertex `1` keeps its age.
 
 A label the schema does not name has no type: no type is derived from the elements that carry it.

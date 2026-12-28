@@ -400,8 +400,10 @@ nearest declaration, a union as its members, without reading the data or inferri
 itself, so that compile reads no data. A collection that reads as its records (`SchemaSpace.readsRecords`, a graph's
 label as its elements) is typed at its own address by its records' declaration, one level below it, so `*g:person`
 compiles to `/tp3/modern/person/prop{*}` with nothing read: a graph's vertex reads as its properties, typed by its label's
-prop type (`SchemaSpace.recordType`, Marko 2026-12-27: `person::g:V/1`, `person/prop::[name=>'marko',age=>29]`). A space that names a schema declares each type the schema holds,
-at the key it is held under, when it mounts (`SchemaSpace.Helper.mount`), and reads no element: a declaration reads no
+prop type (`SchemaSpace.recordType`, Marko 2026-12-27: `person::g:V/1`, `person/prop::[name=>'marko',age=>29]`). A space
+that names a schema declares the records of each key the schema holds, at that key, when it mounts
+(`SchemaSpace.Helper.mount`): the type held there, or the one `SchemaSpace.recordType` names (a graph's vertex label
+`person` its `person/prop`), and reads no element: a declaration reads no
 data (Marko, 2026-12-26: "Type errors will be found (if they exist) through normal operations"). The schema's `V/prop`
 (the sum of its vertex labels' prop types, what a vertex reads as) and `E` are declared at V's and E's `?typeq` as the
 schema states them, named by their addresses (`SchemaSpace.describes`), so they describe the vertices and the edges and

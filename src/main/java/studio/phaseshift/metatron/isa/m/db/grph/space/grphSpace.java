@@ -312,16 +312,18 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
      public static final String PROP = "prop";
 
      /**
-      * THE LABEL A TYPE NAMES: a vertex's record is typed by its label's prop type, {@code /tp3/modern/person/prop}, so its
-      * label's type is the one above it; any other type is its label's own.
+      * THE LABEL A TYPE NAMES, AS THE SCHEMA STATES IT: a vertex's record is typed by its label's prop type, a term of the
+      * schema's V/prop ({@code /tp3/modern/person/prop}), so its label's type is the one above it; any other type is its
+      * label's own, in a graph that names no schema too, where a type that ends in prop is not read as one.
       */
-     public static fURI labelType(final fURI tid) {
-         return PROP.equals(tid.name()) && tid.segmentLength() > 1 ? tid.retract(1) : tid;
+     public fURI labelType(final fURI tid) {
+         final fURI schema = SchemaSpace.Helper.schema(this);
+         return null != schema && InstSet.Helper.isMember(tid, this.recordType(schema, "V")) ? tid.retract(1) : tid;
      }
 
      /** The label a type names, as the graph writes it: {@code person} for {@code /tp3/modern/person/prop}. */
-     public static String label(final fURI tid) {
-         return labelType(tid).name();
+     public String label(final fURI tid) {
+         return this.labelType(tid).name();
      }
 
      @Override
@@ -1065,7 +1067,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          final String label = null != existing ? existing.label()
                  : !"V".equals(dp.collection()) ? dp.collection()
                  : written.asRec().jvm().containsKey(grphInstSet.LABEL) ? written.asRec().jvm().get(grphInstSet.LABEL).uriValue().toString()
-                 : label(written.tid());
+                 : this.label(written.tid());
          // A REC WRITTEN AT AN ELEMENT IS ITS PROPERTIES (Marko, 2026-12-02: V/1 -> rec overwrites all properties and adds
          // the rec's): the element's properties are the rec's, a vertex's edges kept, as a write replaces what its address
          // holds. A vertex not there is created at the address's id, so it reads back where it was written; the graph's

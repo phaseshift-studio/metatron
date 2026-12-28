@@ -267,11 +267,11 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
             Machine.read(f("k:V").addQ(QCollection.TYPEQ));
             assertEquals(List.of(MODERN_SCHEMA.extend("person/prop"), MODERN_SCHEMA.extend("software/prop")), declaredMembers(graph, "V"),
                          "V lists person's records once, as the schema states them and as the store holds them");
-            // a walk reads V, the collection, as the types its records are, the terms of the schema's V/prop
-            final List<fURI> walked = new ArrayList<>();
-            graph.directReader().apply(f("k:V")).forEachRemaining(idobj -> walked.add(idobj.obj().vid()));
-            assertEquals(List.of(MODERN_SCHEMA.extend("person/prop"), MODERN_SCHEMA.extend("software/prop")), walked,
-                         "a walk reads V as its records' types");
+            // a traversal reads V, the collection, as the types its records are, the terms of the schema's V/prop
+            final List<fURI> listed = new ArrayList<>();
+            graph.directReader().apply(f("k:V")).forEachRemaining(idobj -> listed.add(idobj.obj().vid()));
+            assertEquals(List.of(MODERN_SCHEMA.extend("person/prop"), MODERN_SCHEMA.extend("software/prop")), listed,
+                         "a traversal reads V as its records' types");
         } finally {
             Machine.current().memory().removeSpace(graph.vid());
             graph.close();
@@ -296,6 +296,46 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
             gs.sjvm().V().hasLabel("weasel").drop().iterate();
             ObjmtronSerializer.parse("/g/weasel?typeq -> noobj").apply();
             ObjmtronSerializer.parse("/g/envies?typeq -> noobj").apply();
+        }
+    }
+
+    /**
+     * A LABEL IS THE SCHEMA'S TO NAME (Marko, 2026-12-26: a label's kind is type information, the schema's): a type is a
+     * vertex's record type, and names the label above it, only where it is a term of the schema's V/prop, so in a graph
+     * that names no schema a vertex written as a rec whose type ends in prop is labeled by that type's own name.
+     */
+    @Test
+    void testAGraphThatNamesNoSchemaReadsNoLabelIntoAType() {
+        assertFalse(ObjmtronSerializer.parse("rec::T@/nolabel/item/prop").apply().isFail());
+        final grphSpace bare = grphSpace.of(rec(uri(PATTERN), uri("nl:#"), uri(ROUTE), rec(uri("nl:"), uri(""))),
+                f("/sys/space/grph/nolabel"));
+        try {
+            assertFalse(ObjmtronSerializer.parse("nl:V/7 -> /nolabel/item/prop::[n=>1]").apply().isFail());
+            checkCodeParseApply(LOG, "*nl:V/7.gremlin('label()')", "\"prop\"");
+        } finally {
+            Machine.current().memory().removeSpace(bare.vid());
+            bare.close();
+        }
+    }
+
+    /**
+     * A SCHEMA THAT STATES V STATES ITS RECORDS AT V/prop (Marko, 2026-12-27: "person::g:V/1 /
+     * person/prop::[name=>'marko',age=>29]"): a vertex reads as its properties, so V's records are the schema's V/prop. A
+     * schema that states V and no V/prop, as one written before a vertex read as its properties did (V the union of its
+     * labels' rec types), names no type for V's records, and a graph that names it is refused when it mounts.
+     */
+    @Test
+    void testASchemaThatStatesVStatesItsRecordsAtVProp() {
+        final memSpace legacy = memSpace.of(f("/tp3/legacy/#"), f("/sys/space/tp3/legacy"));
+        try {
+            Machine.write(f("/tp3/legacy/person"), ObjmtronSerializer.parse("rec::T[?[name=>str::T]]@/tp3/legacy/person"));
+            Machine.write(f("/tp3/legacy/V"), ObjmtronSerializer.parse("#::T[union(/tp3/legacy/person::T)]@/tp3/legacy/V"));
+            final MTronException refused = assertThrows(MTronException.class, () -> grphSpace.of(rec(uri(PATTERN), uri("lg:#"),
+                    uri(SCHEMA), uri("/tp3/legacy"),
+                    uri(ROUTE), rec(uri("lg:"), uri(""))), f("/sys/space/grph/legacy")));
+            assertTrue(refused.getMessage().contains("/tp3/legacy/V/prop"), refused::getMessage);
+        } finally {
+            Machine.current().memory().removeSpace(f(legacy.vid().toString()));
         }
     }
 
@@ -1417,8 +1457,8 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "*/g/V/1.addE(likes,*/g/V/2)                                       % */g/V/1.out(likes)                     % */g/V/2",
             },
             delimiter = '%')
-    @Disabled("addE works; but */g/V/2 reads person/prop::[name=>'vadas',age=>27] with no vid, where out(likes) returns it "
-            + "@/g/V/2 (measured 2026-12-08)")
+    @Disabled("addE works; but */g/V/2 reads vadas's record with no vid, where out(likes) returns it @/g/V/2 "
+            + "(measured 2026-12-08)")
     public void testAddVertex(final String update, final String select, final String expected) {
         AbstractMetatronTest.checkCodeEvaluate(LOG, update, select, expected);
     }
