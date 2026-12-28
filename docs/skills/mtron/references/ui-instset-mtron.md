@@ -147,10 +147,16 @@ reads it again and draws it, so no per-cell repaint machinery is involved:
 
 ```mtron_pre
 [MAXOUTPUT 10] [,].repeat(code=>_ * ['.'],until=>loop()?>9)-<[_].repeat(code=>_ * (>>0.-<[_]),until=>loop()?>8).to(/usr/uidoc/g10)    
-matrix_widget::[grid=>!*/usr/uidoc/g10, style=>[anchor=>top_right,border=>continuous]]@/usr/uidoc/board          
-@/usr/uidoc/board.display()             [-- pin it once              --]  
+matrix_widget::[grid=>!*/usr/uidoc/g10, style=>[anchor=>top_right,border=>'continuous']]@/usr/uidoc/board
 @/usr/uidoc/g10/1/0 >>= '@'             [-- one cell of the REFERENT --]  
 @/usr/uidoc/g10/+/0 >>= '%'             [-- every row's column 0     --]
+@/usr/uidoc/board>>grid>>1
+```
+
+On a live terminal, display the board once before editing the grid:
+
+```mtron
+@/usr/uidoc/board.display()
 ```
 
 The referent must be an **absolute** uri. A relative uri is a variable frame on the thread that wrote
@@ -172,7 +178,7 @@ the key would hold the code — build the grid at its own vid (or `.to(...)` the
 
 | key                            | type     | meaning                                                                                              |
 |--------------------------------|----------|------------------------------------------------------------------------------------------------------|
-| `border`                       | `uri::T` | `border::continuous`, `border::rounded`, `border::none`, …                                           |
+| `border`                       | `str::T` | `'continuous'`, `'rounded'`, `'none'`, …                                                             |
 | `foreground`                   | `str::T` | a graphitty color, e.g. `'{{c}}'`; `background` likewise, plus `divider`, `headerDivider`, `pointer` |
 | `width`                        | `int::T` | the column width: a panel wraps its body to it                                                       |
 | `height`                       | `int::T` | the row **cap**: the surface clips the viewport to it (see the caveat below)                         |

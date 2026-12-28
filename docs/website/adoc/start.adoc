@@ -253,6 +253,7 @@ move(//{local,0,1}).                                            /
 *//0/data/g                                                         [-- <4> --]
 *//1/data/g                                                         [-- <5> --]
 */data/g * */data/g                                                 [-- <6> --]
+[HIDDEN] <::net/peer/ws/localhost/+/mtron> -> noobj
 ----
 
 <1> spawn two local peers or reuse the ones already named `//0` and `//1`

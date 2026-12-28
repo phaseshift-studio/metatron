@@ -51,8 +51,7 @@ Much like WebSockets, the distinction between client and server is thin; it's th
 
 [mtron]
 ----
-mqtt_server::[origin => <mqtt://0.0.0.0:1885>,
-              q      =>[analq::[=>],
-              route  => [_ => _]]@~/net/listener/mqtt;
+mqtt_server::[origin => <mqtt://0.0.0.0:1885>, /
+              q      => [analq::[=>]]]@~::net/listener/mqtt
 ----
 
