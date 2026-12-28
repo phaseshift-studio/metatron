@@ -452,8 +452,8 @@ public interface WebSocketObj extends Rec, Closeable {
      */
     static Obj untagged(final Obj reply) {
         // A REL'S TAG READS BACK ON ITS LAST ELEMENT: the peer writes the tagged answer a=>b@<0x…>, which reads back
-        // with the vid on b, as no written form puts one on a rel, so the trip's tag is taken off the end it was
-        // received at (Marko, 2026-11-27: "you are getting back the send/recv tag vid ... its leaking")
+        // with the vid on b, as no written form puts one on a rel, so the trip's tag is taken off the end it reads back
+        // on (Marko, 2026-11-27: "you are getting back the send/recv tag vid ... its leaking")
         // ... AND A BAG'S ON EACH MEMBER, as reply tags a bag member by member: each is untagged as one answer is
         if (reply.isObjs() && null == reply.vid())
             return objs(reply.stream().map(WebSocketObj::untagged).toList());

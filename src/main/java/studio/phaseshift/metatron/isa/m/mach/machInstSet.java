@@ -1383,10 +1383,11 @@ public class machInstSet extends AbstractInstSet {
                                         // before the pop
                                         return Helper.runIn(child, lhs, program);
                                     } finally {
-                                        // the caller stands where it stood while its machine stands (a code that popped it
-                                        // leaves the thread where that pop was received), the bar is told where the thread stands
-                                        // when the code moved it, and the child is popped standing in it, once: a code that
-                                        // popped it left its parent routing nothing at its label
+                                        // the caller stands where it stood while its machine stands (a code that popped
+                                        // it leaves the thread in the machine that pop returns to), the bar is told
+                                        // where the thread stands when the code moved it, and the child is popped
+                                        // standing in it, once: a code that popped it left its
+                                        // parent routing nothing at its label
                                         if (null != Machine.Helper.space(parent))
                                             Machine.current(parent);
                                         if (published != MachinePerspective.last())

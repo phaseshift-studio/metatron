@@ -130,8 +130,9 @@ public class PushPopInstTest extends AbstractMetatronTest {
     }
 
     /**
-     * A CODE THAT POPS ITS CALLER'S MACHINE leaves the thread where that pop was received, a machine that stands, and the
-     * child is popped all the same: the thread neither stands in the popped machine nor fails its next push.
+     * A CODE THAT POPS ITS CALLER'S MACHINE leaves the thread in the machine that pop returns to, a machine that
+     * stands, and the child is popped all the same: the thread neither stands in the popped
+     * machine nor fails its next push.
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
@@ -143,7 +144,7 @@ public class PushPopInstTest extends AbstractMetatronTest {
             "[STATE] pop()",
             "*~.vid() % <::>",
     })
-    void testACodeThatPopsItsCallerLeavesTheThreadWhereThatPopWasReceived() {
+    void testACodeThatPopsItsCallerLeavesTheThreadInTheMachineThatPopReturnsTo() {
     }
 
     /**

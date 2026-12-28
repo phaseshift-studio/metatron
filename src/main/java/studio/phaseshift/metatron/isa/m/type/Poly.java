@@ -210,14 +210,14 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
         }
 
         /**
-         * a traversal's monomials, each step one obj: a rel's arrows ({@link Rel.Helper#arrows}), and a rel at an arrow's end
-         * expanded too, as b·(c+d) is b·c + b·d: {@code a=>({b,c}=>d)} is {@code a=>(b=>d) + a=>(c=>d)}. A plain rec at an
-         * arrow's end is expanded the same way, each step a rec of one key (Marko, 2026-12-19: "nested rec::T
-         * throughout"), so the free form of the rec product ({@link Rec#mult(Rec)}) and its factored postfix expand to
-         * one trie: {@code [a=>[b=>d,c=>d]]} and {@code [a=>[{b,c}=>d]]}. A typed rec keeps its type, an atom of the
-         * traversal. A monomial's count goes onto its outermost relation, so every rendering expands to one trie. The
-         * ends are read raw, as arrows() leaves them: firstDirect() and secondDirect() would scale them by the
-         * relation's point a second time, and [a=>{2}(b=>c)] read as {8}.
+         * a traversal's monomials, each step one obj: a rel's arrows ({@link Rel.Helper#arrows}), and a rel at a
+         * relation's end expanded too, as b·(c+d) is b·c + b·d: {@code a=>({b,c}=>d)} is {@code a=>(b=>d) + a=>(c=>d)}.
+         * A plain rec at a relation's end is expanded the same way, each step a rec of one key (Marko, 2026-12-19:
+         * "nested rec::T throughout"), so the free form of the rec product ({@link Rec#mult(Rec)}) and its factored
+         * postfix expand to one trie: {@code [a=>[b=>d,c=>d]]} and {@code [a=>[{b,c}=>d]]}. A typed rec keeps its type,
+         * an atom of the traversal. A monomial's count goes onto its outermost relation, so every rendering expands to
+         * one trie. The ends are read raw, as arrows() leaves them: firstDirect() and secondDirect() would scale them
+         * by the relation's point a second time, and [a=>{2}(b=>c)] read as {8}.
          */
         private static Stream<Rel> traversals(final Rel rel) {
             return Rel.Helper.arrows(rel).flatMap(arrow -> {

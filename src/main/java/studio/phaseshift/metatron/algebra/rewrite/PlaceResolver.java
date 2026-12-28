@@ -108,13 +108,13 @@ public final class PlaceResolver {
     }
 
     /**
-     * ONE LOCATION A SHARE MAY BE RECEIVED AT: the wire {@code authority} it travels to, and the {@code demand} the
-     * designator stated for it. A {@code null} authority is the <em>local</em> place — the one that ships nothing,
-     * because the code already stands there (the home key {@code <~>} the layout reads as a lane at distance zero,
-     * {@code DistributedSweep.Lane}).
+     * ONE LOCATION A SHARE MAY BE RECEIVED AT: the wire {@code authority} a share travels to, and the {@code demand}
+     * the designator stated for this location. A {@code null} authority is <em>local</em>, the location that ships
+     * nothing, because the code already stands there (the home key {@code <~>} the layout reads as a lane at distance
+     * zero, {@code DistributedSweep.Lane}).
      *
-     * @param authority where the share travels, or {@code null} for the local place
-     * @param demand    the shares this place is asked for
+     * @param authority where the share travels, or {@code null} for local
+     * @param demand    the shares this location is asked for
      */
     public record ResolvedPlace(fURI authority, cInt demand) {
 
