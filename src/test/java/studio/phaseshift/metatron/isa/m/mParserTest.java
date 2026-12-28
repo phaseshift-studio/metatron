@@ -1411,15 +1411,18 @@ public class mParserTest extends AbstractMetatronTest {
     /**
      * A FAILURE WHERE NO QUOTE OPENED NAMES NO QUOTE. A string rule labels only what follows its opening delimiter, so
      * a source that fails where a string could have started, but did not, is not explained as an unclosed string (the
-     * triple quote, tried first, used to claim every such failure). The rows are a stray closer, and a {@code <…>} uri
-     * quote nested in a query value, which a query value cannot hold: the query is part of the instruction's uri. Each
-     * row: the source % the column % the explanation.
+     * triple quote, tried first, used to claim every such failure). The rows are a stray closer; a {@code <…>} uri
+     * quote nested in a query value, which a query value cannot hold, since the query is part of the instruction's uri;
+     * and a ranged brace after an int before a {@code ;}, which an int does not read (it reads only an exact span) and
+     * the {@code ;} does not take, so the statement stops at the brace and the next one is refused. Each row: the
+     * source % the column % the explanation.
      */
     @Training.SkipTraining(reason = "asserts the parser DIAGNOSTIC of deliberately malformed input; the last two columns are the expected column and explanation, not an evaluation")
     @ParameterizedTest
     @CsvSource(value = {
             "]                                                  % 1  % unexpected ']'",
             "0.plus{5}(1).sum?place=[<ws://localhost:1111>]()   % 23 % unexpected '='",
+            "x -> 3{1,2}; *x                                    % 7  % expected an obj",
     }, delimiter = '%', quoteCharacter = '~')
     void testAFailureWhereNoQuoteOpenedNamesNoQuote(final String code, final int column, final String explanation) {
         final Obj parsed = mParser.parse(code);
