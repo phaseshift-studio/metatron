@@ -390,7 +390,7 @@ public class dckrSpace extends AbstractMemorySpace {
     }
 
     /**
-     * A RESOURCE'S CONTAINERS ARE RELINKED ON A DETACHED COPY. A cache read is stamped with the cache's own relative
+     * A RESOURCE'S CONTAINERS ARE RELINKED ON A DETACHED COPY. A cache read is anchored at the cache's own relative
      * address ({@code network/<name>}), and an edit that writes back (MUTABLE) files the rec there through
      * Machine.write, which resolves a relative address in the machine's root variable frame, shared by every thread: a
      * read of the docker networks bound {@code network} for every program on the machine. The links are replaced,

@@ -254,7 +254,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
     }
 
     /**
-     * ?INCRQ ATTACHES THE ID IT SECURED BY selfVID (QCollection.stamped; Marko, 2026-12-23): MongoDB generates the
+     * ?INCRQ ATTACHES THE ID IT SECURED BY selfVID (QCollection.anchored; Marko, 2026-12-23): MongoDB generates the
      * document's ObjectId, a rec given {@code <mongo:incrq_people/_?incrq>} is then the document's, read back at its own vid
      * ($vid), and a value written there by {@code ->} is answered by a copy at the document's address, so a literal a code
      * writes once per run is answered each run at its own document. A collection-level ?incrq is received in its collection.

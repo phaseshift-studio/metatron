@@ -622,7 +622,7 @@ public class mqttServerTest extends AbstractMetatronTest {
             final MqttPacket answer = MqttCodec.read(client.getInputStream());
             assertInstanceOf(MqttPacket.Publish.class, answer);
             assertEquals(f("$from"), ((MqttPacket.Publish) answer).topic());
-            // a value that crosses the wire carries no vid (Space.Helper.strip) — the read at home stamps one
+            // a value that crosses the wire carries no vid (Space.Helper.strip) — the read at home anchors it at one
             assertEquals(Machine.read(crucible).vid(null), ObjJSONSerializer.simple().inputBytes(((MqttPacket.Publish) answer).payload()));
         }
     }

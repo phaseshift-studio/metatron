@@ -399,7 +399,7 @@ public final class MachineSpace extends memSpace {
         // follows
         // the / is "under the control of the last reference ::obj" (ruling 17). It is handed the path past the label,
         // and what it returns
-        // is named where the caller asked: each answer's stamp (Space.Helper.anchorPlain) is its own address,
+        // is named where the caller asked: each answer's anchor (Space.Helper.anchorPlain) is its own address,
         // which names nothing in this machine, so an anchor taken there would write elsewhere. A branch read's arrows
         // are keyed below the head (Space.Helper.head), the same path below the mounted space's head as below the
         // caller's, so they pass as they are
@@ -457,8 +457,8 @@ public final class MachineSpace extends memSpace {
         // alone:
         // the branch traversed into the mount as it stands (the whole branch, so ~::mem/previous traversals into the memory
         // rather than collapsing to its name). A BRANCH (what @ reads) reads the arrows below its head, as a space's
-        // does: u/ as u/+/, each match keyed by its path below the head (Space.Helper.head), and @ stamps the value
-        // with the head extended by it, so a fail read that way from a stack can be caught out of it
+        // does: u/ as u/+/, each match keyed by its path below the head (Space.Helper.head), and @ anchors the value
+        // at the head extended by it, so a fail read that way from a stack can be caught out of it
         final Obj mount = this.mounted(part, uri(part));
         final Obj live;
         if (vid.isBranch() && mount.isPoly()) {

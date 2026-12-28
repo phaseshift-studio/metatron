@@ -87,11 +87,12 @@ public class tbleIncrQ extends BaseQ {
                                 SchemaSpace.Helper.admit(space, dp.collection().toLowerCase(), rec);
                                 final long generatedKey = space.existingTableSchema().ensureTableAndInsert(
                                         space.sjvm(), dp.collection(), rec);
-                                // the generated key fills the address's slot and is attached by selfVID (QCollection.stamped),
-                                // and the row is written once more at that address through the machine: that write broadcasts
-                                // it to the space's subscribers, which a pre-write answer skips
+                                // the generated key fills the address's slot and is attached by selfVID
+                                // (QCollection.anchored), and the row is written once more at that address through the
+                                // machine: that write broadcasts it to the space's subscribers, which a pre-write
+                                // answer skips
                                 final fURI actualVid = QCollection.slot(cleaned, String.valueOf(generatedKey));
-                                return Machine.write(actualVid, QCollection.stamped(vid, obj, actualVid));
+                                return Machine.write(actualVid, QCollection.anchored(vid, obj, actualVid));
                             } catch (final Exception e) {
                                 throw MTronException.of(e);
                             }

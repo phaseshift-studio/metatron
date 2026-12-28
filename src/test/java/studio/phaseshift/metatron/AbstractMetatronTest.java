@@ -610,11 +610,11 @@ public abstract class AbstractMetatronTest {
     }
 
     /**
-     * WHAT AN EVALUATION ANSWERED, for a test that holds equivalent forms of one expression to one outcome (the compiler
-     * sweep, single machine and placed): the answer, its members stripped of the vids a read stamps on them, or that it
-     * failed (a fail or a throw, counted: a fold fails once, so three fails where one is due is the fold applied to each
-     * obj) or hung. Two outcomes are the same when both answered equal answers, or both failed as often, or both hung:
-     * what a fail says is no part of the comparison.
+     * WHAT AN EVALUATION RETURNED, for a test that holds equivalent forms of one expression to one outcome (the
+     * compiler sweep, single machine and distributed): the answer, its members stripped of the vids a read anchors them
+     * at, or that it failed (a fail or a throw, counted: a fold fails once, so three fails where one is due is the fold
+     * applied to each obj) or hung. Two outcomes are the same when both returned equal answers, or both failed as
+     * often, or both hung: what a fail says is no part of the comparison.
      */
     public record Outcome(Obj answer, String failure) {
 
@@ -679,7 +679,7 @@ public abstract class AbstractMetatronTest {
         LOG.debug("testing %s <= %s", stateResult, mutationResult);
         expected.forEach((k, v) -> {
             // THE VALUE STORED AT k, both sides detached (Space.Helper.detach): a stored obj has no vid, so the address is
-            // k itself, and a read answers its value stamped with the address it was read at
+            // k itself, and a read returns its value anchored at the address it was read at
             final Obj actual = Space.Helper.detach(Machine.read(k));
             final Obj desired = Space.Helper.detach(Machine.Helper.evalAt(before, () -> idem(v).apply()));
             LOG.debug("\t%s [expected] == %s [actual]", desired, actual);

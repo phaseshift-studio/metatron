@@ -74,9 +74,9 @@ public class dcmntIncrQ extends BaseQ {
                             // document's _id and a read finds the document; a value that is no rec is held as its val
                             final fURI slot = QCollection.slot(vid.removeQ(INCRQ_PATTERN), new ObjectId().toHexString());
                             final Obj answer = space.write(slot, obj.isRec() ? obj : rec(mutableMap(uri("val"), obj)));
-                            // the id is attached by selfVID (QCollection.stamped) once the document holds it
+                            // the id is attached by selfVID (QCollection.anchored) once the document holds it
                             if (answer.stream().noneMatch(Obj::isFail))
-                                return QCollection.stamped(vid, obj, slot);
+                                return QCollection.anchored(vid, obj, slot);
                             // a refused write names nothing on the obj given this address: ?incrq is never given back
                             // on a vid (Marko, 2026-12-24)
                             if (vid.equals(obj.vid()))

@@ -61,7 +61,7 @@ import studio.phaseshift.metatron.util.CommonUtil;
  * THE METERS ARE NOT THE REC. A recording touches only its meter's cells — a {@link LongAdder}, an atomic min and max —
  * which is what lets the hottest paths in the VM count (a socket frame; a monad step under a profile): a rec write
  * copies the map, type-checks it and stores it, per event. The rec is what a READER sees, built from the cells as they
- * stand, so the meters cost nothing until someone looks. A copy of the rec (a read may stamp one) shares the cells.
+ * stand, so the meters cost nothing until someone looks. A copy of the rec (a read may anchor one) shares the cells.
  * <p>
  * THE PUBLICATION IS A STEP, NOT AN ECHO. The first change of a quiet analyzer schedules one publication a {@code step}
  * later and every change until then rides it, so a subscriber hears at most one analysis per step however hot the probe
@@ -149,7 +149,7 @@ public class BasicAnalyzer extends MRec implements Analyzer {
      * analyzer that only profiles
      */
     private final String component;
-    /** Publication address for a bound owner, shared by stamped views of this analyzer. */
+    /** Publication address for a bound owner, shared by anchored views of this analyzer. */
     private final AtomicReference<fURI> address = new AtomicReference<>();
 
     public void publishAt(final fURI address) {
@@ -186,7 +186,7 @@ public class BasicAnalyzer extends MRec implements Analyzer {
         this.jvm().put(uri(STATE), auto_(instLambda(lhs -> uri(this.active() ? ACTIVE : INACTIVE))).tryToInst());
         // THE ANALYSIS IS DERIVED AS IT IS READ, closing over THIS analyzer's meters: a constructed analyzer is new
         // meters whatever rec it is built from, and only its settings come from the rec. (A copy of the analyzer -- a
-        // read may stamp one -- is a java clone, which runs no constructor and shares the cells.)
+        // read may anchor one -- is a java clone, which runs no constructor and shares the cells.)
         // ... and so is its FORMAT, the analysis collated with the peers' analyses written at peer, a column each
         this.jvm().put(uri(FORMAT), auto_(instLambda(lhs -> str(Analysis.Helper.format(this.analysis(),
                 this.at(uri(PEER)).orElse(rec0()).asRec())))).tryToInst());

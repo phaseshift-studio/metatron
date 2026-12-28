@@ -773,7 +773,7 @@ public class MachineSpaceTest extends AbstractMetatronTest {
 
     /**
      * WHAT A LABEL MOUNTS IS ITS OWN, AND NO NAME: a space mounted at a label is read, written and traversed below it
-     * through itself, at the path past the label, and what it answers is stamped where it was asked, so an anchor taken
+     * through itself, at the path past the label, and what it returns is anchored where asked, so an anchor taken
      * there writes back into the space, which answers a query below the label itself; a mounted lst refuses a name no
      * index writes; push refuses a mount's label as a part's; noobj unmounts what was mounted and closes it, as a
      * store's delete does, but never a machine, which its own holder closes; and a mount is no key of the machine's
@@ -794,7 +794,7 @@ public class MachineSpaceTest extends AbstractMetatronTest {
             assertEquals(
                     f("::space_owned::db/scratch/x"),
                     Machine.read(f("~::db/scratch/x")).vid(),
-                    "what the space answers is stamped where it was asked, so an anchor writes back into the mount");
+                    "what the space returns is anchored where it was asked, so an anchor writes back into the mount");
             assertEquals(
                     List.of(f("::space_owned::db/scratch")),
                     Space.Helper.addresses(spaceOf(kid), f("::space_owned::db/+")),

@@ -459,8 +459,8 @@ can merge distinct residuals, so projection and single-prefix inversion need the
 `*` dereferences a uri to its referent in space:
 `@` anchors a uri to its referent in space
 
-A stored obj carries no vid: a write strips it, and a read answers a copy stamped with the address it was read at.
-`*` drops that stamp, so the copy is a value; `@` keeps it, so a mutation of the copy writes back to the address.
+A stored obj carries no vid: a write strips it, and a read returns a copy anchored at the address it was read at.
+`*` drops that anchor, so the copy is a value; `@` keeps it, so a mutation of the copy writes back to the address.
 A walk keeps the anchor: each step `>>` takes into an anchored read is anchored at its own address, so `@x>>a` is
 `@x/a`, while `*x>>a` steps into a value.
 

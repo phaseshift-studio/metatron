@@ -131,7 +131,7 @@ public class NetworkPanelTool extends AccordionWidget {
 
     public NetworkPanelTool(final Map<Obj, Obj> jvm, final fURI tid, final fURI vid) {
         super(jvm, tid, vid, false);
-        // the host's value, never the stamp a read put on it (Space.Helper.anchorPlain),
+        // the host's value, never the anchor a read put on it (Space.Helper.anchorPlain),
         // which a title would print as @host
         this.title("\uD83D\uDCE1 " + Space.Helper.detach(Machine.current().network().read(f(HOST))).orElse(uri(LOCALHOST)));
         // the defaults apply only when the creator wrote no style of their own — a creator's style is their write

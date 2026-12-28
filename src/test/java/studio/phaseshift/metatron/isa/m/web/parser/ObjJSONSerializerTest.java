@@ -327,7 +327,7 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
     public void testLosslessFailReadFilesNothing() {
         final Fail far = transientFail(MTronException.of("the far side failed"));
         final JsonElement unaddressed = ObjJSONSerializer.single().write(far);
-        // the vid a far machine filed it at, stamped with no write here
+        // the vid a far machine filed it at, anchored with no write here
         final JsonElement addressed = ObjJSONSerializer.single().write(far.selfVID(f("/usr/lossless/far_fail")));
         final long depth = failStackDepth();
         final Obj read = ObjJSONSerializer.single().read(unaddressed);

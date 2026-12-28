@@ -297,13 +297,13 @@ public interface Space extends Addressable, Rec, Closeable {
         }
 
         /**
-         * A READ STAMPS WHERE IT ANSWERED FROM (Marko, 2026-12-05: "Spaces always communicate the stamped obj"): a copy of
+         * A READ ANCHORS WHERE IT READ (Marko, 2026-12-05: "Spaces always communicate the stamped obj"): a copy of
          * what the store holds, carrying the address it was read at, so {@code *} detaches the copy and {@code @}
-         * anchors mutations to it. The stored obj is never stamped in place. An answer that names itself already is
+         * anchors mutations to it. The stored obj is never anchored in place. An answer that names itself already is
          * answered as it is: a live obj, a call or a type ({@link #PLAIN}), an element a store built at its own address (a
          * graph's vertex), the referent an {@code !@} fired. A live obj is never copied here, so a Java reader holds
-         * the one object stored there. A BAG stored at one address is answered unstamped, a new bag of its members: a
-         * member stamped with the bag's address wrote itself back over the whole bag, and a bag stamped whole wrote
+         * the one object stored there. A BAG stored at one address is returned unanchored, a new bag of its members: a
+         * member anchored at the bag's address wrote itself back over the whole bag, and a bag anchored whole wrote
          * itself back as the processor split it, so an anchored bag's mutation is left undefined (open, for Marko).
          */
         public static Obj anchorPlain(final Obj obj, final fURI address) {
@@ -314,10 +314,10 @@ public interface Space extends Addressable, Rec, Closeable {
 
         /**
          * AN ANCHOR FOR MUTATIONS (Marko, 2026-12-05: "it's a way to maintain an anchor for mutations only"): what
-         * {@code @} answers, carrying the address it was read at. An answer with no vid is a stamped copy, a live obj
+         * {@code @} returns, carrying the address it was read at. An answer with no vid is an anchored copy, a live obj
          * one too, as {@code *} copies it, so a mutation through it writes back to the address. A bag is no anchor, as
-         * {@link #anchorPlain} says, and its members keep whatever stamps they carry. What is not {@link #detachable} is the ONE
-         * object stored there, answered as itself.
+         * {@link #anchorPlain} says, and its members keep whatever anchors they carry. What is not {@link #detachable}
+         * is the ONE object stored there, returned as itself.
          */
         public static Obj anchorRead(final Obj obj, final fURI address) {
             if (null != obj.vid() || !detachable(obj))
@@ -337,7 +337,7 @@ public interface Space extends Addressable, Rec, Closeable {
          * that is no path. So does a step into a poly anchored at a q-proc's address ({@code /x?analq}, which
          * {@link fURI#qprocLess} drops), whose key below would be another address's q-proc, while an address query
          * ({@code /x?a=3}) stays on the step's address, as a write drops it. A traversal anchors only plain data
-         * ({@link #PLAIN}), as a read stamps only plain data: a live obj, a store's own element among them (a graph's
+         * ({@link #PLAIN}), as a read anchors only plain data: a live obj, a store's own element among them (a graph's
          * vertex or edge, which names its own place), answers its steps as values, so a traversal's {@code >>name} never
          * writes into the store it traversals.
          */
@@ -354,7 +354,7 @@ public interface Space extends Addressable, Rec, Closeable {
 
         /**
          * A DEREFERENCED VALUE IS A VALUE, NOT A PLACE: what {@code *} answers of a read (Marko, 2026-12-05: "* (from)
-         * deletes the vid from the obj provided by the space"), each answer a copy without its stamp, one answer or many
+         * deletes the vid from the obj provided by the space"), each answer a copy with no anchor, one answer or many
          * alike. What is not {@link #detachable} is answered as itself.
          */
         public static Obj detach(final Obj read) {
@@ -442,7 +442,7 @@ public interface Space extends Addressable, Rec, Closeable {
 
         /**
          * whether an obj is {@link #PLAIN} data, whose vid only says where it was written: what a store strips, a read
-         * stamps and a wire renames ({@link Network.Helper#networkNormalize}). Any other obj is named by its vid.
+         * anchors and a wire renames ({@link Network.Helper#networkNormalize}). Any other obj is named by its vid.
          */
         public static boolean plain(final Obj obj) {
             return PLAIN.contains(obj.getClass());
@@ -694,7 +694,7 @@ public interface Space extends Addressable, Rec, Closeable {
          * THE SHARE A PLACE HOLDS (Marko, 2026-12-01), the converse of {@link #places(Map, fURI, boolean)}: a placed read of a
          * call route's prefix, or of a pattern below it, keeps the entries the call places at this machine, those whose
          * place reaches itself (Δ_self). A store may hold more than its share, as every peer that loads the whole graph
-         * does, and a store holding only its share keeps every entry. An entry's key is its own address, as the stamp
+         * does, and a store holding only its share keeps every entry. An entry's key is its own address, as the anchor
          * every space read puts on its answers ({@link #anchorPlain}) and a graph element carry it, or the read's head
          * extended by the key of the relation it is, as a read postfixed with / answers {@code k => v} ({@link #head}).
          * A keyed placed read is its key's place's, and an obj no keyed address names is kept whole: a whole rec at the
@@ -910,11 +910,11 @@ public interface Space extends Addressable, Rec, Closeable {
                 final Function<fURI, Iterator<IdObj>> reader = spanReader(pattern, directReader);
                 found = spanPatterns(pattern, reader).stream().flatMap(arm -> readEntries(arm, reader).stream());
             } else found = readEntries(pattern, directReader).stream();
-            // each answer is STAMPED with the address it was found at (anchorPlain): a copy, so the store keeps no vid
+            // each answer is ANCHORED at the address it was found at (anchorPlain): a copy, so the store keeps no vid
             if (!pattern.isBranch())
                 return objs(found.map(id -> anchorPlain(id.obj().autoResolve(id.obj()), fURI.Helper.literalTagPath(id.furi(), true))).toList());
             // ... and a branch read answers arrows, each keyed by its path below the pattern's literal head, the obj
-            // inside each as stored (a poly's ends carry no vid): @ stamps each end it takes out of one at the head
+            // inside each as stored (a poly's ends carry no vid): @ anchors each end it takes out of one at the head
             // extended by its key
             final fURI head = head(pattern);
             return objs(found.map(id -> rel(uri(fURI.Helper.literalTagPath(rest(head, id.furi()), true)), id.obj())));

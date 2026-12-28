@@ -815,7 +815,7 @@ public class ThreadExecutorTest extends AbstractMetatronTest {
 
     /**
      * A THREAD IS NAMED BY THE ADDRESS IT IS FILED AT. Its vid is minted {@code ~/sys/thread/<id>}, and the write that
-     * files it resolves the {@code ~} to the machine it is made in and stamps the thread with the result — a virtual
+     * files it resolves the {@code ~} to the machine it is made in and anchors the thread at the result — a virtual
      * thread as a core thread — so the thread and its doc read back by its vid in that machine and in one below it,
      * where a {@code ~} would name the reader's own. The rows are {@code kind}.
      */

@@ -428,9 +428,8 @@ public final class QCollection {
                     if (null == mimeType) throw MTronException.of("unknown mime type: %s", mime);
                     if (!mime.equals(mimeType.value))
                         throw MTronException.of("mime-type mismatch: %s %s", mime, mimeType.value);
-                    // A REPRESENTATION IS OF THE VALUE, never of the stamp a read put on it (Space.Helper.anchorPlain):
-                    // retagged,
-                    // a stamped answer wrote itself back to its address, and rendered, it carried the address as text
+                    // A REPRESENTATION IS OF THE VALUE, never of a read's anchor (Space.Helper.anchorPlain): retagged,
+                    // an anchored answer wrote itself back to its address, and rendered, it carried the address as text
                     obj = Space.Helper.detach(obj);
                     if (MIME.MIMEType.APPLICATION_OCTET_STREAM == mimeType && obj.isBytes()) return obj;
                     // Determine the content-specific MIME type from the obj's TID,
@@ -1875,14 +1874,14 @@ public final class QCollection {
                         }
                     }
                     final fURI cleaned = vid.removeQ(INCRQ_PATTERN).path(newPath);
-                    // the id is attached by selfVID (stamped), and the entry is written once at it through the machine,
-                    // which broadcasts it there: cleaned has no ?incrq, so that write never comes back here. A write a
-                    // guard refuses answers its fail (a fail each, when guards refuse it together), and an obj stamped
-                    // in place names nothing, since nothing holds the id: ?incrq must never be given back on a vid
-                    // (Marko, 2026-12-24: "_?incrq is client -write->space qparam. never the other way around")
-                    final Obj stamped = stamped(vid, obj, cleaned);
-                    final Obj answer = Machine.write(cleaned, stamped);
-                    if (stamped == obj && answer.stream().anyMatch(Obj::isFail))
+                    // the id is attached by selfVID (anchored), and the entry is written once at it through the
+                    // machine, which broadcasts it there: cleaned has no ?incrq, so that write never comes back here. A
+                    // write a guard refuses returns its fail (a fail each, when guards refuse it together), and an obj
+                    // anchored in place names nothing, since nothing holds the id: ?incrq must never be given back on a
+                    // vid (Marko, 2026-12-24: "_?incrq is client -write->space qparam. never the other way around")
+                    final Obj anchored = anchored(vid, obj, cleaned);
+                    final Obj answer = Machine.write(cleaned, anchored);
+                    if (anchored == obj && answer.stream().anyMatch(Obj::isFail))
                         obj.selfVID(null);
                     return answer;
                 })
@@ -1894,11 +1893,11 @@ public final class QCollection {
      * person::[...] typically via selfVID() so as not to cause an infinite recurssion"). It is attached to the obj itself
      * when the obj was given the address written ({@code rec@<x/_?incrq>}), which is then the entry's, as Machine.write
      * re-anchors in place only an obj written at its own vid. It is attached to a copy otherwise: a value written there
-     * by {@code ->} (a literal a code writes once per run) answers each write at its own id and is never stamped itself.
-     * The copy is a clone, as a read's stamp is (Space.Helper.anchorPlain), so an element a graph read returns keeps
-     * its live view of the element.
+     * by {@code ->} (a literal a code writes once per run) is each write's answer at its own id and is never anchored
+     * itself. The copy is a clone, as a read's anchored copy is (Space.Helper.anchorPlain), so an element a graph read
+     * returns keeps its live view of the element.
      */
-    public static Obj stamped(final fURI written, final Obj obj, final fURI id) {
+    public static Obj anchored(final fURI written, final Obj obj, final fURI id) {
         return (written.equals(obj.vid()) ? obj : obj.clone()).selfVID(id);
     }
 

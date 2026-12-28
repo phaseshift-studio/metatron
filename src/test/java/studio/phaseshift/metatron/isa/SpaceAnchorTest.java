@@ -49,12 +49,12 @@ import java.util.concurrent.TimeUnit;
 /**
  * A STORED OBJ HAS NO VID (Marko, 2026-12-05): "vids are not store with an obj (nor internal to a poly's objs). The @
  * vid stamping is stripped (one write) and added (on read) at the Space.read/write boundary." So a write strips every
- * vid, the root's and every member's ({@link Space.Helper#strip}); a read answers a copy stamped with the address it
+ * vid, the root's and every member's ({@link Space.Helper#strip}); a read returns a copy anchored at the address it
  * read from ({@link Space.Helper#anchorPlain}); {@code *} detaches that copy and {@code @} anchors mutations to it; and
  * {@code Machine.write} resolves {@code ~} before anything else, so no relative vid is ever stored.
  * <p>
- * What the store holds is read through a DETACHED traversal: {@code *x>>a} reads the member the store keeps, with no stamp
- * of its own, so its vid is the vid stored inside. An ANCHORED traversal anchors each step at its own address
+ * What the store holds is read through a DETACHED traversal: {@code *x>>a} reads the member the store keeps, with no
+ * anchor of its own, so its vid is the vid stored inside. An ANCHORED traversal anchors each step at its own address
  * ({@link Space.Helper#anchorRead(Obj, Obj, Obj)}): {@code @x>>a} is {@code @x/a}.
  */
 public class SpaceAnchorTest extends AbstractMetatronTest {
@@ -62,12 +62,12 @@ public class SpaceAnchorTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                // ~ is resolved before anything else: the stamp is the absolute address (the root's ~/x is /x)
+                // ~ is resolved before anything else: the anchor is the absolute address (the root's ~/x is /x)
                 "~/anchor/a -> 5; @~/anchor/a.vid()                                      % </anchor/a>",
                 "~/anchor/b -> 5; *~/anchor/b.vid()                                      % noobj",
-                // a read stamps a copy: the store keeps no vid, so a second read stamps the absolute address again
+                // a read anchors a copy: the store keeps no vid, so a second read anchors at the absolute address again
                 "~/anchor/c -> 5; @~/anchor/c; @~/anchor/c.vid()                         % </anchor/c>",
-                // an @ path read leaves the store unstamped, at any depth
+                // an @ path read leaves the store unanchored, at any depth
                 "/anchor/d -> [a=>1]; @/anchor/d/a; */anchor/d>>a.vid()                  % noobj",
                 "/anchor/e -> [a=>[b=>1]]; @/anchor/e/a/b; */anchor/e                    % [a=>[b=>1]]",
                 "/anchor/f -> [a=>[b=>1]]; @/anchor/f/a/b; */anchor/f>>a>>b.vid()        % noobj",
@@ -75,7 +75,7 @@ public class SpaceAnchorTest extends AbstractMetatronTest {
                 "/anchor/g -> [a=>5@/anchor/h]; */anchor/g>>a.vid()                      % noobj",
                 "/anchor/i -> [a=>5@/anchor/j]; */anchor/i                               % [a=>5]",
                 "/anchor/k -> [a=>5@/anchor/l]; */anchor/l                               % 5",
-                // a read stamps where it answered from, not where the written obj came from
+                // a read anchors where it read from, not where the written obj came from
                 "5@/anchor/m; /anchor/n -> @/anchor/m; @/anchor/n.vid()                  % </anchor/n>",
                 "5@/anchor/o; /anchor/p -> @/anchor/o; */anchor/p.vid()                  % noobj",
                 // @ anchors mutations to the source, through a whole chain; * detaches
@@ -84,13 +84,13 @@ public class SpaceAnchorTest extends AbstractMetatronTest {
                 "/anchor/s -> 5; */anchor/s.plus(1); */anchor/s                          % 5",
                 "/anchor/t -> [a=>1]; @/anchor/t >>= [a=>2]; */anchor/t                  % [a=>2]",
                 "/anchor/u -> [a=>1]; */anchor/u >>= [a=>2]; */anchor/u                  % [a=>1]",
-                // a pattern @ read stamps each match with its own address, and leaves the store unstamped
+                // a pattern @ read anchors each match at its own address, and leaves the store unanchored
                 "/anchor/v -> [a=>1,b=>2]; @/anchor/v/+.vid()                            % {</anchor/v/a>,</anchor/v/b>}",
                 "/anchor/w -> [a=>1,b=>2]; @/anchor/w/+; */anchor/w>>a.vid()             % noobj",
                 // the write answers the writer's own obj: the store strips a copy, never the obj it was handed
                 "</anchor/wa>.ref(5@/anchor/wb).vid()                                    % </anchor/wb>",
                 "/anchor/wc -> 5@/anchor/wd; @/anchor/wc.vid()                           % </anchor/wc>",
-                // every poly strips its members: a list's, an arrow's, a stream's (each member stamped on read)
+                // every poly strips its members: a list's, a relation's, a stream's (each member anchored on read)
                 "/anchor/la -> [5@/anchor/lb,6]; */anchor/la>>0.vid()                    % noobj",
                 "/anchor/lc -> [5@/anchor/ld,6]; */anchor/lc                             % [5,6]",
                 "/anchor/ra -> (a=>5@/anchor/rb); */anchor/ra.>>.vid()                   % noobj",
@@ -280,7 +280,7 @@ public class SpaceAnchorTest extends AbstractMetatronTest {
     }
 
     /**
-     * In a pushed frame, {@code ~} is the frame's location: the stamp is {@code ::anchorf::/x}, never {@code ~/x}, and
+     * In a pushed frame, {@code ~} is the frame's location: the anchor is {@code ::anchorf::/x}, never {@code ~/x}, and
      * a writer's own {@code ~} vid is resolved with the address it is written to.
      */
     @StatefulParametrizedTest
@@ -319,7 +319,7 @@ public class SpaceAnchorTest extends AbstractMetatronTest {
         "[STATE] pop()",
         "*~.vid()                                     % <::>",
     })
-    void testAFrameStampsItsLocation() {}
+    void testAFrameAnchorsItsLocation() {}
 
     /**
      * A STEP BELOW A Q-PROC'S ADDRESS IS NO ANCHOR (Space.Helper.anchorRead): a poly anchored at /x?analq returns its steps as
@@ -345,7 +345,7 @@ public class SpaceAnchorTest extends AbstractMetatronTest {
      */
     @Test
     void testAFailStackKeepsNoVidAndAnAnchorCatchesIt() {
-        final Fail filed = MFail.fail("a stamp probe, filed in the machine's stack");
+        final Fail filed = MFail.fail("an anchor probe, filed in the machine's stack");
         assertNotNull(filed.vid(), "a filed fail answers the address it was filed at: " + filed);
         // the stack holds the fail there (a fail's equality ignores its vid), with no vid of its own
         checkEquality(LOG, filed, Machine.read(filed.vid()), true);

@@ -74,12 +74,13 @@ public class vecIncrQ extends BaseQ {
                             final fURI cleaned = vid.removeQ(INCRQ_PATTERN);
                             if (cleaned.segmentLength() <= 1) {
                                 // Collection-level write: inject a UUID segment. The id is attached by selfVID
-                                // (QCollection.stamped) once the document holds it; a write the space refuses answers its fail
+                                // (QCollection.anchored) once the document holds it; a write the space refuses returns
+                                // its fail
                                 final String newId = UUID.randomUUID().toString();
                                 final fURI newVid = cleaned.extend(newId);
                                 final Obj answer = space.write(newVid, obj);
                                 if (answer.stream().noneMatch(Obj::isFail))
-                                    return QCollection.stamped(vid, obj, newVid);
+                                    return QCollection.anchored(vid, obj, newVid);
                                 // a refused write (a fail each, when guards refuse it together) names nothing on the obj given
                                 // this address: ?incrq must never be given back on a vid (Marko, 2026-12-24)
                                 if (vid.equals(obj.vid()))

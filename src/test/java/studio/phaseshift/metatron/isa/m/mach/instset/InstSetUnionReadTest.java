@@ -368,7 +368,7 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
                                                     ObjJSONSerializer.literal(), ObjJSONSerializer.web())) {
             final fURI address = json.vid();
             assertEquals(json, Machine.evaluate("*~::instset/const/" + address.name()), "a json configuration is its own const");
-            // the read answers the shared serializer, whose clone is itself: what the read stamps on it never moves it
+            // the read returns the shared serializer, whose clone is itself: the read's anchor never moves it
             assertEquals(address, json.vid(), "and the read leaves the shared serializer at its address");
             assertTrue(address.name().startsWith("obj_json_"), "at an obj_json_<configuration> address: " + address);
             assertTrue(json.test(grouping), "and an obj_json: " + json.tid());

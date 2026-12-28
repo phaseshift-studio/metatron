@@ -230,8 +230,9 @@ public final class Executor extends MRec {
     }
 
     /**
-     * An access point's copy, carrying the access point's address as its vid: stamped, never written (a write would file the copy at
-     * the access point), so a job that returns an access point read is received as a pointer to the access point (see {@link #receive}).
+     * An access point's copy, carrying the access point's address as its vid: anchored, never written (a write would
+     * file the copy at the access point), so a job that returns an access point read is received as a pointer to the
+     * access point (see {@link #receive}).
      */
     private Lst access(final String key, final Stream<Obj> entries) {
         final Lst copy = lst(entries.toArray(Obj[]::new));

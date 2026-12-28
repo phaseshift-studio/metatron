@@ -764,7 +764,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
      * ada, a person created so, is one vertex, read and written at V/her id and at her label's, and a traversal pushed down
      * from her names her id in its script: an id is a long (Marko, 2026-12-23), so a TinkerGraph's generated Long reads
      * back, where an address once read a small number as an Integer. ?incrq attaches the id it secured by selfVID
-     * (QCollection.stamped; Marko, 2026-12-23): the rec given her address is hers once its write returns, and a value
+     * (QCollection.anchored; Marko, 2026-12-23): the rec given her address is hers once its write returns, and a value
      * written there by -> is answered by a copy at her address ($vid), so a literal a code writes once per run is
      * answered each run at its own vertex. An entry that is no number names no element: her name is no address of hers,
      * and a read or a traversal there answers nothing. Each row is
@@ -807,11 +807,11 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     /**
-     * AN ELEMENT WRITTEN AT ANOTHER SPACE'S ?incrq IS STILL ITS ELEMENT: the copy QCollection.stamped makes of a value
-     * written there by -> is a clone, as a read's stamp is, and an element rec's clone keeps its live view of the
-     * element. So marko, read from the graph and written at a memspace's ?incrq, answers at the entry's address, the
-     * memspace's first, and traversals his three out-edges from the entry read back there, where a copy of his properties
-     * alone was no element to traversal.
+     * AN ELEMENT WRITTEN AT ANOTHER SPACE'S ?incrq IS STILL ITS ELEMENT: the copy QCollection.anchored makes of a value
+     * written there by -> is a clone, as a read's anchored copy is, and an element rec's clone keeps its live view of
+     * the element. So marko, read from the graph and written at a memspace's ?incrq, is returned at the entry's
+     * address, the memspace's first, and traverses his three out-edges from the entry read back there, where a copy of
+     * his properties alone was no element to traverse.
      */
     @Test
     public void testAnElementWrittenAtAnIncrQIsStillItsElement() {

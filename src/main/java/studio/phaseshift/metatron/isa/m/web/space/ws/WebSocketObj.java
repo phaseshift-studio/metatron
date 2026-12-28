@@ -571,7 +571,7 @@ public interface WebSocketObj extends Rec, Closeable {
                     // A FAIL IS RE-HOMED, NOT RE-ADDRESSED. The vid the frame carries is the TRIP's tag — the
                     // address the transport used to find this slot — and it belongs to the connection, not to the
                     // failure. Handing it to the caller would make a transport tag the fail's identity, so it is
-                    // stripped and the fail is thrown into THIS machine's fail stack, which stamps it with the next
+                    // stripped and the fail is thrown into THIS machine's fail stack, which anchors it at the next
                     // incr id (~::proc/fail/_?incrq, MFail.failStackPattern) — the address a locally raised fail gets.
                     if (lhs.isFail() || lhs.isCaughtFail()) {
                         // THE FACTORY IS THE FILER: fail(...) mints an UNCAUGHT fail and writes it at the machine's

@@ -332,7 +332,7 @@ pattern, and reads of an unmounted scheme fall through to the router's catch-all
 ## see also
 
 * [tbleSpace (Java)](../metatron/references/tble-space-java.md) — the same space from the inside: dual-path reads, VID
-  stamping, `ExistingTableSchema`, schema generation, dialect handling.
+  anchoring, `ExistingTableSchema`, schema generation, dialect handling.
 * [Connecting Data Sources](connecting-datasources.md) — the pattern + route model every space shares, and `!*`.
 * [dckrSpace](dckrspace-mtron.md) — an end-to-end SQLite container + tbleSpace walkthrough.
 * the design records at `docs/design/tbleSpace-update-design.md` and `docs/design/sql_mqtt_schema_design.md`.

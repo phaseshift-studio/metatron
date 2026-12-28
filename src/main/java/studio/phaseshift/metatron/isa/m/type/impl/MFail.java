@@ -72,7 +72,7 @@ public class MFail extends MObj implements Fail {
         if (null != fail.vid() && !fail.isNoObj())
             return fail;
         // write AT the pattern: `fail.vid(pattern)` is a tagged clone, which writes itself to that vid on
-        // construction, so stamping first consumed a second counter value per fail (the stack held only evens)
+        // construction, so anchoring first consumed a second counter value per fail (the stack held only evens)
         final Obj o = Machine.write(pattern, fail);
         // a CAUGHT fail is a value (isFail() is false by design): it is filed just like an uncaught one
         if (o.isFail() || o.isCaughtFail())
@@ -288,7 +288,7 @@ public class MFail extends MObj implements Fail {
         if (this instanceof MCaughtFail)
             return this;
         final MCaughtFail caught = new MCaughtFail(this);
-        // THE ADDRESS IS STILL THE FAIL'S IDENTITY IN MEMORY, SO IT IS STAMPED — WITHOUT A WRITE. `vid()` clones
+        // THE ADDRESS IS STILL THE FAIL'S IDENTITY IN MEMORY, SO IT IS ANCHORED — WITHOUT A WRITE. `vid()` clones
         // and SAVES (objCheckAndSave), which would re-file the caught wrapper at the uncaught fail's address:
         // caught() deletes that entry and the contract test says it must stay deleted. selfVID only re-labels this
         // wrapper, so a fail leaving a machine for a wire keeps the tag it was answered under.
@@ -324,7 +324,7 @@ public class MFail extends MObj implements Fail {
             // no need to re-thread it; this.message() IS other.message()
             // CONSTRUCTED WITH NO ADDRESS. Constructing an obj at a vid WRITES it there (objCheckAndSave), and a
             // caught fail is not filed at the uncaught fail's address: caught() deletes that entry, so constructing
-            // at the address resurrected it. The wrapper is stamped IN MEMORY by caughtTransient() with selfVID
+            // at the address resurrected it. The wrapper is anchored IN MEMORY by caughtTransient() with selfVID
             // instead — which keeps the tag a fail is answered under (the wire needs it) without a write.
             super(other.jvm(), other.tid(), null);
         }

@@ -133,7 +133,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     /**
-     * ?INCRQ ATTACHES THE KEY IT SECURED BY selfVID (QCollection.stamped; Marko, 2026-12-23): a rec given
+     * ?INCRQ ATTACHES THE KEY IT SECURED BY selfVID (QCollection.anchored; Marko, 2026-12-23): a rec given
      * {@code <$base/_?incrq>} is then the new row's, read back at its own vid ($vid), and a value written there by
      * {@code ->} is answered by a copy at the row's address, so a literal a code writes once per run is answered each run
      * at its own row. A collection-level ?incrq ({@code $base?incrq}) is received below its table. Each row is

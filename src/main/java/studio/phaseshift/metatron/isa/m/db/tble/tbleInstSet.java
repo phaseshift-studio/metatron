@@ -263,7 +263,7 @@ public class tbleInstSet extends AbstractInstSet {
                                     final String sql = "SELECT * FROM " + tableName + " LIMIT " + limit;
                                     try (final Statement stmt = space.sjvm().createStatement();
                                          final ResultSet rs = stmt.executeQuery(sql)) {
-                                        // Read rows, stamping each with the table's declared type and a routable VID,
+                                        // Read rows, named by the table's declared type, anchored at routable VIDs,
                                         // keyed as the traversal keys a row (ExistingTableSchema.rowId): readRow() omits the
                                         // key columns from the row body by design (the key lives in the URI), and
                                         // reading them from the row produced "db:users/noobj". An inferred type is no
@@ -375,7 +375,7 @@ public class tbleInstSet extends AbstractInstSet {
                                     final String sql = "SELECT * FROM " + tableName + " WHERE " + filterClause;
                                     try (final Statement stmt = space.sjvm().createStatement();
                                          final ResultSet rs = stmt.executeQuery(sql)) {
-                                        // Read rows and stamp routable VIDs for space routing
+                                        // Read rows and anchor each at a routable VID for space routing
                                         final Objs rows = objs0();
                                         while (rs.next()) {
                                             final Rec row = space.existingTableSchema.readRow(rs, tableName);
@@ -501,7 +501,7 @@ public class tbleInstSet extends AbstractInstSet {
                                     final String sql = "SELECT * FROM " + tableName + " WHERE " + filterClause + " LIMIT " + limit;
                                     try (final Statement stmt = space.sjvm().createStatement();
                                          final ResultSet rs = stmt.executeQuery(sql)) {
-                                        // Read rows and stamp routable VIDs for space routing
+                                        // Read rows and anchor each at a routable VID for space routing
                                         final Objs rows = objs0();
                                         while (rs.next()) {
                                             final Rec row = space.existingTableSchema.readRow(rs, tableName);

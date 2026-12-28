@@ -59,7 +59,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * interceptor can create a vertex or edge without an explicit element ID,
  * letting JanusGraph (or the underlying TinkerPop graph) auto-assign it.
  * Follows the same pattern as {@code tbleIncrQ} and {@code dcmntIncrQ}, and answers with the obj it wrote, the address
- * of the element it created attached by {@link QCollection#stamped}.
+ * of the element it created attached by {@link QCollection#anchored}.
  */
 public class grphIncrQ extends BaseQ {
 
@@ -125,10 +125,10 @@ public class grphIncrQ extends BaseQ {
                                     if (x.boolValue())
                                         space.sjvm().tx().commit();
                                 });
-                                // the element's id is attached by selfVID once the element holds it (QCollection.stamped): to a
-                                // rec given this address (person::[...]@<g:V/_?incrq>), which is then the element's, else to a
-                                // copy of the value written
-                                return QCollection.stamped(vid, obj, space.elementVID(element));
+                                // the element's id is attached by selfVID once the element holds it
+                                // (QCollection.anchored): to a rec given this address (person::[...]@<g:V/_?incrq>),
+                                // which is then the element's, else to a copy of the value written
+                                return QCollection.anchored(vid, obj, space.elementVID(element));
                             } catch (final Exception e) {
                                 throw MTronException.of(e);
                             }

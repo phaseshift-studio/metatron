@@ -508,7 +508,7 @@ public interface CommonRewritesTestContract {
                              "*" + p + "/+.isa([value=>?>5]).order(select(value))>-.count()", jnt(5)),
                 Arguments.of("isa+order: >3 order by name count",
                              "*" + p + "/+.isa([value=>?>3]).order(select(name))>-.count()", jnt(7)),
-                // @ (anchor) — verify VID stamping through composed rewrite
+                // @ (anchor) — verify VID anchoring through composed rewrite
                 Arguments.of("isa+order: @ >5 order by value count",
                              "@" + p + "/+.isa([value=>?>5]).order(select(value))>-.count()", jnt(5))
         );

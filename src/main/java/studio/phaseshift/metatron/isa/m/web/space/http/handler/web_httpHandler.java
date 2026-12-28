@@ -180,8 +180,8 @@ public class web_httpHandler extends HttpRec {
                                 MIME.MIMEType.fromType(requestObj,
                                         MIME.MIMEType.fromExtension(contentTypeHint.name(),
                                                 requestObj.isRec() ? MIME.MIMEType.TEXT_PLAIN : MIME.MIMEType.APPLICATION_MTRON));
-                // a response is the value DETACHED, never the stamp a read put on it (Space.Helper.anchorPlain), which a renderer
-                // prints as @address
+                // a response is the value DETACHED, never the anchor a read put on it (Space.Helper.anchorPlain), which
+                // a renderer prints as @address
                 this.send(Space.Helper.detach(requestObj), contentType);
                 LOG.debug("served %s [contentType=%s, objTid=%s]", requestURI, contentType.value, requestObj.tid());
                 return requestObj;

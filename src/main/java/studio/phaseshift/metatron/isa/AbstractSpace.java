@@ -88,9 +88,9 @@ public abstract class AbstractSpace<SJVM> extends MRec implements Space {
         // what comes out looks like what went in): recs join into the rec, and anything else, a bag's arrows, streams
         if (!places.isEmpty()) {
             final List<Obj> parts = places.stream().map(place -> Machine.read(Space.Helper.reach(place))).filter(part -> !part.isNoObj()).toList();
-            // ... the joined rec is ONE obj read at this address, so it is stamped with it (Space.Helper.anchorPlain):
-            // a merge keeps its first part's vid, a place's. The join is a new rec (each part a stamped copy), so the
-            // stamp is set on it, and no stored obj is touched
+            // ... the joined rec is ONE obj read at this address, so it is anchored at it (Space.Helper.anchorPlain): a
+            // merge keeps its first part's vid, another address. The join is a new rec (each part an anchored copy), so
+            // the anchor is set on it, and no stored obj is touched
             return parts.size() > 1 && parts.stream().allMatch(Obj::isRec)
                     ? parts.stream().map(Obj::asRec).reduce(Rec::plus).orElseThrow().selfVID(vid)
                     : objs(parts.stream().flatMap(Obj::stream));

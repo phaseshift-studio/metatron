@@ -234,7 +234,7 @@ public class QProcIntegrationTest extends AbstractMetatronTest {
     }
 
     /**
-     * ?INCRQ ATTACHES THE ID IT SECURED BY selfVID (QCollection.stamped; Marko, 2026-12-23): a rec given
+     * ?INCRQ ATTACHES THE ID IT SECURED BY selfVID (QCollection.anchored; Marko, 2026-12-23): a rec given
      * {@code <x/_?incrq>} is then the entry's, read back at its own vid ($vid), and a value written there by {@code ->} is
      * answered by a copy at its address, so a literal a code writes once per run answers each run at its own id. Each row
      * is {@code how the entry is created % a code, $vid the created obj's vid % its answer}.
@@ -269,14 +269,14 @@ public class QProcIntegrationTest extends AbstractMetatronTest {
     }
 
     /**
-     * A PROGRAM LITERAL WRITTEN THROUGH AN ?incrq IS STAMPED BY THE WRITE, AS A VALUE READ IS: the literal applied by
+     * A PROGRAM LITERAL WRITTEN THROUGH AN ?incrq IS ANCHORED BY THE WRITE, AS A VALUE READ IS: the literal applied by
      * itself is constructed and written at the address ?incrq secured, so its vid is the entry's, never the ?incrq
      * address.
      */
     @Test
-    void testAnIncrQProgramLiteralIsStampedWithItsEntrysAddress() {
-        final Obj entry = Machine.parse("[n=>7]@</t/qc/stamped/_?incrq>").apply();
-        assertEquals(f("/t/qc/stamped/1"), entry.vid());
+    void testAnIncrQProgramLiteralIsAnchoredAtItsEntrysAddress() {
+        final Obj entry = Machine.parse("[n=>7]@</t/qc/anchored/_?incrq>").apply();
+        assertEquals(f("/t/qc/anchored/1"), entry.vid());
         checkCodeParseApply(LOG, "*" + entry.vid() + ">>n", "7");
     }
 
