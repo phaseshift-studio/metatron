@@ -18,7 +18,11 @@
 
 package studio.phaseshift.metatron.isa.m.db.tble;
 
+import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
@@ -31,12 +35,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -45,11 +46,15 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 
 /** One record per line. Only the verified source survives a run. Each peer owns a disjoint range of row ids. */
-record TbleDataset(URI source, String sha256, int rows, String createTable, String insert, BindRow bind) {
+final class TbleDataset {
+    private final URI source;
+    private final String sha256;
+    private final int rows;
 
-    @FunctionalInterface
-    interface BindRow {
-        void accept(PreparedStatement statement, int id, String line) throws SQLException;
+    TbleDataset(final URI source, final String sha256, final int rows) {
+        this.source = source;
+        this.sha256 = sha256;
+        this.rows = rows;
     }
 
     Path cached(final Path directory) throws Exception {
@@ -85,52 +90,69 @@ record TbleDataset(URI source, String sha256, int rows, String createTable, Stri
             throw new IOException("Unexpected SHA-256 for " + path + ". Check the source or remove the corrupt copy.");
     }
 
-    SqliteDatabaseConfig[] load(final Path file, final Path directory) throws Exception {
+    private static final String FS = "fsspace::[pattern=>fs:#,q=>[mimeq::[=>]],route=>[fs:=><.>]]@";
+    private static final String DATA = "::mem/space/data";
+
+    private static String mount(final SqliteDatabaseConfig db, final fURI schema) {
+        return "tblespace::[pattern=></data/#>,host=><" + db.getJdbcHost()
+                + ">,driver=><" + db.getDriverClass() + ">,schema=>" + schema
+                + ",route=>[</data>=><>]]@" + DATA;
+    }
+
+    SqliteDatabaseConfig[] load(final Path file, final Path directory, final fURI type, final Function<String, Rec> decode) throws Exception {
+        InstSet.importInstSet(f("/m/db/tble"));
+        ObjmtronSerializer.eval(FS + "::mem/space/fs");
+        final fURI schema = type.retract(1);
+        InstSet.importInstSet(f("fs:boot/space/tble/" + schema.name() + ".instset.mtron"));
+        final fURI collection = f("/data").extend(type.name());
         final SqliteDatabaseConfig[] databases = new SqliteDatabaseConfig[3];
         try (final BufferedReader input = Files.newBufferedReader(file)) {
+            int id = 0;
             for (int i = 0; i < databases.length; i++) {
-                databases[i] = new SqliteDatabaseConfig(directory.resolve("peer-" + i + ".db").toString());
-                load(databases[i], input, i * rows / databases.length, (i + 1) * rows / databases.length);
+                final SqliteDatabaseConfig db = new SqliteDatabaseConfig(directory.resolve("peer-" + i + ".db").toString());
+                databases[i] = db;
+                final tbleSpace space = (tbleSpace) ObjmtronSerializer.parse(mount(db, schema)).apply();
+                try {
+                    assertEquals(type, Machine.read(collection.addQ("typeq")).vid());
+                    space.sjvm().setAutoCommit(false);
+                    while (id < (i + 1) * rows / databases.length) {
+                        final String line = input.readLine();
+                        assertNotNull(line, "Missing record " + (id + 1));
+                        final Obj result = Machine.write(collection.extend(Integer.toString(++id)), decode.apply(line));
+                        if (result.isFail())
+                            throw new IOException("Record " + id + " failed: " + result);
+                    }
+                    space.sjvm().commit();
+                } finally {
+                    Machine.current().memory().removeSpace(f(DATA));
+                    space.close();
+                }
             }
             assertNull(input.readLine(), "More than " + rows + " records");
+        } finally {
+            Machine.current().memory().removeSpace(f("::mem/space/fs"));
         }
         return databases;
     }
 
-    void query(final Path file, final Path directory, final Runnable queries) throws Exception {
-        final SqliteDatabaseConfig[] databases = load(file, directory);
+    void query(final SqliteDatabaseConfig[] databases, final fURI type, final Path directory, final Runnable queries) throws Exception {
+        final fURI schema = type.retract(1);
+        final Path boot = directory.resolve("peer.boot.mtron");
+        Files.writeString(boot, Files.readString(Path.of("boot/space/tble/peer.boot.mtron"))
+                + "\n" + FS + "~::mem/space/fs;\nimport(*<fs:boot/space/tble/" + schema.name() + ".instset.mtron>);\n");
         ObjmtronSerializer.eval("import(/m/math)");
         try (final PeerCluster peers = PeerCluster.build(databases.length).wsServers().prefixes(f("//1"), f("//2"), f("//3"))
-                .bootAll("boot/space/tble/peer.boot.mtron").interconnect().create()) {
+                .bootAll(boot.toString()).interconnect().create()) {
             for (int i = 0; i < databases.length; i++) {
-                final SqliteDatabaseConfig db = databases[i];
-                final String mount = "tblespace::[pattern=></data/#>,host=><" + db.getJdbcHost()
-                        + ">,driver=><" + db.getDriverClass() + ">,route=>[</data>=><>]]@::mem/space/data";
-                final var mounted = peers.script(i + 1, mount + ".count()");
+                final Obj mounted = peers.script(i + 1, mount(databases[i], schema) + ".count()");
                 assertEquals(List.of(jnt(1)), mounted.stream().toList(), "Mount on peer " + (i + 1));
+                final Obj declaration = peers.script(i + 1, "*</data/" + type.name() + "?typeq>.vid()");
+                assertEquals(List.of(type), declaration.stream().map(Obj::uriValue).toList(), "Schema on peer " + (i + 1));
             }
             queries.run();
         } finally {
             for (int i = 1; i <= databases.length; i++)
                 Machine.current().network().unregisterPrefix(f("//" + i));
-        }
-    }
-
-    private void load(final SqliteDatabaseConfig database, final BufferedReader input, final int start, final int end) throws Exception {
-        try (final Connection connection = database.getConnection(); final Statement schema = connection.createStatement()) {
-            connection.setAutoCommit(false);
-            schema.execute(createTable);
-            try (final PreparedStatement statement = connection.prepareStatement(insert)) {
-                for (int id = start + 1; id <= end; id++) {
-                    final String line = input.readLine();
-                    assertNotNull(line, "Missing record " + id);
-                    bind.accept(statement, id, line);
-                    statement.addBatch();
-                    if (id % 1000 == 0 || id == end)
-                        statement.executeBatch();
-                }
-            }
-            connection.commit();
         }
     }
 }

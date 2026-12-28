@@ -30,6 +30,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 
 public class TbleDatasetTest extends AbstractMetatronTest {
 
@@ -37,12 +38,7 @@ public class TbleDatasetTest extends AbstractMetatronTest {
     void cacheVerifiedSource(@TempDir final Path directory) throws Exception {
         final Path source = Files.writeString(directory.resolve("words.txt"), "one\ntwo\nthree\nfour\nfive\n");
         final TbleDataset words = new TbleDataset(source.toUri(),
-                "bd730ce8302e79285f8badd523321160eee75d1023990d6a4f9f703cae7ef184", 5,
-                "CREATE TABLE words (id INTEGER PRIMARY KEY, word TEXT)", "INSERT INTO words VALUES (?, ?)",
-                (statement, id, line) -> {
-                    statement.setInt(1, id);
-                    statement.setString(2, line);
-                });
+                "bd730ce8302e79285f8badd523321160eee75d1023990d6a4f9f703cae7ef184", 5);
         final Path cache = directory.resolve("cache");
         final Path copy = words.cached(cache);
         Files.delete(source);
@@ -50,14 +46,15 @@ public class TbleDatasetTest extends AbstractMetatronTest {
         assertEquals(copy, words.cached(cache));
         final List<String> expected = List.of("one", "two", "three", "four", "five");
         assertEquals(expected, Files.readAllLines(copy));
-        final SqliteDatabaseConfig[] databases = words.load(copy, directory);
+        final SqliteDatabaseConfig[] databases = words.load(copy, directory, f("/location/place"), word ->
+                LocationDatasetTest.place("{\"place_id\":42,\"display_name\":\"" + word + "\",\"address\":{}}"));
         assertEquals(3, databases.length);
         final List<List<String>> partitions = List.of(List.of("one"), List.of("two", "three"), List.of("four", "five"));
         int id = 0;
         for (int i = 0; i < databases.length; i++) {
             try (final var connection = databases[i].getConnection();
                  final var query = connection.createStatement();
-                 final var result = query.executeQuery("SELECT id, word FROM words ORDER BY id")) {
+                 final var result = query.executeQuery("SELECT id, display_name FROM place ORDER BY id")) {
                 final List<String> values = new ArrayList<>();
                 while (result.next()) {
                     assertEquals(++id, result.getInt(1));

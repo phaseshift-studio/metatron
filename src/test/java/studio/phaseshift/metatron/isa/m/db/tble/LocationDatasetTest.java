@@ -24,12 +24,19 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.web.parser.ObjJSONSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * Data © OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright.
@@ -40,18 +47,16 @@ import java.nio.file.Path;
 public class LocationDatasetTest extends AbstractMetatronTest {
     private static final TbleDataset LOCATION = new TbleDataset(
             URI.create("https://raw.githubusercontent.com/ronaldbradford/data/7eaad3049431a38cf3927e3ae9acbc0c8144da05/mysql-data/location/location.json"),
-            "c9e0cc9f37a6a8cc750ec1e827abe3bb95d358491092d8d59604db77bc3d87ac", 90078,
-            "CREATE TABLE place (id INTEGER PRIMARY KEY, place_id INTEGER, country_code TEXT, display_name TEXT, name TEXT)",
-            "INSERT INTO place VALUES (?, ?, ?, ?, ?)", (statement, id, line) -> {
-                final JsonObject place = JsonParser.parseString(line).getAsJsonObject();
-                final JsonObject address = place.getAsJsonObject("address");
-                // Several records share a Nominatim place_id. Preserve every occurrence and the complete source JSON.
-                statement.setInt(1, id);
-                statement.setLong(2, place.get("place_id").getAsLong());
-                statement.setString(3, address.has("country_code") ? address.get("country_code").getAsString() : null);
-                statement.setString(4, place.get("display_name").getAsString());
-                statement.setString(5, line);
-            });
+            "c9e0cc9f37a6a8cc750ec1e827abe3bb95d358491092d8d59604db77bc3d87ac", 90078);
+
+    static Rec place(final String line) {
+        final JsonObject place = JsonParser.parseString(line).getAsJsonObject();
+        final JsonObject address = place.getAsJsonObject("address");
+        final Rec row = rec(uri("place_id"), jnt(place.get("place_id").getAsLong()),
+                uri("display_name"), str(place.get("display_name").getAsString()),
+                uri("name"), ObjJSONSerializer.literal().inputBytes(line));
+        return address.has("country_code") ? row.at(uri("country_code"), str(address.get("country_code").getAsString())).asRec() : row;
+    }
 
     @Test
     void locations(@TempDir final Path directory) throws Exception {
@@ -61,7 +66,9 @@ public class LocationDatasetTest extends AbstractMetatronTest {
             first = input.readLine();
         }
         final String displayName = JsonParser.parseString(first).getAsJsonObject().get("display_name").getAsString();
-        LOCATION.query(file, directory, () -> {
+        final var type = f("/location/place");
+        final var databases = LOCATION.load(file, directory, type, LocationDatasetTest::place);
+        LOCATION.query(databases, type, directory, () -> {
             checkCodeParseApply(LOG, "*//1/data/place/+.count()", "30026");
             checkCodeParseApply(LOG, "*//2/data/place/+.count()", "30026");
             checkCodeParseApply(LOG, "*//3/data/place/+.count()", "30026");
@@ -72,7 +79,7 @@ public class LocationDatasetTest extends AbstractMetatronTest {
             checkCodeParseApply(LOG, "*//{1,2,3}/data/place/+.isa([country_code=>'gb']).count()", "10193");
             checkCodeParseApply(LOG, "*//1/data/place/1/place_id", "112226120");
             checkCodeParseApply(LOG, "*//1/data/place/1/display_name", "'" + displayName + "'");
-            checkEquality(LOG, ObjJSONSerializer.simple().inputBytes(first),
+            checkEquality(LOG, ObjJSONSerializer.literal().inputBytes(first),
                     ObjmtronSerializer.parse("*//1/data/place/1/name").apply(), true);
         });
     }
