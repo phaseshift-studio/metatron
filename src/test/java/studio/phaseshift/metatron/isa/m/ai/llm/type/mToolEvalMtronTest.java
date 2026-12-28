@@ -21,6 +21,8 @@ package studio.phaseshift.metatron.isa.m.ai.llm.type;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
+import studio.phaseshift.metatron.isa.m.mInstSetCases;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.isa.EvalMtronCases;
 import studio.phaseshift.metatron.isa.m.ai.llm.mToolExecutor;
@@ -50,7 +52,7 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
  * MCP server avenue share one invocation path with identical argument disambiguation.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-public class mToolEvalMtronTest extends AbstractMetatronTest {
+public class mToolEvalMtronTest extends AbstractMetatronTest implements mInstSetCases {
 
     private Inst evalInst;
 
@@ -69,19 +71,29 @@ public class mToolEvalMtronTest extends AbstractMetatronTest {
      */
     private Obj evalMtronDirect(final String code) {
         try {
-            final String jsonArgs = ObjJSONSerializer.simple().write(rec(uri(CODE), str(code))).toString();
-            final Obj arguments = ObjJSONSerializer.single()
-                    .schema(this.evalInst.args().asRec())
-                    .readString(jsonArgs);
-            return mTool.applyArguments(this.evalInst, arguments);
+            return applyEvalMtron(code);
         } catch (final Exception e) {
             // a schema'd argument failed to parse (e.g. malformed code::T) — fail, like the MCP server
             return fail(e);
         }
     }
 
+    private Obj applyEvalMtron(final String code) {
+        final String jsonArgs = ObjJSONSerializer.simple().write(rec(uri(CODE), str(code))).toString();
+        final Obj arguments = ObjJSONSerializer.single()
+                .schema(this.evalInst.args().asRec())
+                .readString(jsonArgs);
+        return mTool.applyArguments(this.evalInst, arguments);
+    }
+
     @Test
     public void testEvalMtronDirectTool() {
         EvalMtronCases.run(LOG, "tool", this::evalMtronDirect);
+    }
+
+    @Override
+    public void checkExpression(final String code, final String expected) {
+        final Obj answer = applyEvalMtron(code);
+        mInstSetCases.checkCodeResult(LOG, code, expected, answer.isFail() ? answer : ObjmtronSerializer.parse(answer.strValue()));
     }
 }

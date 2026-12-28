@@ -18,9 +18,11 @@
 
 package studio.phaseshift.metatron.isa.m.web.space;
 
+import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.isa.m.mInstSetCases;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
@@ -53,7 +55,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class mcp_stdioHandlerTest extends AbstractMcpHandlerTest {
+public class mcp_stdioHandlerTest extends AbstractMcpHandlerTest implements mInstSetCases {
 
     /**
      * {@code createTestVid()} addresses the server under {@code /test/…}, so the test space has to serve that
@@ -172,5 +174,24 @@ public class mcp_stdioHandlerTest extends AbstractMcpHandlerTest {
         carrier.send(response);
         assertTrue(sink.toString(StandardCharsets.UTF_8).contains("\"text\":\"" + expected + "\""),
                 "expected " + expected + " over the wire, got: " + sink);
+    }
+
+    @Override
+    public void checkExpression(final String code, final String expected) {
+        final ByteArrayOutputStream sink = new ByteArrayOutputStream();
+        final mcp_stdioHandler carrier = carrier(sink);
+        try {
+            carrier.send(carrier.handle(json(call("m_inst_eval", code))));
+            final var reply = JsonParser.parseString(sink.toString(StandardCharsets.UTF_8)).getAsJsonObject();
+            if ("<ERROR>".equals(expected)) {
+                assertEquals(-32603, reply.getAsJsonObject("error").get("code").getAsInt(), reply::toString);
+            } else {
+                final String text = reply.getAsJsonObject("result").getAsJsonArray("content").get(0)
+                        .getAsJsonObject().get("text").getAsString();
+                mInstSetCases.checkCodeResult(LOG, code, expected, ObjJSONSerializer.simple().inputBytes(text));
+            }
+        } finally {
+            carrier.close();
+        }
     }
 }

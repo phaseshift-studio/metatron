@@ -56,7 +56,12 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 @TestReport
-public class mInstSetTest extends AbstractInstSetTest {
+public class mInstSetTest extends AbstractInstSetTest implements mInstSetCases {
+
+    @Override
+    public void checkExpression(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
 
     // /m is required and loaded automatically in AbstractInstSetTest
     // so providing null here ensures /m isn't double loaded
@@ -191,15 +196,9 @@ public class mInstSetTest extends AbstractInstSetTest {
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "true.gt(false)                                 % true",
-            "false.lt(true)                                 % true",
             "{true,false}.order()                           % [false,true]",
-            "5.gt(2.plus(1))                                % true",
             "{3,1,2}.is(gt(1)).order()                      % [2,3]",
-            "1.5.lt(2.5)                                    % true",
-            "'b'.gte('a')                                   % true",
             "{'b','c','a'}.order()                          % ['a','b','c']",
-            "<b>.gt(<a>)                                    % true",
             "{<b>,<a>}.order()                              % [a,b]",
             "{<b>,<a>}.sup()                                % b",
             "{</a/#>,</a/b>,</a/+>}.order()                 % [/a/b,/a/+,/a/#]",
@@ -210,11 +209,6 @@ public class mInstSetTest extends AbstractInstSetTest {
             "{</a/#>,</a/b>,</a/+>}.inf()                   % /a/b",
             "{[</a/b>,</a/#>],[</a/+>]}.kmerge()            % [/a/b,/a/+,/a/#]",
             "{</a/b>,</a/+>,</a/#>}.is(gt(</a/b>)).is(gt(</a/+>))   % /a/#",
-            "{[a=>2],[a=>1]}.order()                        % <ERROR>",
-            "[a=>1].gt([a=>2])                              % <ERROR>",
-            "{[a=>2],[a=>1]}.sup()                          % <ERROR>",
-            "{[b=>[a=>2]],[b=>[a=>1]]}.order(>>b)           % <ERROR>",
-            "{1,'a'}.order()                                % <ERROR>",
     }, delimiter = '%', quoteCharacter = '~')
     public void testADeclaredOrderComparesAndSorts(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -587,17 +581,6 @@ public class mInstSetTest extends AbstractInstSetTest {
 
     @ParameterizedTest
     @CsvSource(value = {
-            "{4}1.plus?int{5}<=int{5}(2)                                                    % <ERROR>",
-            // "{1,4}1.plus?int{3}<=int{3}(2)                                                    % <ERROR>",
-            // "{2,4}1.plus?int{3}<=int{3}(2)                                                  % <ERROR>",
-    }, delimiter = '%')
-    public void testUnsolvableMonads(final String code, final String expected) {
-        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
-    }
-
-
-    @ParameterizedTest
-    @CsvSource(value = {
             "map(_)                                                                       % noobj",
             "1.map(_)                                                                     % 1",
             "1.map(noobj)                                                                 % noobj",
@@ -846,9 +829,6 @@ public class mInstSetTest extends AbstractInstSetTest {
             "1.-<[_,_]>-                                                            % int{2}::1",
             "1.-<[_,_]>-                                                            % int{2,2}::1",
             "1.plus{-1}?int{??}<=int(1)                                             % int{-1}::2",
-            "1.plus(_)                                                              % 2",
-            "1.plus(2)                                                              % 3",
-            "1.plus(1.plus(1))                                                      % 3",
             "{1,2,3}._                                                              % {1,2,3}",
             "{1,2,3}.plus(2)                                                        % {3,4,5}",
             "{int{10}::1}.plus(_)                                                   % int{10}::2",
@@ -1025,12 +1005,6 @@ public class mInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(value = {
             //"{1,1.plus?int<=int(1),1.plus?int<=int(2),4}.prod()                   % 24",
-            "{1,{2}3}.prod()                                                        % 9",
-            "{2,{2}3}.prod()                                                        % 18",
-            "{{3}2,{2}3}.prod()                                                     % 72",
-            "{1,2,3,4}.prod()                                                       % 24",
-            "1.prod()                                                               % 1",
-            "int{5}::3.prod()                                                       % 243",
             "{a,b,c}.prod()                                                         % a/b/c",
             "{a/b,c/d,e/f}.prod()                                                   % a/b/c/d/e/f",
             // "{a/b,c/d,e/f}.sum()                                                    % <+/+{3}>",
@@ -1065,24 +1039,9 @@ public class mInstSetTest extends AbstractInstSetTest {
             "{[1,2],[3,4,5],[6,7,8]}.prod()._/sum()\\_.>-.sum{2}().sum()             % 72",
             ///
             "{1=>2,2=>3,3=>4}.as(rec::T).reduce(|plus([=>]))                        % [1=>2,2=>3,3=>4]",
-            "{1,2,3,4,5}.reduce(|plus(0))                                           % 15",
-            "{1,2,3,4,5}.reduce?#<=#{*}(|plus(0))                                   % 15",
-            "{1,2,3,4,5}.as(int::T).reduce(|plus(0))                                % 15",
-            "{int::1,int::2,int::3,int::4,int::5}.reduce(|plus(0))                  % 15",
-            "{int::1,2,3,4,5}.reduce(|plus(0))                                      % 15",
             // "{1,2,3,4,5}.reduce?<=int{*}(|plus(0))                                  % 15",
             // "{1,2,3,4,5}.reduce?int<=(|plus(0))                                  % 15",
             // TODO: why? "{1,2,3,4,5}.reduce?int<=int{*}(|plus(0))                 % 15",
-            "{,}.reduce(|plus(0))                                                   % 0",
-            "reduce(|mult(0))                                                       % 0",
-            "{1,2,3,4,5}.reduce(|mult(2))                                           % 240",
-            "{1,2,3,4,5}.reduce(|mult(1))                                           % 120",
-            "{1,2,3,4,5}.reduce(|inst(2){ mult(*<0>) })                             % 240",
-            "{1,2,3,4,5}.reduce(|inst(1){ mult(*<0>) })                             % 120",
-            "{1,2,3,4,5}.reduce(|inst(0){ plus(*<0>) })                             % 15",
-            "{1,2,3,4,5}.reduce(|inst(2){ mult(*0) })                               % 240",
-            "{1,2,3,4,5}.reduce(|inst(1){ mult(*0) })                               % 120",
-            "{1,2,3,4,5}.reduce(|inst(0){ plus(*0) })                               % 15",
             "{\"a\",\"b\",\"c\"}.>-' '                                                    % \"a b c\"",
             "{\"a\",\"b\",\"c\"}>-' '                                                     % \"a b c\"",
             "\"a b c\".-<' '                                                           % [\"a\", \"b\", \"c\"]",

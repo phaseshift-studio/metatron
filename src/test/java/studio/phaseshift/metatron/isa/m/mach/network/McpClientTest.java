@@ -18,10 +18,12 @@
 
 package studio.phaseshift.metatron.isa.m.mach.network;
 
+import dev.langchain4j.exception.ToolExecutionException;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.isa.m.mInstSetCases;
 import studio.phaseshift.metatron.isa.m.ai.llm.type.mcp.mcpClient;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Client;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
@@ -33,6 +35,7 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.nio.file.Path;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
@@ -47,7 +50,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * The mcp protocol client against a live mcp_mtron server (over websocket): to, from and eval through eval_mtron, and
  * health-checked liveness. And over stdio, the environment the client's server process runs with.
  */
-public class McpClientTest extends AbstractClientTest {
+public class McpClientTest extends AbstractClientTest implements mInstSetCases {
 
     private static Listener server;
     private static int port;
@@ -69,6 +72,16 @@ public class McpClientTest extends AbstractClientTest {
     @Override
     protected Client newClient() {
         return new mcpClient(mutableMap(uri(HOST), uri("ws://localhost:" + port + "/mcp")), MCP_CLIENT_TID, null);
+    }
+
+    @Override
+    public void checkExpression(final String code, final String expected) {
+        try {
+            super.checkExpression(code, expected);
+        } catch (final ToolExecutionException e) {
+            if (!"<ERROR>".equals(expected)) throw e;
+            assertEquals(-32603, e.errorCode(), e::getMessage);
+        }
     }
 
     @Override

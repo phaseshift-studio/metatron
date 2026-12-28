@@ -28,6 +28,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.isa.m.mInstSetCases;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.ai.llm.type.mTool;
 import studio.phaseshift.metatron.furi.fURI;
@@ -100,7 +101,7 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.*;
 @Isolated
 @Execution(ExecutionMode.SAME_THREAD)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-public class mcp_mtronTest extends AbstractMcpMtronHandlerTest {
+public class mcp_mtronTest extends AbstractMcpMtronHandlerTest implements mInstSetCases {
 
     private Listener httpListener;
     private String httpHost;
@@ -110,6 +111,8 @@ public class mcp_mtronTest extends AbstractMcpMtronHandlerTest {
     private String wsHost;
     private int wsPort;
 
+    private mcpClient httpEval;
+    private mcpClient wsEval;
     private HttpClient httpClient;
     private WebSocket webSocket;
 
@@ -146,10 +149,15 @@ public class mcp_mtronTest extends AbstractMcpMtronHandlerTest {
 
         CommonUtil.sleepThread(100);
         this.httpClient = HttpClient.newHttpClient();
+        this.httpEval = new mcpClient(CommonUtil.mutableMap(uri(HOST), uri(baseUrl() + "/mcp")), MCP_CLIENT_TID, null);
+        this.wsEval = new mcpClient(CommonUtil.mutableMap(uri(HOST), uri("ws://" + this.wsHost + ":" + this.wsPort + "/mcp-mtron")),
+                MCP_CLIENT_TID, null);
     }
 
     @AfterAll
     public void teardownSpaces() {
+        if (this.httpEval != null) this.httpEval.close();
+        if (this.wsEval != null) this.wsEval.close();
         if (this.httpListener != null) {
             this.httpListener.close();
             this.httpListener = null;
@@ -814,5 +822,12 @@ public class mcp_mtronTest extends AbstractMcpMtronHandlerTest {
         final Rec tools = client.at(uri(TOOL)).asRec();
         final Inst evalInst = tools.at(uri(mTool.toolName(EVAL_MTRON_TID))).asRec().at(uri(INST)).asInst();
         return evalInst.args(rec(uri(CODE), str(code))).apply(noobj());
+    }
+
+    @Override
+    public void checkExpression(final String code, final String expected) {
+        assertAll(code,
+                () -> mInstSetCases.checkCodeResult(LOG, "http " + code, expected, evalMtron(this.httpEval, code)),
+                () -> mInstSetCases.checkCodeResult(LOG, "ws " + code, expected, evalMtron(this.wsEval, code)));
     }
 }

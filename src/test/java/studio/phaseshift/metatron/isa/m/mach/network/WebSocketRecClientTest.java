@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.mach.network;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import studio.phaseshift.metatron.isa.m.mInstSetCases;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
 
@@ -52,7 +53,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * The ws protocol client against a live {@link wsServer}: to, from and eval over the mtron route, and a socket that is
  * connected while the server is up.
  */
-public class WebSocketRecClientTest extends AbstractClientTest {
+public class WebSocketRecClientTest extends AbstractClientTest implements mInstSetCases {
 
     private static Listener server;
     private static int port;

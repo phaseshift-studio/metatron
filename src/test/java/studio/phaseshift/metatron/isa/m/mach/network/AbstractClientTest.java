@@ -22,6 +22,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import studio.phaseshift.metatron.isa.m.mInstSetCases;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -69,6 +70,10 @@ public abstract class AbstractClientTest extends AbstractMetatronTest {
     void testFrom() {
         Machine.write(f("$from"), jnt(7));
         checkEquality(LOG, jnt(7), this.client.from(f("$from")), true);
+    }
+
+    public void checkExpression(final String code, final String expected) {
+        mInstSetCases.checkCodeResult(LOG, code, expected, this.client.eval(Machine.parse(code)));
     }
 
     @Test

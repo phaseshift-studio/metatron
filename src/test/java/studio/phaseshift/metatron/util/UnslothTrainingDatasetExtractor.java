@@ -10,6 +10,7 @@ import studio.phaseshift.metatron.isa.Sugar;
 import studio.phaseshift.metatron.isa.m.ai.llm.llmInstSetTest;
 import studio.phaseshift.metatron.isa.m.db.vec.vecInstSetTest;
 import studio.phaseshift.metatron.isa.m.mInstSet;
+import studio.phaseshift.metatron.isa.m.mInstSetCases;
 import studio.phaseshift.metatron.isa.m.mInstSetTest;
 import studio.phaseshift.metatron.isa.m.mParserTest;
 import studio.phaseshift.metatron.isa.m.mach.machInstSetTest;
@@ -89,6 +90,7 @@ public class UnslothTrainingDatasetExtractor {
                 //TinkerGrphSpaceTest.class.getCanonicalName(),
                 llmInstSetTest.class.getCanonicalName(),
                 mInstSetTest.class.getCanonicalName(),
+                mInstSetCases.class.getCanonicalName(),
                 mParserTest.class.getCanonicalName(),
                 CodeParseTest.class.getCanonicalName(),
                 InstParseTest.class.getCanonicalName(),
