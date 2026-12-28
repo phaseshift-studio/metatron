@@ -393,12 +393,14 @@ public final class QCollection {
 
     /** Partition an mtron bag at member boundaries or a newline-delimited JSON stream after each LF. */
     public static QProc partQ() {
-        return QProc.Helper.build(PARTQ_TID, PARTQ_PATTERN).preRead(PartQ::read).create();
+        return QProc.Helper.build(PARTQ_TID, PARTQ_PATTERN).preRead((QProc.SourceRead) PartQ::read).create();
     }
 
     public static QProc mimeQ() {
         return QProc.Helper.build(MIMEQ_TID, MIMEQ_PATTERN)
                 .postRead((furi, obj) -> {
+                    // On a partition address mimeq describes the source. The part is already decoded.
+                    if (furi.hasQ(PARTQ_PATTERN)) return obj;
                     final String mime = furi.q(MIMEQ_PATTERN.toString());
                     final MIME.MIMEType mimeType = MIME.MIMEType.of(mime);
                     if (null == mimeType) throw MTronException.of("unknown mime type: %s", mime);

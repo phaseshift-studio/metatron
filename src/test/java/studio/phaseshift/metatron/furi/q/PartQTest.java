@@ -19,53 +19,49 @@
 package studio.phaseshift.metatron.furi.q;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.furi.q.QCollection.PARTQ_TID;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBytes.bytes;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
-public class PartQTest extends AbstractMetatronTest {
+public interface PartQTest extends QProcTest {
 
     @Test
-    public void testPartsAcrossSpaces(@TempDir final Path dir) throws Exception {
-        final String json = "{\"x\":\"é\"}\r\n{\"x\":\"b\"}";
-        Files.writeString(dir.resolve("data.jsonld"), json);
-        Machine.evaluate("fsspace::[pattern=>pf:#,q=>[partq::[=>]],route=>[pf:=><" + dir + ">]]@::mem/space/pf");
-        Machine.evaluate("memspace::[pattern=>/parts/#,q=>[partq::[=>]]]@::mem/space/parts");
-        try {
-            Machine.write(f("/parts/data.jsonld"), str(json));
-            for (final String name : List.of("pf:data.jsonld", "/parts/data.jsonld")) {
-                final Map<Obj, Obj> parts = Machine.read(f(name + "?partq=2")).jvmAs();
-                final fURI first = parts.get(jnt(1)).uriValue();
-                final fURI second = parts.get(jnt(2)).uriValue();
-                assertEquals("0-12", first.q("partq"));
-                assertEquals("12-21", second.q("partq"));
-                assertEquals(uri("é"), Machine.read(first).stream().findFirst().orElseThrow().asRec().at("x"));
-                assertEquals(uri("b"), Machine.read(second).stream().findFirst().orElseThrow().asRec().at("x"));
-                assertEquals(2, Machine.read(f(name + "?partq=1/1")).stream().count());
-                assertEquals(0, Machine.read(f(name + "?partq=12-12")).stream().count());
-            }
-            Machine.write(f("/parts/bag"), Machine.evaluate("{1,2,3,4}"));
-            assertEquals(List.of(jnt(1), jnt(2)), Machine.read(f("/parts/bag?partq=2/1")).stream().toList());
-            Machine.write(f("/parts/data.mtron"), str("{'é,x',2,3}"));
-            final Map<Obj, Obj> parts = Machine.read(f("/parts/data.mtron?partq=2")).jvmAs();
-            assertEquals(List.of(str("é,x"), jnt(2), jnt(3)), parts.values().stream()
-                    .flatMap(part -> Machine.read(part.uriValue()).stream()).toList());
-        } finally {
-            Machine.current().memory().removeSpace(f("::mem/space/parts"));
-            Machine.current().memory().removeSpace(f("::mem/space/pf"));
-        }
+    default void testPartQJson() {
+        this.attachQ(PARTQ_TID);
+        final Space space = this.getSpace();
+        final fURI address = f(this.make("$$/data.jsonld"));
+        space.write(address, bytes("{\"x\":\"é\"}\r\n{\"x\":\"b\"}".getBytes(StandardCharsets.UTF_8)));
+        final Map<Obj, Obj> parts = space.read(address.addQ("partq", "2")).jvmAs();
+        final fURI first = parts.get(jnt(1)).uriValue();
+        final fURI second = parts.get(jnt(2)).uriValue();
+        assertEquals("0-12", first.q("partq"));
+        assertEquals("12-21", second.q("partq"));
+        assertEquals(uri("é"), space.read(first).stream().findFirst().orElseThrow().asRec().at("x"));
+        assertEquals(uri("b"), space.read(second).stream().findFirst().orElseThrow().asRec().at("x"));
+        assertEquals(2, space.read(address.addQ("partq", "1/1")).stream().count());
+        assertEquals(0, space.read(address.addQ("partq", "12-12")).stream().count());
+    }
+
+    @Test
+    default void testPartQMtron() {
+        this.attachQ(PARTQ_TID);
+        final Space space = this.getSpace();
+        final fURI address = f(this.make("$$/data.mtron"));
+        space.write(address, bytes("{'é,x',2,3}".getBytes(StandardCharsets.UTF_8)));
+        final Map<Obj, Obj> parts = space.read(address.addQ("partq", "2")).jvmAs();
+        assertEquals(List.of(str("é,x"), jnt(2), jnt(3)),
+                parts.values().stream().flatMap(part -> space.read(part.uriValue()).stream()).toList());
     }
 }

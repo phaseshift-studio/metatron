@@ -203,12 +203,11 @@ public class fsSpace extends AbstractSpace<FileSystem> implements PartQ.Source {
         if (MIME.MIMEType.APPLICATION_MTRON == mimeType) {
             final String text = new String(fileBytes, StandardCharsets.UTF_8);
             final Obj reject = this.rejected();
-            final Optional<Obj> bag = PartQ.bag(text, reject);
-            if (bag.isPresent()) return bag.get();
-            // ... tested as written, before it is read: the serializer reads mtron by evaluating it (ObjmtronSerializer.read)
-            if (!reject.isNoObj() && ObjmtronSerializer.parse(text).test(reject))
-                throw MTronException.of("the space %s refuses %s: it is %s", this.vid(), file.getPath(), reject);
-            return mimeType.serializer().inputBytes(fileBytes);
+            return PartQ.bag(text, reject, () -> {
+                if (!reject.isNoObj() && ObjmtronSerializer.parse(text).test(reject))
+                    throw MTronException.of("the space %s refuses %s: it is %s", this.vid(), file.getPath(), reject);
+                return mimeType.serializer().inputBytes(fileBytes);
+            });
         }
         final fURI contentTid = mimeType.toTid();
         if (null != contentTid) return str(new String(fileBytes), contentTid, /*vid*/ null); // case 1

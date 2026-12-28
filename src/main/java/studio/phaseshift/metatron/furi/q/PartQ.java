@@ -19,13 +19,13 @@
 package studio.phaseshift.metatron.furi.q;
 
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Addressable;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.impl.LazyObjs;
 import studio.phaseshift.metatron.isa.m.type.impl.MFail;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
-import studio.phaseshift.metatron.isa.m.web.parser.ObjJSONSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.MIME;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
@@ -53,21 +53,22 @@ public final class PartQ {
         Content readBytes(fURI address, long from, long to);
     }
 
-    static Obj read(final fURI vid) {
-        final Space space = Machine.current().memory().findSpace(vid.removeQ(PARTQ_PATTERN).removeQ(MIMEQ_PATTERN));
-        final Obj reject = null == space ? noobj() : Objects.requireNonNullElse(space.atDirect(REJECT), noobj());
-        return read(vid, space instanceof Source source ? source : PartQ::readBytes, reject);
+    static Obj read(final Addressable source, final fURI vid) {
+        final Obj reject = source instanceof Space space ? Objects.requireNonNullElse(space.atDirect(REJECT), noobj()) : noobj();
+        if (source instanceof Source direct) return read(vid, direct, reject);
+        return read(vid, (key, start, end) -> readBytes(null == source ? Machine.read(key) : source.read(key), start, end), reject);
     }
 
-    private static Content readBytes(final fURI key, final long start, final long end) {
-        final Obj value = Machine.read(key);
+    private static Content readBytes(final Obj value, final long start, final long end) {
         if (value.isNoObj()) return null;
         final ByteBuffer bytes;
         if (value.isBytes()) bytes = value.bytesValue().slice();
         else if (value.isStr()) bytes = StandardCharsets.UTF_8.encode(value.strValue());
-        else if (value.isObjs()) bytes = StandardCharsets.UTF_8.encode(ObjmtronSerializer.single().write(Space.Helper.detach(value)).toString());
-        else throw MTronException.of("?partq expects a stream at %s", key);
-
+        else {
+            final String bag = Space.Helper.detach(value).stream().map(member -> ObjmtronSerializer.single().write(member).toString())
+                    .collect(java.util.stream.Collectors.joining(",", "{", "}"));
+            bytes = StandardCharsets.UTF_8.encode(bag);
+        }
         bytes.limit((int) Math.min(end, bytes.limit()));
         bytes.position((int) Math.min(start, bytes.limit()));
         return new Content(bytes, null);
@@ -83,14 +84,14 @@ public final class PartQ {
         final long end = slice ? Long.parseLong(range.group(2)) : Long.MAX_VALUE;
         final Content content = source.readBytes(key, start, end);
         if (null == content) return noobj();
-        final String name = key.name().toLowerCase(Locale.ROOT);
+        final MIME.MIMEType inferred = MIME.MIMEType.fromExtension(key.name(), MIME.MIMEType.APPLICATION_MTRON);
         final MIME.MIMEType mime = address.hasQ(MIMEQ_PATTERN)
-                ? MIME.MIMEType.of(address.q(MIMEQ_PATTERN))
-                : null != content.mime() ? content.mime()
-                : name.endsWith(".jsonld") || name.endsWith(".json+ld") || name.endsWith(".jsonl") || name.endsWith(".ndjson")
-                        ? MIME.MIMEType.APPLICATION_LD_JSON : MIME.MIMEType.fromExtension(name, MIME.MIMEType.APPLICATION_MTRON);
+                ? MIME.MIMEType.of(address.q(MIMEQ_PATTERN)) : Objects.requireNonNullElse(content.mime(), inferred);
         if (null == mime || !(mime.isJson() || mime.isMtron()))
             throw MTronException.of("?partq expects mtron or newline-delimited JSON at %s", address);
+        // A partial HTTP response need not repeat the representation's Content-Type.
+        final fURI base = !address.hasQ(MIMEQ_PATTERN) && inferred != mime
+                ? address.addQ(MIMEQ_PATTERN.toString(), mime.value) : address;
         final boolean json = mime.isJson();
         final String text = StandardCharsets.ISO_8859_1.decode(content.bytes()).toString();
         if (slice) return LazyObjs.lazyObjs(members(text, 0, text.length(), reject, true, json));
@@ -102,7 +103,7 @@ public final class PartQ {
         if (partq.startsWith("[")) {
             final List<Obj> labels = ObjmtronSerializer.parse(partq).asLst().lstValue();
             final long[] weights = labels.stream().mapToLong(label -> null == label.c().min() ? 1L : label.c().min()).toArray();
-            return parts(address, labels.stream().map(label -> label.c(1L)).toList(), cut(text, from, to, json, weights));
+            return parts(base, labels.stream().map(label -> label.c(1L)).toList(), cut(text, from, to, json, weights));
         }
         final String[] path = partq.split("/");
         for (int i = 0; i < path.length; i += 2) {
@@ -111,7 +112,7 @@ public final class PartQ {
                 throw MTronException.of("a stream is cut in one part or more, never %s: ?partq=%s", count, partq);
             final int[] bounds = cut(text, from, to, json, java.util.stream.LongStream.generate(() -> 1L).limit(count).toArray());
             if (i + 1 == path.length)
-                return parts(address, java.util.stream.IntStream.rangeClosed(1, count).mapToObj(label -> (Obj) jnt(label)).toList(), bounds);
+                return parts(base, java.util.stream.IntStream.rangeClosed(1, count).mapToObj(label -> (Obj) jnt(label)).toList(), bounds);
             final int label = Integer.parseInt(path[i + 1].strip());
             if (1 > label || label > count)
                 throw MTronException.of("a cut in %s parts has no part %s: ?partq=%s", count, label, partq);
@@ -157,10 +158,10 @@ public final class PartQ {
     }
 
     /** An ordinary mtron read uses the same scanner. Leave other expressions to the serializer. */
-    public static Optional<Obj> bag(final String text, final Obj reject) {
+    public static Obj bag(final String text, final Obj reject, final java.util.function.Supplier<Obj> fallback) {
         final int close = bagClose(text);
-        return close < 0 ? Optional.empty()
-                : Optional.of(LazyObjs.lazyObjs(members(text, text.indexOf('{') + 1, close, reject, false, false)));
+        return close < 0 ? fallback.get()
+                : LazyObjs.lazyObjs(members(text, text.indexOf('{') + 1, close, reject, false, false));
     }
 
     /**
@@ -215,7 +216,7 @@ public final class PartQ {
                 this.member = null;
                 final Obj obj;
                 try {
-                    obj = json ? ObjJSONSerializer.literal().inputBytes(next.getBytes(StandardCharsets.UTF_8)) : ObjmtronSerializer.parse(next);
+                    obj = json ? MIME.MIMEType.APPLICATION_LD_JSON.serializer().inputBytes(next.getBytes(StandardCharsets.UTF_8)) : ObjmtronSerializer.parse(next);
                 } catch (final RuntimeException e) {
                     return MFail.fail(e, "unable to read %s", next).caught();
                 }

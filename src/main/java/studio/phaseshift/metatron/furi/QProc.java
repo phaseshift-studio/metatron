@@ -164,7 +164,21 @@ public interface QProc extends Rec {
         }
     }
 
+    /** A read that needs its declaring source and handles even an empty result. */
+    interface SourceRead extends Function<fURI, Obj> {
+        Obj read(Addressable source, fURI vid);
+
+        @Override
+        default Obj apply(final fURI vid) {
+            return this.read(null, vid);
+        }
+    }
+
     interface OnRead extends Rec {
+        default Optional<Obj> preRead(final Addressable source, final fURI vid) {
+            return this.preRead(vid);
+        }
+
         default Optional<Obj> preRead(final fURI vid) {
             return Optional.empty();
         }
@@ -312,11 +326,15 @@ public interface QProc extends Rec {
         }
 
         public static Optional<Obj> processPreRead(final Lst qs, final fURI vid) {
+            return processPreRead(null, qs, vid);
+        }
+
+        private static Optional<Obj> processPreRead(final Addressable source, final Lst qs, final fURI vid) {
             if (!vid.hasQ() || qs.isEmpty()) return Optional.empty();
             Obj acc = null;
             for (final QProc q : qProcs(qs).toList()) {
                 if (vid.hasQ(q.pattern()) && q.onRead().isPresent()) {
-                    final Optional<Obj> r = q.onRead().get().preRead(vid);
+                    final Optional<Obj> r = q.onRead().get().preRead(source, vid);
                     if (r.isPresent())
                         acc = acc == null ? r.get() : acc.append(r.get());
                 }
@@ -587,7 +605,7 @@ public interface QProc extends Rec {
             if (!source.hasQ(f("+/#")))
                 return read.get();             // the hot path: one map lookup, no list, straight to the source
             final Lst qs = source.qs();
-            return Helper.processPreRead(qs, vid).orElseGet(() -> {
+            return Helper.processPreRead(source, qs, vid).orElseGet(() -> {
                 // no qless read handler, no one to hand the time to
                 if (!Helper.readsQless(qs)) return Helper.processPostRead(qs, vid, read.get());
                 final long t0 = System.nanoTime();

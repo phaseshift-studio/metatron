@@ -51,6 +51,7 @@ import static studio.phaseshift.metatron.Tokens.SUPER;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MEM_SPACE_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
@@ -58,7 +59,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 @TestReport
-public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTest, LockQTest, IncrQTest, DecQTest, AnalQTest, TypeQTest, RouteTest, SweepTest {
+public class memSpaceTest extends AbstractSpaceTest implements PartQTest, SubQTest, LineQTest, LockQTest, IncrQTest, DecQTest, AnalQTest, TypeQTest, RouteTest, SweepTest {
 
     public memSpaceTest() {
         super(() -> {
@@ -72,6 +73,15 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
             space.addQ(QCollection.typeQ());
             return space;
         });
+    }
+
+    @Test
+    void testPartQNativeBag() {
+        this.attachQ(QCollection.PARTQ_TID);
+        this.getSpace().write(f("/t/bag"), Machine.evaluate("{1,2,3,4}"));
+        assertEquals(List.of(jnt(1), jnt(2)), this.getSpace().read(f("/t/bag?partq=2/1")).stream().toList());
+        this.getSpace().write(f("/t/one"), jnt(1));
+        assertEquals(jnt(1), this.getSpace().read(f("/t/one?partq=1/1")));
     }
 
     @Override

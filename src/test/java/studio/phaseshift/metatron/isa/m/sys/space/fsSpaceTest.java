@@ -26,6 +26,7 @@ import studio.phaseshift.metatron.SkipRegexTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.AnalQTest;
 import studio.phaseshift.metatron.furi.q.LineQTest;
+import studio.phaseshift.metatron.furi.q.PartQTest;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.AbstractSpaceTest;
 import studio.phaseshift.metatron.isa.SweepTest;
@@ -78,7 +79,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
         // address, which its analq counts there: *$$/w/# reads w/a as well (2026-12-24)
         @SkipRegexTest.Skip(method = "testAnalQReadings", params = {"\\*\\$\\$/w/#;"})
 })
-public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, AnalQTest, SweepTest {
+public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, PartQTest, AnalQTest, SweepTest {
 
     /**
      * a directory of its own below the space's test: route, where a write is a file

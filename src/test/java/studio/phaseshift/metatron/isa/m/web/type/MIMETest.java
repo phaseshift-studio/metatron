@@ -85,6 +85,8 @@ class MIMETest extends AbstractMetatronTest {
         assertEquals(MIME.MIMEType.APPLICATION_JAVASCRIPT, MIME.MIMEType.fromExtension("script.js", null));
         assertEquals(MIME.MIMEType.TEXT_HTML, MIME.MIMEType.fromExtension("index.html", null));
         assertEquals(MIME.MIMEType.APPLICATION_JSON, MIME.MIMEType.fromExtension("data.json", null));
+        assertEquals(MIME.MIMEType.APPLICATION_LD_JSON, MIME.MIMEType.fromExtension("data.jsonld", null));
+        assertEquals(MIME.MIMEType.APPLICATION_LD_JSON, MIME.MIMEType.fromExtension("data.json+ld", null));
         assertEquals(MIME.MIMEType.IMAGE_PNG, MIME.MIMEType.fromExtension("image.png", null));
         assertEquals(MIME.MIMEType.IMAGE_JPEG, MIME.MIMEType.fromExtension("photo.jpeg", null));
         assertEquals(MIME.MIMEType.TEXT_JAVA, MIME.MIMEType.fromExtension("/src/studio/phaseshift/metatron/isa/m/mInstSet.java", null));

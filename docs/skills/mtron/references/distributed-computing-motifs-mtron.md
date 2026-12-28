@@ -346,8 +346,13 @@ move(<//{local,1,2,3}>).         /
             route=>[fs:=><.>]]@::mem/space/fs;
 ```
 
-The qproc `?partq` splits the file into a specified number of disjoint byte ranges that are shifted to account for obj
-boundaries. Each part is an address, so the node that dereferences it reads only its own bytes.
+A space declaring `partq::[=>]` splits a stream into disjoint byte ranges. Each range starts at an mtron bag member
+or, for newline-delimited JSON, at the start of a line. Each part is an address. A file read seeks to its range.
+
+An HTTP read with `?partq=2` downloads the stream once to find the two ranges. Reading each address sends a Range
+request. If the server ignores Range, each read downloads the stream again and selects its own bytes. The HTTP
+client buffers up to 64 MiB per response. For a changing source or a single download, read the text once with
+`?mimeq=text/plain`, store it in a space at a `.jsonld` address, and apply `?partq=2` there.
 
 ```mtron_pre
 *<fs:src/test/resources/output.mtron?partq=3>

@@ -141,6 +141,7 @@ public class MIME {
             if (extension.equals("md")) return TEXT_MARKDOWN;
             if (extension.equals("html") || extension.endsWith("htm")) return TEXT_HTML;
             if (extension.equals("json")) return APPLICATION_JSON;
+            if (extension.equals("jsonld") || extension.equals("json+ld")) return APPLICATION_LD_JSON;
             if (extension.equals("xml")) return APPLICATION_XML;
             if (extension.equals("png")) return IMAGE_PNG;
             if (extension.equals("yaml") || extension.equals("yml")) return APPLICATION_YAML;

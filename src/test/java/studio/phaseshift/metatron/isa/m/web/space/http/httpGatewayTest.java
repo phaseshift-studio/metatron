@@ -228,13 +228,13 @@ public class httpGatewayTest extends AbstractMetatronTest {
             try (exchange) {
                 final String range = exchange.getRequestHeaders().getFirst("Range");
                 requests.add(exchange.getRequestURI() + " " + range);
-                exchange.getResponseHeaders().set("Content-Type", "application/ld+json");
-                if (null == range || exchange.getRequestURI().getPath().endsWith(".jsonl")) {
+                if (null == range) exchange.getResponseHeaders().set("Content-Type", MIME.MIMEType.APPLICATION_LD_JSON.value);
+                if (null == range || exchange.getRequestURI().getPath().endsWith(".jsonld")) {
                     exchange.sendResponseHeaders(200, body.length);
                     exchange.getResponseBody().write(body);
                 } else {
                     final int start = range.equals("bytes=0-7") ? 0 : 8;
-                    exchange.getResponseHeaders().set("Content-Range", "bytes " + start + "-" + (start + 7) + "/16");
+                    exchange.getResponseHeaders().set("Content-Range", "bytes " + start + "-" + (start + 7) + (exchange.getRequestURI().getPath().endsWith("bad") ? "/3" : "/16"));
                     exchange.sendResponseHeaders(206, 8);
                     exchange.getResponseBody().write(body, start, 8);
                 }
@@ -247,10 +247,11 @@ public class httpGatewayTest extends AbstractMetatronTest {
             assertEquals(List.of(1L, 2L), parts.values().stream().flatMap(part -> Machine.read(part.uriValue()).stream())
                     .map(row -> row.asRec().at("n").intValue()).toList());
             assertEquals(List.of("/records null", "/records bytes=0-7", "/records bytes=8-15"), requests);
-            assertEquals(2L, Machine.read(endpoint + ".jsonl?partq=8-16").stream().findFirst().orElseThrow()
+            assertEquals(2L, Machine.read(endpoint + ".jsonld?partq=8-16").stream().findFirst().orElseThrow()
                     .asRec().at("n").intValue().longValue());
+            assertTrue(httpClient.get(f(endpoint + "/bad?partq=0-8"), rec()).isFail());
             requests.clear();
-            Machine.evaluate("*<" + endpoint + "?mimeq=text/plain>.to(/downloads/data.jsonld)");
+            Machine.evaluate("*<" + endpoint + "?mimeq=text/plain>.to(</downloads/data.jsonld>).count()");
             final Map<Obj, Obj> local = Machine.evaluate("*</downloads/data.jsonld?partq=2>").jvmAs();
             assertEquals(List.of(1L, 2L), local.values().stream().flatMap(part -> Machine.read(part.uriValue()).stream())
                     .map(row -> row.asRec().at("n").intValue()).toList());

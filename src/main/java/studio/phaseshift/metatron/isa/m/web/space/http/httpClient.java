@@ -217,6 +217,9 @@ public final class httpClient {
                 final String received = response.header("Content-Range");
                 if (!range || null == received || !received.startsWith(bounds) || body.length != to - from)
                     throw new IOException("unexpected Content-Range " + received);
+                final String total = received.substring(bounds.length());
+                if (!"*".equals(total) && (!total.matches("[0-9]+") || Long.parseLong(total) < to))
+                    throw new IOException("invalid Content-Range " + received);
             } else if (response.statusCode() == 200) {
                 final String length = response.header("Content-Length");
                 if (null != length && !response.hasHeader("Content-Encoding") && body.length != Long.parseLong(length))
