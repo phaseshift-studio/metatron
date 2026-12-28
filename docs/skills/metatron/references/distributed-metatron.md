@@ -113,6 +113,7 @@ Concurrent, not remote — but the same monad is the work unit in both cases.
 | `ObjByteBufferSerializer`                | mtron text with every value typed         | `ObjByteBufferSerializer.java`          |
 | `ObjJavaSerializer`                      | Java object graph                         | `ObjJavaSerializer.java`                |
 | `ObjJSONSerializer`                      | JSON: a plain document (`web()`, `simple()`), or an obj as lossless data (OPAQUE, its default); each configuration is one serializer at its own address, `/m/web/serializer/obj_json_lossless`, `obj_json_web`, `obj_json_simple` and `obj_json_literal`, and `obj_json`, their tid, is the nominal type that groups them | `isa/web/parser/ObjJSONSerializer.java` |
+| `ObjJSONLDSerializer`                    | JSON-LD: one `JsonObject` per line, each line a rec read and written through `ObjJSONSerializer.single()`; a stream of lines is an objs of recs, and any non-rec is not a valid JSONLD object; `application/ld+json` dispatches to it in `MIME` | `isa/web/parser/ObjJSONLDSerializer.java` |
 | `ObjSQLSerializer` / `ObjYAMLSerializer` | SQL rows / YAML                           | `isa/mach/io/type/`                     |
 | `ObjZipSerializer`                       | an obj (mtron source) or a file tree, zipped | `isa/web/type/ObjZipSerializer.java`  |
 | `MIME.MIMEType.APPLICATION_MTRON`        | negotiates the mtron codec on a transport | `MIME.java`                             |

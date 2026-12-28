@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.isa.m.web.parser;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonSyntaxException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -92,6 +93,18 @@ public class ObjJSONLDSerializerTest extends AbstractMetatronTest {
     }
 
     @Test
+    void testReadNullStreamIsNoObj() {
+        assertEquals(noobj(), ObjJSONLDSerializer.single().read(null));
+    }
+
+    @Test
+    void testReadNullJsonObjectThrows() {
+        final MTronException thrown = assertThrows(MTronException.class,
+                () -> ObjJSONLDSerializer.single().read(Stream.of((JsonObject) null)));
+        assertTrue(thrown.getMessage().contains("not a valid JSONLD object"), thrown.getMessage());
+    }
+
+    @Test
     void testReadNonRecJsonObjectThrows() {
         final JsonObject json = jsonObject("{\"_bid\":\"/m/int\",\"_tid\":{\"uri\":\"/m/int\"},\"_value\":5}");
         final MTronException thrown = assertThrows(MTronException.class,
@@ -120,6 +133,11 @@ public class ObjJSONLDSerializerTest extends AbstractMetatronTest {
     @Test
     void testWriteNoObjIsNoLines() {
         assertEquals(List.of(), ObjJSONLDSerializer.single().write(noobj()).toList());
+    }
+
+    @Test
+    void testWriteNullIsNoLines() {
+        assertEquals(List.of(), ObjJSONLDSerializer.single().write(null).toList());
     }
 
     @ParameterizedTest
@@ -159,6 +177,13 @@ public class ObjJSONLDSerializerTest extends AbstractMetatronTest {
         assertEquals(List.of(ObjJSONSerializer.single().read(jsonObject("{\"name\":\"marko\",\"age\":29}")),
                         ObjJSONSerializer.single().read(jsonObject("{\"name\":\"alma\",\"age\":30}"))),
                 read.stream().toList(), "blank lines are skipped");
+    }
+
+    @Test
+    void testInputBytesMalformedLineThrowsMTronException() {
+        final MTronException thrown = assertThrows(MTronException.class,
+                () -> ObjJSONLDSerializer.single().inputBytes(ByteBuffer.wrap("{\n".getBytes(StandardCharsets.UTF_8))));
+        assertTrue(thrown.getCause() instanceof JsonSyntaxException, String.valueOf(thrown.getCause()));
     }
 
     @Test
