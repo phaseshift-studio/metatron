@@ -212,7 +212,7 @@ public class LatticeReadTest extends AbstractInstSetTest {
 
     /**
      * THE DEDUCTION — which instruction implementation a type reaches. A type with no implementation of its own
-     * continues up its path to the root until it is received at one: {@code nat::T}'s {@code plus} is the {@code int}-dom
+     * continues up its path to the root until it resolves to one: {@code nat::T}'s {@code plus} is the {@code int}-dom
      * contract ({@code nat -> int -> #}), while {@code imperial}'s is its own (its path is
      * {@code imperial -> real -> #}, {@code real}'s the next admission, and never the sibling). The rule lives on
      * {@link Typer.Helper}; this asserts it, since {@code Law.Helper.declared} reads the same answer to decide what can
