@@ -857,9 +857,9 @@ public interface Machine extends Rec, AutoCloseable {
                     routing.route(machine.vid(), space);
                 }
                 // THE NETWORK ANSWERS BELOW ITS BRANCH, through the machine's space: every field at its own address and
-                // a
-                // peer or a listener at its key's path, held in the network's store, and a noobj write on a member that
-                // member's retraction. mount sets its pattern to the branch; the network is not a space in memory.
+                // a peer or a listener at its key's path, held in the network's store, and a noobj write on a member
+                // that member's retraction. mount sets the network's pattern to the branch; the network is not a space
+                // in memory.
                 if (machine.network() instanceof BasicNetwork network) network.mount(machine);
                 // this machine's log sink, in its space's ~/sys: a machine with none answers noobj, and
                 // GraphittyObjLogger.doLog then logs every level

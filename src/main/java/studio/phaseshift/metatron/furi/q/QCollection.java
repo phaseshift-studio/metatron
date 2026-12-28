@@ -1893,9 +1893,9 @@ public final class QCollection {
      * person::[...] typically via selfVID() so as not to cause an infinite recurssion"). It is attached to the obj itself
      * when the obj was given the address written ({@code rec@<x/_?incrq>}), which is then the entry's, as Machine.write
      * re-anchors in place only an obj written at its own vid. It is attached to a copy otherwise: a value written there
-     * by {@code ->} (a literal a code writes once per run) is each write's answer at its own id and is never anchored
-     * itself. The copy is a clone, as a read's anchored copy is (Space.Helper.anchorPlain), so an element a graph read
-     * returns keeps its live view of the element.
+     * by {@code ->} (a literal a code writes once per run) is never anchored itself: each write returns a copy of it at
+     * its own id. The copy is a clone, as a read's anchored copy is (Space.Helper.anchorPlain), so an element a graph
+     * read returns keeps its live view of the element.
      */
     public static Obj anchored(final fURI written, final Obj obj, final fURI id) {
         return (written.equals(obj.vid()) ? obj : obj.clone()).selfVID(id);

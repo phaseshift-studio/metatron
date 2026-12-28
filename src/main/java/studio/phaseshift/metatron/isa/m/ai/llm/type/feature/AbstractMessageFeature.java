@@ -603,13 +603,13 @@ public abstract class AbstractMessageFeature extends AbstractFeature implements 
             // the raw-ledger traversal.  A result is built when its tool *returns*, which
             // for a slow tool is not when its turn was running, so a result that
             // answers this message can be standing in another scope.
-            final Map<String, Rec> misscoped = new LinkedHashMap<>();
+            final Map<String, Rec> misscopedResults = new LinkedHashMap<>();
             for (int j = i + 1; j < messages.size() && isToolResult(messages.get(j)); j++) {
                 final String id = callIdOf(messages.get(j));
                 if (calls.get(i).contains(id) && !scopes.get(j).equals(scopes.get(i)))
-                    misscoped.put(id, messages.get(j));
+                    misscopedResults.put(id, messages.get(j));
             }
-            torn.add(misscoped);
+            torn.add(misscopedResults);
         }
 
         // every result id the ledger holds, per scope — the difference between an

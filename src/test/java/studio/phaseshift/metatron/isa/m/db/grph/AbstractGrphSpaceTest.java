@@ -810,8 +810,8 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
      * AN ELEMENT WRITTEN AT ANOTHER SPACE'S ?incrq IS STILL ITS ELEMENT: the copy QCollection.anchored makes of a value
      * written there by -> is a clone, as a read's anchored copy is, and an element rec's clone keeps its live view of
      * the element. So marko, read from the graph and written at a memspace's ?incrq, is returned at the entry's
-     * address, the memspace's first, and traverses his three out-edges from the entry read back there, where a copy of
-     * his properties alone was no element to traverse.
+     * address, the memspace's first, and a traversal from the entry read back there takes his three out-edges, where a
+     * copy of his properties alone was no element to traverse.
      */
     @Test
     public void testAnElementWrittenAtAnIncrQIsStillItsElement() {
