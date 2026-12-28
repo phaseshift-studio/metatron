@@ -37,6 +37,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Comparator;
 import java.util.function.Consumer;
 import java.util.List;
@@ -96,8 +97,8 @@ public final class MDoc {
         final fURI root = config.atDirect(uri(MODULE)).uriValue();
         if (ModuleSource.isModule(root)) {
             final ModuleSource module = ModuleSource.read(root);
-            final String markdown = ModuleSource.inFrame(() -> markdown(module, module.mount()));
-            return publishFile(config, module, markdown);
+            final Reference reference = ModuleSource.inFrame(() -> reference(module, module.mount()));
+            return publishFile(config, module, reference);
         }
         final Rec declaration = ModuleSource.readInstSet(root);
         final Obj documents = ModuleSource.inFrame(() -> render(InstSet.declare(declaration)));
@@ -106,7 +107,7 @@ public final class MDoc {
     }
 
     static Obj render(final InstSet isa) {
-        final Obj markdown = str(markdown(isa.vid().name(), rec(), isa), MARKDOWN_TID, null);
+        final Obj markdown = str(reference(isa.vid().name(), rec(), isa).markdown(), MARKDOWN_TID, null);
         final Obj html = toHtml(markdown);
         return html.isFail() ? html : objs(markdown, html);
     }
@@ -209,7 +210,8 @@ public final class MDoc {
         return "<h2>Verification</h2><pre>" + DocsUtil.esc(report.atDirect(uri(FORMAT)).strValue()) + "</pre>\n";
     }
 
-    static Obj publishFile(final Rec config, final ModuleSource module, final String markdown) {
+    static Obj publishFile(final Rec config, final ModuleSource module, final Reference reference) {
+        final String markdown = reference.markdown();
         final fURI address = module.address();
         final String name = moduleName(module);
         final String verification = verification(config, address);
@@ -261,12 +263,15 @@ public final class MDoc {
             final String content = figures.entrySet().stream()
                     .reduce(stripped, (text, figure) -> text.replace(figure.getKey(), figure.getValue()),
                             (left, right) -> right);
-            final String reference = preserveMarkdown && !input.equals(markdown)
-                    ? "<details class=\"module-reference\"><summary>Instruction set reference</summary>\n"
-                            + HTMLMarkdownSerializer.toHTML(markdown.substring(markdown.indexOf('\n') + 1))
-                            + "</details>\n"
-                    : "";
-            final String html = page(name, content + reference + testSources(module) + verification);
+            final boolean guide = preserveMarkdown && !input.equals(markdown);
+            final int end = content.indexOf("</h1>");
+            final boolean titled = content.stripLeading().startsWith("<h1>") && end >= 0;
+            final String title = titled ? content.substring(0, end + 5) : "<h1>" + DocsUtil.esc(name) + "</h1>";
+            final String guideBody = !guide ? "" : titled ? content.substring(end + 5) : content;
+            final String html = page(name, "<header class=\"module-title\">" + icon(module) + title + "</header>\n"
+                    + "<details class=\"module-reference\"" + (guide ? "" : " open") + ">"
+                    + "<summary><span>Instruction set reference</span>" + reference.counts() + "</summary>\n"
+                    + reference.html() + "</details>\n" + guideBody + testSources(module) + verification);
             if (preserveMarkdown) publishHtml(htmlFile, html);
             else publish(markdownFile, source, htmlFile, html);
         } catch (final IOException e) {
@@ -275,6 +280,21 @@ public final class MDoc {
             if (workDir != null) CommonUtil.deleteDirectory(workDir);
         }
         return rec(uri("markdown"), uri(markdownFile), uri("html"), uri(htmlFile));
+    }
+
+    private static String icon(final ModuleSource module) {
+        final Obj icon = module.metadata().atDirect(uri(ICON));
+        if (icon.isNoObj()) return "";
+        if (!icon.isUri() || !icon.uriValue().toString().matches("[a-zA-Z0-9_-]+[.]svg"))
+            throw MTronException.of("expected a module-local SVG filename for icon at %s", module.address());
+        final fURI file = module.address().retract(1).extend(icon.uriValue());
+        final Obj image = Machine.read(ModuleSource.asBytes(file));
+        // Modules copied without their optional assets still have a usable text title.
+        if (!image.isBytes()) return "";
+        final byte[] data = image.asBytes().jvm().array();
+        if (!new String(data, StandardCharsets.UTF_8).contains("<svg")) return "";
+        return "<img width=\"42\" height=\"42\" alt=\"\" src=\"data:image/svg+xml;base64,"
+                + Base64.getEncoder().encodeToString(data) + "\">";
     }
 
     private static String testSources(final ModuleSource module) {
@@ -304,10 +324,12 @@ public final class MDoc {
                   <link rel="stylesheet" href="%s/css/bootstrap.min.css">
                   <link rel="stylesheet" href="%s/css/metatron.css">
                   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.5.0/styles/night-owl.min.css">
+                  <style>%s</style>
                 %s</head>
                 <body>
                 <main class="container markdown-body py-4">
                 %s</main>
+                <script>%s</script>
                 <script src="%s/highlight/highlight.min.js"></script>
                 <script src="%s/highlight/languages/mtron.min.js"></script>
                 <script>
@@ -316,7 +338,8 @@ public final class MDoc {
                 </script>
                 </body>
                 </html>
-                """.formatted(DocsUtil.esc(name), SITE, SITE, math, content, SITE, SITE);
+                """.formatted(DocsUtil.esc(name), SITE, SITE, CommonUtil.readResource(MDoc.class, "module.css"), math,
+                              content, CommonUtil.readResource(MDoc.class, "module.js"), SITE, SITE);
     }
 
     /** Serialize publications within this VM so recovery cannot race another MDoc run. */
@@ -358,11 +381,13 @@ public final class MDoc {
         return address.qLess().path(path);
     }
 
-    static String markdown(final ModuleSource module, final InstSet isa) {
-        return markdown(moduleName(module), module.metadata(), isa);
+    record Reference(String markdown, String counts, String html) {}
+
+    static Reference reference(final ModuleSource module, final InstSet isa) {
+        return reference(moduleName(module), module.metadata(), isa);
     }
 
-    private static String markdown(final String name, final Rec metadata, final InstSet isa) {
+    private static Reference reference(final String name, final Rec metadata, final InstSet isa) {
         final var serializer = ObjmtronUISerializer.prettyPrint();
         final StringBuilder page = new StringBuilder("# ")
                 .append(DocsUtil.esc(name))
@@ -378,34 +403,74 @@ public final class MDoc {
         final Obj tests = metadata.atDirect(uri(TEST));
         if (tests.isUri()) page.append("Test selector `").append(tests).append("`\n\n");
         final List<Inst> instructions = InstSetDocGenerator.declaredInsts(isa);
+        final int[] counts = { declarations(isa, TYPE).size(), instructions.size(), declarations(isa, SUGAR).size(),
+                declarations(isa, REWRITE).size(), declarations(isa, CONST).size() };
+        final StringBuilder html = new StringBuilder(HTMLMarkdownSerializer.toHTML(page.substring(page.indexOf("\n") + 1)));
         page.append("| Types | Instructions | Sugars | Rewrites | Constants |\n")
-                .append("| ---: | ---: | ---: | ---: | ---: |\n| ")
-                .append(declarations(isa, TYPE).size()).append(" | ")
-                .append(instructions.size()).append(" | ")
-                .append(declarations(isa, SUGAR).size()).append(" | ")
-                .append(declarations(isa, REWRITE).size()).append(" | ")
-                .append(declarations(isa, CONST).size()).append(" |\n\n");
+                .append("| ---: | ---: | ---: | ---: | ---: |\n| ");
+        for (final int count : counts) page.append(count).append(" | ");
+        page.setLength(page.length() - 1);
+        page.append("\n\n");
+        final int types = page.length();
         appendDeclarations(page, isa, TYPE, "Types", serializer);
+        html.append(HTMLMarkdownSerializer.toHTML(page.substring(types)));
         if (!instructions.isEmpty()) {
             page.append("## Instructions\n\n");
+            html.append("""
+                    <div class="module-instructions">
+                    <h2>Instructions</h2>
+                    <div role="group" aria-label="Group instructions by" hidden>
+                      <button type="button" data-by="name" aria-pressed="false">name</button>
+                      <button type="button" data-by="dom" aria-pressed="true">dom</button>
+                      <button type="button" data-by="rng" aria-pressed="false">rng</button>
+                    </div></div>
+                    <div class="module-groups">
+                    """);
             final Map<String, List<Inst>> domains = new TreeMap<>();
-            for (final Inst inst : instructions) {
-                final var domain = inst.dom();
-                final String key = (domain.vid() == null ? domain.tid() : domain.vid()).toString();
-                domains.computeIfAbsent(key, ignored -> new ArrayList<>()).add(inst);
-            }
+            for (final Inst inst : instructions)
+                domains.computeIfAbsent(typeName(inst.dom()), ignored -> new ArrayList<>()).add(inst);
             domains.forEach((domain, rows) -> {
                 page.append("### `").append(domain).append("`\n\n");
+                html.append("<h3><code>").append(DocsUtil.esc(domain)).append("</code></h3>\n");
                 for (final Inst inst : rows) {
+                    final int start = page.length();
                     appendCode(page, serializer.write(instB(inst.tid(), inst.args())));
                     appendDescription(page, declarationDoc(inst, true));
+                    html.append("<div data-name=\"").append(DocsUtil.esc(inst.tid().name()))
+                            .append("\" data-dom=\"").append(DocsUtil.esc(domain))
+                            .append("\" data-rng=\"").append(DocsUtil.esc(typeName(inst.rng()))).append("\">\n")
+                            .append(HTMLMarkdownSerializer.toHTML(page.substring(start))).append("</div>\n");
                 }
             });
+            html.append("</div>\n");
         }
+        final int remaining = page.length();
         appendDeclarations(page, isa, REWRITE, "Rewrites", serializer);
         appendDeclarations(page, isa, SUGAR, "Sugars", serializer);
         appendDeclarations(page, isa, CONST, "Constants", serializer);
-        return page.toString().stripTrailing() + "\n";
+        html.append(HTMLMarkdownSerializer.toHTML(page.substring(remaining)));
+        return new Reference(page.toString().stripTrailing() + "\n", counts(counts), html.toString());
+    }
+
+    private static String typeName(final Type type) {
+        return (type.vid() == null ? type.tid() : type.vid()).toString();
+    }
+
+    private static String counts(final int[] counts) {
+        final String[] labels = { TYPE, INST, SUGAR, REWRITE, CONST };
+        final String[] paths = {
+                "M8 4H3v16h5M16 4h5v16h-5M9 12h6",
+                "m4 6 6 6-6 6m9-1h7",
+                "M10 4q0 7-7 8 7 1 7 8 1-7 8-8-7-1-8-8M19 2v6m-3-3h6",
+                "M3 8h17l-4-4m5 12H4l4 4",
+                "M8 3h8m-4 0v11m-5 7 5-7 5 7M4 9h16"
+        };
+        final StringBuilder html = new StringBuilder("<span class=\"module-counts\">");
+        for (int i = 0; i < labels.length; i++)
+            html.append("<span><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path d=\"")
+                    .append(paths[i]).append("\"/></svg>").append(labels[i]).append(": <b>")
+                    .append(counts[i]).append("</b></span>");
+        return html.append("</span>").toString();
     }
 
     private static List<Obj> declarations(final InstSet isa, final String field) {

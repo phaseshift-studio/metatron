@@ -65,7 +65,6 @@ import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
-import studio.phaseshift.metatron.isa.m.web.parser.HTMLMarkdownSerializer;
 
 /**
  * DECLARED BY ONE INSTRUCTION SET, ADDRESSED BY ANOTHER — the two facts an instruction has, and the reason a
@@ -518,7 +517,8 @@ public class InstSetDeclarationTest extends AbstractMetatronTest {
             assertTrue(html.contains("metatron.phaseshift.studio/highlight/languages/mtron.min.js"), () -> html);
             assertTrue(html.contains("hljs.highlightAll()"), () -> html);
             assertTrue(html.contains("<h1>mtrx</h1>"), () -> html);
-            assertTrue(html.contains(HTMLMarkdownSerializer.toHTML(markdown)), () -> html);
+            assertTrue(html.contains("<details class=\"module-reference\" open>"), () -> html);
+            assertTrue(html.contains("data-name=\"iden\"") && html.contains("iden_matrix_removal"), () -> html);
         }
 
         @Test

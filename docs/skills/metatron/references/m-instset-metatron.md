@@ -13,6 +13,10 @@ modules](../../mtron/references/m-instset-mtron.md).
 serializer for signatures. Reading the declaration lists includes instructions the module contributes at another
 instruction set's address.
 
+Set `icon => <mtrx.svg>` in the module header to display an icon beside the title. Use the name of an SVG
+in the same directory as the module source. MDoc embeds it in the standalone HTML. Open the instruction set
+reference below the title to group instructions by name, domain (`dom`), or range (`rng`).
+
 For modules with a source prefix, `ModuleSource` expands matching URI tokens against the header's instruction set
 address while parsing the body. The mounted declarations carry absolute addresses, so the importing machine can
 choose its own alias.

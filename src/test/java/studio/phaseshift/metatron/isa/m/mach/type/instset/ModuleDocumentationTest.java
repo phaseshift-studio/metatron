@@ -45,6 +45,7 @@ class ModuleDocumentationTest extends AbstractMetatronTest {
         final Path packageDirectory = Files.createDirectories(this.directory.resolve("mtrx"));
         Files.copy(Path.of("lib/phaseshift/mtrx/mtrx.instset.mtron"),
                 packageDirectory.resolve("mtrx.instset.mtron"));
+        Files.copy(Path.of("lib/phaseshift/mtrx/mtrx.svg"), packageDirectory.resolve("mtrx.svg"));
         Machine.evaluate("fsspace::[pattern=>fixture:#,q=>[mimeq::[=>]],route=>[fixture:=><" + this.directory
                 + ">]]@~::mem/space/fixture");
         final Path tests = Files.createDirectory(packageDirectory.resolve("test"));
@@ -109,8 +110,15 @@ class ModuleDocumentationTest extends AbstractMetatronTest {
         assertFalse(html.lines().anyMatch(line -> !line.isEmpty() && line.isBlank()), () -> html);
         assertFalse(html.contains("mtron_pre"), () -> html);
         assertTrue(html.contains("<h1>mtrx guide</h1>"), () -> html);
-        for (final String text : java.util.List.of("Instruction set reference", "drstynx", "sparse integer matrices",
-                "mtrx:", "Types", "Instructions", "Sugars", "Rewrites", "Constants", "iden_matrix_removal",
+        assertTrue(html.contains("src=\"data:image/svg+xml;base64,"), () -> html);
+        assertTrue(html.indexOf("<h1>mtrx guide</h1>") < html.indexOf("<details class=\"module-reference\""));
+        assertTrue(html.indexOf("</details>") < html.indexOf("A scalar"));
+        assertTrue(html.contains("type: <b>2</b>") && html.contains("inst: <b>3</b>"));
+        assertTrue(html.contains("const: <b>0</b>"));
+        assertTrue(html.contains("data-name=\"mult\" data-dom=\"/phaseshift/mtrx/mtrx\" data-rng=\"/phaseshift/mtrx/mtrx\""), () -> html);
+        for (final String text : java.util.List.of("data-by=\"name\"", "data-by=\"dom\"", "data-by=\"rng\"",
+                "Instruction set reference", "drstynx", "sparse integer matrices",
+                "mtrx:", "Types", "Instructions", "Sugars", "Rewrites", "iden_matrix_removal",
                 "test/example.test.mtron"))
             assertTrue(html.contains(text), () -> "missing " + text + " in " + html);
         assertTrue(html.contains("<figure class=\"tikz-figure\"><svg xmlns="), () -> html);

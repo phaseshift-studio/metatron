@@ -87,9 +87,9 @@ public final class MPckg {
             return ModuleSource.inFrame(() -> {
                 final InstSet isa = module.mount();
                 requirePassing(MTest.runCases(module, isa, parent));
-                final String markdown = MDoc.markdown(module, isa);
+                final MDoc.Reference reference = MDoc.reference(module, isa);
                 return Machine.Helper.evalAt(parent, () -> {
-                    final Obj result = MDoc.publishFile(config, module, markdown);
+                    final Obj result = MDoc.publishFile(config, module, reference);
                     return result.isFail() ? result : isa;
                 });
             });

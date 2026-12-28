@@ -1,0 +1,92 @@
+.module-title, .module-reference summary, .module-counts, .module-counts > span, .module-instructions {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+}
+.module-title { margin: 0 0 1rem; }
+.module-title h1 { margin: 0; overflow-wrap: anywhere; }
+.module-reference {
+    --accent: #df856c;
+    --rule: #8886;
+    float: none;
+    display: block;
+    max-width: none;
+    cursor: auto;
+    border: 0;
+    border-block: 1px solid var(--rule);
+    margin: 0 0 1.6rem;
+    padding: 0 1rem;
+}
+.module-reference summary {
+    cursor: pointer;
+    list-style: none;
+    font-size: 1rem;
+    font-weight: 600;
+    padding-block: .9rem;
+    flex-wrap: wrap;
+}
+.module-reference summary::-webkit-details-marker { display: none; }
+.module-reference summary::before {
+    content: "";
+    margin: 0;
+    color: var(--accent);
+    width: .5rem;
+    height: .5rem;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(-45deg);
+}
+.module-reference[open] summary::before { content: ""; transform: translateY(-.12rem) rotate(45deg); }
+.module-reference[open] summary { margin-bottom: 1rem; border-bottom: 1px solid var(--rule); }
+.module-counts {
+    margin-left: auto;
+    flex-wrap: wrap;
+    gap: .45rem 1.2rem;
+    font: 400 .87rem/1.5 ui-monospace, monospace;
+}
+.module-counts > span { gap: .3rem; }
+.module-counts svg {
+    width: 1.15em;
+    height: 1.15em;
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.module-counts b { font-weight: 700; color: inherit; }
+.module-reference .module-instructions { margin: 1.5rem 0 1rem; flex-wrap: wrap; }
+.module-reference .module-instructions h2 { margin: 0 auto 0 0; border: none; padding: 0; }
+.module-instructions [role=group]:not([hidden]) {
+    display: inline-flex;
+    border: 1px solid var(--rule);
+    border-radius: .55rem;
+    padding: .2rem;
+}
+.module-instructions button {
+    background: transparent;
+    color: inherit;
+    border: none;
+    border-radius: .35rem;
+    padding: .35rem .85rem;
+    cursor: pointer;
+    font: 500 .9rem/1.4 ui-monospace, monospace;
+}
+.module-instructions button:hover { background: #8883; }
+.module-instructions button[aria-pressed=true] { background: #972f28; color: white; }
+.module-instructions button:focus-visible, .module-reference summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+.module-reference .module-groups h3 {
+    font: 600 .92rem/1.5 ui-monospace, monospace;
+    margin: 1.3rem 0 .5rem;
+    padding: 0;
+    border: none;
+    overflow-wrap: anywhere;
+}
+.module-reference .module-groups h3 code { font: inherit; color: var(--accent); background: none; padding: 0; }
+.module-reference pre { overflow-x: auto; }
+@media (max-width: 52rem) {
+    .module-counts { flex-basis: 100%; gap: .45rem .85rem; }
+}

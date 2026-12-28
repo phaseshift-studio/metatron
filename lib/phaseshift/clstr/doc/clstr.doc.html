@@ -7,10 +7,183 @@
   <link rel="stylesheet" href="https://metatron.phaseshift.studio/css/bootstrap.min.css">
   <link rel="stylesheet" href="https://metatron.phaseshift.studio/css/metatron.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.5.0/styles/night-owl.min.css">
+  <style>.module-title, .module-reference summary, .module-counts, .module-counts > span, .module-instructions {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+}
+.module-title { margin: 0 0 1rem; }
+.module-title h1 { margin: 0; overflow-wrap: anywhere; }
+.module-reference {
+    --accent: #df856c;
+    --rule: #8886;
+    float: none;
+    display: block;
+    max-width: none;
+    cursor: auto;
+    border: 0;
+    border-block: 1px solid var(--rule);
+    margin: 0 0 1.6rem;
+    padding: 0 1rem;
+}
+.module-reference summary {
+    cursor: pointer;
+    list-style: none;
+    font-size: 1rem;
+    font-weight: 600;
+    padding-block: .9rem;
+    flex-wrap: wrap;
+}
+.module-reference summary::-webkit-details-marker { display: none; }
+.module-reference summary::before {
+    content: "";
+    margin: 0;
+    color: var(--accent);
+    width: .5rem;
+    height: .5rem;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(-45deg);
+}
+.module-reference[open] summary::before { content: ""; transform: translateY(-.12rem) rotate(45deg); }
+.module-reference[open] summary { margin-bottom: 1rem; border-bottom: 1px solid var(--rule); }
+.module-counts {
+    margin-left: auto;
+    flex-wrap: wrap;
+    gap: .45rem 1.2rem;
+    font: 400 .87rem/1.5 ui-monospace, monospace;
+}
+.module-counts > span { gap: .3rem; }
+.module-counts svg {
+    width: 1.15em;
+    height: 1.15em;
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.module-counts b { font-weight: 700; color: inherit; }
+.module-reference .module-instructions { margin: 1.5rem 0 1rem; flex-wrap: wrap; }
+.module-reference .module-instructions h2 { margin: 0 auto 0 0; border: none; padding: 0; }
+.module-instructions [role=group]:not([hidden]) {
+    display: inline-flex;
+    border: 1px solid var(--rule);
+    border-radius: .55rem;
+    padding: .2rem;
+}
+.module-instructions button {
+    background: transparent;
+    color: inherit;
+    border: none;
+    border-radius: .35rem;
+    padding: .35rem .85rem;
+    cursor: pointer;
+    font: 500 .9rem/1.4 ui-monospace, monospace;
+}
+.module-instructions button:hover { background: #8883; }
+.module-instructions button[aria-pressed=true] { background: #972f28; color: white; }
+.module-instructions button:focus-visible, .module-reference summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+.module-reference .module-groups h3 {
+    font: 600 .92rem/1.5 ui-monospace, monospace;
+    margin: 1.3rem 0 .5rem;
+    padding: 0;
+    border: none;
+    overflow-wrap: anywhere;
+}
+.module-reference .module-groups h3 code { font: inherit; color: var(--accent); background: none; padding: 0; }
+.module-reference pre { overflow-x: auto; }
+@media (max-width: 52rem) {
+    .module-counts { flex-basis: 100%; gap: .45rem .85rem; }
+}
+</style>
 </head>
 <body>
 <main class="container markdown-body py-4">
-<h1>clstr</h1>
+<header class="module-title"><img width="42" height="42" alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZWY5NjdhIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICA8cGF0aCBkPSJNMjEgMTQgMTEgMzJtMTYtMTggMTAgMThNMTQgMzdoMjBNMjQgMTV2OW0tMTAgOSAxMC05IDEwIDkiLz4KICA8Y2lyY2xlIGN4PSIyNCIgY3k9IjkiIHI9IjYiLz48Y2lyY2xlIGN4PSI5IiBjeT0iMzciIHI9IjYiLz48Y2lyY2xlIGN4PSIzOSIgY3k9IjM3IiByPSI2Ii8+PGNpcmNsZSBjeD0iMjQiIGN5PSIyNCIgcj0iMyIgZmlsbD0iI2VmOTY3YSIvPgo8L3N2Zz4K"><h1>clstr</h1></header>
+<details class="module-reference"><summary><span>Instruction set reference</span><span class="module-counts"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4H3v16h5M16 4h5v16h-5M9 12h6"/></svg>type: <b>2</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9-1h7"/></svg>inst: <b>13</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4q0 7-7 8 7 1 7 8 1-7 8-8-7-1-8-8M19 2v6m-3-3h6"/></svg>sugar: <b>0</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg>rewrite: <b>0</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3h8m-4 0v11m-5 7 5-7 5 7M4 9h16"/></svg>const: <b>0</b></span></span></summary>
+<p>Instruction set <code>/phaseshift/clstr</code></p>
+<p>construct cluster topologies, spread code across them, and publish peer prefixes.</p>
+<p>Prefix <code>clstr:</code></p>
+<h2>Types</h2>
+<pre><code class="language-mtron">rec::T[?[{?}name=&gt;str::T,
+         prefix=&gt;[uri::T=&gt;uri::T],
+         {?}machine=&gt;uri::T]]@/phaseshift/clstr/cluster
+</code></pre>
+<pre><code class="language-mtron">rec::T[?[{*}&lt;#&gt;::T=&gt;rec{+}::T[?[&lt;#&gt;::T=&gt;inst::T]]]]@/phaseshift/clstr/spread_program
+</code></pre>
+<div class="module-instructions">
+<h2>Instructions</h2>
+<div role="group" aria-label="Group instructions by" hidden>
+  <button type="button" data-by="name" aria-pressed="false">name</button>
+  <button type="button" data-by="dom" aria-pressed="true">dom</button>
+  <button type="button" data-by="rng" aria-pressed="false">rng</button>
+</div></div>
+<div class="module-groups">
+<h3><code>#</code></h3>
+<div data-name="spread" data-dom="#" data-rng="#{*}">
+<pre><code class="language-mtron">spread?&lt;=#&amp;block({?}code=&gt;#::T)
+</code></pre>
+</div>
+<h3><code>/m/lst</code></h3>
+<div data-name="clique" data-dom="/m/lst" data-rng="/m/struct/adj_rec">
+<pre><code class="language-mtron">clique?adj_rec&lt;=lst()
+</code></pre>
+</div>
+<div data-name="empty" data-dom="/m/lst" data-rng="/m/struct/adj_rec">
+<pre><code class="language-mtron">empty?adj_rec&lt;=lst()
+</code></pre>
+</div>
+<div data-name="line" data-dom="/m/lst" data-rng="/m/struct/adj_rec">
+<pre><code class="language-mtron">line?adj_rec&lt;=lst()
+</code></pre>
+</div>
+<div data-name="ring" data-dom="/m/lst" data-rng="/m/struct/adj_rec">
+<pre><code class="language-mtron">ring?adj_rec&lt;=lst()
+</code></pre>
+</div>
+<div data-name="tree" data-dom="/m/lst" data-rng="/m/struct/adj_rec">
+<pre><code class="language-mtron">tree?adj_rec&lt;=lst()
+</code></pre>
+</div>
+<h3><code>/m/lst[/m/uri{+}]</code></h3>
+<div data-name="harvest" data-dom="/m/lst[/m/uri{+}]" data-rng="/m/rec">
+<pre><code class="language-mtron">harvest?rec&lt;=lst[uri{+}]({?}topology=&gt;#::T,{?}boot=&gt;#::T)
+</code></pre>
+</div>
+<h3><code>/m/rec</code></h3>
+<div data-name="adjacency" data-dom="/m/rec" data-rng="/m/rec">
+<pre><code class="language-mtron">adjacency?rec&lt;=rec&amp;block(children=&gt;inst::T)
+</code></pre>
+</div>
+<h3><code>/m/uri</code></h3>
+<div data-name="row" data-dom="/m/uri" data-rng="/m/rec">
+<pre><code class="language-mtron">row?rec&lt;=uri&amp;block(destinations=&gt;inst::T)
+</code></pre>
+</div>
+<div data-name="prefix" data-dom="/m/uri" data-rng="/m/rec">
+<pre><code class="language-mtron">prefix?rec&lt;=uri()
+</code></pre>
+</div>
+<div data-name="prefix" data-dom="/m/uri" data-rng="/m/rec">
+<pre><code class="language-mtron">prefix?rec&lt;=uri(row=&gt;rec::T)
+</code></pre>
+</div>
+<div data-name="dial" data-dom="/m/uri" data-rng="/m/uri{?}">
+<pre><code class="language-mtron">dial?uri{?}&lt;=uri()
+</code></pre>
+</div>
+<h3><code>noobj{0}</code></h3>
+<div data-name="cluster" data-dom="noobj{0}" data-rng="/m/rec">
+<pre><code class="language-mtron">cluster?rec&lt;={0}(prefixes=&gt;uri{*}::T,shared_machine_name=&gt;uri::T)
+</code></pre>
+</div>
+</div>
+</details>
+
 <p>Instruction set <code>/phaseshift/clstr</code></p>
 <p>Use <code>clstr</code> to grow a tree of metatron peers and give those peers names for one another. A route such as <code>//a//b</code> means “my <code>//a</code>, then its <code>//b</code>.” Each machine resolves the next name in its own <code>::net/prefix</code> table.</p>
 <h2>Spawn graph and peer graph</h2>
@@ -390,17 +563,17 @@ mtron&gt; import(*&lt;lib:phaseshift/clstr/clstr.instset.mtron&gt;,clstr)
 </code></pre>
 <p>Harvest the two children together. Send the module to both children so each source can execute <code>clstr:dial()</code>, publish their names, then dial the edges of a two-member ring.</p>
 <pre><code class="language-mtron">mtron&gt; [//a,//b].clstr:harvest(&quot;[== | [jvm=&gt;[options=&gt;'-Xms16m -Xmx128m']] | ==] memspace::[pattern=&gt;/probe/#]@~::mem/space/probe;&quot;)
-==&gt;[//a=&gt;ws://localhost:38159/mtron,
-    //b=&gt;ws://localhost:38395/mtron]
+==&gt;[//a=&gt;ws://localhost:38243/mtron,
+    //b=&gt;ws://localhost:44139/mtron]
 mtron&gt; *clstr:.cut(&lt;//{a,b}&gt;,import(_,clstr))
 mtron&gt; &lt;//{a,b}&gt;.clstr:spread(clstr:prefix())
-==&gt;[//b=&gt;ws://localhost:38395/mtron,
+==&gt;[//b=&gt;ws://localhost:44139/mtron,
     //a=&gt;//local]
-==&gt;[//a=&gt;ws://localhost:38159/mtron,
+==&gt;[//a=&gt;ws://localhost:38243/mtron,
     //b=&gt;//local]
 mtron&gt; [//a,//b].push_pop(clstr:topo/ring()).clstr:spread(clstr:dial()).clstr:spread()
-==&gt;[//a=&gt;[//b=&gt;ws://localhost:38395/mtron],
-    //b=&gt;[//a=&gt;ws://localhost:38159/mtron]]
+==&gt;[//a=&gt;[//b=&gt;ws://localhost:44139/mtron],
+    //b=&gt;[//a=&gt;ws://localhost:38243/mtron]]
 </code></pre>
 <table>
 <thead>
@@ -421,8 +594,8 @@ mtron&gt; *&lt;//b/probe/forward&gt;
 <p>The spawned JVM starts a WebSocket listener after its boot runs. It serves mtron at <code>/mtron</code> and MCP at <code>/mcp</code>. At each source, <code>dial()</code> resolves the target in <code>*~::net/prefix</code> and checks the resulting listener against <code>*~::net/peer</code>. Two aliases for the same listener reuse one client. The source returns the listener for either alias. Its own <code>//local</code> binding yields no result.</p>
 <p>The spawn route determines <strong>where an action runs</strong>. A prefix row determines <strong>what a name means there</strong>. For example, this gives <code>//a</code> the name <code>//next</code> for the endpoint the coordinator calls <code>//b</code>.</p>
 <pre><code class="language-mtron">mtron&gt; //a.spread(|prefix(-&lt;[//next=&gt;*~::net/prefix.split().is(dom().eq(//b)).rng()]))
-==&gt;[//next=&gt;ws://localhost:38395/mtron,
-    //b=&gt;ws://localhost:38395/mtron,
+==&gt;[//next=&gt;ws://localhost:44139/mtron,
+    //b=&gt;ws://localhost:44139/mtron,
     //a=&gt;//local]
 </code></pre>
 <p>Use explicit rows when different generations reuse a name for different endpoints. A prefix table maps one name to one endpoint. Several names may map to the same endpoint.</p>
@@ -473,61 +646,42 @@ mtron&gt; *&lt;//b/probe/forward&gt;
 <p>Keep the worked session alongside the module tests so the examples follow the public instructions. To inspect the generated declaration reference, point <code>mdoc</code> at a separate output directory. Its default destination is the directory containing this authored guide and its HTML edition.</p>
 <pre><code class="language-mtron">mdoc::[module=&gt;&lt;fs:lib/phaseshift/clstr/clstr.instset.mtron&gt;,output=&gt;&lt;fs:/tmp/clstr-reference/&gt;].run()
 </code></pre>
-<details class="module-reference"><summary>Instruction set reference</summary>
-<p>Instruction set <code>/phaseshift/clstr</code></p>
-<p>construct cluster topologies, spread code across them, and publish peer prefixes.</p>
-<p>Prefix <code>clstr:</code></p>
-<table>
-<thead>
-<tr><th align="right">Types</th><th align="right">Instructions</th><th align="right">Sugars</th><th align="right">Rewrites</th><th align="right">Constants</th></tr>
-</thead>
-<tbody>
-<tr><td align="right">2</td><td align="right">13</td><td align="right">0</td><td align="right">0</td><td align="right">0</td></tr>
-</tbody>
-</table>
-<h2>Types</h2>
-<pre><code class="language-mtron">rec::T[?[{?}name=&gt;str::T,
-         prefix=&gt;[uri::T=&gt;uri::T],
-         {?}machine=&gt;uri::T]]@/phaseshift/clstr/cluster
-</code></pre>
-<pre><code class="language-mtron">rec::T[?[{*}&lt;#&gt;::T=&gt;rec{+}::T[?[&lt;#&gt;::T=&gt;inst::T]]]]@/phaseshift/clstr/spread_program
-</code></pre>
-<h2>Instructions</h2>
-<h3><code>#</code></h3>
-<pre><code class="language-mtron">spread?&lt;=#&amp;block({?}code=&gt;#::T)
-</code></pre>
-<h3><code>/m/lst</code></h3>
-<pre><code class="language-mtron">clique?adj_rec&lt;=lst()
-</code></pre>
-<pre><code class="language-mtron">empty?adj_rec&lt;=lst()
-</code></pre>
-<pre><code class="language-mtron">line?adj_rec&lt;=lst()
-</code></pre>
-<pre><code class="language-mtron">ring?adj_rec&lt;=lst()
-</code></pre>
-<pre><code class="language-mtron">tree?adj_rec&lt;=lst()
-</code></pre>
-<h3><code>/m/lst[/m/uri{+}]</code></h3>
-<pre><code class="language-mtron">harvest?rec&lt;=lst[uri{+}]({?}topology=&gt;#::T,{?}boot=&gt;#::T)
-</code></pre>
-<h3><code>/m/rec</code></h3>
-<pre><code class="language-mtron">adjacency?rec&lt;=rec&amp;block(children=&gt;inst::T)
-</code></pre>
-<h3><code>/m/uri</code></h3>
-<pre><code class="language-mtron">row?rec&lt;=uri&amp;block(destinations=&gt;inst::T)
-</code></pre>
-<pre><code class="language-mtron">prefix?rec&lt;=uri()
-</code></pre>
-<pre><code class="language-mtron">prefix?rec&lt;=uri(row=&gt;rec::T)
-</code></pre>
-<pre><code class="language-mtron">dial?uri{?}&lt;=uri()
-</code></pre>
-<h3><code>noobj{0}</code></h3>
-<pre><code class="language-mtron">cluster?rec&lt;={0}(prefixes=&gt;uri{*}::T,shared_machine_name=&gt;uri::T)
-</code></pre>
-</details>
 <details><summary>Test sources (1)</summary><ul><li><code>test/clstr.test.mtron</code></li></ul></details>
 </main>
+<script>(() => {
+    const reference = document.querySelector("main > details.module-reference");
+    const groups = reference.querySelector(".module-groups");
+    if (!groups) return;
+    const controls = reference.querySelector(".module-instructions [role=group]");
+    const rows = Array.from(groups.querySelectorAll(":scope > [data-name]"));
+    function groupBy(key) {
+        const sections = new Map();
+        for (const row of rows) {
+            const label = row.dataset[key];
+            if (!sections.has(label)) sections.set(label, []);
+            sections.get(label).push(row);
+        }
+        const fragment = document.createDocumentFragment();
+        for (const label of Array.from(sections.keys()).sort()) {
+            const heading = document.createElement("h3");
+            const code = document.createElement("code");
+            code.textContent = label;
+            heading.append(code);
+            fragment.append(heading, ...sections.get(label));
+        }
+        groups.replaceChildren(fragment);
+    }
+    controls.hidden = false;
+    for (const button of controls.querySelectorAll("button")) {
+        button.addEventListener("click", () => {
+            if (button.getAttribute("aria-pressed") === "true") return;
+            groupBy(button.dataset.by);
+            controls.querySelector("[aria-pressed=true]").setAttribute("aria-pressed", "false");
+            button.setAttribute("aria-pressed", "true");
+        });
+    }
+})();
+</script>
 <script src="https://metatron.phaseshift.studio/highlight/highlight.min.js"></script>
 <script src="https://metatron.phaseshift.studio/highlight/languages/mtron.min.js"></script>
 <script>

@@ -592,6 +592,8 @@
                     <include>studio/phaseshift/metatron/util/dictionary_en.txt</include>
                     <include>studio/phaseshift/metatron/util/terrier_stop_word_list_en.txt</include>
                     <include>emoji.txt</include>
+                    <include>studio/phaseshift/metatron/isa/m/mach/type/instset/module.css</include>
+                    <include>studio/phaseshift/metatron/isa/m/mach/type/instset/module.js</include>
                     <include>conf/kitty/open-actions.conf</include>
                 </includes>
             </resource>

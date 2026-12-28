@@ -67,7 +67,7 @@ public final class MTest {
     private static final String EXAMPLES = "examples";
     private static final String FILES = "files";
     private static final String HEADER_TYPE =
-            "rec::T[?[instset=>uri::T,{?}prefix=>uri::T,{?}author=>uri::T,desc=>str::T,{?}test=>uri::T]]";
+            "rec::T[?[instset=>uri::T,{?}prefix=>uri::T,{?}author=>uri::T,{?}icon=>uri::T,desc=>str::T,{?}test=>uri::T]]";
 
     private MTest() {}
 
@@ -161,7 +161,7 @@ public final class MTest {
         }
         final MDoc.Checks docs = new MDoc.Checks();
         try {
-            docs.reference(MDoc.markdown(module, isa));
+            docs.reference(MDoc.reference(module, isa).markdown());
             Machine.Helper.evalAt(parent, () -> {
                 docs.guides(module, packaged, warnings);
                 return noobj();
