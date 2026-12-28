@@ -14,18 +14,21 @@
 }
 .module-title { margin: 0 0 1rem; }
 .module-title h1 { margin: 0; overflow-wrap: anywhere; }
-.module-home {
+.markdown-body .module-title a.module-home {
     margin-left: auto;
     flex: none;
     display: flex;
     align-items: center;
     gap: .4rem;
     padding: .25rem;
-    font: 500 1rem/1.2 ui-monospace, monospace;
-    color: #df856c;
+    font: 800 1.2rem/1.2 system-ui, sans-serif;
+    letter-spacing: .015em;
+    color: #e10912;
+    -webkit-text-stroke: 1.25px white;
+    paint-order: stroke fill;
     text-decoration: none;
 }
-.module-home:hover { color: #ffb098; }
+.markdown-body .module-title a.module-home:hover { color: #ff3038; }
 .module-home:focus-visible { outline: 2px solid currentColor; }
 .module-reference {
     --accent: #df856c;
