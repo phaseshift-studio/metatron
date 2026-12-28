@@ -2158,10 +2158,10 @@ public final class mInsts {
                         .create(),
                 // the path a lst of atoms writes, the word ring's embedding in the uri ring ([a,b,c].as(uri) is a/b/c):
                 // the uri sum of its words, each word the product of its letters with its coefficient for the point, so
-                // the sum a lst factors is the sum a uri factors, [a,{b,d},c] written form <a/{b,d}/c>, a place or a hop
+                // the sum a lst factors is the sum a uri factors, [a,{b,d},c] denoting <a/{b,d}/c>, a location or a hop
                 // letter roots or routes the path, an open authority is a slot its next name names ([http://,a.com,b]
-                // written form http://a.com/b), a mono letter holds its text as a segment (233 is 233), and an lst letter
-                // the word it is ([a,[b,c],d] written form a/b/c/d). the inverse of as?lst<=uri (Lst.Helper.asUri,
+                // denoting http://a.com/b), a mono letter holds its text as a segment (233 is 233), and an lst letter
+                // the word it is ([a,[b,c],d] denoting a/b/c/d). the inverse of as?lst<=uri (Lst.Helper.asUri,
                 // Uri.Helper.asLst)
                 InstBuilder.build()
                         .tid(AS_INST_TID, "write the lhs lst as a uri: the uri sum of its words, each word the product of its letters")

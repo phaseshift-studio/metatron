@@ -788,7 +788,7 @@ public class UriTest extends AbstractObjTest {
 
     /**
      * A URI IS NOOBJ ONLY WHEN NO TERM SURVIVES (Marko, 2026-11-26), its like terms cancelled, not when its terms'
-     * points add to zero: a difference of unlike terms is two terms and flows as one uri, as a literal written form it does
+     * points add to zero: a difference of unlike terms is two terms and flows as one uri, as its literal written form does
      */
     @ParameterizedTest
     @CsvSource(value = {

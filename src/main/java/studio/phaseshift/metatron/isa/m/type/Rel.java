@@ -398,7 +398,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
 
         /**
          * THE WORDS A REL WRITES ({@link Rel#cycles}, and a rec's traversals in {@link Rec#cycles}): its ends' values in
-         * order, a nested rel written form its own ends in turn, each word with the points along it multiplied. A stream end
+         * order, a nested rel writing its own ends in turn, each word with the points along it multiplied. A stream end
          * is a sum, so each of its members writes words of its own, and an end that is no rel is one letter, a lst or a
          * rec among them.
          */

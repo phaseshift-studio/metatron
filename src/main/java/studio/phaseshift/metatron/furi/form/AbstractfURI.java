@@ -640,7 +640,7 @@ public abstract class AbstractfURI implements fURI {
     public fURI basePath() {
         // THE LESSERS, composed: basePath is exactly cLess + qLess + polyLess + the span erased -- the coefficient,
         // the query, the bracket and the span gone, and nothing else (scheme, host, port, path and templates
-        // survive). Written form it as the composition is what ENFORCES that relationship instead of leaving it to a
+        // survive). Writing it as the composition is what ENFORCES that relationship instead of leaving it to a
         // hand-built fURI.of(...) that happens to agree today: add another lesser and basePath must take it, or a
         // lesser's contract changes and basePath follows.
         // Pure in this instance's own fields, and hit twice per BasicMemory.redirect (once per routing table), so it
@@ -911,7 +911,7 @@ public abstract class AbstractfURI implements fURI {
      * AN OPEN AUTHORITY IS A SLOT (Marko, 2026-11-29): a scheme's {@code //} still without a name is an authority
      * waiting for one (an empty authority is an authority, {@code file:///a/b/c}), so the product names it with the
      * other's first segment and reads the rest as the path, {@code http:// times a.com/b} being {@code http://a.com/b}
-     * and {@code [http://,<a.com>,b,c]} written form {@code <http://a.com/b/c>}; a path with its own root and a bare
+     * and {@code [http://,<a.com>,b,c]} denoting {@code <http://a.com/b/c>}; a path with its own root and a bare
      * query stay under the empty authority, {@code http:// times /a} being {@code http:///a}.
      */
     @Override

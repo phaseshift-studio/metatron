@@ -163,7 +163,7 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
      * A LOCATION CROSSES THE WIRE AS IT READS (docs/design/furi-location-data.md): a machine part is written in the normal
      * form, bare when it leads with its anchor ({@code ::}, {@code ~::}, {@code //host::}), so a location, a variable and
      * a vid naming a machine read back as written. One led by a transport, a span, a point, a branch and data holding a
-     * {@code ::} (a file name, {@code Data::Dumper}) are bracketed, and a name before {@code ::} is still a type. A vid the writer written and the parser
+     * {@code ::} (a file name, {@code Data::Dumper}) are bracketed, and a name before {@code ::} is still a type. A vid the writer wrote and the parser
      * misread would silently retype its obj, so every row round-trips strictly ({@link #idem}). Each row: what a human
      * types % the wire.
      */

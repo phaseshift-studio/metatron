@@ -282,9 +282,9 @@ public interface Component extends Analyzer.Aggregator {
              * authority, the ISA's the text after the scheme. A substitution that silently dropped the coefficient
              * or the query would make {@code //ginger/a{2}?depth=3} mean something else.
              *
-             * @param value     the table's value (an origin for the network, a root path for the ISA)
-             * @param written form  the address as written — the qualifiers come from here
-             * @param remainder the tail after the key, or empty/ null when the value already names the whole address
+             * @param value       the table's value (an origin for the network, a root path for the ISA)
+             * @param writtenForm the address as written — the qualifiers come from here
+             * @param remainder   the tail after the key, or empty/ null when the value already names the whole address
              */
             public static fURI substitute(final fURI value, final fURI writtenForm, final String remainder) {
                 final fURI extended = null == remainder || remainder.isEmpty() ? value : value.extend(remainder);

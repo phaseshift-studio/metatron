@@ -273,7 +273,7 @@ public enum Law {
      * omission: the law is about an element of the carrier ({@code zero}, {@code one}, {@code id}) or about an
      * operation on it at ANY arity — a unary {@code neg}, a binary {@code and}, a stream reduction, and the bare
      * element laws an operation's identity/annihilator/atomicity are. A law whose claims today apply to more than
-     * one arity MUST use this structure: written form it with {@code args=[A]} makes every nullary claim a category error.
+     * one arity MUST use this structure: writing it with {@code args=[A]} makes every nullary claim a category error.
      */
     private static final fURI ENDO = f("inst?dom=A&rng=A");
 

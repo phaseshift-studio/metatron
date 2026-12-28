@@ -672,7 +672,7 @@ public interface Lst extends Poly<Lst, List<Obj>> {
         /**
          * THE COMPONENT A WORD'S LETTER WRITES ({@link #asUri}): a uri letter is itself, a hole is the zero the word
          * dies through, an lst letter is the WORD it is — the components of its own letters written alike,
-         * {@code [a,[b,c],d]} written form {@code a/b/c/d}, for the lst is concatenative where a brace is additive; a str
+         * {@code [a,[b,c],d]} denoting {@code a/b/c/d}, for the lst is concatenative where a brace is additive; a str
          * an int a real or a bool is the uri its text reads, as {@code as?uri<=str} writes it ({@code 233} reads
          * {@code <233>}, {@code 'http://'} reads {@code <http://>}); the rest holds no path text
          */

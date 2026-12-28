@@ -3330,7 +3330,7 @@ public class fURITest extends AbstractMetatronTest {
         assertEquals(f("B"), signature.args().getFirst());
         // parsed in dom-then-rng, rendered in the canonical order: rng, dom, then args
         assertEquals("/m/inst?rng=B{*}&dom=A{*}&args=[B]", signature.toString());
-        // dom/rng order in the query is not semantic, so a uri written form them the other way is the SAME signature
+        // dom/rng order in the query is not semantic, so a uri writing them the other way is the SAME signature
         assertEquals(signature, f("/m/inst?rng=B{*}&dom=A{*}").args(f("B")));
     }
 
