@@ -39,6 +39,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 /**
  * Data © OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright.
  * Run only this test with -Dtest=LocationDatasetTest -Djunit.jupiter.conditions.deactivate=org.junit.jupiter.engine.extension.DisabledCondition.
+ * Set -Ddataset.sample=true for the first row of each partition and the geo queries only.
  * Set -Ddataset.dir to the directory containing location.json to reuse an existing copy.
  */
 @Disabled("Downloads the location dataset and starts three peers")
@@ -58,20 +59,39 @@ public class LocationDatasetTest extends AbstractMetatronTest {
         }
         final String displayName = JsonParser.parseString(first).getAsJsonObject().get("display_name").getAsString();
         final var type = f("/phaseshift/location/place");
-        final var databases = LOCATION.load(file, directory, type);
+        final boolean sample = Boolean.getBoolean("dataset.sample");
+        final var databases = LOCATION.load(file, directory, type, sample);
+        Machine.evaluate("fsspace::[pattern=>repo:#,route=>[repo:=><.>]]@::mem/space/repo");
+        Machine.evaluate("import(*<repo:lib/phaseshift/geo/geo.instset.mtron>,geo)");
+        Machine.evaluate("import(*<repo:docs/apps/location/location.instset.mtron>,nominatim)");
         TbleDataset.query(databases, type, directory, () -> {
-            checkCodeParseApply(LOG, "*//1/data/place/+.count()", "30026");
-            checkCodeParseApply(LOG, "*//2/data/place/+.count()", "30026");
-            checkCodeParseApply(LOG, "*//3/data/place/+.count()", "30026");
-            checkCodeParseApply(LOG, "*//{1,2,3}/data/place/+.count()", "90078");
-            checkCodeParseApply(LOG, "*//1/data/place/+.isa([country_code=>'gb']).count()", "15");
-            checkCodeParseApply(LOG, "*//2/data/place/+.isa([country_code=>'gb']).count()", "28");
-            checkCodeParseApply(LOG, "*//3/data/place/+.isa([country_code=>'gb']).count()", "10150");
-            checkCodeParseApply(LOG, "*//{1,2,3}/data/place/+.isa([country_code=>'gb']).count()", "10193");
+            if (sample) {
+                checkCodeParseApply(LOG, "*//{1,2,3}/data/place/+.count()", "3");
+            } else {
+                checkCodeParseApply(LOG, "*//1/data/place/+.count()", "30026");
+                checkCodeParseApply(LOG, "*//2/data/place/+.count()", "30026");
+                checkCodeParseApply(LOG, "*//3/data/place/+.count()", "30026");
+                checkCodeParseApply(LOG, "*//{1,2,3}/data/place/+.count()", "90078");
+                checkCodeParseApply(LOG, "*//1/data/place/+.isa([country_code=>'gb']).count()", "15");
+                checkCodeParseApply(LOG, "*//2/data/place/+.isa([country_code=>'gb']).count()", "28");
+                checkCodeParseApply(LOG, "*//3/data/place/+.isa([country_code=>'gb']).count()", "10150");
+                checkCodeParseApply(LOG, "*//{1,2,3}/data/place/+.isa([country_code=>'gb']).count()", "10193");
+            }
+            checkCodeParseApply(LOG, "*//1/data/place/1/name.nominatim:box()",
+                    "geo:bbox2d::[68.853961,36.7259653,68.8605004,36.7311868]");
+            // Independent haversine distances from Kunduz to the first row of each other partition.
+            checkDistance(2, 5431601.52087525);
+            checkDistance(3, 3919405.65706404);
             checkCodeParseApply(LOG, "*//1/data/place/1/place_id", "112226120");
             checkCodeParseApply(LOG, "*//1/data/place/1/display_name", "'" + displayName + "'");
             checkEquality(LOG, ObjJSONSerializer.simple().inputBytes(first),
                     ObjmtronSerializer.parse("*//1/data/place/1/name").apply(), true);
         });
+    }
+
+    private void checkDistance(final int peer, final double meters) {
+        checkCodeParseApply(LOG, "*//1/data/place/1/name.nominatim:point().geo:distance(*//" + peer
+                + "/data/place/1/name.nominatim:point()).minus(/m/math/metric/meter::" + meters
+                + ").as(real::T).is(lt(0.3937007874)).is(gt(-0.3937007874)).count()", "1");
     }
 }

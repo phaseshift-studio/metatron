@@ -104,6 +104,10 @@ final class TbleDataset {
     }
 
     SqliteDatabaseConfig[] load(final Path file, final Path directory, final fURI type) throws Exception {
+        return load(file, directory, type, false);
+    }
+
+    SqliteDatabaseConfig[] load(final Path file, final Path directory, final fURI type, final boolean sample) throws Exception {
         InstSet.importInstSet(f("/m/db/tble"));
         ObjmtronSerializer.eval(FS + "::mem/space/fs");
         final fURI schema = type.retract(1);
@@ -121,7 +125,8 @@ final class TbleDataset {
                 try {
                     assertEquals(type, Machine.read(collection.addQ("typeq")).vid());
                     space.sjvm().setAutoCommit(false);
-                    final int end = (i + 1) * rows / databases.length;
+                    final int boundary = (i + 1) * rows / databases.length;
+                    final int end = sample ? Math.min(id + 1, boundary) : boundary;
                     while (id < end) {
                         final int size = Math.min(250, end - id);
                         final StringBuilder batch = new StringBuilder();
@@ -134,8 +139,12 @@ final class TbleDataset {
                         final Obj result = Machine.evaluate("*dataset/input." + schema + "/inst/load()");
                         assertEquals(jnt(size), result, () -> "Loading " + type + " returned " + result);
                         id += size;
-                        if (id % 5000 == 0 || id == end)
+                        if (!sample && (id % 5000 == 0 || id == end))
                             System.out.printf("Loaded %,d of %,d rows, partition %d%n", id, rows, i + 1);
+                    }
+                    while (id < boundary) {
+                        assertNotNull(input.readLine(), "Missing record " + (id + 1));
+                        id++;
                     }
                     space.sjvm().commit();
                     assertEquals(type, Machine.read(collection.extend("1").addQ("typeq")).vid());

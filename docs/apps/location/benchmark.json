@@ -1,0 +1,44 @@
+{
+  "app": "location",
+  "date": "2026-12-28",
+  "agent": {
+    "model": "GPT-6",
+    "harness": "codex",
+    "client": "Codex desktop",
+    "start": "warm",
+    "memory": "Shared metatron memory and the checkout",
+    "consulted": [
+      "geo and clstr modules",
+      "distributed computing motifs",
+      "ring-theoretic distributed computing",
+      "git-graph and wiki-graph",
+      "SchemaSpace and DataPath"
+    ]
+  },
+  "repository": {
+    "branch": "codex/location-dataset",
+    "base": "ad74bf606"
+  },
+  "result": {
+    "code_lines": 36,
+    "counted": "App and Nominatim conversion instruction set, excluding the shared location and geo modules."
+  },
+  "survey": {
+    "docs_findability": 4,
+    "language_fit": 4,
+    "error_messages": 2,
+    "tooling": 4,
+    "platform_stability": 3,
+    "overall": 4
+  },
+  "outcome": {
+    "peers": 3,
+    "backend": "SQLite through tblespace",
+    "rows": 3,
+    "acceptance": "15 harness checks, 0 failed, with a cached file",
+    "seconds": {
+      "boot_to_console": 21.26,
+      "checked": 57.41
+    }
+  }
+}

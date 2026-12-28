@@ -1,0 +1,19 @@
+[== |
+  [instset => /phaseshift/nominatim,
+   prefix => nominatim,
+   desc => "Read a Nominatim result as a geo point or bounding box."]
+| ==]
+/m/instset::[
+  pattern=>nominatim:#,
+  inst=>[
+    nominatim:inst/point?/phaseshift/geo/point<=rec(){ (place=>rec::T){
+      *place.split(/phaseshift/geo/point::[rshift(lon).as(real::T),rshift(lat).as(real::T)])
+    } },
+    [== Nominatim orders its bounds south, north, west, east. ==]
+    nominatim:inst/box?/phaseshift/geo/bbox2d<=rec(){ (place=>rec::T){
+      *place.rshift(boundingbox).split(/phaseshift/geo/bbox2d::[
+        rshift(2).as(real::T),rshift(0).as(real::T),rshift(3).as(real::T),rshift(1).as(real::T)])
+    } }
+  ]
+]@nominatim:;
+*nominatim:

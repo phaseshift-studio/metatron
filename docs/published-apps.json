@@ -33,5 +33,18 @@
       "a boot profile that ends in a console, where the graph is loaded and reported"
     ],
     "enabled": true
+  },
+  {
+    "slug": "location",
+    "title": "location",
+    "icon": "bi-geo-alt",
+    "summary": "distances and bounding boxes from Nominatim observations on three tblespace peers",
+    "techniques": [
+      "cache a JSON Lines extract locally and read one range per peer with lineq",
+      "declare a place with a schema and use incrq to retain repeated place IDs",
+      "convert longitude and latitude to geo points and measure distances across peers",
+      "reorder Nominatim bounds into a geo bounding box"
+    ],
+    "enabled": true
   }
 ]

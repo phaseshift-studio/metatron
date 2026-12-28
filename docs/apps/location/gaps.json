@@ -1,0 +1,11 @@
+[
+  {
+    "id": 1,
+    "title": "Explicit plain text reads truncated a large JSON Lines file",
+    "found": {"at": "2026-12-28T10:11:00-07:00", "during": "fetching location.json through the HTTPS gateway"},
+    "repro": "Read the pinned location.json with ?mimeq=text/plain and compare its SHA-256 with the source.",
+    "measured": "The file contains 53,068,384 bytes. The old HTTP client stopped at 2 MiB.",
+    "workaround": "Seed the cache with the verified local file.",
+    "status": "open"
+  }
+]
