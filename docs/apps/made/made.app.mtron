@@ -1,0 +1,21 @@
+[== ============================================================================================== ==]
+[== made -- the metatron Agent Development Environment (mADE)                                     ==]
+[==                                                                                                ==]
+[== a generic agent development environment as an mtron application: workspaces, agents, runners,  ==]
+[== jobs, recipes, services and messages are metatron objects, and the portal's saved grids are    ==]
+[== the human windows. Run it from the checkout root:                                             ==]
+[==   bin/metatron -b docs/apps/made/made.app.mtron                                                ==]
+[==                                                                                                ==]
+[== this boot profile is the skeleton: it mounts the app's own directory, imports the instruction   ==]
+[== set (made.instset.mtron) and opens a console. The metatron instance is a profile: its          ==]
+[== recipes, image, servers and knowledge are data; the app itself knows nothing of metatron.     ==]
+[== ============================================================================================== ==]
+[space  => ::mem/space,
+ log    => error,
+ typer/check  => [code_resolve => false]];
+import(/m/sys);
+import(/m/sys/ui,ui);
+fsspace::[pattern=>app:#,route=>[app:=><docs/apps/made/>]]@::mem/space/app;
+import(*<app:made.instset.mtron>,made);
+print("{{g}}made{{X}} ready -- docs/apps/made/made.instset.mtron imported\n");
+console::[header=>'made -- the metatron Agent Development Environment']@/sys/console;

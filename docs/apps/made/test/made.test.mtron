@@ -1,0 +1,4 @@
+[hello=>[
+  run=>[start(1)./made/inst/hello()],
+  expect=>'made'
+ ]]

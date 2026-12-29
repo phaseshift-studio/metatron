@@ -1,0 +1,32 @@
+[== |
+  [instset => /made,
+   prefix  => made,
+   desc    => "mADE: the metatron Agent Development Environment. Workspaces, agents, runners, jobs, recipes, services and messages as metatron objects.",
+   test    => test/#]
+| ==]
+import(/m/web,web);
+/m/instset::[
+  pattern=>made:#,
+  type=>[
+    rec::T[?[id=>str::T,path=>uri::T,commit=>str::T,scopes=>str{*}::T]]@made:workspace,
+    rec::T[?[id=>str::T,harness=>str::T,session=>uri::T,workspace=>made:workspace]]@made:agent,
+    rec::T[?[name=>str::T,host=>str::T,cores=>int::T,memory=>int::T]]@made:runner,
+    rec::T[?[id=>str::T,kind=>str::T,workspace=>made:workspace,owner=>made:agent,state=>str::T,runner=>made:runner]]@made:job,
+    rec::T[?[name=>str::T,steps=>str{*}::T]]@made:recipe,
+    rec::T[?[name=>str::T,host=>str::T,port=>int::T]]@made:service,
+    rec::T[?[from=>str::T,to=>str::T,text=>str::T]]@made:message
+  ],
+  inst=>[
+    [== the skeleton's one instruction: the application replies to a ping ==]
+    made:inst/hello?str<=int(){ (n=>int::T){ 'made' } }
+  ]
+]@made:;
+docs::[desc=>'A repository or worktree, the commit it is at, and the paths an agent may write.',dom=>'A workspace id.',rng=>'A workspace.']@<made:workspace?docq>;
+docs::[desc=>'A harness session working in a workspace, with an inbox.',dom=>'An agent id.',rng=>'An agent.']@<made:agent?docq>;
+docs::[desc=>'A LAN host that can run jobs: cores, memory and a docker endpoint.',dom=>'A host name.',rng=>'A runner.']@<made:runner?docq>;
+docs::[desc=>'One submitted unit of work: kind, workspace, owner, state, runner and result.',dom=>'A job id.',rng=>'A job.']@<made:job?docq>;
+docs::[desc=>'A named sequence of steps a job runs; the metatron profile supplies verify, docs and fmt.',dom=>'A recipe name.',rng=>'A recipe.']@<made:recipe?docq>;
+docs::[desc=>'A long-running thing with an address and a health: a metatron server, a docs preview, an ollama.',dom=>'A service name.',rng=>'A service.']@<made:service?docq>;
+docs::[desc=>'A record from one agent or space to another; subscriptions ride ?subq.',dom=>'A message id.',rng=>'A message.']@<made:message?docq>;
+docs::[desc=>'Ping: replies with the application name.',dom=>'Any integer.',rng=>'The string made.']@<made:inst/hello?str<=int&docq>;
+*made:
