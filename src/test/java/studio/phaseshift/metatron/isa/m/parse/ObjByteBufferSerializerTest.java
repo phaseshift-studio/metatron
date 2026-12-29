@@ -120,6 +120,13 @@ public class ObjByteBufferSerializerTest extends AbstractSerializerTest<ByteBuff
             "start(1).plus(1){7}",
             "start(1).*a",
             "start(1).{2}*a",
+            // A POINTER ARGUMENT IS WRITTEN AS A POINTER (Marko, 2026-12-29: |(|!*a) is block(!*a)), positional or keyed,
+            // a code that starts with one and a stream of them too, and an initial instruction is written, never run
+            "start(1).block(!*a)",
+            "start(1).plus(a=>!*b)",
+            "start(1).plus(!*a.plus(1))",
+            "start({!*a,!*b})",
+            "start(1).block(start?int<={0}(5))",
             "start(1)@/a/b",
             "start(1).plus{3}(2)@/a/b",
             // A POSITIONAL REL IS WRAPPED, and a keyed argument's key may be any obj (Marko, 2026-11-27): bare, start(a=>b)

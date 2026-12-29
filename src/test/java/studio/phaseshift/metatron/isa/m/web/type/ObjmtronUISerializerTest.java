@@ -91,6 +91,20 @@ public class ObjmtronUISerializerTest extends AbstractMetatronTest {
         final String drawn = ObjmtronUISerializer.single().write(MRec.rec(MUri.uri("add"), mFluent.StartLess.auto_from_(add).tryToInst()));
         Assertions.assertTrue(drawn.contains("!*"), "the pointer is drawn as a pointer, got: " + drawn);
         Assertions.assertNotEquals(ObjmtronUISerializer.single().write(MRec.rec(MUri.uri("add"), target)), drawn);
+        // A POINTER ARGUMENT IS DRAWN AS A POINTER (Marko, 2026-12-29: |(|!*a) is block(!*a)): the block the program
+        // returns has the pointer as its argument, and the wire, the console and the resolver's debug print write it so
+        final Inst blocked = Machine.evaluate("|(|!*<" + add + ">)").asCall().tryToInst().asInst();
+        Assertions.assertTrue(blocked.arg(0).isAuto(), "the block's argument is the pointer, got: " + blocked.arg(0));
+        final String wire = ObjmtronSerializer.single().write(blocked);
+        Assertions.assertTrue(wire.contains("block(!*"), "the pointer is written as a pointer, got: " + wire);
+        final String console = ObjmtronUISerializer.single().write(blocked);
+        Assertions.assertTrue(console.contains("!*"), "the pointer is drawn as a pointer, got: " + console);
+        final String debug = ObjmtronSerializer.prettyPrintCode(blocked);
+        Assertions.assertTrue(debug.lines().anyMatch(line -> line.trim().startsWith("!*")), "the pointer is printed as a pointer, got: " + debug);
+        // a pointer is as wide as it is written: two pointers to a value wider than the line stay on one line
+        Machine.evaluate("wide_pointer_target -> '" + "w".repeat(120) + "'");
+        final String two = ObjmtronUISerializer.single().write(Machine.evaluate("|(|plus(!*wide_pointer_target,!*wide_pointer_target))"));
+        Assertions.assertEquals(1L, two.lines().count(), () -> "two pointers are drawn on one line, got: " + two);
     }
 
     @Test

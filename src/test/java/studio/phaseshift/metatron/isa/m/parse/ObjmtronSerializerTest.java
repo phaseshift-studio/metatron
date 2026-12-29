@@ -432,6 +432,16 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
             "*</r/g?hop=0>                                % *</r/g?hop=0>",
             "*/r/g.sum()                                  % */r/g.",
             "start([op=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,id=>1]) % op=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,",
+            // A POINTER ARGUMENT IS WRITTEN AS A POINTER (Marko, 2026-12-29: |(|!*a) is block(!*a)), as one in a rec is:
+            // the writer reads no pointer, runs no code that starts with one and runs no initial instruction
+            "|(|!*a)                                      % /m/inst/block(/m/inst/block(!*a))",
+            "start(1).block(!*a)                          % block(!*a)",
+            "start(1).plus(!*a)                           % plus(!*a)",
+            "start(1).block(!@a)                          % block(!@a)",
+            "start(1).block(!a)                           % block(!a)",
+            "start(1).plus(!*a.plus(1))                   % plus(!*a./m/inst/plus(1))",
+            "start({!*a,!*b})                             % start({!*a,!*b})",
+            "start(1).block(start?int<={0}(5))            % block(/m/inst/start?",
             "start(</r/g?hop=0>).count()                  % start(</r/g?hop=0>).",
             "start([a=></r/g?hop=0>,b=>1])                % a=></r/g?hop=0>,",
             "start(/r/g?hop=0).count()                    % start(</r/g?hop=0>).",

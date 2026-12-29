@@ -169,14 +169,14 @@ public class ObjByteBufferSerializer extends AbstractObjSerializer<ByteBuffer> {
         // any other key as the mtron serializer writes one, untyped (a byte-typed </m/int>::1=>v types the whole pair) and
         // bare, as the parser reads (code)=>v as no key, with a rel key wrapped. A bare positional a=>b reads back as a
         // keyed argument, so it is written (a=>b)
-        final String internal = inst.args().elements()
+        final String internal = ObjSerializer.Helper.arguments(inst)
                 .map(o -> {
                     if (!inst.args().isRec()) {
                         final String arg = new String(this.write(o).array());
                         return o.isRel() ? "(" + arg + ")" : arg;
                     }
-                    final Obj key = o.asRel().first();
-                    final String value = new String(this.write(o.asRel().second()).array());
+                    final Obj key = o.asRel().firstDirect();
+                    final String value = new String(this.write(o.asRel().secondDirect()).array());
                     if (key.isUri())
                         return "<" + key.uriValue() + ">=>" + value;
                     final String written = ObjmtronSerializer.single().write(key);

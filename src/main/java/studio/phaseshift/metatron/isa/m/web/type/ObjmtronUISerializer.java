@@ -621,7 +621,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
             return sb.append(this.writeNoObj(noobj()));
         try {
             this.generateInstHead(sb, inst).append("(");
-            final List<Obj> args = inst.args().elements().filter(o -> !this.skipped(o)).toList();
+            final List<Obj> args = ObjSerializer.Helper.arguments(inst).filter(o -> !this.skipped(o)).toList();
             if (!args.isEmpty()) {
                 // an instruction that no longer fits the line it is on breaks its arguments onto lines
                 // of their own: the first argument rides the opening paren and the rest line up under
@@ -1030,7 +1030,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
      */
     private int argsWidth(final Inst inst) {
         int width = 2;   // '(' and ')'
-        final List<Obj> args = inst.args().elements().toList();
+        final List<Obj> args = ObjSerializer.Helper.arguments(inst).toList();
         for (final Obj arg : args)
             width += Graphitty.viewLength(ObjmtronSerializer.single().write(arg)) + 1;   // the ','
         // every argument but the last ended with a comma that is not written
