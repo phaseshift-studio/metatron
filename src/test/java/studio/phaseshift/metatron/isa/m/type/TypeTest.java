@@ -892,8 +892,7 @@ public class TypeTest extends AbstractMetatronTest {
             "*marko.as(rec::T).as(something::T).as(chicken::T)    | <ERROR>",
     }, delimiter = '|')
     public void testNominalTyping(final String code, final String expected) {
-        // full typing save code_resolve, stated here rather than left to the boot's default
-        Typer.CHECKS.forEach(flag -> Typer.Helper.set(flag, Typer.defaultsOn(flag)));
+        // full typing save code_resolve, the stance AbstractMetatronTest boots every test machine with
         assertEquals(List.of(Typer.INST_RNG, Typer.INST_DOM, Typer.TYPE_PRED, Typer.OBJ_WRITE),
                      List.copyOf(Typer.Helper.enabled()));
         assertTrue(T(f("person")).isNominal());

@@ -239,14 +239,16 @@ public abstract class AbstractMetatronTest {
             return;
         BOOTED = true;
         //memSpace.of(f("/sys/#"), null);
-        // every type assertion ON except code_resolve — the same stance DocsUtil boots with. The suite
-        // must exercise ENFORCEMENT, not just the type system's functions; code_resolve stays off because
-        // it demands fully-resolved code and most tests evaluate dynamically-built code.
-        Typer.Helper.enableAll();
-        Typer.Helper.set(Typer.CODE_RESOLVE, false);
         BootLoader.BOOTING = true;
         BootLoader.TESTING = true;
         BootLoader.load(rec());
+        // every type assertion ON except code_resolve — the same stance DocsUtil boots with. The suite
+        // must exercise ENFORCEMENT, not just the type system's functions; code_resolve stays off because
+        // it demands fully-resolved code and most tests evaluate dynamically-built code. The points are the
+        // loaded machine's typer's, so they are set once it exists: before the load, Typer.Helper.set has no
+        // machine to write and sets nothing. Each point is set to its value directly, so a point the boot
+        // already holds is not written and the compiler's version does not move
+        Typer.CHECKS.forEach(flag -> Typer.Helper.set(flag, !Typer.CODE_RESOLVE.equals(flag)));
         InstSet.importInstSet(f("/m/web"));
     }
 
