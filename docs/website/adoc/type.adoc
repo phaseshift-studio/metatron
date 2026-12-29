@@ -173,7 +173,8 @@ being::T@chicken                                        [-- <4> --]
 [ERROR] human::[name=>'marko',age=>29].as(chicken::T)   [-- <5> --]
 [ERROR] chicken::[name=>'snowbutt',age=>7].as(human::T) [-- <6> --]
 [name=>'fuzzy feet',age=>2].as(chicken::T)              [-- <7> --]
-[ERROR] chicken::'punky'                                [-- <8> --]
+[ERROR] [name=>'old timer',age=>200].as(chicken::T)     [-- <8> --]
+[ERROR] chicken::'punky'                                [-- <9> --]
 ----
 
 <1> A being is a `rec::T` with a name and age.
@@ -183,7 +184,8 @@ being::T@chicken                                        [-- <4> --]
 <5> The human named marko is not a chicken.
 <6> The chicken named snowbutt is not a human.
 <7> A base type value can be nominalized...
-<8> ...as long as the base type of the nominal type matches.
+<8> ...as long as it passes the predicates of the types above the nominal type (no being is 200 years old, so no chicken is either)...
+<9> ...and the base type of the nominal type matches.
 
 Structurally speaking, there is nothing that prevents the human named marko from also being a chicken.
 However, nominally, that is not the case.
