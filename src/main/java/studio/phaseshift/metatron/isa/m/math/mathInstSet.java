@@ -1262,7 +1262,8 @@ public class mathInstSet extends AbstractInstSet {
                                 .rng(CMPLX_TID, "the complex sum")
                                 .argLst()
                                 .seed(lst(real(0.0), real(0.0)).tid(CMPLX_TID))
-                                .body((lhs, inst) -> lhs.stream().reduce(inst.seed(), (a, b) -> b.jvm(mutableList(
+                                // the complex zero adds nothing, however many its copies, so an endless one converges
+                                .body((lhs, inst) -> lhs.stream().filter(b -> 0.0 != b.asLst().at(0).asReal().realValue() || 0.0 != b.asLst().at(1).asReal().realValue()).reduce(inst.seed(), (a, b) -> b.jvm(mutableList(
                                         real(a.asLst().at(0).asReal().realValue() + b.c().bound() * b.asLst().at(0).asReal().realValue()),
                                         real(a.asLst().at(1).asReal().realValue() + b.c().bound() * b.asLst().at(1).asReal().realValue()))).c(cInt::one)))
                                 .example("{cmplx::[1.0,2.0],cmplx::[3.0,4.0]}.sum()   [-- cmplx::[4.0,6.0] --]")

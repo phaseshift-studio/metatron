@@ -395,6 +395,11 @@ public class ObjsTest extends AbstractObjTest {
                 "{*}5.cc()                          % stream runs to infinity and does not converge",
                 "5{*}.cs()                          % stream runs to infinity and does not converge",
                 "{*}5.cp()                          % stream runs to infinity and does not converge",
+                "{+}'a'.sum()                       % stream runs to infinity and does not converge",
+                "{+}cmplx::[0.0,1.0].sum()          % stream runs to infinity and does not converge",
+                // a product's zero is no special case: 0ⁿ settles from n = 1, but only a one is skipped (Marko, 2026-12-29)
+                "{+}0.prod()                        % stream runs to infinity and does not converge",
+                "{+}0.0.prod()                      % stream runs to infinity and does not converge",
             },
             delimiter = '%')
     public void testAnEndlessStreamHasNoCount(final String code, final String refusal) {
@@ -416,6 +421,29 @@ public class ObjsTest extends AbstractObjTest {
             },
             delimiter = '%')
     public void testOnlyAReducerReadsTheBound(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A MEMBER THAT CHANGES NOTHING CONVERGES (Marko, 2026-12-29): zero adds nothing and one multiplies nothing, however
+     * many their copies, so the int, real and complex sums skip a zero, the str sum an empty str, and the int and real
+     * products a one, and an endless one reads no bound.
+     */
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                "{*}0.sum()                         % 0",
+                "{2,{*}0}.sum()                     % 2",
+                "{*}0.0.sum()                       % 0.0",
+                "{+}cmplx::[0.0,0.0].sum()          % cmplx::[0.0,0.0]",
+                "{2}cmplx::[2.0,0.0].sum()          % cmplx::[4.0,0.0]",
+                "{+}1.prod()                        % 1",
+                "{3,{+}1}.prod()                    % 3",
+                "{+}1.0.prod()                      % 1.0",
+                "{+}''.sum()                        % ''",
+            },
+            delimiter = '%', quoteCharacter = '~')
+    public void testAMemberThatChangesNothingConverges(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 

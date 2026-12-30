@@ -259,7 +259,8 @@ public final class mInsts {
                         .rng(INT_TID, "a single product reduced int")
                         .argLst()
                         .seed(jnt(1))
-                        .body((lhs, inst) -> inst.seed().jvm(lhs.stream().map(l -> l.c().isOne() ? l.intValue() : Math.powExact(l.intValue(), (int) l.c().bound())).reduce(inst.seed().intValue(), (a, b) -> a * b)))
+                        // a one multiplies nothing, however many its copies, so an endless one converges: {+}1.prod() is 1
+                        .body((lhs, inst) -> inst.seed().jvm(lhs.stream().filter(l -> 1L != l.intValue()).map(l -> l.c().isOne() ? l.intValue() : Math.powExact(l.intValue(), (int) l.c().bound())).reduce(inst.seed().intValue(), (a, b) -> a * b)))
                         .example("{1,2,3,4}.prod()", "24", null)
                         .law(Law.monoidic, Law.commutative, Law.semi_right_distributive, Law.pure)
                         .create(),
@@ -275,7 +276,8 @@ public final class mInsts {
                         .rng(INT_TID, "a single plus reduced int")
                         .argLst()
                         .seed(jnt(0))
-                        .body((lhs, inst) -> inst.seed().jvm(lhs.stream().reduce(inst.seed(), (a, b) -> ((studio.phaseshift.metatron.isa.m.type.Int) a).plus((studio.phaseshift.metatron.isa.m.type.Int) b)).intValue()))
+                        // a zero adds nothing, however many its copies, so an endless one converges: {*}0.sum() is 0
+                        .body((lhs, inst) -> inst.seed().jvm(lhs.stream().filter(b -> 0L != b.intValue()).reduce(inst.seed(), (a, b) -> ((studio.phaseshift.metatron.isa.m.type.Int) a).plus((studio.phaseshift.metatron.isa.m.type.Int) b)).intValue()))
                         .example("{1,2,3,4}.sum()", "10", null)
                         .law(Law.monoidic, Law.commutative, Law.semi_right_distributive, Law.pure)
                         .create(),
@@ -459,7 +461,8 @@ public final class mInsts {
                         .rng(REAL_TID, "the sum of the lhs reals")
                         .argLst()
                         .seed(real(0.0))
-                        .body((lhs, inst) -> inst.seed().jvm(lhs.stream().reduce(inst.seed(), (a, b) -> real(a.realValue() + (b.realValue() * b.c().bound()))).realValue()))
+                        // a zero adds nothing, however many its copies, so an endless one converges
+                        .body((lhs, inst) -> inst.seed().jvm(lhs.stream().filter(b -> 0.0 != b.realValue()).reduce(inst.seed(), (a, b) -> real(a.realValue() + (b.realValue() * b.c().bound()))).realValue()))
                         .law(Law.monoidic, Law.commutative, Law.semi_right_distributive, Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -468,7 +471,8 @@ public final class mInsts {
                         .rng(REAL_TID, "the product of the lhs reals")
                         .argLst()
                         .seed(real(1.0))
-                        .body((lhs, inst) -> inst.seed().jvm(lhs.stream().map(l -> l.c().isOne() ? l.realValue() : Math.pow(l.realValue(), l.c().bound())).reduce(inst.seed().realValue(), (a, b) -> a * b)))
+                        // a one multiplies nothing, however many its copies, so an endless one converges
+                        .body((lhs, inst) -> inst.seed().jvm(lhs.stream().filter(l -> 1.0 != l.realValue()).map(l -> l.c().isOne() ? l.realValue() : Math.pow(l.realValue(), l.c().bound())).reduce(inst.seed().realValue(), (a, b) -> a * b)))
                         .law(Law.monoidic, Law.commutative, Law.semi_right_distributive, Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -835,7 +839,10 @@ public final class mInsts {
                         .dom(STR_TID.maybeSome(), "zero or more strs")
                         .rng(STR_TID, "a single concatenated str")
                         .argLst(T(STR_TID.maybe()), "the initial str of the fold, empty when omitted")
-                        .body((lhs, inst) -> str(lhs.stream().map(Obj::strValue).reduce(inst.arg(0).orElse(str("")).strValue(), (a, b) -> a + b)))
+                        // each member weighs its copies, as every sum does ({3}'a'.sum() is 'aaa', Marko, 2026-12-29), and an
+                        // empty str adds nothing, however many its copies, so an endless one converges
+                        .body((lhs, inst) -> str(lhs.stream().filter(s -> !s.strValue().isEmpty()).map(mInsts::repeated)
+                                .reduce(inst.arg(0).orElse(str("")).strValue(), (a, b) -> a + b)))
                         .law(Law.monoidic, Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -3952,21 +3959,39 @@ public final class mInsts {
 
     /**
      * the mean of a bag: each member weighs its coefficient, as count() counts it (Marko, 2026-11-22: "that's bad").
-     * {1,1,2} is {{2}1,2}, whose mean is 4/3, never the 1.5 of its two distinct members. an empty bag's mean is noobj
+     * {1,1,2} is {{2}1,2}, whose mean is 4/3, never the 1.5 of its two distinct members. AN ENDLESS MEMBER OUTWEIGHS
+     * THE REST (Marko, 2026-12-29): its copies grow without bound, so the mean tends to its value, and
+     * {1,2,35,{*}10}.mean() is 10; endless members, the same infinity, weigh alike. an empty bag's mean is noobj
      * (Marko, 2026-11-22: mean has no seed, so nothing has no mean): a sharded mean's emptied lane runs mean() inside
      * its lift and must vanish in the merge, where a zero-division fail would fail the branch. so the range is real{?},
      * and the reducer form is declared, which the range alone no longer shows.
      */
     private static Obj mean(final Obj lhs, final java.util.function.ToDoubleFunction<Obj> value) {
+        final List<Obj> members = lhs.stream().toList();
+        // endless as cInt#bound reads it: a named upper bound is no infinity, and refuses there as unstated
+        final List<Obj> endless = members.stream().filter(member -> null == member.c().max() && null == member.c().maxName()).toList();
         double sum = 0.0;
         long copies = 0L;
-        for (final Obj member : lhs.stream().toList()) {
-            final Long c = member.c().max();
-            final long weight = null == c ? 1L : c;
+        for (final Obj member : endless.isEmpty() ? members : endless) {
+            final long weight = endless.isEmpty() ? member.c().bound() : 1L;
             sum += weight * value.applyAsDouble(member);
             copies += weight;
         }
         return 0L == copies ? noobj() : real(sum / copies);
+    }
+
+    /**
+     * a str's copies in the str sum, end to end. a str has no inverse, so an anti-copy, which a bag of strs keeps when
+     * its total is still a count ({'b','c',{-1}'a'}), refuses, and so does a length past a str's, which String.repeat
+     * would throw as an Error no step catches.
+     */
+    private static String repeated(final Obj str) {
+        final long copies = str.c().bound();
+        if (copies < 0L)
+            throw MTronException.of("the sum of a str stream counts %s copies of %s: a str has no inverse", copies, str);
+        if (copies > Integer.MAX_VALUE / Math.max(1, str.strValue().length()))
+            throw MTronException.of("the sum of a str stream counts %s copies of %s: more than a str holds", copies, str);
+        return str.strValue().repeat((int) copies);
     }
 
     /**

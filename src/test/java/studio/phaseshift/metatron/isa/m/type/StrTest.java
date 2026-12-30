@@ -122,9 +122,26 @@ public class StrTest extends AbstractObjTest {
             "{}.sum('22')                                                                   % \"22\"",
             "{}.sum?str<=str{*}('')                                                         % \"\"",
             //"{}.sum?str<=str{*}()                                                           % \"\"",  // TODO
+            // each member weighs its copies, as every sum does (Marko, 2026-12-29: "like {3}2.sum() yields 6")
+            "{3}'a'.sum()                                                                   % 'aaa'",
+            "{'a',{2}'b'}.sum()                                                             % 'abb'",
     }, delimiter = '%', quoteCharacter = '~')
     public void testSum(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A str has no inverse, so the sum refuses an anti-copy a bag keeps while its total is still a count, and it refuses
+     * more copies than a str holds rather than let String.repeat throw an Error no step catches.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "{'b','c',{-1}'a'}.sum()                % a str has no inverse",
+            "{3000000000}'a'.sum()                  % more than a str holds",
+            "{2000000000}'ab'.sum()                 % more than a str holds",
+    }, delimiter = '%', quoteCharacter = '~')
+    public void testSumRefusesWhatAStrCannotHold(final String code, final String refusal) {
+        AbstractMetatronTest.checkCodeRefusal(LOG, code, refusal);
     }
 
     @ParameterizedTest

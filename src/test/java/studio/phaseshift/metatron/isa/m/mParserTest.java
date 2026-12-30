@@ -957,6 +957,19 @@ public class mParserTest extends AbstractMetatronTest {
     }
 
     /**
+     * ... UNLESS ITS MEMBER CHANGES NOTHING (Marko, 2026-12-29): a zero's tail adds nothing to a sum and a one's
+     * multiplies nothing into a product, so the reducer converges.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "0.{*}sum().sum()                              % 0",
+            "1.{*}prod().prod()                            % 1",
+    }, delimiter = '%', quoteCharacter = '~')
+    void testAReducerAfterAnOpenSpanConvergesOnWhatChangesNothing(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
      * LIMBO (Marko, 2026-11-13): a negative span whose instruction declares no converse has no backward run to
      * compute (str's plus appends, and nothing declares what it is backward), so that part of the span stays as code
      * on its lhs, start('marko').{-2,-1}plus('a'), beside the forward runs.

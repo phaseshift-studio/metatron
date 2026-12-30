@@ -24,10 +24,15 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.Training;
 import studio.phaseshift.metatron.isa.AbstractObjTest;
 import studio.phaseshift.metatron.algebra.AlgebraTester;
+import studio.phaseshift.metatron.furi.c.cInt;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.mTypes.REAL_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 
@@ -100,6 +105,17 @@ public class RealTest extends AbstractObjTest {
         AbstractMetatronTest.checkCodeRefusal(LOG, code, refusal);
     }
 
+    /**
+     * A named upper bound is no infinity (cInt#bound), so a mean never counts a member that names its copies as endless,
+     * and the unstated copies refuse. mtron writes no name on a value, so the member is built as Java and JSON build it.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {"n", "1,n"}, delimiter = '%')
+    public void testMeanRefusesANamedBound(final String coefficient) {
+        final Obj mean = Machine.parse("mean()").apply(objs(jnt(1), jnt(5).p(cInt.of(coefficient))));
+        assertTrue(mean.isFail() && mean.asFail().message().contains("the bound n is named, not stated"), mean::toString);
+    }
+
     @ParameterizedTest
     @CsvSource(value = {
             "{1.0,2.0,3.0}.mean()                                             % 2.0",
@@ -132,6 +148,12 @@ public class RealTest extends AbstractObjTest {
             "{1.1,2.2,3.3}.mean().and(gt(32.1),lt(52.3))                      % false", // java double too wiggly
             //"{1.1,2.2,3.3}.mean().is(gt(32.1) & lt(52.3))                     % noobj",
             "1.1.mean()                                                       % 1.1",
+            // an endless member outweighs the rest, and endless members weigh alike (Marko, 2026-12-29)
+            "{1,2,35,{*}10}.mean()                                            % 10.0",
+            "{1,{+}2}.mean()                                                  % 2.0",
+            "{{+}2,{*}10}.mean()                                              % 6.0",
+            "{1,{+}2,{*}10}.mean()                                            % 6.0",
+            "{1.5,{+}0.5}.mean()                                              % 0.5",
             "{}.mean()                                                        % noobj",
             "[1.0,2.0,3.0]>-.mean()                                           % 2.0",
             "[1.0,2.0,3.0]-<[>-.mean(),>-.sum?real<=(),>-.prod?real<=()]      % [2.0,6.0,6.0]"
