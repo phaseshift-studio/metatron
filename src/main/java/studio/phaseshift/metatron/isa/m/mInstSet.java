@@ -657,16 +657,18 @@ public class mInstSet extends AbstractInstSet {
             rec(MCode.code(List.of(instB(COUNT_INST_TID, lst()), instB(ELSE_INST_TID, lst(T(ALL))))),
                 MCode.code(List.of(instB(COUNT_INST_TID, lst()))));
 
+    // The declaration and the literal rewrite share one equation. Only the lhs tests the argument types.
+    static final Code RANGE_LHS = MCode.code(List.of(instB(RANGE_INST_TID, lst(T(INT_TID, f("i"), null, null), T(INT_TID, f("n"), null, null)))));
+    static final Code RANGE_RHS = MCode.code(List.of(instB(SKIP_INST_TID, lst(T(ALL, f("i"), null, null))),
+                                                   instB(TAKE_INST_TID, lst(T(ALL, f("n"), null, null)))));
+
     /**
      * {@code range_skip_take} — a PLAIN rule: a window is a skip and a take, {@code range(i, n) ⇝ skip(i)·take(n)}, its
      * offset skip's count and its length take's (Marko, 2026-11-26). The change read n as an end ({@code take(n - i)}) where
      * range's body reads a length, so a literal range and a computed one answered different windows. Only literal bounds
      * match ({@code int::T} refuses an instruction), so a computed range stays range, and its body answers the same.
      */
-    public static final Rec RANGE_SKIP_TAKE = rec(MCode.code(
-                                                          List.of(instB(RANGE_INST_TID, lst(T(INT_TID, f("i"), null, null), T(INT_TID, f("n"), null, null))))),
-                                                  MCode.code(List.of(instB(SKIP_INST_TID, lst(T(ALL, f("i"), null, null))),
-                                                                     instB(TAKE_INST_TID, lst(T(ALL, f("n"), null, null))))));
+    public static final Rec RANGE_SKIP_TAKE = rec(RANGE_LHS, RANGE_RHS);
 
     /**
      * A GRAPH THEORY OVER ITS SORTS (Marko, 2026-12-28): vertices V and edges E, each a carrier with samples of its own
@@ -1733,10 +1735,15 @@ public class mInstSet extends AbstractInstSet {
                         // ≡ plus·neg a lst's plus into the lst minus.
                         docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("derivation_contraction"), code -> {
                                     Code out = code;
-                                    for (final Map.Entry<fURI, List<Rec>> contraction : Law.Helper.contractions().entrySet())
+                                    for (final Map.Entry<fURI, List<Rec>> contraction : Law.Helper.contractions().entrySet()) {
+                                        // range_skip_take orients this equation toward the two primitives. Contracting it
+                                        // here would undo that rewrite and hide take's finite demand from the processor.
+                                        if (RANGE_INST_TID.equals(contraction.getKey().basePath())
+                                                && RANGE_LHS.equals(contraction.getValue().getFirst().atDirect(RANGE_RHS))) continue;
                                         out = Law.Helper.rewrite(out, contraction.getValue(),
                                                                  (scanned, start, length) -> Law.Helper.selects(
                                                                          Rewriter.Helper.carriers(scanned).get(start), contraction.getKey()));
+                                    }
                                     return out;
                                 }),
                                 "folds a derived instruction's primitive composition back to the derived operation, from the type's declared \\(\\mathrm{derivation}\\): \\(\\mathrm{plus} \\cdot \\mathrm{neg} \\leadsto \\mathrm{minus}\\), \\(\\mathrm{mult} \\cdot \\mathrm{inv} \\leadsto \\mathrm{div}\\)"),
@@ -2735,8 +2742,13 @@ public class mInstSet extends AbstractInstSet {
     private static final fURI INT_CMP_TID =
             GT_INST_TID.plus(LT_INST_TID).plus(GTE_INST_TID).plus(LTE_INST_TID).plus(EQ_INST_TID).plus(NEQ_INST_TID);
 
-    // Keep skip followed by take as the normal form since range expands to that pair.
-    // Negative bounds count from the end of the current stream and require its length.
+    /**
+     * Forward windows form a submonoid of code under composition, up to equality on ordered streams.
+     * The identity skips zero copies. Every zero-length window is absorbing. In execution order
+     * {@code range(i,m).range(j,n)} has offset {@code i+j} and length {@code min(max(m-j,0),n)}.
+     * An unrestricted length is represented by omitting take. A negative bound reads from the end
+     * and lies outside this calculation.
+     */
     private static Code composeWindows(final Code code) {
         final List<Inst> steps = code.insts();
         for (int start = 0; start + 1 < steps.size();) {

@@ -2958,7 +2958,8 @@ public final class mInsts {
                                         .argLst(INT_TYPE, "the starting offset", isa_(INT_TYPE).else_(jnt(1)).tryToInst(), "the window length (defaults to 1)")
                                         .desc("a windowing function \\(f(X, i, n) \\mapsto X'\\): up to n objs after the first i (the last -n of them when n is negative), as skip(i).take(n)")
                                         .body(Obj.ObjType.RANGE)
-                                        .law(Law.pure)
+                                        .law(Law.window, Law.pure)
+                                        .derivation(RANGE_LHS, RANGE_RHS)
                                         .create(),
                                 InstBuilder.build()
                                         .tid(KMERGE_INST_TID)

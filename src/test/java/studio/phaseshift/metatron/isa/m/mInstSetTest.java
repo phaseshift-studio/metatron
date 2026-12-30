@@ -98,6 +98,9 @@ public class mInstSetTest extends AbstractInstSetTest implements mInstSetCases {
 
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
+            "*/m/inst/range?decq>>law                 % [window,pure]",
+            "{0,1,2,3,4,5,6}.range(1,4).range(2,5)    % {3,4}",
+            "{0,1,2,3,4,5,6}.range(2,5).range(1,4)    % {3,4,5,6}",
             "*/m/inst/skip?decq>>law                  % [window,pure]",
             "*/m/inst/take?decq>>law                  % [window,pure,once]",
             "*/m/inst/start?decq>>law                 % [pure,once]",
@@ -125,6 +128,13 @@ public class mInstSetTest extends AbstractInstSetTest implements mInstSetCases {
     })
     void windowLaws(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
+    }
+
+    @Test
+    void rangeDerivation() {
+        final Rec declaration = Machine.read(f("/m/inst/range?decq")).asRec();
+        final Rec equation = declaration.atDirect(uri("derivation")).asRec();
+        checkEquality(LOG, mInstSet.RANGE_SKIP_TAKE, rec(equation.atDirect(uri("lhs")).asCode(), equation.atDirect(uri("rhs")).asCode()), true);
     }
 
     @Test

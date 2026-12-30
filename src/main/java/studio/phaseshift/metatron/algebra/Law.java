@@ -468,7 +468,8 @@ public enum Law {
             // an OPERATION on the carrier, either arity the instsets provide: a binary op or a fold. The arity is a
             // real claim here -- a commutative unary neg is a category error, and so is a monoidic element.
             case causal, commutative, magmadic, monoidic -> OPERATION;
-            case window -> List.of(f("inst?dom=A{*}&rng=A{*}&args=[int]"));
+            // range declares its optional length as code, isa(int::T).else(1).
+            case window -> List.of(f("inst?dom=A{*}&rng=A{*}&args=[int]"), f("inst?dom=A{*}&rng=A{*}&args=[int,code]"));
             case injective -> List.of(f("inst?rng=B&dom=A"));
             // the laws of an action read two sorts, scalars acting on a carrier (A × S → A), as well as the carrier's
             // own operations: x·(st) = (x·s)·t, and the action distributes over either sum
