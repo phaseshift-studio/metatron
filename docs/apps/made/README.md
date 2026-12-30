@@ -59,10 +59,12 @@ project is another profile.
 docs/apps/made/
   README.md             this file: what mADE is and where it is going
   made.app.mtron        the application boot profile
+  mm.instset.mtron      the metatron runner status profile
+  acceptance.steps      console checks for the runner table
   made.instset.mtron    the instruction set: workspace, agent, runner, job, recipe, service, message
   doc/made.doc.md       the guide
   test/made.test.mtron  the application's tests
 ```
 
-Status: skeleton — the layout and the initial types are in place; each phase lands with
-tests and doc.
+The [runner status table](doc/made.doc.md#runner-status) is available in the console
+with `*/dev/metatron/runner/+/status/+.>>format`. The remaining phases are planned.

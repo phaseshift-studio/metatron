@@ -9,7 +9,7 @@ The application knows nothing about metatron. **mADE is the application; metatro
 instance.** A profile supplies the recipes (verify, docs, fmt), the build image, the servers
 and the project's knowledge. Another project supplies another profile.
 
-## Running the skeleton
+## Runner status
 
 From the checkout root:
 
@@ -17,12 +17,22 @@ From the checkout root:
 bin/metatron -b docs/apps/made/made.app.mtron
 ```
 
-The boot profile mounts this directory on `app:` and imports `made.instset.mtron` as `made`,
-then opens a console. At the console:
+The boot profile imports `made:` and the metatron profile `mm:`. It reads
+`bin/metatron-remote status --json` once from the checkout root. The console shows
+the hosts visible to the user running metatron, with that user's SSH and Docker access.
 
+```mtron
+*/dev/metatron/runner/+/status/+.>>format
+*/dev/metatron/runner/+/status/machine/building.sum()
 ```
-1./made/inst/hello()        [-- 'made'
-```
+
+The first read groups the shell rows by host. The second adds the running container
+counts across measured hosts. A host that cannot be reached has no count. The local
+runner also holds the build cap, local restrictions and history totals when present.
+The history counts omit malformed log entries without a valid exit code and duration.
+
+Run `/dev/metatron.mm:status().dom()` to replace the snapshot and list its hosts.
+A read of the snapshot makes no new SSH connections.
 
 ## The objects
 
@@ -32,7 +42,7 @@ The instruction set declares the types mADE is made of; the spaces hold the rows
 |---|---|
 | `made:workspace` | a repository or worktree, the commit it is at, and the paths an agent may write |
 | `made:agent` | a harness session working in a workspace, with an inbox |
-| `made:runner` | a LAN host that can run jobs: cores, memory and a docker endpoint |
+| `made:runner` | a host URI and its status rows |
 | `made:job` | one submitted unit of work: kind, workspace, owner, state, runner and result |
 | `made:recipe` | a named sequence of steps a job runs |
 | `made:service` | a long-running thing with an address and a health |
@@ -43,7 +53,7 @@ something to call while the first real instructions are written.
 
 ## Where the metatron instance enters
 
-The metatron profile — data, not code — supplies:
+Planned additions to the metatron profile include
 
 - **recipes**: `verify` (lint, landing suites, `test-select`, the selected tests, docs),
   `docs` (MarkdownRunner / metatron-site), `fmt`;
@@ -59,7 +69,7 @@ the generalisation step that lifts the app's names off metatron.
 
 ## Gaps
 
-The skeleton holds types and one ping; there are no job, runner or message instructions yet,
-and the boot profile has not been run through the console harness. Every phase adds its
-instructions with tests in [`test/made.test.mtron`](../test/made.test.mtron) and its
-documentation here.
+[Console checks](../acceptance.steps) cover status, refresh, runner types and the
+formatted wildcard read. [gaps.json](../gaps.json) records the JSON conversion
+issue encountered while implementing the profile. Job submission and messaging
+remain planned.

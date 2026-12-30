@@ -63,8 +63,23 @@ class StatusTest(unittest.TestCase):
     def test_status_rows_and_text_share_one_format(self):
         with tempfile.TemporaryDirectory() as root:
             base = Path(root)
+            (base / 'bin/lib').mkdir(parents=True)
+            script = base / 'bin/metatron-remote'
+            shutil.copy(SCRIPT, script)
+            shutil.copy(SCRIPT.parent / 'lib/build_status.py', base / 'bin/lib')
             for name, body in {
-                'ssh': 'exit 1',
+                'ssh': r"""case "$*" in
+                    *offline*) exit 1 ;;
+                    *"docker logs"*) echo 'Compiling 7 source files' ;;
+                    *) case "$(cat)" in
+                        *loadavg*) case "$*" in
+                            *full*) printf '2\n4\n0\n1\nlocalhost\n1\n0\n' ;;
+                            *) printf '1\n8\n1\n1\nlocalhost\n1\n40\n' ;;
+                        esac ;;
+                        *"docker ps"*) printf 'metatron-build-2\tUp 2 seconds\tdsh\tremote build\n' ;;
+                        *free*) printf '3\t25\n' ;;
+                    esac ;;
+                esac""",
                 'docker': """case "$1" in
                     ps) printf 'metatron-build-1\\tUp 1 minute\\tcodex\\tcompile "test"\\n' ;;
                     logs) echo 'Tests run: 1' ;;
@@ -77,13 +92,22 @@ class StatusTest(unittest.TestCase):
             log = base / 'builds'
             log.write_text('2026-01-01T12:00:00Z\toffline\tbuild test\t1\t8s\tcodex\tbad "case"\n'
                            '2026-01-01T12:01:00Z\toffline\tbuild docs\t0\t4s\tdsh\tdocs\n')
-            env = clean_env(PATH=str(base) + ':' + os.environ['PATH'], XDG_CONFIG_HOME=root,
-                            METATRON_BUILD_LOG=str(log), METATRON_BUILD_HOSTS='offline',
+            with log.open('a') as stream:
+                stream.write('2026-01-01T12:02:00Z\toffline\tbuild\ttest\t1\t5s\tdsh\tbad task\n')
+                stream.write('2026-01-01T12:03:00Z\toffline\tpartial')
+            env = clean_env(HOME=root, METATRON_REMOTE_ENV='', METATRON_MIN_FREE_GB='3',
+                            PATH=str(base) + ':' + os.environ['PATH'], XDG_CONFIG_HOME=root,
+                            METATRON_BUILD_LOG=str(log), METATRON_BUILD_HOSTS='offline,full,worker',
                             METATRON_LOCAL_LABEL='here', METATRON_MAX_REMOTE_BUILDS='4',
                             METATRON_BUILD_LOCAL='0', CLICOLOR_FORCE='0')
             def status(*args):
-                return subprocess.check_output([SCRIPT, 'status', *args], env=env, text=True)
+                return subprocess.check_output([script, 'status', *args], env=env, text=True)
             data = json.loads(status('--json'))
+            self.assertEqual('unavailable', data['full']['machine']['state'])
+            self.assertIn('0 GB free', data['full']['machine']['reason'])
+            self.assertEqual('compiling', data['worker']['build1']['phase'])
+            self.assertEqual('remote build', data['worker']['build1']['desc'])
+            self.assertEqual(25, data['worker']['machine']['percent'])
             local = data['here']
             remote = data['offline']
             self.assertEqual('unreachable', remote['machine']['state'])
@@ -102,6 +126,14 @@ class StatusTest(unittest.TestCase):
             text = status()
             for row in (local['build1'], local['cap'], local['total'], remote['machine']):
                 self.assertIn(row['line'], text)
+
+            for command in ('docker', 'pgrep'):
+                (base / command).write_text('#!/bin/sh\nexit 0\n')
+            env['METATRON_BUILD_HOSTS'] = 'offline'
+            log.unlink()
+            idle = json.loads(status('--json'))['here']
+            self.assertIn('no build running', idle['idle']['line'])
+            self.assertNotIn('total', idle)
 
 
 class SyncBackTest(unittest.TestCase):
