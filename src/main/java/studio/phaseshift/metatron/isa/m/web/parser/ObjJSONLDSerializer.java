@@ -21,40 +21,47 @@ package studio.phaseshift.metatron.isa.m.web.parser;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.google.gson.JsonSyntaxException;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.impl.LazyObjs;
 import studio.phaseshift.metatron.isa.m.web.type.AbstractObjSerializer;
 import studio.phaseshift.metatron.isa.m.web.webInstSet;
+import studio.phaseshift.metatron.util.IteratorUtil;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
+import java.util.Iterator;
+import java.util.NoSuchElementException;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static studio.phaseshift.metatron.Tokens.INSTSET;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.LazyObjs.lazyObjs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_JSON_TID;
 
 /**
- * The JSON-LD serializer: one {@link JsonObject} per line, each line a rec read and written through
- * {@link ObjJSONSerializer#single()}. A stream of lines reads as an objs of the recs they carry (one line reads
- * as its rec, no line as noobj, as `MObjs.objs` collapses them), and an objs of recs — or a single rec —
- * writes back as a stream of lines. Anything that is not a rec is not a valid json+ld object.
+ * Each nonblank line of a JSON-LD document contributes one {@code json::T}.
+ * The instruction {@code as(rec::T)} parses its fields. The Java adapter for
+ * already parsed JSON objects converts them to recs.
  */
 public class ObjJSONLDSerializer extends AbstractObjSerializer<Stream<JsonObject>> {
 
     public static final fURI OBJ_JSONLD_SERIALIZER_TID = webInstSet.OBJ_JSONLD_SERIALIZER_TID;
 
     private static final ObjJSONLDSerializer INSTANCE = new ObjJSONLDSerializer();
+    private static final String OTHER_BREAKS = "\r\u000B\f\u0085\u2028\u2029";
 
     public static ObjJSONLDSerializer single() {
         return INSTANCE;
     }
 
     public ObjJSONLDSerializer() {
-        super(OBJ_JSONLD_SERIALIZER_TID, OBJ_JSONLD_SERIALIZER_TID);
+        super(webInstSet.OBJ_SERIALIZER_TID, OBJ_JSONLD_SERIALIZER_TID);
+        this.jvm().put(uri(INSTSET), new jsonldInstSet());
     }
 
     @Override
@@ -65,12 +72,22 @@ public class ObjJSONLDSerializer extends AbstractObjSerializer<Stream<JsonObject
     @Override
     public Obj read(final Stream<JsonObject> jsonObjects) throws MTronException {
         if (null == jsonObjects) return noobj();
-        return objs(jsonObjects.map(jsonObject -> {
-            if (null == jsonObject) throw MTronException.of("not a valid json+ld object: null");
-            final Obj obj = ObjJSONSerializer.single().read(jsonObject);
-            if (!obj.isRec()) throw MTronException.of("not a valid json+ld object: %s", obj);
-            return obj;
-        }));
+        final Iterator<Obj> records = jsonObjects.sequential().map(ObjJSONLDSerializer::readOne).iterator();
+        // Validate the first record here. Once the stream is handed off, LazyObjs reports failures as members.
+        try {
+            records.hasNext();
+        } catch (final RuntimeException e) {
+            jsonObjects.close();
+            throw e;
+        }
+        return lazyObjs(records, jsonObjects);
+    }
+
+    private static Obj readOne(final JsonObject jsonObject) {
+        if (null == jsonObject) throw MTronException.of("not a valid json+ld object: null");
+        final Obj obj = ObjJSONSerializer.single().read(jsonObject);
+        if (!obj.isRec()) throw MTronException.of("not a valid json+ld object: %s", obj);
+        return obj;
     }
 
     @Override
@@ -89,24 +106,76 @@ public class ObjJSONLDSerializer extends AbstractObjSerializer<Stream<JsonObject
 
     @Override
     public Obj inputBytes(final ByteBuffer bytes) throws MTronException {
-        final String text = StandardCharsets.UTF_8.decode(bytes.duplicate()).toString();
-        return this.read(Arrays.stream(text.split("\\R"))
-                .filter(line -> !line.isBlank())
-                .map(line -> {
-                    final JsonElement element;
-                    try {
-                        element = JsonParser.parseString(line);
-                    } catch (final JsonSyntaxException e) {
-                        throw MTronException.of(e);
-                    }
-                    if (!element.isJsonObject()) throw MTronException.of("not a valid json+ld object: %s", line);
-                    return element.getAsJsonObject();
-                }));
+        return this.inputBytes(StandardCharsets.UTF_8.decode(bytes.duplicate()).toString());
+    }
+
+    @Override
+    public Obj inputBytes(final String text) {
+        final Iterator<String> lines = new Iterator<>() {
+            private int from;
+            private int lf = -1;
+
+            @Override
+            public boolean hasNext() {
+                return this.from < text.length();
+            }
+
+            @Override
+            public String next() {
+                if (!this.hasNext()) throw new NoSuchElementException();
+                if (this.lf < this.from) {
+                    this.lf = text.indexOf('\n', this.from);
+                    if (this.lf < 0) this.lf = text.length();
+                }
+                int end = this.lf;
+                // Keep the other line breaks accepted by \\R, including a lone CR.
+                for (int i = 0; i < OTHER_BREAKS.length(); i++) {
+                    final int at = text.indexOf(OTHER_BREAKS.charAt(i), this.from, end);
+                    if (at >= 0) end = at;
+                }
+                final String line = text.substring(this.from, end);
+                this.from = end == text.length() ? end : end + 1;
+                if (this.from == this.lf && this.lf < text.length()) this.from++;
+                return line;
+            }
+        };
+        final Iterator<String> records = IteratorUtil.stream(lines).filter(line -> !line.isBlank()).iterator();
+        if (!records.hasNext()) return noobj();
+        return lazyObjs(new LazyObjs.Cursor() {
+            private String pending;
+
+            @Override
+            public boolean hasNext() {
+                return this.pending != null || records.hasNext();
+            }
+
+            @Override
+            public Obj next() {
+                final String line = this.pending == null ? records.next() : this.pending;
+                this.pending = null;
+                return str(line, WEB_JSON_TID, null);
+            }
+
+            @Override
+            public boolean skip() {
+                if (this.pending != null || !records.hasNext()) return false;
+                this.pending = records.next();
+                if (!webInstSet.startsJson(this.pending)) return false;
+                this.pending = null;
+                return true;
+            }
+        });
+    }
+
+    /** The explicit conversion of a whole JSON-LD document to recs. */
+    public Obj records(final String text) {
+        return this.read(this.inputBytes(text).stream().map(line -> JsonParser.parseString(line.strValue()).getAsJsonObject()));
     }
 
     @Override
     public ByteBuffer outputBytes(final Obj obj) throws MTronException {
-        return ByteBuffer.wrap(this.write(obj).map(JsonObject::toString).collect(Collectors.joining("\n"))
+        return ByteBuffer.wrap(obj.stream().map(line -> line.isStr() && WEB_JSON_TID.equals(line.tid().basePath())
+                ? line.strValue() : writeOne(line).toString()).collect(Collectors.joining("\n"))
                 .getBytes(StandardCharsets.UTF_8));
     }
 }

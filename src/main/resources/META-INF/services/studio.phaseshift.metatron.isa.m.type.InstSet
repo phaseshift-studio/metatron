@@ -23,6 +23,7 @@ studio.phaseshift.metatron.isa.m.mach.machInstSet
 studio.phaseshift.metatron.isa.m.strct.strctInstSet
 studio.phaseshift.metatron.isa.m.sys.ui.uiInstSet
 studio.phaseshift.metatron.isa.m.web.webInstSet
+studio.phaseshift.metatron.isa.m.web.parser.jsonldInstSet
 studio.phaseshift.metatron.isa.m.web.rdf.rdfInstSet
 studio.phaseshift.metatron.isa.m.db.grph.grphInstSet
 studio.phaseshift.metatron.isa.m.iot.iotInstSet

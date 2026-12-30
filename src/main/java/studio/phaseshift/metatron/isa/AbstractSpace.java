@@ -97,7 +97,9 @@ public abstract class AbstractSpace<SJVM> extends MRec implements Space {
         }
         // ... and an access already placed (?hop=0) is this store's, the mark spent here: a store keys by the whole
         // address, and memSpace filed a write that kept it under another name
-        final fURI address = vid.hasQ(HOP) ? vid.removeQ(HOP) : vid;
+        final boolean physical = Space.Helper.physical(this, vid);
+        final fURI unplaced = vid.hasQ(HOP) ? vid.removeQ(HOP) : vid;
+        final fURI address = physical ? unplaced.removeQ("d") : unplaced;
         // A SPACE REFUSES A QUERY IT DOES NOT SPEAK. This is the source's own verdict, and it belongs here rather
         // than in the layer: the network is offered every host-bearing address and declines most of them, so a
         // check there would reject a ?incrq that belongs to the space the write is headed for.
@@ -107,7 +109,7 @@ public abstract class AbstractSpace<SJVM> extends MRec implements Space {
         final Obj read = QProc.Layer.read(this, address, () -> Space.Helper.resolveRead(this, address));
         // A PLACED READ OF A WHOLE IS THIS PLACE'S SHARE (Space.Helper.share): a store may hold more than its place is
         // hashed, as every peer that loads the whole graph does
-        return vid.hasQ(HOP) && this.jvm().containsKey(ROUTE_KEY) ? Space.Helper.share(this.routes(), vid, read) : read;
+        return !physical && vid.hasQ(HOP) && this.jvm().containsKey(ROUTE_KEY) ? Space.Helper.share(this.routes(), vid, read) : read;
     }
 
     @Override
@@ -131,7 +133,9 @@ public abstract class AbstractSpace<SJVM> extends MRec implements Space {
         }
         final boolean replace = vid.hasQ(REPLACE);
         final fURI unplaced = vid.hasQ(HOP) ? vid.removeQ(HOP) : vid;
-        final fURI address = replace ? unplaced.removeQ(REPLACE) : unplaced;
+        final fURI store = Space.Helper.physical(this, vid)
+                ? unplaced.removeQ("d") : unplaced;
+        final fURI address = replace ? store.removeQ(REPLACE) : store;
         // Root type enforcement: if this space declares a root type constraint and the write
         // targets a document root (1 or 2 non-branch path segments), reject non-conforming values.
         //   1-segment: e.g. mongo:ddd -> [...] (auto-generated document ID)

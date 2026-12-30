@@ -58,6 +58,7 @@ import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.web.space.ws.handler.mtron_wsHandler;
@@ -536,6 +537,11 @@ public final class RemotePeerNode implements PeerNode {
     @Override
     public fURI authority() {
         return this.authority;
+    }
+
+    @Override
+    public InstSet instset() {
+        return this.client.instset();
     }
 
     @Override

@@ -19,7 +19,14 @@
 package studio.phaseshift.metatron.isa.m.mach.type.network;
 
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
+import studio.phaseshift.metatron.isa.m.type.InstSetProviderObj;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
+
+import static studio.phaseshift.metatron.Tokens.INST;
+import static studio.phaseshift.metatron.Tokens.INSTSET;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * CLIENT — the one Java API every protocol client answers, the harness's own line to a peer: the three
@@ -33,7 +40,16 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public interface Client {
+public interface Client extends InstSetProviderObj {
+
+    /** Index the existing network overrides when the client installs them. */
+    static void installInstSet(final Rec client) {
+        final Obj overrides = client.atDirect(uri(INST));
+        if (overrides.isRec() && !client.jvm().containsKey(uri(INSTSET))) {
+            final InstSet isa = InstSet.of(overrides.asRec().jvm().values().stream().filter(Obj::isObjInst).map(Obj::asInst).toList());
+            if (!isa.isNoObj()) client.jvm().put(uri(INSTSET), isa);
+        }
+    }
 
     /**
      * Evaluate {@code code} where the client reaches, and answer its result. A client that serves no {@code eval}

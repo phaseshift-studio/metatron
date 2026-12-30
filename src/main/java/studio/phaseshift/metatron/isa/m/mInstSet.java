@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.isa.m;
 
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.algebra.Law;
+import studio.phaseshift.metatron.algebra.PendingWrites;
 import studio.phaseshift.metatron.algebra.TheoryHelper;
 import studio.phaseshift.metatron.algebra.rewrite.RewriterBuilder;
 import studio.phaseshift.metatron.algebra.rewrite.plan.*;
@@ -117,6 +118,7 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI POLYNOMIAL_THEORY_TID = THEORY_TID.extend("polynomial_theory");
     public static final fURI ACTION_THEORY_TID = THEORY_TID.extend("action_theory");
     public static final fURI MONOID_ACTION_THEORY_TID = THEORY_TID.extend("monoid_action_theory");
+    public static final fURI FORM_TID = M_ISA_TID.extend(FORM);
     public static final fURI THEORY_FORM_TID = M_ISA_TID.extend("theory_form");
     // THE THEORY FORMS (theory_form::T), the keys of a type's theory block: a theory's own name, or add_/mul_ and a
     // one-op theory's name. A second structure over the same sum is keyed by its operation's family and its theory's
@@ -334,21 +336,11 @@ public class mInstSet extends AbstractInstSet {
     public static final Type ALL_TYPE = TypeBuilder.build().tid(ALL).vid(ALL).create();
     public static final Type ALL_MAYBE_TYPE = TypeBuilder.build().tid(ALL.maybe()).vid(ALL.maybe()).create();
     public static final Type ANY_TYPE = TypeBuilder.build().tid(ANY_TID).vid(ANY_TID).create();
-    /**
-     * {@code law::T} — the process-law vocabulary, MOUNTED WITH {@code /m}: the law values live at
-     * {@code /m/law/<label>}, so the type that admits them belongs to this set's jurisdiction (and is available before
-     * the optional category renders it). A UNION OF ITS LABELS (Marko, 2026-11-08):
-     * {@code uri::T[union(absorbing, …, cyclic)]@/m/law}, one uri per {@link Law} constant, so the type says what it
-     * admits. Users assert these labels and declare no new ones (ruling 2026-10-21), so the union is closed. It is
-     * declared here, past {@link #ISA_INST_TID} and {@link #UNION_INST_TID}: {@link mTypes} initializes while this set
-     * does and would read those constants at their defaults.
-     */
+    // Each vocabulary is a single branched fURI. Its labels are uri values.
     public static final Type LAW_TYPE = TypeBuilder.build().tid(URI_TID).vid(LAW_TID)
-            // the union IS the predicate, a filter: it keeps a label and drops anything else, and a type refuses what
-            // its predicate drops. isa(union(…)) would not: isa tests the lhs against the union as a type, and the
-            // noobj a misfit yields passes the union's A{?} range
-            .predicate(union_(Arrays.stream(Law.values()).map(law -> (Obj) uri(law.name())).toList()).tryToInst())
-            .create();
+            .isaPredicate(uri(fURI.Helper.sum(Arrays.stream(Law.values()).map(law -> f(law.name()))))).create();
+    public static final Type FORM_TYPE = TypeBuilder.build().tid(URI_TID).vid(FORM_TID)
+            .isaPredicate(uri(fURI.Helper.sum(Arrays.stream(Inst.Form.values()).map(form -> f(form.name()))))).create();
     /**
      * THE ALGEBRAIC THEORIES ARE /m's (Marko, 2026-11-08): the core types declare their algebras over them (int's ring,
      * add_group, …), and every instruction set inherits them for its own types; the category instruction set keeps
@@ -1117,7 +1109,7 @@ public class mInstSet extends AbstractInstSet {
                                                                                              uri(REWRITE).maybe().asUri(), T(EXPLAIN_REPORT_TID.maybe())), uri(PER_INST),
                                                                                          lst(rec(uri(OP), URI_TYPE, uri(DOM).maybe().asUri(), URI_TYPE, uri(RNG).maybe().asUri(), URI_TYPE,
                                                                                                  uri(ARGS), union_(LST_TYPE, REC_TYPE).tryToInst(), uri(Tokens.F).maybe().asUri(), ALL_TYPE,
-                                                                                                 uri(FORM), URI_TYPE,
+                                                                                                 uri(FORM), FORM_TYPE,
                                                                                                  // omitted when the coefficient is unbounded below (cc's A.any()): such a
                                                                                                  // range has no least count
                                                                                                  uri(C_DOM).maybe().asUri(), INT_TYPE, uri(C_RNG).maybe().asUri(), INT_TYPE)),
@@ -1270,6 +1262,8 @@ public class mInstSet extends AbstractInstSet {
                                                                  "a/b/c/                           [-- relative/branch uri            --]",
                                                                  "/a/b/c                           [-- absolute/node uri              --]",
                                                                  "<http://mtron.gov/tax?a=b&c=d>   [-- use < > when . or space in uri --]"),
+                                                         docWrap(FORM_TYPE, "the form of an instruction, determined by its declaration or its domain and range",
+                                                                 "*/m/form/+            [-- every instruction form --]"),
                                                          docWrap(LAW_TYPE,
                                                                  "a process law — one of the labels the law vocabulary declares, a union of uris",
                                                                  "law::commutative      [-- a law: commutative is one of the union's labels --]",
@@ -1389,9 +1383,9 @@ public class mInstSet extends AbstractInstSet {
                                                                  "<mtron.txt?lineq=14-25>  -> \"\"\"line 14\\\u200Bnthrough 25 replacement\"\"\"     [-- write a line range  --]",
                                                                  "*<mtron.txt?lineq=14-25> [-- \"\"\"line 14\\\u200Bnthrough 25 replacement\"\"\" --][-- read a line range   --]",
                                                                  "*<mtron.txt?mimeq=text/plain&lineq=2>                                 [-- read 2nd line of the mime transformed encoding --]"),
-                                                         docWrap(PARTQ_TYPE, "read an mtron bag or newline-delimited JSON stream in parts by count, weighted labels or a path of cuts",
-                                                                 "*<data.mtron?partq=4>             [-- [1=><data.mtron?partq=1-2108>,2=>...,3=>...,4=>...] --]",
-                                                                 "*<data.mtron?partq=[{2}//0,//1]>  [-- [//0=><...>,//1=><...>]: //0 twice //1's bytes --]",
+                                                         docWrap(PARTQ_TYPE, "partition an mtron bag or newline-delimited JSON by count, weighted labels or a path of cuts. Each label holds a from instruction. Apply it to read the part",
+                                                                 "*<data.mtron?partq=4>             [-- [1=>*<data.mtron?partq=1-2108>,2=>...,3=>...,4=>...] --]",
+                                                                 "*<data.mtron?partq=[{2}//0,//1]>  [-- [//0=>*<...>,//1=>*<...>]: //0 twice //1's bytes --]",
                                                                  "*<data.mtron?partq=4/3>           [-- the members of the third of four parts --]"),
                                                          docWrap(MIMEQ_TYPE, "maps the obj to the specified mime type"), docWrap(LOCKQ_TYPE,
                                                                                                                                  "advisory locks over regions of space: a write to a uri matching a held, unexpired lock throws",
@@ -1684,6 +1678,8 @@ public class mInstSet extends AbstractInstSet {
                                 "count is total, so an else after it is dead code: \\(\\mathrm{count} \\cdot \\mathrm{else}(x) \\leadsto \\mathrm{count}\\)"),
                         docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("filter_float"), mInstSet::filterFloat),
                                 "A meta-filter \\(W_n \\in \\{\\mathrm{take}(n),\\mathrm{skip}(n)\\}\\), n a literal int, chooses by position alone, so it slides left past every pure step with fixed arguments that answers one copy per copy, whatever the carrier: \\(f_1 \\cdots f_k \\cdot W_n \\leadsto W_n \\cdot f_1 \\cdots f_k\\), each \\(f_i\\) with \\(c_{dom} = c_{rng} = 1\\). A run of pure, total filters on one carrier commutes, so it sorts by rank \\(c/(1-s)\\), its cost over the share it drops: an equality first, a type check last, a disequality after it."),
+                        docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("law_window"), mInstSet::composeWindows),
+                                "Compose adjacent nonnegative skip and take windows in order. A skip consumes at most the remaining limit, and a take tightens it."),
                         docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("range_skip_take"), RANGE_SKIP_TAKE,
                                                         (code, rules) -> Law.Helper.rewrite(code, List.of(rules),
                                                                                             (scanned, start, length) -> true)),
@@ -2571,6 +2567,11 @@ public class mInstSet extends AbstractInstSet {
         // values, the law::T type above and the space that owns them are published together. register() is
         // address-keyed, so a re-mount (or a second call) republishes the same writes rather than duplicating them.
         Law.register();
+        for (final Inst.Form form : Inst.Form.values()) {
+            final fURI address = FORM_TID.extend(form.name());
+            PendingWrites.write(address, uri(form.name()));
+            PendingWrites.write(PendingWrites.docq(address), QCollection.Docs.doc(form.description));
+        }
         super.setup();
     }
 
@@ -2639,8 +2640,13 @@ public class mInstSet extends AbstractInstSet {
      * disagree: a stage's RUN, never one evaluation (see {@link #runCoef}). {0} (initial) and {*} (gather) reset it
      * to the run; {1} and {?} (per-element) scale it by the run; {n>1} (page) groups the stream and scales it.
      */
-    private static cInt nextRunning(final cInt running, final ExplainTypes e, final cInt span) {
-        final cInt run = runCoef(e.cRng(), span);
+    private static cInt nextRunning(final cInt running, final ExplainTypes e, final Inst inst) {
+        // A finite take emits at most its bound once. Its zeroable domain is not a repeated page size.
+        final Long limit = Obj.ObjType.takeLimit(inst);
+        if (null != limit && inst.isGather())
+            return cInt.of(null == running.min() ? 0L : Math.min(limit, running.min()),
+                           null == running.max() ? limit : Math.min(limit, running.max()));
+        final cInt run = runCoef(e.cRng(), inst.tid().s());
         return (e.cDom().isZero() || null == e.cDom().max()) ? run :
                 e.cDom().lte(cInt.ONE()) ? running.mult(run) : running.div(e.cDom()).mult(run);
     }
@@ -2661,7 +2667,7 @@ public class mInstSet extends AbstractInstSet {
             final ExplainTypes e = explainTypes(i);
             // c_out is the running output count of a stage's RUN, never one evaluation: a span compounds a step that
             // answers more than one obj (a branch's lanes), and a range sums its runs
-            running = nextRunning(running, e, i.tid().s());
+            running = nextRunning(running, e, i);
             rows.add(List.of((i.tid().s().isOne() ? "" : ("{" + i.tid().s() + "}")) + i.tid().name() +
                                      (i.tid().p().isOne() ? "" : ("{" + i.tid().p() + "}")), e.dom().vid().small() + "::T",
                              e.rng().vid().small() + "::T", explainArgs(i),
@@ -2728,6 +2734,64 @@ public class mInstSet extends AbstractInstSet {
      */
     private static final fURI INT_CMP_TID =
             GT_INST_TID.plus(LT_INST_TID).plus(GTE_INST_TID).plus(LTE_INST_TID).plus(EQ_INST_TID).plus(NEQ_INST_TID);
+
+    // Keep skip followed by take as the normal form since range expands to that pair.
+    // Negative bounds count from the end of the current stream and require its length.
+    private static Code composeWindows(final Code code) {
+        final List<Inst> steps = code.insts();
+        for (int start = 0; start + 1 < steps.size();) {
+            if (!forwardWindow(steps.get(start)) || !forwardWindow(steps.get(start + 1))) {
+                start++;
+                continue;
+            }
+            final List<Inst> contracts = Rewriter.Helper.contracts(code);
+            if (!declaredWindow(SKIP_INST_TID) || !declaredWindow(TAKE_INST_TID)) return code;
+            int end = start;
+            long offset = 0;
+            long limit = -1;
+            while (end < steps.size() && forwardWindow(steps.get(end))) {
+                final Inst step = steps.get(end);
+                final Inst contract = contracts.get(end);
+                if (contract == null || !Obj.ObjType.isWindow(contract)) return code;
+                final long n = step.arg(0).intValue();
+                if (TAKE_INST_TID.equals(step.tid().basePath())) {
+                    limit = limit < 0 ? n : Math.min(limit, n);
+                } else {
+                    final long consumed = limit < 0 ? n : Math.min(limit, n);
+                    if (consumed > Long.MAX_VALUE - offset) return code;
+                    offset += consumed;
+                    if (limit >= 0) limit -= consumed;
+                }
+                end++;
+            }
+            if (end > start + 2 || !SKIP_INST_TID.equals(steps.get(start).tid().basePath())
+                    || !TAKE_INST_TID.equals(steps.get(start + 1).tid().basePath())) {
+                final List<Inst> result = new ArrayList<>(steps.subList(0, start));
+                if (offset > 0 || limit < 0) result.add(instB(SKIP_INST_TID, lst(jnt(offset))));
+                if (limit >= 0) result.add(instB(TAKE_INST_TID, lst(jnt(limit))));
+                result.addAll(steps.subList(end, steps.size()));
+                return MCode.of(result, code.tid(), code.vid());
+            }
+            start = end;
+        }
+        return code;
+    }
+
+    // A child can replace the generic body while inheriting the declaration. A serializer's
+    // overload has its own domain and does not change the generic stream operation.
+    private static boolean declaredWindow(final fURI op) {
+        if (!Law.Helper.declaresAtEveryContract(op, Law.window) || !Law.Helper.declaresAtEveryContract(op, Law.pure)) return false;
+        final List<Inst> generic = Machine.current().instset().read(op).stream().filter(Obj::isObjInst).map(Obj::asInst)
+                .filter(inst -> inst.tid().dom().basePath().isGeneric()).toList();
+        return !generic.isEmpty() && generic.stream().allMatch(Obj.ObjType::isWindow);
+    }
+
+    private static boolean forwardWindow(final Inst step) {
+        final fURI op = step.tid().basePath();
+        return (SKIP_INST_TID.equals(op) || TAKE_INST_TID.equals(op)) && plainStep(step)
+                && step.args().count() == 1 && step.arg(0).isInt() && !step.arg(0).isType()
+                && step.arg(0).c().isOne() && step.arg(0).intValue() >= 0;
+    }
 
     /**
      * A META-FILTER SLIDES LEFT, WHATEVER THE TYPE (Marko, 2026-12-18): take(n) and skip(n) choose by position alone,
@@ -2991,7 +3055,7 @@ public class mInstSet extends AbstractInstSet {
         cInt running = cInt.ONE();
         for (final Inst i : insts) {
             final ExplainTypes e = explainTypes(i);
-            running = nextRunning(running, e, i.tid().s());
+            running = nextRunning(running, e, i);
             perInstRecs.add(
                     rec(uri(OP), uri(f(i.tid().name())), uri(DOM), domRngValue(e.dom()), uri(RNG), domRngValue(e.rng()),
                         // the args as their own objs (ints, calls, ...), not their string renderings

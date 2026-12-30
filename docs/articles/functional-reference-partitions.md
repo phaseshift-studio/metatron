@@ -73,9 +73,11 @@ have two numbers. Each number belongs to exactly one side of a cut.
 ::: **Definition 1** (Functional partition reference). Fix a reference $u$ to a stable, ordered family
 $(x_i)_{i=0}^{n-1}$ and a nondecreasing coordinate function $s$ on its occurrences. A partition reference
 $u_{[a,b)}$, $a\leq b$, has extent $\ell(u_{[a,b)})=b-a$ and read
+
 $$
-* u_{[a,b)} = \sum_{i\,:\,a\leq s(i)<b} x_i .
+u_{[a,b)} = \sum_{i\,:\,a\leq s(i)<b} x_i .
 $$
+
 The coefficient of an occurrence in this sum is one. Equal values add their coefficients.
 :::
 
@@ -85,7 +87,7 @@ occupy the entire interval and have started in the preceding one.
 
 ::: **Proposition 1** (The cut). For $a\leq k\leq b$,
 $$
-* u_{[a,b)} = * u_{[a,k)} + * u_{[k,b)} .
+u_{[a,b)} = * u_{[a,k)} + * u_{[k,b)} .
 $$
 :::
 
@@ -93,14 +95,16 @@ $$
 and exhaust the index set on the left. In particular, the occurrence starting at $k$ goes to the right. $\square$
 :::
 
-In mtron, cut the eight heads just before the fifth. Add the counts. Then make the last head on both sides 4 and ask how many times that value was read.
+In mtron, cut the eight heads just before the fifth. Add the counts. Then make the last head on both sides 4 and ask how
+many times that value was read.
 
 ```mtron_pre
 *heads.skip(0).take(4).count().plus(*heads.skip(4).take(4).count())
 {1,2,3,4,5,6,7,4}.is(eq(4)).count()
 ```
 
-There are eight occurrences in the first computation and two occurrences of 4 in the second. Each occurrence has its own position, even when the heads agree.
+There are eight occurrences in the first computation and two occurrences of 4 in the second. Each occurrence has its own
+position, even when the heads agree.
 
 Read the identity from right to left and two adjacent parts coalesce. Intersect $[a,b)$ with $[c,d)$ by
 taking the larger left endpoint and the smaller right endpoint. If the endpoints cross, the intersection is
@@ -215,11 +219,11 @@ fields named `left` and `right`, and a partition map is free to contain a materi
 Let `//archive` hold the graph. Give `//west` the first four heads and `//east` the last four. East sends the
 fifth and sixth to `//north` and the seventh and eighth to `//south`. Where did the seventh head go?
 
-| Interval | Route taken by the assignment | Reader's address of the data |
-|---|---|---|
-| $[0,4)$ | `//west` | `<//archive/edges?partq=0-4>` |
-| $[4,6)$ | `//east//north` | `<//archive/edges?partq=4-6>` |
-| $[6,8)$ | `//east//south` | `<//archive/edges?partq=6-8>` |
+| Interval | Route taken by the assignment | Reader's address of the data  |
+|----------|-------------------------------|-------------------------------|
+| $[0,4)$  | `//west`                      | `<//archive/edges?partq=0-4>` |
+| $[4,6)$  | `//east//north`               | `<//archive/edges?partq=4-6>` |
+| $[6,8)$  | `//east//south`               | `<//archive/edges?partq=6-8>` |
 
 The reference to the seventh head went through East. The seventh head went from the archive to South.
 This assumes that South can resolve `//archive` to the same source its parent meant. A name is resolved by
@@ -247,7 +251,8 @@ In mtron, count the edges on each side of the cut returned by `?partq=2`.
 *<edges:output.mtron?partq=645708-1291398>.count()
 ```
 
-The first part has 54,734 edges, the second 54,084. The two counts add to 108,818. A third way to divide a graph would be to give each child the same number of
+The first part has 54,734 edges, the second 54,084. The two counts add to 108,818. A third way to divide a graph would
+be to give each child the same number of
 vertices. The first eight edges alone tell us why this is a different problem. Their tails are all 0.
 
 **Who gets the edge?** For member positions, every integer between the endpoints is a permissible cut. For the
@@ -321,7 +326,8 @@ import(*<fs:docs/apps/location/location.instset.mtron>,nominatim);
 ```
 
 The coordinates in the source are strings. The two `geo:point` objs put longitude first, latitude second.
-The distance between them, 5,431,601.5208 meters, gives us a test of the data we received. An interchange of the two coordinates
+The distance between them, 5,431,601.5208 meters, gives us a test of the data we received. An interchange of the two
+coordinates
 can survive a count of every row.
 
 What would the WebSocket server hold? Construct a `location:place` for each rec, as the location application
@@ -343,12 +349,12 @@ Give `//gazetteer` a different client on each of four runs. On every run ask for
 place of each of the first two thirds and repeat the distance computation. Here is what each client would
 have to do to make the experiment work.
 
-| Client | What the source holds | What crosses the connection |
-|---|---|---|
-| `http_client::T` | The JSON lines of the extract | A GET of the representation for analysis, then a byte range for each selected part when the server honors `Range` |
-| `ws_client::T` | One mtron obj of type `location:place{90078}` | A request for the extent, then a read of the selected member interval and the resulting obj |
-| `mqtt_client::T` | The same extract at a service answering mtron requests | A request naming the interval and a reply carrying the selected lines |
-| `mcp_client::T` | The extract exposed by a server with a read tool | A tool call naming the interval and a result containing the selected records |
+| Client           | What the source holds                                  | What crosses the connection                                                                                       |
+|------------------|--------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------|
+| `http_client::T` | The JSON lines of the extract                          | A GET of the representation for analysis, then a byte range for each selected part when the server honors `Range` |
+| `ws_client::T`   | One mtron obj of type `location:place{90078}`          | A request for the extent, then a read of the selected member interval and the resulting obj                       |
+| `mqtt_client::T` | The same extract at a service answering mtron requests | A request naming the interval and a reply carrying the selected lines                                             |
+| `mcp_client::T`  | The extract exposed by a server with a read tool       | A tool call naming the interval and a result containing the selected records                                      |
 
 **The same two reads.** The extract occupies 53,068,384 bytes. Its first line occupies 530 bytes, including
 the newline. The first 30,026 lines occupy 17,730,244 bytes and the next line occupies 608. Here are two
@@ -356,12 +362,12 @@ ways to ask for Guyancourt, depending on what the server offers. The two replies
 the extent in their respective units. The line offsets below come from the file. The extent alone couldn't
 have told us where line 30,027 begins.
 
-| Binding of `//gazetteer` in the experiment | Chahil Dukhtaran | Guyancourt |
-|---|---|---|
-| HTTP serving the file | `*<//gazetteer/places?partq=0-530>` | `*<//gazetteer/places?partq=17730244-17730852>` |
-| WebSocket serving the mtron obj | `*<//gazetteer/places?partq=0-1>` | `*<//gazetteer/places?partq=30026-30027>` |
-| MQTT service reading the file by byte | `*<//gazetteer/places?partq=0-530>` | `*<//gazetteer/places?partq=17730244-17730852>` |
-| MCP tool reading the file by line | `*<//gazetteer/places?partq=0-1>` | `*<//gazetteer/places?partq=30026-30027>` |
+| Binding of `//gazetteer` in the experiment | Chahil Dukhtaran                    | Guyancourt                                      |
+|--------------------------------------------|-------------------------------------|-------------------------------------------------|
+| HTTP serving the file                      | `*<//gazetteer/places?partq=0-530>` | `*<//gazetteer/places?partq=17730244-17730852>` |
+| WebSocket serving the mtron obj            | `*<//gazetteer/places?partq=0-1>`   | `*<//gazetteer/places?partq=30026-30027>`       |
+| MQTT service reading the file by byte      | `*<//gazetteer/places?partq=0-530>` | `*<//gazetteer/places?partq=17730244-17730852>` |
+| MCP tool reading the file by line          | `*<//gazetteer/places?partq=0-1>`   | `*<//gazetteer/places?partq=30026-30027>`       |
 
 For HTTP the second request translates to `Range: bytes=17730244-17730851`. HTTP includes the last byte.
 For the mtron WebSocket peer the corresponding computation on the server is `*</places>.skip(30026).take(1)`.
@@ -373,7 +379,8 @@ An MCP server, for instance, can itself be reached over HTTP. The name `//gazett
 computation leave that choice to the network.
 
 A direct HTTP read of the published file begins with
-`*<https://raw.githubusercontent.com/ronaldbradford/data/7eaad3049431a38cf3927e3ae9acbc0c8144da05/mysql-data/location/location.json?partq=1>`. The other rows specify an experiment for clients that can have the
+`*<https://raw.githubusercontent.com/ronaldbradford/data/7eaad3049431a38cf3927e3ae9acbc0c8144da05/mysql-data/location/location.json?partq=1>`.
+The other rows specify an experiment for clients that can have the
 source perform the selection. A WebSocket client can receive the entire obj, learn its coefficient and take
 a part locally. To save the transfer, the server must return the reference first and honor the subsequent
 selection there. The same distinction applies to the service answering MQTT requests and the tool exposed
@@ -399,7 +406,8 @@ Guyancourt is at position $30026-18015=12011$ in that part. If child 2 gives the
 to another machine, the new reference starts at $18015+9008=27023$. Guyancourt goes with it, at position
 $30026-27023=3003$. The server still knows Guyancourt as the record at position 30,026.
 
-For the gazetteer, a line of text first goes through `location:row()`, which constructs a `location:place` and keeps the source rec in its `name` field. A WebSocket peer that already supplies
+For the gazetteer, a line of text first goes through `location:row()`, which constructs a `location:place` and keeps the
+source rec in its `name` field. A WebSocket peer that already supplies
 a `location:place` saves that construction. Either way, the test of the load is the same. Count the rows,
 then find the two places by their source identifiers and measure their distance again. The order in which
 five writers acquire local identifiers is of no use in locating Guyancourt.
@@ -456,5 +464,6 @@ to the first reader, even though the second reader's half of the file contains m
 
 1. Rodriguez, M.A., Dr. Stynx, [The Functional URI](./functional-uri.md).
 2. Rodriguez, M.A., Dr. Stynx, [Ring Theoretic Distributed Computing](./ring-theoretic-distributed-computing.md).
-3. Bradford, R., [Location data](https://github.com/ronaldbradford/data/tree/7eaad3049431a38cf3927e3ae9acbc0c8144da05/mysql-data/location).
+3. Bradford,
+   R., [Location data](https://github.com/ronaldbradford/data/tree/7eaad3049431a38cf3927e3ae9acbc0c8144da05/mysql-data/location).
    Data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0.

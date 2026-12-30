@@ -1802,6 +1802,7 @@ public final class AlgebraTool {
      */
     private static String uncheckableReason(final Law law) {
         return switch (law) {
+            case once -> "a declared limit on firings per execution";
             case pure -> "a declared effect, not an equation";
             case nomadic -> "a declared machine change, not an equation";
             case floatable -> "a stream-ring coefficient law, not an operand equation";

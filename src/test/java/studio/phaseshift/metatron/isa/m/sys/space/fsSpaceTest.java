@@ -34,6 +34,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.web.parser.ObjJSONSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
@@ -48,6 +49,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mInstSet.FROM_INST_TID;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.from_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -58,6 +60,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.isa.m.web.webInstSet.OBJ_JSONLD_SERIALIZER_TID;
+import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -135,6 +139,7 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, PartQTe
     @BeforeAll
     public static void setupInstSet() {
         InstSet.importInstSet(MACH_ISA_TID);
+        InstSet.importInstSet(WEB_ISA_TID);
         // Copy template data ONCE at class level. Tests must clean up their
         // own files rather than relying on a fresh copy, because @TestData
         // seed writes (processed by TestDataExtension.beforeEach) happen
@@ -146,6 +151,65 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, PartQTe
     @BeforeEach
     protected void setup() {
         super.setup();
+    }
+
+    @Test
+    void testSerializerInstSetRshift() {
+        final Obj read = Machine.evaluate("*/m/web/serializer/obj_jsonld>>instset");
+        assertInstanceOf(InstSet.class, read, read::toString);
+        assertEquals(4, read.asRec().at(INST).lstValue().size());
+    }
+
+    @Test
+    void testSerializerInstSetReadAndImport() {
+        final String path = "/m/web/serializer/obj_jsonld/instset";
+        final Obj read = Machine.evaluate("*" + path);
+        assertInstanceOf(InstSet.class, read, read::toString);
+        assertEquals(f(path), read.vid());
+        final Obj imported = Machine.evaluate("import(*" + path + ")");
+        assertInstanceOf(InstSet.class, imported, imported::toString);
+        assertTrue(Machine.current().instset().members().stream().anyMatch(member -> f(path).equals(member.vid())));
+        assertTrue(Machine.evaluate("import(*" + path + ")").isNoObj());
+    }
+
+    @Test
+    void testJsonLdFileIsReadAsAStream() throws Exception {
+        final var file = TARGET_DIR.toPath().resolve("places.jsonld");
+        try {
+            Files.writeString(file, "{\"id\":1}\n{\"id\":1}\n{\"id\":2}");
+            final Obj compiled = Machine.compile("*<test:places.jsonld>.count()");
+            assertEquals(1, compiled.asCall().insts().size(), compiled.toString());
+            assertEquals("count", compiled.asCall().insts().getFirst().tid().basePath().name());
+            final Obj serializer = Machine.read(OBJ_JSONLD_SERIALIZER_TID).stream().filter(Obj::isRec).findFirst().orElseThrow();
+            final InstSet isa = assertInstanceOf(InstSet.class, serializer.asRec().at(INSTSET));
+            assertEquals(4, isa.insts().size());
+            assertTrue(Machine.current().instset().rewrites().containsAll(isa.rewrites()));
+            checkEquality(LOG, jnt(3), compiled.apply(), true);
+            for (final String step : List.of("take(2)", "skip(1)", "range(1,2)", "skip(1).take(2)",
+                                             "take(3).skip(1)", "skip(1).skip(0).take(5).take(2)", "take(5).skip(1).take(2).skip(0)")) {
+                final Obj window = Machine.compile("*<test:places.jsonld>." + step + ".count()");
+                assertEquals(1, window.asCall().insts().size(), window.toString());
+                checkEquality(LOG, jnt(2), window.apply(), true);
+            }
+            checkEquality(LOG, jnt(1), Machine.evaluate("*<test:places.jsonld?mimeq=text/plain>.count()"), true);
+            AbstractMetatronTest.checkCodeParseApply(LOG, "*<test:places.jsonld>.count()", "3");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "*<test:places.jsonld>.skip(2).as(rec::T)", "[id=>2]");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "*<test:places.jsonld>.skip(4).count()", "0");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "*<test:places.jsonld>.skip(-1).count()", "2");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "*<test:places.jsonld>.take(1).as(rec::T)", "[id=>1]");
+            final String weighted = ObjJSONSerializer.single().write(rec("id", jnt(3)).c(4L)).toString();
+            Files.writeString(file, "{\"id\":1}\n{\"id\":2}\n" + weighted);
+            checkEquality(LOG, jnt(3), compiled.apply(), true);
+            checkEquality(LOG, jnt(3), Machine.evaluate("*<test:places.jsonld>.take(5).count()"), true);
+            checkEquality(LOG, jnt(0), Machine.evaluate("*<test:places.jsonld>.skip(4).count()"), true);
+            Files.writeString(file, "{\"id\":1}\n{\"id\":2}\n[3]");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "*<test:places.jsonld>.take(1).as(rec::T)", "[id=>1]");
+            Files.writeString(file, "{\"id\":1}\n{\"id\":2}\n{\"id\":3}\n{\"id\":4}\n{\"id\":5}\n[6]");
+            final String prefix = "*<test:places.jsonld>.take(5)";
+            AbstractMetatronTest.checkCodeParseApply(LOG, prefix + ".as(rec::T).rshift(id)", "{1,2,3,4,5}");
+        } finally {
+            Files.deleteIfExists(file);
+        }
     }
 
     private static void copyTestData() {
@@ -696,17 +760,19 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, PartQTe
             final List<Obj> joined = new java.util.ArrayList<>();
             for (int i = 0; i < 4; i++) {
                 final Obj reference = four.get(jnt(i + 1));
-                assertTrue(reference.isUri(), reference::toString);
-                final fURI part = reference.uriValue();
+                assertEquals(FROM_INST_TID, reference.tid().basePath());
+                final fURI part = reference.asInst().arg(0).uriValue();
                 assertEquals(bytes.get(i), part.q("partq"));
-                final List<Obj> members = Machine.read(part).stream().toList();
+                final List<Obj> members = reference.apply(noobj()).stream().toList();
                 assertEquals(List.of(273, 243, 242, 242).get(i), members.size());
                 joined.addAll(members);
             }
             assertEquals(file, joined, "the parts in order are the file");
+            assertEquals(four.get(jnt(1)), Machine.evaluate("*<pq:output_1k.mtron?partq=4>.>>1"));
+            AbstractMetatronTest.checkCodeParseApply(LOG, "*<pq:output_1k.mtron?partq=4>.>>1.apply().count()", "273");
             final java.util.Map<Obj, Obj> weighted = Machine.evaluate("*<pq:output_1k.mtron?partq=[{2}//0,//1]>").jvmAs();
-            assertEquals(678L, Machine.read(weighted.get(uri("//0")).uriValue()).stream().count());
-            assertEquals(322L, Machine.read(weighted.get(uri("//1")).uriValue()).stream().count());
+            assertEquals(678L, weighted.get(uri("//0")).apply(noobj()).stream().count());
+            assertEquals(322L, weighted.get(uri("//1")).apply(noobj()).stream().count());
             final List<Obj> third = Machine.evaluate("*<pq:output_1k.mtron?partq=4/3>").stream().toList();
             assertEquals(file.subList(516, 758), third);
             final List<Obj> halves = new java.util.ArrayList<>(Machine.evaluate("*<pq:output_1k.mtron?partq=4/3/2/1>").stream().toList());

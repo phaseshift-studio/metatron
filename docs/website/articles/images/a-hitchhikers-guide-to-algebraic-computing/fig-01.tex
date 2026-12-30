@@ -1,0 +1,38 @@
+\begin{equation*}
+\begin{tikzpicture}[x=.99cm,y=1cm, every node/.style={font=\small,inner sep=1pt},
+   horizontal/.style={thin,shorten <=5pt,shorten >=5pt}, inc/.style={horizontal,mred,thick}]
+  \path[use as bounding box] (-3.5,-4.65) rectangle (12.5,.55);
+  \foreach \i in {0,...,4}{
+    \pgfmathtruncatemacro{\last}{2^\i-1}
+    \foreach \j in {0,...,\last}{
+      \pgfmathtruncatemacro{\v}{mod(\j,2)+mod(int(\j/2),2)+mod(int(\j/4),2)+int(\j/8)}
+      \node (t\i-\j) at ({6.6*((\j+.5)/2^\i-.5)},-\i) {\v};
+      \ifnum\i>0
+        \pgfmathtruncatemacro{\p}{int(\j/2)}
+        \pgfmathtruncatemacro{\r}{\i-1}
+        \ifodd\j \draw[inc] (t\r-\p.center)--(t\i-\j.center);
+        \else \draw[horizontal] (t\r-\p.center)--(t\i-\j.center);\fi
+      \fi
+    }
+    \foreach \j in {0,...,\i}{
+      \pgfmathtruncatemacro{\n}{factorial(\i)/(factorial(\j)*factorial(\i-\j))}
+      \node (p\i-\j) at ({6.6+1.1*(\j-.5*\i)},-\i) {\n};
+      \ifnum\i>0
+        \pgfmathtruncatemacro{\r}{\i-1}
+        \pgfmathtruncatemacro{\s}{\j-1}
+        \ifnum\j<\i \draw[horizontal] (p\r-\j.center)--(p\i-\j.center);\fi
+        \ifnum\j>0 \draw[inc] (p\r-\s.center)--(p\i-\j.center);\fi
+      \fi
+    }
+    \pgfmathtruncatemacro{\total}{2^\i}
+    \node (n\i) at (11.15,-\i) {\total};
+    \ifnum\i>0
+      \pgfmathtruncatemacro{\r}{\i-1}
+      \draw[->,>=stealth,mred] (n\r)--node[right=2pt] {$\times 2$} (n\i);
+    \fi
+  }
+  \node at (0,-4.6) {value at each leaf};
+  \node at (6.6,-4.6) {paths to each value};
+  \node at (11.15,-4.6) {paths};
+\end{tikzpicture}
+\end{equation*}

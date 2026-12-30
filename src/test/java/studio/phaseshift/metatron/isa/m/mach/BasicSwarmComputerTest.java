@@ -335,9 +335,6 @@ public class BasicSwarmComputerTest extends AbstractMetatronTest {
     }
 
     /**
-     * a stream of a hundred that counts the members it hands over and the times it is closed
-     */
-    /**
      * a source that hands over 1 and 2 and then throws, as a cursor whose connection broke
      */
     private static Iterator<Obj> breaking() {
@@ -358,6 +355,37 @@ public class BasicSwarmComputerTest extends AbstractMetatronTest {
         };
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "{1,2,3}.inst?int<=int&law=[once](){plus(1)} % 2",
+            "{1,2,3,4,5,6}.plus(1).inst?lst<=int{2}&law=[once](){>-[,]} % [2,3]",
+            "{1,2,3,4}.inst?lst<=int{2}&law=[pure](){>-[,]} % {[1,2],[3,4]}",
+            "{1,2,3,4,5,6}.inst?lst<=int{2}(){>-[,]} % {[1,2],[3,4],[5,6]}",
+            "{1,2,3,4,5,6}.inst?lst<=int{2}&law=[once](){>-[,]} % [1,2]",
+            "{1,2,3,4,5,6}.inst?lst<=int{2}&law=[once](){>-[,]}.count() % 1",
+            "{1,2,3,4,5}.take?int{3}<=int{3}(3) % {1,2,3}",
+            "{1,2,3,4,5,6}.take?int{3}<=int{3}(3) % {1,2,3}",
+            "{1,2,3,4,5}.take(3).count() % 3",
+            "{1,2}.take(5) % {1,2}",
+            "{1,2,3}.take(1) % 1",
+            "{1,2,3}.take(0).count() % 0",
+            "{1,2,3}.take(-2) % {2,3}"
+    })
+    public void testOnceAndRepeatedPages(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
+    @Test
+    public void testOnceClosesALazyPage() {
+        final Call page = ObjmtronSerializer.parse("inst?lst<=int{2}&law=[once](){>-[,]}").as();
+        final AtomicInteger read = new AtomicInteger();
+        final AtomicInteger closed = new AtomicInteger();
+        assertEquals(lst(jnt(1), jnt(2)), BasicSwarmComputer.of(page).apply(hundred(read, closed)));
+        assertEquals(2, read.get());
+        assertEquals(1, closed.get());
+    }
+
+    /** A hundred lazy objs with counters for reads and closes. */
     private static Obj hundred(final AtomicInteger read, final AtomicInteger closed) {
         return lazyObjs(IntStream.rangeClosed(1, 100).mapToObj(i -> {
             read.incrementAndGet();
@@ -366,29 +394,36 @@ public class BasicSwarmComputerTest extends AbstractMetatronTest {
     }
 
     /**
-     * TAKE STOPS READING A STREAM AT ITS COUNT (2026-12-18): take(2) reads about two of a hundred and closes the stream,
+     * TAKE STOPS READING A STREAM AT ITS COUNT (2026-12-18): take(2) reads two of a hundred and closes the stream,
      * where it drained all hundred before. A take at the head of the code is handed the stream whole (split), and a take
      * past the head is handed it by the instruction before, as a read hands its stream over, at its barrier.
      */
     @Test
     public void testATakeReadsAStreamToItsCountAndClosesIt() {
         final Call take = ObjmtronSerializer.parse("take(2)").as();
+        assertEquals(objs(jnt(1), jnt(2)), BasicSwarmComputer.of(take).apply(objs(jnt(1), jnt(2), jnt(3), jnt(4))));
         final AtomicInteger read = new AtomicInteger();
         final AtomicInteger closed = new AtomicInteger();
         assertEquals(objs(jnt(1), jnt(2)), BasicSwarmComputer.of(take).apply(hundred(read, closed)));
-        assertTrue(read.get() <= 4, "the head's take(2) read " + read.get() + " of a hundred");
+        assertEquals(2, read.get(), "the head must not read a third record");
         assertEquals(1, closed.get(), "and closed the stream");
         read.set(0);
         closed.set(0);
         final Inst stream = MInst.instLambda((lhs, inst) -> hundred(read, closed));
         assertEquals(objs(jnt(1), jnt(2)), BasicSwarmComputer.of(MCode.of(List.of(stream, take.insts().getFirst()))).apply(noobj()));
-        assertTrue(read.get() <= 4, "the barrier's take(2) read " + read.get() + " of a hundred");
+        assertEquals(2, read.get(), "the barrier must not read a third record");
         assertEquals(1, closed.get(), "and closed the stream");
+        read.set(0);
+        closed.set(0);
+        final Call five = ObjmtronSerializer.parse("take(5)").as();
+        assertEquals(objs(jnt(1), jnt(2), jnt(3), jnt(4), jnt(5)), BasicSwarmComputer.of(five).apply(hundred(read, closed)));
+        assertEquals(5, read.get(), "no sixth record was decoded");
+        assertEquals(1, closed.get());
     }
 
     /**
      * A READ THE PROCESSOR TAKES AS IT COMES (2026-12-18): a stream a space holds is handed on by *x as a stream, so
-     * *x.take(2) reads about two of a hundred and closes it, through the space's post-read too, which maps each member
+     * *x.take(2) reads two of a hundred and closes it, through the space's post-read too, which maps each member
      * as it is taken. The stream is that read's alone: a read nested in it, as a template's or a program's the read
      * starts, is read whole, so the template renders the names it read, never a stream. A read the swarm does not run,
      * the one-step *x, answers the stream whole, as its caller may count it or traversal it twice, and so does a traversal that
@@ -480,6 +515,9 @@ public class BasicSwarmComputerTest extends AbstractMetatronTest {
             checkCodeParseApply(LOG, "*</cut/x>.is(gt(0)).take(2)", "{1,2}");
             assertTrue(opened.getLast()[0].get() <= 4, "a full take(2) past a filter read " + opened.getLast()[0].get() + " of a hundred");
             assertEquals(1, opened.getLast()[1].get(), "and closed the stream");
+            checkCodeParseApply(LOG, "*</cut/x>.is(gt(0)).take?int{3}<=int{3}(3)", "{1,2,3}");
+            assertTrue(opened.getLast()[0].get() <= 4, "the explicit take must close the upstream");
+            assertEquals(1, opened.getLast()[1].get());
             ObjmtronSerializer.parse("*</cut/x>.to(/cut/last).take(2)").apply();
             assertEquals(100, opened.getLast()[0].get(), "an upstream that writes reads to the end");
             assertEquals(jnt(100), ObjmtronSerializer.parse("*</cut/last>").apply(), "and writes every member");

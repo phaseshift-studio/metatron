@@ -119,6 +119,28 @@ public class InstSetDeclarationTest extends AbstractMetatronTest {
     }
 
     @Test
+    void declaredInfixFollowsTheCurrentInstructionSet() {
+        final String expression = "1 combine 2";
+        final Machine child = Machine.current().push(f("~::infix_test::"));
+        try {
+            assertTrue(Machine.parse(expression).isFail());
+            final InstSet author = library(AUTHOR_ISA);
+            child.instset().refer(author);
+            assertTrue(Machine.parse(expression).isFail());
+            author.jvm().put(uri(SUGAR), lst(lst(str("combine"), uri("/m/inst/plus"))));
+            author.changed();
+            final Obj parsed = Machine.parse(expression);
+            assertFalse(parsed.isFail(), parsed::toString);
+            assertEquals(parsed, Machine.parse(expression));
+            author.jvm().remove(uri(SUGAR));
+            author.changed();
+            assertTrue(Machine.parse(expression).isFail());
+        } finally {
+            child.pop();
+        }
+    }
+
+    @Test
     public void testADeclarationAtAnotherSetsAddressIsRecordedByItsAuthor() {
         final Machine child = Machine.current().push(f("~::isa_declaration::"));
         try {

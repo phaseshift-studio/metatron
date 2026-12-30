@@ -38,9 +38,12 @@ import java.util.regex.Matcher;
 import static studio.phaseshift.metatron.Tokens.REJECT;
 import static studio.phaseshift.metatron.furi.q.QCollection.MIMEQ_PATTERN;
 import static studio.phaseshift.metatron.furi.q.QCollection.PARTQ_PATTERN;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.from_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_JSON_TID;
 
 /** A part spans [from, to) in the UTF-8 stream. One Latin-1 character represents one byte during the scan. */
 public final class PartQ {
@@ -123,13 +126,15 @@ public final class PartQ {
     }
 
     /**
-     * the rec of a cut's parts, each label the from of the bytes its part spans (Marko, 2026-12-18: "go with just a *"),
-     * so a part is read when its from is applied
+     * Each label holds a {@code from} instruction for its byte range. Projection returns the instruction.
+     * The machine that applies it reads the part.
      */
     private static Obj parts(final fURI address, final List<Obj> labels, final int[] bounds) {
         final Map<Obj, Obj> parts = new LinkedHashMap<>();
-        for (int i = 0; i < labels.size(); i++)
-            parts.put(labels.get(i), uri(address.addQ(PARTQ_PATTERN.toString(), bounds[i] + "-" + bounds[i + 1])));
+        for (int i = 0; i < labels.size(); i++) {
+            final fURI part = address.addQ(PARTQ_PATTERN.toString(), bounds[i] + "-" + bounds[i + 1]);
+            parts.put(labels.get(i), from_(uri(part)).tryToInst());
+        }
         return MRec.rec(parts);
     }
 
@@ -187,9 +192,8 @@ public final class PartQ {
     }
 
     /**
-     * The members between two offsets of a bag's text, each parsed as it is taken: a member that does not parse, or
-     * that tests as what the space refuses, is a caught fail in its place. A text read as Latin-1, one char a byte, has
-     * each member decoded as the UTF-8 it is.
+     * Read mtron members or return JSON lines as typed strings. Each member of a Latin-1 byte view
+     * is decoded as UTF-8. A failed read or a member refused by the space yields a caught fail.
      */
     private static Iterator<Obj> members(final String text, final int from, final int to, final Obj reject, final boolean latin, final boolean json) {
         return new Iterator<>() {
@@ -200,9 +204,11 @@ public final class PartQ {
             public boolean hasNext() {
                 while (null == this.member && this.at < to) {
                     final int stop = stop(text, this.at, to, json);
-                    final String next = text.substring(this.at, stop).strip();
+                    final String line = text.substring(this.at, stop);
+                    final int end = json && line.endsWith("\r") ? line.length() - 1 : line.length();
+                    final String next = json ? line.substring(0, end) : line.strip();
                     this.at = stop + 1;
-                    if (!next.isEmpty())
+                    if (!next.isBlank())
                         this.member = latin ? new String(next.getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8) : next;
                 }
                 return null != this.member;
@@ -216,7 +222,7 @@ public final class PartQ {
                 this.member = null;
                 final Obj obj;
                 try {
-                    obj = json ? MIME.MIMEType.APPLICATION_LD_JSON.serializer().inputBytes(next.getBytes(StandardCharsets.UTF_8)) : ObjmtronSerializer.parse(next);
+                    obj = json ? str(next, WEB_JSON_TID, null) : ObjmtronSerializer.parse(next);
                 } catch (final RuntimeException e) {
                     return MFail.fail(e, "unable to read %s", next).caught();
                 }

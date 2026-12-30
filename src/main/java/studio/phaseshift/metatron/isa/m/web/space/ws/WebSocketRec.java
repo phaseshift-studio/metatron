@@ -24,6 +24,7 @@ import org.java_websocket.handshake.Handshakedata;
 import org.java_websocket.handshake.ServerHandshake;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.network.Client;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
@@ -138,6 +139,7 @@ public class WebSocketRec extends MRec implements WebSocketObj {
             if (!overrides.isEmpty())
                 this.jvm().put(uri(INST), overrides);
         }
+        Client.installInstSet(this);
         // THE STATUS — live while its socket is open, derived on read: a socket that closed (or has not opened yet)
         // reads false at once, and a reconnect that reopens it reads true again, with no field to update
         if (!map.containsKey(uri(STATUS)))

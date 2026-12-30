@@ -55,6 +55,7 @@ public final class HttpClient extends MRec implements Client {
         this.jvm().put(uri(INST), rec(
                 uri(FROM_INST_TID), Network.Helper.override(FROM_INST_TID, (lhs, inst) -> httpClient.get(inst.arg(0).uriValue(), this.header())),
                 uri(TO_INST_TID), Network.Helper.override(TO_INST_TID, (lhs, inst) -> httpClient.post(lhs, inst.arg(0).uriValue(), this.header()))));
+        Client.installInstSet(this);
         this.jvm().put(uri(STATUS), Network.Helper.statusOf(() -> host.isUri() && (host.uriValue().hasPattern() || httpClient.head(host.uriValue(), this.header()))));
     }
 

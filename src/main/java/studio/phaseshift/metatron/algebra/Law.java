@@ -61,7 +61,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * {@code /m/law/monoidic}, …). Nothing is typed per law: "law" is WHERE the uri lives, and {@link #register()} writes
  * every constant there at boot (staged through {@link PendingWrites}, so the mount that owns {@code /m} publishes it).
  * The type {@code law::T} lives beside it ({@code mInstSet.LAW_TYPE}, at {@link #LAW_TID}): a union of the constants'
- * labels, {@code uri::T[?union(absorbing, …, idempotent)]} (Marko, 2026-11-08). The vocabulary is closed: users assert these
+ * labels, {@code uri::T[isa(<{absorbing,…,idempotent}>)]} (Marko, 2026-11-08). The vocabulary is closed: users assert these
  * labels and declare no new logics (ruling 2026-10-21).
  *
  * <p>NOTES: the structural laws — semilattice, boolean, near_ring, field, rig, lattice, ring, group, … — are not
@@ -94,6 +94,8 @@ public enum Law {
      * commutes through the stream ring's parallel/serial structure — the coefficient floats off F\Fr
      */
     floatable,
+    /** Selects a contiguous run of copies by position alone. */
+    window,
     /**
      * cannot float past a barrier — a reduce anchors the coefficient in place
      */
@@ -109,6 +111,19 @@ public enum Law {
      * declared-pure instructions
      */
     pure,
+    /**
+     * An instruction declaring {@code once} fires at most once per execution of its position in the code.
+     * The domain coefficient says how many objs a firing consumes. Once that firing completes, the instruction
+     * requests no further input, even if the lhs has another page ready.
+     *
+     * <p>For example, {@code start()} consumes no input and emits its arguments in one firing. Given six objs,
+     * a gather with domain {@code int{2}} can fire three times. {@code take(2)} emits the first two objs and
+     * stops. A fresh execution of the same code can fire it again.
+     *
+     * <p>{@link #idempotent} concerns repeated composition. {@link #pure} governs whether unused upstream
+     * work may be discarded. Neither follows from {@code once}.
+     */
+    once,
     /**
      * the machine axis (Marko, 2026-11-24): applying it changes {@code Machine.current()}, so what follows it runs in
      * another machine, with that machine's compiler, spaces, instruction set and processor. It is a compilation
@@ -322,7 +337,7 @@ public enum Law {
      * A signature for a form law — {@code inst}: the law is about an instruction's form, not an operation on a
      * carrier.
      */
-    private static final fURI FORM = f("inst");
+    private static final fURI INST_FORM = f("inst");
 
     /**
      * A signature for an effect — {@code obj}: the law is about what an instruction does to the world, and there is
@@ -355,6 +370,8 @@ public enum Law {
             case partial -> "pass-through-or-drop ({0,1}); the optional/zeroable lift of a value";
             case floatable ->
                     "commutes through the stream ring's parallel/serial structure — the coefficient floats off F\\Fr";
+            case window -> "selects a contiguous run of copies by position alone. "
+                    + "Nonnegative bounds count from the front and preserve order. Negative bounds count from the end";
             case blocked -> "cannot float past a barrier — a reduce anchors the coefficient in place";
             case pure -> "the effect axis: it reads and writes no state outside the stream, so the result is a function "
                     + "of the lhs and args alone, and applying it changes nothing else — no write, no print, no spawn. A "
@@ -363,6 +380,10 @@ public enum Law {
                     + "step that reaches it runs. Declared, never inferred: an instruction that does not "
                     + "declare pure is effectful, so a rule that moves, drops or replicates code (law_absorbing's swallowed "
                     + "prefix, law_shard's floatable run) admits only declared-pure instructions";
+            case once -> "fires at most once per execution of this position in the code. The domain coefficient "
+                    + "says how many objs a firing consumes. After firing, the instruction requests no further input. "
+                    + "start() emits its arguments in one firing. take(2) takes the first page of up to two objs "
+                    + "even when more pages are available. A fresh execution can fire it again.";
             case nomadic -> "the machine axis: applying it changes the current machine, so what follows it runs, and "
                     + "is compiled, in another machine — a compilation boundary no stage crosses";
             case incidence -> "every edge joins two vertices, incV returning a loop's one vertex twice; incE and incV are "
@@ -447,6 +468,7 @@ public enum Law {
             // an OPERATION on the carrier, either arity the instsets provide: a binary op or a fold. The arity is a
             // real claim here -- a commutative unary neg is a category error, and so is a monoidic element.
             case causal, commutative, magmadic, monoidic -> OPERATION;
+            case window -> List.of(f("inst?dom=A{*}&rng=A{*}&args=[int]"));
             case injective -> List.of(f("inst?rng=B&dom=A"));
             // the laws of an action read two sorts, scalars acting on a carrier (A × S → A), as well as the carrier's
             // own operations: x·(st) = (x·s)·t, and the action distributes over either sum
@@ -470,8 +492,8 @@ public enum Law {
             case orthogonal -> List.of(f("inst?dom=A&rng=A{*}"));
             // the reducer's distributivity, and the closure it iterates: both are laws of an unbounded iterate
             case semi_right_distributive -> List.of(FOLD);
-            // coefficient/form laws: read off the instruction's form, no operation on a carrier to state
-            case floatable, blocked, partial -> List.of(FORM);
+            // Laws of the instruction itself, independent of the carrier.
+            case floatable, blocked, partial, once -> List.of(INST_FORM);
             // the effect axis and the machine axis: there is no carrier
             case pure, nomadic -> List.of(EFFECT);
         };
@@ -531,7 +553,8 @@ public enum Law {
          * the machine was not yet up; a retake re-reads only the claims a change can have reached ({@link #claims}).
          */
         private record Claims(Map<fURI, Rec> derivations, Map<fURI, List<Rec>> contractions, Map<Law, List<Inst>> claimants,
-                              Map<fURI, List<Rec>> rules, Map<fURI, Claim> read, Map<Law, Map.Entry<Rec, List<Rec>>> claimed) {
+                              Map<fURI, List<Rec>> rules, Map<fURI, Claim> read, Map<fURI, List<Claim>> once,
+                              Map<Law, Map.Entry<Rec, List<Rec>>> claimed) {
         }
 
         /**
@@ -542,7 +565,7 @@ public enum Law {
         private record Claim(Inst inst, boolean own, Rec derivation, Map<Law, Inst> claimed) {
         }
 
-        private static volatile Claims CLAIMS = new Claims(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), new ConcurrentHashMap<>());
+        private static volatile Claims CLAIMS = new Claims(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), new ConcurrentHashMap<>());
         private static volatile List<PendingWrites.Write> CLAIMS_AT = null;
         private static volatile long CLAIMS_SEEN = -1;
         private static volatile boolean CLAIMS_LOADED = false;
@@ -563,7 +586,7 @@ public enum Law {
          */
         public static void reset() {
             synchronized (CLAIMED) {
-                CLAIMS = new Claims(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), new ConcurrentHashMap<>());
+                CLAIMS = new Claims(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), new ConcurrentHashMap<>());
                 CLAIMS_AT = null;
                 CLAIMS_SEEN = -1;
                 CLAIMS_LOADED = false;
@@ -719,7 +742,15 @@ public enum Law {
                 final Map<fURI, List<Rec>> contractions = new LinkedHashMap<>();
                 derivations.forEach((operation, derivation) -> contractions.put(operation,
                         List.of(rec(derivation.atDirect(uri(RHS)).asCode(), derivation.atDirect(uri(LHS)).asCode()))));
-                final Claims snapshot = new Claims(derivations, Collections.unmodifiableMap(contractions), terms, theories, read,
+                // Keep the siblings too. A call without a selected body may retire only if every overload agrees.
+                final Map<fURI, List<Claim>> once = new HashMap<>();
+                for (final Inst op : terms.getOrDefault(Law.once, List.of()))
+                    once.put(op.tid().basePath(), new ArrayList<>());
+                for (final Claim claim : read.values()) {
+                    final List<Claim> siblings = once.get(claim.inst().tid().basePath());
+                    if (null != siblings) siblings.add(claim);
+                }
+                final Claims snapshot = new Claims(derivations, Collections.unmodifiableMap(contractions), terms, theories, read, once,
                                                    new ConcurrentHashMap<>());
                 CLAIMS = snapshot;
                 CLAIMS_AT = revision;
@@ -875,6 +906,9 @@ public enum Law {
          * still allows.
          */
         public static Obj validate(final Rec declaration) {
+            final Obj instructionForm = declaration.atDirect(uri(FORM));
+            if (!instructionForm.isNoObj() && !admits(FORM_TYPE, instructionForm))
+                return fail(MTronException.of("%s is no form::T", instructionForm));
             final Obj laws = declaration.atDirect(uri(LAW));
             if (!laws.isNoObj() && !(laws.isUri() && LAW_TID.equals(laws.uriValue()))) {
                 if (!laws.isLst())
@@ -913,7 +947,7 @@ public enum Law {
         }
 
         /**
-         * THE LABELS' VERDICTS, BY BOOT: {@code law::T} and {@code theory_form::T} are closed unions (ruling 2026-10-21),
+         * THE LABELS' VERDICTS, BY BOOT: {@code law::T}, {@code form::T} and {@code theory_form::T} are closed unions (ruling 2026-10-21),
          * so a label tests the same way all boot, and a boot's declarations asked some forty labels about two thousand
          * times. Cleared by {@link #reset()}, with the boot's other memos.
          */
@@ -1398,6 +1432,27 @@ public enum Law {
                 return keyed.tid();
             final Rec declared = declared(fold.asInst().tid().basePath(), keyed.rng());
             return declared.isNoObj() ? null : declared.atDirect(OBJ).tid();
+        }
+
+        /**
+         * Read {@code once} on the selected contract. A resolved call can have a narrower domain than its
+         * declaration. Match its body as well as its operation so a sibling overload inherits no claim.
+         * The claims snapshot follows {@code ?decq} writes. An inline mtron instruction carries its own laws.
+         */
+        public static boolean firesOnce(final Inst inst) {
+            final fURI tid = inst.tid();
+            if (tid.hasQ(LAW) && M_ISA_INST_TID.equals(tid.basePath()))
+                return declares(declaredRow(tid), Law.once);
+            if (!Machine.loaded() || Thread.holdsLock(CLAIMED)) return false;
+            final List<Claim> contracts = claims().once().get(tid.basePath());
+            if (null == contracts) return false;
+            boolean matched = false;
+            for (final Claim claim : contracts) {
+                if (inst.hasf() && (!claim.inst().hasf() || claim.inst().f().func() != inst.f().func())) continue;
+                if (!claim.own() || !claim.claimed().containsKey(Law.once)) return false;
+                matched = true;
+            }
+            return matched;
         }
 
         /**

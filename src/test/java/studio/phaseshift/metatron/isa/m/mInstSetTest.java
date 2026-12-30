@@ -96,6 +96,37 @@ public class mInstSetTest extends AbstractInstSetTest implements mInstSetCases {
         checkCodeParseApply(LOG, code, expected);
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "*/m/inst/skip?decq>>law                  % [window,pure]",
+            "*/m/inst/take?decq>>law                  % [window,pure,once]",
+            "*/m/inst/start?decq>>law                 % [pure,once]",
+            "*/m/inst/skip?decq>>form                 % gather",
+            "*/m/inst/take?decq>>form                 % gather",
+            "*/m/inst/range?decq>>form                % gather",
+            "*/m/inst/count?decq>>form                % reducer",
+            "*/m/inst/dedup?decq>>form                % gather",
+            "{1,1,2}.dedup().range(0,2).count()       % 2",
+            "{1,1,2}.range(0,2).dedup().count()       % 1",
+            "{1,2,3,4}.skip(0).range(1,2)             % {2,3}",
+            "{1,2,3,4}.range(1,2).skip(0)             % {2,3}",
+            "{1,2,3,4}.range(1,2).range(0,0)          % noobj",
+            "{1,2,3,4}.range(0,0).range(1,2)          % noobj",
+            "{1,2,3,4}.take(2).take(2)                % {1,2}",
+            "{1,2,3,4}.take(-2).take(-2).take(1)      % 4",
+            "{1,2,3,4}.take(-5).take(-5).take(1)      % 1",
+            "{1,2,3,4}.skip(1).skip(1)                % {3,4}",
+            "{1,2,3,4}.skip(1).take(2)                % {2,3}",
+            "{1,2,3,4}.take(2).skip(1)                % 2",
+            "{1,2,3,4}.take(2).skip(3).count()        % 0",
+            "{1,2,3,4}.skip(-1).take(2)               % {3,2}",
+            "{1,2,3,4}.take(3).skip(-1)               % {1,2}",
+            "{int{4}::1,2}.take(4).skip(2).count()    % 2"
+    })
+    void windowLaws(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
     @Test
     void checksModuleType() {
         final var instset = rec(Map.of(uri("pattern"), uri("/module_type_fixture/#")), f("/m/instset"), null);

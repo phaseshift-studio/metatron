@@ -347,15 +347,14 @@ move(<//{local,1,2,3}>).         /
 ```
 
 A space declaring `partq::[=>]` splits a stream into disjoint byte ranges. Each range starts at an mtron bag member
-or, for newline-delimited JSON, at the start of a line. Each part is an address. A file read seeks to its range.
+or, for newline-delimited JSON, at the start of a line. Each entry holds a `from` instruction for one byte range.
 
 ```mtron_pre
 *<fs:src/test/resources/output.mtron?partq=3>
 ```
 
-The partition map gives each data node an input address. Here all three peers run on one physical machine, so
-each peer's `fsspace::T` can open the same file. Peer `//2`, for example, dereferences the URI at key `2` and reads
-its byte range from disk.
+Projection returns the instruction without reading the range. All three peers share a physical machine,
+so each peer's `fsspace::T` can open the same file. Applying the instruction at key `2` on peer `//2` reads the second range there.
 
 **NOTE**: For streaming directly from an `http:` endpoint, use `*<http://example.org/data.jsonld?partq=2>`.
 The node computing the partition map reads the stream once to find the byte following each newline. Give each
@@ -408,8 +407,8 @@ without the instruction set that defines the unit. With the import in place, all
 
 `-<` splits the partition map into three entries. `timeout()` sets the timeout and passes each entry through to
 `partition()`, whose argument has the form `projection => location => computation`. For entry `2`,
-`<//${dom()}>` projects its key to `//2`, and `_` uses that location. On `//2`, `rng()` gets the file partition uri,
-`*_` reads that range through its fsspace, and `sum()` collects the relations into an adjacency list.
+`<//${dom()}>` projects its key to `//2`, and `_` uses that location. On `//2`, `rng()` projects the entry's `from` instruction.
+The call to `apply()` reads the range through the local fsspace. The instruction `sum()` collects the relations into an adjacency list.
 The barrier write sends the batch to `/data/g/`. Its memspace stores each vertex locally or routes it to the peer
 selected by `hash()`. Finally, `;` is sugar for
 `end?{0}<=A{*}` (the terminal instruction -- the dual of `start?A{*}<={0}`). It ends the branch's computation by sinking
@@ -421,7 +420,7 @@ move(<//{local,1,2,3}>)..@::proc/tracer/timeout >>= [future=>second::60.0]
 *<fs:src/test/resources/output.mtron?partq=3>.-<. /
   timeout(second::60.0). /
   partition(<//${dom()}> => _ => /
-    rng().*_.sum().to?<=#{*}(/data/g/);)
+    rng().apply().sum().to?<=#{*}(/data/g/);)
 ```
 
 <aside class="deep-dive" id="barrier_writes">

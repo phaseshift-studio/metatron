@@ -45,6 +45,7 @@ import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.*;
 import studio.phaseshift.metatron.util.MTronException;
 
+import java.lang.ref.WeakReference;
 import java.nio.ByteBuffer;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -162,6 +163,32 @@ public class mParser {
     // m_call_prefix has already consumed the left operand when it reaches a queried infix.
     private static final SettableParser queried_infix_tail = SettableParser.undefined();
     private static final ThreadLocal<Parser> declaredInfix = new ThreadLocal<>();
+    private static final ThreadLocal<DeclaredInfix> infixCache = new ThreadLocal<>();
+
+    // Keep one grammar per parsing thread without keeping a popped machine alive. Two instruction sets may
+    // share a version through an inherited declaration, so compare the instruction set itself as well.
+    private record DeclaredInfix(WeakReference<InstSet> instset, long version, Set<String> tokens, Parser parser) {
+    }
+
+    private static DeclaredInfix declaredInfix(final InstSet instset) {
+        final long version = instset.version();
+        final DeclaredInfix cached = infixCache.get();
+        if (cached != null && cached.instset().refersTo(instset) && cached.version() == version) return cached;
+        final Map<String, Parser> infix = new LinkedHashMap<>();
+        for (final InstSet isa : instset.members()) {
+            for (final Sugar sugar : Sugar.declared(isa.atDirect(uri(SUGAR)))) {
+                final fURI tid = sugar.getInstChain().getFirst();
+                infix.computeIfAbsent(sugar.getStartToken(), token ->
+                        seq(of(token).seq(CharacterParser.whitespace().plus()).trim(),
+                            choice(m_paren_wrap(m_call_prefix(START_INST_TID), true), obj_no_code_parser))
+                                .map(t -> (UnaryOperator<Obj>) lhs -> instB(tid, lst(mParser.laidArgsOf(tid, lhs, pick(t, 1))))));
+            }
+        }
+        final Parser parser = infix.isEmpty() ? null : choice(infix.values().toArray(new Parser[0]));
+        final DeclaredInfix grammar = new DeclaredInfix(new WeakReference<>(instset), version, Set.copyOf(infix.keySet()), parser);
+        infixCache.set(grammar);
+        return grammar;
+    }
 
     /**
      * THE READ IN PROGRESS: the source a literal's location is read from, and whether the read constructs what it reads
@@ -259,6 +286,8 @@ public class mParser {
                                                     m_furi_internal(m_furi_character(REDUCED_FURI_CHARS), false, true, false, true));
         private static final Parser SIGNATURE_SIDE = m_furi(REDUCED_FURI_CHARS, true, true, false);
         private static final Parser QUERY = m_furi_query();
+        // In <GVR0??> the second question mark is a query key. Outside brackets it can start a sugar.
+        private static final Parser BRACKETED_QUERY = m_furi_query(word().or(anyOf("+#_-?")).plus());
         private static final Parser ADDRESS = m_furi(REDUCED_FURI_CHARS, true, true, true);
         // A TYPE IS NEVER NAMED WITH A ~ (Marko, 2026-12-23): ~ is the frame, so *~::a/b is no type *~ before :: but
         // the dereference of ~::a/b, where a rel's or a code's type could lead too
@@ -871,8 +900,7 @@ public class mParser {
         synchronized (mParser.class) {
             PARSERS.keySet().forEach(key -> operators.add(key.start().trim()));
         }
-        if (Machine.loaded()) Machine.current().instset().members().forEach(
-                isa -> Sugar.declared(isa.atDirect(uri(SUGAR))).forEach(sugar -> operators.add(sugar.getStartToken().trim())));
+        if (Machine.loaded()) operators.addAll(declaredInfix(Machine.current().instset()).tokens());
         operators.remove(";");
         operators.remove("");
         return operators.stream().sorted(Comparator.comparingInt(String::length).reversed()).toList();
@@ -1190,18 +1218,9 @@ public class mParser {
         final Result result;
         final Parser enclosingInfix = declaredInfix.get();
         try {
-            final Map<String, Parser> infix = new LinkedHashMap<>();
-            if (Machine.loaded()) Machine.current().instset().members().forEach(
-                    isa -> Sugar.declared(isa.atDirect(uri(SUGAR))).forEach(
-                            sugar -> infix.computeIfAbsent(sugar.getStartToken(),
-                                                           token -> seq(of(token).seq(CharacterParser.whitespace().plus()).trim(),
-                                                                        choice(m_paren_wrap(m_call_prefix(START_INST_TID), true),
-                                                                               obj_no_code_parser)).map(t -> (UnaryOperator<Obj>) lhs -> {
-                                                               final fURI tid = sugar.getInstChain().getFirst();
-                                                               return instB(tid, lst(mParser.laidArgsOf(tid, lhs, pick(t, 1))));
-                                                           }))));
-            if (infix.isEmpty()) declaredInfix.remove();
-            else declaredInfix.set(choice(infix.values().toArray(new Parser[0])));
+            final Parser infix = Machine.loaded() ? declaredInfix(Machine.current().instset()).parser() : null;
+            if (infix == null) declaredInfix.remove();
+            else declaredInfix.set(infix);
             result = cachedExpressionParser.parseOn(new Context(text, position));
         } catch (final StackOverflowError e) {
             return new Step(null, position,
@@ -1524,7 +1543,8 @@ public class mParser {
         // after it is the uri's own point (</a//{2}> is /a// with {2}), though the host branch took its text
         return new FuriPolyRuleParser(seq(leadingDashGuard, leadingBraceGuard, contentParser,
                                           opt(polynomial ? m_furi_poly_type() : none(), null),
-                                          opt(coefficient ? m_furi_coefficient() : none(), null), opt(query ? FuriRules.QUERY : none(), null)).map(
+                                          opt(coefficient ? m_furi_coefficient() : none(), null),
+                                          opt(query ? (allowLeadingBranch ? FuriRules.BRACKETED_QUERY : FuriRules.QUERY) : none(), null)).map(
                 t -> {
                     final String point = pick(t, 4);
                     final fURI read = (value ? fURI.Singleton.valueOf(pick(t, 2)) : f(pick(t, 2))).poly(pick(t, 3)).qString(pick(t, 5));
@@ -1557,7 +1577,7 @@ public class mParser {
                       // writes, so they read back; bare, a ? after a value is the isa sugar, so only the bracketed form. Only
                       // where a query is read: the query's own dom/rng reads a uri without one, and building it here would
                       // recurse
-                      query ? seq(of('<'), opt(m_furi_coefficient(), null), FuriRules.QUERY, of('>')).map(
+                      query ? seq(of('<'), opt(m_furi_coefficient(), null), FuriRules.BRACKETED_QUERY, of('>')).map(
                               x -> empty().p(coefficientOrOne(pick(x, 1))).qString(pick(x, 2))) : none(),
                       // a bracket never opens on =, as <= is the typing arrow (inst?<=uri(x=>uri::T)), which the brackets'
                       // characters would otherwise read on to its => as the uri =uri(x=
@@ -1565,7 +1585,7 @@ public class mParser {
                           labeledCloser(of('>'), "'>' to close the uri")).pick(2),
                       // A quoted URI can name only its poly positions, optionally with a point and query.
                       polynomial ? seq(of('<'), m_furi_poly_type(), opt(coefficient ? m_furi_coefficient() : none(), null),
-                                       opt(query ? FuriRules.QUERY : none(), null), of('>')).map(
+                                       opt(query ? FuriRules.BRACKETED_QUERY : none(), null), of('>')).map(
                               x -> empty().poly(pick(x, 1)).p(coefficientOrOne(pick(x, 2))).qString(pick(x, 3))) : none(),
                       m_furi_bare(furiCharacterSet, polynomial, coefficient, query, value), of("{0}").trim().map(t -> NOOBJ));
     }
@@ -1804,10 +1824,14 @@ public class mParser {
     }
 
     public static Parser m_furi_query() {
+        return m_furi_query(m_furi_query_key());
+    }
+
+    private static Parser m_furi_query(final Parser key) {
         // Query parser: handles dom<=rng, key=value pairs, and ${...} template expressions
         return seq(of("?"), seq(opt(m_furi_inst_dom_rng(), ""), opt(of("&"), ""), opt(choice(
                 // Template expressions like ${[q=>hello]}
-                m_furi_template(), seq(m_furi_query_key(), opt(seq(of("="),
+                m_furi_template(), seq(key, opt(seq(of("="),
                                                                    labeled(choice(seq(of("["), word().or(anyOf(QMAP_POLY_VALUE_CHARS)).star(), of("]")),
                                                                                   m_furi_no_query(), word().or(anyOf(QMAP_VALUE_CHARS)).plus()),
                                                                            "a value for the query parameter ('=' must be followed by one)")), ""))).separatedBy(

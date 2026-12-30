@@ -244,17 +244,18 @@ public class httpGatewayTest extends AbstractMetatronTest {
         try {
             final String endpoint = far() + "/records";
             final Map<Obj, Obj> parts = Machine.evaluate("*<" + endpoint + "?partq=2>").jvmAs();
-            assertEquals(List.of(1L, 2L), parts.values().stream().flatMap(part -> Machine.read(part.uriValue()).stream())
-                    .map(row -> row.asRec().at("n").intValue()).toList());
+            assertEquals(List.of("/records null"), requests);
+            assertEquals(List.of("{\"n\":1}", "{\"n\":2}"), parts.values().stream().flatMap(part -> part.apply(noobj()).stream())
+                    .map(Obj::strValue).toList());
             assertEquals(List.of("/records null", "/records bytes=0-7", "/records bytes=8-15"), requests);
-            assertEquals(2L, Machine.read(endpoint + ".jsonld?partq=8-16").stream().findFirst().orElseThrow()
-                    .asRec().at("n").intValue().longValue());
+            assertEquals("{\"n\":2}", Machine.read(endpoint + ".jsonld?partq=8-16").stream().findFirst().orElseThrow()
+                    .strValue());
             assertTrue(httpClient.get(f(endpoint + "/bad?partq=0-8"), rec()).isFail());
             requests.clear();
             Machine.evaluate("*<" + endpoint + "?mimeq=text/plain>.to(</downloads/data.jsonld>).count()");
             final Map<Obj, Obj> local = Machine.evaluate("*</downloads/data.jsonld?partq=2>").jvmAs();
-            assertEquals(List.of(1L, 2L), local.values().stream().flatMap(part -> Machine.read(part.uriValue()).stream())
-                    .map(row -> row.asRec().at("n").intValue()).toList());
+            assertEquals(List.of("{\"n\":1}", "{\"n\":2}"), local.values().stream().flatMap(part -> part.apply(noobj()).stream())
+                    .map(Obj::strValue).toList());
             assertEquals(1, requests.size());
         } finally {
             far.removeContext("/records");

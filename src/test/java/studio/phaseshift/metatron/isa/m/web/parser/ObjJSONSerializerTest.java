@@ -104,6 +104,13 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
                                                     true    | true
                                                     false   | false
                                                     "a/b/c" | <a/b/c>
+                                                    "way" | way
+                                                    "true" | true
+                                                    "false" | false
+                                                    "noobj" | noobj
+                                                    "42" | 42
+                                                    "-0.25" | -0.25
+                                                    "0.125E-3" | 0.125E-3
                                                     {"_bid":"/m/type","_tid":"/m/int", "_value":[null,null]}   | /m/int::T
                                                     {"_bid":"/m/inst","_tid":"/m/auto", "_value":"/m/inst/auto(/m/inst/from(abc))"}   | !(*abc)
                                                     {"_bid":"/m/type","_tid":"nat", "_value":[{"_tid":"/m/inst","_value":"is(gt(0))"},null]}   | nat::T[is(gt(0))]
@@ -541,7 +548,7 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
     }
 
     // ===================================================================
-    //  Predicate rejection: invalid JSON
+    //  Parsing rejects malformed JSON with a plausible first character
     // ===================================================================
 
     @Training.SkipTraining(reason = "asserts that invalid JSON is rejected (a failed read); there is no expected value for an input to yield")
@@ -551,8 +558,9 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
             "'{broken'           %  unclosed brace",
             "'{\"a\":}'          %  missing value",
     }, delimiter = '%')
-    void testInvalidJsonRejected(final String mtronValue, final String desc) {
-        assertRejected(mtronValue);
+    void testInvalidJsonRejectedOnConversionToRec(final String mtronValue, final String desc) {
+        assertStrToType(mtronValue);
+        checkCodeParseApply(LOG, mtronValue + ".as(json::T).as(rec::T)", "<ERROR>");
     }
 
     // ===================================================================

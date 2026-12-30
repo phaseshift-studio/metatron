@@ -1758,8 +1758,28 @@ public interface Obj
             return own.hasf() && !own.f().equals(inst.f()) ? own.apply(lhs) : noobj();
         };
 
-        private static final BiFunction<Obj, Inst, Obj> TAKE = (lhs, inst) -> lhs.take(cInt.of(inst.arg(0).intValue())).get0();
-        private static final BiFunction<Obj, Inst, Obj> SKIP = (lhs, inst) -> lhs.take(cInt.of(inst.arg(0).intValue())).get1();
+        /** The built-in take body returns the selected objs. Window rewrites recognize it by identity. */
+        public static final BiFunction<Obj, Inst, Obj> TAKE = (lhs, inst) -> lhs.take(cInt.of(inst.arg(0).intValue())).get0();
+        /** The built-in skip body returns the remaining objs. Window rewrites recognize it by identity. */
+        public static final BiFunction<Obj, Inst, Obj> SKIP = (lhs, inst) -> lhs.take(cInt.of(inst.arg(0).intValue())).get1();
+        private static final BiFunction<Obj, Inst, Obj> COUNT = (lhs, inst) -> inst.seed().jvm(lhs.stream()
+                .reduce(inst.seed(), (a, b) -> jnt(a.intValue() + Obj.Helper.copies(b).max())).intValue());
+
+        /** A literal forward take consumes one prefix. Negative and computed bounds need the ordinary gather. */
+        public static Long takeLimit(final Inst inst) {
+            if (!TAKE_INST_TID.equals(inst.tid().basePath()) || (inst.hasf() && inst.f().func() != TAKE)
+                    || !inst.tid().s().isOne() || !inst.tid().p().isOne() || inst.args().count() != 1)
+                return null;
+            final Obj count = inst.arg(0);
+            return count.isInt() && count.intValue() >= 0L ? count.intValue() : null;
+        }
+
+        /** How many leading unit members the selected gather can use by count alone. */
+        public static long skipLimit(final Inst inst) {
+            if (!inst.hasf() || !inst.tid().s().isOne() || !inst.tid().p().isOne()) return 0;
+            if (inst.f().func() == COUNT) return Long.MAX_VALUE;
+            return inst.f().func() == SKIP && inst.arg(0).isInt() ? Math.max(0L, inst.arg(0).intValue()) : 0;
+        }
 
         /**
          * Whether dispatch selected one of the built-in coefficient windows, including in a child machine.
@@ -2128,21 +2148,8 @@ public interface Obj
                                                                ? inst.arg(0).strValue() : inst.arg(0).toString()))).create(),
                                                InstBuilder.build().tid(COUNT_INST_TID).dom(A.maybeSome(), "any objs")
                                                        .rng(INT_TID, "the count of objs").argLst().desc("counts the number of objs").seed(jnt(0))
-                                                       .body((lhs, inst) -> inst.seed().jvm(lhs.stream()
-                                                                                                    .reduce(inst.seed(), (a, b) -> jnt(a.intValue() + Obj.Helper.copies(b).max()))
-                                                                                                    .intValue() /* * inst.c().max()*/)).law(Law.pure)
+                                                       .body(COUNT).law(Law.pure)
                                                        .derivation(count_(), map_(jnt(1)).sum_()).create(),
-                                               InstBuilder.build().tid(SKIP_INST_TID).dom(A.maybeSome(), "any objs")
-                                                       .rng(A.maybeSome(), "the objs after skipping")
-                                                       .argLst(INT_TYPE, "the number of objs to skip")
-                                                       .desc("skips up to n objs: the first n, or the last -n when n is negative")
-                                                       .body(SKIP)
-                                                       .create(), InstBuilder.build().tid(TAKE_INST_TID).dom(A.maybeSome(), "any objs")
-                                                       .rng(A.maybeSome(), "the objs before skipping")
-                                                       .argLst(INT_TYPE, "the number of objs to take")
-                                                       .desc("takes up to n objs: the first n, or the last -n when n is negative")
-                                                       .body(TAKE)
-                                                       .create(),
                                                // Mutation box: detach the anchor (no auto-write during compute),
                                                // compute in-memory (IMMUTABLE), then atomically write the result.
                                                InstBuilder.build().tid(UPDATE_INST_TID).dom(A).rng(B.maybeSome()).argLst(T(B.maybeSome()))

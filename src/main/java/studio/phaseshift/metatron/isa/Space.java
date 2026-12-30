@@ -367,7 +367,7 @@ public interface Space extends Addressable, Rec, Closeable {
          */
         public static Obj detach(final Obj read, final boolean streamed) {
             if (streamed && read instanceof final LazyObjs stream)
-                return stream.map(Helper::detached);
+                return stream.mapPreservingCount(Helper::detached);
             return objs(read.stream().map(Helper::detached).toList());
         }
 
@@ -573,7 +573,7 @@ public interface Space extends Addressable, Rec, Closeable {
          * @param write whether the access writes, reaching every copy, or reads, served by one
          */
         public static List<fURI> places(final Map<Uri, Obj> routes, final fURI vid, final boolean write) {
-            if ("0".equals(vid.q(Tokens.HOP)))
+            if ("0".equals(vid.q(Tokens.HOP)) || physical(vid))
                 return List.of();
             return placing(routes, vid)
                     .map(route -> {
@@ -747,10 +747,24 @@ public interface Space extends Addressable, Rec, Closeable {
         }
 
         /**
+         * A physical access addresses the store at the named location. Unlike a placed read
+         * ({@code ?hop=0}), a physical scan includes keys assigned to other locations.
+         * Only a placement route consumes {@code d=p}. Other spaces keep their query.
+         */
+        private static boolean physical(final fURI address) {
+            return address.hasQ() && "p".equals(address.q("d"));
+        }
+
+        static boolean physical(final AbstractSpace<?> space, final fURI address) {
+            return physical(address) && space.jvm().containsKey(AbstractSpace.ROUTE_KEY) && placing(space.routes(), address).isPresent();
+        }
+
+        /**
          * THE CALL THAT PLACES AN ADDRESS (Marko, 2026-11-30), asked of the space that holds it here: the placement a
          * planner sends an obj by, to where its key lives (law_parts); noobj when no function route places it.
          */
         public static Obj placement(final fURI address) {
+            if (physical(address)) return noobj();
             // a route is the address's, not its point's (places)
             final fURI at = address.p().isOne() ? address : address.p(cInt.ONE());
             return at.firstTag() == null && Machine.current().memory().getSpaceFor(at) instanceof AbstractSpace<?> routed

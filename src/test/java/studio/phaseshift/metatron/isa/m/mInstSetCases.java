@@ -161,7 +161,7 @@ public interface mInstSetCases {
      * {@code [1,2,3]>-.take(-1).take(-1)} ({@code {-1}3}) failed take's range. Copies of one obj are the same obj from
      * either end, so a negative count takes as many of them as a positive one. A range of copies is taken bound for
      * bound, and what a stream has left after one is a range too, so the member after it is maybe taken ({@code {?}}).
-     * Take and skip are {@code A{*}<=A{*}}, so the element type flows on from one to the next: the skip after a take
+     * A literal positive take bounds its domain by its count. The element type flows on: the skip after a take
      * reads {@code int{*}}, where it read {@code #{*}}. A one-obj instruction after them resolves at runtime, as after
      * any stream that may be empty ({@code Inst.Helper.appliesPerObject}), so a stream of two types still maps.
      */
@@ -215,8 +215,8 @@ public interface mInstSetCases {
             "{2,'ab'}.skip(1).plus(_)                                                       % 'abab'",
             // the element type flows through
             "{1,2,3}.take(2).skip(1).explain()>>format.has('skip +int[{][*][}]::T').count() % 1",
-            "{1,2,3}.skip(1).take(1).explain()>>format.has('take +int[{][*][}]::T').count() % 1",
-            "{1,2,3}.range(0,2).explain()>>format.has('take +int[{][*][}]::T +int[{][*][}]::T').count() % 1",
+            "{1,2,3}.skip(1).take(1).explain()>>format.has('take +int[{][?][}]::T').count() % 1",
+            "{1,2,3}.range(0,2).explain()>>format.has('take +int[{]0,2[}]::T +int[{][*][}]::T').count() % 1",
     }, delimiter = '%')
     default void testTakeIsUpToItsCount(final String code, final String expected) {
         checkExpression(code, expected);

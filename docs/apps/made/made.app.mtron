@@ -18,4 +18,4 @@ import(/m/sys/ui,ui);
 fsspace::[pattern=>app:#,route=>[app:=><docs/apps/made/>]]@::mem/space/app;
 import(*<app:made.instset.mtron>,made);
 print("{{g}}made{{X}} ready -- docs/apps/made/made.instset.mtron imported\n");
-console::[header=>'made -- the metatron Agent Development Environment']@/sys/console;
+console::[header=>'mADE -- metatron agent development environment']@/sys/console;

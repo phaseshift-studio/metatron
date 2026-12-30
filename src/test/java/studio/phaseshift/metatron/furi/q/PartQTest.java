@@ -28,12 +28,14 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.PARTQ_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.FROM_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBytes.bytes;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_JSON_TID;
 
 public interface PartQTest extends QProcTest {
 
@@ -44,12 +46,13 @@ public interface PartQTest extends QProcTest {
         final fURI address = f(this.make("$$/data.jsonld"));
         space.write(address, bytes("{\"x\":\"é\"}\r\n{\"x\":\"b\"}".getBytes(StandardCharsets.UTF_8)));
         final Map<Obj, Obj> parts = space.read(address.addQ("partq", "2")).jvmAs();
-        final fURI first = parts.get(jnt(1)).uriValue();
-        final fURI second = parts.get(jnt(2)).uriValue();
+        assertTrue(parts.values().stream().allMatch(part -> part.tid().basePath().equals(FROM_INST_TID)));
+        final fURI first = parts.get(jnt(1)).asInst().arg(0).uriValue();
+        final fURI second = parts.get(jnt(2)).asInst().arg(0).uriValue();
         assertEquals("0-12", first.q("partq"));
         assertEquals("12-21", second.q("partq"));
-        assertEquals(uri("é"), space.read(first).stream().findFirst().orElseThrow().asRec().at("x"));
-        assertEquals(uri("b"), space.read(second).stream().findFirst().orElseThrow().asRec().at("x"));
+        assertEquals(str("{\"x\":\"é\"}", WEB_JSON_TID, null), space.read(first).stream().findFirst().orElseThrow());
+        assertEquals(str("{\"x\":\"b\"}", WEB_JSON_TID, null), space.read(second).stream().findFirst().orElseThrow());
         assertEquals(2, space.read(address.addQ("partq", "1/1")).stream().count());
         assertEquals(0, space.read(address.addQ("partq", "12-12")).stream().count());
     }
@@ -62,6 +65,6 @@ public interface PartQTest extends QProcTest {
         space.write(address, bytes("{'é,x',2,3}".getBytes(StandardCharsets.UTF_8)));
         final Map<Obj, Obj> parts = space.read(address.addQ("partq", "2")).jvmAs();
         assertEquals(List.of(str("é,x"), jnt(2), jnt(3)),
-                parts.values().stream().flatMap(part -> space.read(part.uriValue()).stream()).toList());
+                parts.values().stream().flatMap(part -> space.read(part.asInst().arg(0).uriValue()).stream()).toList());
     }
 }

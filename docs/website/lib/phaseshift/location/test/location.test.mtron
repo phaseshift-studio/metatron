@@ -1,0 +1,29 @@
+[read_place=>[
+  run=>[start('{"place_id":42,"display_name":"Example City","address":{"country_code":"gb"}}')./phaseshift/location/inst/row().rshift(country_code)],
+  expect=>'gb'
+],
+ no_country=>[
+  run=>[start('{"place_id":42,"display_name":"Example City","address":{}}')./phaseshift/location/inst/row().rshift(display_name)],
+  expect=>'Example City'
+],
+ cached=>[
+  run=>[start(1).inst(){
+    'cached'.to(location_test/input);
+    location_test/input./phaseshift/location/inst/cache()
+  }],
+  expect=>1
+ ],
+ load_places => [
+  run=>[start(1).inst(){
+    import(/m/db/tble);
+    1.-<[pattern=></data/#>,host=><sqlite:>,driver=><org.sqlite.JDBC>,
+                q=>[incrq::[=>]],schema=>/phaseshift/location,route=>[</data>=><>]]@~::mem/space/location.as(/m/db/tble/space/tblespace::T);
+    """{"place_id":42,"display_name":"Example City","address":{"country_code":"gb"}}
+{"place_id":42,"display_name":"Example City","address":{"country_code":"gb"}}
+{"place_id":42,"display_name":"Somewhere Else","address":{}}"""./phaseshift/location/inst/load();
+    */data/place/+.count().to(location_test/rows);
+    1.-<[schema=>*</data/place?typeq>.dedup().vid(),rows=>*location_test/rows,
+         gb=>'gb'./phaseshift/location/inst/country(),last=>*/data/place/3/display_name]
+  }],
+  expect=>[schema=>/phaseshift/location/place,rows=>3,gb=>2,last=>'Somewhere Else']
+ ]]

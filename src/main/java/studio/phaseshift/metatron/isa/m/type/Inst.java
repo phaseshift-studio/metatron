@@ -77,7 +77,7 @@ public interface Inst extends Call {
                 "splits objs across parallel streams"), join(
                 "merges parallel streams of objs into a single stream"), reducer(
                 "gathers objs and produces a single output (rng_c = 1)"), gather(
-                "maps objs to objs (dom_c = {0,})"), scatter("maps an obj to objs (rng_c = {0,})"), catcher(
+                "gathers objs and emits zero or more objs, as range and dedup do"), scatter("maps an obj to objs (rng_c = {0,})"), catcher(
                 "intercepts fail obj for recovery"), filter(
                 "conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})"), mapper(
                 "one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)"), flatmapper(
@@ -616,7 +616,10 @@ public interface Inst extends Call {
     default boolean isGather() {
         // A CONTRACT THAT TAKES EACH OBJ WHOLE IS NO GATHER (Marko, 2026-12-18): rec's sum states a mapper over a dom of
         // any count, as a rec is one rec and its coefficient its monomials' (InstBuilder.takesEachWhole)
-        return Form.gathers(this.dom().c()) && !InstBuilder.takesEachWhole(this.tid());
+        // A finite domain normally pages. A once instruction consumes just the first page.
+        final cInt domain = this.dom().c();
+        if (Form.gathers(domain)) return !InstBuilder.takesEachWhole(this.tid());
+        return !domain.isZero() && Law.Helper.firesOnce(this);
     }
 
     default boolean isBatching() {
@@ -793,6 +796,11 @@ public interface Inst extends Call {
          * definition's domain.
          */
         static Inst grained(final Inst call, final Inst resolved, final Obj lhs) {
+            if (!call.hasDom() && resolved.hasf() && TAKE_INST_TID.equals(resolved.tid().basePath())) {
+                final Long limit = Obj.ObjType.takeLimit(resolved);
+                if (null != limit && limit > 0)
+                    return resolved.dom(resolved.dom().c(cInt.of(0L, limit)).asType());
+            }
             if (call.hasDom() || !resolved.hasf() || null == resolved.f().appliedCodes())
                 return resolved;
             final List<Obj> codes = resolved.f().appliedCodes().apply(resolved);

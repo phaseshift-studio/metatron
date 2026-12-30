@@ -179,6 +179,7 @@ public class mqttClient extends MRec implements Client, AutoCloseable {
                     uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, (lhs, inst) -> this.eval(lhs)),
                     uri(FROM_INST_TID), Network.Helper.override(FROM_INST_TID, (lhs, inst) -> this.from(inst.arg(0).uriValue())),
                     uri(TO_INST_TID), Network.Helper.override(TO_INST_TID, (lhs, inst) -> this.to(lhs, inst.arg(0).uriValue()))));
+            Client.installInstSet(this);
             this.jvm().putIfAbsent(uri(STATUS), Network.Helper.statusOf(this::isConnected));
             // THE ANSWER CAPTURE: the broker answers a request straight down this session's socket — the request
             // topics are publish-only and a subscription to them is refused — so the answer arrives as an

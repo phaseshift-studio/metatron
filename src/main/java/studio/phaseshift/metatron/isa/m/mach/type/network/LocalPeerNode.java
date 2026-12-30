@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.isa.m.mach.type.network;
 
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 
 /**
@@ -38,6 +39,7 @@ public final class LocalPeerNode implements PeerNode {
     }
 
     @Override public fURI authority() { return fURI.Singleton.f("~"); }
+    @Override public InstSet instset() { return Machine.current().instset(); }
     @Override public Obj eval(final Obj code) { return Machine.evaluate(code.asCode()); }
     // a line of source is its text, this machine's to compile
     @Override public Obj script(final String line) { return Machine.evaluate(line); }

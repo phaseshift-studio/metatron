@@ -1,0 +1,23 @@
+\begin{equation*}
+\begin{tikzpicture}[x=1cm,y=1cm,every node/.style={font=\small,inner sep=2pt},
+    cell/.style={draw,minimum height=.76cm,font=\small\ttfamily},
+    link/.style={->,>=stealth,thick,mred}]
+  \path[use as bounding box] (-.45,-4.3) rectangle (15.4,.65);
+  \node[cell,minimum width=1.8cm] (a) at (.9,0) {sample:};
+  \node[cell,minimum width=3.5cm] (b) at (3.55,0) {places.jsonld};
+  \node[cell,minimum width=6.1cm] (c) at (8.35,0) {?mimeq=application/ld+json};
+  \node[cell,minimum width=3.8cm] (d) at (13.3,0) {\&partq=1073-2289};
+  \foreach \x/\t/\i in {.9/space/a,3.55/file/b,8.35/representation/c,13.3/byte interval/d}
+    \draw[link] (\i.south)--(\x,-.98) node[below,text=.] {\t};
+  \foreach \l/\r/\cc in {0/530/af,530/1073/af,1073/1681/fr,1681/2289/fr,2289/2991/pl,2991/3644/pl}{
+    \draw ({\l/3644*15.2},-2.3) rectangle ({\r/3644*15.2},-3.05);
+    \node[font=\small\ttfamily] at ({(\l+\r)/3644*7.6},-2.675) {\cc};
+    \node at ({\l/3644*15.2},-2.03) {\l};
+  }
+  \node at (15.2,-2.03) {3644};
+  \draw[mred,very thick] ({1073/3644*15.2},-2.3) rectangle ({2289/3644*15.2},-3.05);
+  \foreach \x in {911,1822,2733}
+    \draw[link] ({\x/3644*15.2},-3.72)--({\x/3644*15.2},-3.08);
+  \node at (7.6,-4.08) {quarter points in bytes};
+\end{tikzpicture}
+\end{equation*}

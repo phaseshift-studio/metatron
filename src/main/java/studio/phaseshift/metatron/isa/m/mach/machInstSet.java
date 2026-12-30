@@ -759,7 +759,7 @@ public class machInstSet extends AbstractInstSet {
                                         uri(NAME), URI_TYPE,
                                         uri(RESULT).maybe().asUri(), ALL_TYPE, // for lambda based rewrites
                                         uri(CUT).maybe().asUri(), rec(
-                                                uri(FORM).maybe().asUri(), URI_TYPE,
+                                                uri(FORM).maybe().asUri(), mInstSet.FORM_TYPE,
                                                 uri(LAW).maybe().asUri(), lst(mInstSet.LAW_TYPE),
                                                 uri(ROLE).maybe().asUri(), URI_TYPE),
                                         uri(WHERE).maybe(), lst(rec(

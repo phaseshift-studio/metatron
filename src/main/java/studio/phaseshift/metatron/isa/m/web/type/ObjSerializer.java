@@ -37,7 +37,7 @@ import static studio.phaseshift.metatron.Tokens.QPROC;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
-public interface ObjSerializer<T> extends Rec, Serializer<Obj, T> {
+public interface ObjSerializer<T> extends Rec, Serializer<Obj, T>, InstSetProviderObj {
 
     fURI OBJ_SERIAL_TID = fURI.Singleton.f("/m/web");
     fURI OBJ_MTRON_SERIALIZER_TID = OBJ_SERIAL_TID.extend("serializer").extend("mtron");

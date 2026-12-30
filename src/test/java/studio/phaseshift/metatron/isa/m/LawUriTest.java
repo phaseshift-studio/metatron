@@ -25,6 +25,7 @@ import studio.phaseshift.metatron.algebra.PendingWrites;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Cut;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Type;
@@ -76,17 +77,27 @@ public class LawUriTest extends AbstractMetatronTest {
         }
     }
 
-    /**
-     * (b) THE TYPE IS A UNION OF THE LABELS (Marko, 2026-11-08): {@code law::T} is
-     * {@code uri::T[?union(absorbing, …, cyclic)]}, so reading the type says what it admits. Every constant's label is
-     * admitted, the last of the 22 too (a union is cut at no fixed arity), and anything it does not name is refused; the
-     * type answers the match or {@code noobj()}, never a boolean.
-     */
+    @Test
+    void testFormsAreDeclaredAsUris() {
+        final Type forms = T(mInstSet.FORM_TID);
+        assertTrue(forms.isPredicateObj().uriValue().hasBranches());
+        for (final Inst.Form form : Inst.Form.values()) {
+            final fURI address = mInstSet.FORM_TID.extend(form.name());
+            assertEquals(uri(form.name()), Machine.read(address));
+            assertFalse(forms.apply(uri(form.name())).isNoObj(), form.name());
+            assertTrue(Law.Helper.validate(rec(uri(FORM), uri(form.name()))).isNoObj());
+            assertEquals(form.description, Machine.read(PendingWrites.docq(address)).asRec().at(uri(DESC)).strValue());
+        }
+        assertTrue(forms.apply(uri("pure")).isNoObj());
+        assertTrue(Law.Helper.validate(rec(uri(FORM), uri("pure"))).isFail());
+        assertTrue(forms.apply(str("gather")).isNoObj());
+    }
+
     @Test
     void testTheLawTypeIsAUnionOfTheLabels() {
         final Type lawType = T(Law.LAW_TID);
-        assertTrue(lawType.isType(), "law::T is registered at " + Law.LAW_TID + ", got " + lawType);
-        assertTrue(lawType.toString().contains("union("), "law::T states its labels as a union, got " + lawType);
+        assertTrue(lawType.isPredicateObj().uriValue().hasBranches());
+        assertTrue(lawType.apply(uri("gather")).isNoObj());
         for (final Law law : Law.values())
             assertFalse(lawType.apply(uri(law.name())).isNoObj(), "law::T admits uri(" + law + ")");
         assertTrue(lawType.apply(uri("not_a_law")).isNoObj(), "the union names no not_a_law, so law::T refuses it");

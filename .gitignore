@@ -30,6 +30,7 @@ __pycache__/
 *.class
 
 benchmark/*.json
+/docs/articles/data/locations.jsonld
 .open*
 .worktrees
 

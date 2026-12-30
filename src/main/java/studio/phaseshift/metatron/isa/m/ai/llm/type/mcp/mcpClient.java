@@ -256,6 +256,7 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
         }
         if (!overrides.isEmpty())
             this.jvm().put(uri(INST), overrides);
+        Client.installInstSet(this);
         // indexing is a BACKGROUND behavior upon successful construction: the connected client writes itself into
         // the network's index, as a space's constructor indexes into Memory. It runs AFTER the mini-instset is
         // declared, so the peer indexes the client's instruction overrides rather than an empty capability set.

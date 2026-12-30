@@ -333,7 +333,7 @@ public class DistributedRelationLayoutTest extends AbstractMetatronTest {
         Machine.evaluate("fsspace::[pattern=>res:#,q=>[partq::[=>],mimeq::[=>]],route=>[res:=><"
                 + Path.of("src/test/resources").toAbsolutePath() + ">]]@::mem/space/res");
         try {
-            final String load = "*<res:" + INPUT.getFileName() + "?partq=4>.-<.rng().map(*_.sum()).to(/data/g/%s).count()";
+            final String load = "*<res:" + INPUT.getFileName() + "?partq=4>.-<.map(rng().apply().sum()).to(/data/g/%s).count()";
             final Map<Long, Set<Long>> written = loadAndKeep(String.format(load, ""));
             assertNotEquals(expected, written, "a write keeps the last part of a source the cuts split");
             assertEquals(expected, loadAndKeep(String.format(load, "?merge")), "?merge keeps every part of every source");

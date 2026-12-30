@@ -1,0 +1,20 @@
+\begin{tikzpicture}[x=1cm,y=1cm,>=stealth,
+  every node/.append style={font=\ttfamily\small},
+  file/.style={draw=linkcolor,rounded corners=2pt,minimum width=2.05cm,minimum height=9mm,align=center},
+  parse/.style={draw=linkcolor,rounded corners=2pt,minimum width=2.60cm,minimum height=9mm,align=center},
+  mem/.style={draw=linkcolor,rounded corners=2pt,minimum width=2.12cm,minimum height=9mm,align=center},
+  wire/.style={line width=.65pt,draw=linkcolor!55!white,->}]
+  \node[file] (f) at (0,0) {fsspace\\[-1pt]{\color{linkcolor!45!white}//local}};
+  \node[parse] (p3) at (3,1.16) {json$\to$rec::T\\[-1pt]{\color{linkcolor!45!white}//3}};
+  \draw[wire] (f.east) -- (p3.west);
+  \node[mem] (m3) at (6.05,1.16) {memspace\\[-1pt]{\color{linkcolor!45!white}//3}};
+  \draw[wire] (p3.east) -- (m3.west);
+  \node[parse] (p2) at (3,0) {json$\to$rec::T\\[-1pt]{\color{linkcolor!45!white}//2}};
+  \draw[wire] (f.east) -- (p2.west);
+  \node[mem] (m2) at (6.05,0) {memspace\\[-1pt]{\color{linkcolor!45!white}//2}};
+  \draw[wire] (p2.east) -- (m2.west);
+  \node[parse] (p1) at (3,-1.16) {json$\to$rec::T\\[-1pt]{\color{linkcolor!45!white}//1}};
+  \draw[wire] (f.east) -- (p1.west);
+  \node[mem] (m1) at (6.05,-1.16) {memspace\\[-1pt]{\color{linkcolor!45!white}//1}};
+  \draw[wire] (p1.east) -- (m1.west);
+\end{tikzpicture}

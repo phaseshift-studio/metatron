@@ -2888,7 +2888,7 @@ public final class mInsts {
                                         .argLst(T(A.any()), "initial objs")
                                         .desc("the initial function f()->x")
                                         .body((lhs, inst) -> objs(inst.args().values()))
-                                        .law(Law.pure)
+                                        .law(Law.pure, Law.once)
                                         .create(),
                                 InstBuilder.build()
                                         .tid(FILTER_INST_TID)
@@ -2926,6 +2926,24 @@ public final class mInsts {
                                         .argLst()
                                         .desc("a deduplication function \\(f(x\\{c\\}) \\mapsto x\\{1\\}\\)")
                                         .body((lhs, _) -> objs(lhs.stream().map(o -> o.c().gt(cInt.ZERO()) ? o.c(cInt::one) : o.c(c -> cInt.of(-1))).distinct()))
+                                        .create(),
+                                InstBuilder.build()
+                                        .tid(SKIP_INST_TID)
+                                        .dom(A.maybeSome(), "the input stream")
+                                        .rng(A.maybeSome(), "the remaining objs")
+                                        .argLst(INT_TYPE, "the signed number of objs to skip")
+                                        .desc("skips the first n objs, the last -n for negative n, or none for zero")
+                                        .body(Obj.ObjType.SKIP)
+                                        .law(Law.window, Law.pure)
+                                        .create(),
+                                InstBuilder.build()
+                                        .tid(TAKE_INST_TID)
+                                        .dom(A.maybeSome(), "the input stream")
+                                        .rng(A.maybeSome(), "the selected objs")
+                                        .argLst(INT_TYPE, "the signed number of objs to take")
+                                        .desc("takes up to n objs from the front, up to -n from the back for negative n, or none for zero")
+                                        .body(Obj.ObjType.TAKE)
+                                        .law(Law.window, Law.pure, Law.once)
                                         .create(),
                                 InstBuilder.build()
                                         .tid(RANGE_INST_TID)

@@ -34,7 +34,12 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static studio.phaseshift.metatron.isa.m.mInstSet.EVAL_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.FROM_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.TO_INST_TID;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
@@ -66,6 +71,14 @@ public class HttpClientTest extends AbstractClientTest {
     @AfterAll
     static void stop() {
         server.close();
+    }
+
+    @Test
+    void testClientInstructionSet() {
+        final InstSet isa = this.newClient().instset();
+        assertEquals(1, isa.insts(FROM_INST_TID).size());
+        assertEquals(1, isa.insts(TO_INST_TID).size());
+        assertTrue(isa.insts(EVAL_INST_TID).isEmpty());
     }
 
     @Override

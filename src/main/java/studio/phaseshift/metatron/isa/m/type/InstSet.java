@@ -64,6 +64,17 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  */
 public interface InstSet extends Space, Component.Prefix {
 
+    /** Index the provider's instructions locally. Mounting them would expose one client's bodies to every peer. */
+    static InstSet of(final List<Inst> instructions) {
+        if (instructions.isEmpty()) return instset_noobj();
+        return new AbstractInstSet(INSTSET_TID, null) {
+            {
+                this.jvm().put(uri(INST), lst(List.copyOf(instructions)));
+                instructions.forEach(this::addInstruction);
+            }
+        };
+    }
+
     public static InstSet instset_noobj() {
         return new AbstractInstSet(Map.of(), INSTSET_TID, null) {
         }.c(cInt.ZERO()).as();

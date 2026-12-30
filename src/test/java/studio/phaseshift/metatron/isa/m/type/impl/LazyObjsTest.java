@@ -66,6 +66,42 @@ public class LazyObjsTest extends AbstractMetatronTest {
     }
 
     @Test
+    void testSkipUsesTheCursorOnlyWhenTheMapPreservesCount() {
+        final AtomicInteger reads = new AtomicInteger();
+        final AtomicInteger closed = new AtomicInteger();
+        final LazyObjs.Cursor cursor = new LazyObjs.Cursor() {
+            private int at;
+
+            @Override
+            public boolean hasNext() {
+                return this.at < 10;
+            }
+
+            @Override
+            public Obj next() {
+                reads.incrementAndGet();
+                return jnt(++this.at);
+            }
+
+            @Override
+            public boolean skip() {
+                if (!this.hasNext()) return false;
+                this.at++;
+                return true;
+            }
+        };
+        final LazyObjs stream = (LazyObjs) lazyObjs(cursor, closed::incrementAndGet);
+        assertEquals(0, stream.map(member -> member.c(2L)).skip(5));
+        final LazyObjs view = (LazyObjs) stream.autoResolve(stream);
+        assertEquals(7, view.skip(7));
+        assertEquals(2, reads.get(), "only the two members read ahead were decoded");
+        assertEquals(jnt(8), view.take());
+        assertEquals(2, view.skip(10));
+        assertTrue(view.isNoObj());
+        assertEquals(1, closed.get());
+    }
+
+    @Test
     void testNothingIsNoobjAndOneIsItself() {
         assertEquals(noobj(), lazyObjs(List.<Obj>of().iterator()));
         assertEquals(jnt(1), lazyObjs(List.<Obj>of(jnt(1)).iterator()));

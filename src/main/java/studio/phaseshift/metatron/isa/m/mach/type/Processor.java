@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type;
 
+import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractInstSet;
@@ -56,6 +57,7 @@ import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.Tuple.Triplet;
 
+import studio.phaseshift.metatron.isa.m.type.impl.LazyObjs;
 import studio.phaseshift.metatron.isa.m.type.impl.MLst;
 
 import java.util.ArrayList;
@@ -167,6 +169,29 @@ public interface Processor extends Component {
 
     class Helper {
         private static final ScopedValue<Observation> OBSERVATION = ScopedValue.newInstance();
+
+        /**
+         * How many more objs can this firing consume before its lhs may halt? A finite domain alone pages
+         * repeatedly. Only a contract declaring {@link Law#once} can close its input after the first page.
+         * A null result leaves the lhs open. Zero ends demand for this input, subject to upstream effects.
+         */
+        public static cInt remainingLHS(final Inst inst, final cInt gathered) {
+            if (null == gathered.max()) return null;
+            final Long bound = inst.dom().c().max();
+            // A literal take(0) keeps its gather domain. A domain of {0} would make it an initial.
+            final Long limit = null == bound ? Obj.ObjType.takeLimit(inst) : bound;
+            return null == limit || !Law.Helper.firesOnce(inst) ? null : cInt.of(Math.max(0L, limit - gathered.max()));
+        }
+
+        /**
+         * Whether the gathered lhs satisfies a single firing. Reaching the same bound on a repeating
+         * page starts another page. A computer may close a satisfied input immediately, but must still
+         * run any upstream effects and leave other consumers of the input alone.
+         */
+        public static boolean haltLHS(final Inst inst, final Obj lhs) {
+            final cInt remaining = remainingLHS(inst, lhs.c());
+            return null != remaining && remaining.isZero();
+        }
 
         public static Obj observe(final Observation observation, final Supplier<Obj> run) {
             return ScopedValue.where(OBSERVATION, observation).call(run::get);
@@ -741,6 +766,7 @@ public interface Processor extends Component {
             }
             final Obj rhs = applyFunction(clhs, cinst, original, isMonadicInst);
             final cInt cc = cinst.c();
+            if (!modulateC && rhs instanceof LazyObjs && cc.isOne()) return rhs;
             if (!modulateC)
                 return rhs.c(c -> c.mult(cc));
             // THE LHS'S MULTIPLICITY GOES BACK ON THE ANSWER AS THE LHS HELD IT (Marko, 2026-11-11: a value is

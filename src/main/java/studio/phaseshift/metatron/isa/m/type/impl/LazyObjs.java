@@ -56,12 +56,18 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
  */
 public final class LazyObjs implements Objs, AutoCloseable {
 
+    /** Skip one unit member that autoResolve leaves unchanged. On false the next member is still unread. */
+    public interface Cursor extends Iterator<Obj> {
+        boolean skip();
+    }
+
     /**
      * the members to come, shared by every view of the stream, with what was read ahead to tell the stream's end or
      * put back by a take that cut a bulked member
      */
     private static final class Members implements Iterator<Obj> {
         private final Iterator<Obj> source;
+        private final Cursor cursor;
         private final AutoCloseable closer;
         private final Deque<Obj> ahead = new ArrayDeque<>();
         private boolean closed;
@@ -72,8 +78,13 @@ public final class LazyObjs implements Objs, AutoCloseable {
         }
 
         private Members(final Iterator<Obj> source, final AutoCloseable closer) {
+            this(source, closer, source instanceof final Cursor cursor ? cursor : null);
+        }
+
+        private Members(final Iterator<Obj> source, final AutoCloseable closer, final Cursor cursor) {
             this.source = source;
             this.closer = closer;
+            this.cursor = cursor;
         }
 
         /**
@@ -121,12 +132,28 @@ public final class LazyObjs implements Objs, AutoCloseable {
             return this.ahead.removeFirst();
         }
 
+        private boolean skip() {
+            if (this.closed || this.cursor == null) return false;
+            if (!this.ahead.isEmpty()) {
+                final Obj next = this.ahead.getFirst();
+                if (!Obj.Helper.copies(next).isOne() || next.isAuto() || next.isInst()) return false;
+                this.ahead.removeFirst();
+                return true;
+            }
+            return !this.broken && this.cursor.skip();
+        }
+
         /**
          * each member mapped as it is taken: a member the function fails on is a caught fail in its place, and the
          * stream reads on
          */
-        private Members map(final UnaryOperator<Obj> function) {
-            return new Members(new Iterator<>() {
+        private Members map(final UnaryOperator<Obj> function, final boolean preservesCount) {
+            final Cursor mapped = new Cursor() {
+                @Override
+                public boolean skip() {
+                    return Members.this.skip();
+                }
+
                 @Override
                 public boolean hasNext() {
                     return Members.this.hasNext();
@@ -141,7 +168,8 @@ public final class LazyObjs implements Objs, AutoCloseable {
                         return MFail.fail(e, "unable to take %s", member).caught();
                     }
                 }
-            }, Members.this::close);
+            };
+            return new Members(mapped, Members.this::close, preservesCount && this.cursor != null ? mapped : null);
         }
     }
 
@@ -186,7 +214,19 @@ public final class LazyObjs implements Objs, AutoCloseable {
      * resolve is
      */
     public LazyObjs map(final UnaryOperator<Obj> function) {
-        return this.view(this.members.map(function));
+        return this.view(this.members.map(function, false));
+    }
+
+    /** Only for a transformation such as detaching an address that leaves every member's count intact. */
+    public LazyObjs mapPreservingCount(final UnaryOperator<Obj> function) {
+        return this.view(this.members.map(function, true));
+    }
+
+    /** Advance over the unit members the cursor can identify without reading their values. */
+    public long skip(final long limit) {
+        long skipped = 0;
+        while (skipped < limit && this.members.skip()) skipped++;
+        return skipped;
     }
 
     /**
@@ -237,13 +277,19 @@ public final class LazyObjs implements Objs, AutoCloseable {
      */
     @Override
     public Tuple.Pair<Obj, Obj> take(final cInt c) {
+        final Obj prefix = this.takePrefix(c);
+        return Tuple.Pair.with(prefix, this.members.hasNext() ? this : noobj());
+    }
+
+    /** Consume only the requested prefix, without decoding another member to find out whether a tail exists. */
+    public Obj takePrefix(final cInt c) {
         if (c.lt(cInt.ZERO()))
             throw MTronException.of("a stream is taken from its front, never by %s", c);
         final List<Obj> taken = new ArrayList<>();
         cInt total = cInt.ZERO();
-        while (this.members.hasNext()) {
+        while (true) {
             final cInt left = c.minus(total);
-            if (null != left.max() && left.max() <= 0L)
+            if ((null != left.max() && left.max() <= 0L) || !this.members.hasNext())
                 break;
             final Tuple.Pair<Obj, Obj> split = this.members.next()
                     .take(cInt.of(null == left.min() ? 0L : Math.max(0L, left.min()), left.max()));
@@ -256,7 +302,7 @@ public final class LazyObjs implements Objs, AutoCloseable {
                 break;
             }
         }
-        return Tuple.Pair.with(objs(taken), this.members.hasNext() ? this : noobj());
+        return objs(taken);
     }
 
     @Override
@@ -311,7 +357,7 @@ public final class LazyObjs implements Objs, AutoCloseable {
      */
     @Override
     public Obj autoResolve(final Obj obj) {
-        return this.map(member -> member.autoResolve(obj));
+        return this.mapPreservingCount(member -> member.autoResolve(obj));
     }
 
     @Override

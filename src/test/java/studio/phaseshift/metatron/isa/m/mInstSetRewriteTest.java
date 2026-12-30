@@ -140,6 +140,13 @@ public class mInstSetRewriteTest extends AbstractInstSetTest {
      */
     @ParameterizedTest
     @CsvSource(value = {
+            "law_window % {1,2,3}.skip(1).skip(2) % start({1,2,3}).skip(3)",
+            "law_window % {1,2,3}.take(2).take(3) % start({1,2,3}).take(2)",
+            "law_window % {1,2,3}.take(2).skip(3) % start({1,2,3}).skip(2).take(0)",
+            "law_window % {1,2,3}.skip(100).take(500).skip(50).take(200).skip(25).count() % start({1,2,3}).skip(175).take(175).count()",
+            "law_window % {1,2,3}.skip(-1).take(2) % start({1,2,3}).skip(-1).take(2)",
+            "law_window % {1,2,3}.take(count()).skip(2) % start({1,2,3}).take(count()).skip(2)",
+            "law_window % {1,2,3}.take(2).is(gt(1)).skip(1) % start({1,2,3}).take(2).is(gt(1)).skip(1)",
             "filter_float % {1,2,3}.plus(1).minus(2).take(2).plus(4) % start({1,2,3}).take(2).plus(1).minus(2).plus(4)",
             "filter_float % {1,2,3}.sum().plus(1).minus(2).skip(-1) % start({1,2,3}).sum().skip(-1).plus(1).minus(2)",
             "filter_float % {1,2,3}.is(gt(1)).plus(1).take(0) % start({1,2,3}).is(gt(1)).take(0).plus(1)",
@@ -360,6 +367,8 @@ public class mInstSetRewriteTest extends AbstractInstSetTest {
             assertSame(replacement.f().func(), child.instset().read(address).asInst().f().func());
             final Code chain = ObjmtronSerializer.parse("{1,2,3}.plus(1)." + name + "(2)");
             checkEquality(LOG, chain, rewrite("filter_float", chain), true);
+            final Code windows = ObjmtronSerializer.parse("{1,2,3}.take(2).skip(1)");
+            checkEquality(LOG, windows, rewrite("law_window", windows), true);
         } finally {
             child.pop();
         }

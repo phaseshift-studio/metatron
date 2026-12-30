@@ -61,6 +61,7 @@ public class LawTest extends AbstractMetatronTest {
             // a category error, not an example.
             // an action reads two sorts too, scalars acting on a carrier (A × S → A, Marko 2026-12-10)
             "action                 % inst?rng=A&dom=A&args=[A] | inst?rng=A&dom=A{*} | inst?rng=A&dom=A&args=[S]",
+            "window                 % inst?rng=A{*}&dom=A{*}&args=[int]",
             "injective              % inst?rng=B&dom=A",
             "causal                 % inst?rng=A&dom=A&args=[A] | inst?rng=A&dom=A{*}",
             "commutative            % inst?rng=A&dom=A&args=[A] | inst?rng=A&dom=A{*}",
@@ -94,6 +95,7 @@ public class LawTest extends AbstractMetatronTest {
             "floatable              % inst",
             "blocked                % inst",
             "partial                % inst",
+            "once                   % inst",
             // an effect — no carrier at all
             "pure                   % obj",
     })

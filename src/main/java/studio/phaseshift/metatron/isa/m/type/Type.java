@@ -430,7 +430,11 @@ public interface Type extends Obj {
             return ALL_TYPE;
         if (this.tid().equals(this.vid()))
             return ALL_TYPE.c(this.c()).asType();
-        return T(this.tid());
+        // A request for name{*} can put the coefficient on the tid alone. If lookup returns the
+        // same declaration again, its parent is the root just as it is for the unqualified name.
+        final Type parent = T(this.tid());
+        return parent == this || (this.tid().equals(parent.tid()) && Objects.equals(this.vid(), parent.vid()))
+                ? ALL_TYPE.c(this.c()).asType() : parent;
     }
 
     default boolean isRootType() {

@@ -104,6 +104,9 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
     private static final GraphittyLogger LOG = Graphitty.log(ObjJSONSerializer.class);
     private static final ObjmtronSerializer SERIALIZER = ObjmtronSerializer.single();
     private static final Pattern HEX_PATTERN = Pattern.compile("^0x[0-9a-fA-F]+$");
+    // Plain decimals accepted by mParser.m_real(). Leave exponents, spans and typed values to the parser.
+    private static final Pattern DECIMAL = Pattern.compile("-?(?:0|[1-9][0-9]*)\\.[0-9]+");
+    private static final Pattern WORD = Pattern.compile("[a-zA-Z]+");
 
     public enum Density {
         TRANSPARENT,
@@ -348,6 +351,11 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
                             } else
                                 obj = str(jpstr);
                         } else {
+                            if (tid == null && bid == null && vid == null) {
+                                if (DECIMAL.matcher(jpstr).matches()) return real(Double.parseDouble(jpstr));
+                                if (WORD.matcher(jpstr).matches() && !"true".equals(jpstr) && !"false".equals(jpstr) && !"noobj".equals(jpstr))
+                                    return uri(jpstr);
+                            }
                             // the parser reports unparseable source as a fail::T value, not a throw
                             obj = ObjmtronSerializer.parse(jpstr);
                             if (obj.stream().anyMatch(Obj::isFail)) {

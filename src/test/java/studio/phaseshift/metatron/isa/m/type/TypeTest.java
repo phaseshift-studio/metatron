@@ -1396,6 +1396,22 @@ public class TypeTest extends AbstractMetatronTest {
         assertEquals(matches, ObjmtronSerializer.parse(instance).test(ObjmtronSerializer.parse(type)), instance + " ? " + type);
     }
 
+    @Test
+    void testSelfTypedParentWithCoefficient() {
+        final fURI name = f("/test/self_typed_parent");
+        try {
+            Machine.write(name, T(name));
+            final Type many = T(name.maybeSome());
+            assertEquals(name, many.vid());
+            assertEquals(name.maybeSome(), many.tid());
+            final Type parent = many.parentType();
+            assertTrue(parent.isRootType());
+            assertEquals(many.c(), parent.c());
+        } finally {
+            Machine.write(name, noobj());
+        }
+    }
+
     private static List<Type> deducedTypeStack(final Obj type) {
         final List<Type> stack = new ArrayList<>();
         Obj temp = type;

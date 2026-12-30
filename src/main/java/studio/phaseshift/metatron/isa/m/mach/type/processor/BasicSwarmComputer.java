@@ -50,6 +50,7 @@ import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_SWARM_COMPU
 import static studio.phaseshift.metatron.isa.m.mach.type.processor.monad.BasicStatefulMonad.statefulMonad;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs0;
@@ -300,20 +301,17 @@ public class BasicSwarmComputer extends AbstractComputer {
                             LOG.trace("{{m}}====|{{/m}} appending living obj to barrier %s", n);
                             if (null == barrier)
                                 throw MTronException.of("barrier should exist: %s", n.inst());
-                            // TAKE STOPS READING A STREAM AT ITS COUNT (2026-12-18): a gather drains a stream into its
-                            // barrier, but take(n) needs no more than n, so it takes what its count has room for and
-                            // closes the stream, never reading (decoding, evaluating) the rest. A full take gathers
-                            // nothing more: what reaches it would be past its count, so it is dropped, a stream closed
-                            final cInt room = room(n.inst(), barrier.obj().c());
-                            if (null == room)
-                                barrier.obj().append(n.obj());
-                            else if (n.obj() instanceof final LazyObjs stream) {
-                                if (!room.isZero())
-                                    barrier.obj().append(stream.take(room).get0());
-                                stream.close();
-                            } else if (!room.isZero())
-                                barrier.obj().append(n.obj());
-                            if (null != room && room(n.inst(), barrier.obj().c()).isZero())
+                            // A once barrier needs at most one page. Close a lazy tail without fetching the next obj.
+                            final cInt room = Processor.Helper.remainingLHS(n.inst(), barrier.obj().c());
+                            if (null == room && n.obj() instanceof final LazyObjs stream && barrier.obj().isNoObj()) {
+                                // Only the built-in count and the discarded prefix of skip can use copies of one
+                                // in place of the values. Keep the ordinary gather for everything after the prefix.
+                                final long skipped = stream.skip(Obj.ObjType.skipLimit(n.inst()));
+                                if (skipped > 0) barrier.obj().append(jnt(1).c(skipped));
+                                barrier.obj().append(stream);
+                            } else if (null == room || !room.isZero() || n.obj() instanceof LazyObjs)
+                                barrier.obj().append(prefix(n.obj(), room));
+                            if (null != room && Processor.Helper.haltLHS(n.inst(), barrier.obj()))
                                 this.cut(code, n.inst());
                         } else {
                             this.page(n);
@@ -380,7 +378,8 @@ public class BasicSwarmComputer extends AbstractComputer {
                         final StatefulMonad nextBarrier = this.gather();
                         if (null == nextBarrier)
                             throw MTronException.of("barrier should exist: %s", nextInst);
-                        nextBarrier.obj().append(result);
+                        final cInt room = Processor.Helper.remainingLHS(nextInst, nextBarrier.obj().c());
+                        nextBarrier.obj().append(prefix(result, room));
                     } else if (ends && nextInst.dom().c().isZeroable()) {
                         // the zombie rule, past end() alone: its noobj traversals into the next statement's start, carrying
                         // the state the start was once seeded with (a loop's, a path's); any other gather that answers
@@ -477,17 +476,14 @@ public class BasicSwarmComputer extends AbstractComputer {
     }
 
     /**
-     * A FULL TAKE STOPS ITS UPSTREAM (2026-12-18): once take(n) holds its count, what runs between the gather before it
-     * and it could only reach it past its count, so it is dropped: the monads still to run there, a stream among them
-     * closed unread, and the pages waiting there. Only a pure upstream is cut, its reads aside (from(), at()): an
-     * instruction that writes, or has any other effect, there runs to the end, as it would with no take after it. A take
-     * the code does not hold at its own level (an arm's) cuts nothing.
+     * A full once barrier needs no more input. Discard pending work in its own upstream segment only
+     * when doing so preserves effects. Other branches and earlier gathers keep their own lifetimes.
      */
-    private void cut(final Code code, final Inst take) {
+    private void cut(final Code code, final Inst barrier) {
         final List<Inst> insts = code.jvm();
         int at = -1;
         for (int i = 0; 0 > at && i < insts.size(); i++)
-            if (same(insts.get(i), take))
+            if (same(insts.get(i), barrier))
                 at = i;
         int from = at;
         while (0 < from && !insts.get(from - 1).isGather())
@@ -502,7 +498,7 @@ public class BasicSwarmComputer extends AbstractComputer {
                 || barriers.stream().anyMatch(page -> !page.inst().isGather() && within.test(page.inst()) && !page.obj().isNoObj());
         if (!waiting || !upstream.stream().allMatch(inst -> inst.isPure() || read(inst)))
             return;
-        LOG.trace("{{m}}====|{{/m}} %s is full: cutting what runs before it", take);
+        LOG.trace("{{m}}====|{{/m}} %s is full: cutting what runs before it", barrier);
         for (final Iterator<Obj> left = running.iterator(); left.hasNext(); ) {
             if (left.next() instanceof final StatefulMonad monad && within.test(monad.inst())) {
                 if (monad.obj() instanceof final LazyObjs stream)
@@ -521,7 +517,7 @@ public class BasicSwarmComputer extends AbstractComputer {
     }
 
     /**
-     * whether an instruction reads (from(), at(), pure_from()): a read a full take cuts short is never read on
+     * whether an instruction reads (from(), at(), pure_from()): a read a full barrier cuts short is never read on
      */
     private static boolean read(final Inst inst) {
         final fURI base = inst.tid().basePath();
@@ -530,30 +526,23 @@ public class BasicSwarmComputer extends AbstractComputer {
 
     // ======================== Monad splitting ========================
 
-    /**
-     * HOW MUCH MORE A TAKE HOLDS (2026-12-18): take(n) has room for n less what it has gathered, none once it is full,
-     * so a stream handed to it is read no further. Any other instruction, and a take whose count is computed, negative,
-     * spanned or pointed, has no bound: null.
-     */
-    private static cInt room(final Inst inst, final cInt gathered) {
-        if (!mInstSet.TAKE_INST_TID.equals(inst.tid().basePath()) || 1 != inst.args().count()
-                || !inst.tid().s().isOne() || !inst.tid().p().isOne() || null == gathered.max())
-            return null;
-        final Obj count = inst.arg(0);
-        return !count.isInt() || count.intValue() < 0L ? null : cInt.of(Math.max(0L, count.intValue() - gathered.max()));
+    private static Obj prefix(final Obj input, final cInt room) {
+        if (null == room) return input;
+        if (input instanceof final LazyObjs stream) {
+            try (stream) {
+                return stream.takePrefix(room);
+            }
+        }
+        return input.take(room).get0();
     }
 
     static StatefulMonad split(final BasicSwarmComputer computer, final StatefulMonad monad) {
         if (monad.obj().unique() && (monad.inst().dom().c().isOne() || monad.inst().dom().c().isAny()))
             return monad;
-        // a take at the head of the code is handed the stream whole: it reads the stream to its count and closes it
-        if (monad.obj() instanceof final LazyObjs stream) {
-            final cInt room = room(monad.inst(), cInt.ZERO());
-            if (null != room) {
-                final Obj taken = stream.take(room).get0();
-                stream.close();
-                return monad.obj(taken);
-            }
+        // A once barrier at the head never schedules its tail as another page.
+        if (monad.inst().isGather()) {
+            final cInt room = Processor.Helper.remainingLHS(monad.inst(), cInt.ZERO());
+            if (null != room) return monad.obj(prefix(monad.obj(), room));
         }
         if (monad.inst().dom().c().isZero() && !monad.obj().c().isZeroable())
             throw MTronException.of("monad obj coefficient is greater than inst dom coefficient:" +

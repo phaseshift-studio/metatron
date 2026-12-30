@@ -93,7 +93,7 @@ public class catTypes {
                         .vid(MORPHISM_TID, "an inst as a categorical morphism incident to a source object (dom) and a target object (rng)")
                         .isaPredicate(rec(
                                 uri(OBJ), INST_TYPE,
-                                uri(FORM), union_(Arrays.stream(Inst.Form.values()).map(e -> (Obj) uri(e.name())).toList()).tryToInst(),
+                                uri(FORM), FORM_TYPE,
                                 // THE CATEGORY GRAPH IS BY REFERENCE (auto_from): morphism and object name each other
                                 // and never embed the registered type -- an embedded pair closed a cycle, and each boot
                                 // re-registered the previous boot's staged objects one level deeper (x4 rendered size per

@@ -18,9 +18,9 @@
 
 package studio.phaseshift.metatron.isa.m.web;
 
-import com.google.gson.JsonParser;
 import com.google.gson.JsonSyntaxException;
 import org.yaml.snakeyaml.Yaml;
+import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractInstSet;
 import studio.phaseshift.metatron.isa.m.ai.llm.type.mSkill;
@@ -31,6 +31,7 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
+import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
 import studio.phaseshift.metatron.isa.m.web.parser.*;
 import studio.phaseshift.metatron.isa.m.web.space.PortalSpace;
 import studio.phaseshift.metatron.isa.m.web.space.mdns.handler.mdnsDiscovery;
@@ -158,30 +159,35 @@ public class webInstSet extends AbstractInstSet {
                 }
             })
             .create();
+
+    /** A JSON value starts after any JSON whitespace. Its first character alone cannot establish validity. */
+    public static boolean startsJson(final String text) {
+        for (int i = 0; i < text.length(); i++) {
+            final char c = text.charAt(i);
+            if (c == ' ' || c == '\t' || c == '\n' || c == '\r') continue;
+            return "{\"[-tfn".indexOf(c) >= 0 || c >= '0' && c <= '9';
+        }
+        return false;
+    }
+
     public static final Type WEB_JSON_TYPE = TypeBuilder.build()
             .tid(STR_TID)
             .vid(WEB_JSON_TID)
-            .predicate((lhs, inst) -> {
-                try {
-                    JsonParser.parseString(inst.arg(0).strValue());
-                    return lhs;
-                } catch (final JsonSyntaxException e) {
-                    return noobj();
-                }
-            })
+            .predicate((lhs, inst) -> startsJson(inst.arg(0).strValue()) ? lhs : noobj())
             .create();
     public static final Type WEB_JSONLD_TYPE = TypeBuilder.build()
             .tid(STR_TID)
             .vid(WEB_JSONLD_TID)
             .predicate((lhs, inst) -> {
-                try {
-                    final String text = inst.arg(0).strValue();
-                    final int newline = text.indexOf('\n');
-                    JsonParser.parseString(newline < 0 ? text : text.substring(0, newline));
-                    return lhs;
-                } catch (final JsonSyntaxException e) {
-                    return noobj();
-                }
+                // Check the first record boundary. The conversion to a rec parses its fields.
+                final String text = inst.arg(0).strValue();
+                if (text.isEmpty()) return lhs; // An empty partition contains zero records.
+                if (!text.startsWith("{")) return noobj();
+                final int newline = text.indexOf('\n');
+                if (newline < 0) return text.endsWith("}") ? lhs : noobj();
+                final int end = text.charAt(newline - 1) == '\r' ? newline - 1 : newline;
+                return text.charAt(end - 1) == '}' && (newline + 1 == text.length() || text.charAt(newline + 1) == '{')
+                        ? lhs : noobj();
             })
             .create();
     public static final Type YAML_TYPE = TypeBuilder.build()
@@ -309,7 +315,7 @@ public class webInstSet extends AbstractInstSet {
                                 docWrap(ObjXSVSerializer.single(), "the xsv serializer — parses a {comma,tab,etc.}-separated values document into a rec and writes a rec back as xsv: \\(\\mathrm{xsv} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{xsv}\\)"),
                                 docWrap(ObjYAMLSerializer.single(), "the yaml serializer — parses a yaml document into a rec and writes a rec back as yaml: \\(\\mathrm{yaml} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{yaml}\\)"),
                                 docWrap(ObjZipSerializer.single(), "the zip serializer — writes an obj as mtron source inside a zip archive and reads it back, and zips a file or directory an obj names rather than an obj of the file: \\(\\mathrm{zip} \\leadsto \\mathrm{obj} \\leadsto \\mathrm{zip}\\)"),
-                                docWrap(ObjJSONLDSerializer.single(), "the json-ld serializer — one json object per line, each line a rec read and written through the lossless json serializer; a stream of lines is an objs of recs, and any other obj is not a valid jsonld object: \\(\\mathrm{jsonld} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{jsonld}\\)")),
+                                docWrap(ObjJSONLDSerializer.single(), "read each nonblank line as json::T. Use as(rec::T) to parse its fields")),
                         uri(TYPE),
                         lst(
                                 docWrap(MIME_OBJ_TYPE, "indicates the media type of the data as specified by RFC-9110"),
@@ -317,7 +323,7 @@ public class webInstSet extends AbstractInstSet {
                                 docWrap(HTML_TYPE,
                                         "a markup str with an explicit html root element",
                                         "*<http://metatron.phaseshift.studio> [-- yields an html::T --]"),
-                                docWrap(WEB_JSON_TYPE, "a json document"),
+                                docWrap(WEB_JSON_TYPE, "a JSON string checked by its first non-whitespace character. Use as(rec::T) to parse an object"),
                                 docWrap(WEB_JSONLD_TYPE, "a json-ld document"),
                                 docWrap(YAML_TYPE, "a yaml document"),
                                 docWrap(XSV_TYPE, "an xsv verified str encoding of a {comma,tab,etc.}-separated values document"),
@@ -326,7 +332,7 @@ public class webInstSet extends AbstractInstSet {
                                 docWrap(MARKDOWN_TYPE, "a str encoding of a markdown document"),
                                 docWrap(JAVA_TYPE, "a str encoding of a java source file"),
                                 OBJ_SERIALIZER_TYPE = TypeBuilder.build()
-                                        .tid(OBJ_SERIALIZER_TID)
+                                        .tid(REC_TID)
                                         .vid(OBJ_SERIALIZER_TID, "a serializer for converting objs to/from external formats")
                                         .create(),
                                 OBJ_MTRON_SERIALIZER_TYPE = TypeBuilder.build()
@@ -667,11 +673,14 @@ public class webInstSet extends AbstractInstSet {
                                 docWrap(instC(AS_INST_TID.dom(WEB_JSON_TID).rng(REC_TID), lst(REC_TYPE), (lhs, inst) -> ObjJSONSerializer.simple().inputBytes(lhs.strValue())),
                                         "parse a json document into a rec",
                                         "*<http://localhost:8555/api/status>.as(rec::T)   [-- a json response parsed into rec::T --]"),
-                                docWrap(instC(AS_INST_TID.dom(WEB_JSONLD_TID).rng(REC_TID.maybeSome()), lst(T(REC_TID.maybeSome())), (lhs, inst) -> ObjJSONLDSerializer.single().inputBytes(lhs.strValue())),
+                                docWrap(instC(AS_INST_TID.dom(WEB_JSONLD_TID).rng(REC_TID.maybeSome()), lst(T(REC_TID.maybeSome())), (lhs, inst) -> ObjJSONLDSerializer.single().records(lhs.strValue())),
                                         "parse a jsonld document into many recs",
                                         "*<http://localhost:8555/api/status>.as(rec{*}::T)                    [-- a jsonld response parsed into rec{*}::T --]",
                                         "*<http://localhost:8555/api/status>.as(jsonld{*}::T).as(rec{*}::T)   [-- as jsonld prior to rec{*}::T conversion --]"),
-                                docWrap(instC(AS_INST_TID.dom(REC_TID).rng(WEB_JSONLD_TID), lst(WEB_JSONLD_TYPE), (lhs, inst) -> str(new String(ObjJSONLDSerializer.single().outputBytes(lhs).array(), StandardCharsets.UTF_8), WEB_JSONLD_TID, null)),
+                                docWrap(InstBuilder.build().tid(AS_INST_TID).dom(REC_TID).rng(WEB_JSONLD_TID)
+                                                .argLst(WEB_JSONLD_TYPE).law(Law.pure)
+                                                .body((lhs, inst) -> str(new String(ObjJSONLDSerializer.single().outputBytes(lhs).array(), StandardCharsets.UTF_8),
+                                                                         WEB_JSONLD_TID, null)).create(),
                                         "serialize a rec as a jsonld document",
                                         "[name=>'metatron',port=>8555].as(jsonld::T)   [-- the rec as a jsonld document --]"),
                                 docWrap(instC(AS_INST_TID.dom(YAML_TID).rng(REC_TID), lst(REC_TYPE), (lhs, inst) -> ObjYAMLSerializer.single().inputBytes(lhs.strValue())),
@@ -807,6 +816,16 @@ public class webInstSet extends AbstractInstSet {
         docWrap(this,
                 "the world of the web widens metatron",
                 "/usr/idea -> *<http://metatron.phaseshift.studio/html/head/title>");
+        // Give each nested instruction set its own address without binding the short name "instset".
+        final List<Obj> rewrites = new ArrayList<>();
+        for (final Obj value : this.atDirect(CONST).lstValue()) {
+            if (!(value instanceof final ObjSerializer<?> serializer) || null == value.vid()) continue;
+            final var isa = serializer.instset();
+            if (isa.isNoObj()) continue;
+            if (null != isa.vid()) this.CONST_TABLE.put(isa.vid(), isa);
+            rewrites.addAll(isa.rewrites());
+        }
+        this.jvm().put(uri(REWRITE), lst(rewrites));
         super.setup();
     }
 }
