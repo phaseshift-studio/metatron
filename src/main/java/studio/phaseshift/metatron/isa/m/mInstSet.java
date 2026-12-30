@@ -672,14 +672,7 @@ public class mInstSet extends AbstractInstSet {
      * range's body reads a length, so a literal range and a computed one answered different windows. Only literal bounds
      * match ({@code int::T} refuses an instruction), so a computed range stays range, and its body answers the same.
      */
-<<<<<<< Updated upstream
     public static final Rec RANGE_SKIP_TAKE = rec(RANGE_LHS, RANGE_RHS);
-=======
-    public static final Rec RANGE_SKIP_TAKE = rec(MCode.code(
-                    List.of(instB(RANGE_INST_TID, lst(T(INT_TID, f("i"), null, null), T(INT_TID, f("n"), null, null))))),
-            MCode.code(List.of(instB(SKIP_INST_TID, lst(T(ALL, f("i"), null, null))),
-                    instB(TAKE_INST_TID, lst(T(ALL, f("n"), null, null))))));
->>>>>>> Stashed changes
 
     /**
      * A GRAPH THEORY OVER ITS SORTS (Marko, 2026-12-28): vertices V and edges E, each a carrier with samples of its own
@@ -881,7 +874,6 @@ public class mInstSet extends AbstractInstSet {
         final fURI act = f("$" + ACTION);
         final Code as = ruleTerm(a, act, s);
         return rec(uri(Law.action.name()), lst(ruleTerm(ruleTerm(as, act, t), EQ_INST_TID,
-<<<<<<< Updated upstream
                                                         ruleTerm(a, act, ruleTerm(s, f("$scalar_op"), t)))),
                    uri(Law.unit.name()), lst(ruleTerm(ruleTerm(a, act, from_(f("$scalar_id"))), EQ_INST_TID, a)));
     }
@@ -896,14 +888,6 @@ public class mInstSet extends AbstractInstSet {
                    uri(Law.absorbing.name()), lst(ruleTerm(ruleTerm(zero, act, s), EQ_INST_TID, zero)),
                    uri(Law.right_distributive.name()), lst(ruleTerm(ruleTerm(ruleTerm(a, add, b), act, s), EQ_INST_TID,
                                                                     ruleTerm(as, add, ruleTerm(b, act, s)))));
-=======
-                        ruleTerm(a, act, ruleTerm(s, f("$scalar_op"), t)))),
-                uri(Law.unit.name()), lst(ruleTerm(ruleTerm(a, act, from_(f("$scalar_id"))), EQ_INST_TID,
-                        from_(f("$one")).apply_(a))),
-                uri(Law.absorbing.name()), lst(ruleTerm(ruleTerm(zero, act, s), EQ_INST_TID, zero)),
-                uri(Law.right_distributive.name()), lst(ruleTerm(ruleTerm(ruleTerm(a, add, b), act, s), EQ_INST_TID,
-                        ruleTerm(as, add, ruleTerm(b, act, s)))));
->>>>>>> Stashed changes
     }
 
     private static Rec magmaBinding(final String operation) {
@@ -1086,22 +1070,12 @@ public class mInstSet extends AbstractInstSet {
      */
     public static final Type THEORY_FORM_TYPE = TypeBuilder.build().tid(URI_TID).vid(THEORY_FORM_TID).predicate(
             union_(Stream.of(RING_FORM, RING_FORM_A, RING_FORM_B, FIELD_FORM, RIG_FORM, BOOLEAN_FORM, LATTICE_FORM, NEAR_RING_FORM, POSET_FORM,
-<<<<<<< Updated upstream
-                             ADD_GROUP_FORM, MUL_GROUP_FORM, ADD_MONOID_FORM, MUL_MONOID_FORM, ADD_COMMUTATIVE_MONOID_FORM,
-                             MUL_COMMUTATIVE_MONOID_FORM, ADD_SEMILATTICE_FORM, MUL_SEMILATTICE_FORM, FREE_GROUPOID_FORM,
-                             GRAPH_FORM, TENSOR_FORM, POLYNOMIAL_FORM, ACTION_FORM, RIGHT_MONOID_ACTION_FORM, MONOID_ACTION_FORM,
-                             MONOID_ACTION_FORM_A, MONOID_ACTION_FORM_B, SHUFFLE_RIG_FORM,
-                             SHUFFLE_RING_FORM, SHUFFLE_MONOID_FORM, SHUFFLE_COMMUTATIVE_MONOID_FORM, HADAMARD_RING_FORM,
-                             HADAMARD_COMMUTATIVE_MONOID_FORM)
-                           .map(form -> (Obj) uri(form)).toList()).tryToInst()).create();
-=======
                             ADD_GROUP_FORM, MUL_GROUP_FORM, ADD_MONOID_FORM, MUL_MONOID_FORM, ADD_COMMUTATIVE_MONOID_FORM,
                             MUL_COMMUTATIVE_MONOID_FORM, ADD_SEMILATTICE_FORM, MUL_SEMILATTICE_FORM, FREE_GROUPOID_FORM,
-                            GRAPH_FORM, TENSOR_FORM, POLYNOMIAL_FORM, ACTION_FORM, MONOID_ACTION_FORM, MONOID_ACTION_FORM_A, MONOID_ACTION_FORM_B, SHUFFLE_RIG_FORM,
+                            GRAPH_FORM, TENSOR_FORM, POLYNOMIAL_FORM, ACTION_FORM, RIGHT_MONOID_ACTION_FORM, MONOID_ACTION_FORM, MONOID_ACTION_FORM_A, MONOID_ACTION_FORM_B, SHUFFLE_RIG_FORM,
                             SHUFFLE_RING_FORM, SHUFFLE_MONOID_FORM, SHUFFLE_COMMUTATIVE_MONOID_FORM, HADAMARD_RING_FORM,
                             HADAMARD_COMMUTATIVE_MONOID_FORM)
                     .map(form -> (Obj) uri(form)).toList()).tryToInst()).create();
->>>>>>> Stashed changes
 
     // Both actions name a scalar monoid by form, so their predicates follow THEORY_FORM_TYPE.
     public static final Type RIGHT_MONOID_ACTION_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(RIGHT_MONOID_ACTION_THEORY_TID,
@@ -1121,13 +1095,8 @@ public class mInstSet extends AbstractInstSet {
     // x·(s+t) = x·s + x·t would read the shifts' plus as a sum of scalars, and fail. It is declared after
     // THEORY_FORM_TYPE, whose union its monoid role reads: a T(THEORY_FORM_TID) built while this class initializes reads
     // no registry, holds no union, and would admit anything
-<<<<<<< Updated upstream
     public static final Type MONOID_ACTION_THEORY_TYPE = TypeBuilder.build().tid(RIGHT_MONOID_ACTION_THEORY_TID).vid(MONOID_ACTION_THEORY_TID,
-                                                                                                 "the theory of monoid actions by additive maps \\(\\langle X, S, \\cdot, +, \\circ, 0, 1 \\rangle\\): a monoid \\((S, \\circ, 1)\\) acting on \\(X\\), \\(x \\cdot 1 = x\\), \\((x \\cdot s) \\cdot t = x \\cdot (s \\circ t)\\), \\((x + y) \\cdot s = x \\cdot s + y \\cdot s\\) and \\(0 \\cdot s = 0\\), with no sum of scalars")
-=======
-    public static final Type MONOID_ACTION_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(MONOID_ACTION_THEORY_TID,
                     "the theory of monoid actions by additive maps \\(\\langle X, S, \\cdot, +, \\circ, 0, 1 \\rangle\\): a monoid \\((S, \\circ, 1)\\) acting on \\(X\\), \\(x \\cdot 1 = x\\), \\((x \\cdot s) \\cdot t = x \\cdot (s \\circ t)\\), \\((x + y) \\cdot s = x \\cdot s + y \\cdot s\\) and \\(0 \\cdot s = 0\\), with no sum of scalars")
->>>>>>> Stashed changes
             .isaPredicate(rec(uri(ACTION), INST_TYPE, uri(ADD), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE), ALL_TYPE,
                     uri(MONOID), THEORY_FORM_TYPE, uri(LAW).maybe(),
                     laws(Law.action, Law.unit, Law.absorbing, Law.right_distributive),
@@ -1291,90 +1260,6 @@ public class mInstSet extends AbstractInstSet {
         final Type testType = mTypes.testType();
         this.selfTID(INSTSET_TID);
         this.jvm().putAll(new LinkedHashMap<>(Map.of(uri(PATTERN), uri(M_ISA_TID.extend(ALL)), uri(TYPE),
-<<<<<<< Updated upstream
-                                                     lst(MDoc.type(), MTest.type(), MPckg.type(), testType, mTypes.moduleType(testType),
-                                                         //  docWrap(MONO_TYPE, "an atomic obj"),
-                                                         //  docWrap(POLY_TYPE, "a obj composed of other objs"),
-                                                         //  docWrap(NOOBJ_TYPE, "a no object"),
-                                                         docWrap(ALL_TYPE, "universal type matching all objs within coefficient range",
-                                                                 "abc.isa(#::T)                  [-- abc --]",
-                                                                 "12.3.isa(#::T)                 [-- 12.3 --]",
-                                                                 "{2}'c string'.isa(#{+}::T)     [-- {2}'c string' --]"),
-                                                         docWrap(BOOL_TYPE, "a 2 valued mono: true or false", "true", "false",
-                                                                 "true.and(_,not(_)) [-- false --]", "true.or(_,not(_))  [-- true -- ]"),
-                                                         docWrap(INT_TYPE, "a 64-bit signed integer", "123", "-234", "123+(-234) [-- -111 --]"),
-                                                         docWrap(REAL_TYPE, "a 64-bit floating point number", "123.45", "-234.56",
-                                                                 "123.45+(-234.56) [-- -111.11   --]", "12.34E-5         [-- 0.0001234 --]"),
-                                                         docWrap(BYTES_TYPE, "a sequence of 8-bit unsigned integers", "0xab12",
-                                                                 "0xab + 0x12                            [-- 0xab12 --]",
-                                                                 "0x6d+0x74+0x72+0x6f+0x6e.as(str::T)    [-- mtron  --]"),
-                                                         docWrap(STR_TYPE, "an ordered sequence of UTF-32 characters", "\"double quoted\"",
-                                                                 "'singled quoted'", "\"\"\" multi-line triple double quoted \"\"\"",
-                                                                 "''' multi-line triple single quoted '''",
-                                                                 "\"lhs processed by ${_} template parameter\"",
-                                                                 "5.map('result: ${+2}')   [-- result 7 --]"),
-                                                         docWrap(URI_TYPE, "a uniform resource identifier",
-                                                                 "a/b/c                            [-- relative/node uri              --]",
-                                                                 "/a/b/c/                          [-- absolute/branch uri            --]",
-                                                                 "a/b/c/                           [-- relative/branch uri            --]",
-                                                                 "/a/b/c                           [-- absolute/node uri              --]",
-                                                                 "<http://mtron.gov/tax?a=b&c=d>   [-- use < > when . or space in uri --]"),
-                                                         docWrap(FORM_TYPE, "the form of an instruction, determined by its declaration or its domain and range",
-                                                                 "*/m/form/+            [-- every instruction form --]"),
-                                                         docWrap(LAW_TYPE,
-                                                                 "a process law — one of the labels the law vocabulary declares, a union of uris",
-                                                                 "law::commutative      [-- a law: commutative is one of the union's labels --]",
-                                                                 "law::not_a_law        [-- no law: the union names no such label          --]",
-                                                                 "*/m/law/+             [-- every stored process law                       --]"),
-                                                         REPORT_TYPE, EXPLAIN_REPORT_TYPE, PROFILE_REPORT_TYPE,
-                                                         THEORY_TYPE, RING_THEORY_TYPE, GROUP_THEORY_TYPE, MAGMA_THEORY_TYPE, MONOID_THEORY_TYPE,
-                                                         COMMUTATIVE_MONOID_THEORY_TYPE, COMMUTATIVE_GROUP_THEORY_TYPE, FIELD_THEORY_TYPE, RIG_THEORY_TYPE, BOOLEAN_THEORY_TYPE,
-                                                         LATTICE_THEORY_TYPE, BOUNDED_LATTICE_THEORY_TYPE, SEMILATTICE_THEORY_TYPE, NEAR_RING_THEORY_TYPE, POSET_THEORY_TYPE,
-                                                         GRAPH_THEORY_TYPE, DIRECTED_GRAPH_THEORY_TYPE, DIRECTED_LABELED_GRAPH_THEORY_TYPE,
-                                                         BOOLEAN_GRAPH_THEORY_TYPE,
-                                                         TENSOR_THEORY_TYPE, POLYNOMIAL_THEORY_TYPE, ACTION_THEORY_TYPE, RIGHT_MONOID_ACTION_THEORY_TYPE,
-                                                         MONOID_ACTION_THEORY_TYPE, docWrap(THEORY_FORM_TYPE,
-                                                                                                                                                            "a theory form — the key a type's theory block gives an instance: a theory's own name, or add_ or mul_ and a one-op theory's name; a union of uris",
-                                                                                                                                                            "theory_form::ring         [-- a theory with several op roles: its own name          --]",
-                                                                                                                                                            "theory_form::add_monoid   [-- a one-op theory: the instruction family its op binds  --]"),
-                                                         docWrap(REL_TYPE, "a directed binary poly coupling two objs", "a=>b",
-                                                                 "a=>b=>c=>d       [-- a=>(b=>(c=>d)) --]", "a=>b=>c=>d.>>    [-- b=>(c=>d)      --]",
-                                                                 "a=>b=>c=>d>>.>>  [-- c=>d           --]", "(a=>b)(b=>c)     [-- a=>c           --]",
-                                                                 "{a,b}=>{c,d}     [-- 2-2 hyper-rel  --]", "{a=>b}=>{e=>f}   [-- functor rel    --]"),
-                                                         docWrap(LST_TYPE, "an ordered sequence poly of objs", "[,]              [-- empty lst  --]",
-                                                                 "[a,b,c]          [-- 3 uri lst  --]", "['a','b','c']    [-- 3 str lst  --]",
-                                                                 "[a,[b,[c,d],e]]  [-- nested lst --]"),
-                                                         docWrap(REC_TYPE, "a poly composed of uniquely keyed rels",
-                                                                 "[=>]                  [-- empty rec      --]",
-                                                                 "[a=>1,b=>2]           [-- 2 uri=>int rec --]",
-                                                                 "[a=>[b=>1,c=>[d=>3]]] [-- nested rec     --]",
-                                                                 "[a=>[b=>+1,c=>_]]     [-- inst values    --]"), docWrap(INST_TYPE,
-                                                                                                                          "a call with apply defined by an lhs obj, a poly of args, and an body of code",
-                                                                                                                          "abc(?int::T,?int::T){ *<0> + *<1> }        [-- position args inst    --]",
-                                                                                                                          "abc(a=>?int::T,b=>?int::T){ *a + *b }      [-- named args inst       --]",
-                                                                                                                          "abc(a=>else(1),b=>else(2)){ *a + *b }      [-- default args inst     --]",
-                                                                                                                          "abc(a=>?int::T,b=>?>3.else(4)){ *a + *b }  [-- contextual args inst  --]",
-                                                                                                                          "abc(a=>?int::T,b=>|(*a +10)){ _.*b }       [-- dependent arg inst    --]",
-                                                                                                                          "(_,_){*0 + *1}                             [-- 2-arg lambda inst     --]"),
-                                                         docWrap(CODE_TYPE, "a call with apply defined by an lhs obj and a sequence of insts",
-                                                                 "12.plus(mult(_))            [-- 2-depth code           --]",
-                                                                 "1-<[_,-<[_,_]>-]>-.sum()    [-- sugar'd branching code --]"),
-                                                         //  docWrap(OBJS_TYPE, "an ordered sequence poly of objs and
-                                                         // noobjs"),
-                                                         docWrap(FAIL_TYPE, "a reified exception obj that can be caught",
-                                                                 "fail::[ouch]                [-- a fail obj with message --]",
-                                                                 "fail::[doh] + 2             [-- plus(2) skipped over    --]",
-                                                                 "fail::[dah] + 2 + catch(9)  [-- fail flattened to 9     --]"),
-                                                         /// ///////////////////////////////////
-                                                         MEM_SPACE_TYPE = TypeBuilder.build().tid(SPACE_TID).vid(MEM_SPACE_TID)
-                                                                 // .isaPredicate(rec(uri(DATA).maybe().asUri(),
-                                                                 // URI_TYPE).maybe())
-                                                                 .constructor(instC(INST_CTOR_TID.rng(MEM_SPACE_TID), lst(isa_(REC_TYPE).tryToInst()),
-                                                                                    (lhs, inst) -> memSpace.of(inst.arg(0).asRec(), inst.arg(0).vid())),
-                                                                              Map.of(uri(DATA).maybe(),
-                                                                                     "a file location to save space state (reads on creation and writes on close)"))
-                                                                 .desc("an in-memory space with objs indexed by a topic trie").create(),
-=======
                 lst(MDoc.type(), MTest.type(), MPckg.type(), testType, mTypes.moduleType(testType),
                         //  docWrap(MONO_TYPE, "an atomic obj"),
                         //  docWrap(POLY_TYPE, "a obj composed of other objs"),
@@ -1415,7 +1300,7 @@ public class mInstSet extends AbstractInstSet {
                         LATTICE_THEORY_TYPE, BOUNDED_LATTICE_THEORY_TYPE, SEMILATTICE_THEORY_TYPE, NEAR_RING_THEORY_TYPE, POSET_THEORY_TYPE,
                         GRAPH_THEORY_TYPE, DIRECTED_GRAPH_THEORY_TYPE, DIRECTED_LABELED_GRAPH_THEORY_TYPE,
                         BOOLEAN_GRAPH_THEORY_TYPE,
-                        TENSOR_THEORY_TYPE, POLYNOMIAL_THEORY_TYPE, ACTION_THEORY_TYPE, MONOID_ACTION_THEORY_TYPE, docWrap(THEORY_FORM_TYPE,
+                        TENSOR_THEORY_TYPE, POLYNOMIAL_THEORY_TYPE, ACTION_THEORY_TYPE, RIGHT_MONOID_ACTION_THEORY_TYPE, MONOID_ACTION_THEORY_TYPE, docWrap(THEORY_FORM_TYPE,
                                 "a theory form — the key a type's theory block gives an instance: a theory's own name, or add_ or mul_ and a one-op theory's name; a union of uris",
                                 "theory_form::ring         [-- a theory with several op roles: its own name          --]",
                                 "theory_form::add_monoid   [-- a one-op theory: the instruction family its op binds  --]"),
@@ -1456,7 +1341,6 @@ public class mInstSet extends AbstractInstSet {
                                         Map.of(uri(DATA).maybe(),
                                                 "a file location to save space state (reads on creation and writes on close)"))
                                 .desc("an in-memory space with objs indexed by a topic trie").create(),
->>>>>>> Stashed changes
                                                         /*docWrap(ESTORE_SPACE_TYPE = TypeBuilder.build()
                                                                 .tid(SPACE_TID)
                                                                 .vid(ESTORE_SPACE_TID)
@@ -1880,14 +1764,9 @@ public class mInstSet extends AbstractInstSet {
                                         if (RANGE_INST_TID.equals(contraction.getKey().basePath())
                                                 && RANGE_LHS.equals(contraction.getValue().getFirst().atDirect(RANGE_RHS))) continue;
                                         out = Law.Helper.rewrite(out, contraction.getValue(),
-<<<<<<< Updated upstream
-                                                                 (scanned, start, length) -> Law.Helper.selects(
-                                                                         Rewriter.Helper.carriers(scanned).get(start), contraction.getKey()));
-                                    }
-=======
                                                 (scanned, start, length) -> Law.Helper.selects(
                                                         Rewriter.Helper.carriers(scanned).get(start), contraction.getKey()));
->>>>>>> Stashed changes
+                                    }
                                     return out;
                                 }),
                                 "folds a derived instruction's primitive composition back to the derived operation, from the type's declared \\(\\mathrm{derivation}\\): \\(\\mathrm{plus} \\cdot \\mathrm{neg} \\leadsto \\mathrm{minus}\\), \\(\\mathrm{mult} \\cdot \\mathrm{inv} \\leadsto \\mathrm{div}\\)"),
