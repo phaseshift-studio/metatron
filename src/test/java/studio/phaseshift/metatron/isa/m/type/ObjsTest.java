@@ -374,6 +374,51 @@ public class ObjsTest extends AbstractObjTest {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
+    /**
+     * AN ENDLESS STREAM HAS NO COUNT (Marko, 2026-12-28): a reducer weighs each member by its copies, and an open upper
+     * bound ({*}, {+}, {n,}) states no last copy, so count, sum and prod refuse (cInt#bound) rather than read the
+     * missing bound. The coefficient functions refuse it too: their int has no infinity.
+     */
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                "{*}5.count()                       % stream runs to infinity and does not converge",
+                "{+}5.count()                       % stream runs to infinity and does not converge",
+                "{2,}5.count()                      % stream runs to infinity and does not converge",
+                "{1,{+}2}.count()                   % stream runs to infinity and does not converge",
+                "2{*}.count()                       % stream runs to infinity and does not converge",
+                "{+}5.sum()                         % stream runs to infinity and does not converge",
+                "{*}2.5.sum()                       % stream runs to infinity and does not converge",
+                "{+}cmplx::[1.0,2.0].sum()          % stream runs to infinity and does not converge",
+                "{+}2.prod()                        % stream runs to infinity and does not converge",
+                "{+}2.5.prod()                      % stream runs to infinity and does not converge",
+                "{*}5.cc()                          % stream runs to infinity and does not converge",
+                "5{*}.cs()                          % stream runs to infinity and does not converge",
+                "{*}5.cp()                          % stream runs to infinity and does not converge",
+            },
+            delimiter = '%')
+    public void testAnEndlessStreamHasNoCount(final String code, final String refusal) {
+        AbstractMetatronTest.checkCodeRefusal(LOG, code, refusal);
+    }
+
+    /**
+     * Only a reducer reads the bound (cInt#bound): a bounded stream weighs each member by its copies, point times span,
+     * and a map over an endless stream steps each copy alone, so the stream keeps its open coefficient.
+     */
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                "{2}5{3}.count()                    % 6",
+                "{3}2.5.sum()                       % 7.5",
+                "{3}cmplx::[1.0,2.0].sum()          % cmplx::[3.0,6.0]",
+                "{+}5.plus(1)                       % {+}6",
+                "{+}2.5.plus(1.0)                   % {+}3.5",
+            },
+            delimiter = '%')
+    public void testOnlyAReducerReadsTheBound(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
     @ParameterizedTest
     @CsvSource(
             value = {

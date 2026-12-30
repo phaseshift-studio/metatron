@@ -1159,7 +1159,7 @@ public interface Machine extends Rec, AutoCloseable {
             final String name = term.isUri() ? term.uriValue().toString() : term.isStr() ? term.strValue() : "";
             if (MIN.equals(name) || MAX.equals(name))
                 return held.isNoObj() || (MIN.equals(name) ? ordered(obj, held) < 0 : ordered(obj, held) > 0);
-            return cInt.of(held.stream().mapToLong(member -> Obj.Helper.copies(member).max()).sum()).within(term.c());
+            return cInt.of(held.stream().mapToLong(member -> Obj.Helper.copies(member).bound()).sum()).within(term.c());
         }
 
         @SuppressWarnings("unchecked")

@@ -24,6 +24,10 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.Training;
 import studio.phaseshift.metatron.isa.AbstractObjTest;
 import studio.phaseshift.metatron.algebra.AlgebraTester;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.util.MTronException;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static studio.phaseshift.metatron.isa.m.mTypes.REAL_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 
@@ -213,6 +217,37 @@ public class RealTest extends AbstractObjTest {
     }, delimiter = '%')
     public void testProd(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * Real.plus, Real.minus and Real.mult weigh each operand by its copies (cInt#bound): an operand whose upper bound is
+     * open runs to infinity and refuses. The instructions hand them one copy at a time, so a Java caller is what reaches
+     * them with more.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "plus   % {3}2.5   % 1.0       % 8.5",
+            "minus  % {3}2.5   % 1.0       % 6.5",
+            "mult   % {2}2.5   % {2}1.0    % 10.0",
+            "plus   % 2.5      % {+}1.0    % stream runs to infinity and does not converge",
+            "minus  % {*}2.5   % 1.0       % stream runs to infinity and does not converge",
+            "mult   % 2.5      % {2,}1.0   % stream runs to infinity and does not converge",
+    }, delimiter = '%')
+    public void testArithmeticWeighsEachOperandByItsCopies(final String op, final String lhs, final String rhs, final String expected) {
+        final Real a = ObjmtronSerializer.parse(lhs).apply().asReal();
+        final Real b = ObjmtronSerializer.parse(rhs).apply().asReal();
+        if (expected.matches("-?[\\d.]+"))
+            assertEquals(Double.parseDouble(expected), arithmetic(op, a, b).realValue(), 0.00001d);
+        else
+            assertEquals(expected, assertThrows(MTronException.class, () -> arithmetic(op, a, b)).getMessage());
+    }
+
+    private static Real arithmetic(final String op, final Real lhs, final Real rhs) {
+        return switch (op) {
+            case "plus" -> lhs.plus(rhs);
+            case "minus" -> lhs.minus(rhs);
+            default -> lhs.mult(rhs);
+        };
     }
 
     /**

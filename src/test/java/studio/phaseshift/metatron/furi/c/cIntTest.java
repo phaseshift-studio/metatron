@@ -1,12 +1,12 @@
 /*
  * metatron: a distributed virtual machine and language
  *  Copyright (C) 2025- PhaseShift Studio, LLC
- *  
+ *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *  
+ *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
@@ -114,6 +114,32 @@ public class cIntTest extends AbstractCTest<Long, cInt> {
     }, delimiter = '%')
     public void testAbs(final String coefficient, final String expected) {
         assertEquals(cInt.of(expected), cInt.of(coefficient).abs());
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            // a stated upper bound is the bound, whatever the lower bound states
+            "7      % 7",
+            "3,9    % 9",
+            "?      % 1",
+            ",5     % 5",
+            "-5,-2  % -2",
+            "-*     % 0",
+            "a,5    % 5",
+            // an open upper bound runs to infinity
+            "*      % stream runs to infinity and does not converge",
+            "+      % stream runs to infinity and does not converge",
+            "3,     % stream runs to infinity and does not converge",
+            "**     % stream runs to infinity and does not converge",
+            // a named upper bound is no infinity, and no number until it is bound
+            "a      % the bound a is named, not stated",
+            "1,b    % the bound b is named, not stated"
+    }, delimiter = '%')
+    public void testBound(final String coefficient, final String expected) {
+        if (expected.matches("-?\\d+"))
+            assertEquals(Long.parseLong(expected), cInt.of(coefficient).bound());
+        else
+            assertEquals(expected, assertThrows(MTronException.class, () -> cInt.of(coefficient).bound()).getMessage());
     }
 
     @ParameterizedTest

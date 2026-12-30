@@ -289,6 +289,8 @@ c.contains(other)   // this is broader than or equal to other
 c.plus(other)       // ring addition (sums mins and maxes)
 c.mult(other)       // interval product (every pairwise product, min to max)
 c.span(other)       // narrowest interval containing both (NEW)
+c.bound()           // the upper bound as a long, for a reducer weighing copies; an open one refuses
+                    //   ("stream runs to infinity and does not converge"), a named one is not stated
 c.isZero()          // [0,0]
 c.isMaybe()         // [0,1]
 c.isSome()          // [1,∞)

@@ -259,7 +259,7 @@ public final class mInsts {
                         .rng(INT_TID, "a single product reduced int")
                         .argLst()
                         .seed(jnt(1))
-                        .body((lhs, inst) -> inst.seed().jvm(lhs.stream().map(l -> l.c().isOne() ? l.intValue() : Math.powExact(l.intValue(), l.c().max().intValue())).reduce(inst.seed().intValue(), (a, b) -> a * b)))
+                        .body((lhs, inst) -> inst.seed().jvm(lhs.stream().map(l -> l.c().isOne() ? l.intValue() : Math.powExact(l.intValue(), (int) l.c().bound())).reduce(inst.seed().intValue(), (a, b) -> a * b)))
                         .example("{1,2,3,4}.prod()", "24", null)
                         .law(Law.monoidic, Law.commutative, Law.semi_right_distributive, Law.pure)
                         .create(),
@@ -459,7 +459,7 @@ public final class mInsts {
                         .rng(REAL_TID, "the sum of the lhs reals")
                         .argLst()
                         .seed(real(0.0))
-                        .body((lhs, inst) -> inst.seed().jvm(lhs.stream().reduce(inst.seed(), (a, b) -> real(a.realValue() + (b.realValue() * b.c().max().doubleValue()))).realValue()))
+                        .body((lhs, inst) -> inst.seed().jvm(lhs.stream().reduce(inst.seed(), (a, b) -> real(a.realValue() + (b.realValue() * b.c().bound()))).realValue()))
                         .law(Law.monoidic, Law.commutative, Law.semi_right_distributive, Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -468,7 +468,7 @@ public final class mInsts {
                         .rng(REAL_TID, "the product of the lhs reals")
                         .argLst()
                         .seed(real(1.0))
-                        .body((lhs, inst) -> inst.seed().jvm(lhs.stream().map(l -> l.c().isOne() ? l.realValue() : Math.pow(l.realValue(), l.c().max())).reduce(inst.seed().realValue(), (a, b) -> a * b)))
+                        .body((lhs, inst) -> inst.seed().jvm(lhs.stream().map(l -> l.c().isOne() ? l.realValue() : Math.pow(l.realValue(), l.c().bound())).reduce(inst.seed().realValue(), (a, b) -> a * b)))
                         .law(Law.monoidic, Law.commutative, Law.semi_right_distributive, Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -3190,7 +3190,7 @@ public final class mInsts {
                                         .example("{3}5.cc()", "3", null)
                                         .example("{1,1,2}.cc()", "3", "the point coefficient of the stream")
                                         .example("{1,1,1,2,3,3}.order(cc())", "[2,{2}3,{3}1]", "sorted by point coefficient")
-                                        .body((lhs, inst) -> jnt(lhs.c().max()))
+                                        .body((lhs, inst) -> jnt(lhs.c().bound()))
                                         .law(Law.pure)
                                         .create(),
                                 InstBuilder.build()
@@ -3200,7 +3200,7 @@ public final class mInsts {
                                         .argLst()
                                         .desc("the coefficient function \\(f(\\{c\\}x) \\mapsto c\\): the span coefficient of the lhs")
                                         .example("5{3}.cs()", "3", null)
-                                        .body((lhs, inst) -> jnt(lhs.tid().s().max()))
+                                        .body((lhs, inst) -> jnt(lhs.tid().s().bound()))
                                         .law(Law.pure)
                                         .create(),
                                 InstBuilder.build()
@@ -3211,7 +3211,7 @@ public final class mInsts {
                                         .desc("the coefficient function \\(f(\\{c\\}x) \\mapsto c\\): the point coefficient of the lhs")
                                         .example("{3}5.cc()", "3", null)
                                         .example("{1,1,1,2,3,3}.order(cc())", "[2,{2}3,{3}1]", "sorted by point coefficient")
-                                        .body((lhs, inst) -> jnt(lhs.tid().p().max()))
+                                        .body((lhs, inst) -> jnt(lhs.tid().p().bound()))
                                         .law(Law.pure)
                                         .create(),
                                 ///////////////////////////////////////////////////////////////////////////////////////////////////////

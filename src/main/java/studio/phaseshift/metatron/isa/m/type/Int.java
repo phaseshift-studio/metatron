@@ -80,11 +80,11 @@ public interface Int extends Mono {
 
 
     default Int plus(final Int rhs) {
-        return this.jvm((this.intValue() * this.c().max()) + (rhs.intValue() * rhs.c().max())).c(cInt.ONE());
+        return this.jvm((this.intValue() * this.c().bound()) + (rhs.intValue() * rhs.c().bound())).c(cInt.ONE());
     }
 
     default Int mult(final Int rhs) {
-        return this.jvm((this.intValue() * this.c().max()) * (rhs.intValue() * rhs.c().max())).c(cInt.ONE());
+        return this.jvm((this.intValue() * this.c().bound()) * (rhs.intValue() * rhs.c().bound())).c(cInt.ONE());
     }
 
     default Int neg() {

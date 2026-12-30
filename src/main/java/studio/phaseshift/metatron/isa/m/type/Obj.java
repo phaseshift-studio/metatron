@@ -1766,7 +1766,7 @@ public interface Obj
         public static final BiFunction<Obj, Inst, Obj> RANGE = (lhs, inst) ->
                 lhs.take(cInt.of(inst.arg(0).intValue())).get1().take(cInt.of(inst.arg(1).intValue())).get0();
         private static final BiFunction<Obj, Inst, Obj> COUNT = (lhs, inst) -> inst.seed().jvm(lhs.stream()
-                .reduce(inst.seed(), (a, b) -> jnt(a.intValue() + Obj.Helper.copies(b).max())).intValue());
+                .reduce(inst.seed(), (a, b) -> jnt(a.intValue() + Obj.Helper.copies(b).bound())).intValue());
 
         /** A literal forward take consumes one prefix. Negative and computed bounds need the ordinary gather. */
         public static Long takeLimit(final Inst inst) {

@@ -1,12 +1,12 @@
 /*
  * metatron: a distributed virtual machine and language
  *  Copyright (C) 2025- PhaseShift Studio, LLC
- *  
+ *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *  
+ *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
@@ -204,6 +204,21 @@ public class cInt implements C<Long, cInt> {
         return this.max;
     }
 
+    /**
+     * The upper bound, for a reducer that weighs a member by its copies: count, sum and prod read it, as do the
+     * coefficient functions (Marko, 2026-12-28). An open upper bound ({*}, {+}, {n,}) states no last copy, so the
+     * stream runs to infinity, and the read refuses rather than return a value the stream never reaches. A named upper
+     * bound ({@link #of(String)}) is no infinity: it is stated once a binder binds it, and refuses as unstated until
+     * then.
+     */
+    public long bound() {
+        if (null != this.maxName)
+            throw MTronException.of("the bound %s is named, not stated", this.maxName);
+        if (null == this.max)
+            throw MTronException.of("stream runs to infinity and does not converge");
+        return this.max;
+    }
+
     @Override
     public cInt plus(final cInt rhs) {
         final Long newMin = (null == this.min || null == rhs.min) ? null : (this.min + rhs.min);
@@ -211,7 +226,7 @@ public class cInt implements C<Long, cInt> {
         return new cInt(newMin, newMax);
     }
 
-    
+
     /*@Override
     public cInt minus(final cInt rhs) {
         final Long newMin = (null == this.min || null == rhs.min) ? null : (this.min - rhs.min);
@@ -226,7 +241,7 @@ public class cInt implements C<Long, cInt> {
         final Long max = this.min == null ? null : -this.min;
         return new cInt(min, max);
     }
-    
+
     public static cInt random(final Long cap) {
         final long first = -1L * RANDOM.nextLong(cap);
         final long second = RANDOM.nextLong(cap);

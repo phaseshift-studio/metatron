@@ -84,15 +84,15 @@ public interface Real extends Mono {
     }
 
     default Real plus(final Real rhs) {
-        return this.jvm((this.realValue() * this.c().max()) + (rhs.realValue() * rhs.c().max())).c(cInt.ONE());
+        return this.jvm((this.realValue() * this.c().bound()) + (rhs.realValue() * rhs.c().bound())).c(cInt.ONE());
     }
 
     default Real minus(final Real rhs) {
-        return this.jvm((this.realValue() * this.c().max()) - (rhs.realValue() * rhs.c().max())).c(cInt.ONE());
+        return this.jvm((this.realValue() * this.c().bound()) - (rhs.realValue() * rhs.c().bound())).c(cInt.ONE());
     }
 
     default Real mult(final Real rhs) {
-        return this.jvm((this.realValue() * this.c().max()) * (rhs.realValue() * rhs.c().max())).c(cInt.ONE());
+        return this.jvm((this.realValue() * this.c().bound()) * (rhs.realValue() * rhs.c().bound())).c(cInt.ONE());
     }
 
     default Real neg() {

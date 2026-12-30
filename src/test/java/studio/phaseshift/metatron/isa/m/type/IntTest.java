@@ -24,6 +24,10 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.Training;
 import studio.phaseshift.metatron.isa.AbstractObjTest;
 import studio.phaseshift.metatron.algebra.AlgebraTester;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.util.MTronException;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static studio.phaseshift.metatron.isa.m.mTypes.INT_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 
@@ -227,6 +231,31 @@ public class IntTest extends AbstractObjTest {
     }, delimiter = '%')
     public void testSum(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * Int.plus and Int.mult weigh each operand by its copies (cInt#bound), as the int sum folds with plus: an operand
+     * whose upper bound is open runs to infinity and refuses. The instructions hand them one copy at a time, so a Java
+     * caller is what reaches them with more.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "plus   % {3}2   % 1      % 7",
+            "mult   % {2}2   % {3}1   % 12",
+            "plus   % 2      % {+}1   % stream runs to infinity and does not converge",
+            "mult   % {*}2   % 1      % stream runs to infinity and does not converge",
+    }, delimiter = '%')
+    public void testArithmeticWeighsEachOperandByItsCopies(final String op, final String lhs, final String rhs, final String expected) {
+        final Int a = ObjmtronSerializer.parse(lhs).apply().asInt();
+        final Int b = ObjmtronSerializer.parse(rhs).apply().asInt();
+        if (expected.matches("-?\\d+"))
+            assertEquals(Long.parseLong(expected), arithmetic(op, a, b).intValue());
+        else
+            assertEquals(expected, assertThrows(MTronException.class, () -> arithmetic(op, a, b)).getMessage());
+    }
+
+    private static Int arithmetic(final String op, final Int lhs, final Int rhs) {
+        return "plus".equals(op) ? lhs.plus(rhs) : lhs.mult(rhs);
     }
 
     /**

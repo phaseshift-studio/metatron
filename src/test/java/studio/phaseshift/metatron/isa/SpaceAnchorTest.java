@@ -227,6 +227,21 @@ public class SpaceAnchorTest extends AbstractMetatronTest {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
+    /**
+     * A point coefficient condition counts the values the slot holds (Machine.Helper#replace), and a slot that holds an
+     * endless stream has no count (cInt#bound): the write refuses rather than read the missing bound.
+     */
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                "/anchor/qk -> {+}5; </anchor/qk?replace={1,}_> -> 6     % stream runs to infinity and does not converge",
+                "/anchor/ql -> {*}5; </anchor/ql?replace={,3}_> -> 6     % stream runs to infinity and does not converge",
+            },
+            delimiter = '%')
+    void testAConditionalReplaceRefusesAnEndlessSlot(final String code, final String refusal) {
+        AbstractMetatronTest.checkCodeRefusal(LOG, code, refusal);
+    }
+
     /** A store applies its merges one at a time (Machine.Helper#merge): every thread's merges are written. */
     @Test
     void testConcurrentMergesOfOneSlotAllWrite() throws Exception {
