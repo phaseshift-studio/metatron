@@ -21,6 +21,8 @@ package studio.phaseshift.metatron.isa.m.mach.network;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.algebra.rewrite.LocationResolver;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Placement;
@@ -147,6 +149,20 @@ public class ShardTargetSelectionTest extends AbstractMetatronTest {
         assertTrue(DistributedSweep.layout(compiled).lanes().stream()
                            .noneMatch(lane -> lane.code().insts().stream().anyMatch(inst -> EVAL_INST_TID.equals(inst.tid().basePath()))),
                    "a lane is a program keyed by its place, never a bound route: " + compiled);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "0.*::net/peer.>>.>>host % false",
+            "1.*~::net/topology.rshift(format) % false",
+            "0.*::net/peer.rshift?place=[peer]() % true",
+            "{[k=>1],[k=>2]}.rshift(k) % true"
+    })
+    void testProjectionPlacement(final String expression, final boolean remote) {
+        Network.Helper.index(client(EVALER, EVAL_INST_TID));
+        final Code compiled = Machine.current().compiler().process().rewriter()
+                .apply(ObjmtronSerializer.parse(expression).asCode()).asCode();
+        assertEquals(remote ? List.of(EVALER) : List.of(), DistributedSweep.layout(compiled).routes(), compiled::toString);
     }
 
     @Test

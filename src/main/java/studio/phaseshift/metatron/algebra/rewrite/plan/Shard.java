@@ -455,6 +455,12 @@ public final class Shard {
         // are the owners, and none is dropped or dealt another's part. Its run must start at the read, or the read stays
         // home, and what it hands on is a bag the partition after it deals as any other
         final boolean addressed = owned && 1 == runIndex;
+        // Projecting a field is pure, but shipping its enclosing obj can construct a new client or lose a
+        // native body. Keep a projection of a computed input here unless the program states its placement.
+        // A literal is already known, and an addressed lane reads its own part at the owner.
+        if (!literal && !addressed && runIndex < end && RSHIFT_INST_TID.equals(insts.get(runIndex).tid().basePath())
+                && insts.subList(0, end).stream().noneMatch(inst -> inst.tid().hasQ(PLACE)))
+            return null;
         if (owned && !addressed && Partition.Kind.OWNER == split.kind())
             return null;
         // A PLACED SET IS ONE VALUE (Marko, 2026-12-02: "*g * *g shouldn't require sum()"): a read of its own address
