@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.experiment.location;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import studio.phaseshift.metatron.experiment.Experiment;
 import studio.phaseshift.metatron.experiment.location.LocationBatches.Plan;
@@ -32,6 +33,7 @@ import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Partitioning with the Range Algebra. A coordinator and three local peers share the checkout. */
 @Isolated("Harvests three peers and mounts /data on all four machines")
@@ -101,6 +103,27 @@ public class LocationLoadTest extends Experiment {
             Files.writeString(Path.of("target/location-" + (full ? "full-" : "sample-") + mode + ".csv"), report);
             System.out.print(report);
         }
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {"1%2%3%3", "1%1%5%2", "90078%0%0%1", "90078%0%0%2"}, delimiter = '%')
+    void batchSizes(final int a, final int b, final int c, final int size) {
+        final int rounds = Math.ceilDiv(a + b + c, size);
+        final int[] totals = new int[rounds];
+        int preceding = 0;
+        for (final int rows : new int[]{a, b, c}) {
+            int start = 0;
+            for (int round = 0; round < rounds; round++) {
+                final int end = LocationBatches.boundary(round + 1, rounds, preceding, rows);
+                assertTrue(end >= start, "worker slice moved backward");
+                totals[round] += end - start;
+                start = end;
+            }
+            assertEquals(rows, start);
+            preceding += rows;
+        }
+        for (final int total : totals)
+            assertTrue(total > 0 && total <= size, "invalid round size " + total);
     }
 
     private static void physicalAccess() {

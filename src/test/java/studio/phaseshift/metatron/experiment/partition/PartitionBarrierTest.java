@@ -33,7 +33,7 @@ public class PartitionBarrierTest extends Experiment {
 
     /** One route counts each page. An incomplete last page must survive, and an exact multiple emits no empty page. */
     @ParameterizedTest
-    @CsvSource({"999,1000", "1000,1000", "1001,1000", "1999,1000", "2000,1000", "2001,1000", "31,10", "31,1"})
+    @CsvSource(value = {"999%1000", "1000%1000", "1001%1000", "1999%1000", "2000%1000", "2001%1000", "31%10", "31%1"}, delimiter = '%')
     void pages(final int count, final int size) {
         final String source = "1.{0," + (count - 1) + "}plus(1).partition?<=#{0," + size + "}(_ => count())";
         final List<Long> pages = new ArrayList<>();

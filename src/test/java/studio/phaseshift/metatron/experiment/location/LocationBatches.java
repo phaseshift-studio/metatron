@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.experiment.location;
 
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.util.MTronException;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -67,14 +68,18 @@ final class LocationBatches implements AutoCloseable {
             }
             // This bounds the staged input per round across workers. Instruction domains apply inside a round.
             final int size = Integer.parseInt(System.getProperty("locations.batch", "3000"));
-            if (size < 1) throw new IllegalArgumentException("locations.batch must be positive");
+            if (size < 1) throw MTronException.of("locations.batch must be positive");
             final int rounds = Math.ceilDiv(count, size);
             for (int round = 0; round < rounds; round++) {
                 final List<String> reads = new ArrayList<>();
+                int preceding = 0;
                 for (int worker = 0; worker < (owned ? 3 : 1); worker++) {
                     final List<String> lines = rows.get(worker);
                     final Path file = this.directory.resolve(round + "-" + worker + ".jsonld");
-                    Files.write(file, lines.subList(round * lines.size() / rounds, (round + 1) * lines.size() / rounds), UTF_8);
+                    final int start = boundary(round, rounds, preceding, lines.size());
+                    final int end = boundary(round + 1, rounds, preceding, lines.size());
+                    Files.write(file, lines.subList(start, end), UTF_8);
+                    preceding += lines.size();
                     reads.add(owned ? (worker + 1) + "=>from(<fs:" + file + ">)" : "*<fs:" + file + "?partq=3>");
                 }
                 final String input = owned ? "[" + String.join(",", reads) + "]" : reads.getFirst();
@@ -86,6 +91,15 @@ final class LocationBatches implements AutoCloseable {
             this.close();
             throw failure;
         }
+    }
+
+    /** Distribute each worker’s remainder across consecutive rounds, continuing where the previous worker stopped. */
+    static int boundary(final int round, final int rounds, final int preceding, final int rows) {
+        final int first = preceding % rounds;
+        final int extra = rows % rounds;
+        final int beforeWrap = Math.min(extra, Math.max(0, round - first));
+        final int afterWrap = Math.min(round, Math.max(0, extra - (rounds - first)));
+        return round * (rows / rounds) + beforeWrap + afterWrap;
     }
 
     List<String> programs() {

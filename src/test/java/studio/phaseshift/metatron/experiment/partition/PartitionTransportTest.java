@@ -53,7 +53,7 @@ public class PartitionTransportTest extends Experiment {
         final var result = Machine.evaluate(program).stream().toList();
         final long elapsed = System.nanoTime() - start;
         final Wire after = Wire.read();
-        System.out.printf("MEASURE,%s,%d,%d,%d,%d,%d%n", name, expected, after.sent - before.sent,
+        System.out.printf("MEASURE,\"%s\",%d,%d,%d,%d,%d%n", name, expected, after.sent - before.sent,
                 after.received - before.received, after.exchanges - before.exchanges, elapsed / 1000000);
         long members = 0;
         long lanes = 0;
@@ -68,6 +68,7 @@ public class PartitionTransportTest extends Experiment {
         if (expected > 0) {
             System.out.printf("LANES,%s,%d,%d%n", name, lanes, members);
             assertEquals(expected, members, name);
+            assertEquals(lanes, after.exchanges - before.exchanges, name);
         }
         return lanes;
     }
