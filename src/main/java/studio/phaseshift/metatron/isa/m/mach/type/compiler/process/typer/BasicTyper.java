@@ -89,7 +89,8 @@ public class BasicTyper extends Component.Base implements Typer {
                         rec(mutableMap(
                                 uri(Typer.UNFOLD_URI), jnt(Typer.UNFOLD_DEFAULT),
                                 uri(Typer.UNFOLD_LST), jnt(Typer.UNFOLD_DEFAULT),
-                                uri(Typer.UNFOLD_REC), jnt(Typer.UNFOLD_DEFAULT))));
+                                uri(Typer.UNFOLD_REC), jnt(Typer.UNFOLD_DEFAULT),
+                                uri(Typer.UNFOLD_STR), jnt(Typer.UNFOLD_DEFAULT))));
         /*this.jvm().put(uri("verify"), instLambda(lst(ALL_TYPE, T(LST_TID.poly(LAW_TID.maybeSome()))), (_, inst) -> {
             if (inst.arg(0).isObjInst())
                 return AlgebraTool.analyzeTypeInst(

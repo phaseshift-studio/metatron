@@ -218,16 +218,18 @@ public class TyperTest extends AbstractMetatronTest {
 
     /**
      * HOW FAR A SPAN MAY UNFOLD IS THE TYPER'S STATE (Marko, 2026-11-24):
-     * {@code unfold=>[uri=>int::T, lst=>int::T, rec=>int::T]}, 100 each by default. A uri's span unfolds its path into
-     * |n| copies ({@code <a>{n}}, {@code pow(n)}, a span it takes from its lhs), a lst's axis lays a span's copies
-     * ({@code [5{n}]}), a rec's span joins its powers ({@code [a=>b]{n}}), and a span past its bound fails. A span of
-     * one copy unfolds nothing, so the converse is never refused. Each row: the chain % its value.
+     * {@code unfold=>[uri=>int::T, lst=>int::T, rec=>int::T, str=>int::T]}, 100 each by default. A uri's span unfolds
+     * its path into |n| copies ({@code <a>{n}}, {@code pow(n)}, a span it takes from its lhs), a lst's axis lays a span's
+     * copies ({@code [5{n}]}), a rec's span joins its powers ({@code [a=>b]{n}}), the str sum lays a str's copies end to
+     * end ({@code {n}'a'.sum()}), and a span past its bound fails. A span of one copy unfolds nothing, so the converse is
+     * never refused. Each row: the chain % its value.
      */
     @ParameterizedTest
     @CsvSource(
             delimiter = '%',
             value = {
-                    "*::compiler/process/typer/unfold          % [uri=>100,lst=>100,rec=>100]",
+                    "*::compiler/process/typer/unfold          % [uri=>100,lst=>100,rec=>100,str=>100]",
+                    "*::compiler/process/typer/unfold/str      % 100",
                     "<a>{100}.count()                 % 1",
                     "<a>{-100}.count()                % 1",
                     "<a>{101}                         % <ERROR>",
@@ -239,6 +241,8 @@ public class TyperTest extends AbstractMetatronTest {
                     "\"a\"{101}.as(uri::T)            % <ERROR>",
                     "[5{100}]>-.count()               % 100",
                     "[5{101}]                         % <ERROR>",
+                    "{100}'a'.sum().count()           % 1",
+                    "{101}'a'.sum()                   % <ERROR>",
                     "<a/b>.pow(-1)                    % b/a",
                     // a rec's span joins its powers within the bound, and an open one stops at the first that holds no
                     // traversal, so
@@ -302,10 +306,16 @@ public class TyperTest extends AbstractMetatronTest {
             checkCodeParseApply(LOG, "[a=>{a,b},b=>{a,b}]{1,2}", "<ERROR>");
             checkCodeParseApply(LOG, "[a=>{a,b,c},b=>{a,b,c},c=>{a,b,c}]{2}", "<ERROR>");
             checkCodeParseApply(LOG, "[a=>{b,c,e}]{1}", "[a=>{b,c,e}]");
+            // the str sum's copies of a str, as the bound reads them live
+            ObjmtronSerializer.parse("@::compiler/process/typer/unfold >>= [str => 2]").apply();
+            checkCodeParseApply(LOG, "{2}'a'.sum()", "'aa'");
+            checkCodeParseApply(LOG, "{3}'a'.sum()", "<ERROR>");
+            checkCodeParseApply(LOG, "@::compiler/process/typer/unfold >>= [str => 'many']", "<ERROR>");
         } finally {
             Machine.current().compiler().process().typer().at("unfold/uri", jnt(Typer.UNFOLD_DEFAULT), Poly.MUTABLE);
             Machine.current().compiler().process().typer().at("unfold/lst", jnt(Typer.UNFOLD_DEFAULT), Poly.MUTABLE);
             Machine.current().compiler().process().typer().at("unfold/rec", jnt(Typer.UNFOLD_DEFAULT), Poly.MUTABLE);
+            Machine.current().compiler().process().typer().at("unfold/str", jnt(Typer.UNFOLD_DEFAULT), Poly.MUTABLE);
         }
         checkCodeParseApply(LOG, "<a>{3}", "a/a/a");
         checkCodeParseApply(LOG, "[a=>b,b=>c,c=>d]{3}", "[a=>[b=>[c=>d]]]");

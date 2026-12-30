@@ -63,7 +63,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * <pre>
  * typer::[check=>[code_resolve=>bool::T, inst_rng=>bool::T, inst_dom=>bool::T,
  *                 type_pred=>bool::T, obj_write=>bool::T],
- *         unfold=>[uri=>int::T, lst=>int::T]]
+ *         unfold=>[uri=>int::T, lst=>int::T, rec=>int::T, str=>int::T]]
  * </pre>
  * Beside {@code check}, {@code unfold} bounds how many copies a span may unfold into ({@link #UNFOLD}), and the typer's
  * {@code analyzer} keeps what it is asked: the type at an address ({@link #type}).
@@ -143,6 +143,11 @@ public interface Typer extends Component, Compiler.Stage<Code> {
      * since a cycle with a branch doubles them at every power.
      */
     fURI UNFOLD_REC = f("rec");
+    /**
+     * the most copies of a str the str sum lays end to end: {@code {n}'a'.sum()} is n a's (Marko, 2026-12-29: the str
+     * sum weighs its copies, "like {3}2.sum() yields 6"), so the copies past the bound fail as a lst's do.
+     */
+    fURI UNFOLD_STR = f("str");
     /**
      * the bound an unfold the state does not name reads.
      */
@@ -538,7 +543,8 @@ public interface Typer extends Component, Compiler.Stage<Code> {
 
         /**
          * MAY THIS SPAN UNFOLD? A span of n unfolds into |n| copies, and the bound is the current machine's
-         * {@code ::compiler/process/typer/unfold} entry for {@code carrier} ({@link #UNFOLD_URI}, {@link #UNFOLD_LST}, {@link #UNFOLD_REC}),
+         * {@code ::compiler/process/typer/unfold} entry for {@code carrier} ({@link #UNFOLD_URI}, {@link #UNFOLD_LST}, {@link #UNFOLD_REC},
+         * {@link #UNFOLD_STR}),
          * {@link #UNFOLD_DEFAULT} when the state names none, read raw as the check points are, since it is asked while
          * objs are being built. A span of at most one copy (the unit, the obj itself, its converse, which reverses each
          * brace and sub-word a lst holds once) unfolds nothing, so it is never refused and reads no state.

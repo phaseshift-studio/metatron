@@ -3987,14 +3987,16 @@ public final class mInsts {
     }
 
     /**
-     * a str's copies in the str sum, end to end. a str has no inverse, so an anti-copy, which a bag of strs keeps when
-     * its total is still a count ({'b','c',{-1}'a'}), refuses, and so does a length past a str's, which String.repeat
-     * would throw as an Error no step catches.
+     * a str's copies in the str sum, end to end, as many as the typer's unfold for strs admits (Typer.UNFOLD_STR). a str
+     * has no inverse, so an anti-copy, which a bag of strs keeps when its total is still a count ({'b','c',{-1}'a'}),
+     * refuses first, and so do copies whose length together is past a str's, which String.repeat would throw as an Error
+     * no step catches.
      */
     private static String repeated(final Obj str) {
         final long copies = str.c().bound();
         if (copies < 0L)
             throw MTronException.of("the sum of a str stream counts %s copies of %s: a str has no inverse", copies, str);
+        Typer.Helper.unfolds(Typer.UNFOLD_STR, copies);
         if (copies > Integer.MAX_VALUE / Math.max(1, str.strValue().length()))
             throw MTronException.of("the sum of a str stream counts %s copies of %s: more than a str holds", copies, str);
         return str.strValue().repeat((int) copies);

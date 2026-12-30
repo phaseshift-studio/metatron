@@ -393,7 +393,7 @@ can later become a finer realization than true/false):
 ```
 typer::[refuse_redefinition=>true,
         check=>[code_resolve=>false, inst_rng=>true, inst_dom=>true, type_pred=>true, obj_write=>true],
-        unfold=>[uri=>100, lst=>100, rec=>100], verify=>…, audit=>…, analyzer=>…]
+        unfold=>[uri=>100, lst=>100, rec=>100, str=>100], verify=>…, audit=>…, analyzer=>…]
 ```
 
 The boot default is every point on except `code_resolve`; a boot profile names only the points it overrides
@@ -456,7 +456,8 @@ Enforcement sites ask the gateway (`Typer.Helper`), never a static set: the proc
 before a write, the obj before a type-predicate test, the selector before a dynamic resolution.
 
 Beside `check`, the typer's `unfold` field bounds how many copies a span may unfold into, one `int::T` per carrier
-(`unfold=>[uri=>100, lst=>100, rec=>100]` by default; a boot profile overrides with `typer/unfold => [uri => 1000]`).
+(`unfold=>[uri=>100, lst=>100, rec=>100, str=>100]` by default; a boot profile overrides with
+`typer/unfold => [uri => 1000]`).
 The sites that unfold a span ask `Typer.Helper.unfolds`, which answers the span or throws past the bound. Three are a
 uri's path: `mParser.m_uri` for `<w>{n}`, `MUri.clone` for a span a uri takes from its lhs, and `pow(n)`. Three are a
 lst's: `Lst.Helper.laid` for the copies laid along a lst axis (`[3{2}]`); `Lst.Helper.power` and its `copies` for a
@@ -466,10 +467,11 @@ built, and its sum by its powers' copies together, as a rec's range is by its po
 the words a sum or `as(uri::T)` expands a lst into, measured before any is built and bounded, as a rec's powers are, by
 the copies of the lst's own letters it holds, each sub-word its copies share held once and each brace they share read
 once, so nested spans of sub-words cannot hide their words.
-The last is `Rec.Helper.power`, which the rec parser calls for
+Then `Rec.Helper.power`, which the rec parser calls for
 `[…]{n}`: a finite span is bounded by its largest power, an open one (`{+}`, `{*}`) by each power that holds a walk,
 and every power past the first, and the sum a range builds, by the copies of the rec's walks it holds, since a cycle
-with a branch doubles them at every power.
+with a branch doubles them at every power. And the str sum (`mInsts.repeated`) asks `Typer.Helper.unfolds` for the
+copies of each str it lays end to end (`{n}'a'.sum()`, `Typer.UNFOLD_STR`).
 A span of one copy (the unit, the obj, its converse) reads no state:
 
 ```java

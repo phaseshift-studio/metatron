@@ -353,7 +353,7 @@ copies of a lst's own letters it holds that the words a sum or `as(uri::T)` expa
 together (`[{a,b}]{1,6}`), and `rec` for the powers a rec's span joins and the copies of its walks
 a power, or a range's sum, holds (`[a=>b]{n}`, each power of a range, the closure `{+}`, which stops at the first power
 that holds no
-walk). A span past its bound fails, so a cycle's closure does, and a boot profile overrides a bound with
+traversal), and `str` for the copies of a str the str sum lays end to end (`{n}'a'.sum()`). A span past its bound fails, so a cycle's closure does, and a boot profile overrides a bound with
 `typer/unfold => [uri => 1000]`:
 
 ```mtron_pre

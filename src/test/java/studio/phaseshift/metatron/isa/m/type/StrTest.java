@@ -24,9 +24,12 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.Training;
 import studio.phaseshift.metatron.isa.AbstractObjTest;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import studio.phaseshift.metatron.algebra.AlgebraTester;
 import static studio.phaseshift.metatron.isa.m.mTypes.STR_TYPE;
@@ -131,17 +134,33 @@ public class StrTest extends AbstractObjTest {
     }
 
     /**
-     * A str has no inverse, so the sum refuses an anti-copy a bag keeps while its total is still a count, and it refuses
-     * more copies than a str holds rather than let String.repeat throw an Error no step catches.
+     * A str has no inverse, so the sum refuses an anti-copy a bag keeps while its total is still a count, before it reads
+     * any bound, and it lays no more copies than the typer's unfold for strs admits (Typer.UNFOLD_STR, 100 by default).
      */
     @ParameterizedTest
     @CsvSource(value = {
             "{'b','c',{-1}'a'}.sum()                % a str has no inverse",
-            "{3000000000}'a'.sum()                  % more than a str holds",
-            "{2000000000}'ab'.sum()                 % more than a str holds",
+            "{{60}'b',{60}'c',{-101}'a'}.sum()      % a str has no inverse",
+            "{101}'a'.sum()                         % 101 copies unfold past the typer's bound for str",
+            "{3000000000}'a'.sum()                  % 3000000000 copies unfold past the typer's bound for str",
     }, delimiter = '%', quoteCharacter = '~')
-    public void testSumRefusesWhatAStrCannotHold(final String code, final String refusal) {
+    public void testSumRefusesAnAntiCopyAndCopiesPastItsUnfold(final String code, final String refusal) {
         AbstractMetatronTest.checkCodeRefusal(LOG, code, refusal);
+    }
+
+    /**
+     * ... and under a bound raised past what a str holds, the sum refuses the length rather than let String.repeat throw
+     * an Error no step catches.
+     */
+    @Test
+    public void testSumRefusesMoreThanAStrHolds() {
+        try {
+            Machine.current().compiler().process().typer().at("unfold/str", jnt(Long.MAX_VALUE), Poly.MUTABLE);
+            AbstractMetatronTest.checkCodeRefusal(LOG, "{3000000000}'a'.sum()", "more than a str holds");
+            AbstractMetatronTest.checkCodeRefusal(LOG, "{2000000000}'ab'.sum()", "more than a str holds");
+        } finally {
+            Machine.current().compiler().process().typer().at("unfold/str", jnt(Typer.UNFOLD_DEFAULT), Poly.MUTABLE);
+        }
     }
 
     @ParameterizedTest
