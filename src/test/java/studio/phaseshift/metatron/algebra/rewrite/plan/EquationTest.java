@@ -18,12 +18,27 @@
 
 package studio.phaseshift.metatron.algebra.rewrite.plan;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.sys.ui.tool.ProfileTool;
+import studio.phaseshift.metatron.isa.m.type.Code;
+import studio.phaseshift.metatron.isa.m.type.Inst;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.*;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 
 /**
  * THE EQUATION KEEPS AN INSTRUCTION'S COEFFICIENTS (span-and-point-coefficient-algebra): a run of mult is the power of
@@ -106,5 +121,43 @@ public class EquationTest extends AbstractMetatronTest {
     })
     void the_equation_counts_a_read(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A PROGRAM'S EQUATION, ITS STEPS STATED AS LANE STEPS AND ITS PROFILE TABLE READ ITS ARGUMENTS AS WRITTEN
+     * (2026-12-29). A pointer argument, an {@code !} over a lambda that counts its runs, a keyed {@code !*} to an address
+     * where the same kind of auto is stored, and an {@code !} one level down in a bound instruction (where profile()
+     * asks whether it is resolved), is evaluated only when the program runs, as projecting the same arguments
+     * evaluates each. A branch's members are still read through its lanes (BranchInst), which run them too.
+     */
+    @Test
+    void the_equation_a_stated_step_and_a_profile_evaluate_no_pointer_argument() {
+        final AtomicInteger runs = new AtomicInteger();
+        final Inst counter = instLambda((lhs, inst) -> {
+            runs.incrementAndGet();
+            return jnt(runs.get());
+        });
+        // a relative name, the machine's own: an auto written under /m is stored with its instructions
+        Machine.write(f("inspection_counter"), auto_(counter).tryToInst());
+        try {
+            final Inst direct = block_(auto_(counter).tryToInst()).tryToInst().asInst();
+            final Inst keyed = ObjmtronSerializer.parse("block(x=>!*inspection_counter)").asCall().tryToInst().asInst();
+            final Inst bound = instLambda(lst(auto_(counter).tryToInst()), (lhs, inst) -> lhs);
+            final Inst deep = block_(bound).tryToInst().asInst();
+            final Code program = code(List.of(start_(jnt(1)).tryToInst().asInst(), direct, keyed, deep));
+            runs.set(0);
+            Equation.of(program);
+            Shard.stated(direct, direct);
+            Shard.stated(keyed, null);
+            Shard.stated(deep, null);
+            new ProfileTool(program, 40);
+            assertEquals(0, runs.get(), "the equation, a stated step or the profile evaluated a pointer argument");
+            assertEquals(1, direct.args().elements().toList().size(), "the direct pointer is the one argument");
+            keyed.arg(0);
+            assertEquals(1, bound.args().elements().toList().size(), "the bound instruction's pointer is its one argument");
+            assertEquals(3, runs.get(), "projecting the arguments evaluates each pointer");
+        } finally {
+            Machine.write(f("inspection_counter"), noobj());
+        }
     }
 }

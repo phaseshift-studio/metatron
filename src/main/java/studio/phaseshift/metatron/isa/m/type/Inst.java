@@ -263,11 +263,13 @@ public interface Inst extends Call {
      * Returns true if this instruction's function is a native Java lambda ({@link #isJavaFunction()}), or if one of its
      * arguments is an instruction or a code that contains one, at any depth. A chain-built instruction may carry no
      * function of its own while its argument does (a status is {@code auto_(instLambda(...))}), so
-     * {@code isJavaFunction()} implies {@code containsJavaFunction()}, never the reverse.
+     * {@code isJavaFunction()} implies {@code containsJavaFunction()}, never the reverse. The arguments are read as
+     * written ({@link Helper#arguments}), so a pointer argument is asked as the pointer and not evaluated; a keyed
+     * argument is listed as its rel, which contains no Java function.
      */
     @Override
     default boolean containsJavaFunction() {
-        return this.isJavaFunction() || this.args().elements().anyMatch(
+        return this.isJavaFunction() || Helper.arguments(this).anyMatch(
                 arg -> arg.isObjInst() ? arg.asInst().containsJavaFunction() :
                         arg.isCode() && arg.asCode().containsJavaFunction());
     }
@@ -337,7 +339,8 @@ public interface Inst extends Call {
     default boolean isResolved(final boolean nested) {
         final boolean resolved = this.hasf();
         if (!nested || !resolved || this.isBlocking()) return resolved;
-        return this.args().elements().allMatch(c -> c.isResolved(true))
+        // the arguments as written: asking whether a pointer argument is bound evaluates it not (Helper.arguments)
+        return Helper.arguments(this).allMatch(c -> c.isResolved(true))
                 && (!this.f().appliesArgumentElements() || !this.arg(0).isLst()
                 || this.arg(0).lstValue().stream().allMatch(slot -> slot.isResolved(true)));
     }
@@ -680,6 +683,21 @@ public interface Inst extends Call {
     }
 
     final class Helper {
+
+        /**
+         * AN INSTRUCTION'S ARGUMENTS AS WRITTEN, NONE OF THEM EVALUATED (2026-12-29): a pointer argument is listed as the
+         * pointer, never as the obj at its address, as one in a rec or a lst is written. {@link Lst#elements()} evaluates
+         * every pointer in the lst, runs a code that starts with one and runs an initial instruction, which a writer, a
+         * lane step's statement, an equation or a profile listing a program's arguments must not do; applying the
+         * instruction computes its arguments, and that is where they run. Only a lst evaluates what it lists: a keyed
+         * argument is listed as its rel, whose ends are read with {@link Rel#firstDirect()} and {@link Rel#secondDirect()}.
+         *
+         * @param inst the instruction read
+         * @return its arguments in order
+         */
+        public static Stream<Obj> arguments(final Inst inst) {
+            return inst.args().isLst() ? argumentElements(inst.args()).stream() : inst.args().<Obj>elements();
+        }
 
         /**
          * AN INSTRUCTION CONSTRUCTS THE LITERALS IT TAKES, RIGHT BEFORE IT APPLIES (Marko, 2026-12-26). A program read

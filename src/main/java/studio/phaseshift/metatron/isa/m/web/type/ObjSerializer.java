@@ -31,7 +31,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
-import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.BASE_TYPES;
 import static studio.phaseshift.metatron.Tokens.QPROC;
@@ -259,19 +258,6 @@ public interface ObjSerializer<T> extends Rec, Serializer<Obj, T>, InstSetProvid
          */
         public static Map<Obj, Obj> losslessFields(final Rec rec) {
             return rec instanceof InstSet ? without(rec, field -> field.getKey().equals(uri(QPROC))) : rec.jvm();
-        }
-
-        /**
-         * AN INSTRUCTION'S ARGUMENTS FOR A WRITER: a pointer argument is written as a pointer, as one in a rec or a lst
-         * is, never as the obj at its address (Marko, 2026-12-29: {@code |(|!*a)} is {@code block(!*a)}).
-         * {@link Lst#elements()} reads every pointer in the lst, a code that starts with one included, and runs an initial
-         * instruction, so {@code block(!*a)} was written with the obj at {@code a}.
-         *
-         * @param inst the instruction to write
-         * @return its arguments in order, a keyed one as its rel
-         */
-        public static Stream<Obj> arguments(final Inst inst) {
-            return inst.args().isLst() ? inst.args().lstValue().stream() : inst.args().<Obj>elements();
         }
 
         /**

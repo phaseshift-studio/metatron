@@ -344,6 +344,11 @@ public class PlanBuilderTest extends AbstractInstSetTest {
             "plus(mult?int<=int(2)) % -                                                % plus(mult?int<=int(2))",
             "plus(mult(2))          % plus?int<=int(mult(2).plus(1))                   % plus?int<=int(mult(2))",
             "plus(mult(2))          % plus?int<=int(mult?A<=A(2))                      % plus?int<=int(mult(2))",
+            // a pointer argument is stated as written, positional, keyed or in a code argument, and is read where the lane
+            // runs (2026-12-29)
+            "plus(!*a)              % -                                                % plus(!*a)",
+            "plus(x=>!*a)           % -                                                % plus(x=>!*a)",
+            "plus(mult(!*a))        % -                                                % plus(mult(!*a))",
     })
     void testALaneStepStatesItsTypes(final String written, final String contract, final String shipped) {
         final Inst stated = Shard.stated(ObjmtronSerializer.parse(written.trim()),

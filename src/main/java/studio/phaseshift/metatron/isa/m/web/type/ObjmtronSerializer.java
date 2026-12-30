@@ -722,7 +722,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
     }
 
     private String instArguments(final Inst inst, final int depth) {
-        final List<Obj> args = ObjSerializer.Helper.arguments(inst).filter(o -> !this.skipped(o)).toList();
+        final List<Obj> args = Inst.Helper.arguments(inst).filter(o -> !this.skipped(o)).toList();
         final String internal = args.stream().map(o -> {
             final StringBuilder temp = new StringBuilder();
             this.renderInstArg(temp, depth + 1, o);
@@ -1070,7 +1070,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
             final Inst inst = call.as();
             sb.append("  ".repeat(depth)).append(this.write(inst)).append("\n");
             if (null != inst.jvm()) {
-                ObjSerializer.Helper.arguments(inst).forEach(arg -> {
+                Inst.Helper.arguments(inst).forEach(arg -> {
                     if (arg.isObjCall() || arg.isObjs()) {
                         this.prettyPrintCode(sb, arg, depth + 1);
                     }

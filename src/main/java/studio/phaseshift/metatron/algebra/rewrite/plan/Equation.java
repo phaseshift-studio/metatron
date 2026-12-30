@@ -95,7 +95,10 @@ public final class Equation {
 
     private static String step(final Inst inst, final String in, final String p, final String here) {
         final fURI op = inst.tid().basePath();
-        final Obj arg = inst.args().isEmpty() ? null : inst.arg(0);
+        // the first argument as written: a keyed one's value is read direct, as Inst.arg(0) would evaluate a pointer
+        final Obj arg = inst.args().isEmpty() ? null : inst.args().isRec()
+                ? Inst.Helper.arguments(inst).findFirst().map(first -> first.asRel().secondDirect()).orElse(null)
+                : inst.arg(0);
         final cInt point = inst.tid().p();
         final cInt span = inst.tid().s();
         final boolean pointed = null != point && !point.isOne();
@@ -140,7 +143,8 @@ public final class Equation {
         }
         // Resolution can fill an omitted positional argument with noobj.
         final boolean omitted = inst.args().isLst() && 1 == inst.args().count() && arg.isNoObj();
-        final String args = omitted ? "" : inst.args().elements().map(a -> term(a, p, here)).collect(Collectors.joining(","));
+        // the arguments as written: an equation states a pointer argument and evaluates none (Inst.Helper.arguments)
+        final String args = omitted ? "" : Inst.Helper.arguments(inst).map(a -> term(a, p, here)).collect(Collectors.joining(","));
         return (in.isEmpty() ? "" : group(in) + ".") + (spanned ? "{" + span + "}" : "") + op.name()
                 + (pointed ? "{" + point + "}" : "") + "(" + args + ")";
     }

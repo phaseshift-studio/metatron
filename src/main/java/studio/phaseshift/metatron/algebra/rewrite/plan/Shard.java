@@ -867,17 +867,20 @@ public final class Shard {
      * written: a lift read off a declared derivation (J) keeps the domain its equation states, {@code split?<=int{*}},
      * which gathers the lane's whole part where a bare {@code split} would take one member at a time, and a keyed lift's
      * group holds it inside its rec, which rides untouched. A part with no objs folds the seed of the sum home
-     * recombines with, the empty rec, where untyped it folded the int overload's 0.
+     * recombines with, the empty rec, where untyped it folded the int overload's 0. Its arguments are read as written
+     * ({@link Inst.Helper#arguments}), the contract's too: a pointer argument is stated as the pointer, shipped as it,
+     * and read where the lane runs (Marko, 2026-12-29).
      */
     static Inst stated(final Inst inst, final Inst contract) {
         final Poly resolved = null == contract ? null : contract.args();
         final Poly args;
         if (inst.args().isRec()) {
             final Map<Obj, Obj> keyed = null != resolved && resolved.isRec() ? resolved.asRec().recValue() : Map.of();
-            args = rec(inst.args().asRec().elements().map(kv -> rel(kv.first(), statedArg(kv.second(), keyed.get(kv.first())))));
+            args = rec(inst.args().asRec().elements().map(kv -> rel(kv.firstDirect(),
+                    statedArg(kv.secondDirect(), keyed.get(kv.firstDirect())))));
         } else {
-            final List<Obj> written = inst.args().elements().toList();
-            final List<Obj> placed = null != resolved && resolved.isLst() ? resolved.elements().toList() : List.of();
+            final List<Obj> written = Inst.Helper.arguments(inst).toList();
+            final List<Obj> placed = null != resolved && resolved.isLst() ? Inst.Helper.arguments(contract).toList() : List.of();
             args = lst(IntStream.range(0, written.size())
                                .mapToObj(k -> statedArg(written.get(k), k < placed.size() ? placed.get(k) : null)).toList());
         }

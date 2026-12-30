@@ -62,7 +62,7 @@ public class ProfileTool extends AbstractWidget<ProfileTool> {
                     (found ? "{{b}}" : "{{r}}") + (i.tid().s().isOne() ? "" : ("{" + i.tid().s() + "}")) + i.tid().name() + (i.tid().p().isOne() ? "" : ("{" + i.tid().p() + "}")),
                     e.dom().vid().small() + "::T",
                     e.rng().vid().small() + "::T",
-                    (i.args().elements().allMatch(x -> x.isResolved(true)) ? "{{g}}" : "{{y}}") + argsSummary(i.args(), argsWidth),
+                    (Inst.Helper.arguments(i).allMatch(x -> x.isResolved(true)) ? "{{g}}" : "{{y}}") + argsSummary(i.args(), argsWidth),
                     i.hasf() ? (i.f().isLambda() ? "{{y}}<j>" : "{{y}}<m>") : "{{r}}<?>",
                     "{{m}}" + form.toString(),
                     "{{g}}{{{y}}" + e.cDom().toString() + "{{g}}}{{X}}",

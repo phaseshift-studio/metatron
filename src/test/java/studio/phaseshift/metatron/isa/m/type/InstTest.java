@@ -41,6 +41,7 @@ import studio.phaseshift.metatron.util.Tuple;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -1036,6 +1037,18 @@ public class InstTest extends AbstractObjTest {
         assertTrue(chain.containsJavaFunction(), "a code contains the lambda three codes deep: " + chain);
         final Code plain = start_(jnt(1)).plus_(plus_(mult_(jnt(2)))).mult_(jnt(24));
         assertFalse(plain.containsJavaFunction(), "the same chain over an int contains none: " + plain);
+        // ASKING EVALUATES NOTHING (2026-12-29): an argument that is an auto over a lambda contains the lambda, as the
+        // auto alone does, and asking runs no argument; a poly's projection of the same arguments evaluates the auto
+        final AtomicInteger runs = new AtomicInteger();
+        final Inst counter = MInst.instLambda((lhs, inst) -> {
+            runs.incrementAndGet();
+            return lhs;
+        });
+        final Inst pointing = plus_(auto_(counter).tryToInst()).tryToInst().asInst();
+        assertTrue(pointing.containsJavaFunction(), "an argument that is an auto over a lambda contains it");
+        assertEquals(0, runs.get(), "asking whether an instruction contains Java evaluates none of its arguments");
+        assertEquals(1, pointing.args().elements().toList().size(), "the auto is the one argument");
+        assertEquals(1, runs.get(), "a poly's projection evaluates the auto");
     }
 
     /**
