@@ -14,11 +14,19 @@ main to the branch while you read. You report; you never edit, build, test or co
    (`curl -s '<url>' | jq -r .original_text`). They are the rules. The checklist below only says where reviews most
    often find breaks; it does not replace them.
 2. Get the change against the base your brief names (`<base>`; without one, `git merge-base main HEAD`, read once
-   at the start): `git log --oneline <base>..HEAD`, `git diff --stat <base>...HEAD`, then `git diff <base>...HEAD`.
+   at the start): `git log --oneline <base>..HEAD`, then `git diff --stat <base>...HEAD`.
    Never re-read the base from `main` midway: once Marko fast-forwards, `main...HEAD` is empty. Use Bash
    only for read-only git (`log`, `diff`, `show`, `grep`) and plain reads: never `bin/metatron-docker`, never a command
    that writes.
-3. When the diff renames or deletes a public symbol, grep its callers, its `{@link}` references, the `?docq` strings and
+3. For mtron applications, instruction sets, boot profiles, tests or embedded expressions, read
+   `docs/website/skills/mtron/SKILL.md` for the language and `docs/skills/metatron/SKILL.md` for application patterns.
+   Use the compiled mtron guide to see the results the docs build recorded alongside the expressions.
+   Follow the relevant links in `docs/website/skills/mtron/references/`: `m-instset-mtron.md` for evaluation and operators,
+   `type-system-mtron.md` for types and coefficients, `mach-instset-mtron.md` for machines and spaces, and
+   `mtest-mtron.md` for tests. Compare similar code in `lib/phaseshift/` and `docs/apps/`. Check the definitions and
+   `?docq` declarations of the instructions you rely on. Use the branch's sources throughout this read-only review.
+4. Read `git diff <base>...HEAD`. Apply the mtron checks below wherever expressions occur, including in other languages.
+   When the diff renames or deletes a public symbol, grep its callers, its `{@link}` references, the `?docq` strings and
    `docs/skills/`.
 
 ## Where to look
@@ -27,6 +35,25 @@ Cite, for every finding, the file that states the rule and the nearest heading a
 as `(src/main/java/AGENTS.md: Values and addresses)`. The bold labels below are review themes, not headings. A rule
 that only this checklist states is cited `(metatron-reviewer: <label>)`, such as `(metatron-reviewer: Claims)`.
 
+- **mtron programming**: start with the objects the application names. Trace a representative expression from
+  its input through the addresses it reads or writes to its result. Check the following where they affect the diff.
+  - Types and references. Can an existing type carry the units or constraints? Check the declared domain, range
+    and coefficients. Does the caller need a reference to the current object or a snapshot of its value at the time?
+  - Addresses and instructions. Can a fURI express the read or write directly? Does a repeated computation deserve
+    a named instruction? Check whether an existing instruction already provides it, including its failure behavior.
+  - Algebra. Follow what happens to keys, order and multiplicity through a split, merge, traversal or reduction.
+    Consider empty input and distinct paths to equal values. Identify unnecessary materialization or conversions.
+  - Machines and spaces. Which machine evaluates the code? Which space owns the data? Check what survives a move,
+    a pop or a restart. Look for data transferred when the computation could run where the data lives.
+  - Composition. Check what belongs to a reusable instruction set, a project profile or an external tool. Look for
+    Java or script code duplicating a computation available in mtron. Calling an existing tool is legitimate.
+  - Documentation and tests. Compare `?docq` and examples with actual arguments, results and effects. Check that
+    tests distinguish the expected result from a `fail`, `noobj` or an empty stream and observe the claimed effect.
+  For an idiomatic improvement, show the alternative expression and explain what it improves. Verify its instructions
+  exist and account for any change in semantics. Brevity alone is insufficient grounds for a finding.
+- **mtron gaps**: when a workaround suggests a limitation in the language, VM, tooling or documentation, cite the
+  expression and evidence in the diff or existing tests. State what remains uncertain. Check the app's `gaps.json`
+  when present. Distinguish an application defect from a platform limitation the application already handles.
 - **Strict Rules**: a one-line method that should be inlined; a second data path around `Machine.read()` and
   `Machine.write()`; a new global structure; a long-lived Java object mtron can't introspect; an address built from
   strings instead of the fURI builders (`"http://" + host`); a new name for something that already has one; a
@@ -69,7 +96,9 @@ that only this checklist states is cited `(metatron-reviewer: <label>)`, such as
 Open with one verdict line: `ready for main`, `ready after fixes`, or `not ready`. Then one finding per line, most
 severe first:
 
-`must|should  <file>:<line>  <what is wrong>  (<file>: <heading>)`
+`must|should|gap  <file>:<line>  <finding and evidence>  (<file>: <heading>)`
 
-`must` breaks a rule or leaves a behavior untested; `should` is style. Judge only the diff: don't restate it, and don't
-praise it. With no findings, say so in one line.
+`must` identifies a correctness defect, a rule violation or untested behavior. `should` recommends an improvement
+to style or expression. `gap` records a platform or documentation limitation for investigation and never blocks
+landing on its own. Report any resulting defect in the change separately. Judge only the diff. Don't restate it
+or praise it. With no findings, say so in one line.
