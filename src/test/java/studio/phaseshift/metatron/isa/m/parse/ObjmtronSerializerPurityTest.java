@@ -24,11 +24,13 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.network.Client;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.impl.MStr;
 import studio.phaseshift.metatron.isa.m.web.type.ObjByteBufferSerializer;
+import studio.phaseshift.metatron.isa.m.web.type.ObjSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
 import studio.phaseshift.metatron.util.MTronException;
@@ -44,6 +46,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.CLOSE;
 import static studio.phaseshift.metatron.Tokens.HOST;
 import static studio.phaseshift.metatron.Tokens.INST;
+import static studio.phaseshift.metatron.Tokens.INSTSET;
 import static studio.phaseshift.metatron.Tokens.PROC;
 import static studio.phaseshift.metatron.Tokens.SEND;
 import static studio.phaseshift.metatron.Tokens.SEND_RECV;
@@ -51,6 +54,8 @@ import static studio.phaseshift.metatron.Tokens.STATUS;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
@@ -378,23 +383,47 @@ public class ObjmtronSerializerPurityTest extends AbstractMetatronTest {
 
     /**
      * A BUILT OBJ TRAVELS AS ITS DATA. {@code ws_handler}'s constructor derives Java bodies — send, send_recv, the
-     * eval/from/to overrides, status, close — that text can name but not carry. The writer leaves them out, and reading
-     * the text back re-runs the constructor, which derives them again on whichever machine reads it: a client shipped
-     * to a peer is rebuilt there instead of arriving with bodies it cannot run.
+     * eval/from/to overrides, status, close — that text can name but not carry, and a request for its instset indexes
+     * the overrides in one ({@link Client#installInstSet}, as {@code WebSocketRecClient.instset()} does). The writer
+     * leaves them out, and reading the text back re-runs the constructor, which derives them again on whichever machine
+     * reads it: a client shipped to a peer is rebuilt there instead of arriving with bodies it cannot run, and an
+     * instset written as text would keep the next request there from indexing the overrides derived there.
      */
     @Test
     public void testABuiltObjTravelsAsItsData() {
         final Rec built = ObjmtronSerializer.parse("ws_handler::[host=><ws://localhost:8555/mtron>]");
         assertTrue(built.atDirect(uri(STATUS)).isObjInst(), String.format("the constructor derives a status: %s", built));
+        Client.installInstSet(built);
+        assertTrue(built.atDirect(uri(INSTSET)).isInstSet(), String.format("a request indexes the overrides: %s", built));
         final String written = ObjmtronSerializer.single().write(built);
         LOG.debug("built => %s", written);
-        for (final String derived : List.of(SEND, SEND_RECV, INST, STATUS, CLOSE))
+        for (final String derived : List.of(SEND, SEND_RECV, INST, INSTSET, STATUS, CLOSE))
             assertFalse(written.contains(derived + "=>"), String.format("%s is derived, not data: %s", derived, written));
         final Rec rebuilt = ObjmtronSerializer.single().read(written).asRec();
         assertEquals(built.tid(), rebuilt.tid(), String.format("the read builds the same type: %s", written));
         assertEquals((Obj) built.atDirect(uri(HOST)), rebuilt.atDirect(uri(HOST)), String.format("the data travels: %s", written));
-        assertTrue(rebuilt.atDirect(uri(STATUS)).isObjInst() && rebuilt.atDirect(uri(SEND)).isObjInst(),
-                String.format("the read derives them again: %s", rebuilt));
+        assertTrue(rebuilt.atDirect(uri(STATUS)).isObjInst(), String.format("the read derives the status again: %s", rebuilt));
+        assertTrue(rebuilt.atDirect(uri(SEND)).isObjInst(), String.format("the read derives send again: %s", rebuilt));
+        // a request after the read indexes the overrides the read derived, Java bodies again, so the instset is left out
+        // again: one read back from text would have kept the request from indexing them, and been written
+        Client.installInstSet(rebuilt);
+        assertTrue(rebuilt.atDirect(uri(INSTSET)).isInstSet(), String.format("a request after the read indexes the overrides: %s", rebuilt));
+        final String rewritten = ObjmtronSerializer.single().write(rebuilt);
+        assertFalse(rewritten.contains(INSTSET + "=>"), String.format("the read's instset is derived: %s", rewritten));
+        // a lst of Java instructions is derived too, while a lst with a data member in it, or with none, is data
+        final Obj send = built.atDirect(uri(SEND));
+        final String lsts = ObjmtronSerializer.single().write(built.at(uri("javas"), lst(send)).at(uri("mixed"), lst(send, jnt(1))).at(uri("none"), lst()));
+        assertFalse(lsts.contains("javas=>"), String.format("a lst of Java instructions is derived: %s", lsts));
+        assertTrue(lsts.contains("mixed=>"), String.format("a lst with a data member is data: %s", lsts));
+        assertTrue(lsts.contains("none=>"), String.format("an empty lst is data: %s", lsts));
+        // an instset with nothing in it but its q table is no Java body: a pushed frame keeps the one it starts with
+        final Machine frame = Machine.current().push(f("~::purity_instset::"));
+        try {
+            assertTrue(ObjSerializer.Helper.dataFields(frame).containsKey(uri(INSTSET)),
+                    String.format("a frame's empty instset is data: %s", frame.instset()));
+        } finally {
+            frame.pop();
+        }
     }
 
     /**

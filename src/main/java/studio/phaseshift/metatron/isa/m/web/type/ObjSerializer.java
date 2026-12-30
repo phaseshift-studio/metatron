@@ -327,15 +327,23 @@ public interface ObjSerializer<T> extends Rec, Serializer<Obj, T>, InstSetProvid
 
         /**
          * Whether {@code obj} is a Java body — an instruction that contains a Java lambda rather than mtron code
-         * ({@link Inst#containsJavaFunction}), or a rec holding nothing else (a client's rec of overrides). Text can
-         * name it, but it cannot carry it.
+         * ({@link Inst#containsJavaFunction}), a lst of instructions whose functions are Java lambdas, or a rec whose
+         * every member is a Java body: a client's rec of overrides, and the instset its constructor indexes them in
+         * ({@code instset=>[inst=>[...]]}, {@link InstSetProviderObj}), less the q table every instset has. A lst's
+         * members are only asked whether they are such instructions, so a lst closes no cycle and reads no argument,
+         * and a rec is read as it always was, up to its first member that is no Java body. Text can name it, but it
+         * cannot carry it.
          */
         private static boolean isJava(final Obj obj) {
-            return obj.isObjInst()
-                    ? obj.asInst().containsJavaFunction()
-                    : obj.isRec()
-                            && !obj.asRec().isEmpty()
-                            && obj.asRec().jvm().values().stream().allMatch(Helper::isJava);
+            if (obj.isObjInst()) return obj.asInst().containsJavaFunction();
+            if (obj.isLst())
+                return !obj.asLst().isEmpty()
+                        && obj.lstValue().stream().allMatch(member -> member.isObjInst() && member.asInst().isJavaFunction());
+            if (!obj.isRec()) return false;
+            if (!obj.isInstSet())
+                return !obj.asRec().isEmpty() && obj.asRec().jvm().values().stream().allMatch(Helper::isJava);
+            final Map<Obj, Obj> members = without(obj.asRec(), field -> field.getKey().equals(uri(QPROC)));
+            return !members.isEmpty() && members.values().stream().allMatch(Helper::isJava);
         }
     }
 }
