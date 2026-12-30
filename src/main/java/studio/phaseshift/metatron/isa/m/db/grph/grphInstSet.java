@@ -424,8 +424,10 @@ public class grphInstSet extends AbstractInstSet {
             uri(INV_INST_TID), str("hasLabel(%s).inV()"),
             uri(OUTV_INST_TID), str("hasLabel(%s).outV()"),
             uri(BOTHV_INST_TID), str("hasLabel(%s).bothV()"),
-            // a field read ON AN ELEMENT is a values() step: (person::[name=>'marko']).>>name ⇒ values('name')
-            uri(RSHIFT_INST_TID), str("values(%s)"),
+            // A KEYED READ IS METATRON'S (Marko, 2026-12-29: "No need to 'values('k')' down to Gremlin"): a property
+            // whose value is a poly is stored at mtron:k, which Gremlin's values('k') does not see, so a run ends before
+            // >>k and the element's own >> reads it (ElementMap reads mtron:k back), a vertex's and an edge's
+            // (pgrph:E) alike
             uri(COUNT_INST_TID), str("count()"));
 
     /**
@@ -457,9 +459,6 @@ public class grphInstSet extends AbstractInstSet {
             Map.entry("inV", new StepLevel(Set.of(Level.EDGE), Level.VERTEX)),
             Map.entry("outV", new StepLevel(Set.of(Level.EDGE), Level.VERTEX)),
             Map.entry("bothV", new StepLevel(Set.of(Level.EDGE), Level.VERTEX)),
-            // A FIELD READ IS A PROPERTY OF THE ELEMENT IT STEPS INTO: a vertex's, its record's, and an edge's, at its prop,
-            // which an edge's >> reads (pgrph:E, Marko 2026-12-28), as values() does below an edge
-            Map.entry("values", new StepLevel(Set.of(Level.VERTEX, Level.EDGE), Level.VALUE)),
             Map.entry("constant", new StepLevel(Set.of(Level.VERTEX, Level.EDGE), Level.VALUE)),
             Map.entry("count", new StepLevel(Set.of(Level.VERTEX, Level.EDGE, Level.VALUE), Level.VALUE)));
 

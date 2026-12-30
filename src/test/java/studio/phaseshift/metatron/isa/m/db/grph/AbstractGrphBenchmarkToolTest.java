@@ -177,6 +177,10 @@ public abstract class AbstractGrphBenchmarkToolTest extends AbstractMetatronTest
             "*gd:V/+.out(sungBy).count()                        % g.V().out('sungBy').count()                            % 501 % gremlin",
             "*gd:V/+.out(writtenBy).count()                     % g.V().out('writtenBy').count()                         % 501 % gremlin",
             "*gd:song/+.isa([name=>'DARK STAR'])>>performances  % g.V().hasLabel('song').has('name','DARK STAR').values('performances') % 219 % gremlin_where",
+            // A KEYED READ AFTER A TRAVERSAL IS METATRON'S (Marko, 2026-12-29): the run hands on the followedBy edges, and
+            // each one's >> resolves pgrph:E's and reads its properties at its prop, where Gremlin reads every weight in
+            // its one traversal
+            "*gd:V/+.outE(followedBy)>>weight.count()           % g.V().outE('followedBy').values('weight').count()      % 7047 % gremlin",
             // A LABEL'S READ IS TYPED BY ITS SCHEMA'S DECLARATION, NOTHING READ (Marko, 2026-12-25): read to type it, as it
             // was on 2026-12-24, each compile of these read 224 artists and 501 writtenBy edges
             "*gd:artist.count()                                 % g.V().hasLabel('artist').count()                       % 224 % -",

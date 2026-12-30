@@ -645,7 +645,8 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "*/g/V/3.inE(created).outV()>>name                     % {'marko','josh','peter'}",
                     "*/g/V/1.both(knows)>>name                             % {'vadas','josh'}",
                     "*/g/V/1.outE().inV().count()                          % 3",
-                    // the fused vocabulary: a field read on an element is values(), and a chain may end in a reducer
+                    // a keyed read ends the fused run (Marko, 2026-12-29), metatron reads the key off each element
+                    // the traversal hands on, and a reducer after it is mtron's
                     "*/g/V/1.out(knows).>>name.count()                     % 2",
                     "*/g/V/4.out(created).>>name                           % {'ripple','lop'}",
                     "*/g/V/1.outE(knows).inV().>>name.count()              % 2",
@@ -792,6 +793,35 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
     }
 
     /**
+     * A KEYED READ AFTER A TRAVERSAL IS METATRON'S (Marko, 2026-12-29: "No need to 'values('k')' down to Gremlin"): the
+     * graph keeps a property whose value is a poly under its mtron: key, which Gremlin's values('k') does not see, so
+     * the pushed-down run ends before >>k and the element's own >> reads the key off each element the traversal hands
+     * on, a vertex's and an edge's (pgrph:E) alike. Each row: the address a poly is written at % the poly % the read %
+     * its result; the write is undone after.
+     */
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                    "/g/V/2/address    % [city=>'santa fe'] % */g/V/1.out(knows)>>address              % [city=>'santa fe']",
+                    "/g/V/2/address    % [city=>'santa fe'] % */g/V/1.out(knows)>>address>>city        % \"santa fe\"",
+                    "/g/V/2/address    % [city=>'santa fe'] % */g/V/1.out(knows)>>address.count()      % 1",
+                    "/g/V/2/address    % [city=>'santa fe'] % */g/V/+.out(knows)>>address              % [city=>'santa fe']",
+                    "/g/E/7/prop/meta  % [by=>'marko']      % */g/V/1.outE(knows)>>meta                % [by=>'marko']",
+                    "/g/E/7/prop/meta  % [by=>'marko']      % */g/V/1.outE(knows)>>meta>>by            % \"marko\"",
+                    "/g/E/7/prop/meta  % [by=>'marko']      % */g/V/2.inE(knows)>>meta                 % [by=>'marko']",
+            },
+            delimiter = '%')
+    public void testAKeyedReadAfterATraversalIsMetatrons(final String address, final String poly, final String code,
+                                                          final String expected) {
+        ObjmtronSerializer.parse(address + " -> " + poly).apply();
+        try {
+            AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+        } finally {
+            ObjmtronSerializer.parse(address + " -> noobj").apply();
+        }
+    }
+
+    /**
      * A LOOP IS INCIDENT TWICE (review, 2026-12-28), as graph_theory counts it and Gremlin returns it: a knows loop at a
      * vertex of its own is two of the vertex's incident edges, bothE() returning it twice, and its tail and its head are
      * the one vertex, so bothV() and both() return that vertex twice.
@@ -898,11 +928,13 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
         checkEquality(LOG, rows, Machine.read(grphInstSet.GREMLIN_STEPS_VID), true);
         // the table is keyed by the instructions themselves, never their names
         assertEquals("out(%s)", rows.at(uri(grphInstSet.OUT_INST_TID)).strValue());
-        assertEquals("values(%s)", rows.at(uri(RSHIFT_INST_TID)).strValue());
         assertEquals("count()", rows.at(uri(COUNT_INST_TID)).strValue());
         checkEquality(LOG, noobj(), rows.at(uri("out")), true);
+        // A KEYED READ IS METATRON'S (Marko, 2026-12-29: "No need to 'values('k')' down to Gremlin"): >> has no row, so
+        // the run ends before >>name and the element's own >> reads the key
+        checkEquality(LOG, noobj(), rows.at(uri(RSHIFT_INST_TID)), true);
         assertEquals(
-                "g.V(1).out('knows').values('name').count()",
+                "g.V(1).out('knows')",
                 script(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(
                                 "*/g/V/1.out(knows).>>name.count()")
                                .asCode()
@@ -918,9 +950,9 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
     @ParameterizedTest
     @CsvSource(
             value = {
-                    "*/g/V/1.{2}out()>>name             % g.V(1).out().out().values('name')",
-                    "*/g/V/1.out().out()>>name          % g.V(1).out().out().values('name')",
-                    "*/g/V/1.out(knows).{2}out()>>name  % g.V(1).out('knows').out().out().values('name')",
+                    "*/g/V/1.{2}out()>>name             % g.V(1).out().out()",
+                    "*/g/V/1.out().out()>>name          % g.V(1).out().out()",
+                    "*/g/V/1.out(knows).{2}out()>>name  % g.V(1).out('knows').out().out()",
             },
             delimiter = '%')
     void testAnExactSpanFusesAsItsRun(final String code, final String expected) {
@@ -940,19 +972,19 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
     @ParameterizedTest
     @CsvSource(
             value = {
-                    "*/g/V/1.{0,2}out()>>name                          % g.V(1).emit().repeat(out()).times(2).values('name')",
-                    "*/g/V/1.{?}out()>>name                            % g.V(1).emit().repeat(out()).times(1).values('name')",
-                    "*/g/V/1.{1,2}out()>>name                          % g.V(1).repeat(out()).emit().times(2).values('name')",
-                    "*/g/V/1.{2,3}both(knows)>>name                    % g.V(1).repeat(both('knows')).emit(loops().is(gte(2))).times(3).values('name')",
-                    "*/g/V/1.{*}out()>>name                            % g.V(1).emit().repeat(out()).values('name')",
-                    "*/g/V/1.{+}out()>>name                            % g.V(1).repeat(out()).emit().values('name')",
-                    "*/g/V/1.{2,}out()>>name                           % g.V(1).repeat(out()).emit(loops().is(gte(2))).values('name')",
+                    "*/g/V/1.{0,2}out()>>name                          % g.V(1).emit().repeat(out()).times(2)",
+                    "*/g/V/1.{?}out()>>name                            % g.V(1).emit().repeat(out()).times(1)",
+                    "*/g/V/1.{1,2}out()>>name                          % g.V(1).repeat(out()).emit().times(2)",
+                    "*/g/V/1.{2,3}both(knows)>>name                    % g.V(1).repeat(both('knows')).emit(loops().is(gte(2))).times(3)",
+                    "*/g/V/1.{*}out()>>name                            % g.V(1).emit().repeat(out())",
+                    "*/g/V/1.{+}out()>>name                            % g.V(1).repeat(out()).emit()",
+                    "*/g/V/1.{2,}out()>>name                           % g.V(1).repeat(out()).emit(loops().is(gte(2)))",
                     "*/g/V/+.{*}out().count()                          % g.V().emit().repeat(out()).count()",
-                    "*/g/V/1.out(knows).{0,1}out(created).out()>>name  % g.V(1).out('knows').emit().repeat(out('created')).times(1).out().values('name')",
-                    "*/g/V/1.{0,1}out().{1,2}in()>>name                % g.V(1).emit().repeat(out()).times(1).repeat(in()).emit().times(2).values('name')",
-                    "*/g/V/4.{-1}out().{0,1}out()>>name                % emit().repeat(out()).times(1).values('name')",
-                    "*/g/V/1.outE().inV(knows)>>name                   % g.V(1).outE().hasLabel('knows').inV().values('name')",
-                    "*/g/V/1.out(knows,created)>>name                  % g.V(1).out('knows','created').values('name')",
+                    "*/g/V/1.out(knows).{0,1}out(created).out()>>name  % g.V(1).out('knows').emit().repeat(out('created')).times(1).out()",
+                    "*/g/V/1.{0,1}out().{1,2}in()>>name                % g.V(1).emit().repeat(out()).times(1).repeat(in()).emit().times(2)",
+                    "*/g/V/4.{-1}out().{0,1}out().out()>>name          % emit().repeat(out()).times(1).out()",
+                    "*/g/V/1.outE().inV(knows)>>name                   % g.V(1).outE().hasLabel('knows').inV()",
+                    "*/g/V/1.out(knows,created)>>name                  % g.V(1).out('knows','created')",
             },
             delimiter = '%')
     void testARangedSpanFusesAsARepeat(final String code, final String expected) {
@@ -980,7 +1012,9 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "*/g/V/1.{*}both()",
                     "*/g/V/1.{*}both()>>name",
                     "*/g/V/1.{30,}both()>>name",
-                    "*/g/V/1.{-1}both().{*}both()>>name",
+                    // a mapped run is two steps or more, and >>name ends it (Marko, 2026-12-29), so both() keeps the
+                    // loop a mapped call
+                    "*/g/V/1.{-1}both().{*}both().both()>>name",
             },
             delimiter = '%')
     void testAPushedDownOpenSpanStopsWhenItsThreadIsInterrupted(final String code) throws InterruptedException {
@@ -1189,13 +1223,22 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                         .filter(inst -> isAdjacencyName(inst.tid().name()))
                         .count(),
                 "no adjacency instruction may survive the fusion");
-        // >>name is a values() step, and a reducer types the call
+        // >>name ends the run (Marko, 2026-12-29: "No need to 'values('k')' down to Gremlin"): the call hands on the
+        // elements, mtron reads the key off each, and the count after it is mtron's
         final Code names = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(
                         "*/g/V/1.out(knows).>>name.count()")
                 .asCode()
                 .rewrite();
-        assertEquals("g.V(1).out('knows').values('name').count()", script(names));
-        assertEquals("int", gremlinCall(names).tid().rng().name(), "a count hands on one int");
+        assertEquals("g.V(1).out('knows')", script(names));
+        assertEquals("rec", gremlinCall(names).tid().rng().name(), "the call hands on element recs");
+        assertEquals(3, names.insts().size(), () -> "the call, the keyed read and the count: " + names);
+        // a reducer right after a step goes down with the run, and types the call
+        final Code counted = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(
+                        "*/g/V/1.out(knows).count()")
+                .asCode()
+                .rewrite();
+        assertEquals("g.V(1).out('knows').count()", script(counted));
+        assertEquals("int", gremlinCall(counted).tid().rng().name(), "a count hands on one int");
         // a WILDCARD seed folds too: g:V/+ is g.V(), so the read and the traversal are ONE traversal
         final Code wildcard = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(
                         "*/g/V/+.out(knows).outE(created)")
@@ -1206,11 +1249,11 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
         assertEquals("noobj", gremlinCall(wildcard).tid().dom().name(), "an initial call consumes no lhs");
         // ...and with the seed folded a barrier goes down with it (one traversal, count over the whole traversal)
         final Code wildcardCount = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(
-                        "*/g/V/+.out(knows).out(created)>>name.count()")
+                        "*/g/V/+.out(knows).out(created).count()")
                 .asCode()
                 .rewrite();
         assertEquals(1, wildcardCount.insts().size());
-        assertEquals("g.V().out('knows').out('created').values('name').count()", script(wildcardCount));
+        assertEquals("g.V().out('knows').out('created').count()", script(wildcardCount));
         // a run with NO seed (a chain applied to a variable) maps the elements it is handed
         final Code mapped = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(
                         "out(knows).outE(created)")
@@ -1221,7 +1264,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
         assertEquals("rec", gremlinCall(mapped).tid().dom().name(), "a mapped call consumes element recs");
         // ...and a mapped run leaves a barrier to mtron: count over the union, not per element
         final Code mappedCount = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(
-                        "out(knows).out(created)>>name.count()")
+                        "out(knows).out(created).count()")
                 .asCode()
                 .rewrite();
         assertEquals(2, mappedCount.insts().size(), "the traversal is one call, the count stays in mtron");
@@ -1251,17 +1294,18 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
      * every answer came back counted by the span. A negative span traversals the step's converse, a span on a step that
      * hands on another level leaves the step's domain on its second run ({@code {0,2}outE()} would traversal an edge's
      * edges), and a span on a step with a point counts the point once per step of each run. Such a span stays on its
-     * step for the processor to run, the steps before it are one call, and the steps after it another: each row is the
-     * span left on its step and the scripts of the calls around it.
+     * step for the processor to run, the steps before it are one call, and the steps after it another when they are two
+     * or more, as a mapped run is (a lone step after it is the processor's, as is the keyed read that ends a run): each
+     * row is the span left on its step and the scripts of the calls around it.
      */
     @ParameterizedTest
     @CsvSource(
             value = {
-                    "*/g/V/4.{-1}out()>>name                            % -1   % []",
-                    "*/g/V/5.{-2,0}out()>>name                          % -2,0 % []",
-                    "*/g/V/1.out(created).{-1}out(created).out()>>name  % -1   % [g.V(1).out('created'), out().values('name')]",
-                    "*/g/V/1.out(knows).{0,1}outE(created).count()      % 0,1  % [g.V(1).out('knows')]",
-                    "*/g/V/1.out(knows).{0,1}out{2}().out()>>name       % 0,1  % [g.V(1).out('knows'), out().values('name')]",
+                    "*/g/V/4.{-1}out()>>name                                  % -1   % []",
+                    "*/g/V/5.{-2,0}out()>>name                                % -2,0 % []",
+                    "*/g/V/1.out(created).{-1}out(created).outE().inV()>>name % -1   % [g.V(1).out('created'), outE().inV()]",
+                    "*/g/V/1.out(knows).{0,1}outE(created).count()            % 0,1  % [g.V(1).out('knows')]",
+                    "*/g/V/1.out(knows).{0,1}out{2}().out()>>name             % 0,1  % [g.V(1).out('knows')]",
             },
             delimiter = '%')
     void testASpanBreaksTheRun(final String code, final String span, final String scripts) {
@@ -1328,7 +1372,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     read.insts().stream().noneMatch(inst -> grphInstSet.GREMLIN_INST_TID.equals(inst.tid().basePath())),
                     () -> "my/from is no seed: " + read);
             assertEquals(
-                    "g.V(1).out().values('name')",
+                    "g.V(1).out()",
                     script(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse("*/g/V/1.out()>>name")
                                    .asCode()
                                    .rewrite()),
@@ -1354,7 +1398,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                 .orElseThrow();
         final String chain = "*/g/V/1.out()>>name";
         assertEquals(
-                "g.V(1).out().values('name')",
+                "g.V(1).out()",
                 script(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(chain)
                                .asCode()
                                .rewrite()),
@@ -1389,7 +1433,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     Machine.evaluate("*~::instset/rewrite/gremlin_pushdown"),
                     "writing back the inherited rewrite removes the override");
             assertEquals(
-                    "g.V(1).out().values('name')",
+                    "g.V(1).out()",
                     script(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(chain)
                                    .asCode()
                                    .rewrite()),
