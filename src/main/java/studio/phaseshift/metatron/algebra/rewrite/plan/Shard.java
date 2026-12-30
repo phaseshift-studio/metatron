@@ -351,7 +351,7 @@ public final class Shard {
         Axes axes = new Axes(plan.where().stream()
                                      .filter(placement -> Placement.Structure.TREE == placement.structure())
                                      .map(Placement::hopAxis)
-                                     .findFirst().orElse(Hop.point()), route.split(), route.place());
+                                     .findFirst().orElse(Hop.point()), route.split(), null);
         final List<Inst> master = new ArrayList<>(insts.size());
         boolean planned = false;
         int from = 0;
@@ -374,7 +374,7 @@ public final class Shard {
             final int end = 0 > cut ? (capped ? (0 <= home && run < home ? home : insts.size()) : runEnd(chain, run))
                     : profiling ? insts.size() : absorbs ? cut + 2 : cut + 1;
             final List<Inst> own = insts.subList(from, end);
-            axes = new Axes(hopAxis(own, axes.hop()), split(own, axes.split()), place(own, axes.place()));
+            axes = new Axes(hopAxis(own, axes.hop()), split(own, axes.split()), place(own, axes.statedPlace()));
             final List<Inst> emitted = emit(chain, from, cut, end, axes, profiling, absorbs);
             master.addAll(null == emitted ? own : emitted);
             planned |= null != emitted;
@@ -456,10 +456,10 @@ public final class Shard {
         // home, and what it hands on is a bag the partition after it deals as any other
         final boolean addressed = owned && 1 == runIndex;
         // Projecting a field is pure, but shipping its enclosing obj can construct a new client or lose a
-        // native body. Keep a projection of a computed input here unless the program states its placement.
+        // native body. Keep a projection of a computed input here unless the program specifies ?place.
         // A literal is already known, and an addressed lane reads its own part at the owner.
         if (!literal && !addressed && runIndex < end && RSHIFT_INST_TID.equals(insts.get(runIndex).tid().basePath())
-                && insts.subList(0, end).stream().noneMatch(inst -> inst.tid().hasQ(PLACE)))
+                && null == axes.statedPlace())
             return null;
         if (owned && !addressed && Partition.Kind.OWNER == split.kind())
             return null;
@@ -507,7 +507,8 @@ public final class Shard {
             return null;
         final Assigner.Helper.Run run = runAxis ? new Assigner.Helper.Run(range.min(), range.max(), range.point()) : null;
         final Rec lanes = Assigner.Helper.lanes(addressed ? chain.owners() : lst(), chain.env(), chain.route().inst(),
-                                                axes.place(), fanout, copy, members, run, literal ? head.arg(0) : noobj());
+                                                null == axes.statedPlace() ? chain.route().place() : axes.statedPlace(),
+                                                fanout, copy, members, run, literal ? head.arg(0) : noobj());
         if (lanes.isEmpty())
             return null;
         if (report != Report.NoopReport.INSTANCE) {
@@ -859,8 +860,9 @@ public final class Shard {
 
     /**
      * THE THREE AXES a run is planned under (§2–§4) — how far and how wide, what counts as one share, and where.
+     * The place set stays null until a run specifies {@code ?place}. Until then the route supplies its default.
      */
-    private record Axes(Hop hop, Partition split, PlaceSet place) {
+    private record Axes(Hop hop, Partition split, PlaceSet statedPlace) {
     }
 
     /**

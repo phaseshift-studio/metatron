@@ -158,7 +158,7 @@ public class ShardTargetSelectionTest extends AbstractMetatronTest {
             "0.*::net/peer.rshift?place=[peer]() % true",
             "{[k=>1],[k=>2]}.rshift(k) % true"
     })
-    void testProjectionPlacement(final String expression, final boolean remote) {
+    void testWhereProjectionsRun(final String expression, final boolean remote) {
         Network.Helper.index(client(EVALER, EVAL_INST_TID));
         final Code compiled = Machine.current().compiler().process().rewriter()
                 .apply(ObjmtronSerializer.parse(expression).asCode()).asCode();
