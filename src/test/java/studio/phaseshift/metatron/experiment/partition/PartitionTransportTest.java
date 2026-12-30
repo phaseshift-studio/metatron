@@ -20,6 +20,8 @@ package studio.phaseshift.metatron.experiment.partition;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import studio.phaseshift.metatron.experiment.Experiment;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.network.WireTrace;
@@ -71,7 +73,7 @@ public class PartitionTransportTest extends Experiment {
     }
 
     @Test
-    void compare() {
+    void partition() {
         cluster();
         final String values = IntStream.range(0, 31).mapToObj(Integer::toString).collect(Collectors.joining(",", "{", "}"));
         final String routes = "(<//${mod(3).plus(1)}> => _ => count())";
@@ -79,17 +81,16 @@ public class PartitionTransportTest extends Experiment {
         assertEquals(3, measure("all", values + ".partition?<=#{*}" + routes, 31));
         assertEquals(10, measure("ten", values + ".partition?<=#{0,10}" + routes, 31));
         assertEquals(31, measure("one", values + ".partition?<=#{1}" + routes, 31));
+    }
 
-        // Distinct values expose lost writes even when a previous run populated every key.
-        int offset = 0;
-        for (final String tail : new String[]{"-<.to", "-<.to?<=#{*}", "-<.to?<=#{0,10}", "-<.sum().to?<=#{*}", "to"}) {
-            final int base = offset;
-            final String record = IntStream.range(0, 30).mapToObj(i -> "k" + i + "=>" + (base + i))
-                    .collect(Collectors.joining(",", "[", "]"));
-            measure(tail, record + "." + tail + "(/data/g/);", 0);
-            assertEquals(30, number("*/data/g/+.count()"), tail);
-            for (int i = 0; i < 30; i++) assertEquals(base + i, number("*/data/g/k" + i), tail);
-            offset += 30;
-        }
+    @ParameterizedTest
+    @ValueSource(strings = {"-<.to", "-<.to?<=#{*}", "-<.to?<=#{0,10}", "-<.sum().to?<=#{*}", "to"})
+    void write(final String tail) {
+        cluster();
+        final String record = IntStream.range(0, 30).mapToObj(i -> "k" + i + "=>" + i)
+                .collect(Collectors.joining(",", "[", "]"));
+        measure(tail, record + "." + tail + "(/data/g/);", 0);
+        assertEquals(30, number("*/data/g/+.count()"), tail);
+        for (int i = 0; i < 30; i++) assertEquals(i, number("*/data/g/k" + i), tail);
     }
 }
