@@ -266,6 +266,10 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         <span class="article-formats"><a class="article-format" href="../lib/phaseshift/geo/geo.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/geo/test/geo.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/geo/doc/geo.doc.html">html</a><a class="article-format" href="../lib/phaseshift/geo/doc/geo.doc.md">md</a></span>
                     </li>
                     <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/location/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>location</a>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/location/location.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/location/test/location.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/location/doc/location.doc.html">html</a><a class="article-format" href="../lib/phaseshift/location/doc/location.doc.md">md</a></span>
+                    </li>
+                    <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
                         <span class="article-formats"><a class="article-format" href="../lib/phaseshift/mtrx/mtrx.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/mtrx/test/mtrx.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a></span>
                     </li>
@@ -485,6 +489,14 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <a class="article-format" href="../apps/git-graph/git-graph.app.mtron">mtron</a>
                         </span>
                     </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../apps/location.html"><i
+                                class="bi bi-geo-alt icon-color me-2 isa-row"></i>location</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../apps/location/location.app.mtron">mtron</a>
+                        </span>
+                    </li>
                 </ul>
             </li>
             <!-- APPS-MENU:END -->
@@ -565,12 +577,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     </div>
     <div class="article-body app-page">
         <p>Each app began as a prompt that asks an agent to build an mtron application. Its page holds the prompt and the checks the application must pass, how the agent did the work, the gaps in metatron the work found and how fast they were fixed, each revision of the application, and the agent's account of the work.</p>
-        <p>2 apps · 19 gaps found · 3 fixed · median found → merged 5 h 44 m · 3 revisions</p>
+        <p>3 apps · 20 gaps found · 3 fixed · median found → merged 5 h 44 m · 3 revisions</p>
         <table>
             <thead><tr><th>app</th><th>what it does</th><th>agent</th><th>minutes</th><th>lines of code as first built</th><th>survey</th><th>gaps fixed</th><th>revisions</th><th>verified</th></tr></thead>
             <tbody>
             <tr><td><a href="wiki-graph.html">wiki-graph</a></td><td>a wikipedia crawler whose link graph is spread over a four-node cluster</td><td>claude-opus-5-5</td><td>90</td><td>47</td><td>★★★★☆</td><td>2 of 6</td><td>3</td><td><code>d9ade5f68</code></td></tr>
             <tr><td><a href="git-graph.html">git-graph</a></td><td>a git repository&#39;s history read into a commit graph spread over two nodes, a sqlite tblespace at each</td><td>claude-opus-5-5</td><td>262</td><td>145</td><td>★★★★☆</td><td>1 of 13</td><td>0</td><td>not yet</td></tr>
+            <tr><td><a href="location.html">location</a></td><td>distances and bounding boxes from Nominatim observations on three tblespace peers</td><td>GPT-6</td><td></td><td>36</td><td>★★★★☆</td><td>0 of 1</td><td>0</td><td><code>946fb11d1</code></td></tr>
             </tbody>
         </table>
         <h2>techniques</h2>
@@ -592,6 +605,10 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
             <li>rankings by mass with order(cc()), histograms from group() counts: <a href="git-graph.html">git-graph</a></li>
             <li>a repository found, or cloned, with catch(): <a href="git-graph.html">git-graph</a></li>
             <li>a boot profile that ends in a console, where the graph is loaded and reported: <a href="git-graph.html">git-graph</a></li>
+            <li>cache a JSON Lines extract locally and read one range per peer with lineq: <a href="location.html">location</a></li>
+            <li>declare a place with a schema and use incrq to retain repeated place IDs: <a href="location.html">location</a></li>
+            <li>convert longitude and latitude to geo points and measure distances across peers: <a href="location.html">location</a></li>
+            <li>reorder Nominatim bounds into a geo bounding box: <a href="location.html">location</a></li>
         </ul>
     </div>
 </main>

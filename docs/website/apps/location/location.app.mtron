@@ -1,0 +1,35 @@
+[== Run bin/metatron -b docs/apps/location/location.app.mtron from the checkout root.
+    Three peers share a file cache. Each has a fresh SQLite database for this session.
+    Fetch once at the console, then load one row from each partition as in acceptance.steps.
+    Use the full ranges below instead on a fresh boot to load all 90,078 rows. ==]
+[space=>::mem/space,log=>error,typer/check=>[code_resolve=>false]];
+import(/m/sys);
+import(/m/web);
+import(/m/sys/ui,ui);
+fsspace::[pattern=>lib:#,route=>[lib:=><lib/>]]@::mem/space/lib;
+import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr);
+[//1,//2,//3].harvest("[== | [jvm=>[options=>'-Xms32m -Xmx2g']] | ==] import(/m/math);");
+move(<//{local,1,2,3}>).{
+  import(/m/math,math);
+  import(/m/db/tble);
+  import(/m/web,web);
+  @::proc/tracer/timeout >>= [future=>millis::7200000.0];
+  ..fsspace::[pattern=>repo:#,route=>[repo:=><.>]]@::mem/space/repo;
+  ..fsspace::[pattern=>source:#,q=>[lineq::[=>],mimeq::[=>]],route=>[source:=><.data>]]@::mem/space/source;
+  import(*<repo:lib/phaseshift/location/location.instset.mtron>,location);
+  .."loaded ${*::net/host}"
+};
+import(*<lib:phaseshift/geo/geo.instset.mtron>,geo);
+import(*<repo:docs/apps/location/location.instset.mtron>,nominatim);
+http_client::[host=><https://#>];
+move(//{1,2,3}).-<tblespace::[pattern=></data/#>,host=><sqlite:>,driver=><org.sqlite.JDBC>,
+  schema=>/phaseshift/location,q=>[incrq::[=>]],route=>[</data>=><>]]@::mem/space/data;
+[== <source:location.txt>.location:cache()
+    move(//1).{ *<source:location.txt?lineq=0-30025>.location:load() }
+    move(//2).{ *<source:location.txt?lineq=30026-60051>.location:load() }
+    move(//3).{ *<source:location.txt?lineq=60052-90077>.location:load() }
+    *//{1,2,3}/data/place/+.count()
+    *//1/data/place/1/name.nominatim:box()
+    *//1/data/place/1/name.nominatim:point().geo:distance(*//2/data/place/1/name.nominatim:point())
+==]
+console::[header=>'location — Nominatim places on three peers']@/sys/console;
