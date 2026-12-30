@@ -117,6 +117,7 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI TENSOR_THEORY_TID = THEORY_TID.extend("tensor_theory");
     public static final fURI POLYNOMIAL_THEORY_TID = THEORY_TID.extend("polynomial_theory");
     public static final fURI ACTION_THEORY_TID = THEORY_TID.extend("action_theory");
+    public static final fURI RIGHT_MONOID_ACTION_THEORY_TID = THEORY_TID.extend("right_monoid_action_theory");
     public static final fURI MONOID_ACTION_THEORY_TID = THEORY_TID.extend("monoid_action_theory");
     public static final fURI FORM_TID = M_ISA_TID.extend(FORM);
     public static final fURI THEORY_FORM_TID = M_ISA_TID.extend("theory_form");
@@ -146,6 +147,7 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI TENSOR_FORM = f("tensor");
     public static final fURI POLYNOMIAL_FORM = f("polynomial");
     public static final fURI ACTION_FORM = f("action");
+    public static final fURI RIGHT_MONOID_ACTION_FORM = f("right_monoid_action");
     public static final fURI MONOID_ACTION_FORM = f("monoid_action");
     public static final fURI MONOID_ACTION_FORM_A = f("monoid_action_a");
     public static final fURI MONOID_ACTION_FORM_B = f("monoid_action_b");
@@ -380,6 +382,8 @@ public class mInstSet extends AbstractInstSet {
      *   <li>ACTION — two-sorted, scalars acting on a carrier: {@code action} ({@code (x·s)·t = x·(st)}),
      *       {@code unit} ({@code x·1 = x}), {@code absorbing} ({@code 0·s = 0}), and distributivity on both sides, over
      *       the carrier's sum and over the scalars'. No {@code monoidic}: the action is no operation of one carrier.</li>
+     *   <li>RIGHT_MONOID_ACTION — a monoid acts on a set X. Its identity fixes each x and its product
+     *       composes successive actions in execution order. X needs no addition or zero.</li>
      *   <li>MONOID_ACTION — the ACTION with no sum of scalars: {@code action} ({@code (x·s)·t = x·(s∘t)}, the
      *       product the op of the scalars' monoid its {@code monoid} role names by form), {@code unit},
      *       {@code absorbing}, and distributivity over the carrier's sum alone. Its {@code one} is of the carrier, the
@@ -861,14 +865,21 @@ public class mInstSet extends AbstractInstSet {
                                                                    EQ_INST_TID, ruleTerm(ruleTerm(a, act, s), f("$add"), ruleTerm(a, act, t)))));
     }
 
-    private static Rec monoidActionRules() {
-        final Call a = from_(f("$a")), b = from_(f("$b")), s = from_(f("$s")), t = from_(f("$t"));
-        final fURI act = f("$action"), add = f("$add");
+    private static Rec rightMonoidActionRules() {
+        final Call a = from_(f("$a")), s = from_(f("$s")), t = from_(f("$t"));
+        final fURI act = f("$" + ACTION);
         final Code as = ruleTerm(a, act, s);
-        final Call zero = from_(f("$zero"));
         return rec(uri(Law.action.name()), lst(ruleTerm(ruleTerm(as, act, t), EQ_INST_TID,
                                                         ruleTerm(a, act, ruleTerm(s, f("$scalar_op"), t)))),
-                   uri(Law.unit.name()), lst(ruleTerm(ruleTerm(a, act, from_(f("$scalar_id"))), EQ_INST_TID,
+                   uri(Law.unit.name()), lst(ruleTerm(ruleTerm(a, act, from_(f("$scalar_id"))), EQ_INST_TID, a)));
+    }
+
+    private static Rec monoidActionRules() {
+        final Call a = from_(f("$a")), b = from_(f("$b")), s = from_(f("$s"));
+        final fURI act = f("$" + ACTION), add = f("$" + ADD);
+        final Code as = ruleTerm(a, act, s);
+        final Call zero = from_(f("$" + ZERO));
+        return rec(uri(Law.unit.name()), lst(ruleTerm(ruleTerm(a, act, from_(f("$scalar_id"))), EQ_INST_TID,
                                                       from_(f("$one")).apply_(a))),
                    uri(Law.absorbing.name()), lst(ruleTerm(ruleTerm(zero, act, s), EQ_INST_TID, zero)),
                    uri(Law.right_distributive.name()), lst(ruleTerm(ruleTerm(ruleTerm(a, add, b), act, s), EQ_INST_TID,
@@ -1057,10 +1068,19 @@ public class mInstSet extends AbstractInstSet {
             union_(Stream.of(RING_FORM, RING_FORM_A, RING_FORM_B, FIELD_FORM, RIG_FORM, BOOLEAN_FORM, LATTICE_FORM, NEAR_RING_FORM, POSET_FORM,
                              ADD_GROUP_FORM, MUL_GROUP_FORM, ADD_MONOID_FORM, MUL_MONOID_FORM, ADD_COMMUTATIVE_MONOID_FORM,
                              MUL_COMMUTATIVE_MONOID_FORM, ADD_SEMILATTICE_FORM, MUL_SEMILATTICE_FORM, FREE_GROUPOID_FORM,
-                             GRAPH_FORM, TENSOR_FORM, POLYNOMIAL_FORM, ACTION_FORM, MONOID_ACTION_FORM, MONOID_ACTION_FORM_A, MONOID_ACTION_FORM_B, SHUFFLE_RIG_FORM,
+                             GRAPH_FORM, TENSOR_FORM, POLYNOMIAL_FORM, ACTION_FORM, RIGHT_MONOID_ACTION_FORM, MONOID_ACTION_FORM,
+                             MONOID_ACTION_FORM_A, MONOID_ACTION_FORM_B, SHUFFLE_RIG_FORM,
                              SHUFFLE_RING_FORM, SHUFFLE_MONOID_FORM, SHUFFLE_COMMUTATIVE_MONOID_FORM, HADAMARD_RING_FORM,
                              HADAMARD_COMMUTATIVE_MONOID_FORM)
                            .map(form -> (Obj) uri(form)).toList()).tryToInst()).create();
+
+    // Both actions name a scalar monoid by form, so their predicates follow THEORY_FORM_TYPE.
+    public static final Type RIGHT_MONOID_ACTION_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(RIGHT_MONOID_ACTION_THEORY_TID,
+            "the theory of right monoid actions \\(\\langle X, S, \\cdot, \\circ, 1 \\rangle\\): a monoid \\((S, \\circ, 1)\\) acting on a set \\(X\\), \\(x \\cdot 1 = x\\) and \\((x \\cdot s) \\cdot t = x \\cdot (s \\circ t)\\)")
+            .isaPredicate(rec(uri(ACTION), INST_TYPE, uri(MONOID), THEORY_FORM_TYPE,
+                              uri(LAW).maybe(), laws(Law.action, Law.unit),
+                              uri("sort").maybe(), lst(lst(uri("X"), uri("a")), lst(uri("S"), uri("s"), uri("t"))),
+                              uri(RULE).maybe(), rightMonoidActionRules())).create();
 
     // THE MONOID ACTION THEORY (2026-12-11; the name the article session chose, Marko delegating) is the action theory
     // with the scalars' sum forgotten: a monoid acts on a carrier by additive maps, and the monoid is named by its form,
@@ -1072,7 +1092,7 @@ public class mInstSet extends AbstractInstSet {
     // x·(s+t) = x·s + x·t would read the shifts' plus as a sum of scalars, and fail. It is declared after
     // THEORY_FORM_TYPE, whose union its monoid role reads: a T(THEORY_FORM_TID) built while this class initializes reads
     // no registry, holds no union, and would admit anything
-    public static final Type MONOID_ACTION_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(MONOID_ACTION_THEORY_TID,
+    public static final Type MONOID_ACTION_THEORY_TYPE = TypeBuilder.build().tid(RIGHT_MONOID_ACTION_THEORY_TID).vid(MONOID_ACTION_THEORY_TID,
                                                                                                  "the theory of monoid actions by additive maps \\(\\langle X, S, \\cdot, +, \\circ, 0, 1 \\rangle\\): a monoid \\((S, \\circ, 1)\\) acting on \\(X\\), \\(x \\cdot 1 = x\\), \\((x \\cdot s) \\cdot t = x \\cdot (s \\circ t)\\), \\((x + y) \\cdot s = x \\cdot s + y \\cdot s\\) and \\(0 \\cdot s = 0\\), with no sum of scalars")
             .isaPredicate(rec(uri(ACTION), INST_TYPE, uri(ADD), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE), ALL_TYPE,
                               uri(MONOID), THEORY_FORM_TYPE, uri(LAW).maybe(),
@@ -1277,7 +1297,8 @@ public class mInstSet extends AbstractInstSet {
                                                          LATTICE_THEORY_TYPE, BOUNDED_LATTICE_THEORY_TYPE, SEMILATTICE_THEORY_TYPE, NEAR_RING_THEORY_TYPE, POSET_THEORY_TYPE,
                                                          GRAPH_THEORY_TYPE, DIRECTED_GRAPH_THEORY_TYPE, DIRECTED_LABELED_GRAPH_THEORY_TYPE,
                                                          BOOLEAN_GRAPH_THEORY_TYPE,
-                                                         TENSOR_THEORY_TYPE, POLYNOMIAL_THEORY_TYPE, ACTION_THEORY_TYPE, MONOID_ACTION_THEORY_TYPE, docWrap(THEORY_FORM_TYPE,
+                                                         TENSOR_THEORY_TYPE, POLYNOMIAL_THEORY_TYPE, ACTION_THEORY_TYPE, RIGHT_MONOID_ACTION_THEORY_TYPE,
+                                                         MONOID_ACTION_THEORY_TYPE, docWrap(THEORY_FORM_TYPE,
                                                                                                                                                             "a theory form — the key a type's theory block gives an instance: a theory's own name, or add_ or mul_ and a one-op theory's name; a union of uris",
                                                                                                                                                             "theory_form::ring         [-- a theory with several op roles: its own name          --]",
                                                                                                                                                             "theory_form::add_monoid   [-- a one-op theory: the instruction family its op binds  --]"),

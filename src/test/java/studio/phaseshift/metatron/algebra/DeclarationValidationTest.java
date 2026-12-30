@@ -161,6 +161,7 @@ public class DeclarationValidationTest extends AbstractMetatronTest {
             "add_commutative_monoid  % true",
             "free_groupoid           % true",
             "action                  % true",
+            "right_monoid_action     % true",
             "monoid_action           % true",
             "monoid_action_a         % true",
             "monoid_action_b         % true",

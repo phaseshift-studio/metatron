@@ -313,7 +313,7 @@ public final class AlgebraTool {
         try {
             final Rec rules = instanceRules(instance);
             final List<Obj> components = TheoryHelper.declarations(instance.tid(), THEORY);
-            if (instance.type().pathIncludes(mInstSet.MONOID_ACTION_THEORY_TYPE)) {
+            if (instance.type().pathIncludes(mInstSet.RIGHT_MONOID_ACTION_THEORY_TYPE)) {
                 if (carriers.size() != 2 || samples.size() != 2)
                     throw MTronException.of("verify requires carrier and scalar sample pools for %s", instance.tid());
                 final Rec scalar = scalarMonoid(instance, carriers.get(1));
@@ -420,7 +420,7 @@ public final class AlgebraTool {
                 if (value.isNoObj() || value.isFail()) throw MTronException.of("unresolved verify role %s", key);
                 slot("$" + key.uriValue(), value);
             }
-            if (theoryInstance.type().pathIncludes(mInstSet.MONOID_ACTION_THEORY_TYPE)) {
+            if (theoryInstance.type().pathIncludes(mInstSet.RIGHT_MONOID_ACTION_THEORY_TYPE)) {
                 final Rec monoid = scalarMonoid(theoryInstance, carriers.get(1));
                 if (monoid.isEmpty()) throw MTronException.of("the scalar carrier declares no monoid for %s", theoryInstance.atDirect(uri(MONOID)));
                 slot("$scalar_op", monoid.at(uri(OP)));

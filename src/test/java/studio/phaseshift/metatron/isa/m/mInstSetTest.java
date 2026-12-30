@@ -130,6 +130,15 @@ public class mInstSetTest extends AbstractInstSetTest implements mInstSetCases {
         checkCodeParseApply(LOG, code, expected);
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "right_monoid_action_theory::[action=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,monoid=>add_monoid].verify(carrier=>[int::T,int::T],sample=>[[1,2],[0,1,2]]) % true",
+            "right_monoid_action_theory::[action=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,monoid=>mul_monoid].verify(carrier=>[int::T,int::T],sample=>[[1,2],[0,1,2]]) % false",
+    })
+    void rightMonoidAction(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
     @Test
     void rangeDerivation() {
         final Rec declaration = Machine.read(f("/m/inst/range?decq")).asRec();

@@ -448,7 +448,8 @@ whose walks keep their paths),
 into its monomials and `factor`, its inverse, gathers them back, the `split` and `merge` instructions, for uri, rel and
 rec), `action_theory`
 (two-sorted: scalars with a sum of their own acting on a carrier, as a semiring acts on a semimodule, uri's masks on
-its data), and `monoid_action_theory` (a monoid acting, with no sum of scalars: the integers rotating uri's data).
+its data), `right_monoid_action_theory` (a monoid acting on a set by successive applications),
+and its refinement `monoid_action_theory` (a monoid acting by additive maps, as integers rotate uri data).
 Their roles and laws are tabled in the [category graph](cat-instset-mtron.md) (*the algebraic theories*). A theory with
 several operations is keyed by its own name (`ring`), a theory with one by the family its operation binds (`add_monoid`
 for `plus`, `mul_group` for `mult`), a graph theory by `graph`, the tensor theory by `tensor`, the polynomial theory by
