@@ -220,6 +220,10 @@ public interface Processor extends Component {
         private static boolean forwardWindow(final Inst step) {
             if (!step.hasf() || !step.tid().s().isOne() || !step.tid().p().isOne()) return false;
             final fURI op = step.tid().basePath();
+            // An exact page needs its whole domain. A repeating page starts the window anew each time.
+            final cInt domain = step.dom().c();
+            if (null == domain.min() || domain.min() != 0L) return false;
+            if (null != domain.max() && !TAKE_INST_TID.equals(op)) return false;
             final boolean range = RANGE_INST_TID.equals(op) && step.f().func() == Obj.ObjType.RANGE;
             if (!range && !(SKIP_INST_TID.equals(op) && step.f().func() == Obj.ObjType.SKIP)
                     && !(TAKE_INST_TID.equals(op) && step.f().func() == Obj.ObjType.TAKE && Law.Helper.firesOnce(step))) return false;
@@ -229,7 +233,7 @@ public interface Processor extends Component {
                 final Obj arg = step.arg(i);
                 if (!arg.isInt() || arg.isType() || !arg.c().isOne() || arg.intValue() < 0) return false;
             }
-            return true;
+            return null == domain.max() || domain.max().equals(step.arg(0).intValue());
         }
 
         /**

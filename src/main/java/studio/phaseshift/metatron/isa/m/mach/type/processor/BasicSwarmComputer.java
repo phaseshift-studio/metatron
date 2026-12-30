@@ -305,7 +305,7 @@ public class BasicSwarmComputer extends AbstractComputer {
                             final cInt gathered = barrier.obj().c();
                             final cInt room = Processor.Helper.remainingLHS(code, n.inst(), gathered);
                             if (null == room || !room.isZero() || n.obj() instanceof LazyObjs)
-                                barrier.obj().append(prefix(n.obj(), room, gathered.isZero() ? n.inst() : null));
+                                appendPrefix(barrier.obj(), n.obj(), room, gathered.isZero() ? n.inst() : null);
                             if (null != room && null != barrier.obj().c().max()
                                     && barrier.obj().c().max() - gathered.max() >= room.max())
                                 this.cut(code, n.inst());
@@ -375,7 +375,7 @@ public class BasicSwarmComputer extends AbstractComputer {
                         if (null == nextBarrier)
                             throw MTronException.of("barrier should exist: %s", nextInst);
                         final cInt room = Processor.Helper.remainingLHS(code, nextInst, nextBarrier.obj().c());
-                        nextBarrier.obj().append(prefix(result, room, nextBarrier.obj().isNoObj() ? nextInst : null));
+                        appendPrefix(nextBarrier.obj(), result, room, nextBarrier.obj().isNoObj() ? nextInst : null);
                     } else if (ends && nextInst.dom().c().isZeroable()) {
                         // the zombie rule, past end() alone: its noobj traversals into the next statement's start, carrying
                         // the state the start was once seeded with (a loop's, a path's); any other gather that answers
@@ -522,22 +522,17 @@ public class BasicSwarmComputer extends AbstractComputer {
 
     // ======================== Monad splitting ========================
 
-    private static Obj prefix(final Obj input, final cInt room, final Inst first) {
+    private static Obj appendPrefix(final Obj target, final Obj input, final cInt room, final Inst first) {
         if (input instanceof final LazyObjs stream) {
-            // Count and the discarded prefix of skip can use unit copies in place of decoded values.
-            final long skip = null == first ? 0 : Obj.ObjType.skipLimit(first);
-            final long skipped = stream.skip(null == room ? skip : Math.min(skip, room.max()));
-            final Obj tail;
-            if (null == room) tail = stream;
-            else try (stream) {
-                tail = stream.takePrefix(cInt.of(room.max() - skipped));
+            try (stream) {
+                // Count and a discarded prefix can use unit copies in place of decoded values.
+                final long skip = null == first ? 0 : Obj.ObjType.skipLimit(first);
+                final long skipped = stream.skip(null == room ? skip : Math.min(skip, room.max()));
+                if (skipped > 0) target.append(jnt(1).c(skipped));
+                return target.append(null == room ? stream : stream.takePrefix(cInt.of(room.max() - skipped)));
             }
-            if (skipped == 0) return tail;
-            final Objs result = objs0();
-            result.append(jnt(1).c(skipped));
-            return result.append(tail);
         }
-        return null == room ? input : input.take(room).get0();
+        return target.append(null == room ? input : input.take(room).get0());
     }
 
     static StatefulMonad split(final BasicSwarmComputer computer, final StatefulMonad monad) {
@@ -546,7 +541,8 @@ public class BasicSwarmComputer extends AbstractComputer {
         // A once barrier at the head never schedules its tail as another page.
         if (monad.inst().isGather()) {
             final cInt room = Processor.Helper.remainingLHS(monad.code(), monad.inst(), cInt.ZERO());
-            if (null != room) return monad.obj(prefix(monad.obj(), room, monad.inst()));
+            if (null != room) return monad.obj(monad.obj() instanceof LazyObjs
+                    ? appendPrefix(objs0(), monad.obj(), room, monad.inst()) : monad.obj().take(room).get0());
         }
         if (monad.inst().dom().c().isZero() && !monad.obj().c().isZeroable())
             throw MTronException.of("monad obj coefficient is greater than inst dom coefficient:" +

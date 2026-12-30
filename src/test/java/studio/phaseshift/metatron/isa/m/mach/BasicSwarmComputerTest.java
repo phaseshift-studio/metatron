@@ -365,6 +365,7 @@ public class BasicSwarmComputerTest extends AbstractMetatronTest {
             "{1,2,3,4,5,6}.inst?lst<=int{2}&law=[once](){>-[,]}.count() % 1",
             "{1,2,3,4,5}.take?int{3}<=int{3}(3) % {1,2,3}",
             "{1,2,3,4,5,6}.take?int{3}<=int{3}(3) % {1,2,3}",
+            "{1,2,3,4,5,6}.skip?int{*}<=int{2}(1).take(2) % {2,4}",
             "{1,2,3,4,5}.take(3).count() % 3",
             "{1,2}.take(5) % {1,2}",
             "{1,2,3}.take(1) % 1",
@@ -395,6 +396,8 @@ public class BasicSwarmComputerTest extends AbstractMetatronTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
+            "take?int{3}<=int{3}(3).take(1) % 3 % 1",
+            "skip(3).take(200).take(2) % 5 % {4,5}",
             "skip(5).take(5)            % 10 % {6,7,8,9,10}",
             "range(5,5)                 % 10 % {6,7,8,9,10}",
             "skip(3).range(2,5).take(2) % 7 % {6,7}",
@@ -419,11 +422,30 @@ public class BasicSwarmComputerTest extends AbstractMetatronTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"skip(50).take(2)", "'range(50,2)'"})
+    @CsvSource(delimiter = '%', value = {"skip(50).take(2)", "range(50,2)"})
     void testBoundedSkipUsesTheCursor(final String code) {
         final AtomicInteger read = new AtomicInteger();
         final AtomicInteger closed = new AtomicInteger();
-        final LazyObjs.Cursor cursor = new LazyObjs.Cursor() {
+        final Call windows = ObjmtronSerializer.parse(code).as();
+        final Obj result = BasicSwarmComputer.of(windows).apply(lazyObjs(cursor(read, false), closed::incrementAndGet));
+        checkEquality(LOG, objs(jnt(51), jnt(52)), result, true);
+        assertEquals(4, read.get(), "two members read ahead and two returned");
+        assertEquals(1, closed.get());
+    }
+
+    @Test
+    void testWindowClosesAFailingCursor() {
+        final AtomicInteger read = new AtomicInteger();
+        final AtomicInteger closed = new AtomicInteger();
+        final Call windows = ObjmtronSerializer.parse("skip(50).take(2)").as();
+        final Obj stream = lazyObjs(cursor(read, true), closed::incrementAndGet);
+        assertThrows(IllegalStateException.class, () -> BasicSwarmComputer.of(windows).apply(stream));
+        assertEquals(2, read.get());
+        assertEquals(1, closed.get());
+    }
+
+    private static LazyObjs.Cursor cursor(final AtomicInteger read, final boolean broken) {
+        return new LazyObjs.Cursor() {
             private int at;
 
             @Override
@@ -439,16 +461,12 @@ public class BasicSwarmComputerTest extends AbstractMetatronTest {
 
             @Override
             public boolean skip() {
+                if (broken) throw new IllegalStateException("cursor failed");
                 if (!this.hasNext()) return false;
                 this.at++;
                 return true;
             }
         };
-        final Call windows = ObjmtronSerializer.parse(code).as();
-        final Obj result = BasicSwarmComputer.of(windows).apply(lazyObjs(cursor, closed::incrementAndGet));
-        checkEquality(LOG, objs(jnt(51), jnt(52)), result, true);
-        assertEquals(4, read.get(), "two members read ahead and two returned");
-        assertEquals(1, closed.get());
     }
 
     /**
