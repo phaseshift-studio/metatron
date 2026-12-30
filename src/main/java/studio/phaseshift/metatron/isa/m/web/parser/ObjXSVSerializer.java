@@ -56,7 +56,7 @@ public class ObjXSVSerializer extends AbstractObjSerializer<String> {
     private static final fURI KEY_DELIMITER = fURI.Singleton.f("delimiter");
     private static final fURI KEY_HEADER = fURI.Singleton.f("header");
 
-    private static final ObjXSVSerializer INSTANCE = new ObjXSVSerializer();
+    private static final ObjXSVSerializer INSTANCE = new ObjXSVSerializer(OBJ_XSV_SERIALIZER_VID);
 
     public static ObjXSVSerializer single() {
         return INSTANCE;
@@ -75,7 +75,11 @@ public class ObjXSVSerializer extends AbstractObjSerializer<String> {
     }
 
     public ObjXSVSerializer() {
-        super(OBJ_XSV_SERIALIZER_TID, OBJ_XSV_SERIALIZER_VID);
+        this(null);
+    }
+
+    private ObjXSVSerializer(final fURI vid) {
+        super(OBJ_XSV_SERIALIZER_TID, vid);
         this.at(KEY_DELIMITER, str(","), Poly.MUTABLE);
         this.at(KEY_HEADER, BOOL_FALSE, Poly.MUTABLE);
     }
@@ -180,10 +184,5 @@ public class ObjXSVSerializer extends AbstractObjSerializer<String> {
     @Override
     public Obj inputBytes(final ByteBuffer bytes) throws MTronException {
         return this.read(new String(bytes.array(), StandardCharsets.UTF_8));
-    }
-
-    @Override
-    public fURI vid() {
-        return OBJ_XSV_SERIALIZER_VID;
     }
 }

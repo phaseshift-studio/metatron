@@ -28,6 +28,7 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
@@ -47,6 +48,15 @@ public class ObjXSVSerializerTest extends AbstractMetatronTest {
 
     private static ObjXSVSerializer serializer(final String delimiter, final boolean header) {
         return ObjXSVSerializer.of(rec(uri("delimiter"), str(delimiter), uri("header"), bool(header)), null);
+    }
+
+    @Test
+    void testSerializerAddresses() {
+        assertEquals(ObjXSVSerializer.OBJ_XSV_SERIALIZER_VID, ObjXSVSerializer.single().vid());
+        assertNull(new ObjXSVSerializer().vid());
+        assertNull(serializer(",", true).vid());
+        final var address = f("configured_xsv");
+        assertEquals(address, ObjXSVSerializer.of(rec(uri("header"), bool(true)), address).vid());
     }
 
     // ===================================================================
