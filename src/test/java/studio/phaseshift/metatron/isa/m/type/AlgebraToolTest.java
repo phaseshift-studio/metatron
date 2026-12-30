@@ -326,6 +326,15 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         "semilattice_theory::[op=>!*</m/inst/plus?rng=/m/bool&dom=/m/bool>].verify(carrier=>[bool::T],sample=>[[false,true]]) % true",
         "semilattice_theory::[op=>!*</m/inst/plus?rng=/m/bool&dom=/m/bool>,id=>true].verify(carrier=>[bool::T],sample=>[[false,true]]) % false",
         "action_theory::[action=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,add=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,zero=>0,one=>1,scalar_add=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,monoid=>mul_monoid].verify(carrier=>[int::T,int::T],sample=>[[1,2],[0,2,3]]) % true",
+        // Concatenation distinguishes the order of the two scalars: (x·a)·b = x·(ab), and ab differs from ba.
+        "right_monoid_action_theory::[action=>!*</m/inst/plus?rng=/m/str&dom=/m/str>,monoid=>add_monoid].verify(carrier=>[str::T,str::T],sample=>[['x'],['a','b']]) % true",
+        // With only zero in the scalar pool, multiplication composes but the identity fails: 2·0 differs from 2.
+        "right_monoid_action_theory::[action=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,monoid=>add_monoid].verify(carrier=>[int::T,int::T],sample=>[[2],[0]]) % false",
+        // Forward skips count copies. Signed skips still fix the stream at zero, but skipping 1 then -1 loses data.
+        "right_monoid_action_theory::[action=>!*/m/inst/skip,monoid=>add_monoid].verify(carrier=>[int{*}::T,nat::T],sample=>[[{int{4}::1,2}],[0,1,3,5]]) % true",
+        "right_monoid_action_theory::[action=>!*/m/inst/skip,monoid=>add_monoid].verify(carrier=>[int{*}::T,int::T],sample=>[[{1,2,3,4}],[-1,0,1]]) % false",
+        // A valid form must name a monoid on the scalar carrier. Strings only declare add_monoid.
+        "right_monoid_action_theory::[action=>!*</m/inst/plus?rng=/m/str&dom=/m/str>,monoid=>mul_monoid].verify(carrier=>[str::T,str::T],sample=>[['x'],['a','b']]) % <ERROR>",
         "*uri?decq.>>theory/monoid_action_a.verify(carrier=>[uri::T,int::T],sample=>[[<a/b>,<c/d>],[0,1]]) % true",
         // uri is a ring: its sum is a group, <a/b/c> - <a/b/c> being the hole, and so is its shuffle ring
         "*uri?decq.>>theory/ring_a.verify(carrier=>[uri::T],sample=>[[</a/b>,</c/d>]]) % true",
