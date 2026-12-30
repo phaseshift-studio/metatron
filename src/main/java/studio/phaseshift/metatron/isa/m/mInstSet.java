@@ -19,6 +19,7 @@
 package studio.phaseshift.metatron.isa.m;
 
 import studio.phaseshift.metatron.Tokens;
+import studio.phaseshift.metatron.algebra.AlgebraTemplates;
 import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.algebra.PendingWrites;
 import studio.phaseshift.metatron.algebra.TheoryHelper;
@@ -40,7 +41,6 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Rewriter;
 import studio.phaseshift.metatron.isa.m.mach.type.instset.MDoc;
 import studio.phaseshift.metatron.isa.m.mach.type.instset.MPckg;
 import studio.phaseshift.metatron.isa.m.mach.type.instset.MTest;
-import studio.phaseshift.metatron.isa.m.parser.mFluent;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
@@ -409,7 +409,7 @@ public class mInstSet extends AbstractInstSet {
                     "the theory of groups \\(\\langle G, \\cdot, 1, {}^{-1} \\rangle\\): \\(g \\cdot g^{-1} = g^{-1} \\cdot g = 1\\)")
             .isaPredicate(rec(uri(OP), INST_TYPE, uri(ID), ALL_TYPE, uri(INV), INST_TYPE, uri(LAW).maybe(),
                     laws(Law.inverse),
-                    uri(RULE).maybe(), groupRules(),
+                    uri(RULE).maybe(), AlgebraTemplates.groupRules(),
                     // an element and its inverse cancel on either side, a·a⁻¹ = 1 and a⁻¹·a = 1, in the theory's own
                     // role names over a named operand: op(inv(a)) binds the instruction DEFINED that way (minus ≡
                     // plus∘neg, div ≡ mult∘inv), so int's add_group gives plus(a)·minus(a) and minus(a)·plus(a)
@@ -422,11 +422,11 @@ public class mInstSet extends AbstractInstSet {
     public static final Type MAGMA_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID)
             .vid(MAGMA_THEORY_TID, "a binary operation with exactly one result in its carrier")
             .isaPredicate(rec(uri(OP), INST_TYPE, uri(LAW).maybe(), laws(Law.magmadic),
-                    uri(RULE).maybe(), rec(uri(Law.magmadic.name()), magmaMotifs()))).create();
+                    uri(RULE).maybe(), rec(uri(Law.magmadic.name()), AlgebraTemplates.magmaMotifs()))).create();
     public static final Type MONOID_THEORY_TYPE = TypeBuilder.build().tid(MAGMA_THEORY_TID).vid(MONOID_THEORY_TID,
                     "the theory of monoids \\(\\langle M, \\cdot, 1 \\rangle\\): \\(m \\cdot 1 = 1 \\cdot m = m\\) and \\((m \\cdot n) \\cdot p = m \\cdot (n \\cdot p)\\)")
             .isaPredicate(rec(uri(OP), INST_TYPE, uri(ID), ALL_TYPE, uri(LAW).maybe(), laws(Law.monoidic, Law.unit),
-                    uri(RULE).maybe(), rec(monoidRules()),
+                    uri(RULE).maybe(), rec(AlgebraTemplates.monoidRules()),
                     // the monoid's identity drops out, op(id) ⇝ ε, in the theory's own role names: every monoid
                     // instance binds op and id (Law.Helper.bind)
                     uri(REWRITE).maybe(),
@@ -435,24 +435,24 @@ public class mInstSet extends AbstractInstSet {
             .vid(COMMUTATIVE_MONOID_THEORY_TID,
                     "the theory of commutative monoids \\(\\langle M, \\cdot, 1 \\rangle\\): a monoid whose operation commutes, \\(m \\cdot n = n \\cdot m\\)")
             .isaPredicate(rec(uri(OP), INST_TYPE, uri(ID), ALL_TYPE, uri(LAW).maybe(),
-                    laws(Law.commutative), uri(RULE).maybe(), commutativeRules())).create();
+                    laws(Law.commutative), uri(RULE).maybe(), AlgebraTemplates.commutativeRules())).create();
     public static final Type COMMUTATIVE_GROUP_THEORY_TYPE = TypeBuilder.build().tid(GROUP_THEORY_TID)
             .vid(COMMUTATIVE_GROUP_THEORY_TID, "a group whose operation commutes")
             .isaPredicate(rec(uri(OP), INST_TYPE, uri(ID), ALL_TYPE, uri(INV), INST_TYPE,
-                    uri(LAW).maybe(), laws(Law.commutative), uri(RULE).maybe(), commutativeRules())).create();
+                    uri(LAW).maybe(), laws(Law.commutative), uri(RULE).maybe(), AlgebraTemplates.commutativeRules())).create();
     public static final Type FIELD_THEORY_TYPE = TypeBuilder.build().tid(RING_THEORY_TID).vid(FIELD_THEORY_TID,
                     "the theory of fields \\(\\langle F, +, \\cdot, 0, 1, {}^{-1} \\rangle\\): a commutative ring where every non-\\(0\\) element has a multiplicative inverse, \\(x \\cdot x^{-1} = 1\\)")
             .isaPredicate(
                     rec(uri(ADD), INST_TYPE, uri(MUL), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE), ALL_TYPE, uri(INV),
                             INST_TYPE, uri(LAW).maybe(),
-                            laws(Law.commutative, Law.unit, Law.inverse), uri(RULE).maybe(), fieldRules())).create();
+                            laws(Law.commutative, Law.unit, Law.inverse), uri(RULE).maybe(), AlgebraTemplates.fieldRules())).create();
     public static final Type RIG_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(RIG_THEORY_TID,
                     "the theory of rigs (semirings) \\(\\langle S, +, \\cdot, 0, 1 \\rangle\\): a commutative additive monoid and a multiplicative monoid, with \\(\\cdot\\) distributive over \\(+\\) and \\(0\\) absorbing, \\(0 \\cdot a = a \\cdot 0 = 0\\); additive inverses are not required")
             .isaPredicate(rec(uri(ADD), INST_TYPE, uri(MUL), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE), ALL_TYPE,
                     uri(LAW).maybe(),
                     laws(Law.monoidic, Law.unit, Law.commutative, Law.absorbing, Law.left_distributive,
                             Law.right_distributive),
-                    uri(RULE).maybe(), rigRules()))
+                    uri(RULE).maybe(), AlgebraTemplates.rigRules()))
             .create();
     public static final Type BOOLEAN_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(BOOLEAN_THEORY_TID,
                     "the theory of Boolean algebras \\(\\langle B, \\lor, \\land, \\lnot, 0, 1 \\rangle\\): a complemented distributive lattice, \\(b \\lor \\lnot b = 1\\) and \\(b \\land \\lnot b = 0\\)")
@@ -460,7 +460,7 @@ public class mInstSet extends AbstractInstSet {
                     rec(uri(OR), INST_TYPE, uri(AND), INST_TYPE, uri(NOT), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE),
                             ALL_TYPE, uri(LAW).maybe(),
                             laws(Law.monoidic, Law.unit, Law.commutative, Law.idempotent, Law.involution,
-                                    Law.complement, Law.absorption, Law.left_distributive, Law.right_distributive), uri(RULE).maybe(), booleanRules(),
+                                    Law.complement, Law.absorption, Law.left_distributive, Law.right_distributive), uri(RULE).maybe(), AlgebraTemplates.booleanRules(),
                             uri(THEORY).maybe(), rec(uri("and_magma"), magmaBinding(AND), uri("or_magma"), magmaBinding(OR),
                                     uri("bounded_lattice"), rec(uri(TYPE), uri(BOUNDED_LATTICE_THEORY_TID), uri(ROLE),
                                             rec(uri(MEET), uri(AND), uri(JOIN), uri(OR), uri(TOP), uri(ONE), uri(BOTTOM), uri(ZERO)))))).create();
@@ -468,7 +468,7 @@ public class mInstSet extends AbstractInstSet {
                     "a lattice has a meet and a join, each associative, commutative and idempotent, with both absorption identities")
             .isaPredicate(rec(uri(MEET), INST_TYPE, uri(JOIN), INST_TYPE, uri(BOTTOM).maybe(), ALL_TYPE, uri(TOP).maybe(), ALL_TYPE,
                     uri(LAW).maybe(), laws(Law.monoidic, Law.commutative, Law.idempotent, Law.absorption, Law.poset),
-                    uri(RULE).maybe(), latticeOrderRules(),
+                    uri(RULE).maybe(), AlgebraTemplates.latticeOrderRules(),
                     uri(THEORY).maybe(), rec(uri("meet_semilattice"), semilatticeBinding(MEET, TOP),
                             uri("join_semilattice"), semilatticeBinding(JOIN, BOTTOM)))).create();
     public static final Type BOUNDED_LATTICE_THEORY_TYPE = TypeBuilder.build().tid(LATTICE_THEORY_TID).vid(BOUNDED_LATTICE_THEORY_TID,
@@ -478,7 +478,7 @@ public class mInstSet extends AbstractInstSet {
     public static final Type SEMILATTICE_THEORY_TYPE = TypeBuilder.build().tid(MAGMA_THEORY_TID).vid(SEMILATTICE_THEORY_TID,
                     "an associative, commutative, idempotent operation, with an identity when one is supplied")
             .isaPredicate(rec(uri(OP), INST_TYPE, uri(ID).maybe(), ALL_TYPE, uri("join_order").maybe(), BOOL_TYPE, uri(LAW).maybe(),
-                    laws(Law.monoidic, Law.commutative, Law.idempotent, Law.poset), uri(RULE).maybe(), semilatticeRules(),
+                    laws(Law.monoidic, Law.commutative, Law.idempotent, Law.poset), uri(RULE).maybe(), AlgebraTemplates.semilatticeRules(),
                     uri(THEORY).maybe(), rec(uri("commutative_monoid").maybe().asUri(), rec(uri(TYPE), uri(COMMUTATIVE_MONOID_THEORY_TID),
                                     uri(ROLE), rec(uri(OP), uri(OP), uri(ID), uri(ID))),
                             uri("poset"), rec(uri(TYPE), uri(POSET_THEORY_TID), uri(ROLE),
@@ -494,7 +494,7 @@ public class mInstSet extends AbstractInstSet {
     public static final Type POSET_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(POSET_THEORY_TID,
                     "a partial order given by binary leq or geq predicates, or by a unary order projection for the comparator")
             .isaPredicate(rec(uri(ORDER).maybe().asUri(), INST_TYPE, uri(LEQ).maybe(), INST_TYPE, uri(GEQ).maybe(), INST_TYPE,
-                    uri(LAW).maybe(), laws(Law.poset), uri(RULE).maybe(), posetRules())).create();
+                    uri(LAW).maybe(), laws(Law.poset), uri(RULE).maybe(), AlgebraTemplates.posetRules())).create();
 
     // THE GRAPH THEORIES ARE VERTEX/EDGE DISTINCTIONS (Marko, 2026-12-28: "all graph_theories will be vertex/edge
     // distinctions. they have to be"): two sorts, vertices V and edges E, and a labeled graph's labels L, so no role
@@ -520,7 +520,7 @@ public class mInstSet extends AbstractInstSet {
                     "the theory of traversal tensors \\(\\langle T, +, \\cdot, 0, 1, {}^{\\top} \\rangle\\): an involutive rig whose product keeps the traversals it composes, the join vertex staying in the traversal, \\([a \\Rightarrow b] \\cdot [b \\Rightarrow c] = [a \\Rightarrow b \\Rightarrow c]\\), where a relation's keeps only their ends; \\(+\\) the union, \\(1\\) the diagonal, and \\({}^{\\top}\\) the converse, which reverses every traversal, \\(T^{\\top\\top} = T\\) and \\((S \\cdot T)^{\\top} = T^{\\top} \\cdot S^{\\top}\\)")
             .isaPredicate(rec(uri(ADD), INST_TYPE, uri(MUL), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE), ALL_TYPE,
                     uri(CONVERSE), INST_TYPE, uri(LAW).maybe(),
-                    laws(Law.involution, Law.anti_distributive), uri(RULE).maybe(), tensorRules())).create();
+                    laws(Law.involution, Law.anti_distributive), uri(RULE).maybe(), AlgebraTemplates.tensorRules())).create();
     // THE POLYNOMIAL THEORY (Marko, 2026-12-17: "single_polynomial -< a 'sum' of monomials >- single_polynomial") is a
     // ring whose summands are orthogonal (Marko, 2026-12-18: "if you have a ring with orthogonal summands, then you have
     // an instance of polynomial_theory"). Its roles take algebra's names, as add and mul do (Marko: "whatever the algebra
@@ -534,7 +534,7 @@ public class mInstSet extends AbstractInstSet {
                     "the theory of polynomials \\(\\langle P, +, \\cdot, 0, 1, \\mathrm{expand}, \\mathrm{factor} \\rangle\\): a ring whose summands are orthogonal, expand multiplying a polynomial out into its monomials and factor, its inverse, gathering them into one polynomial, common factors pulled out: \\(\\mathrm{factor}(\\mathrm{expand}(p)) = p\\), a monomial is its own one summand, and the summands of \\(p + q\\) are those of \\(p\\) and of \\(q\\), like terms adding")
             .isaPredicate(rec(uri(ADD), INST_TYPE, uri(MUL), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE), ALL_TYPE,
                     uri(EXPAND), INST_TYPE, uri(FACTOR), INST_TYPE, uri(LAW).maybe(),
-                    laws(Law.injective, Law.orthogonal), uri(RULE).maybe(), polynomialRules())).create();
+                    laws(Law.injective, Law.orthogonal), uri(RULE).maybe(), AlgebraTemplates.polynomialRules())).create();
     // THE ACTION THEORY (Marko, 2026-12-10) is two-sorted, the first theory that is: scalars with a sum of their own act
     // on a carrier by additive maps, as a semiring does on a semimodule (a monoid action keeps no sum of scalars, the
     // monoid action theory beside it). Its roles are the action, the carrier's
@@ -548,7 +548,7 @@ public class mInstSet extends AbstractInstSet {
                     uri(MONOID).maybe(), URI_TYPE, uri("scalar_add"), INST_TYPE,
                     uri("sort").maybe(), lst(lst(uri("X"), uri("a"), uri("b")), lst(uri("S"), uri("s"), uri("t"))),
                     uri(LAW).maybe(), laws(Law.action, Law.unit, Law.absorbing, Law.left_distributive, Law.right_distributive),
-                    uri(RULE).maybe(), actionRules(), uri(THEORY).maybe(), rec(uri("monoid_action"),
+                    uri(RULE).maybe(), AlgebraTemplates.actionRules(), uri(THEORY).maybe(), rec(uri("monoid_action"),
                             rec(uri(TYPE), uri(MONOID_ACTION_THEORY_TID), uri(ROLE),
                                     rec(uri(MONOID), uri(MONOID), uri(ACTION), uri(ACTION), uri(ADD), uri(ADD),
                                             uri(ZERO), uri(ZERO), uri(ONE), instLambda("carrier_identity", REC_TID, INST_TID,
@@ -693,201 +693,8 @@ public class mInstSet extends AbstractInstSet {
             roles.put(uri("sort").maybe(), lst(vertices, edges));
         if (Law.labeled_incidence == law)
             roles.put(uri("sort").maybe(), lst(vertices, edges, lst(uri("L"), uri("l"))));
-        roles.put(uri(RULE).maybe(), rec(uri(law.name()), lst(graphRules(law))));
+        roles.put(uri(RULE).maybe(), rec(uri(law.name()), lst(AlgebraTemplates.graphRules(law))));
         return TypeBuilder.build().tid(parent).vid(address, description).isaPredicate(rec(roles)).create();
-    }
-
-    /**
-     * THE RULES OF A GRAPH LAW, in the theory's role names over its samples: how many times a sample is among a
-     * traversal's results, or the bag of a traversal's results, each result counted by its identity
-     * ({@code group([id()=>count()])}).
-     */
-    private static List<Obj> graphRules(final Law law) {
-        final Rec multiplicities = rec(instB(ID_INST_TID, lst()), instB(COUNT_INST_TID, lst()));
-        final List<Obj> rules = new ArrayList<>();
-        switch (law) {
-            case incidence -> {
-                // every edge joins two vertices, a loop its one vertex twice
-                rules.add(graphTraversal("$ea", graphStep(INC_V, false)).count_().eq_(jnt(2)));
-                // incE and incV are converses, counting multiplicity: a loop is incident twice, as bothE and bothV return it
-                rules.add(graphConverse("$va", graphStep(INC_E, false), "$ea", graphStep(INC_V, false)));
-                // a vertex's adjacent vertices are its incident edges' incident vertices, the vertex itself once less for
-                // each incident edge: as many times less as it has incident edges when the target is the vertex itself
-                rules.add(graphCount("$va", "$vb", graphStep(ADJ_V, false))
-                        .eq_(graphCount("$va", "$vb", graphStep(INC_E, false), graphStep(INC_V, false))
-                                .minus_(graphCount("$va", "$vb")
-                                        .mult_(graphTraversal("$va", graphStep(INC_E, false)).count_()))));
-                rules.add(graphSort("$va", INC_E, "$E"));
-                rules.add(graphSort("$ea", INC_V, "$V"));
-                rules.add(graphSort("$va", ADJ_V, "$V"));
-            }
-            case directed_incidence -> {
-                // every edge has one tail and one head
-                Stream.of(OUT_V, IN_V).forEach(role -> rules.add(graphTraversal("$ea", graphStep(role, false)).count_().eq_(jnt(1))));
-                // the root's steps are the sums of their two directions, as bags
-                for (final List<String> sum : List.of(List.of("$va", INC_E, OUT_E, IN_E), List.of("$ea", INC_V, OUT_V, IN_V),
-                        List.of("$va", ADJ_V, OUT, IN)))
-                    rules.add(graphTraversal(sum.get(0), graphStep(sum.get(1), false)).group_(multiplicities)
-                            .eq_(graphTraversal(sum.get(0)).branch_(graphStep(sum.get(2), false), graphStep(sum.get(3), false))
-                                    .group_(multiplicities)));
-                // each direction's edge and end steps are converses, and its adjacency composes them
-                rules.add(graphConverse("$va", graphStep(OUT_E, false), "$ea", graphStep(OUT_V, false)));
-                rules.add(graphConverse("$va", graphStep(IN_E, false), "$ea", graphStep(IN_V, false)));
-                rules.add(graphCount("$va", "$vb", graphStep(OUT, false))
-                        .eq_(graphCount("$va", "$vb", graphStep(OUT_E, false), graphStep(IN_V, false))));
-                rules.add(graphCount("$va", "$vb", graphStep(IN, false))
-                        .eq_(graphCount("$va", "$vb", graphStep(IN_E, false), graphStep(OUT_V, false))));
-                Stream.of(OUT_E, IN_E).forEach(role -> rules.add(graphSort("$va", role, "$E")));
-                Stream.of(OUT_V, IN_V).forEach(role -> rules.add(graphSort("$ea", role, "$V")));
-                Stream.of(OUT, IN).forEach(role -> rules.add(graphSort("$va", role, "$V")));
-            }
-            case labeled_incidence -> {
-                // an edge has exactly one label, of the label sort
-                rules.add(graphTraversal("$ea", graphStep(LABEL, false)).count_().eq_(jnt(1)));
-                rules.add(graphSort("$ea", LABEL, "$L"));
-                // an edge step called with a label keeps the edges that carry it
-                for (final String role : List.of(OUT_E, IN_E, INC_E))
-                    rules.add(graphCount("$va", "$ea", graphStep(role, true))
-                            .eq_(graphCount("$va", "$ea", graphStep(role, false), is_(graphLabeled()).tryToInst().asInst())));
-                // an edge's end steps return its ends only when it carries the label
-                for (final String role : List.of(OUT_V, IN_V, INC_V))
-                    rules.add(graphTraversal("$ea", graphStep(role, true)).group_(multiplicities)
-                            .eq_(graphTraversal("$ea", is_(graphLabeled()).tryToInst().asInst(), graphStep(role, false))
-                                    .group_(multiplicities)));
-                // adjacency follows the matching edges
-                rules.add(graphCount("$va", "$vb", graphStep(OUT, true))
-                        .eq_(graphCount("$va", "$vb", graphStep(OUT_E, true), graphStep(IN_V, false))));
-                rules.add(graphCount("$va", "$vb", graphStep(IN, true))
-                        .eq_(graphCount("$va", "$vb", graphStep(IN_E, true), graphStep(OUT_V, false))));
-                rules.add(graphTraversal("$va", graphStep(ADJ_V, true)).group_(multiplicities)
-                        .eq_(graphTraversal("$va").branch_(graphStep(OUT, true), graphStep(IN, true)).group_(multiplicities)));
-            }
-            case boolean_adjacency -> rules.add(graphCount("$va", "$vb", graphStep(OUT, false)).lte_(jnt(1)));
-            default -> throw MTronException.of("%s is no graph law", law);
-        }
-        return rules;
-    }
-
-    /**
-     * A role's step, called with the label {@code $l} when labeled.
-     */
-    private static Inst graphStep(final String role, final boolean labeled) {
-        return instB(f("$" + role), labeled ? lst(from_(f("$l")).tryToInst()) : lst());
-    }
-
-    private static <F extends mFluent<F>> F graphTraversal(final String start, final Inst... steps) {
-        final F traversal = from_(f(start));
-        for (final Inst step : steps)
-            traversal.addInst(step);
-        return traversal;
-    }
-
-    /**
-     * How many times the target sample is among a traversal's results, each result compared by its identity: equal to
-     * the target, and at the target's address, 0 standing for the address of an element that has none. eq compares a
-     * relation's or a record's facts, never its address, so two parallel edges, or two vertices with one record, are
-     * equal and still two elements.
-     */
-    private static <F extends mFluent<F>> F graphCount(final String start, final String target, final Inst... steps) {
-        final F traversal = graphTraversal(start, steps);
-        traversal.is_(eq_(from_(f(target)).tryToInst()))
-                .is_(vid_().else_(jnt(0)).eq_(from_(f(target)).vid_().else_(jnt(0)).tryToInst()).tryToInst())
-                .count_();
-        return traversal;
-    }
-
-    private static Code graphConverse(final String start, final Inst forward, final String end, final Inst reverse) {
-        final mFluent<?> count = graphCount(start, end, forward);
-        count.eq_(graphCount(end, start, reverse));
-        return count;
-    }
-
-    /**
-     * Each result of a role's step is of its sort: as many results test true against the sort's carrier as the step
-     * returns. Each result is tested where the step hands it on, so the test meets the result's own type.
-     */
-    private static Code graphSort(final String start, final String role, final String carrier) {
-        final mFluent<?> sorted = graphTraversal(start, graphStep(role, false));
-        sorted.addInst(instB(TEST_INST_TID, lst(from_(f(carrier)).tryToInst())));
-        sorted.is_(eq_(bool(true)));
-        sorted.count_();
-        sorted.eq_(graphTraversal(start, graphStep(role, false)).count_());
-        return sorted;
-    }
-
-    /**
-     * Whether an edge carries the label {@code $l}.
-     */
-    private static Call graphLabeled() {
-        return MCode.code(List.of(graphStep(LABEL, false), eq_(from_(f("$l")).tryToInst()).tryToInst().asInst()));
-    }
-
-    private static Code ruleTerm(final Call left, final fURI instruction, final Call right) {
-        final List<Inst> term = new ArrayList<>(left.insts());
-        term.add(instB(instruction, lst(right.tryToInst())));
-        return MCode.code(term);
-    }
-
-    private static Rec posetRules() {
-        final Call a = from_(f("$a")), b = from_(f("$b"));
-        final Code x = from_(f("$order")).apply_(a), y = from_(f("$order")).apply_(b);
-        final List<Obj> rules = new ArrayList<>(List.of(ruleTerm(x, LTE_INST_TID, x), ruleTerm(x, GTE_INST_TID, x),
-                from_(f("$order")).apply_(a).lt_(x).eq_(bool(false)),
-                from_(f("$order")).apply_(a).gt_(x).eq_(bool(false))));
-        for (final String role : List.of(LEQ, GEQ)) {
-            final fURI op = f("$" + role);
-            rules.addAll(partialOrderMotifs((lhs, rhs) -> ruleTerm(lhs, op, rhs)).lstValue());
-            rules.add(ruleTerm(ruleTerm(a, op, b), EQ_INST_TID, ruleTerm(x, LEQ.equals(role) ? LTE_INST_TID : GTE_INST_TID, y)));
-        }
-        rules.add(ruleTerm(ruleTerm(a, f("$leq"), b), EQ_INST_TID, ruleTerm(b, f("$geq"), a)));
-        return rec(uri(Law.poset.name()), lst(rules));
-    }
-
-    private static Rec semilatticeRules() {
-        final Map<Obj, Obj> rules = monoidRules();
-        rules.remove(uri(Law.unit.name()));
-        rules.putAll(commutativeRules().jvm());
-        final Call a = from_(f("$a"));
-        rules.put(uri(Law.idempotent.name()), lst(ruleTerm(ruleTerm(a, f("$op"), a), EQ_INST_TID, a)));
-        return rec(rules);
-    }
-
-    private static Lst partialOrderMotifs(final BiFunction<Call, Call, Code> relation) {
-        final Call a = from_(f("$a")), b = from_(f("$b")), c = from_(f("$c"));
-        final Code ab = relation.apply(a, b);
-        final Code chain = ruleTerm(ab, MULT_INST_TID, relation.apply(b, c));
-        return lst(relation.apply(a, a),
-                ruleTerm(ruleTerm(ab, MULT_INST_TID, relation.apply(b, a)), EQ_INST_TID, ruleTerm(a, EQ_INST_TID, b)),
-                ruleTerm(chain, EQ_INST_TID, ruleTerm(chain, MULT_INST_TID, relation.apply(a, c))));
-    }
-
-    private static Rec actionRules() {
-        final Call a = from_(f("$a")), s = from_(f("$s")), t = from_(f("$t"));
-        final fURI act = f("$action");
-        return rec(uri(Law.unit.name()), lst(ruleTerm(ruleTerm(a, act, from_(f("$one"))), EQ_INST_TID, a)),
-                uri(Law.left_distributive.name()), lst(ruleTerm(ruleTerm(a, act, ruleTerm(s, f("$scalar_add"), t)),
-                        EQ_INST_TID, ruleTerm(ruleTerm(a, act, s), f("$add"), ruleTerm(a, act, t)))));
-    }
-
-    private static Rec rightMonoidActionRules() {
-        final Call a = from_(f("$a")), s = from_(f("$s")), t = from_(f("$t"));
-        final fURI act = f("$" + ACTION);
-        final Code as = ruleTerm(a, act, s);
-        return rec(uri(Law.action.name()), lst(ruleTerm(ruleTerm(as, act, t), EQ_INST_TID,
-                                                        ruleTerm(a, act, ruleTerm(s, f("$scalar_op"), t)))),
-                   uri(Law.unit.name()), lst(ruleTerm(ruleTerm(a, act, from_(f("$scalar_id"))), EQ_INST_TID, a)));
-    }
-
-    private static Rec monoidActionRules() {
-        final Call a = from_(f("$a")), b = from_(f("$b")), s = from_(f("$s"));
-        final fURI act = f("$" + ACTION), add = f("$" + ADD);
-        final Code as = ruleTerm(a, act, s);
-        final Call zero = from_(f("$" + ZERO));
-        return rec(uri(Law.unit.name()), lst(ruleTerm(ruleTerm(a, act, from_(f("$scalar_id"))), EQ_INST_TID,
-                                                      from_(f("$one")).apply_(a))),
-                   uri(Law.absorbing.name()), lst(ruleTerm(ruleTerm(zero, act, s), EQ_INST_TID, zero)),
-                   uri(Law.right_distributive.name()), lst(ruleTerm(ruleTerm(ruleTerm(a, add, b), act, s), EQ_INST_TID,
-                                                                    ruleTerm(as, add, ruleTerm(b, act, s)))));
     }
 
     private static Rec magmaBinding(final String operation) {
@@ -913,136 +720,6 @@ public class mInstSet extends AbstractInstSet {
                         || (REL_TID.equals(carrier.basePath()) && Rel.Helper.equalGraphs(product, bound)));
             });
         });
-    }
-
-    private static Rec latticeOrderRules() {
-        final Call a = from_(f("$a")), b = from_(f("$b"));
-        final Map<Obj, Obj> rules = mutableMap(uri(Law.absorption.name()), lst(
-                ruleTerm(ruleTerm(a, f("$meet"), ruleTerm(a, f("$join"), b)), EQ_INST_TID, a),
-                ruleTerm(ruleTerm(a, f("$join"), ruleTerm(a, f("$meet"), b)), EQ_INST_TID, a)));
-        final Code meetOrder = ruleTerm(ruleTerm(a, f("$meet"), b), EQ_INST_TID, a);
-        final Code joinOrder = ruleTerm(ruleTerm(a, f("$join"), b), EQ_INST_TID, b);
-        rules.put(uri(Law.poset.name()), lst(ruleTerm(meetOrder, EQ_INST_TID, joinOrder)));
-        return rec(rules);
-    }
-
-    private static Rec booleanRules() {
-        final Map<Obj, Obj> rules = new LinkedHashMap<>();
-        final Call a = from_(f("$a")), b = from_(f("$b")), c = from_(f("$c"));
-        final Inst not = instB(f("$not"), lst());
-        final Code complement = from_(f("$a")).addInst(not);
-        rules.put(uri(Law.involution.name()), lst(from_(f("$a")).addInst(not).addInst(not).eq_(a)));
-        rules.put(uri(Law.complement.name()), lst(ruleTerm(ruleTerm(a, f("$and"), complement), EQ_INST_TID, from_(f("$zero"))),
-                ruleTerm(ruleTerm(a, f("$or"), complement), EQ_INST_TID, from_(f("$one")))));
-        final List<Obj> left = new ArrayList<>(), right = new ArrayList<>();
-        for (final String role : List.of(AND, OR)) {
-            final fURI op = f("$" + role), other = f(role.equals(AND) ? "$or" : "$and");
-            final Code ac = ruleTerm(a, op, c);
-            left.add(ruleTerm(ruleTerm(a, op, ruleTerm(b, other, c)), EQ_INST_TID, ruleTerm(ruleTerm(a, op, b), other, ac)));
-            right.add(ruleTerm(ruleTerm(ruleTerm(a, other, b), op, c), EQ_INST_TID, ruleTerm(ac, other, ruleTerm(b, op, c))));
-        }
-        rules.put(uri(Law.left_distributive.name()), lst(left));
-        rules.put(uri(Law.right_distributive.name()), lst(right));
-        return rec(rules);
-    }
-
-    private static Rec fieldRules() {
-        final Call a = from_(f("$a")), b = from_(f("$b")), zero = from_(f("$zero")), one = from_(f("$one"));
-        final fURI mul = f("$mul");
-        final Code inverse = from_(f("$a")).addInst(instB(f("$inv"), lst()));
-        final Code reciprocal = ruleTerm(ruleTerm(a, mul, inverse), EQ_INST_TID, one);
-        final Code member = ruleTerm(inverse, TEST_INST_TID.dom(ALL.maybeSome()).rng(BOOL_TID), from_(f("$A")));
-        final Code nonzeroInverse = from_(f("$a")).choose_(rec(is_(eq_(zero)).tryToInst(), bool(true), id_(),
-                ruleTerm(member, MULT_INST_TID, reciprocal))).rng_();
-        return rec(uri(Law.commutative.name()), lst(ruleTerm(ruleTerm(a, mul, b), EQ_INST_TID, ruleTerm(b, mul, a))),
-                uri(Law.unit.name()), lst(from_(f("$zero")).neq_(one)),
-                uri(Law.inverse.name()), lst(nonzeroInverse));
-    }
-
-    private static Rec rigRules() {
-        final Call a = from_(f("$a")), b = from_(f("$b")), c = from_(f("$c"));
-        final Call zero = from_(f("$zero")), one = from_(f("$one"));
-        final fURI add = f("$add"), mul = f("$mul");
-        final Code abSum = ruleTerm(a, add, b), bcSum = ruleTerm(b, add, c);
-        final Code ab = ruleTerm(a, mul, b), ac = ruleTerm(a, mul, c), bc = ruleTerm(b, mul, c);
-        return rec(uri(Law.unit.name()), lst(ruleTerm(ruleTerm(a, add, zero), EQ_INST_TID, a),
-                        ruleTerm(ruleTerm(zero, add, a), EQ_INST_TID, a),
-                        ruleTerm(ruleTerm(a, mul, one), EQ_INST_TID, a),
-                        ruleTerm(ruleTerm(one, mul, a), EQ_INST_TID, a)),
-                uri(Law.monoidic.name()), lst(ruleTerm(ruleTerm(abSum, add, c), EQ_INST_TID, ruleTerm(a, add, bcSum)),
-                        ruleTerm(ruleTerm(ab, mul, c), EQ_INST_TID, ruleTerm(a, mul, bc))),
-                uri(Law.commutative.name()), lst(ruleTerm(abSum, EQ_INST_TID, ruleTerm(b, add, a))),
-                // zero annihilates: a ring derives it from its additive inverses, so a rig states it
-                uri(Law.absorbing.name()), lst(ruleTerm(ruleTerm(zero, mul, a), EQ_INST_TID, zero),
-                        ruleTerm(ruleTerm(a, mul, zero), EQ_INST_TID, zero)),
-                uri(Law.left_distributive.name()), lst(ruleTerm(ruleTerm(a, mul, bcSum), EQ_INST_TID, ruleTerm(ab, add, ac))),
-                uri(Law.right_distributive.name()), lst(ruleTerm(ruleTerm(abSum, mul, c), EQ_INST_TID, ruleTerm(ac, add, bc))));
-    }
-
-    private static Rec tensorRules() {
-        final Call a = from_(f("$a")).tryToInst(), b = from_(f("$b")).tryToInst();
-        final Inst converse = instB(f("$converse"), lst());
-        final Code aConverse = from_(f("$a")).addInst(converse);
-        final Code involution = from_(f("$a")).addInst(converse).addInst(converse).eq_(a);
-        final Code reversed = from_(f("$b")).addInst(converse).addInst(instB(f("$mul"), lst(aConverse)));
-        final Code antiDistributive = from_(f("$a")).addInst(instB(f("$mul"), lst(b))).addInst(converse).eq_(reversed);
-        return rec(uri(Law.involution.name()), lst(involution), uri(Law.anti_distributive.name()), lst(antiDistributive));
-    }
-
-    /**
-     * THE POLYNOMIAL'S RULES, in its role names: expand loses nothing, as factor undoes it (injective), and its summands
-     * never interfere (orthogonal): a monomial is its own one summand, and the summands of a and of b, taken together,
-     * factor into a + b, like terms adding. A rule answers one boolean, so a stream of summands is gathered by factor or
-     * counted; a like term's count is the carrier's to carry (uri's {@code </a/b> + </a/b>} is {@code </{2}a/b>}, one
-     * summand), so a sum's summands are compared through factor, never counted
-     */
-    private static Rec polynomialRules() {
-        final Call a = from_(f("$a")).tryToInst();
-        final Inst expand = instB(f("$expand"), lst()), factor = instB(f("$factor"), lst());
-        final Inst sum = instB(f("$add"), lst(from_(f("$b")).tryToInst()));
-        return rec(uri(Law.injective.name()), lst(from_(f("$a")).addInst(expand).addInst(factor).eq_(a)),
-                uri(Law.orthogonal.name()), lst(
-                        from_(f("$a")).addInst(expand).addInst(expand).count_()
-                                .eq_(from_(f("$a")).addInst(expand).count_()),
-                        from_(f("$a")).branch_(expand, from_(f("$b")).addInst(expand)).addInst(factor)
-                                .eq_(from_(f("$a")).addInst(sum))));
-    }
-
-    private static Inst ruleOp(final Obj argument) {
-        return instB(f("$op"), lst(argument));
-    }
-
-    private static Lst magmaMotifs() {
-        final Call a = from_(f("$a")).tryToInst(), b = from_(f("$b")).tryToInst();
-        // Gather the result for one membership test. The carrier supplies its own cardinality.
-        return lst(ruleTerm(ruleTerm(a, f("$op"), b), TEST_INST_TID.dom(ALL.any()).rng(BOOL_TID), from_(f("$A"))));
-    }
-
-    private static Map<Obj, Obj> monoidRules() {
-        final Call a = from_(f("$a")).tryToInst();
-        final Call b = from_(f("$b")).tryToInst();
-        final Call c = from_(f("$c")).tryToInst();
-        final Call id = from_(f("$id")).tryToInst();
-        final Code rightUnit = from_(f("$a")).addInst(ruleOp(id)).eq_(a);
-        final Code leftUnit = from_(f("$id")).addInst(ruleOp(a)).eq_(a);
-        final Code bc = from_(f("$b")).addInst(ruleOp(c));
-        final Code associative = from_(f("$a")).addInst(ruleOp(b)).addInst(ruleOp(c))
-                .eq_(from_(f("$a")).addInst(ruleOp(bc)));
-        return mutableMap(uri(Law.unit.name()), lst(rightUnit, leftUnit), uri(Law.monoidic.name()), lst(associative));
-    }
-
-    private static Rec groupRules() {
-        final Call a = from_(f("$a")).tryToInst();
-        final Call id = from_(f("$id")).tryToInst();
-        final Inst inverse = instB(f("$inv"), lst());
-        final Code rightInverse = from_(f("$a")).addInst(ruleOp(from_(f("$a")).addInst(inverse))).eq_(id);
-        final Code leftInverse = from_(f("$a")).addInst(inverse).addInst(ruleOp(a)).eq_(id);
-        return rec(uri(Law.inverse.name()), lst(rightInverse, leftInverse));
-    }
-
-    private static Rec commutativeRules() {
-        final Code ba = from_(f("$b")).addInst(ruleOp(from_(f("$a")).tryToInst()));
-        return rec(uri(Law.commutative.name()), lst(from_(f("$a")).addInst(ruleOp(from_(f("$b")).tryToInst())).eq_(ba)));
     }
 
     /**
@@ -1083,7 +760,7 @@ public class mInstSet extends AbstractInstSet {
             .isaPredicate(rec(uri(ACTION), INST_TYPE, uri(MONOID), THEORY_FORM_TYPE,
                               uri(LAW).maybe(), laws(Law.action, Law.unit),
                               uri("sort").maybe(), lst(lst(uri("X"), uri("a")), lst(uri("S"), uri("s"), uri("t"))),
-                              uri(RULE).maybe(), rightMonoidActionRules())).create();
+                              uri(RULE).maybe(), AlgebraTemplates.rightMonoidActionRules())).create();
 
     // THE MONOID ACTION THEORY (2026-12-11; the name the article session chose, Marko delegating) is the action theory
     // with the scalars' sum forgotten: a monoid acts on a carrier by additive maps, and the monoid is named by its form,
@@ -1101,7 +778,7 @@ public class mInstSet extends AbstractInstSet {
                     uri(MONOID), THEORY_FORM_TYPE, uri(LAW).maybe(),
                     laws(Law.action, Law.unit, Law.absorbing, Law.right_distributive),
                     uri("sort").maybe(), lst(lst(uri("X"), uri("a"), uri("b")), lst(uri("S"), uri("s"), uri("t"))),
-                    uri(RULE).maybe(), monoidActionRules())).create();
+                    uri(RULE).maybe(), AlgebraTemplates.monoidActionRules())).create();
 
     public static final Type SPACE_TYPE = TypeBuilder.build().tid(REC_TID).vid(SPACE_TID).isaPredicate(
                     rec(uri(PATTERN), URI_TYPE, uri(QPROC).maybe(), lst(QPROC_TYPE.maybe().asType()), uri(ROUTE).maybe(),
