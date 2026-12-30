@@ -12,9 +12,8 @@ author: |
 
 # Problem Statement
 
-I have a file on one machine and would like its contents on three. I could make two copies.
-However, I would like each machine to do a third of the work involved in reading the file.
-What do I give the second machine?
+One machine holds a file. Three machines must share the work of reading it.
+If each machine is to read a third of the file, what should the second machine receive?
 
 ## A file of places
 
@@ -62,9 +61,9 @@ report a failed write.
 
 ## One machine
 
-Start metatron in the checkout root. Give the current directory a name in the machine's
-memory. Download the [full extract](https://raw.githubusercontent.com/ronaldbradford/data/7eaad3049431a38cf3927e3ae9acbc0c8144da05/mysql-data/location/location.json)
-to `docs/articles/data/locations.jsonld` before running these examples. Ask for five of
+The data preparation instructions in `docs/articles/data/locations-jsonld-README.txt`
+cover a fresh site build. The [full extract](https://raw.githubusercontent.com/ronaldbradford/data/7eaad3049431a38cf3927e3ae9acbc0c8144da05/mysql-data/location/location.json)
+belongs at `docs/articles/data/locations.jsonld` in the checkout. The first query requests five of
 the 90,078 places. How much work should the machine do on the sixth?
 
 ```mtron_pre
@@ -683,7 +682,7 @@ could tell the reader which lines matter. How do the two get acquainted?
 
 An instruction set is a rec. Its `const` are the things it supplies, its `type` the types
 it declares, its `inst` the instructions it implements, its `rewrite` the transformations
-it can perform on code and its `sugar` the spellings it recognizes. A machine can refer to
+it can perform on code and its `sugar` the syntax it recognizes. A machine can refer to
 other instruction sets. A serializer can carry one of its own.
 
 In mtron, ask the JSON-LD serializer for its instruction set.
@@ -769,7 +768,7 @@ A tempting shortcut is `*direct_report>>stage/apply.rng().mean()`. That
 computes the midpoint of the two extremes. The three observations 1, 2 and
 9 milliseconds have midpoint 5 and mean 4.
 
-The direct program began with two instructions. The asterisk spells `from()`
+The direct program began with two instructions. The asterisk denotes `from()`
 and the second instruction is `count()`. The projection `*direct_report>>format`
 reveals a curious omission. The following excerpts preserve one pair of
 measurements over five timed iterations after warmup.
@@ -985,8 +984,8 @@ requires the offset of each occurrence to survive as its key.
 
 ### Where does a write go?
 
-A short experiment on a fresh cluster distinguishes an address from its
-placement. All four machines have the same route. Only three are candidates
+A short experiment on a fresh cluster distinguishes a key’s address from the location
+where the key is stored. All four machines have the same route. Only three are candidates
 for storage. The following transcript comes from a separate run.
 
 ```mtron
@@ -1048,7 +1047,7 @@ bin/metatron-docker --harness codex --desc "Owner location load" build test -Dte
 ### Moving the choice of owner ahead of the parse
 
 A reader can know where a place belongs before learning anything about the
-place. Its key is the decimal spelling of its starting byte. Let $h$ be the
+place. Its key is its starting byte offset written in decimal. Let $h$ be the
 route's assignment of keys to machines. The sets
 
 $$

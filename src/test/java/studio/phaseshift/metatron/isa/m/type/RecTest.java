@@ -2676,26 +2676,26 @@ public class RecTest extends AbstractObjTest {
 
     /**
      * RECURSIVE FIBRATION: a fiber may hold a fibered rec. A {@code dojo[head]} holds a {@code master} at its
-     * {@code head}, and that {@code master[style]} holds a {@code form} at its {@code style}, so the dojo is accepted
-     * where a master is expected (the object at its fiber) and where a form is expected (the object at its fiber's
+     * {@code head}, and that {@code master[style]} holds a {@code kata} at its {@code style}, so the dojo is accepted
+     * where a master is expected (the object at its fiber) and where a kata is expected (the object at its fiber's
      * fiber). Only fibers answer: {@code name} is a field, not a fiber, so the dojo is not a str.
      */
-    @Training.SkipTraining(reason = "the rows are judged against the form/master/dojo/rival declarations seeded by @TestData, not a value a single expression produces")
+    @Training.SkipTraining(reason = "the rows are judged against the kata/master/dojo/rival declarations seeded by @TestData, not a value a single expression produces")
     @ParameterizedTest
     @TestData(value = {
-            "form -> rec::T@form",
+            "kata -> rec::T@kata",
             "master -> rec[style]::T[?[name=>str::T,style=>rec::T]]@master",
             "dojo -> rec[head]::T[?[name=>str::T,head=>rec::T]]@dojo",
             "rival -> rec::T@rival",
     })
     @CsvSource(value = {
             // value                                                                                          % type       % matches
-            "dojo[head]::[name=>'kodokan',head=>master[style]::[name=>'kano',style=>form::[moves=>7]]]  % dojo::T    % true",
-            "dojo[head]::[name=>'kodokan',head=>master[style]::[name=>'kano',style=>form::[moves=>7]]]  % master::T  % true",
-            "dojo[head]::[name=>'kodokan',head=>master[style]::[name=>'kano',style=>form::[moves=>7]]]  % form::T    % true",
-            "dojo[head]::[name=>'kodokan',head=>master[style]::[name=>'kano',style=>form::[moves=>7]]]  % rival::T   % false",
-            "dojo[head]::[name=>'kodokan',head=>master[style]::[name=>'kano',style=>form::[moves=>7]]]  % rec::T     % true",
-            "dojo[head]::[name=>'kodokan',head=>master[style]::[name=>'kano',style=>form::[moves=>7]]]  % str::T     % false",
+            "dojo[head]::[name=>'kodokan',head=>master[style]::[name=>'kano',style=>kata::[moves=>7]]]  % dojo::T    % true",
+            "dojo[head]::[name=>'kodokan',head=>master[style]::[name=>'kano',style=>kata::[moves=>7]]]  % master::T  % true",
+            "dojo[head]::[name=>'kodokan',head=>master[style]::[name=>'kano',style=>kata::[moves=>7]]]  % kata::T    % true",
+            "dojo[head]::[name=>'kodokan',head=>master[style]::[name=>'kano',style=>kata::[moves=>7]]]  % rival::T   % false",
+            "dojo[head]::[name=>'kodokan',head=>master[style]::[name=>'kano',style=>kata::[moves=>7]]]  % rec::T     % true",
+            "dojo[head]::[name=>'kodokan',head=>master[style]::[name=>'kano',style=>kata::[moves=>7]]]  % str::T     % false",
     }, delimiter = '%', quoteCharacter = '~')
     public void testRecursiveFibration(final String value, final String type, final boolean matches) {
         checkMatches(LOG, value, type, matches);
@@ -2704,36 +2704,36 @@ public class RecTest extends AbstractObjTest {
     /**
      * INSTRUCTIONS ON THE OUTER AND INNER TYPES OF A RECURSIVE FIBRATION. Dispatch is one level deep: the dojo's
      * candidates are itself and the master at its {@code head}, so a dojo instruction runs on the dojo and a master
-     * instruction on the master, while a form instruction finds no candidate that is a form (the form is two fibers
+     * instruction on the master, while a kata instruction finds no candidate that is a kata (the kata is two fibers
      * down) and answers {@code noobj}. Reached through {@code >>head}, the master is a wrapper in its own right, and its
-     * form answers. A read is one level: the dojo answers its own name and the master's, and the form's moves only
+     * kata answers. A read is one level: the dojo answers its own name and the master's, and the kata's moves only
      * through {@code >>head}, where the master is the bundle.
      */
     @Training.SkipTraining(reason = "reads *kodokan and the visit/bow/drill instructions declared by @TestData, so the row input is not self-contained")
     @ParameterizedTest
     @TestData(value = {
-            "form -> rec::T@form",
+            "kata -> rec::T@kata",
             "master -> rec[style]::T[?[name=>str::T,style=>rec::T]]@master",
             "dojo -> rec[head]::T[?[name=>str::T,head=>rec::T]]@dojo",
-            "kodokan -> dojo[head]::[name=>'kodokan',head=>master[style]::[name=>'kano',style=>form::[moves=>7]]]@kodokan",
+            "kodokan -> dojo[head]::[name=>'kodokan',head=>master[style]::[name=>'kano',style=>kata::[moves=>7]]]@kodokan",
             "visit -> |inst?<=dojo(){ 'a dojo visit' }",
             "bow -> |inst?<=master(){ >>name }",
-            "drill -> |inst?<=form(){ >>moves }",
+            "drill -> |inst?<=kata(){ >>moves }",
     })
     @CsvSource(value = {
             // ---- the outer type's instruction runs on the wrapper ----
             "*kodokan.visit()                 % 'a dojo visit'",
             // ---- the fiber's type: dispatch reaches the master at head ----
             "*kodokan.bow()                   % 'kano'",
-            // ---- one level deep: the form two fibers down is no candidate of the dojo ----
+            // ---- one level deep: the kata two fibers down is no candidate of the dojo ----
             "*kodokan.drill()                 % noobj",
             // ---- ...but it is a candidate of the master that holds it ----
             "*kodokan>>head.drill()         % 7",
             "*kodokan>>head.bow()           % 'kano'",
-            // ---- a read is one level: the dojo's name and the master's; the form's moves are the master's alone ----
+            // ---- a read is one level: the dojo's name and the master's; the kata's moves are the master's alone ----
             "*kodokan>>name                   % {'kodokan','kano'}",
             "*kodokan>>head>>moves          % 7",
-            "*kodokan>>head>>?<=form(moves) % 7",
+            "*kodokan>>head>>?<=kata(moves) % 7",
             "*kodokan>>moves                  % noobj",
     }, delimiter = '%', quoteCharacter = '~')
     public void testRecursiveFibrationInstructions(final String code, final String expected) {

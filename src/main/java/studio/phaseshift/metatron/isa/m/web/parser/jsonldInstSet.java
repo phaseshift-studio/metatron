@@ -24,6 +24,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractInstSet;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Rewriter;
 import studio.phaseshift.metatron.isa.m.sys.space.fsSpace;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
@@ -97,11 +98,11 @@ public final class jsonldInstSet extends AbstractInstSet {
                 || MIME.MIMEType.fromExtension(address.name(), null) != MIME.MIMEType.APPLICATION_LD_JSON
                 || !(Machine.current().memory().getSpaceFor(address) instanceof fsSpace)) return code;
         final Inst call = steps.get(1);
-        if (!plain(call) || !call.args().isLst() || !call.args().lstValue().stream().allMatch(Obj::isInt)) return code;
+        if (!plain(call) || !call.args().isLst() || !call.args().lstValue().stream().allMatch(jsonldInstSet::literal)) return code;
         // An earlier rewrite may already have expanded range(i,n) into skip(i).take(n).
         final boolean range = SKIP_INST_TID.equals(call.tid().basePath()) && call.args().count() == 1 && steps.size() > 2
                 && TAKE_INST_TID.equals(steps.get(2).tid().basePath()) && plain(steps.get(2))
-                && steps.get(2).args().count() == 1 && steps.get(2).arg(0).isInt();
+                && steps.get(2).args().count() == 1 && literal(steps.get(2).arg(0));
         final fURI op = range ? RANGE_INST_TID : call.tid().basePath();
         for (final Inst operation : operations) {
             if (!operation.tid().basePath().equals(op)) continue;
@@ -111,6 +112,17 @@ public final class jsonldInstSet extends AbstractInstSet {
             final int end = range ? 3 : 2;
             final boolean counted = !COUNT_INST_TID.equals(op) && steps.size() > end
                     && COUNT_INST_TID.equals(steps.get(end).tid().basePath()) && steps.get(end).args().isEmpty() && plain(steps.get(end));
+            // An unresolved name can denote a child machine's override. Check every body the rewrite removes.
+            final List<Inst> contracts = Rewriter.Helper.contracts(code);
+            for (int i = 1; i < end + (counted ? 1 : 0); i++) {
+                final Inst step = steps.get(i);
+                final Inst contract = step.hasf() ? step : contracts.get(i);
+                final fURI name = step.tid().basePath();
+                if (contract == null || !builtin(name, contract)) return code;
+                if (!step.hasf() && Machine.current().instset().read(name).stream().filter(Obj::isObjInst).map(Obj::asInst)
+                        .anyMatch(candidate -> !WEB_JSONLD_TID.equals(candidate.tid().dom().basePath()) && !builtin(name, candidate)))
+                    return code;
+            }
             final List<Inst> pattern = new ArrayList<>(List.of(instA(FROM_INST_TID), instA(call.tid().basePath())));
             if (range) pattern.add(instA(TAKE_INST_TID));
             if (counted) pattern.add(instA(COUNT_INST_TID));
@@ -133,14 +145,20 @@ public final class jsonldInstSet extends AbstractInstSet {
         return code;
     }
 
+    private static boolean literal(final Obj arg) {
+        return arg.isInt() && !arg.isType() && arg.c().isOne();
+    }
+
     private static boolean plain(final Inst inst) {
-        if (!inst.tid().s().isOne() || !inst.tid().p().isOne() || !Set.of(DOM, RNG, ARGS).containsAll(inst.tid().qMap().keySet()))
-            return false;
-        if (!inst.hasf()) return true;
-        final fURI op = inst.tid().basePath();
+        return inst.tid().s().isOne() && inst.tid().p().isOne() && Set.of(DOM, RNG, ARGS).containsAll(inst.tid().qMap().keySet());
+    }
+
+    private static boolean builtin(final fURI op, final Inst inst) {
+        if (!inst.hasf()) return false;
         if (COUNT_INST_TID.equals(op)) return Obj.ObjType.skipLimit(inst) == Long.MAX_VALUE;
-        if (TAKE_INST_TID.equals(op) || SKIP_INST_TID.equals(op)) return Obj.ObjType.isWindow(inst);
-        return true;
+        if (TAKE_INST_TID.equals(op)) return inst.f().func() == Obj.ObjType.TAKE;
+        if (SKIP_INST_TID.equals(op)) return inst.f().func() == Obj.ObjType.SKIP;
+        return RANGE_INST_TID.equals(op) && inst.f().func() == Obj.ObjType.RANGE;
     }
 
     private Obj records(final Obj input) {

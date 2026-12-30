@@ -27,6 +27,8 @@ import studio.phaseshift.metatron.isa.m.db.dcmnt.dcmntInstSet;
 import studio.phaseshift.metatron.isa.m.db.grph.grphInstSet;
 import studio.phaseshift.metatron.isa.m.db.tble.tbleInstSet;
 import studio.phaseshift.metatron.isa.m.mInstSet;
+import studio.phaseshift.metatron.isa.m.web.webInstSet;
+import studio.phaseshift.metatron.isa.m.web.parser.jsonldInstSet;
 import studio.phaseshift.metatron.isa.m.mach.machInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
@@ -507,7 +509,8 @@ public interface Processor extends Component {
 
         // The database pushdowns require a database traversal. A bodyStep's reads and writes name only local bindings.
         private static final Set<Class<?>> BODY_REWRITE_PROVIDERS = Set.of(
-                mInstSet.class, machInstSet.class, tbleInstSet.class, grphInstSet.class, dcmntInstSet.class);
+                mInstSet.class, machInstSet.class, tbleInstSet.class, grphInstSet.class, dcmntInstSet.class,
+                webInstSet.class, jsonldInstSet.class);
 
         /** An installed rewrite may match start(value) or inspect the current bindings on every compilation. */
         private static boolean usesBodyRewrites(final ProcessCompiler compiler) {

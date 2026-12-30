@@ -336,7 +336,7 @@ public class mInstSet extends AbstractInstSet {
     public static final Type ALL_TYPE = TypeBuilder.build().tid(ALL).vid(ALL).create();
     public static final Type ALL_MAYBE_TYPE = TypeBuilder.build().tid(ALL.maybe()).vid(ALL.maybe()).create();
     public static final Type ANY_TYPE = TypeBuilder.build().tid(ANY_TID).vid(ANY_TID).create();
-    // Each vocabulary is a single branched fURI. Its labels are uri values.
+    // Each type lists its labels in a single branched fURI.
     public static final Type LAW_TYPE = TypeBuilder.build().tid(URI_TID).vid(LAW_TID)
             .isaPredicate(uri(fURI.Helper.sum(Arrays.stream(Law.values()).map(law -> f(law.name()))))).create();
     public static final Type FORM_TYPE = TypeBuilder.build().tid(URI_TID).vid(FORM_TID)

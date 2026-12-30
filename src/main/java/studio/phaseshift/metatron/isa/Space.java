@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa;
 
+import com.google.common.hash.Hashing;
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
@@ -47,6 +48,7 @@ import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.Tuple;
 
 import java.io.Closeable;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
@@ -749,7 +751,7 @@ public interface Space extends Addressable, Rec, Closeable {
         /**
          * A physical access addresses the store at the named location. Unlike a placed read
          * ({@code ?hop=0}), a physical scan includes keys assigned to other locations.
-         * Only a placement route consumes {@code d=p}. Other spaces keep their query.
+         * Only a route that assigns keys to locations consumes {@code d=p}. Other spaces keep their query.
          */
         private static boolean physical(final fURI address) {
             return address.hasQ() && "p".equals(address.q("d"));
@@ -769,6 +771,18 @@ public interface Space extends Addressable, Rec, Closeable {
             final fURI at = address.p().isOne() ? address : address.p(cInt.ONE());
             return at.firstTag() == null && Machine.current().memory().getSpaceFor(at) instanceof AbstractSpace<?> routed
                     ? placing(routed.routes(), at).map(Map.Entry::getValue).orElse(noobj()) : noobj();
+        }
+
+        /** The same weighted rendezvous choice for a routed key and for a reader assigned before parsing. */
+        public static fURI hash(final String key, final List<Map.Entry<fURI, Long>> places) {
+            return places.stream().max(Comparator.comparingDouble(place -> {
+                final fURI address = place.getKey();
+                final long sample = Hashing.murmur3_128().newHasher().putString(key, StandardCharsets.UTF_8)
+                        .putString((address.hasHost() ? address.origin() : address).toString(), StandardCharsets.UTF_8)
+                        .hash().asLong() >>> 11;
+                return place.getValue() / -Math.log((sample + 0.5) / 0x1p53);
+            })).map(Map.Entry::getKey).orElseThrow(() ->
+                    MTronException.of("hash answers one of its places, and was given none: %s", places));
         }
 
         /**

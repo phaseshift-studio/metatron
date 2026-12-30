@@ -27,6 +27,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Client;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
 import studio.phaseshift.metatron.isa.m.sys.mSystem;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
@@ -87,6 +88,13 @@ public class WebSocketRecClient extends WebSocketClient implements Rec, Closeabl
     private volatile Thread reconnector = null;
     private volatile Thread connector = null;
     private final Object reconnectLock = new Object();
+
+    /** Index the socket's local overrides only when requested. Connecting a peer must not ship native bodies. */
+    @Override
+    public InstSet instset() {
+        Client.installInstSet(this.wsclient);
+        return Client.super.instset();
+    }
 
     public WebSocketRecClient(final WebSocketRec wsclient) {
         super(java.net.URI.create(wsclient.at(HOST).uriValue().toString()), new Draft_6455(), null, Machine.current().processor().tracer().configuredFutureTimeoutMillis());

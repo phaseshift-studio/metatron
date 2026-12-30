@@ -1762,6 +1762,9 @@ public interface Obj
         public static final BiFunction<Obj, Inst, Obj> TAKE = (lhs, inst) -> lhs.take(cInt.of(inst.arg(0).intValue())).get0();
         /** The built-in skip body returns the remaining objs. Window rewrites recognize it by identity. */
         public static final BiFunction<Obj, Inst, Obj> SKIP = (lhs, inst) -> lhs.take(cInt.of(inst.arg(0).intValue())).get1();
+        /** The built-in range body, identified by the serializer when dispatch resolves a range. */
+        public static final BiFunction<Obj, Inst, Obj> RANGE = (lhs, inst) ->
+                lhs.take(cInt.of(inst.arg(0).intValue())).get1().take(cInt.of(inst.arg(1).intValue())).get0();
         private static final BiFunction<Obj, Inst, Obj> COUNT = (lhs, inst) -> inst.seed().jvm(lhs.stream()
                 .reduce(inst.seed(), (a, b) -> jnt(a.intValue() + Obj.Helper.copies(b).max())).intValue());
 

@@ -18,7 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m;
 
-import com.google.common.hash.Hashing;
 import net.objecthunter.exp4j.ExpressionBuilder;
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.algebra.AlgebraTool;
@@ -2951,7 +2950,7 @@ public final class mInsts {
                                         .rng(A.maybeSome(), "a window of the lhs objs")
                                         .argLst(INT_TYPE, "the starting offset", isa_(INT_TYPE).else_(jnt(1)).tryToInst(), "the window length (defaults to 1)")
                                         .desc("a windowing function \\(f(X, i, n) \\mapsto X'\\): up to n objs after the first i (the last -n of them when n is negative), as skip(i).take(n)")
-                                        .body((lhs, inst) -> lhs.take(cInt.of(inst.arg(0).intValue())).get1().take(cInt.of(inst.arg(1).intValue())).get0())
+                                        .body(Obj.ObjType.RANGE)
                                         .law(Law.pure)
                                         .create(),
                                 InstBuilder.build()
@@ -3777,34 +3776,7 @@ public final class mInsts {
                                             // (<//{0,1}/data/+>), so its path names where the key is written there and
                                             // moves nothing: a key
                                             // is placed alike by <//{0,1}> and by every data set's terms
-                                            return uri(places.stream()
-                                                               .max(Comparator.comparingDouble(
-                                                                       (final Map.Entry<fURI, Long> place) -> place.getValue()
-                                                                               / -Math.log(((Hashing.murmur3_128()
-                                                                               .newHasher()
-                                                                               .putString(
-                                                                                       key,
-                                                                                       StandardCharsets
-                                                                                               .UTF_8)
-                                                                               .putString(
-                                                                                       (place.getKey()
-                                                                                               .hasHost()
-                                                                                               ? place.getKey()
-                                                                                               .origin()
-                                                                                               : place
-                                                                                               .getKey())
-                                                                                               .toString(),
-                                                                                       StandardCharsets
-                                                                                               .UTF_8)
-                                                                               .hash()
-                                                                               .asLong()
-                                                                               >>> 11)
-                                                                               + 0.5)
-                                                                                                   / 0x1p53)))
-                                                               .map(Map.Entry::getKey)
-                                                               .orElseThrow(() -> MTronException.of(
-                                                                       "hash answers one of its places, and was given none: %s",
-                                                                       arg)));
+                                            return uri(Space.Helper.hash(key, places));
                                         })
                                         .law(Law.pure)
                                         .create(),

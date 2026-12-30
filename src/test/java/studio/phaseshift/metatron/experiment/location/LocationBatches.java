@@ -18,15 +18,18 @@
 
 package studio.phaseshift.metatron.experiment.location;
 
-import com.google.common.hash.Hashing;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Space;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /** Key each occurrence by its starting byte. Only the workers parse the JSON. */
 final class LocationBatches implements AutoCloseable {
@@ -37,6 +40,7 @@ final class LocationBatches implements AutoCloseable {
         this.directory = Files.createTempDirectory(Path.of("target"), "locations-");
         try {
             final List<List<String>> rows = List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+            final List<Map.Entry<fURI, Long>> places = Space.Helper.weighted(uri("//{1,2,3}/data/g"));
             final byte[] data = Files.readAllBytes(source);
             int count = 0;
             for (int start = 0; start < data.length;) {
@@ -44,7 +48,8 @@ final class LocationBatches implements AutoCloseable {
                 while (end < data.length && data[end] != '\n') end++;
                 final String line = new String(data, start, end - start, UTF_8);
                 if (!line.isBlank()) {
-                    rows.get(owned ? owner(start) : 0).add("{\"" + start + "\":" + line + "}");
+                    final fURI owner = owned ? Space.Helper.hash(Integer.toString(start), places) : places.getFirst().getKey();
+                    rows.get(Integer.parseInt(owner.host()) - 1).add("{\"" + start + "\":" + line + "}");
                     count++;
                 }
                 start = end + 1;
@@ -67,20 +72,6 @@ final class LocationBatches implements AutoCloseable {
             this.close();
             throw failure;
         }
-    }
-
-    // Equal weights in hash(<//{1,2,3}/data/g>) make the largest 53-bit sample the winner.
-    private static int owner(final int offset) {
-        int winner = 0;
-        long best = -1;
-        for (int i = 0; i < 3; i++) {
-            final long score = Hashing.murmur3_128().hashString(offset + "//" + (i + 1), UTF_8).asLong() >>> 11;
-            if (score > best) {
-                best = score;
-                winner = i;
-            }
-        }
-        return winner;
     }
 
     List<String> programs() {

@@ -18,9 +18,10 @@
 
 package studio.phaseshift.metatron.experiment.location;
 
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.parallel.Isolated;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import studio.phaseshift.metatron.experiment.Experiment;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 
@@ -36,11 +37,15 @@ import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
 @Isolated("Harvests three peers and mounts /data on all four machines")
 public class LocationLoadTest extends Experiment {
 
-    @Test
+    static boolean[] modes() {
+        return Boolean.getBoolean("locations.full") ? new boolean[]{Boolean.getBoolean("locations.owned")} : new boolean[]{false, true};
+    }
+
+    @ParameterizedTest
+    @MethodSource("modes")
     @Timeout(value = 30, unit = TimeUnit.MINUTES)
-    public void bulkLoad() throws IOException {
+    public void bulkLoad(final boolean owned) throws IOException {
         final boolean full = Boolean.getBoolean("locations.full");
-        final boolean owned = Boolean.getBoolean("locations.owned");
         final Path source = Path.of(full ? "docs/articles/data/locations.jsonld" : "src/test/resources/experiment/location/sample.jsonld");
         if (!Files.isRegularFile(source))
             throw new IOException("missing " + source + ", see docs/articles/data/locations-jsonld-README.txt");
@@ -65,11 +70,18 @@ public class LocationLoadTest extends Experiment {
             assertEquals(0, number("*</data/g/+?d=p>.count()"));
             assertEquals(full ? 90078 : 6, total);
             assertEquals(full ? 10193 : 2, gb);
-            assertEquals(full ? 112226120 : 1, number("*/data/g/0/place_id"));
             if (full) {
+                assertEquals(112226120, number("*/data/g/0/place_id"));
                 assertEquals(84737345, number("*/data/g/3761597/place_id"));
                 assertEquals(147633688, number("*/data/g/133467/place_id"));
                 assertEquals(147633688, number("*/data/g/28520550/place_id"));
+            } else {
+                assertEquals(1, number("*/data/g/0/place_id"));
+                assertEquals(2, number("*/data/g/66/place_id"));
+                assertEquals(3, number("*/data/g/128/place_id"));
+                assertEquals(4, number("*/data/g/175/place_id"));
+                assertEquals(2, number("*/data/g/222/place_id"));
+                assertEquals(6, number("*/data/g/284/place_id"));
             }
             report.append("total,").append(total).append(',').append(gb).append(',')
                     .append(source).append(',').append(Files.size(source)).append(',').append(batches.programs().size())

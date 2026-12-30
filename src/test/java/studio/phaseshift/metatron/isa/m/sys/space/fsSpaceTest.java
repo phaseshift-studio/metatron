@@ -32,6 +32,7 @@ import studio.phaseshift.metatron.isa.AbstractSpaceTest;
 import studio.phaseshift.metatron.isa.SweepTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
+import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.parser.ObjJSONSerializer;
@@ -170,6 +171,31 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, PartQTe
         assertInstanceOf(InstSet.class, imported, imported::toString);
         assertTrue(Machine.current().instset().members().stream().anyMatch(member -> f(path).equals(member.vid())));
         assertTrue(Machine.evaluate("import(*" + path + ")").isNoObj());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"take", "skip", "count", "range"})
+    void testJsonLdHonorsOverrides(final String name) throws Exception {
+        final Path file = TARGET_DIR.toPath().resolve("custom.jsonld");
+        Files.writeString(file, "{\"id\":1}\n{\"id\":2}");
+        final Machine child = Machine.current().push(f("~::cursor_override::"));
+        try {
+            final fURI address = f("/m/inst/" + name);
+            final Inst original = child.instset().read(address).stream().filter(Obj::isObjInst).map(Obj::asInst)
+                    .filter(inst -> !inst.tid().dom().basePath().name().equals("jsonld")).findFirst().orElseThrow();
+            final Inst replacement = original.f(Inst.f.of((lhs, inst) -> jnt(77)));
+            child.instset().write(address, replacement);
+            assertTrue(child.instset().read(address).stream().filter(Obj::isObjInst).map(Obj::asInst)
+                    .anyMatch(inst -> inst.f().func() == replacement.f().func()));
+            final String args = "count".equals(name) ? "" : "range".equals(name) ? "0,1" : "1";
+            final Obj chain = ObjmtronSerializer.parse("*<test:custom.jsonld>." + name + "(" + args + ")");
+            final Inst rule = child.instset().rewrites().stream().filter(r -> "jsonld_cursor".equals(r.tid().name()))
+                    .findFirst().orElseThrow();
+            checkEquality(LOG, chain, rule.apply(chain), true);
+        } finally {
+            child.pop();
+            Files.deleteIfExists(file);
+        }
     }
 
     @Test
