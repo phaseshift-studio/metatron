@@ -1,0 +1,30 @@
+[== the TinkerPop Grateful Dead graph's schema. A vertex is its id, a uri typed by its label, song or artist, each a
+     refinement of V, and the id resolves to its properties, a rec typed by its label's prop type, song/prop or
+     artist/prop; V/prop is the sum of those. An edge is a relation from its tail's id to its head's, typed by its
+     label, followedBy, sungBy or writtenBy, and its properties a rec typed by its label's prop type; E is the sum of
+     the edge labels' types, and E/prop of their prop types. A graph that loads the GRATEFUL dataset names it as its
+     schema (schema => /tp3/grateful), so gd:schema/song reads /tp3/grateful/song, and a read of a label is
+     typed by its elements' type with nothing read. A song's songType and performances are optional in its type. ==]
+[== |
+  [instset => /tp3/grateful,
+   desc    => "the TinkerPop Grateful Dead graph's schema: song and artist vertices, followedBy, sungBy and writtenBy edges"]
+| ==]
+/m/instset::[
+  pattern=>/tp3/grateful/#,
+  type=>[
+    uri::T@/tp3/grateful/V,
+    /tp3/grateful/V::T@/tp3/grateful/song,
+    /tp3/grateful/V::T@/tp3/grateful/artist,
+    rec::T[?[name=>str::T,{?}songType=>str::T,{?}performances=>int::T]]@/tp3/grateful/song/prop,
+    rec::T[?[name=>str::T]]@/tp3/grateful/artist/prop,
+    </tp3/grateful/{song,artist}/prop>::T@/tp3/grateful/V/prop,
+    rel[/tp3/grateful/song,/tp3/grateful/song]::T@/tp3/grateful/followedBy,
+    rel[/tp3/grateful/song,/tp3/grateful/artist]::T@/tp3/grateful/sungBy,
+    rel[/tp3/grateful/song,/tp3/grateful/artist]::T@/tp3/grateful/writtenBy,
+    rec::T[?[weight=>int::T]]@/tp3/grateful/followedBy/prop,
+    rec::T@/tp3/grateful/sungBy/prop,
+    rec::T@/tp3/grateful/writtenBy/prop,
+    </tp3/grateful/{followedBy,sungBy,writtenBy}>::T@/tp3/grateful/E,
+    </tp3/grateful/{followedBy,sungBy,writtenBy}/prop>::T@/tp3/grateful/E/prop
+  ]
+]@/tp3/grateful

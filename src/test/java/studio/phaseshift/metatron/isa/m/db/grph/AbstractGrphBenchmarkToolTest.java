@@ -53,7 +53,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
  * timings are kept, and a backend's class ends by logging them as one table ({@link #report}).
  * <p>
  * The graphs are TinkerPop's toy datasets, mounted by the backend's class: the modern graph at {@code g:} and the
- * Grateful Dead graph at {@code gd:}, each with its schema ({@code /tp3/modern}, {@code /tp3/gratefuldead}, modules in
+ * Grateful Dead graph at {@code gd:}, each with its schema ({@code /tp3/modern}, {@code /tp3/grateful}, modules in
  * boot/space/grph), so each label is declared when its graph mounts and a read of it is typed with nothing read (Marko,
  * 2026-12-25). A row names an element by the id TinkerGraph gives it, and a backend that mints its own ids reads each
  * row through {@link #ids}.
@@ -77,7 +77,7 @@ public abstract class AbstractGrphBenchmarkToolTest extends AbstractMetatronTest
     private static final List<GrphBenchmarkTool.Measurement> CHECKED_MEASUREMENTS = new ArrayList<>();
     private static final String CHECKS = System.getProperty("metatron.grph.benchmark.checks", "off");
     protected static final fURI MODERN_SCHEMA = f("/tp3/modern");
-    protected static final fURI GRATEFUL_SCHEMA = f("/tp3/gratefuldead");
+    protected static final fURI GRATEFUL_SCHEMA = f("/tp3/grateful");
     protected static grphSpace modern;
     protected static grphSpace grateful;
 
@@ -87,7 +87,7 @@ public abstract class AbstractGrphBenchmarkToolTest extends AbstractMetatronTest
         // the schemas are modules read through fs:, which a test VM lacks
         ObjmtronSerializer.eval("fsspace::[pattern=>fs:#,q=>[mimeq::[=>]],route=>[fs:=><.>]]@::mem/space/fs");
         InstSet.importInstSet(f("fs:boot/space/grph/modern.instset.mtron"));
-        InstSet.importInstSet(f("fs:boot/space/grph/gratefuldead.instset.mtron"));
+        InstSet.importInstSet(f("fs:boot/space/grph/grateful.instset.mtron"));
         Stream.of(System.getProperty("metatron.grph.benchmark.imports", "").split(","))
                 .filter(vid -> !vid.isBlank())
                 .forEach(vid -> InstSet.importInstSet(f(vid.trim())));
