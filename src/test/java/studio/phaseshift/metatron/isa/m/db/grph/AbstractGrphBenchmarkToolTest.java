@@ -29,6 +29,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
+import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
@@ -177,9 +178,9 @@ public abstract class AbstractGrphBenchmarkToolTest extends AbstractMetatronTest
             "*gd:V/+.out(sungBy).count()                        % g.V().out('sungBy').count()                            % 501 % gremlin",
             "*gd:V/+.out(writtenBy).count()                     % g.V().out('writtenBy').count()                         % 501 % gremlin",
             "*gd:song/+.isa([name=>'DARK STAR'])>>performances  % g.V().hasLabel('song').has('name','DARK STAR').values('performances') % 219 % gremlin_where",
-            // A KEYED READ AFTER A TRAVERSAL IS METATRON'S (Marko, 2026-12-29): the run hands on the followedBy edges, and
-            // each one's >> resolves pgrph:E's and reads its properties at its prop, where Gremlin reads every weight in
-            // its one traversal
+            // A KEYED READ THE SCHEMA TYPES IS GREMLIN'S (Marko, 2026-12-29): /tp3/grateful declares followedBy's weight
+            // an int, so the run reads every weight with values('weight') in its one traversal, where the edges' own >>
+            // read them one prop at a time (5.6 s on embedded TinkerGraph)
             "*gd:V/+.outE(followedBy)>>weight.count()           % g.V().outE('followedBy').values('weight').count()      % 7047 % gremlin",
             // A LABEL'S READ IS TYPED BY ITS SCHEMA'S DECLARATION, NOTHING READ (Marko, 2026-12-25): read to type it, as it
             // was on 2026-12-24, each compile of these read 224 artists and 501 writtenBy edges
@@ -204,6 +205,29 @@ public abstract class AbstractGrphBenchmarkToolTest extends AbstractMetatronTest
     public void testGratefulDeadTwoStep(final String mtron, final String gremlin, final String expected, final String pushdown) {
         this.check(grateful, mtron, gremlin, expected, pushdown, new Runs(0, 1),
                 Boolean.getBoolean("metatron.grph.benchmark.unfused") ? new Runs(0, 1) : Runs.NONE);
+    }
+
+    /**
+     * A KEYED READ FOLDS WHERE THE LABELS ITS EDGE STEP NAMES DECLARE IT (review, 2026-12-30): /tp3/grateful declares a
+     * weight on followedBy alone, so a run reads outE(followedBy)>>weight with values('weight'), and a run that reaches
+     * a label declaring none, sungBy named or every label of E (outE()), ends before >>weight. Compiled, not run: the
+     * edges' own >> reads 7047 weights in seconds. Each row: the chain % the script its gremlin call runs.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "*gd:V/+.outE(followedBy)>>weight.count()         % g.V().outE('followedBy').values('weight').count()",
+            "*gd:V/+.outE(followedBy,sungBy)>>weight.count()  % g.V().outE('followedBy','sungBy')",
+            "*gd:V/+.outE(sungBy)>>weight.count()             % g.V().outE('sungBy')",
+            "*gd:V/+.outE()>>weight.count()                   % g.V().outE()",
+    }, delimiter = '%', quoteCharacter = '"')
+    public void testAKeyedReadFoldsWhereItsLabelsDeclareIt(final String mtron, final String script) {
+        final Obj compiled = Machine.compile(mtron);
+        final List<Inst> calls = (compiled.isCall() ? compiled.asCall().insts() : List.<Inst>of()).stream()
+                .filter(inst -> grphInstSet.GREMLIN_INST_TID.equals(inst.tid().basePath()))
+                .toList();
+        assertEquals(1, calls.size(), () -> "one gremlin call: " + compiled);
+        assertEquals(script, calls.getFirst().arg((int) calls.getFirst().args().count() - 1).strValue(),
+                () -> "the run's script: " + compiled);
     }
 
     private void check(final grphSpace graph, final String row, final String script, final String expected,

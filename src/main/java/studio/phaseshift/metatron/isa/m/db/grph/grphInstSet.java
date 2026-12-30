@@ -39,7 +39,9 @@ import studio.phaseshift.metatron.furi.DataPath;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractInstSet;
+import studio.phaseshift.metatron.isa.SchemaSpace;
 import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.TypeHelper;
 import studio.phaseshift.metatron.isa.m.db.grph.io.ObjTP3Serializer;
 import studio.phaseshift.metatron.isa.m.db.grph.space.ElementRec;
 import studio.phaseshift.metatron.isa.m.db.grph.space.VertexRec;
@@ -49,7 +51,6 @@ import studio.phaseshift.metatron.algebra.PendingWrites;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
-import studio.phaseshift.metatron.isa.m.type.impl.MObjFactory;
 import studio.phaseshift.metatron.util.IteratorUtil;
 import studio.phaseshift.metatron.util.MTronException;
 
@@ -424,11 +425,23 @@ public class grphInstSet extends AbstractInstSet {
             uri(INV_INST_TID), str("hasLabel(%s).inV()"),
             uri(OUTV_INST_TID), str("hasLabel(%s).outV()"),
             uri(BOTHV_INST_TID), str("hasLabel(%s).bothV()"),
-            // A KEYED READ IS METATRON'S (Marko, 2026-12-29: "No need to 'values('k')' down to Gremlin"): a property
-            // whose value is a poly is stored at mtron:k, which Gremlin's values('k') does not see, so a run ends before
-            // >>k and the element's own >> reads it (ElementMap reads mtron:k back), a vertex's and an edge's
-            // (pgrph:E) alike
+            // A KEYED READ HAS NO ROW: it is Gremlin's only where the schema types it (keyedRead), as a property
+            // whose value is a poly is stored at mtron:k, which Gremlin's values('k') does not see (Marko, 2026-12-29:
+            // "No need to 'values('k')' down to Gremlin"), and the element's own >> reads it (ElementMap reads mtron:k)
             uri(COUNT_INST_TID), str("count()"));
+
+    /** A keyed read's Gremlin form, where the schema types it ({@link #keyedRead}). */
+    private static final String VALUES = "values(%s)";
+
+    /** The steps that hand on edges, whose labels name the edges a keyed read after them reads. */
+    private static final Set<fURI> EDGE_STEPS = Set.of(OUTE_INST_TID, INE_INST_TID, BOTHE_INST_TID);
+
+    /**
+     * The types a graph keeps as they are, as Gremlin's values() returns them: a base int, real, str or bool
+     * ({@link ObjTP3Serializer#tp3Value}); it keeps a refinement and a uri as mtron text, and a poly under its mtron:
+     * key.
+     */
+    private static final Set<fURI> NATIVE_TIDS = Set.of(INT_TID, REAL_TID, STR_TID, BOOL_TID);
 
     /**
      * The Gremlin steps a fused run may BEGIN with: the lhs must be a graph element, not data.
@@ -459,6 +472,7 @@ public class grphInstSet extends AbstractInstSet {
             Map.entry("inV", new StepLevel(Set.of(Level.EDGE), Level.VERTEX)),
             Map.entry("outV", new StepLevel(Set.of(Level.EDGE), Level.VERTEX)),
             Map.entry("bothV", new StepLevel(Set.of(Level.EDGE), Level.VERTEX)),
+            Map.entry("values", new StepLevel(Set.of(Level.VERTEX, Level.EDGE), Level.VALUE)),
             Map.entry("constant", new StepLevel(Set.of(Level.VERTEX, Level.EDGE), Level.VALUE)),
             Map.entry("count", new StepLevel(Set.of(Level.VERTEX, Level.EDGE, Level.VALUE), Level.VALUE)));
 
@@ -507,6 +521,83 @@ public class grphInstSet extends AbstractInstSet {
     }
 
     /**
+     * THE TYPE A RUN'S KEYED READ HANDS ON, WHERE GREMLIN'S values() READS IT AS THE ELEMENT'S >> WOULD (Marko,
+     * 2026-12-29: "we know that weight => real::T"), else null: one plain key ({@code >>weight}, no path, pattern or
+     * computed key), read once at vertices or edges, each of whose labels (the ones the run's edge step names, else
+     * every label of the kind) declares it a type the graph keeps as it is ({@link #NATIVE_TIDS}), each value read
+     * back as the element reads it ({@link #runGremlin}). The call hands on that type, or any type where the labels
+     * declare different ones. A key a label leaves undeclared, or declares a poly or a refinement, ends the run, and
+     * the element's own >> reads it.
+     */
+    private static fURI keyedRead(final grphSpace space, final Inst inst, final Level level,
+                                  final List<String> labels) {
+        final List<Obj> args = inst.args().orElse(lst()).values().toList();
+        if ((Level.VERTEX != level && Level.EDGE != level) || !inst.tid().s().isOne() || 1 != args.size()
+                || !args.getFirst().isUri() || !isPlainName(args.getFirst().uriValue()))
+            return null;
+        final List<Obj> declared = declaredTypes(space, Level.EDGE == level, labels, args.getFirst().uriValue());
+        if (declared.isEmpty() || !declared.stream().allMatch(type -> NATIVE_TIDS.contains(typeName(type))))
+            return null;
+        final Set<fURI> names = declared.stream().map(grphInstSet::typeName).collect(Collectors.toSet());
+        return (1 == names.size() ? names.iterator().next() : ALL).maybeSome();
+    }
+
+    /**
+     * THE TYPES A KEY HAS ON THE ELEMENTS A RUN REACHES, AS THE GRAPH'S SCHEMA DECLARES THEM: the prop type of each
+     * label ({@code knows/prop::[weight=>real]}), the ones named, else every label of the kind, the terms of the
+     * schema's E or of its V/prop ({@link grphSpace#recordType}, {@link grphSpace#propType}), declares the key
+     * ({@link TypeHelper#slot}). None where the graph names no schema, or where a label's prop type leaves the key
+     * undeclared.
+     */
+    private static List<Obj> declaredTypes(final grphSpace space, final boolean edges, final List<String> labels,
+                                           final fURI key) {
+        final fURI schema = SchemaSpace.Helper.schema(space);
+        if (null == schema)
+            return List.of();
+        final List<fURI> props = new ArrayList<>();
+        if (null != labels)
+            labels.forEach(label -> props.add(space.propType(label)));
+        else
+            for (final Type term : T(space.recordType(schema, edges ? "E" : "V")).getUnionPredicate()) {
+                if (null == term.vid())
+                    return List.of();
+                props.add(edges ? space.propType(term.vid().name()) : term.vid());
+            }
+        final List<Obj> declared = new ArrayList<>(props.size());
+        for (final fURI prop : props) {
+            final Obj type = TypeHelper.slot(T(prop), key);
+            if (!type.isType())
+                return List.of();
+            declared.add(type);
+        }
+        return declared;
+    }
+
+    /** A declared type's name: its vid ({@code real::T} is /m/real, a refinement its own), else its tid. */
+    private static fURI typeName(final Obj type) {
+        return (type.asType().hasVID() ? type.asType().vid() : type.tid()).basePath();
+    }
+
+    /**
+     * The labels an edge step names, else null for every label of the kind: none named, a pattern ({@code outE(+)}), or
+     * a label that is no plain name.
+     */
+    private static List<String> stepLabels(final Inst inst) {
+        final List<String> labels = new ArrayList<>();
+        for (final Obj label : inst.args().orElse(lst()).values().flatMap(Obj::stream).toList()) {
+            if (!label.isUri() || !isPlainName(label.uriValue()))
+                return null;
+            labels.add(label.uriValue().name());
+        }
+        return labels.isEmpty() ? null : labels;
+    }
+
+    /** A key or a label that is one plain name: {@code weight}, never {@code a/b}, {@code +} or {@code g:knows}. */
+    private static boolean isPlainName(final fURI name) {
+        return !name.hasPattern() && name.toString().equals(name.name());
+    }
+
+    /**
      * Fuse each maximal run of table instructions into ONE {@code gremlin(...)} call, so
      * {@code g:V/1.out(knows).out(created)} runs as the single traversal
      * {@code gremlin("g.V(1).out('knows').out('created')")} instead of a space read plus a traversal.
@@ -538,11 +629,26 @@ public class grphInstSet extends AbstractInstSet {
             final fURI seed = i + 1 < insts.size() ? seedAddress(insts.get(i)) : null;
             final int start = null == seed ? i : i + 1;
             Level level = seed == null ? null : elementLevel(elementPath(seed));
+            // the graph a seeded run reads, whose schema types its keyed reads (a mapped run's graph is its lhs's,
+            // unknown here), and the labels the run's last edge step names
+            final grphSpace space = null != seed
+                    && Machine.current().memory().getSpaceFor(seed) instanceof grphSpace graph ? graph : null;
+            List<String> labels = null;
             final List<String> steps = new ArrayList<>();
             fURI range = null;
             int end = start;
             for (; end < insts.size(); end++) {
                 final Inst inst = insts.get(end);
+                // A KEYED READ THE SCHEMA TYPES IS GREMLIN'S (Marko, 2026-12-29: "Once we know its an edge >>weight, we
+                // give it to Gremlin"): values('k') reads it as the element's >> would, and the call hands on its type
+                if (RSHIFT_INST_TID.equals(inst.tid().basePath())) {
+                    final fURI typed = end == start || null == space ? null : keyedRead(space, inst, level, labels);
+                    if (null == typed) break;
+                    steps.add(gremlinSuffix(inst, VALUES));
+                    level = Level.VALUE;
+                    range = typed;
+                    continue;
+                }
                 final Obj row = gremlinStep(inst);
                 // AN ARGUMENT COMPUTED AS THE STEP RUNS IS NO GREMLIN LITERAL: quotedArguments writes literal labels and
                 // keys only, so a fused outE(*l) traversed every edge, its label left out
@@ -558,6 +664,7 @@ public class grphInstSet extends AbstractInstSet {
                 if ((level != null && !step.in().contains(level)) || !isPushable(inst, step)) break;
                 steps.add(gremlinSuffix(inst, template));
                 level = step.out();
+                labels = EDGE_STEPS.contains(inst.tid().basePath()) ? stepLabels(inst) : null;
                 range = level == Level.EDGE ? REL_TID.maybeSome() : level == Level.VERTEX ? REC_TID.maybeSome()
                         : COUNT.equals(last) ? INT_TID : "constant".equals(last) ? BOOL_TID.maybeSome() : ALL.maybeSome();
             }
@@ -927,13 +1034,15 @@ public class grphInstSet extends AbstractInstSet {
 
     /**
      * One script, one space: each element the traversal returns is this space's rec, and a {@code !route} vertex is
-     * what it points at, as inV() and outV() read it. The benchmark's space side runs scripts here too
-     * ({@link GrphBenchmarkTool}).
+     * what it points at, as inV() and outV() read it. A VALUE IS READ AS ITS ELEMENT READS IT (review, 2026-12-30):
+     * as ElementMap reads a property ({@link ObjTP3Serializer#tp3FromValue}), so values('k') returns what the element's
+     * >>k does, a uri the graph keeps as {@code <...>} a uri, and a keyed read folds with the pushdown on as it reads
+     * with it off. The benchmark's space side runs scripts here too ({@link GrphBenchmarkTool}).
      */
     static Obj runGremlin(final grphSpace space, final String script) {
         return runGremlin(space, script, row -> row instanceof Vertex vertex
                 ? grphSpace.dereference(space, vertex)
-                : row instanceof Edge edge ? space.relation(edge) : MObjFactory.single().toObj(row));
+                : row instanceof Edge edge ? space.relation(edge) : ObjTP3Serializer.tp3FromValue(row));
     }
 
     /**
@@ -957,7 +1066,7 @@ public class grphInstSet extends AbstractInstSet {
                         throw new TraversalInterruptedException();
                     return rows.apply(row);
                 }));
-            return MObjFactory.single().toObj(result);
+            return ObjTP3Serializer.tp3FromValue(result);
         } catch (final TraversalInterruptedException e) {
             Thread.currentThread().interrupt();
             return fail("gremlin traversal interrupted: %s", script);

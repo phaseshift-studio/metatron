@@ -365,7 +365,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
      }
 
      /** An edge label's prop type, as the schema declares it below the label's type, else rec; read once a read. */
-     private fURI propType(final String label) {
+     public fURI propType(final String label) {
          final String key = label + "/" + PROP;
          if (TIDS.isBound() && this == TIDS.get().space() && TIDS.get().tids().containsKey(key))
              return TIDS.get().tids().get(key);

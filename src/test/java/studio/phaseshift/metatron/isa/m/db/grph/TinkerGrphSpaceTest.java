@@ -645,8 +645,8 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "*/g/V/3.inE(created).outV()>>name                     % {'marko','josh','peter'}",
                     "*/g/V/1.both(knows)>>name                             % {'vadas','josh'}",
                     "*/g/V/1.outE().inV().count()                          % 3",
-                    // a keyed read ends the fused run (Marko, 2026-12-29), metatron reads the key off each element
-                    // the traversal hands on, and a reducer after it is mtron's
+                    // a keyed read the schema types is a values() step (name, a str on every vertex label), and a chain
+                    // may end in a reducer
                     "*/g/V/1.out(knows).>>name.count()                     % 2",
                     "*/g/V/4.out(created).>>name                           % {'ripple','lop'}",
                     "*/g/V/1.outE(knows).inV().>>name.count()              % 2",
@@ -793,11 +793,12 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
     }
 
     /**
-     * A KEYED READ AFTER A TRAVERSAL IS METATRON'S (Marko, 2026-12-29: "No need to 'values('k')' down to Gremlin"): the
-     * graph keeps a property whose value is a poly under its mtron: key, which Gremlin's values('k') does not see, so
-     * the pushed-down run ends before >>k and the element's own >> reads the key off each element the traversal hands
-     * on, a vertex's and an edge's (pgrph:E) alike. Each row: the address a poly is written at % the poly % the read %
-     * its result; the write is undone after.
+     * A KEYED READ AFTER A TRAVERSAL THE SCHEMA LEAVES UNTYPED IS METATRON'S (Marko, 2026-12-29: "No need to 'values('k')'
+     * down to Gremlin"): the graph keeps a property whose value is a poly under its mtron: key, which Gremlin's
+     * values('k') does not see, so where a label declares no type for the key (/tp3/modern declares no address and no
+     * meta), the pushed-down run ends before >>k and the element's own >> reads the key off each element the traversal
+     * hands on, a vertex's and an edge's (pgrph:E) alike. Each row: the address a poly is written at % the poly % the
+     * read % its result; the write is undone after.
      */
     @ParameterizedTest
     @CsvSource(
@@ -818,6 +819,94 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
             AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
         } finally {
             ObjmtronSerializer.parse(address + " -> noobj").apply();
+        }
+    }
+
+    /**
+     * A KEYED READ THE SCHEMA TYPES IS GREMLIN'S (Marko, 2026-12-29: "Once we know its an edge >>weight, we give it to
+     * Gremlin --- outE().values("weight")", "we know that weight => real::T"): where every label a seeded run reaches
+     * declares the key a type the graph keeps as it is, the run reads it with values('k'), and the call hands on that
+     * type. The labels are the ones an edge step names, else every label of the kind, and a key one of them leaves
+     * undeclared ends the run (/tp3/modern declares no age for software, and no meta at all). Each row: the chain % its
+     * script % the call's range % its result.
+     */
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                    "*/g/V/1.outE(knows)>>weight            % g.V(1).outE('knows').values('weight')           % real % {1.0,0.5}",
+                    "*/g/V/1.outE()>>weight                 % g.V(1).outE().values('weight')                  % real % {0.5,1.0,0.4}",
+                    "*/g/V/+.outE(created)>>weight.count()  % g.V().outE('created').values('weight').count()  % int  % 4",
+                    "*/g/V/1.out(knows)>>name               % g.V(1).out('knows').values('name')              % str  % {'vadas','josh'}",
+                    "*/g/V/1.outE(knows).inV()>>name        % g.V(1).outE('knows').inV().values('name')       % str  % {'vadas','josh'}",
+                    "*/g/V/1.out(knows)>>age                % g.V(1).out('knows')                             % rec  % {27,32}",
+                    "*/g/V/1.outE(knows)>>meta              % g.V(1).outE('knows')                            % rel  % noobj",
+            },
+            delimiter = '%')
+    void testAKeyedReadTheSchemaTypesIsGremlins(final String code, final String script, final String range,
+                                                final String expected) {
+        final Code compiled = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(code)
+                .asCode()
+                .rewrite();
+        assertEquals(script, script(compiled), () -> "the run's script: " + compiled);
+        assertEquals(range, gremlinCall(compiled).tid().rng().name(), () -> "the call's range: " + compiled);
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A KEYED READ IN A GRAPH THAT NAMES NO SCHEMA IS METATRON'S (review, 2026-12-30): no label declares the key a type,
+     * so a seeded run ends before >>k, and the element's own >> reads it, an edge's (pgrph:E) as a vertex's. Each row:
+     * the chain % its script % its result.
+     */
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                    "*tk:V/1.outE(knows)>>weight  % g.V(1).outE('knows')  % 0.5",
+                    "*tk:V/1.out(knows)>>name     % g.V(1).out('knows')   % \"vadas\"",
+            },
+            delimiter = '%')
+    void testAKeyedReadInAGraphThatNamesNoSchemaIsMetatrons(final String code, final String script,
+                                                            final String expected) {
+        final grphSpace graph = grphSpace.of(rec(uri(PATTERN), uri("tk:#"), uri(ROUTE), rec(uri("tk:"), uri(""))),
+                f("/sys/space/grph/keyed"));
+        try {
+            graph.sjvm().addV("person").property(org.apache.tinkerpop.gremlin.structure.T.id, 1).property("name", "marko")
+                    .as("m").addV("person").property(org.apache.tinkerpop.gremlin.structure.T.id, 2)
+                    .property("name", "vadas").as("v").addE("knows").from("m").to("v")
+                    .property(org.apache.tinkerpop.gremlin.structure.T.id, 7).property("weight", 0.5).iterate();
+            final Code compiled = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(code)
+                    .asCode()
+                    .rewrite();
+            assertEquals(script, script(compiled), () -> "the run's script: " + compiled);
+            AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+        } finally {
+            Machine.current().memory().removeSpace(graph.vid());
+            graph.close();
+        }
+    }
+
+    /**
+     * A VALUE GREMLIN RETURNS IS READ AS ITS ELEMENT READS IT (review, 2026-12-30): the graph keeps a base value as it
+     * is and a uri as its text in {@code <...>} (ObjTP3Serializer.tp3Value), and a gremlin call reads each value that is
+     * no element as the element's >> does, so values('k') and >>k return one value, and a keyed read the schema types
+     * returns the same with the pushdown on as off. Each row: the text vadas's home property holds % the read % its
+     * result.
+     */
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                    "<santa_fe> % */g/V/2>>home                          % santa_fe",
+                    "<santa_fe> % */g/V/2.gremlin('values(\"home\")')    % santa_fe",
+                    "santa fe   % */g/V/2.gremlin('values(\"home\")')    % \"santa fe\"",
+            },
+            delimiter = '%')
+    void testAValueGremlinReturnsIsReadAsItsElementReadsIt(final String text, final String code,
+                                                           final String expected) {
+        final grphSpace gs = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
+        gs.sjvm().V(2).property("home", text).iterate();
+        try {
+            AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+        } finally {
+            gs.sjvm().V(2).properties("home").drop().iterate();
         }
     }
 
@@ -930,11 +1019,11 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
         assertEquals("out(%s)", rows.at(uri(grphInstSet.OUT_INST_TID)).strValue());
         assertEquals("count()", rows.at(uri(COUNT_INST_TID)).strValue());
         checkEquality(LOG, noobj(), rows.at(uri("out")), true);
-        // A KEYED READ IS METATRON'S (Marko, 2026-12-29: "No need to 'values('k')' down to Gremlin"): >> has no row, so
-        // the run ends before >>name and the element's own >> reads the key
+        // A KEYED READ HAS NO ROW (Marko, 2026-12-29): it is Gremlin's only where the schema types it, and /tp3/modern
+        // declares name a str on every vertex label (grphInstSet.keyedRead)
         checkEquality(LOG, noobj(), rows.at(uri(RSHIFT_INST_TID)), true);
         assertEquals(
-                "g.V(1).out('knows')",
+                "g.V(1).out('knows').values('name').count()",
                 script(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(
                                 "*/g/V/1.out(knows).>>name.count()")
                                .asCode()
@@ -950,9 +1039,9 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
     @ParameterizedTest
     @CsvSource(
             value = {
-                    "*/g/V/1.{2}out()>>name             % g.V(1).out().out()",
-                    "*/g/V/1.out().out()>>name          % g.V(1).out().out()",
-                    "*/g/V/1.out(knows).{2}out()>>name  % g.V(1).out('knows').out().out()",
+                    "*/g/V/1.{2}out()>>name             % g.V(1).out().out().values('name')",
+                    "*/g/V/1.out().out()>>name          % g.V(1).out().out().values('name')",
+                    "*/g/V/1.out(knows).{2}out()>>name  % g.V(1).out('knows').out().out().values('name')",
             },
             delimiter = '%')
     void testAnExactSpanFusesAsItsRun(final String code, final String expected) {
@@ -972,19 +1061,19 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
     @ParameterizedTest
     @CsvSource(
             value = {
-                    "*/g/V/1.{0,2}out()>>name                          % g.V(1).emit().repeat(out()).times(2)",
-                    "*/g/V/1.{?}out()>>name                            % g.V(1).emit().repeat(out()).times(1)",
-                    "*/g/V/1.{1,2}out()>>name                          % g.V(1).repeat(out()).emit().times(2)",
-                    "*/g/V/1.{2,3}both(knows)>>name                    % g.V(1).repeat(both('knows')).emit(loops().is(gte(2))).times(3)",
-                    "*/g/V/1.{*}out()>>name                            % g.V(1).emit().repeat(out())",
-                    "*/g/V/1.{+}out()>>name                            % g.V(1).repeat(out()).emit()",
-                    "*/g/V/1.{2,}out()>>name                           % g.V(1).repeat(out()).emit(loops().is(gte(2)))",
+                    "*/g/V/1.{0,2}out()>>name                          % g.V(1).emit().repeat(out()).times(2).values('name')",
+                    "*/g/V/1.{?}out()>>name                            % g.V(1).emit().repeat(out()).times(1).values('name')",
+                    "*/g/V/1.{1,2}out()>>name                          % g.V(1).repeat(out()).emit().times(2).values('name')",
+                    "*/g/V/1.{2,3}both(knows)>>name                    % g.V(1).repeat(both('knows')).emit(loops().is(gte(2))).times(3).values('name')",
+                    "*/g/V/1.{*}out()>>name                            % g.V(1).emit().repeat(out()).values('name')",
+                    "*/g/V/1.{+}out()>>name                            % g.V(1).repeat(out()).emit().values('name')",
+                    "*/g/V/1.{2,}out()>>name                           % g.V(1).repeat(out()).emit(loops().is(gte(2))).values('name')",
                     "*/g/V/+.{*}out().count()                          % g.V().emit().repeat(out()).count()",
-                    "*/g/V/1.out(knows).{0,1}out(created).out()>>name  % g.V(1).out('knows').emit().repeat(out('created')).times(1).out()",
-                    "*/g/V/1.{0,1}out().{1,2}in()>>name                % g.V(1).emit().repeat(out()).times(1).repeat(in()).emit().times(2)",
+                    "*/g/V/1.out(knows).{0,1}out(created).out()>>name  % g.V(1).out('knows').emit().repeat(out('created')).times(1).out().values('name')",
+                    "*/g/V/1.{0,1}out().{1,2}in()>>name                % g.V(1).emit().repeat(out()).times(1).repeat(in()).emit().times(2).values('name')",
                     "*/g/V/4.{-1}out().{0,1}out().out()>>name          % emit().repeat(out()).times(1).out()",
-                    "*/g/V/1.outE().inV(knows)>>name                   % g.V(1).outE().hasLabel('knows').inV()",
-                    "*/g/V/1.out(knows,created)>>name                  % g.V(1).out('knows','created')",
+                    "*/g/V/1.outE().inV(knows)>>name                   % g.V(1).outE().hasLabel('knows').inV().values('name')",
+                    "*/g/V/1.out(knows,created)>>name                  % g.V(1).out('knows','created').values('name')",
             },
             delimiter = '%')
     void testARangedSpanFusesAsARepeat(final String code, final String expected) {
@@ -1223,22 +1312,23 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                         .filter(inst -> isAdjacencyName(inst.tid().name()))
                         .count(),
                 "no adjacency instruction may survive the fusion");
-        // >>name ends the run (Marko, 2026-12-29: "No need to 'values('k')' down to Gremlin"): the call hands on the
-        // elements, mtron reads the key off each, and the count after it is mtron's
+        // >>name is a values() step where the schema types it, a str on every vertex label, and a reducer types the call
         final Code names = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(
                         "*/g/V/1.out(knows).>>name.count()")
                 .asCode()
                 .rewrite();
-        assertEquals("g.V(1).out('knows')", script(names));
-        assertEquals("rec", gremlinCall(names).tid().rng().name(), "the call hands on element recs");
-        assertEquals(3, names.insts().size(), () -> "the call, the keyed read and the count: " + names);
-        // a reducer right after a step goes down with the run, and types the call
-        final Code counted = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(
-                        "*/g/V/1.out(knows).count()")
+        assertEquals("g.V(1).out('knows').values('name').count()", script(names));
+        assertEquals("int", gremlinCall(names).tid().rng().name(), "a count hands on one int");
+        // ...and a key a label leaves undeclared ends the run (Marko, 2026-12-29: "No need to 'values('k')' down to
+        // Gremlin"): software declares no age, so the call hands on the elements, mtron reads the key off each, and the
+        // count after it is mtron's
+        final Code ages = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(
+                        "*/g/V/1.out(knows).>>age.count()")
                 .asCode()
                 .rewrite();
-        assertEquals("g.V(1).out('knows').count()", script(counted));
-        assertEquals("int", gremlinCall(counted).tid().rng().name(), "a count hands on one int");
+        assertEquals("g.V(1).out('knows')", script(ages));
+        assertEquals("rec", gremlinCall(ages).tid().rng().name(), "the call hands on element recs");
+        assertEquals(3, ages.insts().size(), () -> "the call, the keyed read and the count: " + ages);
         // a WILDCARD seed folds too: g:V/+ is g.V(), so the read and the traversal are ONE traversal
         final Code wildcard = studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(
                         "*/g/V/+.out(knows).outE(created)")
@@ -1372,7 +1462,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     read.insts().stream().noneMatch(inst -> grphInstSet.GREMLIN_INST_TID.equals(inst.tid().basePath())),
                     () -> "my/from is no seed: " + read);
             assertEquals(
-                    "g.V(1).out()",
+                    "g.V(1).out().values('name')",
                     script(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse("*/g/V/1.out()>>name")
                                    .asCode()
                                    .rewrite()),
@@ -1398,7 +1488,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                 .orElseThrow();
         final String chain = "*/g/V/1.out()>>name";
         assertEquals(
-                "g.V(1).out()",
+                "g.V(1).out().values('name')",
                 script(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(chain)
                                .asCode()
                                .rewrite()),
@@ -1433,7 +1523,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     Machine.evaluate("*~::instset/rewrite/gremlin_pushdown"),
                     "writing back the inherited rewrite removes the override");
             assertEquals(
-                    "g.V(1).out()",
+                    "g.V(1).out().values('name')",
                     script(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(chain)
                                    .asCode()
                                    .rewrite()),
