@@ -1118,10 +1118,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             List<Tuple.Pair<Component, String>> mergedTemplates = null;
             if (query.contains("${")) {
                 mergedTemplates = new ArrayList<>(this.templates());
-                final Matcher m = Singleton.MERGE_PATTERN.matcher(query);
-                while (m.find()) {
-                    mergedTemplates.add(Tuple.Pair.with(Component.QUERY, m.group(1)));
-                }
+                for (final String template : Singleton.queryTemplates(query))
+                    mergedTemplates.add(Tuple.Pair.with(Component.QUERY, template));
             }
             return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), this.path(), this.p(),
                            this.poly(), Singleton.parseQuery(query),
@@ -3168,6 +3166,29 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         public static final Pattern MERGE_PATTERN = Pattern.compile("\\$\\{([^}]+)}");
 
         /**
+         * THE TEMPLATES A QUERY HOLDS AS THE URI'S OWN: a {@code ${...}} anywhere but in the value of an instruction
+         * signature's {@code dom=}, {@code rng=} or {@code args=}, a query that states a dom or a rng, whose templates
+         * are the signature's, computed as a call binds (Inst.Helper.computedType), never expanded as a uri's (Marko,
+         * 2026-12-30: "outE?${*a}{*}<=rec(uri::T@a)"). Any other query's are its own, an args= value's among them
+         * ({@code <http://api.com/get?args=${q}>}).
+         */
+        public static List<String> queryTemplates(final String query) {
+            if (!query.contains("${"))
+                return List.of();
+            final boolean signature = Stream.of(DOM, RNG)
+                    .anyMatch(key -> query.startsWith(key + "=") || query.contains("&" + key + "="));
+            final List<String> templates = new ArrayList<>();
+            final Matcher matcher = MERGE_PATTERN.matcher(query);
+            while (matcher.find()) {
+                final int pair = query.lastIndexOf('&', matcher.start()) + 1;
+                if (!signature || (!query.startsWith(DOM + "=", pair) && !query.startsWith(RNG + "=", pair)
+                        && !query.startsWith(ARGS + "=", pair)))
+                    templates.add(matcher.group(1));
+            }
+            return templates;
+        }
+
+        /**
          * THE LOOPBACK WRITTEN FORMS: one socket, many names. A socket reports IPv6 loopback uncompressed (and
          * {@code fURI.hostOf} brackets it), so both written forms are here. The wildcard binds are too, IPv4's and IPv6's:
          * a connect back to one reaches this machine as a loopback does.
@@ -4062,13 +4083,10 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 }
             }
 
-            // Extract templates from QUERY
-            if (queryStr != null) {
-                final Matcher queryMatcher = TEMPLATE_PATTERN.matcher(queryStr);
-                while (queryMatcher.find()) {
-                    templates.add(Tuple.Pair.with(Component.QUERY, queryMatcher.group(1)));
-                }
-            }
+            // Extract templates from QUERY, but a signature's own (dom=, rng=, args=), computed as its call binds
+            if (queryStr != null)
+                for (final String template : Singleton.queryTemplates(queryStr))
+                    templates.add(Tuple.Pair.with(Component.QUERY, template));
 
             return templates.isEmpty() ? null : templates;
         }

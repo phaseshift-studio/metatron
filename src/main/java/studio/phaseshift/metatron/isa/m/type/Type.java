@@ -625,24 +625,48 @@ public interface Type extends Obj {
             if (types.size() == 1)
                 return types.getFirst();
             // Build the full ancestry chain of the first type, from most-specific to most-general
-            final List<Type> chain = new ArrayList<>();
-            Type t = types.getFirst();
-            while (!t.isRootType()) {
-                chain.add(t);
-                if (t.isBaseType()) break;
-                t = t.parentType();
-            }
+            final List<Type> chain = ancestry(types.getFirst());
             final cInt lcdC = types.stream().map(Type::c).reduce(cInt::span).orElse(cInt.ONE());
             // Traversal the chain outward; the first ancestor ON EVERY TYPE'S OWN ANCESTRY is the LCD (Marko, 2026-11-16).
             // isRefinementOf would not do: it lets a parent refine its child and a sibling refine a sibling, so [pupa, int]
             // answered pupa and [nat, pupa] answered nat, where both are int.
             final List<List<fURI>> ancestries = types.stream().map(Helper::vidAncestryChain).toList();
             for (final Type candidate : chain) {
-                if (candidate.hasVID() && ancestries.stream().allMatch(ancestry -> ancestry.contains(candidate.vid().basePath())))
-                    return candidate.c(lcdC).as();
+                if (candidate.hasVID()
+                        && ancestries.stream().allMatch(ancestry -> ancestry.contains(candidate.vid().basePath()))) {
+                    // A PARAMETERIZED ANCESTOR IS COMMON BY ITS BASE ALONE WHERE THE TYPES' OWN PARAMETERS DIFFER
+                    // (2026-12-30): knows (rel[person,person]) and created (rel[person,software]) share rel, not
+                    // knows's rel[person,person], so a step bound at the lcd of a sum of edge types admits every
+                    // member's edges
+                    final fURI base = candidate.vid().basePath();
+                    final boolean agree = !candidate.vid().hasPoly() || types.stream().allMatch(type -> {
+                        final Type at = ancestorAt(type, base);
+                        return null != at && candidate.vid().equals(at.vid());
+                    });
+                    return (agree ? candidate : T(base)).c(lcdC).as();
+                }
             }
             // No common ancestor — types are from disjoint hierarchies; fall back to the universal type
             return ALL_TYPE.c(lcdC).as();
+        }
+
+        /** a type's ancestor (itself included) whose vid's base path is {@code base}, or null where none is */
+        private static Type ancestorAt(final Type type, final fURI base) {
+            return ancestry(type).stream().filter(at -> at.hasVID() && base.equals(at.vid().basePath())).findFirst()
+                    .orElse(null);
+        }
+
+        /** a type and its ancestors, nearest first, up to its base type, the root excluded */
+        private static List<Type> ancestry(final Type type) {
+            final List<Type> chain = new ArrayList<>();
+            Type at = type;
+            while (!at.isRootType()) {
+                chain.add(at);
+                if (at.isBaseType())
+                    break;
+                at = at.parentType();
+            }
+            return chain;
         }
 
         /**
@@ -758,15 +782,7 @@ public interface Type extends Obj {
          * Collects the VID ancestry chain from this type up to (but excluding) root.
          */
         private static List<fURI> vidAncestryChain(final Type type) {
-            final List<fURI> chain = new ArrayList<>();
-            Type current = type;
-            while (!current.isRootType()) {
-                if (current.hasVID())
-                    chain.add(current.vid().basePath());
-                if (current.isBaseType()) break;
-                current = current.parentType();
-            }
-            return chain;
+            return ancestry(type).stream().filter(Type::hasVID).map(at -> at.vid().basePath()).toList();
         }
 
         /**

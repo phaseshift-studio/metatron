@@ -616,6 +616,21 @@ function polyTemplates(poly, templates) {
     return all.length === 0 ? null : all;
 }
 
+/* THE TEMPLATES A QUERY HOLDS AS THE URI'S OWN (the Java fURI.Singleton.queryTemplates): a ${…} anywhere but in the
+   value of an instruction signature's dom=, rng= or args=, a query that states a dom or a rng, whose templates are the
+   signature's, computed as a call binds; any other query's are its own, an args= value's among them */
+function queryTemplates(query) {
+    const signature = /(^|&)(dom|rng)=/.test(query);
+    const templates = [];
+    const re = /\$\{([^}]+)\}/g;
+    let m;
+    while ((m = re.exec(query))) {
+        const pair = query.lastIndexOf('&', m.index) + 1;
+        if (!signature || !/^(dom|rng|args)=/.test(query.slice(pair))) templates.push(m[1]);
+    }
+    return templates;
+}
+
 function extractTemplates(schemeStr, hostStr, portStr, pathStr, queryStr) {
     const templates = [];
     const scan = (component, str) => {
@@ -628,7 +643,7 @@ function extractTemplates(schemeStr, hostStr, portStr, pathStr, queryStr) {
     scan('HOST', hostStr);
     scan('PORT', portStr);
     scan('PATH', pathStr);
-    scan('QUERY', queryStr);
+    for (const expr of queryStr == null ? [] : queryTemplates(queryStr)) templates.push({component: 'QUERY', expr});
     return templates.length === 0 ? null : templates;
 }
 

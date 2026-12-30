@@ -359,6 +359,26 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     /**
+     * AN EDGE STEP'S COMPUTED RANGE IS KEPT WITH ITS COMPILE (review, 2026-12-30): its template reads the call as written
+     * (its lhs and its labels), which is the compile's own text, and calls nothing that reads or writes outside it, so
+     * evaluating it touches no state outside the text, and the compile is kept (Cache). Here the step's lhs is a pushed
+     * down filter's rec, whose type declares no label, so the range it computes is #; the range a typed vertex computes,
+     * touching nothing, is TinkerGrphSpaceTest's. Each row: a chain whose edge step the processor runs, a mapped run's
+     * lone step.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "*/g/person/+.isa([name=>'marko']).outE(knows).count()",
+            "*/g/person/+.isa([name=>'marko']).bothE(knows,created).count()",
+    })
+    public void testAnEdgeStepsComputedRangeIsKeptWithItsCompile(final String code) {
+        final ProcessCompiler process = Machine.current().compiler().process();
+        process.apply(str(code));
+        assertSame(process.apply(str(code)), process.apply(str(code)),
+                   code + " computed its edge step's range from its text, so it is compiled once");
+    }
+
+    /**
      * AN ELEMENT OF A LABEL ITS KIND DOES NOT LIST IS READ, AND ANSWERS (review, 2026-12-26; Marko: revert the sum, fix
      * the rest): V's union holds the labels the graph was written or asked about, not one its store holds from before it
      * mounted or took around the space, so a read of one element typed by the sum of the union's names refused such an

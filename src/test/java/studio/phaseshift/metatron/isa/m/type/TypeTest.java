@@ -1798,6 +1798,32 @@ public class TypeTest extends AbstractMetatronTest {
             assertEquals(expected, lcd.vid().name(), typeA + " and " + typeB);
     }
 
+    /**
+     * A PARAMETERIZED ANCESTOR IS COMMON BY ITS BASE ALONE WHERE THE TYPES' PARAMETERS DIFFER (2026-12-30): two edge
+     * types over different vertex types, knows (rel[person,person]) and created (rel[person,software]), meet at rel,
+     * where the lcd returned the first one's rel[person,person], and a step the compiler bound there refused the
+     * other's edges; types over the same parameters keep them. Each row: a type % another % their lcd.
+     */
+    @Training.SkipTraining(reason = "asserts the Java-computed least common denominator of two parameterized types")
+    @ParameterizedTest
+    @TestData(value = {
+            "edge_ii -> noobj",
+            "edge_ii -> rel[int,int]::T@edge_ii",
+            "edge_is -> noobj",
+            "edge_is -> rel[int,str]::T@edge_is",
+            "edge_ij -> noobj",
+            "edge_ij -> rel[int,int]::T@edge_ij",
+    })
+    @CsvSource(value = {
+            "edge_ii::T % edge_is::T % rel::T",
+            "edge_is::T % edge_ii::T % rel::T",
+            "edge_ii::T % edge_ij::T % rel[int,int]::T",
+    }, delimiter = '%')
+    public void testFindLCDOfParameterizedTypes(final String typeA, final String typeB, final String expected) {
+        final Type lcd = Type.Helper.findLCD(List.of(ObjmtronSerializer.<Type>parse(typeA), ObjmtronSerializer.<Type>parse(typeB)));
+        checkEquality(LOG, ObjmtronSerializer.parse(expected), lcd, true);
+    }
+
     @Training.SkipTraining(reason = "asserts only that a typed literal constructs without a fail; there is no output value")
     @ParameterizedTest
     @TestData(value = {

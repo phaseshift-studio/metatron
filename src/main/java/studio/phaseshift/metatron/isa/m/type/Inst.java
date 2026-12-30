@@ -24,9 +24,11 @@ import studio.phaseshift.metatron.algebra.TheoryHelper;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Memory;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.Processor;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Binder;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Cache;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Resolver;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Selector;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
@@ -42,9 +44,11 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.IteratorUtil;
 import studio.phaseshift.metatron.util.MTronException;
+import studio.phaseshift.metatron.util.Tuple;
 
 import com.google.common.collect.Iterators;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
@@ -555,7 +559,7 @@ public interface Inst extends Call {
                     resolved2.asInst().args().isRec() ? Helper.resolveArgs(domainInst, resolved2.asInst(), lhs) :
                             domainInst.args();
             if (null == bound) return noobj();
-            final Poly callArgs = Helper.contract(resolved2.asInst(), bound);
+            final Poly callArgs = Helper.contract(resolved2.asInst(), bound, lhs);
             // the call's span and point ride on as written: c(count) would fold a span into the point
             final Inst argued = resolved2.<Inst>as().args(callArgs);
             final Inst resolve2 = argued.tid(argued.tid().s(domainInst.tid().s()).p(domainInst.tid().p()));
@@ -809,9 +813,10 @@ public interface Inst extends Call {
          * states no domain, the codes its definition declares ({@link InstBuilder#appliedCodes}): a branch applies its
          * members, a repeat its code, a template its slots. Applied to what the call resolved to, selected or found,
          * outside the selector's catch, so a refusal reaches the caller. A grain of one obj at a time keeps the
-         * definition's domain.
+         * definition's domain. A range the definition's template states is computed first ({@link #ranged}).
          */
-        static Inst grained(final Inst call, final Inst resolved, final Obj lhs) {
+        static Inst grained(final Inst call, final Inst bound, final Obj lhs) {
+            final Inst resolved = ranged(bound, lhs);
             if (!call.hasDom() && resolved.hasf() && TAKE_INST_TID.equals(resolved.tid().basePath())) {
                 final Long limit = Obj.ObjType.takeLimit(resolved);
                 if (null != limit && limit > 0)
@@ -1588,10 +1593,11 @@ public interface Inst extends Call {
          * filled by the call's arg, else by the lhs: a slot the call leaves empty keeps its declared type, which the
          * processor then applies to the lhs (Processor.applyArgs), so a stored call binds as an inline one does. A
          * zeroable key ({@code {?}max}) may stay empty. Positional slots are laid against the call: a slot takes one
-         * arg, a range span ({@code {0,2}int::T}) between its bounds, and any other count is an arity error. A java
-         * body states its own contract, so only a body written in mtron is held to this.
+         * arg, a range span ({@code {0,2}int::T}) between its bounds, and any other count is an arity error. A slot
+         * whose type is a template is typed by the arguments before it ({@link #computedType}), as the binder types it.
+         * A java body states its own contract, so only a body written in mtron is held to this.
          */
-        public static Poly contract(final Inst definition, final Poly callArgs) {
+        public static Poly contract(final Inst definition, final Poly callArgs, final Obj lhs) {
             if (!definition.hasf() || definition.f().isLambda() || null == callArgs) return callArgs;
             final Poly<?, ?> declared = definition.args();
             if (declared.isRec()) {
@@ -1630,7 +1636,13 @@ public interface Inst extends Call {
                 final Obj slot = slots.get(i);
                 final long extra = Math.max(0L, Math.min(spare, max[i] - min[i]));
                 spare -= extra;
-                final Obj type = slot.isType() ? slot.tid(slot.tid().s(null)) : slot;
+                final Obj stated = slot.isType() ? slot.tid(slot.tid().s(null)) : slot;
+                // A TYPE AN ARGUMENT'S TEMPLATE COMPUTES (2026-12-30) holds a definition bound as it stands to it, as
+                // the binder's refusal holds the definitions it binds: (uri::T,${*0}::T) refuses 5.typed(int,'seven')
+                final fURI computed = slot.isType() && slot.tid().hasTemplates()
+                        ? computedType(slot.tid(), lhs, lst(given.subList(0, next))) : null;
+                final Obj type = !slot.isType() || !slot.tid().hasTemplates() ? stated
+                        : T((null == computed ? ALL : computed).c(stated.c()));
                 for (long t = 0; t < min[i] + extra; t++) {
                     if (next < given.size()) {
                         final Obj value = given.get(next++);
@@ -1997,6 +2009,150 @@ public interface Inst extends Call {
                     rewrite.arg(0).asRec().<Obj>atDirect(uri(INACTIVE)) : noobj();
         }
 
+        /**
+         * A RANGE A TEMPLATE COMPUTES (Marko, 2026-12-30: "outE?${*a}{*}<=rec(uri::T@a)"): a call bound to a definition
+         * whose range is a {@code ${...}} template hands on the type the template computes from the call
+         * ({@link #computedType}). Every resolution passes through {@link #grained}, the binder's and the one that binds a
+         * definition as it stands (a read's stream meets a step that takes one obj at a time, and resolve reads the
+         * definition), so the range is computed here for both. A range it cannot compute is #, as an unstated one is.
+         */
+        static Inst ranged(final Inst inst, final Obj lhs) {
+            final String stated = inst.tid().qMap().get(RNG);
+            if (null == stated || !stated.contains("${"))
+                return inst;
+            final fURI computed = computedType(inst.tid().rng(), lhs, inst.args().isLst() ? inst.args() : lst());
+            return inst.rng(T((null == computed ? ALL : computed).c(inst.rng().c())));
+        }
+
+        /** the instructions a template reads with: {@code *a}, {@code @a}, {@code !a}, and their pure and auto forms */
+        private static final Set<fURI> READS = Set.of(FROM_INST_TID, AT_INST_TID, PURE_FROM_INST_TID, AUTO_INST_TID,
+                AUTO_FROM_INST_TID, AUTO_AT_INST_TID);
+
+        /**
+         * A TYPE A SIGNATURE COMPUTES (Marko, 2026-12-30: "outE?${*a}{*}<=rec(uri::T@a)", "Turing complete type
+         * system"): a {@code ${...}} template written where a type is, evaluated as the call binds, as a change's
+         * parameter is ({@link Call.Helper#template}). It reads the call as the call writes it, as a body reads its call
+         * (Processor: {@code *lhs}, {@code *args}, {@code *0}...), so an argument that is itself a call is not run and
+         * names no type, and a name the call does not write is no frame's below it (Memory.withoutArgs). Its value names
+         * the type: a type, a name declared as a type where the lhs is ({@link #namedType}), or a lst of them, their sum.
+         * Null where the template reads anything but its call or calls an instruction not pure at every contract
+         * ({@link #computesFromItsCall}), does not evaluate, or names no declared type: the call then types what it would
+         * without it. It reads the call, which is the compile's own text, and does nothing else outside its stream, so its
+         * evaluation touches no state the compile is kept apart from ({@link Cache#touch}), and the compile is kept.
+         *
+         * @param template the type as written, its coefficient the caller's
+         * @param lhs      what the call takes, a type as it compiles
+         * @param args     the call's arguments, as written
+         * @return the name of the type the template computes, or null
+         */
+        static fURI computedType(final fURI template, final Obj lhs, final Poly<?, ?> args) {
+            final fURI type = template.one();
+            final List<Tuple.Pair<fURI.Component, String>> templates = type.templates();
+            if (null == templates || templates.isEmpty())
+                return null;
+            final Obj value;
+            try {
+                if (!templates.stream().allMatch(part -> computesFromItsCall(ObjmtronSerializer.parse(part.get1()))))
+                    return null;
+                value = ScopedValue.where(Cache.TOUCHED, new AtomicBoolean()).call(() -> Memory.withoutArgs(() -> {
+                    Memory.argStack().pushCall(lhs, args);
+                    try {
+                        return Call.Helper.template(uri(type), noobj());
+                    } finally {
+                        Memory.argStack().popCall();
+                    }
+                }));
+            } catch (final RuntimeException e) {
+                Graphitty.log(lhs).debug("%s computed no type: %s", type, e.getMessage());
+                return null;
+            }
+            final fURI scope = scope(lhs);
+            final List<fURI> types = (value.isLst() ? value.lstValue().stream() : value.stream())
+                    .map(named -> named.isType() ? named.vid() : named.isUri() ? namedType(named.uriValue(), scope) : null)
+                    .toList();
+            return types.isEmpty() || types.contains(null) ? null : fURI.Helper.sum(types.stream().distinct());
+        }
+
+        /**
+         * Whether a template computes from its call alone: each read it makes, at any depth, is of the frame a call's body
+         * reads ({@link Memory#argStack}), its lhs, its args or an argument by position, and every other instruction it
+         * calls is pure at every contract it may bind (Law.Helper.declaresAtEveryContract), so it reads and writes nothing
+         * outside its stream. An absolute read ({@code *}/m/int), a variable ({@code *Zz}), a write ({@code to}) and an
+         * instruction a frame defines, which declares no law, are not.
+         */
+        private static boolean computesFromItsCall(final Obj template) {
+            if (template.isInst()) {
+                final Inst inst = template.asInst();
+                if (READS.contains(inst.tid().basePath())) {
+                    final Obj read = inst.args().isEmpty() ? noobj() : inst.arg(0);
+                    final String name = read.isUri() ? read.uriValue().toString() : read.isInt() ? read.toString() : "";
+                    return LHS.equals(name) || ARGS.equals(name) || name.matches("\\d+");
+                }
+                return Law.Helper.declaresAtEveryContract(inst.tid(), Law.pure)
+                        && inst.args().values().allMatch(Helper::computesFromItsCall);
+            }
+            if (template.isCode())
+                return template.asCode().insts().stream().allMatch(Helper::computesFromItsCall);
+            return !template.isPoly() || Stream.concat(template.asPoly().keys(), template.asPoly().values())
+                    .allMatch(Helper::computesFromItsCall);
+        }
+
+        /**
+         * WHERE A TEMPLATE'S NAMES ARE READ (review, 2026-12-30): where the lhs's type is declared (a
+         * /tp3/modern/person/prop as a call compiles, an int's /m/int), and for a value its type does not vouch for
+         * ({@link #vouches}), where what it is made of is: a graph that names no schema tags its vertex's record with the
+         * uri type another schema declares for its label (/tp3/modern/person), and the record is read as a rec, so its
+         * knows is no modern knows.
+         */
+        private static fURI scope(final Obj lhs) {
+            return lhs.isType() || vouches(lhs, lhs.type()) ? Obj.Helper.specificTypeId(lhs).one()
+                    : ObjFactory.Helper.baseTID(lhs);
+        }
+
+        /**
+         * THE DECLARED TYPE A NAME NAMES WHERE A SCOPE IS (review, 2026-12-30), as a scope reads a name: of the homes
+         * memory's names give it ({@link Memory#redirects}), those in a namespace that encloses the scope (a home's path
+         * but its name is a prefix of the scope's path), the deepest, so knows at a /tp3/modern/person/prop is
+         * /tp3/modern/knows, at a /tp3/grateful/song/prop no type, as /tp3/modern does not enclose it, and str at a
+         * /tp3/modern/person/prop none, as /m does not. A name written in full is its own home, where memory's names hold
+         * it, so a data address names no type and is never read. Null where no declared type is found.
+         *
+         * @param name  a type's name, short ({@code knows}) or in full ({@code /tp3/modern/knows})
+         * @param scope the type id the name is read where, its namespaces enclosing it
+         * @return the declared type's vid, or null
+         */
+        public static fURI namedType(final fURI name, final fURI scope) {
+            final fURI written = name.one().basePath();
+            final Memory memory = Machine.current().memory();
+            // a home memory names is written by its short name, so one written in full that is no home is its own
+            fURI home = written.isAbsolute() && !memory.redirect(written, false).basePath().equals(written) ? written : null;
+            final List<String> at = scope.path();
+            int depth = -1;
+            for (final fURI candidate : written.isAbsolute() ? Set.<fURI>of() : memory.redirects(written)) {
+                final List<String> namespace = candidate.path().subList(0, Math.max(0, candidate.path().size() - 1));
+                if (namespace.size() > depth && namespace.size() <= at.size()
+                        && at.subList(0, namespace.size()).equals(namespace)) {
+                    depth = namespace.size();
+                    home = candidate;
+                }
+            }
+            if (null == home)
+                return null;
+            final Obj declared = Machine.read(home);
+            return declared.isType() ? (null == declared.vid() ? home : declared.vid()) : null;
+        }
+
+        /**
+         * The arguments a call writes before the one at {@code index}, as the parser lays them, which that argument's
+         * template reads: {@code (uri::T,${*0}::T)} types the second argument by the type the first one names.
+         */
+        private static Poly<?, ?> written(final Obj userInst, final int index) {
+            if (!userInst.isObjInst() || !userInst.<Inst>as().args().isLst())
+                return lst();
+            final List<Obj> args = userInst.<Inst>as().args().lstValue();
+            return lst(args.subList(0, Math.min(index, args.size())));
+        }
+
         public static Inst bindGenerics(final Obj lhs, final Inst apiInst, final Obj userInst) {
             return bindGenerics(lhs, apiInst, userInst, new HashMap<>(), new HashMap<>());
         }
@@ -2071,6 +2227,12 @@ public interface Inst extends Call {
                 for (int i = 0; i < apiInst.args().count(); i++) {
                     Obj apiArg = apiInst.arg(i);
                     Obj userArg = userInst.isObjInst() ? userInst.<Inst>as().arg(i) : userInst;
+                    // A TYPE AN ARGUMENT'S TEMPLATE COMPUTES (Marko, 2026-12-30) reads the arguments before it:
+                    // (uri::T, ${*0}::T) takes a second argument of the type the first one names
+                    if (apiArg.isType() && apiArg.tid().hasTemplates()) {
+                        final fURI computed = Helper.computedType(apiArg.tid(), lhs, Helper.written(userInst, i));
+                        apiArg = T((null == computed ? ALL : computed).c(apiArg.c()));
+                    }
                     // a name binds what the call holds in its place, and a call that is no instruction holds no
                     // places:
                     // mult(neg(#::T@b)) against mult(2) leaves b unbound, never bound to the 2

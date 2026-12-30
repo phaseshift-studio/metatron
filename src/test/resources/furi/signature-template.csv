@@ -1,0 +1,14 @@
+# A SIGNATURE'S TEMPLATE IS THE SIGNATURE'S, NOT THE URI'S (Marko, 2026-12-30: "outE?${*a}{*}<=rec(uri::T@a)"): a
+# ${...} in the value of an instruction signature's dom=, rng= or args=, a query that states a dom or a rng, is
+# computed as the call binds, so the uri holds no template of its own there; a template anywhere else in a query, an
+# args= value's in a query that states neither among them, is the uri's. Each row is a uri as it is written.
+#   Java: fURITest.testASignaturesTemplateIsTheSignatures (@CsvFileSource), read whole and built by qString
+#   JS:   docs/website/js/test/furi_test.js
+# columns: a uri % its templates, COMPONENT:expression, ; between them
+/m/inst?rng=${*a}&dom=/m/int          %
+/m/inst?dom=/m/int&rng=${*args}       %
+/m/inst?dom=/m/int&args=${*0}         %
+/m/inst?dom=${*0}&rng=/m/int          %
+/m/x?q=${y}                           % QUERY:y
+/m/x?args=${q}                        % QUERY:q
+/m/x?rng=${a}&q=${b}                  % QUERY:b

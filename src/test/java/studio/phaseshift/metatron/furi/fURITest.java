@@ -2081,6 +2081,23 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /**
+     * A SIGNATURE'S TEMPLATE IS THE SIGNATURE'S, NOT THE URI'S (Marko, 2026-12-30: "outE?${*a}{*}<=rec(uri::T@a)"): a
+     * {@code ${...}} in the value of an instruction signature's dom, rng or args, a query that states a dom or a rng, is
+     * computed as the call binds, so the uri holds no template of its own there, read whole or built by qString (the
+     * parser builds a call's tid so); a template anywhere else in a query is the uri's. Each row: a uri % its
+     * templates. The rows are shared with the JS port, whose test reads the same file.
+     */
+    @ParameterizedTest
+    @CsvFileSource(resources = "/furi/signature-template.csv", delimiter = '%')
+    public void testASignaturesTemplateIsTheSignatures(final String furi, final String templates) {
+        final int query = furi.indexOf('?');
+        for (final fURI uri : List.of(f(furi), f(furi.substring(0, query)).qString(furi.substring(query + 1))))
+            assertEquals(null == templates ? "" : templates,
+                         uri.templates().stream().map(t -> t.get0() + ":" + t.get1()).collect(Collectors.joining(" ; ")),
+                         () -> furi + " as " + uri);
+    }
+
+    /**
      * A BRACKET THAT CONTAINS THE STAND-IN IS CUT AS WRITTEN: the parse sets a template aside behind a private-use
      * character while it cuts a bracket's entries, so a text that already contains that character keeps it as an entry's
      * text, and its templates stay where they are. Each row: a uri % its poly's entries, ; between them.

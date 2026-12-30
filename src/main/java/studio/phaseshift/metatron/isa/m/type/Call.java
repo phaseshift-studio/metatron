@@ -331,6 +331,40 @@ public interface Call extends Obj {
         }
 
         /**
+         * A TEMPLATED URI'S VALUE, as a change's parameter and a signature's computed type read it (Inst.Helper
+         * computedType): a uri that is one template, {@code ${...}} or {@code {{{...}}}}, is the value of its expression,
+         * its inner templates spliced first ({@link Str#expandTemplates}), applied to the lhs, or to noobj when it takes
+         * none; one whose template is only part of it splices text as a uri does. Throws where it does not evaluate.
+         */
+        static Obj template(final Obj change, final Obj matched) {
+            final String text = change.uriValue().toString();
+            final int open = text.startsWith("${") ? 2 : text.startsWith("{{{") ? 3 : 0;
+            if (0 != open && text.endsWith(2 == open ? "}" : "}}}")) {
+                final Obj parsed = ObjmtronSerializer.parse(Str.expandTemplates(text.substring(open, text.length() - (2 == open ? 1 : 3)), matched));
+                // an expression that does not parse may be several templates in one uri (${a}${b}): spliced below
+                if (parsed.stream().noneMatch(Obj::isFail)) {
+                    Object failure = null;
+                    for (final Obj lhs : List.of(matched, noobj())) {
+                        try {
+                            final Obj value = parsed.apply(lhs);
+                            if (!value.isFail())
+                                return value;
+                            failure = value;
+                        } catch (final Exception e) {
+                            // a complete expression takes no lhs: it is tried against noobj next
+                            failure = e.getMessage();
+                        }
+                    }
+                    throw MTronException.of("the template parameter %s did not evaluate against %s: %s", change, matched, failure);
+                }
+            }
+            final Obj spliced = change.apply(matched);
+            if (spliced.isUri() && spliced.asUri().hasTemplates())
+                throw MTronException.of("the template parameter %s did not evaluate against %s", change, matched);
+            return spliced;
+        }
+
+        /**
          * A change's element made concrete against the run's element in its place. A templated uri argument
          * ({@code ${...}} or {@code {{{...}}}}, parsed as a uri) is a template parameter: its inner templates are
          * spliced first ({@link Str#expandTemplates}), then its expression is applied to the matched element, or to
@@ -353,33 +387,8 @@ public interface Call extends Obj {
                         .mapToObj(k -> expand(change.asCode().inst(k),
                                 matched.isCall() && k < matched.asCall().insts().size() ? matched.asCall().insts().get(k) : noobj(), names).asInst())
                         .toList());
-            if (change.isUri() && change.asUri().hasTemplates()) {
-                final String text = change.uriValue().toString();
-                final int open = text.startsWith("${") ? 2 : text.startsWith("{{{") ? 3 : 0;
-                if (0 != open && text.endsWith(2 == open ? "}" : "}}}")) {
-                    final Obj parsed = ObjmtronSerializer.parse(Str.expandTemplates(text.substring(open, text.length() - (2 == open ? 1 : 3)), matched));
-                    // an expression that does not parse may be several templates in one uri (${a}${b}): spliced below
-                    if (parsed.stream().noneMatch(Obj::isFail)) {
-                        Object failure = null;
-                        for (final Obj lhs : List.of(matched, noobj())) {
-                            try {
-                                final Obj value = parsed.apply(lhs);
-                                if (!value.isFail())
-                                    return value;
-                                failure = value;
-                            } catch (final Exception e) {
-                                // a complete expression takes no lhs: it is tried against noobj next
-                                failure = e.getMessage();
-                            }
-                        }
-                        throw MTronException.of("the template parameter %s did not evaluate against %s: %s", change, matched, failure);
-                    }
-                }
-                final Obj spliced = change.apply(matched);
-                if (spliced.isUri() && spliced.asUri().hasTemplates())
-                    throw MTronException.of("the template parameter %s did not evaluate against %s", change, matched);
-                return spliced;
-            }
+            if (change.isUri() && change.asUri().hasTemplates())
+                return template(change, matched);
             if (!change.isInst() || !change.asInst().args().isLst())
                 return change;
             return change.asInst().args(lst(IntStream.range(0, (int) change.asInst().args().count())

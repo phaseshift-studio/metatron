@@ -1158,6 +1158,64 @@ public class InstTest extends AbstractObjTest {
     }
 
     /**
+     * A RANGE A TEMPLATE COMPUTES (Marko, 2026-12-30: "outE?${*a}{*}<=rec(uri::T@a)", "Turing complete type system"): a
+     * {@code ${...}} written where a signature's range is, or an argument's type, is evaluated as the call binds, reading
+     * the call as written, as its body reads it ({@code *0}, {@code *args}, {@code *lhs}), whole or spliced into a uri,
+     * and names the type its value names, declared where the lhs's type is. One it cannot compute is #: its value names
+     * no type, it does not parse, it reads anything but its call (an absolute read), or it calls an instruction that is
+     * not pure at every contract (a write, which never runs as the call compiles). Each row: an instruction % a call of
+     * it % the range the call compiles to.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "|inst?${*0}{*}<=int(uri::T){ plus(1) }@templ         % 5.templ(str)              % /m/str{*}",
+            "|inst?${*0}{*}<=int(uri::T){ plus(1) }@templ         % 5.templ(real)             % /m/real{*}",
+            "|inst?${*0}{*}<=int(uri::T){ plus(1) }@templ         % 5.templ(nothing_declared) % #{*}",
+            "|inst?${*0}<=int(uri::T,${*0}::T){ plus(1) }@typed   % 5.typed(int,7)            % /m/int",
+            "|inst?/m/${*0}{*}<=int(uri::T){ plus(1) }@spliced    % 5.spliced(str)            % /m/str{*}",
+            "|inst?${*lhs}{*}<=int(){ plus(1) }@lhsed             % 5.lhsed()                 % /m/int{*}",
+            "|inst?${*0}{*}<=int(int::T){ plus(1) }@counted       % 5.counted(3)              % #{*}",
+            "|inst?${*/m/int}{*}<=int(uri::T){ plus(1) }@absolute % 5.absolute(str)           % #{*}",
+            "|inst?${)}{*}<=int(uri::T){ plus(1) }@unparsed       % 5.unparsed(str)           % #{*}",
+            "|inst?${*0.to(/inst_test_seen)}{*}<=int(uri::T){ plus(1) }@w  % 5.w(str)         % #{*}",
+    }, delimiter = '%')
+    public void testARangeATemplateComputes(final String definition, final String call, final String range) {
+        final Machine frame = Machine.current().push(f("~::range_template::"));
+        try {
+            Machine.evaluate(definition.trim());
+            final Inst step = Machine.compile(call.trim()).asCode().insts().getLast();
+            assertEquals(range.trim(), step.tid().rng().toString(), () -> call.trim() + ": " + step);
+        } finally {
+            frame.pop();
+        }
+    }
+
+    /**
+     * A TYPE A TEMPLATE COMPUTES HOLDS THE CALL (review, 2026-12-30): an argument's template types the argument by the
+     * arguments before it, so a call whose argument is not of that type binds no definition, and a computed range is the
+     * call's, which the typer's range check holds the body's value to. Each row: an instruction % a call of it % its
+     * result.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "|inst?int<=int(uri::T,${*0}::T){ plus(1) }@typed     % 5.typed(int,7)            % 6",
+            "|inst?int<=int(uri::T,${*0}::T){ plus(1) }@typed     % 5.typed(str,\"seven\")      % 6",
+            "|inst?int<=int(uri::T,${*0}::T){ plus(1) }@typed     % 5.typed(int,\"seven\")      % <ERROR>",
+            "|inst?int<=int(uri::T,${*0}::T){ plus(1) }@typed     % 5.typed(str,7)            % <ERROR>",
+            "|inst?${*0}{*}<=int(uri::T){ plus(1) }@templ         % 5.templ(int)              % 6",
+            "|inst?${*0}{*}<=int(uri::T){ plus(1) }@templ         % 5.templ(str)              % <ERROR>",
+    }, delimiter = '%')
+    public void testATypeATemplateComputesHoldsTheCall(final String definition, final String call, final String result) {
+        final Machine frame = Machine.current().push(f("~::template_holds::"));
+        try {
+            Machine.evaluate(definition.trim());
+            checkCodeParseApply(LOG, call.trim(), result.trim());
+        } finally {
+            frame.pop();
+        }
+    }
+
+    /**
      * A VALUE'S TYPE VOUCHES FOR IT ONLY WHEN THE VALUE IS MADE OF THAT TYPE (2026-12-28): a rec tagged with a uri type,
      * as a graph that names no schema once tagged its vertex's record with the modern schema's person, is admitted to no
      * domain by that tag, uri's least, and rshift steps into the rec it is made of; a uri tagged with the same

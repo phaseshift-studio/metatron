@@ -437,6 +437,17 @@ public class grphInstSet extends AbstractInstSet {
     private static final Set<fURI> EDGE_STEPS = Set.of(OUTE_INST_TID, INE_INST_TID, BOTHE_INST_TID);
 
     /**
+     * AN EDGE STEP HANDS ON THE TYPES ITS LABELS NAME (Marko, 2026-12-30: "outE?${*a}{*}<=rec(uri::T@a)"): its range
+     * is computed from its arguments as it binds (Inst.Helper.computedType), all of them as written ({@code *args}),
+     * each the type declared where its vertex's type is (Inst.Helper.namedType: knows at a /tp3/modern/person/prop is
+     * /tp3/modern/knows), so outE(knows) hands on knows{*}, outE(knows,created) their sum, and outE(), a label the
+     * vertex's schema does not declare, or one another schema declares, #{*}. The labels are read by position, not by
+     * a name on their type: uri::T@a names a type a, which an argument check then reads as the argument's type. A fused
+     * run's edges are typed alike ({@link #edgeRange}).
+     */
+    static final fURI LABELED_EDGES = f("${*args}").maybeSome();
+
+    /**
      * The types a graph keeps as they are, as Gremlin's values() returns them: a base int, real, str or bool
      * ({@link ObjTP3Serializer#tp3Value}); it keeps a refinement and a uri as mtron text, and a poly under its mtron:
      * key.
@@ -573,6 +584,21 @@ public class grphInstSet extends AbstractInstSet {
         return declared;
     }
 
+    /**
+     * THE TYPE A RUN'S EDGES HAVE, AS ITS GRAPH'S SCHEMA DECLARES THEIR LABELS (review, 2026-12-30): the sum of the
+     * types the labels its last edge step names, each read where the schema's vertices are typed, as the step's own
+     * range reads them unfused ({@link #LABELED_EDGES}, Inst.Helper.namedType), else rel: no label named, one no type
+     * is declared for there, or no schema (a mapped run's graph is unknown here).
+     */
+    private static fURI edgeRange(final grphSpace space, final List<String> labels) {
+        final fURI schema = null == space || null == labels ? null : SchemaSpace.Helper.schema(space);
+        if (null == schema)
+            return REL_TID.maybeSome();
+        final fURI vertices = space.recordType(schema, "V");
+        final List<fURI> types = labels.stream().map(label -> Inst.Helper.namedType(f(label), vertices)).toList();
+        return types.contains(null) ? REL_TID.maybeSome() : fURI.Helper.sum(types.stream().distinct()).maybeSome();
+    }
+
     /** A declared type's name: its vid ({@code real::T} is /m/real, a refinement its own), else its tid. */
     private static fURI typeName(final Obj type) {
         return (type.asType().hasVID() ? type.asType().vid() : type.tid()).basePath();
@@ -665,7 +691,7 @@ public class grphInstSet extends AbstractInstSet {
                 steps.add(gremlinSuffix(inst, template));
                 level = step.out();
                 labels = EDGE_STEPS.contains(inst.tid().basePath()) ? stepLabels(inst) : null;
-                range = level == Level.EDGE ? REL_TID.maybeSome() : level == Level.VERTEX ? REC_TID.maybeSome()
+                range = level == Level.EDGE ? edgeRange(space, labels) : level == Level.VERTEX ? REC_TID.maybeSome()
                         : COUNT.equals(last) ? INT_TID : "constant".equals(last) ? BOOL_TID.maybeSome() : ALL.maybeSome();
             }
             if (steps.size() < (seed == null ? 2 : 1)) {
@@ -1144,7 +1170,7 @@ public class grphInstSet extends AbstractInstSet {
                                 .argLst(T(URI_TID.maybeSome()), "zero or more edge labels: the endpoint only of an edge whose label is among them")
                                 .desc("returns the lhs edge head vertex, if the edge's label is among the arg labels")
                                 .body((lhs, inst) -> labeled(lhs, inst) ? edgeVertex(lhs, Direction.IN) : noobj())
-                                .converse(INE_INST_TID.dom(REC_TID).rng(ALL.maybeSome()).args(URI_TID.maybeSome()))
+                                .converse(INE_INST_TID.dom(REC_TID).rng(LABELED_EDGES).args(URI_TID.maybeSome()))
                                 .law(Law.pure)
                                 .create(),
                         InstBuilder.build()
@@ -1154,7 +1180,7 @@ public class grphInstSet extends AbstractInstSet {
                                 .argLst(T(URI_TID.maybeSome()), "zero or more edge labels: the endpoint only of an edge whose label is among them")
                                 .desc("returns the lhs edge tail vertex, if the edge's label is among the arg labels")
                                 .body((lhs, inst) -> labeled(lhs, inst) ? edgeVertex(lhs, Direction.OUT) : noobj())
-                                .converse(OUTE_INST_TID.dom(REC_TID).rng(ALL.maybeSome()).args(URI_TID.maybeSome()))
+                                .converse(OUTE_INST_TID.dom(REC_TID).rng(LABELED_EDGES).args(URI_TID.maybeSome()))
                                 .law(Law.pure)
                                 .create(),
                         InstBuilder.build()
@@ -1166,7 +1192,7 @@ public class grphInstSet extends AbstractInstSet {
                                 .argLst(T(URI_TID.maybeSome()), "zero or more edge labels: the endpoint only of an edge whose label is among them")
                                 .desc("returns the lhs edge's head and tail vertices, if the edge's label is among the arg labels")
                                 .body((lhs, inst) -> labeled(lhs, inst) ? edgeVertices(lhs) : noobj())
-                                .converse(BOTHE_INST_TID.dom(REC_TID).rng(ALL.maybeSome()).args(URI_TID.maybeSome()))
+                                .converse(BOTHE_INST_TID.dom(REC_TID).rng(LABELED_EDGES).args(URI_TID.maybeSome()))
                                 .law(Law.pure)
                                 .create(),
                         InstBuilder.build()
@@ -1202,7 +1228,7 @@ public class grphInstSet extends AbstractInstSet {
                         InstBuilder.build()
                                 .tid(OUTE_INST_TID)
                                 .dom(REC_TID, "a vertex")
-                                .rng(ALL.maybeSome(), "out adjacent edges")
+                                .rng(LABELED_EDGES, "out adjacent edges, of the types their labels name")
                                 .argLst(T(URI_TID.maybeSome()), "zero or more edge labels")
                                 .desc("returns the lhs vertex arg-adjacent outgoing edges")
                                 .body((lhs, inst) -> edgeTraversal(lhs, inst, Direction.OUT))
@@ -1212,7 +1238,7 @@ public class grphInstSet extends AbstractInstSet {
                         InstBuilder.build()
                                 .tid(INE_INST_TID)
                                 .dom(REC_TID, "a vertex")
-                                .rng(ALL.maybeSome(), "in adjacent edges")
+                                .rng(LABELED_EDGES, "in adjacent edges, of the types their labels name")
                                 .argLst(T(URI_TID.maybeSome()), "zero or more edge labels")
                                 .desc("returns the lhs vertex arg-adjacent incoming edges")
                                 .body((lhs, inst) -> edgeTraversal(lhs, inst, Direction.IN))
@@ -1222,7 +1248,7 @@ public class grphInstSet extends AbstractInstSet {
                         InstBuilder.build()
                                 .tid(BOTHE_INST_TID)
                                 .dom(REC_TID, "a vertex")
-                                .rng(ALL.maybeSome(), "both adjacent edges")
+                                .rng(LABELED_EDGES, "both adjacent edges, of the types their labels name")
                                 .argLst(T(URI_TID.maybeSome()), "zero or more edge labels")
                                 .desc("returns the lhs vertex arg-adjacent incoming and outgoing edges")
                                 .body((lhs, inst) -> edgeTraversal(lhs, inst, Direction.BOTH))

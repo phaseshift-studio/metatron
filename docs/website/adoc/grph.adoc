@@ -222,13 +222,12 @@ These navigation primitives hide the graph encoding specifics, enabling the same
 ----
 🧱 `++in?rec{*}<=rec(uri{*}::T)++`                🧱 traverse to the incoming adjacent vertices of the lhs vertex
 🧱 `++both?rec{*}<=rec(uri{*}::T)++`              🧱 traverse to both the incoming and outgoing adjacent vertex of the lhs vertex
-🧱 `++outE?#{*}<=rec(uri{*}::T)++`                🧱 traverse to the outgoing incident edges of the lhs vertex, each its relation
-🧱 `++inE?#{*}<=rec(uri{*}::T)++`                 🧱 traverse to the incoming incident edges of the lhs vertex, each its relation
-🧱 `++bothE?#{*}<=rec(uri{*}::T)++`               🧱 traverse to both the incoming and outgoing incident edges of the lhs vertex, each its relation
+🧱 `++outE?${*args}{*}<=rec(uri{*}::T)++`        🧱 traverse to the outgoing incident edges of the lhs vertex, each its relation, typed by the types its labels name
+🧱 `++inE?${*args}{*}<=rec(uri{*}::T)++`         🧱 traverse to the incoming incident edges of the lhs vertex, each its relation, typed by the types its labels name
+🧱 `++bothE?${*args}{*}<=rec(uri{*}::T)++`       🧱 traverse to both the incoming and outgoing incident edges of the lhs vertex, each its relation, typed by the types its labels name
 🧱 `++inV?rec{?}<=#(uri{*}::T)++`                 🧱 traverse to the incoming incident vertex of the lhs edge
 🧱 `++outV?rec{?}<=#(uri{*}::T)++`                🧱 traverse to the outgoing incident vertex of the lhs edge
 🧱 `++bothV?rec{*}<=#(uri{*}::T)++`               🧱 traverse to both the incoming and outgoing incident vertex of the lhs edge
-🧱 `++prop?rec{?}<=#()++`                         🧱 return the lhs element's properties: an edge's, below it at its `prop`, and a vertex's, its record; an edge read with `*` is a value at no address, and has none
 🧱 `++addE?rel{*}<=#(uri::T,#{+}::T,rec{?}::T)++` 🧱 add a labeled edge from the lhs vertex to each target vertex, with optional properties
 🧱 `++values?<=#(uri{*}::T)++`                    🧱 return the values of the lhs vertex's or edge's arg-keyed properties, an edge's below it at its `prop`
 🧱 `++label?uri<=#()++`                           🧱 return the label of the lhs vertex or edge

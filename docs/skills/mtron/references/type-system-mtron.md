@@ -403,6 +403,22 @@ initial. With no `<=`, a coefficient alone is the dom, so `inst?{*}(…)` is a b
 {1,2,3}.inst?{*}(){ count() }        [-- 3     (a coefficient alone is the dom) --]
 ```
 
+A range may also be **computed**: a `${...}` template written where the range is, or where an argument's type is, is
+evaluated as the call binds. It reads the call as written, with the names the instruction's body reads it by, `*0`
+the first argument, `*args` all of them, `*lhs` what it takes, so an argument that is itself a call is not run, and
+names no type. Its value names the range's type: a type, a name declared as a type in a namespace that encloses the
+lhs's type (the deepest one: `str` at an `int` is `/m/str`), or several, their sum. A template that reads anything but
+its call, calls an instruction that is not pure, or names no declared type, types `#`. The range it computes is the
+call's, as a stated one is, and the typer's range check, where it is on, holds the call to it. A graph's `outE` is
+`outE?${*args}{*}<=rec(uri{*}::T)`, so the compiler knows `outE(knows)` hands on the `knows` edges the vertex's schema
+declares:
+
+```mtron_pre
+named -> |inst?${*0}<=int(uri::T){ plus(0) }
+5.named(int)                         [-- 5 --]
+5.named(int).explain()>>format       [-- named's rng is int, the type its argument names --]
+```
+
 An instruction you declare on your own type dispatches by that type's admission rule. `elder` is declared on
 `/farm/hen`, which is structural, so any rec that fits a hen runs it, a human included. `heavy` is declared on
 `/farm/grams`, which is nominal, so an unnamed real runs it and a minute does not:

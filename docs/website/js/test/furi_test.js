@@ -145,6 +145,17 @@ test('furi — a template inside the brackets is a POLY template (the rows fURIT
     assert.deepEqual(wrong, []);
 });
 
+test('furi — a signature\'s template is the signature\'s (the rows fURITest reads)', () => {
+    const wrong = [];
+    for (const [furi, templates] of sharedRows('signature-template.csv')) {
+        let uri;
+        try { uri = f(furi); } catch (error) { wrong.push(furi + ': throws ' + error.message); continue; }
+        const got = (uri.templates() || []).map((t) => t.component + ':' + t.expr).join(' ; ');
+        if (got !== (templates ?? '')) wrong.push(furi + ': ' + JSON.stringify(got) + ' wanted ' + JSON.stringify(templates));
+    }
+    assert.deepEqual(wrong, []);
+});
+
 test('furi — a replaced bracket takes its templates with it (as fURITest reads it)', () => {
     const replaced = f('lst[${x}]').poly(['int']);
     assert.equal(replaced.hasTemplates(), false);

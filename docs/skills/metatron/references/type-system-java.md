@@ -313,6 +313,9 @@ cInt.of(null,5).span(cInt.of(2,7))    // (-∞,7]
 ### `findLCD(List<Type>)` — original, nominal-only
 
 - Finds the most specific nominal ancestor via `isRefinementOf` walk
+- A parameterized ancestor is common by its base alone where the types' own parameters differ: `knows`
+  (`rel[person,person]`) and `created` (`rel[person,software]`) meet at `rel`, and two `rel[int,int]` types keep
+  `rel[int,int]`
 - Does NOT merge predicates (loses all structural info)
 - Uses `cInt::plus` for coefficient (bug: should use `span`)
 - Preserved for backward compatibility

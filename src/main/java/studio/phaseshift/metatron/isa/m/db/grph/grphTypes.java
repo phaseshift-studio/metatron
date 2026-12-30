@@ -94,10 +94,13 @@ public final class grphTypes {
         TypeBuilder.declare(PGRPH_TYPE, Algebra.of(rec(mutableMap(
                 uri(GRAPH_FORM), rec(mutableMap(
                         uri(ADJ_V), auto_from_(grphInstSet.BOTH_INST_TID.dom(REC_TID).rng(REC_TID.maybeSome())).tryToInst(),
-                        uri(INC_E), auto_from_(grphInstSet.BOTHE_INST_TID.dom(REC_TID).rng(ALL.maybeSome())).tryToInst(),
+                        uri(INC_E), auto_from_(grphInstSet.BOTHE_INST_TID.dom(REC_TID)
+                                .rng(grphInstSet.LABELED_EDGES)).tryToInst(),
                         uri(INC_V), auto_from_(grphInstSet.BOTHV_INST_TID.dom(ALL).rng(REC_TID.maybeSome())).tryToInst(),
-                        uri(OUT_E), auto_from_(grphInstSet.OUTE_INST_TID.dom(REC_TID).rng(ALL.maybeSome())).tryToInst(),
-                        uri(IN_E), auto_from_(grphInstSet.INE_INST_TID.dom(REC_TID).rng(ALL.maybeSome())).tryToInst(),
+                        uri(OUT_E), auto_from_(grphInstSet.OUTE_INST_TID.dom(REC_TID)
+                                .rng(grphInstSet.LABELED_EDGES)).tryToInst(),
+                        uri(IN_E), auto_from_(grphInstSet.INE_INST_TID.dom(REC_TID)
+                                .rng(grphInstSet.LABELED_EDGES)).tryToInst(),
                         uri(OUT_V), auto_from_(grphInstSet.OUTV_INST_TID.dom(ALL).rng(REC_TID.maybe())).tryToInst(),
                         uri(IN_V), auto_from_(grphInstSet.INV_INST_TID.dom(ALL).rng(REC_TID.maybe())).tryToInst(),
                         uri(OUT), auto_from_(grphInstSet.OUT_INST_TID.dom(REC_TID).rng(REC_TID.maybeSome())).tryToInst(),

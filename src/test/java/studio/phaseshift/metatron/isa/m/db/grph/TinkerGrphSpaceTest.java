@@ -42,6 +42,7 @@ import studio.phaseshift.metatron.isa.m.db.grph.io.ObjTP3Serializer;
 import studio.phaseshift.metatron.isa.m.db.grph.space.GraphLoader;
 import studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Cache;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.*;
@@ -827,8 +828,9 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
      * Gremlin --- outE().values("weight")", "we know that weight => real::T"): where every label a seeded run reaches
      * declares the key a type the graph keeps as it is, the run reads it with values('k'), and the call hands on that
      * type. The labels are the ones an edge step names, else every label of the kind, and a key one of them leaves
-     * undeclared ends the run (/tp3/modern declares no age for software, and no meta at all). Each row: the chain % its
-     * script % the call's range % its result.
+     * undeclared ends the run (/tp3/modern declares no age for software, and no meta at all). A run that ends at edges
+     * hands on the types their labels declare (review, 2026-12-30), as its edge step does unfused, and rel where it names
+     * none. Each row: the chain % its script % the name of the call's range % its result.
      */
     @ParameterizedTest
     @CsvSource(
@@ -839,7 +841,10 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "*/g/V/1.out(knows)>>name               % g.V(1).out('knows').values('name')              % str  % {'vadas','josh'}",
                     "*/g/V/1.outE(knows).inV()>>name        % g.V(1).outE('knows').inV().values('name')       % str  % {'vadas','josh'}",
                     "*/g/V/1.out(knows)>>age                % g.V(1).out('knows')                             % rec  % {27,32}",
-                    "*/g/V/1.outE(knows)>>meta              % g.V(1).outE('knows')                            % rel  % noobj",
+                    "*/g/V/1.outE(knows)>>meta              % g.V(1).outE('knows')                            % knows  % noobj",
+                    "*/g/V/1.outE(knows,created)>>meta      % g.V(1).outE('knows','created')                  % {created,knows}  % noobj",
+                    "*/g/V/1.outE()>>meta                   % g.V(1).outE()                                   % rel  % noobj",
+                    "*/g/V/1.outE(person)>>meta             % g.V(1).outE('person')                           % person  % noobj",
             },
             delimiter = '%')
     void testAKeyedReadTheSchemaTypesIsGremlins(final String code, final String script, final String range,
@@ -911,6 +916,96 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
     }
 
     /**
+     * AN EDGE STEP HANDS ON THE TYPES ITS LABELS NAME (Marko, 2026-12-30: "outE?${*a}{*}<=rec(uri::T@a)"): outE, inE and
+     * bothE compute their range from their labels as they bind ({@code ${*args}{*}}), each label the type declared
+     * nearest the vertex's type, its schema's, so the compiler knows outE(knows) hands on knows edges, two labels their
+     * sum, and no label, one the schema does not declare, or a type of another instruction set (str), #. A label that
+     * names a vertex type (person) types the step by it, as a fused run is typed (edgeRange), and the step hands on no
+     * edge. The pushdown is off, so each step is the processor's, and its edges pass the range it states. Each row: the
+     * chain % the edge step's range % how many edges it hands on.
+     */
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                    "*/g/V/1.outE(knows)           % /tp3/modern/knows{*}            % 2",
+                    "*/g/V/1.outE(knows,created)   % /tp3/modern/{created,knows}{*}  % 3",
+                    "*/g/V/1.outE(created,knows)   % /tp3/modern/{created,knows}{*}  % 3",
+                    "*/g/V/1.outE()                % #{*}                            % 3",
+                    "*/g/V/1.outE(likes)           % #{*}                            % 0",
+                    "*/g/V/1.outE(str)             % #{*}                            % 0",
+                    "*/g/V/1.outE(person)          % /tp3/modern/person{*}           % 0",
+                    "*/g/V/2.inE(knows)            % /tp3/modern/knows{*}            % 1",
+                    "*/g/V/4.bothE(knows,created)  % /tp3/modern/{created,knows}{*}  % 3",
+            },
+            delimiter = '%')
+    void testAnEdgeStepHandsOnTheTypesItsLabelsName(final String code, final String range, final String count) {
+        final Machine child = Machine.current().push(f("~::edge_ranges::"));
+        try {
+            Machine.evaluate("*~::instset/rewrite/gremlin_pushdown.inactive().to(~::instset/rewrite/gremlin_pushdown)");
+            final Inst step = Machine.compile(code.trim()).asCode().insts().getLast();
+            assertEquals(range.trim(), step.tid().rng().toString(), () -> code.trim() + ": " + step);
+            AbstractMetatronTest.checkCodeParseApply(LOG, code.trim() + ".count()", count.trim());
+        } finally {
+            child.pop();
+        }
+    }
+
+    /**
+     * AN EDGE STEP READS ITS LABELS WHERE ITS VERTEX IS TYPED (review, 2026-12-30): a label names the type declared in
+     * the namespace nearest the vertex's type that encloses it, so where another instruction set declares a knows at a
+     * shorter path (/other/knows, the one the machine's own name for knows prefers), modern's vertex's knows is still
+     * /tp3/modern/knows, and where a sibling schema (/tp3/kin) declares no knows, its vertex's knows is no modern knows,
+     * though both share /tp3: kin's own follows is its type. A vertex of a graph that names no schema is typed by
+     * nothing as it compiles, so its edge step is bound where it runs (its range as compiled is #), where its record,
+     * tagged with the uri type modern declares for person, is read as the rec it is made of, so its knows edges are no
+     * modern knows edges either. Each edge passes the range its step states. The pushdown is off, so each step is the
+     * processor's. Each row: the chain % the edge step's range as compiled % how many edges it hands on.
+     */
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                    "*/g/V/1.outE(knows)    % /tp3/modern/knows{*}  % 2",
+                    "*tk:V/1.outE(knows)    % #                     % 1",
+                    "*kn:V/1.outE(knows)    % #{*}                  % 1",
+                    "*kn:V/1.outE(follows)  % /tp3/kin/follows{*}   % 1",
+            },
+            delimiter = '%')
+    void testAnEdgeStepReadsItsLabelsWhereItsVertexIsTyped(final String code, final String range, final String count) {
+        final Machine child = Machine.current().push(f("~::edge_homes::"));
+        final List<grphSpace> graphs = new ArrayList<>();
+        try {
+            Machine.evaluate("*~::instset/rewrite/gremlin_pushdown.inactive().to(~::instset/rewrite/gremlin_pushdown)");
+            Machine.evaluate("/m/instset::[pattern=>/other/#,type=>[rel::T@/other/knows]]@/other");
+            Machine.evaluate("/m/instset::[pattern=>/tp3/kin/#,type=>[uri::T@/tp3/kin/V,/tp3/kin/V::T@/tp3/kin/song,"
+                    + "/tp3/kin/V::T@/tp3/kin/artist,rec::T[?[name=>str::T]]@/tp3/kin/song/prop,"
+                    + "rec::T[?[name=>str::T]]@/tp3/kin/artist/prop,</tp3/kin/{song,artist}/prop>::T@/tp3/kin/V/prop,"
+                    + "rel[/tp3/kin/song,/tp3/kin/song]::T@/tp3/kin/follows,rec::T@/tp3/kin/follows/prop,"
+                    + "</tp3/kin/{follows}>::T@/tp3/kin/E,</tp3/kin/{follows}/prop>::T@/tp3/kin/E/prop]]@/tp3/kin");
+            graphs.add(grphSpace.of(rec(uri(PATTERN), uri("tk:#"), uri(ROUTE), rec(uri("tk:"), uri(""))),
+                    f("/sys/space/grph/homes")));
+            graphs.add(grphSpace.of(rec(uri(PATTERN), uri("kn:#"), uri(SCHEMA), uri("/tp3/kin"),
+                    uri(ROUTE), rec(uri("kn:"), uri(""))), f("/sys/space/grph/kin")));
+            graphs.getFirst().sjvm().addV("person").property(org.apache.tinkerpop.gremlin.structure.T.id, 1).as("m")
+                    .addV("person").property(org.apache.tinkerpop.gremlin.structure.T.id, 2).as("v")
+                    .addE("knows").from("m").to("v").property(org.apache.tinkerpop.gremlin.structure.T.id, 7).iterate();
+            graphs.getLast().sjvm().addV("song").property(org.apache.tinkerpop.gremlin.structure.T.id, 1)
+                    .property("name", "dark star").as("a")
+                    .addV("song").property(org.apache.tinkerpop.gremlin.structure.T.id, 2).property("name", "st stephen")
+                    .as("b").addE("follows").from("a").to("b").property(org.apache.tinkerpop.gremlin.structure.T.id, 7)
+                    .addE("knows").from("a").to("b").property(org.apache.tinkerpop.gremlin.structure.T.id, 8).iterate();
+            final Inst step = Machine.compile(code.trim()).asCode().insts().getLast();
+            assertEquals(range.trim(), step.tid().rng().toString(), () -> code.trim() + ": " + step);
+            AbstractMetatronTest.checkCodeParseApply(LOG, code.trim() + ".count()", count.trim());
+        } finally {
+            for (final grphSpace graph : graphs) {
+                Machine.current().memory().removeSpace(graph.vid());
+                graph.close();
+            }
+            child.pop();
+        }
+    }
+
+    /**
      * A LOOP IS INCIDENT TWICE (review, 2026-12-28), as graph_theory counts it and Gremlin returns it: a knows loop at a
      * vertex of its own is two of the vertex's incident edges, bothE() returning it twice, and its tail and its head are
      * the one vertex, so bothV() and both() return that vertex twice.
@@ -939,9 +1034,11 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
      * A BACKWARD RUN IS TYPED BY ITS CONVERSE (748cf2064): the resolver types {@code {-1}step} by what the step's declared
      * converse returns on the lhs, a span that holds the zero run by the meet of that and the lhs, and a span past zero by
      * its forward runs as well, so the step after it is resolved against what the run returns: {@code {-1}outV()} from a
-     * vertex is its out-edges, outE's range ({@code #}), where it was typed as the vertex, and {@code {-1}plus(2)} on an
-     * int is an int, minus's range. The count after the run takes the stream it is handed, so its domain names the type.
-     * Each row: the lhs's type % the run % the type the step after it is resolved against.
+     * vertex is its out-edges, outE's range ({@code #}), where it was typed as the vertex, {@code {-1}outV(knows)} its
+     * knows edges, the range its converse computes from the labels (2026-12-30), which the step after it reads as knows's
+     * relation, rel[person,person], {@code {-1}outV(knows,created)} their sum, and {@code {-1}plus(2)} on an int is an
+     * int, minus's range. The count after the run takes the stream it is handed, so its domain names the type. Each row:
+     * the lhs's type % the run % the type the step after it is resolved against.
      */
     @ParameterizedTest
     @CsvSource(
@@ -949,6 +1046,10 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "/m/int                  % {-1}plus(2)    % /m/int",
                     "/m/int                  % {-1,1}plus(2)  % /m/int",
                     "/tp3/modern/person/prop % {-1}outV()     % #",
+                    "/tp3/modern/person/prop % {-1}outV(knows)          % /m/rel",
+                    "/tp3/modern/person/prop % {-1}outV(knows,created)  % /tp3/modern/{created,knows}",
+                    "/tp3/modern/person/prop % {-1}inV(knows)           % /m/rel",
+                    "/tp3/modern/person/prop % {-1}bothV(knows)         % /m/rel",
                     "/tp3/modern/person/prop % {-1}out()      % /m/rec",
                     "/tp3/modern/person/prop % {-1,0}outE()   % /m/rec",
                     "/tp3/modern/person/prop % {-1,1}outE()   % #",
@@ -958,6 +1059,27 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
         final Code compiled = Machine.current().compiler().process().resolver()
                 .apply(T(f(lhs.trim())), ObjmtronSerializer.parse(run.trim() + ".count()").asCode());
         checkEquality(LOG, uri(f(type.trim())), uri(compiled.insts().getLast().tid().dom().basePath()), true);
+    }
+
+    /**
+     * AN EDGE STEP'S COMPUTED RANGE TOUCHES NOTHING A COMPILE IS KEPT APART FROM (review, 2026-12-30): its template reads
+     * the call as written (its lhs and its labels), the compile's own text, and calls nothing that reads or writes
+     * outside its stream, so resolving the step computes its range and marks no touch (Cache.TOUCHED), and a compile
+     * that resolves it is kept as any other is. Each row: the lhs's type % the chain % its edge step's range.
+     */
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                    "/tp3/modern/person/prop % outE(knows).count()           % /tp3/modern/knows{*}",
+                    "/tp3/modern/person/prop % bothE(knows,created).count()  % /tp3/modern/{created,knows}{*}",
+            },
+            delimiter = '%')
+    void testAnEdgeStepsComputedRangeTouchesNothing(final String lhs, final String chain, final String range) {
+        final AtomicBoolean touched = new AtomicBoolean();
+        final Code compiled = ScopedValue.where(Cache.TOUCHED, touched).call(() -> Machine.current().compiler().process()
+                .resolver().apply(T(f(lhs.trim())), ObjmtronSerializer.parse(chain.trim()).asCode()));
+        assertEquals(range.trim(), compiled.insts().getFirst().tid().rng().toString(), () -> chain.trim() + ": " + compiled);
+        assertFalse(touched.get(), () -> chain.trim() + " touched state outside its text as it resolved: " + compiled);
     }
 
     /**
