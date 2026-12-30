@@ -2295,9 +2295,10 @@ public final class mInsts {
                         .dom(INT_TID, "the int to convert")
                         .rng(REC_TID, "the lhs int as the argument's rec type")
                         .argLst(REC_TYPE, "the rec type whose constructor is applied to the lhs")
-                        // a rec type with no constructor makes no rec of the value, as str's (2026-12-26)
+                        // a rec type with no constructor makes no rec of the value, as str's (2026-12-26); one with a
+                        // constructor builds once, type checked as any cast is (Obj.Helper.construct)
                         .body((lhs, inst) -> Rec.Helper.typeToRec(lhs, () -> inst.arg(0).asType().hasConstructor()
-                                ? inst.arg(0).asType().constructor().apply(lhs).tid(inst.arg(0).vidOrTid())
+                                ? Obj.Helper.construct(lhs, inst.arg(0).asType(), inst.arg(0).vidOrTid().big(), true)
                                 : fail("an int value has no rec mapping")))
                         .law(Law.pure)
                         .create(),
@@ -2309,7 +2310,7 @@ public final class mInsts {
                         // a rec type with no constructor makes no rec of the value (one of a signature: the reified-type-or-fail
                         // body that shared it is folded in, 2026-12-26)
                         .body((lhs, inst) -> Rec.Helper.typeToRec(lhs, () -> inst.arg(0).asType().hasConstructor()
-                                ? inst.arg(0).asType().constructor().apply(lhs).tid(inst.arg(0).vidOrTid())
+                                ? Obj.Helper.construct(lhs, inst.arg(0).asType(), inst.arg(0).vidOrTid().big(), true)
                                 : fail("a str value has no rec mapping")))
                         .law(Law.pure)
                         .create(),

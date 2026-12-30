@@ -101,11 +101,11 @@ the current machine, use `~::compiler/process/typer/refuse_redefinition -> false
 Three operations put a value through a type. They differ in whether the constructor runs and in what a refusal looks
 like:
 
-| operation    | spelling                        | the constructor                                      | a refusal                                           |
-|--------------|---------------------------------|------------------------------------------------------|-----------------------------------------------------|
-| construction | `human::[...]`                  | runs first; the predicate stack judges what it built | a `fail::` saying what failed, a rec field by field |
-| cast         | `x.as(human::T)`                | runs only on a value the predicate stack admitted    | a `fail::`                                          |
-| filter       | `x?human::T`, `x.isa(human::T)` | never runs                                           | nothing: the value is dropped                       |
+| operation    | spelling                        | the constructor                                           | a refusal                                           |
+|--------------|---------------------------------|-----------------------------------------------------------|-----------------------------------------------------|
+| construction | `human::[...]`                  | runs first; the predicate stack type checks what it built | a `fail::` saying what failed, a rec field by field |
+| cast         | `x.as(human::T)`                | runs first; the predicate stack type checks what it built | a `fail::`                                          |
+| filter       | `x?human::T`, `x.isa(human::T)` | never runs                                                | nothing: the value is dropped                       |
 
 ### construction
 
@@ -333,7 +333,8 @@ lcd(posint::T,hundreds::T).vid()    [-- posint: the most specific type both refi
 
 A refinement is **structural** when it has a predicate, and **nominal** when it has neither a predicate nor a
 constructor. A type with a constructor and no predicate is neither: it normalizes the values it is given. The kinds
-admit differently, at a cast and at an instruction's dom alike:
+admit differently, at a cast and at an instruction's dom alike, save that a cast to a type with a constructor builds
+first and admits what was built (see constructors):
 
 | the type is | it admits                                                                                               |
 |-------------|---------------------------------------------------------------------------------------------------------|
@@ -344,16 +345,19 @@ admit differently, at a cast and at an instruction's dom alike:
 ## constructors
 
 A constructor is an instruction the type runs on a value to build a member. Construction and a cast both run it
-first and then judge what it built; a filter never runs it, so a filter before a cast casts only what already is one.
+first and then type check what it built; a filter never runs it, so a filter before a cast casts only what already
+is one. A value the type already built is not built again, and an operand of a comparison or of arithmetic is cast
+only when it already is one.
 
 ```mtron_pre
 [HEADER] construction and a cast run the constructor; a filter never does
 int::T[?>0][-<|[is(lt(0)) => * -1,_ => _]>>]@natc
 natc::-2                            [-- natc::2: built into a member on the way in --]
 2.as(natc::T)                       [-- natc::2 --]
--2.as(natc::T)                      [-- natc::2: a cast builds as construction does --]
+-2.as(natc::T)                      [-- natc::2: the cast builds first too --]
 -2.isa(natc::T)                     [-- nothing: a filter never constructs --]
 {-2,2}.isa(natc::T).as(natc::T)     [-- natc::2: only the value that already is one --]
+-2.eq(natc::2)                      [-- false: an operand is cast only when it already is one --]
 ```
 
 The predicate judges the value the constructor built, never the input, so a constructor cannot build a value out of
@@ -1023,8 +1027,9 @@ describe?dom=position -> |inst?<=position(){ 'sniper report' }
 - A filter that refuses prints nothing; it does not answer `false`. Use what the filter passes, or `count()` it.
 - Filter a mono literal with a dot: `5.?int::T`.
 - A structural type admits by structure at a cast and at dispatch, whatever the value is named; a nominal type admits
-  by name, and by the predicates of the types above it. Give a type a predicate when its values can be told apart by
-  what they hold, and a name when they cannot.
+  by name, and by the predicates of the types above it. A cast to a type with a constructor admits what the
+  constructor built from the value. Give a type a predicate when its values can be told apart by what they hold, and a
+  name when they cannot.
 - Name types and variables in lowercase: a relative uri in capitals is a generic.
 - Declare algebras at absolute addresses; a relative name's `?decq` answers its binding.
 - Compare values of different types only after casting them into one type with `as()`.

@@ -239,7 +239,7 @@ natc::-2                                              [-- <4> --]
 <3> 2 is a `natc`.
 <4> -2 is not a `natc`, but given the constructor, it is construed as the `natc` 2.
 <5> 2 satisfies the `natc` predicate.
-<6> A cast construes as construction does: -2 is built into 2, which satisfies the `natc` predicate.
+<6> A cast runs the constructor first too: -2 is built into 2, which satisfies the `natc` predicate.
 <7> `natc::2 * -1` is -2, which fails the `natc` predicate.
 
 [discrete]

@@ -33,6 +33,9 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.parser.mParser;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
+import studio.phaseshift.metatron.isa.m.type.impl.MFail;
+import studio.phaseshift.metatron.isa.m.type.impl.MRec;
+import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.web.parser.ObjJSONSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
@@ -41,19 +44,28 @@ import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.Tuple;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.Tokens.BOOL_TID;
 import static studio.phaseshift.metatron.Tokens.FAIL_TID;
 import static studio.phaseshift.metatron.Tokens.INT_TID;
+import static studio.phaseshift.metatron.Tokens.REC_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.type.InstSet.A;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
@@ -623,24 +635,33 @@ public class TypeTest extends AbstractMetatronTest {
     }
 
     /**
-     * A CAST CONSTRUCTS AS {@code ::} DOES (Marko, 2026-12-30): {@code x.as(T)} runs T's constructor on x, and T judges
-     * what it built, never x. The cast judged x first and ran the constructor only on what passed, so a raw value never
-     * reached the constructor ({@code -3.as(pos::T)} was refused while {@code pos::-3} was {@code pos::3}), and what the
-     * constructor built was never judged ({@code 5.as(flip::T)} answered {@code flip::-5}). A filter never constructs.
+     * A CAST CONSTRUCTS FIRST (Marko, 2026-12-30): {@code x.as(T)} runs T's constructor on x, and T type checks what
+     * was built, never x, through the one construction a literal's construction and a retag share
+     * ({@code Obj.Helper.construct}). Before, the cast type checked x first and ran the constructor only on what passed,
+     * so a raw value never reached the constructor ({@code -3.as(pos::T)} was refused while {@code pos::-3} was
+     * {@code pos::3}), and nothing type checked what the constructor built ({@code 5.as(flip::T)} returned
+     * {@code flip::-5}). A filter never constructs, a value the type already built is not built again, and an operand of
+     * a comparison or of arithmetic is cast only when it already is a member.
      */
     @Training(
-            instruction = "what does {{{code}}} evaluate to?",
-            input = "{{{code}}}",
+            instruction = "given the definitions in the test data, what does {{{code}}} evaluate to?",
+            input = "{{{@TestData}}}; {{{code}}}",
             output = "{{{expected}}}")
     @ParameterizedTest
     @TestData(value = {
             "pos -> noobj",
             "flip -> noobj",
             "natc -> noobj",
+            "cn -> noobj",
+            "succ -> noobj",
+            "preal -> noobj",
             "host_status -> noobj",
             "int::T[?>0][-<|[?<0 => * -1, _ => _]>>]@pos",
             "int::T[?>0][* -1]@flip",
             "natc -> int::T[?>0][-<|[?<0 => * -1, _ => _]>>]",
+            "cn -> int::T[?>10][plus(1)]",
+            "int::T[?>0][plus(1)]@succ",
+            "real::T[?>0.0][-<|[?<0.0 => * -1.0, _ => _]>>]@preal",
             "rec::T[?[host=>uri::T,status=>rec::T]][(){-<|([?[{+}uri::T=>[machine=>rec::T]] => " +
                     "{2}split().-<[host=><//${dom()}>,status=>rng()], _ => _])>>}]@host_status"})
     @CsvSource(value = {
@@ -648,24 +669,137 @@ public class TypeTest extends AbstractMetatronTest {
             "-3.as(pos::T)                                                 % pos::3",
             "3.as(pos::T)                                                  % pos::3",
             "pos::3.as(pos::T)                                             % pos::3",
+            "{2}-3.as(pos::T)                                              % {2}pos::3",
+            "{-3,3}.as(pos::T)                                             % {2}pos::3",
             // 0 builds 0, which is not ?>0
             "0.as(pos::T)                                                  % <ERROR>",
+            // the kind is asked before the constructor runs, as a literal's construction asks it
+            "\"a\".as(pos::T)                                              % <ERROR>",
+            // what the constructor returned is named as a copy: the lhs keeps its own name
+            "3.-<[as(pos::T),_]>-                                          % {pos::3,3}",
             "-3.isa(pos::T)                                                % noobj",
             "{-3,3}.isa(pos::T).as(pos::T)                                 % pos::3",
-            // a constructor that builds a value outside its type is refused by a cast, as by a construction
+            // an operand is cast only when it already is a member, so a comparison or a sum builds nothing
+            "-3.eq(pos::3)                                                 % false",
+            "pos::3.eq(-3)                                                 % false",
+            "3.eq(pos::3)                                                  % true",
+            "-5.gt(pos::3)                                                 % false",
+            "{-5,1,5}.is(gt(pos::3))                                       % 5",
+            "preal::3.0.plus(-2.0)                                         % <ERROR>",
+            "preal::3.0.plus(2.0)                                          % preal::5.0",
+            // a constructor that builds a value outside its type is refused by a cast, by a construction and by a retag
+            // (flip::T[?>2] has no constructor of its own, so the cast retags to flip, whose constructor builds)
             "5.as(flip::T)                                                 % <ERROR>",
             "flip::5                                                       % <ERROR>",
-            // a type held at a name it does not carry constructs too, and keeps its base name
+            "5.as(flip::T[?>2])                                            % <ERROR>",
+            // a value the type already built is not built again (an expected succ::4 would itself build to succ::5, so the
+            // value is read as an int)
+            "succ::3.as(int::T)                                            % 4",
+            "3.as(succ::T).as(int::T)                                      % 4",
+            "succ::3.as(succ::T).as(int::T)                                % 4",
+            // a type held at a name it does not carry builds too, keeps its base name, and does not build its own value
+            // again
             "-2.as(natc::T)                                                % 2",
+            "cn::10.as(int::T)                                             % 11",
+            "cn::10.as(cn::T)                                              % 11",
             "[ginger=>[machine=>[cores=>24]]].as(host_status::T)           % host_status::[host=>//ginger,status=>[machine=>[cores=>24]]]",
             "host_status::[ginger=>[machine=>[cores=>24]]]                 % host_status::[host=>//ginger,status=>[machine=>[cores=>24]]]",
             "[host=>//ginger,status=>[machine=>[cores=>24]]].as(host_status::T) % host_status::[host=>//ginger,status=>[machine=>[cores=>24]]]",
-            "[ginger=>[machine=>[cores=>24]],chibi=>[machine=>[cores=>16]]].-<.as(host_status::T).count() % 2",
-            // nothing matches the constructor's guard, so it answers the rec as it is, which is no host_status
+            "[ginger=>[machine=>[cores=>24]],chibi=>[machine=>[cores=>16]]].-<.as(host_status::T) % " +
+                    "{host_status::[host=>//ginger,status=>[machine=>[cores=>24]]],host_status::[host=>//chibi,status=>[machine=>[cores=>16]]]}",
+            // nothing matches the constructor's guard, so it returns the rec as it is, which is no host_status
             "[ginger=>3].as(host_status::T)                                % <ERROR>",
     }, delimiter = '%')
-    public void testACastConstructsThenJudges(final String code, final String expected) {
+    public void testACastConstructsThenTypeChecks(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * THE ONE CONSTRUCTION CLEANS UP AFTER ITSELF (Obj.Helper.construct): what a type check refuses is closed, so an obj
+     * the constructor opened (a client it connected and indexed) is not left behind, and what the type admits stays
+     * open. A fail the constructor returns refuses the cast, and nothing it returns casts to nothing. The constructors
+     * here range over the base, as ws_client's ranges over web_socket, so the type check that refuses is the cast's.
+     */
+    @Test
+    void testARefusedConstructionClosesWhatItBuilt() {
+        final List<Closing> built = new ArrayList<>();
+        final fURI name = f("/type_test/closing");
+        final Type closing = TypeBuilder.build().tid(REC_TID).vid(name)
+                .isaPredicate(rec(uri("ok"), T(BOOL_TID)))
+                .constructor(instC(Tokens.INST_CTOR_TID.dom(ALL.maybe()).rng(REC_TID), lst(T(Tokens.ALL_STAR)),
+                                   (lhs, inst) -> {
+                                       final Closing obj = new Closing(inst.arg(0).asRec().jvm(), name);
+                                       built.add(obj);
+                                       return obj;
+                                   })).create();
+        final Type failing = TypeBuilder.build().tid(INT_TID).vid(f("/type_test/failing"))
+                .constructor(instC(Tokens.INST_CTOR_TID.dom(ALL.maybe()).rng(INT_TID.maybe()), lst(T(Tokens.ALL_STAR)),
+                                   (lhs, inst) -> MFail.fail("no %s here", inst.arg(0)))).create();
+        final Type nothing = TypeBuilder.build().tid(INT_TID).vid(f("/type_test/nothing"))
+                .constructor(instC(Tokens.INST_CTOR_TID.dom(ALL.maybe()).rng(INT_TID.maybe()), lst(T(Tokens.ALL_STAR)),
+                                   (lhs, inst) -> noobj())).create();
+        assertThrows(MTronException.class, () -> rec(uri("ok"), str("yes")).as(closing), "ok is no bool");
+        assertEquals(1, built.size(), "the constructor ran before the type check");
+        assertTrue(built.getFirst().closed, "what the cast's type check refused is closed");
+        final Obj admitted = rec(uri("ok"), bool(true)).as(closing);
+        assertSame(built.get(1), admitted, "an obj of a class of its own is named in place");
+        assertFalse(built.get(1).closed, "what the type admits stays open");
+        assertThrows(MTronException.class, () -> jnt(3).as(failing), "a fail the constructor returns refuses the cast");
+        assertTrue(jnt(3).as(nothing).isNoObj(), "nothing the constructor returns casts to nothing");
+        // a literal's construction (::) and a retag (objClone) read the type at its name, and build through the same step
+        Machine.write(name, closing);
+        try {
+            assertThrows(RuntimeException.class,
+                         () -> Obj.Helper.construct(MRec.class, rec(uri("ok"), str("yes")).jvm(), name, null));
+            assertTrue(built.get(2).closed, "what a construction's type check refused is closed");
+            assertThrows(RuntimeException.class, () -> rec(uri("ok"), str("yes")).tid(name));
+            assertTrue(built.get(3).closed, "what a retag built is type checked, and what it refused is closed");
+        } finally {
+            Machine.write(name, noobj());
+        }
+    }
+
+    /**
+     * AN INT OR A STR CAST TO A REC TYPE BUILDS ONCE (Obj.Helper.construct): the int and str to rec casts applied the
+     * constructor and then retagged its rec to the type's name, a retag that ran the constructor again.
+     */
+    @Test
+    void testAnIntOrStrCastToARecTypeBuildsOnce() {
+        final int[] calls = {0};
+        final fURI name = f("type_test_box");
+        final Type box = TypeBuilder.build().tid(REC_TID).vid(name)
+                .constructor(instC(Tokens.INST_CTOR_TID.dom(ALL.maybe()).rng(REC_TID), lst(T(Tokens.ALL_STAR)),
+                                   (lhs, inst) -> {
+                                       calls[0]++;
+                                       return rec(uri("n"), inst.arg(0));
+                                   })).create();
+        Machine.write(name, box);
+        try {
+            assertTrue(Machine.evaluate("3.as?rec<=int(type_test_box::T)").isRec(), "the int to rec cast builds a rec");
+            assertEquals(1, calls[0], "once");
+            assertTrue(Machine.evaluate("'ab'.as?rec<=str(type_test_box::T)").isRec(), "the str to rec cast builds a rec");
+            assertEquals(2, calls[0], "once");
+        } finally {
+            Machine.write(name, noobj());
+        }
+    }
+
+    /**
+     * a rec of a class of its own that a constructor opens and a refusal closes, built as a client is, outside the type
+     * check an MObj's construction runs
+     */
+    private static final class Closing extends MRec implements AutoCloseable {
+        private boolean closed;
+
+        private Closing(final Map<Obj, Obj> value, final fURI tid) {
+            super();
+            this.self(new LinkedHashMap<>(value), tid, null);
+        }
+
+        @Override
+        public void close() {
+            this.closed = true;
+        }
     }
 
     @Training.SkipTraining(reason = "rows register a tid and later rows reuse it via '.', so each claim is stateful and cannot be re-evaluated alone")

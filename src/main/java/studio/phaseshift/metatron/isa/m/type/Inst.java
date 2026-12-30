@@ -1452,11 +1452,23 @@ public interface Inst extends Call {
             else {
                 if (!lhs.baseTypeID().equals(rhs.baseTypeID())) return Optional.empty();
                 try {
-                    return Optional.of((O) lhs.as(rhs.type()));
+                    return Optional.of((O) aligned(lhs, rhs.type()));
                 } catch (final Exception e) {
                     return Optional.empty();
                 }
             }
+        }
+
+        /**
+         * AN OPERAND IS ALIGNED, NEVER CONSTRUCTED INTO A MEMBER (Marko, 2026-11-23: no type casting by coercion): a cast
+         * builds through the type's constructor first ({@link Obj#as(Type)}), which would make an operand a value it is
+         * not ({@code -3.eq(pos::3)} true, {@code preal::3.0.plus(-2.0)} {@code preal::5.0}), so only an operand the
+         * type already holds is cast to it: 90 minutes is still an hour and a half.
+         */
+        private static Obj aligned(final Obj operand, final Type type) {
+            if (!operand.test(type))
+                throw MTronException.of("%s is not a %s [%s]", operand, type, type.isNominal() ? "nominal" : "structural");
+            return operand.as(type);
         }
 
         /**
@@ -1473,7 +1485,7 @@ public interface Inst extends Call {
             final Obj one = rhs.c().isOne() ? rhs : rhs.c(cInt.ONE());
             if (lhs.type().equals(one.type())) return (O) one;
             final fURI carrier = lhs.baseTypeID().basePath();
-            if (carrier.equals(one.baseTypeID().basePath())) return (O) one.as(lhs.type());
+            if (carrier.equals(one.baseTypeID().basePath())) return (O) aligned(one, lhs.type());
             throw MTronException.of(Obj.xxxValue, rhs.toCleanString(), T(rhs.tid()), T(carrier));
         }
 

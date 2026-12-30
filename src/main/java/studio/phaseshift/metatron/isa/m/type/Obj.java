@@ -582,37 +582,26 @@ public interface Obj
     }
 
     /**
-     * THE LHS AS A {@code type}. A CAST CONSTRUCTS AS {@code ::} DOES (Marko, 2026-12-30): a type with a constructor runs
-     * it on the lhs first, and the type judges what it built, never the input, so {@code -3.as(pos::T)} is
-     * {@code pos::3}, as {@code pos::-3} is, and a value its constructor builds outside the type is refused
-     * ({@code 5.as(flip::T)} under {@code int::T[?>0][* -1]@flip}). A value that already has the type's name is not
-     * built again (a count is not a construction, {@link Helper#objClone}), and a call is never built. A type held at a
-     * name it does not carry ({@code natc -> int::T[?>0][...]}) is named by its base type, which every value of that
-     * base has, so its values are built. A type with no constructor judges the lhs itself. A filter never constructs, so
-     * {@code x.isa(T).as(T)} casts only what is already a T.
+     * THE LHS AS A {@code type}. A CAST CONSTRUCTS FIRST (Marko, 2026-12-30): a type with a constructor builds from the
+     * lhs, and the type checks what was built, never the lhs ({@link Helper#construct(Obj, Type, fURI, boolean)}), so
+     * {@code -3.as(pos::T)} is {@code pos::3}, and {@code 5.as(flip::T)} is refused under {@code int::T[?>0][* -1]@flip}.
+     * The kind is asked first, as a literal's construction asks it: {@code 'a'} is no value to build an int from. A value
+     * the type already built is not built again ({@link Helper#builtBy}), and a call is never built. A type with no
+     * constructor type checks the lhs itself. A filter never constructs, so {@code x.isa(T).as(T)} casts only what
+     * already is a T.
      */
     default Obj as(final Type type) {
-        final String kind = type.isNominal() ? "nominal" : "structural";
         final fURI name = type.vidOrTid().big();
-        if (type.hasConstructor() && !this.isCall() && (BASE_TYPES.contains(name.basePath()) ||
-                !Objects.equals(name.one(), this.tid().big().one()))) {
-            // a constructor's work is done where it runs, so a compile that runs one is never kept
-            Cache.touch();
-            final Obj built = type.constructor().apply(this);
-            if (built.isFail()) throw MTronException.of(built.<Fail>as().jvm());
-            if (built.isNoObj()) return built;
-            // named and then judged, as construction judges it (objTypeCheck): the name goes on what was built in place,
-            // as a client the constructor indexed must stay the one indexed, or on a copy when the constructor answered
-            // the lhs itself
-            final Obj named = (built == this ? built.clone() : built).self(built.jvm(), name, built.vid());
-            if (!named.test(type))
-                throw MTronException.of("%s is not a %s [%s], built from %s", named.selfTID(named.baseTypeID()), type,
-                                        kind, this);
-            return named;
-        }
-        if (this.test(type))
+        if (type.hasConstructor() && !this.isCall() && !Helper.builtBy(this, type, name)) {
+            // the kind, never the count, as a literal's construction asks it (Helper.construct(Class, ...))
+            if (this.baseTypeID().one().test(type.baseTypeID().one())) {
+                final Obj built = Helper.construct(this, type, name, true);
+                if (built.isFail()) throw MTronException.of(built.<Fail>as().jvm());
+                return built;
+            }
+        } else if (this.test(type))
             return this.tid(name);
-        throw MTronException.of("%s is not a %s [%s]", this, type, kind);
+        throw MTronException.of("%s is not a %s [%s]", this, type, type.isNominal() ? "nominal" : "structural");
     }
 
     default Bool asBool() {
@@ -1387,17 +1376,15 @@ public interface Obj
                             // threw, losing the literal that carries the trip's tag. The type and the vid are attached
                             // as selfVID attaches a vid, and nothing is stored (Marko, 2026-11-22).
                             if (SELF_VID.isBound()) return protoObj.self(protoObj.jvm(), bigTID, vid);
-                            // a constructor's work is done where it runs, so a compile that runs one is never kept
-                            Cache.touch();
-                            final O constructedObj = type.asType().constructor().apply(protoObj).as();
-                            if (constructedObj.isFail())
+                            final Obj built = construct(protoObj, type.asType(), bigTID, false);
+                            if (built.isFail())
                                 // a failed constructor must not slip past the generic return
                                 // cast (it would report as a bare CCE with the cause
                                 // lost) — always name the reason, type_ctor or not (the
                                 // objClone sibling does exactly this)
-                                throw MTronException.of("unable to construct %s::T: %s", tid, constructedObj);
-                            constructedObj.self(constructedObj.jvm(), bigTID, vid);
-                            objTypeCheck(constructedObj);
+                                throw MTronException.of("unable to construct %s::T: %s", tid, built);
+                            // the literal's vid is what was built's, and what was built is written there
+                            final O constructedObj = built.self(built.jvm(), built.tid(), vid);
                             // the constructor's own store, outside objCheckAndSave (a reply read returned above)
                             if (null != vid) Machine.write(vid, constructedObj);
                             return constructedObj;
@@ -1406,6 +1393,66 @@ public interface Obj
                 }
             }
             return MObjFactory.of().toObj(jvm, tid, vid, clazz);
+        }
+
+        /**
+         * THE ONE CONSTRUCTION (Marko, 2026-12-30): what {@code type}'s constructor builds from {@code obj}, named
+         * {@code name} and type checked. A literal's construction ({@link #construct(Class, Object, fURI, fURI)}), a
+         * cast ({@link Obj#as(Type)}) and a retag to a type with a constructor ({@link #objClone}) all build here, so
+         * the type checks what its constructor built, never the input, whichever way the constructor was reached, and
+         * no constructor builds a value outside its own type. A cast type checks it always, as a cast always type
+         * checked what it returned; a construction and a retag type check it where type_pred type checks construction
+         * ({@link #objTypeCheck}). A fail or nothing the constructor returns is returned as it is, for the caller to
+         * report. The name goes on a copy of what was built, as a constructor can return an obj others hold (a
+         * constant of its code, a field of its input, a stored value), and in place on an obj of a class of its own (a
+         * client the constructor indexed stays the one indexed). What the type check refuses is closed, so a client
+         * the constructor connected is retracted from the network, and a constructor that builds its own type again
+         * stops at the clone depth limit.
+         */
+        public static Obj construct(final Obj obj, final Type type, final fURI name, final boolean cast) {
+            final int depth = CLONE_DEPTH.get() + 1;
+            if (depth > MAX_CLONE_DEPTH)
+                throw MTronException.of("clone depth limit exceeded (%d) — self-referential obj at %s", MAX_CLONE_DEPTH,
+                                        obj);
+            CLONE_DEPTH.set(depth);
+            try {
+                // a constructor's work is done where it runs, so a compile that runs one is never kept
+                Cache.touch();
+                final Obj built = type.constructor().apply(obj);
+                if (built.isFail() || built.isNoObj())
+                    return built;
+                final Obj named = (isPlain(built) || built.isMono() ? built.clone() : built)
+                        .self(built.jvm(), name, built.vid());
+                try {
+                    if (!cast)
+                        objTypeCheck(named);
+                    else if (!named.test(type))
+                        throw MTronException.of("%s is not a %s [%s], built from %s", named, type,
+                                                type.isNominal() ? "nominal" : "structural", obj);
+                } catch (final RuntimeException refusal) {
+                    try {
+                        CommonUtil.close(named);
+                    } catch (final RuntimeException closing) {
+                        refusal.addSuppressed(closing);
+                    }
+                    throw refusal;
+                }
+                return named;
+            } finally {
+                CLONE_DEPTH.set(depth - 1);
+            }
+        }
+
+        /**
+         * Whether {@code obj} is a value {@code type} already built, which a cast does not build again (a count is not a
+         * construction, {@link #objClone}): it carries the type's name, or, for a type held at a name it does not carry
+         * and so named by its base type ({@code natc -> int::T[...]}), its tid names that very type ({@code natc::2}).
+         */
+        static boolean builtBy(final Obj obj, final Type type, final fURI name) {
+            final fURI tid = obj.tid().big().one();
+            return BASE_TYPES.contains(name.basePath()) ?
+                    !BASE_TYPES.contains(tid.basePath()) && type.equals(Machine.read(tid)) :
+                    name.one().equals(tid);
         }
 
         /**
@@ -1680,10 +1727,10 @@ public interface Obj
                         && !Objects.equals(tid, obj.tid()) && !Objects.equals(tid.one(), obj.tid().one())) {
                     final Obj type = Machine.read(tid);
                     if (!type.isNoObj() && type.isType() && type.<Type>as().hasConstructor()) {
-                        Cache.touch();
-                        final Obj clone = type.<Type>as().constructor().apply(obj);
-                        if (clone.isFail()) throw MTronException.of(clone.<Fail>as().jvm());
-                        return (O) clone.selfTID(tid);
+                        // a retag that builds type checks what it built, as a construction does (construct)
+                        final Obj built = construct(obj, type.asType(), tid, false);
+                        if (built.isFail()) throw MTronException.of(built.<Fail>as().jvm());
+                        return (O) built;
                     }
                 }
                 if (null != jvm && !Objects.equals(jvm, obj.jvm()) || !Objects.equals(tid, obj.tid()) ||
@@ -1877,7 +1924,7 @@ public interface Obj
                                                                                 inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), null)).create(),
                                                InstBuilder.build().tid(AS_INST_TID).dom(A, "any obj").rng(B, "the lhs obj as the arg type")
                                                        .argLst(ALL_TYPE, "the type to cast to")
-                                                       .desc("a type casting function \\(f(x) \\mapsto x\\)")
+                                                       .desc("a type casting function \\(f(x) \\mapsto x'\\): the lhs as the arg type, built first by the type's constructor when it has one")
                                                        .body((lhs, inst) -> inst.arg(0).isType() ? lhs.as(inst.arg(0).asType()) :
                                                                fail(MTronException.of("%s is not a %s", lhs, inst.arg(0)))).create(),
                                                InstBuilder.build().tid(IMPORT_INST_TID).dom(ALL.maybe(), "any obj")

@@ -151,8 +151,8 @@ Call predicate = jvm.get0();   // tests values (null or noobj if none)
 Call constructor = jvm.get1(); // transforms values (null or noobj if none)
 ```
 
-- **Predicate** (`jvm.get0()`): Tests whether a value qualifies as this type. Applied by `test()` and the first stage of `as()`.
-- **Constructor** (`jvm.get1()`): Transforms a value to fit the type. Applied by `as()` when the predicate fails. If absent, `as()` is a pure test (fails on non-members), save under a sum: where `type_pred` type checks construction, `as()` of a sum re-tags the value with the one term that holds it, as construction does (`1.as(ab::T)` is `1` under `</m/{int,str}>::T@ab`), and refuses a value two terms hold (ambiguous).
+- **Predicate** (`jvm.get0()`): Tests whether a value qualifies as this type. Applied by `test()`, and to what the constructor built by `as()`, `::` and a retag.
+- **Constructor** (`jvm.get1()`): Transforms a value to fit the type. Every construction runs it in `Obj.Helper.construct(obj, type, name, cast)`: a literal's (`::`), a cast's (`as()`, unless the value already carries the type's name) and a retag's (`objClone`, when the new tid names a type with a constructor). That step names what was built (a copy, or in place for an obj of a class of its own), type checks it (always for a cast, through `objTypeCheck` where `type_pred` is on otherwise) and closes what the check refuses. Operand alignment (`Inst.Helper.alignLHSType`/`alignRHSType`) casts only a member, so a comparison never builds one. If absent, `as()` is a pure test (fails on non-members), save under a sum: where `type_pred` type checks construction, `as()` of a sum re-tags the value with the one term that holds it, as construction does (`1.as(ab::T)` is `1` under `</m/{int,str}>::T@ab`), and refuses a value two terms hold (ambiguous).
 
 A structural type has a predicate; a nominal type does not. Either can have a constructor.
 
