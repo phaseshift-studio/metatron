@@ -894,29 +894,66 @@ public class mParserTest extends AbstractMetatronTest {
 
     /**
      * AN OPEN SPAN STOPS WHEN NOTHING CHANGES (Marko, 2026-12-14): an obj a step answers unchanged is at its fixpoint,
-     * so an open span keeps it once and halts when none is left, where it looped before; a step that takes the run whole
-     * halts when the run comes back unchanged. A bounded span keeps every run, and a fixpoint reached before the first
-     * kept run is kept once, at that run. A mono's cascade is the mono (idempotent and pure), so {*}>| runs a word or a
-     * chain to its answers and answers the trace, every run once.
+     * so an open span halts there, where it looped before; a step that takes the run whole halts when the run comes back
+     * unchanged. The fixpoint repeats without end, so its copies from the run it settles in on are one or more, {+}
+     * (Marko, 2026-12-28): the zero-step run stays the lhs, a⁰ = 1, and only the endless tail is {+}, so a reducer
+     * converges ({*}count() reaches 1, {*}sum() the sum). A bounded span keeps every run, and a fixpoint reached before
+     * the first kept run is {+} from that run. A mono's cascade is the mono (idempotent and pure), so {*}>| runs a word
+     * or a chain to its results and returns the trace, its last obj {+}. An obj that settles leaves the traversal while
+     * the others step on, so each obj's tail is {+} from its own run.
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "5.{*}is(gt(0))                                % 5",
+            "5.{*}is(gt(0))                                % {+}5",
             "5.{0,3}is(gt(0))                              % {4}5",
-            "5.{2,}is(gt(0))                               % 5",
-            "{1,2}.{*}is(gt(0))                            % {1,2}",
-            "{1,2,3}.{*}sum()                              % {1,2,3,6}",
+            "5.{2,}is(gt(0))                               % {+}5",
+            "{1,2}.{*}is(gt(0))                            % {{+}1,{+}2}",
+            "{1,2,3}.{*}sum()                              % {1,2,3,{+}6}",
+            "{1,2,3}.{*}count()                            % {{2,}1,2,{2}3}",
+            "5.{*}id()                                     % {+}5",
+            // ... and on one 1, sum and count return 1 at every run, so every span adds a copy ({0,n} is {n+1}1) and the
+            // open span is the same for both (Marko, 2026-12-28: "the same infinity"): the zero-step run is already at
+            // the fixpoint, as for id(), so the tail is {+} from run 0
+            "1.{*}sum()                                    % {+}1",
+            "1.{*}count()                                  % {+}1",
+            // ... and on any other one obj the lhs passes through the zero-step run and count is 1 from the first run on
+            // ({0,n} is {5,{n}1}), so the input's own copy stays apart from the tail
+            "5.{*}count()                                  % {5,{+}1}",
+            // ... while sum of one obj is that obj at every run ({0,n} is {n+1}5), as id() is
+            "5.{*}sum()                                    % {+}5",
+            // ... a bulked fixpoint repeats each of its copies ({3}·{+} is {3,}), and a span curled on a mono value takes
+            // the tail on its point
+            "{3}5.{*}is(gt(0))                             % {3,}5",
+            "5{2}.{*}id()                                  % {+}5{2}",
+            // ... and a traversal that leaves the step's domain halts as before: [b=>5] has no field a
+            "[a=>[a=>[b=>5]]].{*}>>(a)                     % {[a=>[a=>[b=>5]]],[a=>[b=>5]],[b=>5]}",
             "5.>|                                          % 5",
             "'a'.>|                                        % 'a'",
             "true.>|                                       % true",
-            "5.{*}>|                                       % 5",
-            "[1,plus(2),plus(3)].{*}>|                     % {[1,plus(2),plus(3)],6}",
-            "(1=>plus(2)=>mult(3)).{*}>|                   % {(1=>plus(2)=>mult(3)),(3=>mult(3)),9}",
-            "(1=>plus(2)=>mult(3)).{3,}>|                  % 9",
+            "5.{*}>|                                       % {+}5",
+            "[1,plus(2),plus(3)].{*}>|                     % {[1,plus(2),plus(3)],{+}6}",
+            "(1=>plus(2)=>mult(3)).{*}>|                   % {(1=>plus(2)=>mult(3)),(3=>mult(3)),{+}9}",
+            "(1=>plus(2)=>mult(3)).{3,}>|                  % {+}9",
+            "{5,(1=>plus(2))}.{*}>|                        % {{+}5,(1=>plus(2)),{+}3}",
             "(1=>plus(2)).{0,3}>|                          % {(1=>plus(2)),3,3,3}",
     }, delimiter = '%', quoteCharacter = '~')
     void testAnOpenSpanStopsWhenNothingChanges(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A REDUCER AFTER THE TAIL DOES NOT CONVERGE (Marko, 2026-12-28): hold the stream fixed and grow the span, and a
+     * converged value repeats, {+}; a count or sum taken after that grows with every copy, so it refuses (cInt#bound).
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "{1,2,3}.{*}count().count()                    % stream runs to infinity and does not converge",
+            "{1,2,3}.{*}sum().sum()                        % stream runs to infinity and does not converge",
+            "{1,2,3}.{*}sum().count()                      % stream runs to infinity and does not converge",
+            "5.{*}is(gt(0)).count()                        % stream runs to infinity and does not converge",
+    }, delimiter = '%', quoteCharacter = '~')
+    void testAReducerAfterAnOpenSpanDoesNotConverge(final String code, final String refusal) {
+        checkCodeRefusal(LOG, code, refusal);
     }
 
     /**

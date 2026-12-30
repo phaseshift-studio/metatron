@@ -989,9 +989,10 @@ public interface Inst extends Call {
          * <p>
          * AN OPEN SPAN STOPS WHEN NOTHING CHANGES (Marko, 2026-12-14): a span with no last run ({@code {*}},
          * {@code {n,}}) over a step that answers an obj unchanged would add that obj forever, so the obj, at its fixpoint,
-         * leaves the traversal once its run is kept, and the traversal halts when no obj is left: {@code 5.{*}is(gt(0))} is
-         * {@code 5}, and {@code (1=>plus(2)).{*}>|} is the trace {@code {1=>plus(2),3}}, the mono's cascade being the mono.
-         * The sum of such a run is read as an idempotent sum, each obj once. A bounded span keeps every run
+         * leaves the traversal once its run is kept, and the traversal halts when no obj is left. Its endless tail is the
+         * obj one or more times, {@code {+}} (Marko, 2026-12-28; {@link #endless}): {@code 5.{*}is(gt(0))} is
+         * {@code {+}5}, {@code {1,2,3}.{*}sum()} is {@code {1,2,3,{+}6}}, and {@code (1=>plus(2)).{*}>|} is the trace
+         * {@code {1=>plus(2),{+}3}}, the mono's cascade being the mono. A bounded span keeps every run
          * ({@code 5.{0,3}is(gt(0))} is {@code {4}5}), and a cycle longer than one still loops.
          */
         private static Obj traversal(final Obj lhs, final Inst step, final long from, final Long to, final Obj before) {
@@ -1026,15 +1027,38 @@ public interface Inst extends Call {
                     final boolean settles = null == to && kept;
                     if (null == takes.max() || 1L < takes.max()) {
                         final Obj next = admitted(current, step);
-                        if (settles && next.equals(current)) return result;
+                        if (settles && unchanged(next, current)) return endless(result, current);
                         current = next;
-                    } else
+                    } else {
+                        final List<Obj> fixed = new ArrayList<>();
                         current = current.stream().map(o -> {
                             final Obj next = admitted(o, step);
-                            return settles && next.equals(o) ? noobj() : next;
+                            if (!settles || !unchanged(next, o)) return next;
+                            fixed.add(o);
+                            return noobj();
                         }).reduce(noobj(), Obj::append);
+                        if (!fixed.isEmpty()) result = endless(result, objs(fixed.stream()));
+                    }
                 }
             }
+        }
+
+        /**
+         * THE ENDLESS TAIL OF AN OPEN SPAN (Marko, 2026-12-28): an obj at its fixpoint repeats without end, so its copies
+         * from the run it settled in on are one or more, {+}. The run kept it once, and {*} more copies of it, put on it as
+         * an instruction's point is ({@link #pointed}), add up with that copy to {+}.
+         */
+        private static Obj endless(final Obj result, final Obj fixed) {
+            return objs(Stream.concat(result.stream(), pointed(fixed, cInt.MAYBESOME()).stream()));
+        }
+
+        /**
+         * Whether a step returned its run unchanged. The zero-step run of a step that takes it whole is the barrier's
+         * bag, and the step returns a value, so equality is asked both ways: a bag's reads a bag of one as its member, a
+         * value's does not. Asked one way, 1.{*}sum() settled a run later than 1.{*}id() and was {2,}1.
+         */
+        private static boolean unchanged(final Obj next, final Obj current) {
+            return next.equals(current) || current.equals(next);
         }
 
         /**

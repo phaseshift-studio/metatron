@@ -1609,7 +1609,7 @@ public class RelTest extends AbstractObjTest {
             "(noobj=>noobj).>|                                 % noobj",
             "(3=>({mult(3),plus(5)}=>neg())).>|                % {(9=>neg()),(8=>neg())}",
             "(3=>({mult(3),plus(5)}=>neg())).{2}>|             % {-9,-8}",
-            "(3=>({mult(3),plus(5)}=>neg())).{*}>|             % {(3=>({mult(3),plus(5)}=>neg())),(9=>neg()),(8=>neg()),-9,-8}",
+            "(3=>({mult(3),plus(5)}=>neg())).{*}>|             % {(3=>({mult(3),plus(5)}=>neg())),(9=>neg()),(8=>neg()),{+}-9,{+}-8}",
             "(1=>(plus(2)=>({mult(3),plus(5)}=>neg()))).{3}>|  % [1,plus(2),{mult(3),plus(5)},neg()]>|",
             "(1=>((plus(2)=>mult(3))=>neg())).>|               % (3=>(mult(3)=>neg()))",
             "(1=>((plus(2)=>mult(3))=>neg())).{3}>|            % (1=>plus(2)=>mult(3)=>neg()).{3}>|",
