@@ -978,6 +978,11 @@ public class mParserTest extends AbstractMetatronTest {
     @Timeout(20)
     @ParameterizedTest
     @CsvSource(value = {
+            "0.{*}plus(1).skip(5).take(5)                  % {5,6,7,8,9}",
+            "0.{*}plus(1).range(5,5)                       % {5,6,7,8,9}",
+            "0.{*}plus(1).skip(3).range(2,5).take(2)       % {5,6}",
+            "0.{*}plus(1).skip(100).take(0)                % noobj",
+            "0.{*}plus(1).take(3).skip(5)                  % noobj",
             "0.{*}plus(1).take(5)                          % {0,1,2,3,4}",
             "0.{*}plus(1).take(1)                          % 0",
             "0.{2,}plus(1).take(3)                         % {2,3,4}",

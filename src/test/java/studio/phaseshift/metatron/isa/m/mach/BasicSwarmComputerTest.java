@@ -393,6 +393,64 @@ public class BasicSwarmComputerTest extends AbstractMetatronTest {
         }).iterator(), closed::incrementAndGet);
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "skip(5).take(5)            % 10 % {6,7,8,9,10}",
+            "range(5,5)                 % 10 % {6,7,8,9,10}",
+            "skip(3).range(2,5).take(2) % 7 % {6,7}",
+            "take(20).skip(3).take(2) % 5 % {4,5}",
+            "skip(100).take(0)        % 0 % noobj",
+            "range(100,0)             % 0 % noobj",
+            "skip(3).take(2).skip(1)  % 5 % 5",
+            "skip(3).count()          % 100 % 97",
+            "skip(-2).take(2)         % 100 % {98,97}"
+    })
+    void testWindowDemand(final String code, final int count, final String expected) {
+        final AtomicInteger read = new AtomicInteger();
+        final AtomicInteger closed = new AtomicInteger();
+        final Call windows = ObjmtronSerializer.parse(code).as();
+        // Construction peeks twice to distinguish an empty stream, a singleton and a stream.
+        final Obj source = hundred(read, closed);
+        final int peeked = read.get();
+        final Obj result = BasicSwarmComputer.of(windows).apply(source);
+        checkEquality(LOG, ObjmtronSerializer.parse(expected), result, true);
+        assertEquals(Math.max(peeked, count), read.get(), code);
+        assertEquals(1, closed.get(), code);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"skip(50).take(2)", "'range(50,2)'"})
+    void testBoundedSkipUsesTheCursor(final String code) {
+        final AtomicInteger read = new AtomicInteger();
+        final AtomicInteger closed = new AtomicInteger();
+        final LazyObjs.Cursor cursor = new LazyObjs.Cursor() {
+            private int at;
+
+            @Override
+            public boolean hasNext() {
+                return this.at < 100;
+            }
+
+            @Override
+            public Obj next() {
+                read.incrementAndGet();
+                return jnt(++this.at);
+            }
+
+            @Override
+            public boolean skip() {
+                if (!this.hasNext()) return false;
+                this.at++;
+                return true;
+            }
+        };
+        final Call windows = ObjmtronSerializer.parse(code).as();
+        final Obj result = BasicSwarmComputer.of(windows).apply(lazyObjs(cursor, closed::incrementAndGet));
+        checkEquality(LOG, objs(jnt(51), jnt(52)), result, true);
+        assertEquals(4, read.get(), "two members read ahead and two returned");
+        assertEquals(1, closed.get());
+    }
+
     /**
      * TAKE STOPS READING A STREAM AT ITS COUNT (2026-12-18): take(2) reads two of a hundred and closes the stream,
      * where it drained all hundred before. A take at the head of the code is handed the stream whole (split), and a take

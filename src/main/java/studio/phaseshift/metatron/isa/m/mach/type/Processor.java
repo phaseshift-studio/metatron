@@ -186,6 +186,53 @@ public interface Processor extends Component {
         }
 
         /**
+         * A forward window inherits demand from its right. A skip adds its offset to positive demand,
+         * a take caps it, and a range does both. Zero needs no input, even after a large skip.
+         * Signed bounds, other bodies and repeated instructions end the run of forward windows.
+         */
+        public static cInt remainingLHS(final Code code, final Inst inst, final cInt gathered) {
+            if (null == gathered.max()) return null;
+            if (!forwardWindow(inst)) return remainingLHS(inst, gathered);
+            final List<Inst> steps = code.jvm();
+            int start = 0;
+            while (start < steps.size() && steps.get(start) != inst
+                    && (null == inst.vid() || !inst.vid().equals(steps.get(start).vid()))) start++;
+            if (start == steps.size()) return remainingLHS(inst, gathered);
+            int end = start + 1;
+            while (end < steps.size() && forwardWindow(steps.get(end))) end++;
+            Long demand = null;
+            for (int i = end - 1; i >= start; i--) {
+                final Inst step = steps.get(i);
+                final boolean range = RANGE_INST_TID.equals(step.tid().basePath());
+                if (range || TAKE_INST_TID.equals(step.tid().basePath())) {
+                    final long limit = step.arg(range ? 1 : 0).intValue();
+                    demand = null == demand ? limit : Math.min(limit, demand);
+                }
+                if (null != demand && 0 == demand) return cInt.ZERO();
+                if (null != demand && (range || SKIP_INST_TID.equals(step.tid().basePath()))) {
+                    final long offset = step.arg(0).intValue();
+                    demand = offset > Long.MAX_VALUE - demand ? null : Long.valueOf(offset + demand);
+                }
+            }
+            return null == demand ? null : cInt.of(Math.max(0L, demand - gathered.max()));
+        }
+
+        private static boolean forwardWindow(final Inst step) {
+            if (!step.hasf() || !step.tid().s().isOne() || !step.tid().p().isOne()) return false;
+            final fURI op = step.tid().basePath();
+            final boolean range = RANGE_INST_TID.equals(op) && step.f().func() == Obj.ObjType.RANGE;
+            if (!range && !(SKIP_INST_TID.equals(op) && step.f().func() == Obj.ObjType.SKIP)
+                    && !(TAKE_INST_TID.equals(op) && step.f().func() == Obj.ObjType.TAKE && Law.Helper.firesOnce(step))) return false;
+            final int arity = range ? 2 : 1;
+            if (!step.args().isLst() || step.args().count() != arity) return false;
+            for (int i = 0; i < arity; i++) {
+                final Obj arg = step.arg(i);
+                if (!arg.isInt() || arg.isType() || !arg.c().isOne() || arg.intValue() < 0) return false;
+            }
+            return true;
+        }
+
+        /**
          * Whether the gathered lhs satisfies a single firing. Reaching the same bound on a repeating
          * page starts another page. A computer may close a satisfied input immediately, but must still
          * run any upstream effects and leave other consumers of the input alone.

@@ -301,17 +301,13 @@ public class BasicSwarmComputer extends AbstractComputer {
                             LOG.trace("{{m}}====|{{/m}} appending living obj to barrier %s", n);
                             if (null == barrier)
                                 throw MTronException.of("barrier should exist: %s", n.inst());
-                            // A once barrier needs at most one page. Close a lazy tail without fetching the next obj.
-                            final cInt room = Processor.Helper.remainingLHS(n.inst(), barrier.obj().c());
-                            if (null == room && n.obj() instanceof final LazyObjs stream && barrier.obj().isNoObj()) {
-                                // Only the built-in count and the discarded prefix of skip can use copies of one
-                                // in place of the values. Keep the ordinary gather for everything after the prefix.
-                                final long skipped = stream.skip(Obj.ObjType.skipLimit(n.inst()));
-                                if (skipped > 0) barrier.obj().append(jnt(1).c(skipped));
-                                barrier.obj().append(stream);
-                            } else if (null == room || !room.isZero() || n.obj() instanceof LazyObjs)
-                                barrier.obj().append(prefix(n.obj(), room));
-                            if (null != room && Processor.Helper.haltLHS(n.inst(), barrier.obj()))
+                            // Count only copies still needed by this window, across all of its incoming monads.
+                            final cInt gathered = barrier.obj().c();
+                            final cInt room = Processor.Helper.remainingLHS(code, n.inst(), gathered);
+                            if (null == room || !room.isZero() || n.obj() instanceof LazyObjs)
+                                barrier.obj().append(prefix(n.obj(), room, gathered.isZero() ? n.inst() : null));
+                            if (null != room && null != barrier.obj().c().max()
+                                    && barrier.obj().c().max() - gathered.max() >= room.max())
                                 this.cut(code, n.inst());
                         } else {
                             this.page(n);
@@ -378,8 +374,8 @@ public class BasicSwarmComputer extends AbstractComputer {
                         final StatefulMonad nextBarrier = this.gather();
                         if (null == nextBarrier)
                             throw MTronException.of("barrier should exist: %s", nextInst);
-                        final cInt room = Processor.Helper.remainingLHS(nextInst, nextBarrier.obj().c());
-                        nextBarrier.obj().append(prefix(result, room));
+                        final cInt room = Processor.Helper.remainingLHS(code, nextInst, nextBarrier.obj().c());
+                        nextBarrier.obj().append(prefix(result, room, nextBarrier.obj().isNoObj() ? nextInst : null));
                     } else if (ends && nextInst.dom().c().isZeroable()) {
                         // the zombie rule, past end() alone: its noobj traversals into the next statement's start, carrying
                         // the state the start was once seeded with (a loop's, a path's); any other gather that answers
@@ -526,14 +522,22 @@ public class BasicSwarmComputer extends AbstractComputer {
 
     // ======================== Monad splitting ========================
 
-    private static Obj prefix(final Obj input, final cInt room) {
-        if (null == room) return input;
+    private static Obj prefix(final Obj input, final cInt room, final Inst first) {
         if (input instanceof final LazyObjs stream) {
-            try (stream) {
-                return stream.takePrefix(room);
+            // Count and the discarded prefix of skip can use unit copies in place of decoded values.
+            final long skip = null == first ? 0 : Obj.ObjType.skipLimit(first);
+            final long skipped = stream.skip(null == room ? skip : Math.min(skip, room.max()));
+            final Obj tail;
+            if (null == room) tail = stream;
+            else try (stream) {
+                tail = stream.takePrefix(cInt.of(room.max() - skipped));
             }
+            if (skipped == 0) return tail;
+            final Objs result = objs0();
+            result.append(jnt(1).c(skipped));
+            return result.append(tail);
         }
-        return input.take(room).get0();
+        return null == room ? input : input.take(room).get0();
     }
 
     static StatefulMonad split(final BasicSwarmComputer computer, final StatefulMonad monad) {
@@ -541,8 +545,8 @@ public class BasicSwarmComputer extends AbstractComputer {
             return monad;
         // A once barrier at the head never schedules its tail as another page.
         if (monad.inst().isGather()) {
-            final cInt room = Processor.Helper.remainingLHS(monad.inst(), cInt.ZERO());
-            if (null != room) return monad.obj(prefix(monad.obj(), room));
+            final cInt room = Processor.Helper.remainingLHS(monad.code(), monad.inst(), cInt.ZERO());
+            if (null != room) return monad.obj(prefix(monad.obj(), room, monad.inst()));
         }
         if (monad.inst().dom().c().isZero() && !monad.obj().c().isZeroable())
             throw MTronException.of("monad obj coefficient is greater than inst dom coefficient:" +

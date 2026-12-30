@@ -1781,7 +1781,9 @@ public interface Obj
         public static long skipLimit(final Inst inst) {
             if (!inst.hasf() || !inst.tid().s().isOne() || !inst.tid().p().isOne()) return 0;
             if (inst.f().func() == COUNT) return Long.MAX_VALUE;
-            return inst.f().func() == SKIP && inst.arg(0).isInt() ? Math.max(0L, inst.arg(0).intValue()) : 0;
+            if (inst.f().func() == RANGE && (!inst.arg(1).isInt() || inst.arg(1).intValue() < 0)) return 0;
+            return (inst.f().func() == SKIP || inst.f().func() == RANGE) && inst.arg(0).isInt()
+                    ? Math.max(0L, inst.arg(0).intValue()) : 0;
         }
 
         /**

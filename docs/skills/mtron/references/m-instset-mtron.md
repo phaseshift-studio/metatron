@@ -786,12 +786,15 @@ a/b/c/d << c/d            [-- a/b    (retract a matching postfix) --]
 {1,2,3,4,5}.skip(2).take(2)   [-- {3,4} --]
 ```
 
-`take(n)`, for n of 0 or more, fires once: it reads the first n of its input, and what feeds it stops there when every
-step since the last gather is pure or a read. An open span whose step is pure, with a `take(n)` right after it, hands
-its runs on as it makes them, so the take reads a prefix of a span that never ends:
+`take(n)` fires once for nonnegative `n`. A pure open span hands its runs to a forward window as it makes them.
+Demand travels backward through adjacent windows. A `take` caps demand and a `skip` adds its offset to positive
+demand. A zero-length window needs no input. Both of the last two expressions below need the first ten copies.
+A negative bound counts from the end and requires the end of the stream.
 
 ```mtron_pre
-0.{*}plus(1).take(5)     [-- {0,1,2,3,4} --]
+0.{*}plus(1).take(5)             [-- {0,1,2,3,4} --]
+0.{*}plus(1).skip(5).take(5)     [-- {5,6,7,8,9} --]
+0.{*}plus(1).range(5,5)          [-- {5,6,7,8,9} --]
 ```
 
 ---

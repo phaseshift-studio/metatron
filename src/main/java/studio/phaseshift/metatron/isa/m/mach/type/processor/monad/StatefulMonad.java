@@ -270,13 +270,13 @@ public interface StatefulMonad extends Monad<Lst> {
             result = this.inst().apply(input);
         else {
             final Obj lhs = this.c().isOne() ? input : input.c(c -> c.mult(this.c()));
-            // AN OPEN SPAN A TAKE(N) READS IS RUN AS A STREAM (Inst.Helper#apply): the take is a gather that fires once
-            // and the swarm cuts its read, so it reads the prefix it needs of the span's runs and the traversal stops
-            // there. A span whose step is not pure runs every run, as the swarm's cut leaves what is not pure running
+            // A pure open span can hand its runs to a bounded window as they are made.
+            // With zero demand even constructing a lazy stream would read ahead.
             final cInt span = written.tid().s();
             final Inst next = null == span.min() || null != span.max() ? null : this.code().nextInst(this.inst());
-            result = Inst.Helper.apply(lhs, written, null != next && !next.isNoObj() && next.isGather()
-                    && null != Processor.Helper.remainingLHS(next, cInt.ZERO()) && written.isPure());
+            final cInt demand = null != next && !next.isNoObj() && next.isGather() && written.isPure()
+                    ? Processor.Helper.remainingLHS(this.code(), next, cInt.ZERO()) : null;
+            result = null != demand && demand.isZero() ? noobj() : Inst.Helper.apply(lhs, written, null != demand);
         }
         if (null != profile) {
             // the clock first: rebuilding the inst (a tid clone for a bulked monad) is no part of the apply
