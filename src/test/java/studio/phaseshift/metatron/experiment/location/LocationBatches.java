@@ -34,7 +34,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 /** Key each occurrence by its starting byte. Only the workers parse the JSON. */
 final class LocationBatches implements AutoCloseable {
     enum Plan {
-        ROUTED("to"), OWNED("to"), GATHER("to?<=#{*}"), PAGE("to?<=#{0,1000}"), SUM("sum().to?<=#{*}");
+        ROUTED("to"), OWNED("to"), PAGE("sum?<=#{0,1000}().to"), SUM("sum().to?<=#{*}");
 
         final String write;
 
@@ -65,7 +65,10 @@ final class LocationBatches implements AutoCloseable {
                 }
                 start = end + 1;
             }
-            final int rounds = Math.ceilDiv(count, 3000);
+            // This bounds the staged input per round across workers. Instruction domains apply inside a round.
+            final int size = Integer.parseInt(System.getProperty("locations.batch", "3000"));
+            if (size < 1) throw new IllegalArgumentException("locations.batch must be positive");
+            final int rounds = Math.ceilDiv(count, size);
             for (int round = 0; round < rounds; round++) {
                 final List<String> reads = new ArrayList<>();
                 for (int worker = 0; worker < (owned ? 3 : 1); worker++) {

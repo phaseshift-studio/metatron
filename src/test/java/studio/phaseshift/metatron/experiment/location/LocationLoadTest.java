@@ -37,7 +37,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 @Isolated("Harvests three peers and mounts /data on all four machines")
 public class LocationLoadTest extends Experiment {
 
-    /** Select one full run with -Dlocations.full=true -Dlocations.plan=page, gather, sum, owned or routed. */
+    /**
+     * Select one full run with -Dlocations.full=true and -Dlocations.plan=page, sum, owned or routed.
+     * Set -Dlocations.batch=90078 for one round with the entire locations file.
+     */
     static Plan[] modes() {
         if (!Boolean.getBoolean("locations.full")) return Plan.values();
         final String defaultPlan = Boolean.getBoolean("locations.owned") ? "owned" : "routed";

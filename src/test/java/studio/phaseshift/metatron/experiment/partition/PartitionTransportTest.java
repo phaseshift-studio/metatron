@@ -84,7 +84,7 @@ public class PartitionTransportTest extends Experiment {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"-<.to", "-<.to?<=#{*}", "-<.to?<=#{0,10}", "-<.sum().to?<=#{*}", "to"})
+    @ValueSource(strings = {"-<.to", "-<.to?<=#{*}", "-<.sum?<=#{0,10}().to", "-<.sum().to?<=#{*}", "to"})
     void write(final String tail) {
         cluster();
         final String record = IntStream.range(0, 30).mapToObj(i -> "k" + i + "=>" + i)
