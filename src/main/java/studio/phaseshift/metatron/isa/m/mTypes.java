@@ -185,6 +185,11 @@ public final class mTypes {
                                                   uri(OP), auto_from_(MULT_INST_TID.dom(INT_TID).rng(INT_TID)).tryToInst(),
                                                   uri(ID), jnt(1)),
                                           MONOID_THEORY_TID, null),
+                // Integer translations act on integers through the additive monoid.
+                uri(RIGHT_MONOID_ACTION_FORM), rec(mutableMap(
+                                                           uri(ACTION), auto_from_(PLUS_INST_TID.dom(INT_TID).rng(INT_TID).args(INT_TID)).tryToInst(),
+                                                           uri(MONOID), uri(ADD_MONOID_FORM)),
+                                                      RIGHT_MONOID_ACTION_THEORY_TID, null),
                 uri(POSET_FORM), rec(mutableMap(
                                              uri(ORDER), id_().tryToInst()),
                                      POSET_THEORY_TID, null))));

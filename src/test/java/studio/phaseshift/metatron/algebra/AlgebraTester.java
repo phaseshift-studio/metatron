@@ -47,7 +47,9 @@ import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.M_ISA_INST_TID;
+import static studio.phaseshift.metatron.Tokens.ACTION;
 import static studio.phaseshift.metatron.Tokens.ID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.RIGHT_MONOID_ACTION_FORM;
 import static studio.phaseshift.metatron.Tokens.OP;
 import static studio.phaseshift.metatron.Tokens.ONE;
 import static studio.phaseshift.metatron.Tokens.ORDER;
@@ -345,6 +347,15 @@ public final class AlgebraTester {
             final Machine machine = Machine.current().push(f("~::algebra_" + MACHINES.incrementAndGet() + "::"));
             try {
                 checkCoefficientIdentities(registration, instances, failures);
+                // One instruction can bind both OP and ACTION. The operation report favors the group
+                // binding, so verify a right action on its own monoid with the registered samples in both sorts.
+                final Rec action = instances.theory(RIGHT_MONOID_ACTION_FORM);
+                final fURI step = TheoryHelper.roleAddress(action, ACTION);
+                if (null != step && step.args().equals(List.of(type.vid().basePath()))) {
+                    final List<Obj> samples = List.of(registration.sample(), registration.partner());
+                    if (!AlgebraTool.verify(action, List.of(type, type), List.of(samples, samples)))
+                        failures.add(type.namedType() + " fails its right monoid action " + action);
+                }
                 // A CLAIM WAITS ON ITS OWN (Marko, 2026-12-09): a waiting regex is found in "?decq <law>", so \?decq
                 // alone holds every claim back, while \?decq (monoidic|right_distributive) holds back only the claims a
                 // gap breaks, and the type is held to the rest
