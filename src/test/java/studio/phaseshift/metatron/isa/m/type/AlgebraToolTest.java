@@ -331,7 +331,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         // With only zero in the scalar pool, multiplication composes but the identity fails: 2·0 differs from 2.
         "right_monoid_action_theory::[action=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,monoid=>add_monoid].verify(carrier=>[int::T,int::T],sample=>[[2],[0]]) % false",
         // Forward skips count copies. Signed skips still fix the stream at zero, but skipping 1 then -1 loses data.
-        "right_monoid_action_theory::[action=>!*/m/inst/skip,monoid=>add_monoid].verify(carrier=>[int{*}::T,nat::T],sample=>[[{int{4}::1,2}],[0,1,3,5]]) % true",
+        "*/m/inst/skip?decq.>>theory/right_monoid_action.verify(carrier=>[int{*}::T,nat::T],sample=>[[{int{4}::1,2}],[0,1,3,5]]) % true",
         "right_monoid_action_theory::[action=>!*/m/inst/skip,monoid=>add_monoid].verify(carrier=>[int{*}::T,int::T],sample=>[[{1,2,3,4}],[-1,0,1]]) % false",
         // A valid form must name a monoid on the scalar carrier. Strings only declare add_monoid.
         "right_monoid_action_theory::[action=>!*</m/inst/plus?rng=/m/str&dom=/m/str>,monoid=>mul_monoid].verify(carrier=>[str::T,str::T],sample=>[['x'],['a','b']]) % <ERROR>",

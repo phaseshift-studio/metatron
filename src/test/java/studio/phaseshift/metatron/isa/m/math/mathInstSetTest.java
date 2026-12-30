@@ -63,7 +63,7 @@ public class mathInstSetTest extends AbstractInstSetTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "right_monoid_action_theory::[action=>!*/m/inst/skip,monoid=>add_monoid].verify(carrier=>[int{*}::T,nat::T],sample=>[[{1,2,3,4},{1,2}],[0,1,2,5]]) % true",
+            "*/m/inst/skip?decq.>>theory/right_monoid_action.verify(carrier=>[int{*}::T,nat::T],sample=>[[{1,2,3,4},{1,2}],[0,1,2,5]]) % true",
             "right_monoid_action_theory::[action=>!*/m/inst/take,monoid=>add_monoid].verify(carrier=>[int{*}::T,nat::T],sample=>[[{1,2,3,4}],[0,1,2]]) % false"
     })
     void rightMonoidAction(final String code, final String expected) {

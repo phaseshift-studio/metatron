@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.isa.m;
 
 import net.objecthunter.exp4j.ExpressionBuilder;
 import studio.phaseshift.metatron.Tokens;
+import studio.phaseshift.metatron.algebra.Algebra;
 import studio.phaseshift.metatron.algebra.AlgebraTool;
 import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.algebra.TheoryHelper;
@@ -2941,6 +2942,10 @@ public final class mInsts {
                                         .desc("skips the first n objs, the last -n for negative n, or none for zero")
                                         .body(Obj.ObjType.SKIP)
                                         .law(Law.window, Law.pure)
+                                        // Only forward offsets compose by addition. Name nat without initializing the math instruction set.
+                                        .algebra(Algebra.of(rec(uri(RIGHT_MONOID_ACTION_FORM), rec(CommonUtil.mutableMap(
+                                                uri(ACTION), auto_from_(SKIP_INST_TID.args(M_ISA_TID.extend("math").extend("nat"))).tryToInst(),
+                                                uri(MONOID), uri(ADD_MONOID_FORM)), RIGHT_MONOID_ACTION_THEORY_TID, null))))
                                         .create(),
                                 InstBuilder.build()
                                         .tid(TAKE_INST_TID)

@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.type.impl;
 
+import studio.phaseshift.metatron.algebra.Algebra;
 import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.algebra.PendingWrites;
 import studio.phaseshift.metatron.furi.fURI;
@@ -161,6 +162,7 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
     private final Map<Obj, String> keyedArgDocs = new LinkedHashMap<>();
     private Obj seed;
     private Inst.Form form;
+    private Algebra algebra;
     private fURI converse;
     private TriFunction<Triplet<Poly, Inst.f, Obj>, fURI, fURI, Inst> constructor;
     private boolean blocking = false;
@@ -172,6 +174,12 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
 
     public static InstBuilder build() {
         return new InstBuilder();
+    }
+
+    /** Declares the theory instances of this instruction at its contract's {@code ?decq}. */
+    public InstBuilder algebra(final Algebra algebra) {
+        this.algebra = algebra;
+        return this;
     }
 
     /**
@@ -416,7 +424,7 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
      * {@link #declareForm} is for a form. It answers the instruction, so it wraps the {@code instC(...)} it declares.
      */
     public static Inst declareConverse(final Inst inst, final fURI converse) {
-        PendingWrites.write(PendingWrites.decq(Inst.Helper.operationTid(inst.tid())), claimRec(inst, List.of(), null, converse, null, null));
+        PendingWrites.write(PendingWrites.decq(Inst.Helper.operationTid(inst.tid())), claimRec(inst, List.of(), null, converse, null, null, null));
         return inst;
     }
 
@@ -446,7 +454,7 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
         // the doc q-proc must not require a value read (which would resolve the inst as a side effect).
         if (!inst.tid().basePath().equals(inst.tid()))
             PendingWrites.write(PendingWrites.docq(inst.tid().basePath()), doc);
-        final Rec claim = claimRec(inst, List.copyOf(this.laws), this.inverse, this.converse, this.derivation, null == this.form ? Inst.Form.of(inst) : this.form);
+        final Rec claim = claimRec(inst, List.copyOf(this.laws), this.inverse, this.converse, this.derivation, this.algebra, null == this.form ? Inst.Form.of(inst) : this.form);
         if (!claim.isEmpty())
             PendingWrites.write(PendingWrites.decq(Inst.Helper.operationTid(inst.tid())), claim);
         // a FORM is a declaration too: the contract's own when it states one, its operation's when no other contract
@@ -476,7 +484,7 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
      * all is the empty rec.
      */
     private static Rec claimRec(final Inst inst, final List<Law> laws, final fURI inverse, final fURI converse,
-                                final Rec derivation, final Inst.Form form) {
+                                final Rec derivation, final Algebra algebra, final Inst.Form form) {
         final Map<Obj, Obj> facets = new LinkedHashMap<>();
         if (null != laws && !laws.isEmpty())
             facets.put(uri(LAW), lst(laws.stream().map(l -> (Obj) uri(l.name())).toList()));
@@ -488,6 +496,8 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
             facets.put(uri(DERIVATION), derivation);
         if (null != form)
             facets.put(uri(FORM), uri(form.name()));
+        if (null != algebra)
+            facets.put(uri(THEORY), algebra);
         if (facets.isEmpty())
             return rec0();
         // the instruction the declaration is made about, exactly as docq's obj slot names it — so several contracts
