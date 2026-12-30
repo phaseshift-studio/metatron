@@ -33,10 +33,21 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /** Key each occurrence by its starting byte. Only the workers parse the JSON. */
 final class LocationBatches implements AutoCloseable {
+    enum Plan {
+        ROUTED("to"), OWNED("to"), GATHER("to?<=#{*}"), PAGE("to?<=#{0,1000}"), SUM("sum().to?<=#{*}");
+
+        final String write;
+
+        Plan(final String write) {
+            this.write = write;
+        }
+    }
+
     private final List<String> programs = new ArrayList<>();
     private final Path directory;
 
-    LocationBatches(final Path source, final boolean owned) throws IOException {
+    LocationBatches(final Path source, final Plan plan) throws IOException {
+        final boolean owned = plan == Plan.OWNED;
         this.directory = Files.createTempDirectory(Path.of("target"), "locations-");
         try {
             final List<List<String>> rows = List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
@@ -66,7 +77,7 @@ final class LocationBatches implements AutoCloseable {
                 final String input = owned ? "[" + String.join(",", reads) + "]" : reads.getFirst();
                 final String destination = owned ? "<//local/data/g/>" : "/data/g/";
                 this.programs.add(input + ".-<.timeout(second::360.0).partition(<//${dom()}> => _ => "
-                        + "rng().apply().as(rec::T).-<.to(" + destination + ");)");
+                        + "rng().apply().as(rec::T).-<." + plan.write + "(" + destination + ");)");
             }
         } catch (final IOException | RuntimeException failure) {
             this.close();
