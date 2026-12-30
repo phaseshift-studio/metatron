@@ -1479,8 +1479,12 @@ public class InstSetDocGenerator {
             Map.entry("absorbing", "an annihilator: \\(a \\cdot x = a\\) for every \\(x\\) — the operation's absorbing element"),
             Map.entry("partial", "pass-through or drop \\(A \\to A^{?}\\) — the optional, zeroable lift of a value (\\(\\{0,1\\}\\))"),
             Map.entry("floatable", "commutes through the stream ring's parallel/serial structure — the coefficient floats off \\(F \\backslash F_r\\)"),
+            Map.entry("window", "selects a contiguous run by position. For offset \\(s\\) and length \\(n\\), both nonnegative, "
+                    + "range keeps exactly the copies at zero-based positions \\(s \\le i < s+n\\). Negative bounds count from the end"),
             Map.entry("blocked", "cannot float past a barrier — a reduce anchors the coefficient in place"),
             Map.entry("pure", "the effect axis: it reads and writes no state outside the stream — the result is a function of the lhs and args alone, with no write, no print, no spawn. Declared, never inferred"),
+            Map.entry("once", "the number of firings at this position in one execution satisfies \\(0 \\le N \\le 1\\). "
+                    + "After firing, the instruction requests no further input"),
             Map.entry("nomadic", "the machine axis: applying it changes the current machine, so what follows it runs — and is compiled — in another machine, a compilation boundary no stage crosses. move, push, pop and cut declare it"),
             Map.entry("incidence", "every edge joins two vertices, a loop its one vertex twice, a vertex's incident edges and an edge's incident "
                     + "vertices are converses, counting multiplicities, and a vertex's adjacent vertices are its incident edges' incident vertices, "
