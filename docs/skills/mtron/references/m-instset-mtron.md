@@ -721,7 +721,10 @@ menu entry X of the [distributed computing reference](distributed-computing-mtro
 
 ## 11. right-shift / left-shift (`>>`, `<<`)
 
-On a poly, `>>` selects by index from a `lst`, by key from a `rec`, or follows a `rel` to its second. On a
+On a poly, `>>` selects by index from a `lst`, by key from a `rec`, or follows a `rel` to its second. A `rel` at an
+address goes first to the `>>` its type declares: an edge of a graph (`pgrph:E`, a relation at the graph's `E/<id>`)
+reads its properties, so `@g:E/7>>weight` is the edge's weight, and a relation whose type declares none follows the
+`rel` as above. On a
 `rec`, `<<` selects by value through the converse. On a uri, it drops trailing segments. On an anchored read (`@`), each
 step by key or index carries its own address, so `@x>>a` is `@x/a`
 and a mutation through the step writes back. Pattern matches, branches (`<{a,b}>`), relation reads with a

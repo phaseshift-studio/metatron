@@ -318,12 +318,12 @@ public class grphInstSet extends AbstractInstSet {
     }
 
     /**
-     * WHETHER AN OBJ IS AN EDGE OF A GRAPH ({@link grphTypes#PGRPH_E_TYPE}): a relation the graph holds at an address,
-     * its E/&lt;id&gt; as a traversal returns it and {@code @} reads it, or below a vertex at the edge's direction and
-     * label ({@code g:V/1/OUT/knows/7}) as a step into the vertex reaches it. A graph holds no relation but its edges.
+     * WHETHER AN OBJ IS AN EDGE OF A GRAPH ({@link grphTypes#PGRPH_E_TYPE}): a relation at a graph's E/&lt;id&gt;, where
+     * a traversal and a step into a vertex anchor every edge ({@link grphSpace#relation}) and {@code @} reads it. A
+     * relation a graph holds as a property's value, or as a flat entry, is no edge.
      */
     static boolean isEdge(final Obj obj) {
-        return obj.isRel() && null != obj.vid() && null != elementPath(obj.vid());
+        return obj.isRel() && null != obj.vid() && Level.EDGE == elementLevel(elementPath(obj.vid()));
     }
 
     /**
@@ -995,8 +995,8 @@ public class grphInstSet extends AbstractInstSet {
         // a property graph's algebra, staged every set up as the /m algebras are (mInstSet.setup): its roles are this
         // boot's instructions
         grphTypes.declareAlgebras();
-        // pgrph:V and pgrph:E name a graph's elements in every machine that imports grph (Marko, 2026-12-28), as an import's
-        // prefix names its instruction set
+        // pgrph:E names a graph's edges in every machine that imports grph (Marko, 2026-12-28), as an import's prefix names
+        // its instruction set
         Machine.current().instset().registerPrefix(f(grphTypes.PGRPH_TID.name()), grphTypes.PGRPH_TID);
         PendingWrites.write(GREMLIN_STEPS_VID, GREMLIN_STEPS);
         // A PLAN READS ELEMENTS (2026-11-25), so it declines a source the space reads flat: kv_store, and a collection no
@@ -1125,11 +1125,12 @@ public class grphInstSet extends AbstractInstSet {
                         // V/+/prop and E/+/prop as the references for properties", and then: "its the <type>/prop that is the
                         // type. which means its g:V/<id> that is the address"): an edge is its relation, whose generic >> reads
                         // its domain, and its properties are below its address, at its prop, read as values, as a vertex's
-                        // >>name reads its record, whose address, g:V/<id>, is its properties' reference. A step into a value the stream carries, its properties behind its
-                        // address, is pure as a step into a rec field is: it reads them where it runs
+                        // >>name reads its record, whose address, g:V/<id>, is its properties' reference. It is pure (Marko,
+                        // 2026-12-29: "the pure edge >>"): a step into a value the stream carries, its properties behind its
+                        // address, reads them where it runs, as a step into a rec field does
                         InstBuilder.build()
                                 .tid(RSHIFT_INST_TID, "the properties of the lhs edge")
-                                .dom(grphTypes.PGRPH_E_TID, "an edge of a graph: its relation, anchored in the graph")
+                                .dom(grphTypes.PGRPH_E_TID, "an edge of a graph: its relation, at the graph's E/<id>")
                                 .rng(ALL.maybeSome(), "the property values the arg selects")
                                 .argLst(T(C.maybeSome()), "the property key, or the path to descend by")
                                 .desc("descends into the lhs edge's properties, at its prop (sugar'd >>): @g:E/7>>weight is the weight of the edge at g:E/7, and outE(knows)>>weight the weights of the knows edges")

@@ -2386,4 +2386,16 @@ public class RelTest extends AbstractObjTest {
                 .register(T(REL_TID.maybeSome()), rel(uri("a"), jnt(1)), rel(uri("a"), objs(jnt(1), jnt(2))), gap, waiting)
                 .register(T(REL_TID.maybeSome()), rel(uri("a"), jnt(1)), rel(jnt(1), uri("a")), gap, waiting);
     }
+
+    /**
+     * A RELATION AT AN ADDRESS STEPS INTO ITS DOMAIN (review, 2026-12-29): the generic >> hands a relation at an address to
+     * the rshift its type declares (an edge of a graph's is pgrph:E's), and a relation whose type declares none steps into
+     * its domain, as a relation at no address does.
+     */
+    @Test
+    void testARelationAtAnAddressStepsIntoItsDomain() {
+        Machine.evaluate("/rel_test_pair -> (a=>b)");
+        checkCodeParseApply(LOG, "@/rel_test_pair>>a", "b");
+        checkCodeParseApply(LOG, "(a=>b)>>a", "b");
+    }
 }

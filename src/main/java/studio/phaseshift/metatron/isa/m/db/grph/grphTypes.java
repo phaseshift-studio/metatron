@@ -65,15 +65,14 @@ public final class grphTypes {
     public static final fURI PGRPH_E_TID = PGRPH_TID.extend("E");
 
     /**
-     * AN EDGE OF A GRAPH (Marko, 2026-12-28: "pgrph:E"): its relation, a tail's id to a head's, anchored in the graph, at
-     * its E/&lt;id&gt; as a traversal returns it and {@code @} reads it, or below a vertex at its direction and label as a
-     * step into the vertex reaches it ({@code g:V/1/OUT/knows/7}). Its properties are below that address, at its prop, so
-     * its {@code >>} reads them there ({@link grphInstSet}). {@code *} strips the address, so {@code *g:E/7} is a relation
-     * and no edge of a graph.
+     * AN EDGE OF A GRAPH (Marko, 2026-12-28: "pgrph:E"): its relation, a tail's id to a head's, at the graph's
+     * E/&lt;id&gt;, where a traversal and a step into a vertex anchor it and {@code @} reads it. Its properties are below
+     * that address, at its prop, so its {@code >>} reads them there ({@link grphInstSet}). {@code *} strips the address,
+     * so {@code *g:E/7} is a relation and no edge of a graph, as is a relation the graph holds as a property's value.
      */
     public static final Type PGRPH_E_TYPE = TypeBuilder.build()
             .tid(REL_TID)
-            .vid(PGRPH_E_TID, "an edge of a graph: its relation, anchored in the graph")
+            .vid(PGRPH_E_TID, "an edge of a graph: its relation, at the graph's E/<id>")
             .predicate((lhs, inst) -> grphInstSet.isEdge(inst.arg(0)) ? lhs : noobj())
             .create();
 

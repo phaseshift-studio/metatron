@@ -761,10 +761,34 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "*/g/E/7/prop                                          % knows/prop::[weight=>0.5]",
                     "*/g/E/7/prop>>weight                                  % 0.5",
                     "*/g/E/7.values(weight)                                % noobj",
+                    // pgrph:E NAMES AN EDGE OF A GRAPH (Marko, 2026-12-28), a relation at the graph's E/<id>: the edge @ reads
+                    // is one, and the relation * reads, with no address, is none
+                    "@/g/E/7.isa(pgrph:E::T).count()                       % 1",
+                    "*/g/E/7.isa(pgrph:E::T).count()                       % 0",
             },
             delimiter = '%')
     public void testSingleElementInstructionTraversal(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A RELATION THE GRAPH HOLDS THAT IS NO EDGE STEPS INTO ITS DOMAIN (review, 2026-12-29): an edge's >> reads its
+     * properties (pgrph:E), and an edge is a relation at the graph's E/&lt;id&gt;, so a relation held as a flat entry or as
+     * a vertex property's value steps into its domain, as any relation does. Each row: the address a relation is written
+     * at % the read % its result; the write is undone after.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "/g/kv_scratch/pair % @/g/kv_scratch/pair>>a % b",
+            "/g/V/1/pair        % @/g/V/1/pair>>a        % b",
+    })
+    public void testARelationTheGraphHoldsThatIsNoEdgeStepsIntoItsDomain(final String address, final String code, final String expected) {
+        ObjmtronSerializer.parse(address + " -> (a=>b)").apply();
+        try {
+            AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+        } finally {
+            ObjmtronSerializer.parse(address + " -> noobj").apply();
+        }
     }
 
     /**
