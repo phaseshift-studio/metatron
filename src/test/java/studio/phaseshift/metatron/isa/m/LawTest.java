@@ -111,7 +111,7 @@ public class LawTest extends AbstractMetatronTest {
             assertEquals(rendered, f(rendered).toString());   // the table itself is parseable, written as written
             // the args component, which is where the operand types live, survives the parser
             final List<String> expectedArgs = rendered.contains("args=[")
-                    ? List.of(rendered.substring(rendered.indexOf("args=[") + "args=[".length(), rendered.lastIndexOf(']')))
+                    ? List.of(rendered.substring(rendered.indexOf("args=[") + "args=[".length(), rendered.lastIndexOf(']')).split(","))
                     : List.<String>of();
             assertEquals(expectedArgs, argText(signature.args()));
             assertEquals(argText(signature.args()), argText(f(rendered).args()));
