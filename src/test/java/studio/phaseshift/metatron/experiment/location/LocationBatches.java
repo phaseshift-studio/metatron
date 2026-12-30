@@ -35,7 +35,10 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 /** Key each occurrence by its starting byte. Only the workers parse the JSON. */
 final class LocationBatches implements AutoCloseable {
     enum Plan {
-        ROUTED("to"), OWNED("to"), PAGE("sum?<=#{0,1000}().to"), SUM("sum().to?<=#{*}");
+        ROUTED("to"), OWNED("to"),
+        // A split rec emits one-entry recs. A branch distributes a bag by key when its members are rels.
+        REL("as(rel::T).to?<=#{0,1000}"),
+        PAGE("sum?<=#{0,1000}().to"), SUM("sum().to?<=#{*}");
 
         final String write;
 

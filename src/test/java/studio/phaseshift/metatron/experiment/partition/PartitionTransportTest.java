@@ -85,13 +85,18 @@ public class PartitionTransportTest extends Experiment {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"-<.to", "-<.to?<=#{*}", "-<.sum?<=#{0,10}().to", "-<.sum().to?<=#{*}", "to"})
+    @ValueSource(strings = {"-<.to", "-<.as(rel::T).to?<=#{*}", "-<.as(rel::T).to?<=#{0,10}",
+            "-<.sum?<=#{0,10}().to", "-<.sum().to?<=#{*}", "to"})
     void write(final String tail) {
         cluster();
         final String record = IntStream.range(0, 30).mapToObj(i -> "k" + i + "=>" + i)
                 .collect(Collectors.joining(",", "[", "]"));
         measure(tail, record + "." + tail + "(/data/g/);", 0);
         assertEquals(30, number("*/data/g/+.count()"), tail);
+        long physical = 0;
+        for (int peer = 1; peer <= 3; peer++)
+            physical += number("*<//" + peer + "/data/g/+?d=p>.count()");
+        assertEquals(30, physical, tail);
         for (int i = 0; i < 30; i++) assertEquals(i, number("*/data/g/k" + i), tail);
     }
 }
