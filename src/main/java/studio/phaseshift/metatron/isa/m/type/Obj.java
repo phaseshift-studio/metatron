@@ -581,11 +581,38 @@ public interface Obj
         return this.tid().basePath().equals(AUTO_AT_INST_TID);
     }
 
+    /**
+     * THE LHS AS A {@code type}. A CAST CONSTRUCTS AS {@code ::} DOES (Marko, 2026-12-30): a type with a constructor runs
+     * it on the lhs first, and the type judges what it built, never the input, so {@code -3.as(pos::T)} is
+     * {@code pos::3}, as {@code pos::-3} is, and a value its constructor builds outside the type is refused
+     * ({@code 5.as(flip::T)} under {@code int::T[?>0][* -1]@flip}). A value that already has the type's name is not
+     * built again (a count is not a construction, {@link Helper#objClone}), and a call is never built. A type held at a
+     * name it does not carry ({@code natc -> int::T[?>0][...]}) is named by its base type, which every value of that
+     * base has, so its values are built. A type with no constructor judges the lhs itself. A filter never constructs, so
+     * {@code x.isa(T).as(T)} casts only what is already a T.
+     */
     default Obj as(final Type type) {
+        final String kind = type.isNominal() ? "nominal" : "structural";
+        final fURI name = type.vidOrTid().big();
+        if (type.hasConstructor() && !this.isCall() && (BASE_TYPES.contains(name.basePath()) ||
+                !Objects.equals(name.one(), this.tid().big().one()))) {
+            // a constructor's work is done where it runs, so a compile that runs one is never kept
+            Cache.touch();
+            final Obj built = type.constructor().apply(this);
+            if (built.isFail()) throw MTronException.of(built.<Fail>as().jvm());
+            if (built.isNoObj()) return built;
+            // named and then judged, as construction judges it (objTypeCheck): the name goes on what was built in place,
+            // as a client the constructor indexed must stay the one indexed, or on a copy when the constructor answered
+            // the lhs itself
+            final Obj named = (built == this ? built.clone() : built).self(built.jvm(), name, built.vid());
+            if (!named.test(type))
+                throw MTronException.of("%s is not a %s [%s], built from %s", named.selfTID(named.baseTypeID()), type,
+                                        kind, this);
+            return named;
+        }
         if (this.test(type))
-            return type.hasConstructor() ? Obj.Helper.objClone(this, this.jvm(), type.vidOrTid(), this.vid()) :
-                    this.tid(type.vidOrTid());
-        else throw MTronException.of("%s is not a %s [%s]", this, type, type.isNominal() ? "nominal" : "structural");
+            return this.tid(name);
+        throw MTronException.of("%s is not a %s [%s]", this, type, kind);
     }
 
     default Bool asBool() {

@@ -343,25 +343,28 @@ admit differently, at a cast and at an instruction's dom alike:
 
 ## constructors
 
-A constructor is an instruction the type runs on a value to build a member. Construction runs it first and then
-judges what it built; a cast judges first and runs it only on what it admitted.
+A constructor is an instruction the type runs on a value to build a member. Construction and a cast both run it
+first and then judge what it built; a filter never runs it, so a filter before a cast casts only what already is one.
 
 ```mtron_pre
-[HEADER] construction runs the constructor; a cast gates before it
+[HEADER] construction and a cast run the constructor; a filter never does
 int::T[?>0][-<|[is(lt(0)) => * -1,_ => _]>>]@natc
 natc::-2                            [-- natc::2: built into a member on the way in --]
 2.as(natc::T)                       [-- natc::2 --]
-[ERROR] -2.as(natc::T)              [-- refused: the predicate gates before the constructor runs --]
+-2.as(natc::T)                      [-- natc::2: a cast builds as construction does --]
 -2.isa(natc::T)                     [-- nothing: a filter never constructs --]
+{-2,2}.isa(natc::T).as(natc::T)     [-- natc::2: only the value that already is one --]
 ```
 
 The predicate judges the value the constructor built, never the input, so a constructor cannot build a value out of
-its own type. Under `?>10` with a successor constructor, 10 is kept (it builds 11) and 2 is refused (it builds 3):
+its own type. Under `?>10` with a successor constructor, 10 is kept (it builds 11) and 2 is refused (it builds 3),
+whether it is constructed or cast:
 
 ```mtron_pre
 int::T[?>10][plus(1)]@cnat
 cnat::10                            [-- cnat::11 --]
 [ERROR] cnat::2                     [-- refused: 2 builds 3, and 3 is not ?>10 --]
+[ERROR] 2.as(cnat::T)               [-- refused: the cast builds 3 as well --]
 ```
 
 A constructor is a **normalization** when it maps every value to a normal form and leaves a normal form as it is. The

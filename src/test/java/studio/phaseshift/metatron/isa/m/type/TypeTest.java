@@ -622,6 +622,52 @@ public class TypeTest extends AbstractMetatronTest {
         }
     }
 
+    /**
+     * A CAST CONSTRUCTS AS {@code ::} DOES (Marko, 2026-12-30): {@code x.as(T)} runs T's constructor on x, and T judges
+     * what it built, never x. The cast judged x first and ran the constructor only on what passed, so a raw value never
+     * reached the constructor ({@code -3.as(pos::T)} was refused while {@code pos::-3} was {@code pos::3}), and what the
+     * constructor built was never judged ({@code 5.as(flip::T)} answered {@code flip::-5}). A filter never constructs.
+     */
+    @Training(
+            instruction = "what does {{{code}}} evaluate to?",
+            input = "{{{code}}}",
+            output = "{{{expected}}}")
+    @ParameterizedTest
+    @TestData(value = {
+            "pos -> noobj",
+            "flip -> noobj",
+            "natc -> noobj",
+            "host_status -> noobj",
+            "int::T[?>0][-<|[?<0 => * -1, _ => _]>>]@pos",
+            "int::T[?>0][* -1]@flip",
+            "natc -> int::T[?>0][-<|[?<0 => * -1, _ => _]>>]",
+            "rec::T[?[host=>uri::T,status=>rec::T]][(){-<|([?[{+}uri::T=>[machine=>rec::T]] => " +
+                    "{2}split().-<[host=><//${dom()}>,status=>rng()], _ => _])>>}]@host_status"})
+    @CsvSource(value = {
+            "pos::-3                                                       % pos::3",
+            "-3.as(pos::T)                                                 % pos::3",
+            "3.as(pos::T)                                                  % pos::3",
+            "pos::3.as(pos::T)                                             % pos::3",
+            // 0 builds 0, which is not ?>0
+            "0.as(pos::T)                                                  % <ERROR>",
+            "-3.isa(pos::T)                                                % noobj",
+            "{-3,3}.isa(pos::T).as(pos::T)                                 % pos::3",
+            // a constructor that builds a value outside its type is refused by a cast, as by a construction
+            "5.as(flip::T)                                                 % <ERROR>",
+            "flip::5                                                       % <ERROR>",
+            // a type held at a name it does not carry constructs too, and keeps its base name
+            "-2.as(natc::T)                                                % 2",
+            "[ginger=>[machine=>[cores=>24]]].as(host_status::T)           % host_status::[host=>//ginger,status=>[machine=>[cores=>24]]]",
+            "host_status::[ginger=>[machine=>[cores=>24]]]                 % host_status::[host=>//ginger,status=>[machine=>[cores=>24]]]",
+            "[host=>//ginger,status=>[machine=>[cores=>24]]].as(host_status::T) % host_status::[host=>//ginger,status=>[machine=>[cores=>24]]]",
+            "[ginger=>[machine=>[cores=>24]],chibi=>[machine=>[cores=>16]]].-<.as(host_status::T).count() % 2",
+            // nothing matches the constructor's guard, so it answers the rec as it is, which is no host_status
+            "[ginger=>3].as(host_status::T)                                % <ERROR>",
+    }, delimiter = '%')
+    public void testACastConstructsThenJudges(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
     @Training.SkipTraining(reason = "rows register a tid and later rows reuse it via '.', so each claim is stateful and cannot be re-evaluated alone")
     @ParameterizedTest
     @CsvSource(value = {
