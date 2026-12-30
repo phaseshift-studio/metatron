@@ -265,9 +265,19 @@ public interface StatefulMonad extends Monad<Lst> {
         // which folds a span into the point. A spanned inst runs as written, on the obj at the monad's multiplicity, so
         // the multiplicity counts once and never once a step (Inst.apply traversals the run)
         final Inst written = this.jvm().asLst().jvm().get(1).as();
-        final Obj result = written.tid().s().isOne()
-                ? this.inst().apply(input)
-                : written.apply(this.c().isOne() ? input : input.c(c -> c.mult(this.c())));
+        final Obj result;
+        if (written.tid().s().isOne())
+            result = this.inst().apply(input);
+        else {
+            final Obj lhs = this.c().isOne() ? input : input.c(c -> c.mult(this.c()));
+            // AN OPEN SPAN A TAKE(N) READS IS RUN AS A STREAM (Inst.Helper#apply): the take is a gather that fires once
+            // and the swarm cuts its read, so it reads the prefix it needs of the span's runs and the traversal stops
+            // there. A span whose step is not pure runs every run, as the swarm's cut leaves what is not pure running
+            final cInt span = written.tid().s();
+            final Inst next = null == span.min() || null != span.max() ? null : this.code().nextInst(this.inst());
+            result = Inst.Helper.apply(lhs, written, null != next && !next.isNoObj() && next.isGather()
+                    && null != Processor.Helper.remainingLHS(next, cInt.ZERO()) && written.isPure());
+        }
         if (null != profile) {
             // the clock first: rebuilding the inst (a tid clone for a bulked monad) is no part of the apply
             final long elapsed = System.nanoTime() - t0;

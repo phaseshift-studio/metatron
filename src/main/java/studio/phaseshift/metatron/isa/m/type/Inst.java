@@ -33,6 +33,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
+import studio.phaseshift.metatron.isa.m.type.impl.LazyObjs;
 import studio.phaseshift.metatron.isa.m.type.impl.MFail;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 import studio.phaseshift.metatron.isa.m.type.impl.MInst;
@@ -42,11 +43,13 @@ import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.IteratorUtil;
 import studio.phaseshift.metatron.util.MTronException;
 
+import com.google.common.collect.Iterators;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
@@ -60,6 +63,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.LazyObjs.lazyObjs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
@@ -603,13 +607,7 @@ public interface Inst extends Call {
         // is the sum of its runs (Helper.runs), and each step of a run is that handoff. FIRST, THE INSTRUCTION
         // CONSTRUCTS THE LITERALS IT TAKES (Helper.construct), and a literal its type refuses is this instruction's
         // fail, which a catch() after it takes
-        try {
-            Helper.construct(this);
-        } catch (final MTronException refusal) {
-            return MFail.transientFail(refusal);
-        }
-        final cInt span = this.tid().s();
-        return span.isOne() || null == span.min() ? Processor.Helper.apply(lhs, this) : Helper.runs(lhs, this);
+        return Helper.apply(lhs, this, false);
     }
 
     default boolean isCatch() {
@@ -952,7 +950,7 @@ public interface Inst extends Call {
          * dispatches to. An instruction that declares none has no backward run to compute, so that part of the span
          * stays as code on its lhs, {@code start(x).{m,-1}inst}: in limbo.
          */
-        public static Obj runs(final Obj lhs, final Inst inst) {
+        public static Obj runs(final Obj lhs, final Inst inst, final boolean streams) {
             final cInt span = inst.tid().s();
             final cInt point = inst.tid().p();
             if (point.isZero()) return noobj();
@@ -974,11 +972,15 @@ public interface Inst extends Call {
                 else
                     // the converse is declared as its contract (minus?int<=int(int)), and called as any call is
                     // keyed: that operation, with the call's own arguments
-                    lanes = traversal(lhs, instB(Helper.operationTid(converse), step.args()), nearest, -span.min(), lanes);
+                    lanes = traversal(lhs, instB(Helper.operationTid(converse), step.args()), nearest, -span.min(), lanes, false);
             }
             if (null == span.max() || 0L <= span.max())
-                lanes = traversal(lhs, step, Math.max(0L, span.min()), span.max(), lanes);
-            // each kept run takes the point once, as the processor puts an inst's point on its answer
+                lanes = traversal(lhs, step, Math.max(0L, span.min()), span.max(), lanes, streams);
+            // each kept run takes the point once, as the processor puts an inst's point on its answer, and an open
+            // span's runs stay the stream they are (traversal), read as far as they are taken
+            if (lanes instanceof final LazyObjs stream)
+                return lazyObjs(Iterators.concat(limbo.stream().iterator(),
+                        (point.isOne() ? stream : stream.map(copies(point))).iterator()));
             return objs(Stream.concat(limbo.stream(), pointed(lanes, point).stream()));
         }
 
@@ -988,9 +990,14 @@ public interface Inst extends Call {
          * value takes the point on its own point. A point of one is the answer as it is.
          */
         public static Obj pointed(final Obj answer, final cInt point) {
-            return point.isOne() ? answer : objs(answer.stream()
-                                                         .map(o -> o.tid().s().isOne() || !o.isMono() ? o.c(c -> c.mult(point)) :
-                                                                 o.p(o.tid().p().mult(point))));
+            return point.isOne() ? answer : objs(answer.stream().map(copies(point)));
+        }
+
+        /**
+         * the copies of one obj a point makes ({@link #pointed})
+         */
+        private static UnaryOperator<Obj> copies(final cInt point) {
+            return o -> o.tid().s().isOne() || !o.isMono() ? o.c(c -> c.mult(point)) : o.p(o.tid().p().mult(point));
         }
 
         /**
@@ -1012,51 +1019,137 @@ public interface Inst extends Call {
          * {@code {+}5}, {@code {1,2,3}.{*}sum()} is {@code {1,2,3,{+}6}}, and {@code (1=>plus(2)).{*}>|} is the trace
          * {@code {1=>plus(2),{+}3}}, the mono's cascade being the mono. A bounded span keeps every run
          * ({@code 5.{0,3}is(gt(0))} is {@code {4}5}), and a cycle longer than one still loops.
+         * <p>
+         * AN OPEN SPAN A TAKE() READS HANDS ITS RUNS ON AS IT MAKES THEM (Marko, 2026-12-29: "the consumer already knows
+         * when to stop. The producer needs to become lazy enough to listen."): asked ({@link #apply}), it returns the
+         * stream of its runs ({@link LazyObjs}), each made as it is read, so the take, which fires once
+         * ({@link Law#once}), takes its prefix and cuts the traversal off: {@code 0.{*}plus(1).take(5)} is
+         * {@code {0,1,2,3,4}}. Unasked, a span is spent at once, its runs bulked run by run, as they always were.
          */
-        private static Obj traversal(final Obj lhs, final Inst step, final long from, final Long to, final Obj before) {
-            Obj result = before;
-            Obj current = lhs;
-            for (long k = 0; ; k++) {
-                // A WALK IS INTERRUPTIBLE (2026-11-16): a run that never leaves the step's domain traversals on inside one
+        private static Obj traversal(final Obj lhs, final Inst step, final long from, final Long to, final Obj before,
+                                     final boolean streams) {
+            final Runs runs = new Runs(lhs, step, from, to);
+            return null == to && streams ? lazyObjs(Iterators.concat(before.iterator(), runs)) : runs.drain(before);
+        }
+
+        /**
+         * AN INSTRUCTION APPLIED ({@link Inst#apply}): the literals it takes constructed, a literal its type refuses being
+         * its fail, then the processor's handoff, or the runs of a span. ASKED ({@code streams}), an open span returns its
+         * runs as a stream ({@link #traversal}): a processor's monad asks when the span's step is pure and the step after
+         * it is a take(n) whose read the swarm cuts (StatefulMonad.apply), as the swarm asks the from() it runs for a
+         * stream (Space.Helper#streamed). The ask is the span's alone: what it constructs and what its runs step are
+         * applied as any step is, spent at once.
+         */
+        public static Obj apply(final Obj lhs, final Inst inst, final boolean streams) {
+            try {
+                construct(inst);
+            } catch (final MTronException refusal) {
+                return MFail.transientFail(refusal);
+            }
+            final cInt span = inst.tid().s();
+            return span.isOne() || null == span.min() ? Processor.Helper.apply(lhs, inst) : runs(lhs, inst, streams);
+        }
+
+        /**
+         * A SPAN'S RUNS, ONE AT A TIME ({@link #traversal}): what a run keeps is ready before the next run is stepped, so
+         * a reader that has enough stops the traversal there, and a drain takes every run.
+         */
+        private static final class Runs implements Iterator<Obj> {
+            private final Inst step;
+            private final long from;
+            private final Long to;
+            private final Deque<Obj> ready = new ArrayDeque<>();
+            private Obj current;
+            private Obj interrupted;
+            private long k;
+            private boolean done;
+
+            private Runs(final Obj lhs, final Inst step, final long from, final Long to) {
+                this.current = lhs;
+                this.step = step;
+                this.from = from;
+                this.to = to;
+            }
+
+            @Override
+            public boolean hasNext() {
+                while (this.ready.isEmpty() && !this.done)
+                    this.run();
+                return !this.ready.isEmpty();
+            }
+
+            @Override
+            public Obj next() {
+                if (!this.hasNext()) throw new NoSuchElementException();
+                return this.ready.poll();
+            }
+
+            /**
+             * every run at once, after what came before, in a FRESH stream bulked run by run: a cycle's runs stay a few
+             * objs ({@code 1.{*}neg()} spins in constant memory until its interrupt, which is returned alone)
+             */
+            private Obj drain(final Obj before) {
+                Obj result = before;
+                while (!this.done) {
+                    this.run();
+                    result = objs(Stream.concat(result.stream(), this.ready.stream()));
+                    this.ready.clear();
+                }
+                return null == this.interrupted ? result : this.interrupted;
+            }
+
+            /**
+             * run k: what it keeps is ready, and the next run is stepped from it, or the traversal is done
+             */
+            private void run() {
+                // A TRAVERSAL IS INTERRUPTIBLE (2026-11-16): a run that never leaves the step's domain runs on inside one
                 // monad's apply, where the swarm's STOP check never comes round, so the traversal asks once a run whether
                 // its thread was interrupted (a machine's stop() interrupts it, as a console ctrl-c does). The flag
                 // stays set for the callers above it
-                if (Thread.currentThread().isInterrupted())
-                    return fail("span traversal interrupted at run %s of %s", k, step);
-                final boolean kept = k >= from;
-                result = objs(Stream.concat(result.stream(), current.stream().filter(o -> kept || o.isUncaughtFail())));
-                if ((null != to && k == to) || current.stream().anyMatch(Obj::isUncaughtFail)) return result;
-                if (current.isNoObj()) {
+                if (Thread.currentThread().isInterrupted()) {
+                    this.interrupted = fail("span traversal interrupted at run %s of %s", this.k, this.step);
+                    this.ready.add(this.interrupted);
+                    this.done = true;
+                    return;
+                }
+                final boolean kept = this.k >= this.from;
+                this.current.stream().filter(o -> kept || o.isUncaughtFail()).forEach(this.ready::add);
+                if ((null != this.to && this.k == this.to) || this.current.stream().anyMatch(Obj::isUncaughtFail)) {
+                    this.done = true;
+                    return;
+                }
+                this.k++;
+                if (this.current.isNoObj()) {
                     // a step left to run time is resolved against nothing, to say whether it takes it
-                    final Inst taker = step.hasDom() ? step : Selector.Helper.resolve(current, step);
-                    if (!taker.hasDom() || !taker.dom().c().isZeroable()) return result;
-                    current = taker.apply(current);
-                    if (current.isNoObj()) return result;
+                    final Inst taker = this.step.hasDom() ? this.step : Selector.Helper.resolve(this.current, this.step);
+                    this.current = taker.hasDom() && taker.dom().c().isZeroable() ? taker.apply(this.current) : noobj();
+                    this.done = this.current.isNoObj();
+                    return;
+                }
+                // HOW MUCH OF A RUN A STEP TAKES IS ITS DOM'S COEFFICIENT (Marko, 2026-11-15), as the swarm feeds it:
+                // inst?A<=A{*}() takes the run whole ({1,2,3}.{0,1}sum() is {1,2,3,6}), as does a dom of more than one,
+                // and plus?int<=int() takes one obj at a time, so a flatmap's stream feeds the next step obj by obj
+                final cInt takes = this.step.dom().c();
+                // AN OPEN SPAN STOPS WHEN NOTHING CHANGES (Marko, 2026-12-14): with no last run to reach, an obj a step
+                // answers unchanged is at its fixpoint, so once its run is kept it leaves the traversal, and a step that
+                // takes the run whole halts when the run comes back unchanged
+                final boolean settles = null == this.to && kept;
+                if (null == takes.max() || 1L < takes.max()) {
+                    final Obj next = admitted(this.current, this.step);
+                    if (settles && unchanged(next, this.current)) {
+                        endless(this.current).stream().forEach(this.ready::add);
+                        this.done = true;
+                    } else
+                        this.current = next;
                 } else {
-                    // HOW MUCH OF A RUN A STEP TAKES IS ITS DOM'S COEFFICIENT (Marko, 2026-11-15), as the swarm feeds
-                    // it:
-                    // inst?A<=A{*}() takes the run whole ({1,2,3}.{0,1}sum() is {1,2,3,6}), as does a dom of more than
-                    // one,
-                    // and plus?int<=int() takes one obj at a time, so a flatmap's stream feeds the next step obj by obj
-                    final cInt takes = step.dom().c();
-                    // AN OPEN SPAN STOPS WHEN NOTHING CHANGES (Marko, 2026-12-14): with no last run to reach, an obj
-                    // a step answers unchanged is at its fixpoint, so once its run is kept it leaves the traversal, and a
-                    // step that takes the run whole halts when the run comes back unchanged
-                    final boolean settles = null == to && kept;
-                    if (null == takes.max() || 1L < takes.max()) {
-                        final Obj next = admitted(current, step);
-                        if (settles && unchanged(next, current)) return endless(result, current);
-                        current = next;
-                    } else {
-                        final List<Obj> fixed = new ArrayList<>();
-                        current = current.stream().map(o -> {
-                            final Obj next = admitted(o, step);
-                            if (!settles || !unchanged(next, o)) return next;
-                            fixed.add(o);
-                            return noobj();
-                        }).reduce(noobj(), Obj::append);
-                        if (!fixed.isEmpty()) result = endless(result, objs(fixed.stream()));
-                    }
+                    final List<Obj> fixed = new ArrayList<>();
+                    this.current = this.current.stream().map(o -> {
+                        final Obj next = admitted(o, this.step);
+                        if (!settles || !unchanged(next, o)) return next;
+                        fixed.add(o);
+                        return noobj();
+                    }).reduce(noobj(), Obj::append);
+                    if (!fixed.isEmpty()) endless(objs(fixed.stream())).stream().forEach(this.ready::add);
                 }
             }
         }
@@ -1066,8 +1159,8 @@ public interface Inst extends Call {
          * from the run it settled in on are one or more, {+}. The run kept it once, and {*} more copies of it, put on it as
          * an instruction's point is ({@link #pointed}), add up with that copy to {+}.
          */
-        private static Obj endless(final Obj result, final Obj fixed) {
-            return objs(Stream.concat(result.stream(), pointed(fixed, cInt.MAYBESOME()).stream()));
+        private static Obj endless(final Obj fixed) {
+            return pointed(fixed, cInt.MAYBESOME());
         }
 
         /**

@@ -786,6 +786,14 @@ a/b/c/d << c/d            [-- a/b    (retract a matching postfix) --]
 {1,2,3,4,5}.skip(2).take(2)   [-- {3,4} --]
 ```
 
+`take(n)`, for n of 0 or more, fires once: it reads the first n of its input, and what feeds it stops there when every
+step since the last gather is pure or a read. An open span whose step is pure, with a `take(n)` right after it, hands
+its runs on as it makes them, so the take reads a prefix of a span that never ends:
+
+```mtron_pre
+0.{*}plus(1).take(5)     [-- {0,1,2,3,4} --]
+```
+
 ---
 
 ## 13. block (`|`)

@@ -19,6 +19,7 @@
 package studio.phaseshift.metatron.isa.m;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -967,6 +968,127 @@ public class mParserTest extends AbstractMetatronTest {
     }, delimiter = '%', quoteCharacter = '~')
     void testAReducerAfterAnOpenSpanConvergesOnWhatChangesNothing(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * AN OPEN SPAN HANDS ITS RUNS ON AS IT MAKES THEM (Marko, 2026-12-29): take() fires once (Law.once), so it takes a
+     * prefix of the span's stream and the traversal is cut off there, though the span never settles. The time bounds a
+     * traversal that never stops.
+     */
+    @Timeout(20)
+    @ParameterizedTest
+    @CsvSource(value = {
+            "0.{*}plus(1).take(5)                          % {0,1,2,3,4}",
+            "0.{*}plus(1).take(1)                          % 0",
+            "0.{2,}plus(1).take(3)                         % {2,3,4}",
+            "1.{*}plus(2).take(3)                          % {1,3,5}",
+            // each obj of the lhs is its own traversal, read in the processor's order: four is all take() states
+            "{0,10}.{*}plus(1).take(4).count()             % 4",
+            "0.{*}plus(1).take(5).sum()                    % 10",
+            "0.{*}plus(1).take(0)                          % noobj",
+            // ... a point on the span, each run taken with its copies
+            "0.{*}plus{2}(1).take(3)                       % {{2}0,1}",
+            // ... the converse's backward runs first (a backward run in limbo, below)
+            "0.{-1,}plus(1).take(3)                        % {-1,0,1}",
+            // ... a span that stops before the take has all it asked for, and one that settles is read in the same
+            // order, its runs and then its tail
+            "[a=>[a=>[b=>5]]].{*}>>(a).take(5)             % {[a=>[a=>[b=>5]]],[a=>[b=>5]],[b=>5]}",
+            "{1,2,3}.{*}sum().take(4)                      % {1,2,3,6}",
+            "5.{*}is(gt(0)).take(3)                        % {1,3}5",
+            // ... an asked span whose step evaluates a take of its own
+            "0.{*}plus(5.{*}is(gt(0)).plus(1).take(1)).take(3) % {0,6,12}",
+            // ... and a span no take(n) reads is spent at once, as before: its tail is one obj a step after it takes
+            // whole, and a take from the back reads it whole
+            "5.{*}is(gt(0)).plus(1)                        % {+}6",
+            "{1,2}.{*}is(gt(0)).plus(1)                    % {{+}2,{+}3}",
+            "5.{*}is(gt(0)).take(-1)                       % 5",
+            // ... as is a span with no least run, which the processor applies as it always did
+            "0.{,3}plus(1).take(2)                         % {-2,2}1",
+    }, delimiter = '%', quoteCharacter = '~')
+    void testAnOpenSpanHandsItsRunsOnAsItMakesThem(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * ... but not a span before a start(), which fires once but gathers nothing: it is spent as before, and its {+}5 is
+     * more than start's dom of none, as main refuses it.
+     */
+    @Test
+    void testASpanBeforeAStartIsSpentAsBefore() throws InterruptedException {
+        final Machine machine = Machine.current();
+        final java.util.concurrent.atomic.AtomicReference<String> answer = new java.util.concurrent.atomic.AtomicReference<>();
+        final Thread reader = new Thread(() -> {
+            try {
+                answer.set(String.valueOf(Machine.Helper.evalAt(machine,
+                        () -> Obj.Helper.construct(Machine.parse("5.{*}is(gt(0)).start(9)")).apply(noobj()))));
+            } catch (final RuntimeException refusal) {
+                answer.set(refusal.getMessage());
+            }
+        });
+        // a daemon, so a span paged without end fails this test rather than holding the test JVM open
+        reader.setDaemon(true);
+        reader.start();
+        reader.join(20000);
+        assertFalse(reader.isAlive(), "a span before a start() is spent, never paged without end");
+        assertTrue(String.valueOf(answer.get()).contains("monad obj coefficient is greater than inst dom coefficient"),
+                answer::get);
+    }
+
+    /**
+     * ... nor a span whose step is not pure: a take closes the stream it reads, so the runs after its prefix, and their
+     * effects, would never happen. An mtron body declares no pure, so 0.{*}sp_inc().take(3) is spent whole, as before,
+     * and runs on past the take until its interrupt, as the swarm's cut leaves what is not pure running.
+     */
+    @Test
+    void testAnOpenSpanWhoseStepIsNotPureIsSpentWhole() throws InterruptedException {
+        final Machine machine = Machine.current();
+        final java.util.concurrent.atomic.AtomicReference<Obj> answer = new java.util.concurrent.atomic.AtomicReference<>();
+        final Thread reader = new Thread(() -> answer.set(Machine.Helper.evalAt(machine, () -> Obj.Helper.construct(
+                Machine.parse("sp_inc -> |inst?int<=int(){ plus(1) }; 0.{*}sp_inc().take(3)")).apply(noobj()))));
+        // a daemon, so a traversal that never stops fails this test rather than holding the test JVM open
+        reader.setDaemon(true);
+        reader.start();
+        reader.join(2000);
+        assertTrue(reader.isAlive(), () -> "an impure span runs on past its take: " + answer.get());
+        reader.interrupt();
+        reader.join(5000);
+        assertFalse(reader.isAlive(), "the traversal ends within five seconds of its thread's interrupt");
+    }
+
+    /**
+     * AN ASKED SPAN IS INTERRUPTIBLE TOO: its runs are made as its take reads them, and the traversal still asks once a
+     * run whether its thread was interrupted, then hands on a fail, which the take reads. A take of a billion reads on
+     * until the interrupt.
+     */
+    @Test
+    void testAnOpenSpanATakeReadsStopsWhenItsThreadIsInterrupted() throws InterruptedException {
+        final Machine machine = Machine.current();
+        final java.util.concurrent.atomic.AtomicReference<Obj> answer = new java.util.concurrent.atomic.AtomicReference<>();
+        final Thread reader = new Thread(() -> answer.set(Machine.Helper.evalAt(machine,
+                () -> Obj.Helper.construct(Machine.parse("0.{*}plus(1).take(1000000000)")).apply(noobj()))));
+        // a daemon, so a traversal that never stops fails this test rather than holding the test JVM open
+        reader.setDaemon(true);
+        reader.start();
+        reader.join(250);
+        assertTrue(reader.isAlive(), "the take is still reading the span before the interrupt");
+        reader.interrupt();
+        reader.join(5000);
+        assertFalse(reader.isAlive(), "the traversal ends within five seconds of its thread's interrupt");
+        assertTrue(answer.get().stream().anyMatch(Obj::isFail), () -> "the take reads the interrupt's fail: " + answer.get());
+    }
+
+    /**
+     * ... and an open span's backward runs come first: those in limbo, the code a step with no converse leaves, are handed
+     * on before the forward runs, so a take(2) of {@code 'marko'.{-1,}plus('a')} reads the limbo and then 'marko'. A
+     * limbo returns itself to every step, so this reads the take whole, as {@link #testABackwardRunWithNoConverseStaysInLimbo} does.
+     */
+    @Timeout(20)
+    @Test
+    void testATakeReadsAnOpenSpansLimboFirst() {
+        final List<Obj> taken = Obj.Helper.construct(Machine.parse("start('marko').{-1,}plus('a').take(2)"))
+                .apply(noobj()).stream().toList();
+        assertEquals(1L, taken.stream().filter(Obj::isCode).count(), () -> "the limbo first: " + taken);
+        assertEquals(List.of("marko"), taken.stream().filter(o -> !o.isCode()).map(Obj::strValue).toList());
     }
 
     /**
