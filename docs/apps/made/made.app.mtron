@@ -6,9 +6,8 @@
 [== the human windows. Run it from the checkout root:                                             ==]
 [==   bin/metatron -b docs/apps/made/made.app.mtron                                                ==]
 [==                                                                                                ==]
-[== this boot profile is the skeleton: it mounts the app's own directory, imports the instruction   ==]
-[== set (made.instset.mtron) and opens a console. The metatron instance is a profile: its          ==]
-[== recipes, image, servers and knowledge are data; the app itself knows nothing of metatron.     ==]
+[== The mm profile takes a snapshot on boot. Refresh it from the console with                    ==]
+[== /dev/metatron.mm:status().dom() and read */dev/metatron/runner/+/status/+.>>format            ==]
 [== ============================================================================================== ==]
 [space  => ::mem/space,
  log    => error,
@@ -17,5 +16,8 @@ import(/m/sys);
 import(/m/sys/ui,ui);
 fsspace::[pattern=>app:#,route=>[app:=><docs/apps/made/>]]@::mem/space/app;
 import(*<app:made.instset.mtron>,made);
+import(*<app:mm.instset.mtron>,mm);
+/dev/metatron.mm:status().count();
+print("Refresh with /dev/metatron.mm:status().dom() then read */dev/metatron/runner/+/status/+.>>format\n");
 print("{{g}}made{{X}} ready -- docs/apps/made/made.instset.mtron imported\n");
 console::[header=>'mADE -- metatron agent development environment']@/sys/console;

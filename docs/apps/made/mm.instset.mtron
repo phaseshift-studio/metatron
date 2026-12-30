@@ -1,0 +1,29 @@
+[== |
+  [instset => /mm,
+   prefix  => mm,
+   desc    => "The metatron project in mADE."]
+| ==]
+import(/m/math,math);
+import(/m/web,web);
+/m/instset::[
+  pattern=>mm:#,
+  inst=>[
+    [== Host names are the keys. Keep the fields available alongside the terminal line. ==]
+    mm:inst/runners?rec<=str(){ (text=>str::T){
+      as(json::T).as(rec::T).split().
+        -<[dom()=>-<[host=>dom(),status=>rng().split().
+          -<[dom()=>rng().join([format=>!rshift(line)])].sum()].as(made:runner::T)].sum()
+    } },
+    [== Replace the complete snapshot so that a finished build or absent host disappears. ==]
+    mm:inst/status?rec<=uri(){ (project=>uri::T){
+      bash(cmd=>'bin/metatron-remote status --json',timeout=>second::90.0)>>0.
+        /mm/inst/runners().to(<${*project}/runner>)
+    } }
+  ]
+]@mm:;
+docs::[desc=>'Read the JSON from metatron-remote status --json as runners.',
+       dom=>'A JSON string.',rng=>'A record of runners keyed by host.']@<mm:inst/runners?rec<=str&docq>;
+docs::[desc=>'Read metatron-remote status once. Each runner has status rows with a format field.',
+       dom=>'The project address.',rng=>'The runners keyed by host.',
+       example=>['/dev/metatron.mm:status()', '*/dev/metatron/runner/+/status/+.>>format']]@<mm:inst/status?rec<=uri&docq>;
+*mm:

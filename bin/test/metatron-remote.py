@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""bin/test/metatron-remote.py — the test of bin/metatron-remote's sync-back and of the build
+"""bin/test/metatron-remote.py — the test of bin/metatron-remote's status, sync-back and build
 password gate (bin/lib/build_password.sh).
 
-Loads the script's sync_back function, and nothing else of the script (which would pick a builder and dial it), and
+Status checks use stand-ins for ssh, docker and pgrep. The sync-back suite loads sync_back and
 runs it between two throwaway trees: the remote checkout a build has written, and the local checkout it syncs back
 into. rsync copies between local directories as it does from host:path, so no builder is needed. Needs bash, rsync and
 python3; touches nothing outside its temporary directory.
@@ -10,6 +10,7 @@ python3; touches nothing outside its temporary directory.
     python3 bin/test/metatron-remote.py
 """
 import hashlib
+import json
 import os
 import shutil
 import subprocess
@@ -56,6 +57,51 @@ class Trees:
 
     def local_files(self) -> dict[str, str]:
         return {str(p.relative_to(self.local)): p.read_text() for p in sorted(self.local.rglob('*')) if p.is_file()}
+
+
+class StatusTest(unittest.TestCase):
+    def test_status_rows_and_text_share_one_format(self):
+        with tempfile.TemporaryDirectory() as root:
+            base = Path(root)
+            for name, body in {
+                'ssh': 'exit 1',
+                'docker': """case "$1" in
+                    ps) printf 'metatron-build-1\\tUp 1 minute\\tcodex\\tcompile "test"\\n' ;;
+                    logs) echo 'Tests run: 1' ;;
+                esac""",
+                'pgrep': 'echo "42 mvn clean install"',
+            }.items():
+                tool = base / name
+                tool.write_text('#!/bin/sh\n' + body + '\n')
+                tool.chmod(0o755)
+            log = base / 'builds'
+            log.write_text('2026-01-01T12:00:00Z\toffline\tbuild test\t1\t8s\tcodex\tbad "case"\n'
+                           '2026-01-01T12:01:00Z\toffline\tbuild docs\t0\t4s\tdsh\tdocs\n')
+            env = clean_env(PATH=str(base) + ':' + os.environ['PATH'], XDG_CONFIG_HOME=root,
+                            METATRON_BUILD_LOG=str(log), METATRON_BUILD_HOSTS='offline',
+                            METATRON_LOCAL_LABEL='here', METATRON_MAX_REMOTE_BUILDS='4',
+                            METATRON_BUILD_LOCAL='0', CLICOLOR_FORCE='0')
+            def status(*args):
+                return subprocess.check_output([SCRIPT, 'status', *args], env=env, text=True)
+            data = json.loads(status('--json'))
+            local = data['here']
+            remote = data['offline']
+            self.assertEqual('unreachable', remote['machine']['state'])
+            self.assertNotIn('building', remote['machine'])
+            self.assertEqual(1, local['machine']['building'])
+            self.assertEqual(local['machine']['pressure'], int(local['machine']['line'].split()[-1]))
+            self.assertEqual('testing', local['build1']['phase'])
+            self.assertEqual('compile "test"', local['build1']['desc'])
+            self.assertEqual('42 mvn clean install', local['mvn1']['process'])
+            self.assertEqual(4, local['cap']['max'])
+            self.assertEqual('disabled', local['local']['state'])
+            self.assertEqual(0, remote['recent1']['exit'])
+            self.assertEqual(1, remote['recent2']['exit'])
+            self.assertEqual('bad "case"', remote['recent2']['desc'])
+            self.assertEqual(2, local['total']['finished'])
+            text = status()
+            for row in (local['build1'], local['cap'], local['total'], remote['machine']):
+                self.assertIn(row['line'], text)
 
 
 class SyncBackTest(unittest.TestCase):

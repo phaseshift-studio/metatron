@@ -5,6 +5,7 @@
 #                                           # same arguments as bin/metatron-docker
 #   bin/metatron-remote --harness claude --desc "inspect flaky test" mvn install
 #                                           # any command, run in the build container
+#   bin/metatron-remote status --json           # the same measurements and rows as one JSON record
 #   bin/metatron-remote status                  # what runs where, and how loaded
 #   bin/metatron-remote kill                    # kill running build containers (every host)
 #   bin/metatron-remote --host ginger.local kill          # only that machine
@@ -200,7 +201,7 @@ human_age() {  # ISO-8601 UTC -> 12s | 5min | 1hr30min | 2d3hr
 }
 
 svc_row() {  # label load cores building mem_gb mem_pct
-    local mc="" bc="" lp p n bar
+    local mc="" bc="" lp p n bar line
     if [ "${6:-0}" -ge 90 ] 2>/dev/null; then mc="$C_RED"
     elif [ "${6:-0}" -ge 70 ] 2>/dev/null; then mc="$C_YEL"
     else mc="$C_GRN"; fi
@@ -215,8 +216,11 @@ svc_row() {  # label load cores building mem_gb mem_pct
     else bc="$C_GRN"; fi
     # fixed widths on every numeric column: "4 cores" and "24 cores" are different
     # lengths, which shifts every column to their right (the bar included)
-    printf '  %-13s load %-6s  %3s cores  %2s building  mem %s%3sgb (%3s%%)%s  %s[%s]%s %3s\n' \
+    printf -v line '  %-13s load %-6s  %3s cores  %2s building  mem %s%3sgb (%3s%%)%s  %s[%s]%s %3s' \
         "$1" "$2" "$3" "$4" "$mc" "$5" "$6" "$C_OFF" "$bc" "$bar" "$C_OFF" "$p"
+    printf '%s\n' "$line"
+    status_row "$1" machine "$line" state reachable load "$2" cores "$3" building "$4" \
+        memory "$5" percent "$6" pressure "$p"
 }
 
 # ---------- arguments ----------
@@ -250,7 +254,14 @@ case "$VERB" in
 esac
 
 # ---------- status ----------
-if [ "$VERB" = status ]; then
+# JSON uses the very same probes and printed rows. Keep arbitrary label text
+# out of shell syntax and out of the delimiter by framing fields with NUL.
+status_row() {
+    [ "${ARGS[1]:-}" = --json ] || return 0
+    printf '%s\0' "$#" "$@" >&3
+}
+
+status() {
     printf "%smetatron builds%s\n\n" "$C_BLD" "$C_OFF"
 
     # ---- machines: probe every host ONCE, then print one aligned table ----
@@ -292,8 +303,10 @@ if [ "$VERB" = status ]; then
         case "${M_OK[$lbl]}" in
             1) read -r _mg _mp <<< "${M_MEM[$lbl]}"
                _row="$(svc_row "$lbl" "${M_LOAD[$lbl]}" "${M_CORES[$lbl]}" "${M_RUN[$lbl]}" "${_mg:-0}" "${_mp:-0}")" ;;
-            2) _row="$(printf '  %s%-13s unavailable%s  %s' "$C_RED" "$lbl" "$C_OFF" "${M_WHY[$lbl]}")" ;;
-            *) _row="$(printf '  %s%-13s unreachable%s' "$C_RED" "$lbl" "$C_OFF")" ;;
+            2) _row="$(printf '  %s%-13s unavailable%s  %s' "$C_RED" "$lbl" "$C_OFF" "${M_WHY[$lbl]}")"
+               status_row "$lbl" machine "$_row" state unavailable reason "${M_WHY[$lbl]}" ;;
+            *) _row="$(printf '  %s%-13s unreachable%s' "$C_RED" "$lbl" "$C_OFF")"
+               status_row "$lbl" machine "$_row" state unreachable ;;
         esac
         _mrows+=("$_row")
         _plain="$(printf '%s' "$_row" | sed $'s/\033\[[0-9;]*m//g')"
@@ -301,17 +314,20 @@ if [ "$VERB" = status ]; then
     done
     if [ "${MAX_BUILDS:-0}" -gt 0 ] 2>/dev/null; then
         _row="$(printf '    %scap:%s %s concurrent builds per host' "$C_BLD" "$C_OFF" "$MAX_BUILDS")"
+        status_row "$LOCAL_LABEL" cap "$_row" max "$MAX_BUILDS"
         _mrows+=("$_row")
         _plain="$(printf '%s' "$_row" | sed $'s/\033\[[0-9;]*m//g')"
         [ "${#_plain}" -gt "$_mw" ] && _mw=${#_plain}
     fi
     if [ "$LOCAL_BUILDS" = 0 ]; then
         _row="$(printf '    %s%s%s takes no builds (METATRON_BUILD_LOCAL=0)' "$C_YEL" "$LOCAL_LABEL" "$C_OFF")"
+        status_row "$LOCAL_LABEL" local "$_row" state disabled
         _mrows+=("$_row")
         _plain="$(printf '%s' "$_row" | sed $'s/\033\[[0-9;]*m//g')"
         [ "${#_plain}" -gt "$_mw" ] && _mw=${#_plain}
     elif ! local_usable; then
         _row="$(printf '    %s%s%s is locked (agents are unprivileged; run as root, or set METATRON_BUILD_PASSWORD — ask the user for the password)' "$C_YEL" "$LOCAL_LABEL" "$C_OFF")"
+        status_row "$LOCAL_LABEL" local "$_row" state locked
         _mrows+=("$_row")
         _plain="$(printf '%s' "$_row" | sed $'s/\033\[[0-9;]*m//g')"
         [ "${#_plain}" -gt "$_mw" ] && _mw=${#_plain}
@@ -326,7 +342,9 @@ if [ "$VERB" = status ]; then
         n_loc=$((n_loc + 1))
         ph="$(phase_of local "$name")"
         case "$ph" in testing) pc="$C_BLU" ;; compiling) pc="$C_MAG" ;; *) pc="$C_YEL" ;; esac
-        printf '  %s%-11s%s %-14s %-8s %-30s %s  %s\n' "$pc" "[$ph]" "$C_OFF" "$LOCAL_LABEL" "${harness:--}" "$name" "$st" "${desc:-}"
+        printf -v _row '  %s%-11s%s %-14s %-8s %-30s %s  %s' "$pc" "[$ph]" "$C_OFF" "$LOCAL_LABEL" "${harness:--}" "$name" "$st" "${desc:-}"
+        printf '%s\n' "$_row"
+        status_row "$LOCAL_LABEL" build "$_row" phase "$ph" harness "$harness" container "$name" uptime "$st" desc "$desc"
     done <<< "$(builds_of local)"
 
     for h in "${HOSTS[@]}"; do
@@ -337,7 +355,9 @@ if [ "$VERB" = status ]; then
             n_rem=$((n_rem + 1))
             ph="$(phase_of "$h" "$name")"
             case "$ph" in testing) pc="$C_BLU" ;; compiling) pc="$C_MAG" ;; *) pc="$C_YEL" ;; esac
-            printf '  %s%-11s%s %-14s %-8s %-30s %s  %s\n' "$pc" "[$ph]" "$C_OFF" "$lbl" "${harness:--}" "$name" "$st" "${desc:-}"
+            printf -v _row '  %s%-11s%s %-14s %-8s %-30s %s  %s' "$pc" "[$ph]" "$C_OFF" "$lbl" "${harness:--}" "$name" "$st" "${desc:-}"
+            printf '%s\n' "$_row"
+            status_row "$lbl" build "$_row" phase "$ph" harness "$harness" container "$name" uptime "$st" desc "$desc"
         done <<< "$(builds_of "$h")"
     done
 
@@ -346,13 +366,17 @@ if [ "$VERB" = status ]; then
         [ "$_where" = local ] && _lbl="$LOCAL_LABEL" || _lbl="${_where#*@}"
         while IFS= read -r _proc; do
             [ -z "${_proc:-}" ] && continue
-            printf '  %s%-11s%s %-14s %s\n' "$C_YEL" "[mvn]" "$C_OFF" "$_lbl" "$_proc"
+            printf -v _row '  %s%-11s%s %-14s %s' "$C_YEL" "[mvn]" "$C_OFF" "$_lbl" "$_proc"
+            printf '%s\n' "$_row"
+            status_row "$_lbl" mvn "$_row" process "$_proc"
             _saw_mvn=1
         done <<< "$(mvn_of "$_where")"
     done
 
     if [ "$n_loc" = 0 ] && [ "$n_rem" = 0 ] && [ "${_saw_mvn:-0}" = 0 ]; then
-        echo "  (no build running — wrapper containers and host mvn both checked)"
+        _row="  (no build running — wrapper containers and host mvn both checked)"
+        echo "$_row"
+        status_row "$LOCAL_LABEL" idle "$_row"
     fi
 
     if [ -s "$LOG_FILE" ]; then
@@ -365,11 +389,25 @@ if [ "$VERB" = status ]; then
             harness="${harness:--}"
             if [ "$rc" = "0" ]; then tc="$C_GRN"; tag="[complete]"; out="ok"
             else tc="$C_RED"; tag="[failed]"; out="exit $rc"; fi
-            printf '  %s%-11s%s %-13s %-8s %s%-30.30s%s %-8s %8s  %s\n' \
+            printf -v _row '  %s%-11s%s %-13s %-8s %s%-30.30s%s %-8s %8s  %s' \
                 "$tc" "$tag" "$C_OFF" "$mach" "$harness" "$C_MAG" "$args" "$C_OFF" "$out" "$(human_age "$ts")" "${desc:-}"
+            printf '%s\n' "$_row"
+            status_row "$mach" recent "$_row" time "$ts" task "$args" exit "$rc" duration "$dur" harness "$harness" desc "$desc"
         done
         echo
-        awk -F'\t' '{n++; if ($4=="0") ok++; else bad++} END {printf "  %d finished: %d ok, %d failed\n", n, ok, bad}' "$LOG_FILE"
+        read -r finished ok failed < <(awk -F'\t' '{n++; if ($4=="0") ok++; else bad++} END {print n+0, ok+0, bad+0}' "$LOG_FILE")
+        printf -v _row '  %d finished: %d ok, %d failed' "$finished" "$ok" "$failed"
+        printf '%s\n' "$_row"
+        status_row "$LOCAL_LABEL" total "$_row" finished "$finished" ok "$ok" failed "$failed"
+    fi
+}
+
+if [ "$VERB" = status ]; then
+    if [ "${ARGS[1]:-}" = --json ]; then
+        C_RED= C_GRN= C_YEL= C_BLU= C_CYN= C_BLD= C_MAG= C_OFF=
+        status 3>&1 >/dev/null | python3 "$REPO_ROOT/bin/lib/build_status.py"
+    else
+        status
     fi
     exit 0
 fi

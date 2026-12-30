@@ -1,0 +1,32 @@
+WAIT for console features 120
+SLEEP 1
+MARK runners
+SEND */dev/metatron/runner/+/status/+.>>format
+WAIT_SINCE runners building 30
+SINCE runners cores
+SINCE runners mem
+SLEEP 1
+MARK measured
+SEND */dev/metatron/runner/+/status/machine/cores.sum().gt(0).-<[measured=>_]
+WAIT_SINCE measured ==>[measured=>true] 30
+SLEEP 1
+MARK reload
+SEND /dev/metatron.mm:status().dom().count().gt(0).-<[refreshed=>_]
+WAIT_SINCE reload ==>[refreshed=>true] 120
+SLEEP 1
+MARK fixture
+SEND '{"one":{"machine":{"cores":4,"line":"first runner"}},"two":{"machine":{"cores":8,"line":"second runner"}}}'.mm:runners().to(/dev/test/runner).count()
+WAIT_SINCE fixture ==>1 30
+SLEEP 1
+MARK rows
+SEND */dev/test/runner/+/status/+.>>format
+WAIT_SINCE rows ==>'second runner' 30
+SINCE rows ==>'first runner'
+SLEEP 1
+MARK total
+SEND */dev/test/runner/+/status/machine/cores.sum().-<[cores=>_]
+WAIT_SINCE total ==>[cores=>12] 30
+SLEEP 1
+MARK type
+SEND */dev/test/runner/one.tid()
+WAIT_SINCE type ==>/made/runner 30
