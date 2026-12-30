@@ -25,6 +25,7 @@ import static studio.phaseshift.metatron.furi.q.QCollection.DECS_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ADD_MONOID_FORM;
+import static studio.phaseshift.metatron.isa.m.mInstSet.RIGHT_MONOID_ACTION_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.TENSOR_FORM;
 import static studio.phaseshift.metatron.isa.m.mInstSet.TENSOR_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.DIRECTED_GRAPH_THEORY_TID;
@@ -332,7 +333,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         "right_monoid_action_theory::[action=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,monoid=>add_monoid].verify(carrier=>[int::T,int::T],sample=>[[2],[0]]) % false",
         // Forward skips count copies. Signed skips still fix the stream at zero, but skipping 1 then -1 loses data.
         "*/m/inst/skip?decq.>>theory/right_monoid_action.verify(carrier=>[int{*}::T,nat::T],sample=>[[{int{4}::1,2}],[0,1,3,5]]) % true",
-        "right_monoid_action_theory::[action=>!*/m/inst/skip,monoid=>add_monoid].verify(carrier=>[int{*}::T,int::T],sample=>[[{1,2,3,4}],[-1,0,1]]) % false",
+        "*/m/inst/skip?decq.>>theory/right_monoid_action.verify(carrier=>[int{*}::T,int::T],sample=>[[{1,2,3,4}],[-1,0,1]]) % false",
         // A valid form must name a monoid on the scalar carrier. Strings only declare add_monoid.
         "right_monoid_action_theory::[action=>!*</m/inst/plus?rng=/m/str&dom=/m/str>,monoid=>mul_monoid].verify(carrier=>[str::T,str::T],sample=>[['x'],['a','b']]) % <ERROR>",
         "*uri?decq.>>theory/monoid_action_a.verify(carrier=>[uri::T,int::T],sample=>[[<a/b>,<c/d>],[0,1]]) % true",
@@ -532,6 +533,16 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         PendingWrites.drainUnder(f("/m/algebratool"));
         final Rec instance = rec(mutableMap(uri(LEQ), auto_from_(LTE_INST_TID.dom(INT_TID).rng(BOOL_TID)).tryToInst()), child, null);
         assertFalse(AlgebraTool.verify(instance, List.of(INT_TYPE), List.of(List.of(jnt(1), jnt(2)))));
+    }
+
+    @Test
+    void rightActionPreservesStreamOrderAtZero() {
+        final fURI stream = INT_TID.maybeSome();
+        final Inst reverse = instC(f("/m/algebratool/reverse").dom(stream).rng(stream), lst(INT_TYPE),
+                (lhs, _) -> objs(lhs.stream().toList().reversed()));
+        final Rec action = rec(mutableMap(uri(ACTION), reverse, uri(MONOID), uri(ADD_MONOID_FORM)), RIGHT_MONOID_ACTION_THEORY_TID, null);
+        checkEquality(LOG, bool(false), bool(AlgebraTool.verify(action, List.of(T(stream), INT_TYPE),
+                List.of(List.of(objs(jnt(1), jnt(2))), List.of(jnt(0))))), true);
     }
 
     @Test

@@ -412,11 +412,12 @@ public final class AlgebraTool {
                 Collections.rotate(partners, -1);
                 pools.put("b", partners);
             }
-            boolean streamEquality = false;
+            StreamEquality streamEquality = StreamEquality.NONE;
             for (final Obj key : theoryInstance.jvm().keySet()) {
                 final Obj value = theoryInstance.at(key);
                 if (null == carrier.c().max() && value.isObjInst() && value.asInst().isGather())
-                    streamEquality = true;
+                    streamEquality = theoryInstance.tid().basePath().equals(mInstSet.RIGHT_MONOID_ACTION_THEORY_TID)
+                            ? StreamEquality.ORDERED : StreamEquality.BAG;
                 if (value.isNoObj() || value.isFail()) throw MTronException.of("unresolved verify role %s", key);
                 slot("$" + key.uriValue(), value);
             }
@@ -450,7 +451,7 @@ public final class AlgebraTool {
             final Map<Obj, Code> compiled = pools.values().stream()
                     .allMatch(pool -> pool.stream().allMatch(sample -> sample.isMono() && sample.tid().equals(pool.getFirst().tid())))
                     ? new IdentityHashMap<>() : null;
-            final boolean streams = streamEquality;
+            final StreamEquality streams = streamEquality;
             final Supplier<Obj> motifs = () -> {
                 for (final Map.Entry<Obj, Obj> law : rules.jvm().entrySet()) {
                     if (!law.getValue().isLst() || law.getValue().lstValue().isEmpty())
@@ -559,13 +560,13 @@ public final class AlgebraTool {
      */
     private static boolean verifyAssignments(final Obj motif, final List<String> variables,
                                              final Map<String, List<Obj>> pools, final int index,
-                                             final EquationCheck check, final boolean streamEquality,
+                                             final EquationCheck check, final StreamEquality streamEquality,
                                              final Map<Obj, Code> compiled, final Map<fURI, fURI> addresses) {
         if (index == variables.size()) {
             final boolean read = null != addresses && !addresses.isEmpty();
             final Obj term = read ? addressReads(motif, addresses) : motif;
             final Map<Obj, Code> cache = read ? null : compiled;
-            final Obj result = check == null ? (streamEquality ? streamTerm(term, cache) : run(term, cache))
+            final Obj result = check == null ? (streamEquality != StreamEquality.NONE ? streamTerm(term, cache, streamEquality) : run(term, cache))
                     : check.apply(term, streamEquality, cache);
             if (!result.isBool() || !result.c().isOne())
                 throw MTronException.of("verify expected one boolean from %s, got %s", term, result);
@@ -608,14 +609,18 @@ public final class AlgebraTool {
         return machine.processor().apply(code, machine.compiler().process().plan(code)).apply(noobj());
     }
 
+    private enum StreamEquality {
+        NONE, BAG, ORDERED
+    }
+
     /** A closed equation on streams compares both complete sides, including the empty stream. */
-    private static Obj streamTerm(final Obj term, final Map<Obj, Code> compiled) {
+    private static Obj streamTerm(final Obj term, final Map<Obj, Code> compiled, final StreamEquality equality) {
         if (term.isObjCall()) {
             final List<Inst> steps = term.asCall().insts();
             if (steps.size() > 1 && closedEquality(steps.getLast())) {
-                final Obj left = streamTerm(Call.from(steps.subList(0, steps.size() - 1)), compiled);
-                final Obj right = streamTerm(steps.getLast().arg(0), compiled);
-                return equalTerms(left, right);
+                final Obj left = streamTerm(Call.from(steps.subList(0, steps.size() - 1)), compiled, equality);
+                final Obj right = streamTerm(steps.getLast().arg(0), compiled, equality);
+                return equalTerms(left, right, equality);
             }
         }
         return run(term, compiled);
@@ -632,10 +637,25 @@ public final class AlgebraTool {
                 && steps.getFirst().arg(0).isUri() && !steps.getFirst().arg(0).asUri().hasTemplates();
     }
 
-    private static Obj equalTerms(final Obj left, final Obj right) {
+    private static Obj equalTerms(final Obj left, final Obj right, final StreamEquality equality) {
         if (left.isFail()) return left;
         if (right.isFail()) return right;
+        if (equality == StreamEquality.ORDERED) return bool(orderedCopies(left).equals(orderedCopies(right)));
         return bool(left.equals(right) || Rel.Helper.equalGraphs(left, right));
+    }
+
+    /** Combine adjacent copies only. A window distinguishes a,b,a from a,a,b even when both bags agree. */
+    private static List<Pair<Obj, cInt>> orderedCopies(final Obj stream) {
+        final List<Pair<Obj, cInt>> runs = new ArrayList<>();
+        stream.stream().forEachOrdered(obj -> {
+            final Obj one = Obj.Helper.oneCopy(obj);
+            final cInt count = Obj.Helper.copies(obj);
+            if (count.isZero()) return;
+            if (!runs.isEmpty() && runs.getLast().get0().equals(one))
+                runs.add(Pair.with(one, runs.removeLast().get1().plus(count)));
+            else runs.add(Pair.with(one, count));
+        });
+        return runs;
     }
 
     /**
@@ -1376,7 +1396,7 @@ public final class AlgebraTool {
             this.display = display;
         }
 
-        Obj apply(final Obj motif, final boolean streamEquality, final Map<Obj, Code> compiled) {
+        Obj apply(final Obj motif, final StreamEquality streamEquality, final Map<Obj, Code> compiled) {
             if (this.motif != motif) {
                 this.motif = motif;
                 final List<Inst> terms = new ArrayList<>(motif.asCall().insts());
@@ -1398,10 +1418,10 @@ public final class AlgebraTool {
                 }
             }
             final Obj verdict;
-            if ((streamEquality || this.gather) && this.lhs != motif && closedEquality(motif.asCall().insts().getLast())) {
-                this.left = streamTerm(this.lhs, compiled);
-                this.right = streamTerm(this.rhs, compiled);
-                verdict = equalTerms(this.left, this.right);
+            if ((streamEquality != StreamEquality.NONE || this.gather) && this.lhs != motif && closedEquality(motif.asCall().insts().getLast())) {
+                this.left = streamTerm(this.lhs, compiled, streamEquality);
+                this.right = streamTerm(this.rhs, compiled, streamEquality);
+                verdict = equalTerms(this.left, this.right, streamEquality);
             } else verdict = run(this.observed, compiled);
             if (verdict.isBool() && verdict.c().isOne() && (this.result == null || !verdict.boolValue())) {
                 this.result = new Result(this.law, this.role, verdict.boolValue() ? Verdict.holds : Verdict.failed,
