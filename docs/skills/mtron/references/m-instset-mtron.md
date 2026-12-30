@@ -266,6 +266,19 @@ Coefficients propagate through arithmetic and affect count, sum, repeat:
 {1,2,{10}3}.count()           [-- 12  (sum of coefficients) --]
 int{50}::10.mult(10)          [-- int{50}::100 (coefficient account for) --]
 {int{2}::1,int{3}::2}.sum()   [-- int::8 (coefficients account for) --]
+{3}'a'.sum()                  [-- 'aaa' (each copy is summed) --]
+```
+
+An open upper bound (`{*}`, `{+}`, `{n,}`) has no last copy. An open span stops where its step changes nothing, and
+what it stopped on repeats without end, `{+}`. A reducer over an endless member refuses ("stream runs to infinity and
+does not converge"), unless that member changes nothing: a zero in a sum, a one in a product. A mean tends to its
+endless members, which weigh alike.
+
+```mtron_pre
+{1,2,3}.{*}sum()              [-- {1,2,3,{+}6}: 6 repeats without end --]
+{*}0.sum()                    [-- 0: a zero adds nothing, however many copies --]
+{+}1.prod()                   [-- 1: a one multiplies nothing --]
+{1,2,35,{*}10}.mean()         [-- 10.0: the endless member outweighs the rest --]
 ```
 
 ---
