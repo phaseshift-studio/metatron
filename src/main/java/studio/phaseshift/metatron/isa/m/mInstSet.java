@@ -804,7 +804,8 @@ public class mInstSet extends AbstractInstSet {
                                 mInsts.bool_insts().stream(), mInsts.bytes_insts().stream(), mInsts.str_insts().stream(),
                                 mInsts.uri_insts().stream(), mInsts.rels_insts().stream(), mInsts.lsts_insts().stream(),
                                 mInsts.rec_insts().stream(), mInsts.inst_insts().stream(), mInsts.code_insts().stream(),
-                                mInsts.objs_insts().stream(), mInsts.fail_insts().stream(), ObjType.insts().stream(), Stream.of(
+                                mInsts.space_insts().stream(), mInsts.objs_insts().stream(), mInsts.fail_insts().stream(),
+                                ObjType.insts().stream(), Stream.of(
                                         docWrap(instC(M_ISA_INST_TID.extend("save").dom(ALL).rng(ALL), lst(),
                                                         (lhs, inst) -> lhs.save()),
                                                 "persist the lhs obj at its own vid — a no-op when the lhs has no vid",

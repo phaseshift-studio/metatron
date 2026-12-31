@@ -2884,6 +2884,25 @@ public final class mInsts {
                         .create()));
     }
 
+    public static Set<Inst> space_insts() {
+        return Set.of(InstBuilder.build()
+                .tid(AS_INST_TID, "convert a memspace into code that writes its stored objs at their addresses")
+                .dom(MEM_SPACE_TID, "the memspace to read")
+                .rng(CODE_TID, "one write per stored address, each followed by end()")
+                .argLst(CODE_TYPE, "the code type that receives the writes")
+                .body((lhs, _) -> {
+                    final List<Inst> writes = new ArrayList<>();
+                    ((Space) lhs).directReader().apply(ALL).forEachRemaining(entry -> {
+                        writes.add(MInst.instB(START_INST_TID, lst(uri(entry.furi()))));
+                        writes.add(MInst.instB(REF_INST_TID, lst(entry.obj())));
+                        writes.add(MInst.instB(END_INST_TID, lst()));
+                    });
+                    // A processor iterates unblocked code, which would replay the writes during conversion.
+                    return MCode.of(writes, CODE_TID.addQ(BLOCK), null);
+                })
+                .create());
+    }
+
     public static Set<Inst> fail_insts() {
         return new LinkedHashSet<Inst>(List.of(
                 InstBuilder.build()

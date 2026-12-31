@@ -19,6 +19,7 @@
 package studio.phaseshift.metatron.isa.m.space;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
@@ -112,6 +113,29 @@ public class memSpaceTest extends AbstractSpaceTest implements PartQTest, SubQTe
     void testDeleteRecordByWildcard(final String record) {
         checkCodeParseApply(LOG, "/t/join/keys -> " + record, record);
         checkCodeEvaluate(LOG, "/t/join/# -> noobj", "*/t/join/keys", "noobj");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"false", "true"})
+    void testMemSpaceAsCode(final boolean serialize, @TempDir final File directory) {
+        Machine.evaluate("memspace::[pattern=></snapshot/#>]@::mem/space/snapshot");
+        final String convert = "*::mem/space/snapshot.as(code::T)";
+        assertEquals(List.of(), Machine.evaluate(convert).asCode().codeValue());
+        Machine.evaluate("/snapshot/a -> 'hello'; /snapshot/b -> [1,2,3]");
+        final Obj a = Machine.read(f("/snapshot/a"));
+        final Obj b = Machine.read(f("/snapshot/b"));
+        if (serialize)
+            Machine.evaluate("fsspace::[pattern=>snap:#,route=>[snap:=><" + directory + ">]]@::mem/space/snap");
+        final Obj snapshot = Machine.evaluate(serialize ? convert + ".to(<snap:usr.memspace.mtron>)" : convert);
+        Machine.evaluate("/snapshot/a -> noobj; /snapshot/b -> noobj");
+        assertEquals(noobj(), Machine.read(f("/snapshot/a")));
+        assertEquals(noobj(), Machine.read(f("/snapshot/b")));
+        if (serialize)
+            Machine.Helper.evaluate(new File(directory, "usr.memspace.mtron"));
+        else
+            Machine.evaluate(snapshot.asCode());
+        assertEquals(a, Machine.read(f("/snapshot/a")));
+        assertEquals(b, Machine.read(f("/snapshot/b")));
     }
 
     @Test

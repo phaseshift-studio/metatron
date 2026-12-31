@@ -1,3 +1,10 @@
+[-- Reuse the host's spaces when opening an existing project. --]
+*::mem/space/usr/pattern.else(
+  start([pattern=>/usr/#,data=><.made/usr.memspace.mtron>,
+         q=>[docq::[=>],subq::[=>],incrq::[=>]]]@::mem/space/usr).as(memspace::T));
+*::mem/space/dev/pattern.else(
+  start([pattern=>/dev/#]@::mem/space/dev).as(memspace::T));
+
 made:project::[
   name => 'metatron',
   root => <fs:.>,
@@ -15,4 +22,4 @@ made:project::[
     verify => inst?lst<=#{*}(){ bash(cmd=>'bin/verify',timeout=>second::7200.0) },
     site   => inst?lst<=#{*}(){ bash(cmd=>'bin/metatron-site all',timeout=>second::7200.0) }
   ]
-]
+]@/dev/metatron
