@@ -171,6 +171,7 @@ public final class PendingWrites {
         if (null == WRITES.put(address, write))
             ORDER.add(address);
         INDEX.put(address.toString(), write);
+        if (address.hasQ(QCollection.DECQ)) Law.Helper.noteOnce(address, value);
         REVISION.incrementAndGet();
         return write;
     }
@@ -285,6 +286,7 @@ public final class PendingWrites {
         // replaced, and declares or withdraws the unit it states
         QCollection.EVICT = (address, declaration) -> {
             TheoryHelper.evict(address);
+            Law.Helper.noteOnce(address, declaration);
             Law.Helper.evict(address);
             Scale.evict(address, declaration);
         };

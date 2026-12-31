@@ -582,6 +582,19 @@ public enum Law {
         private static final Set<fURI> EVICTED = ConcurrentHashMap.newKeySet();
         private static final Set<fURI> CLAIMED = new HashSet<>();
 
+        // A negative filter only. A withdrawal can leave a candidate here because the selected
+        // contract and its current declaration still decide every positive answer.
+        private static final Set<fURI> ONCE_CANDIDATES = ConcurrentHashMap.newKeySet();
+
+        /** Record families that may fire once, including declarations admitting the entire law vocabulary. */
+        static void noteOnce(final fURI address, final Obj declaration) {
+            if (!declaration.isRec()) return;
+            final Rec row = declaration.asRec();
+            final Obj laws = row.atDirect(uri(LAW));
+            if (laws.isUri() && LAW_TID.equals(laws.uriValue()) || laws.isLst() && declares(row, Law.once))
+                ONCE_CANDIDATES.add(address.basePath());
+        }
+
         /**
          * A BOOT IS A FRESH WORLD — forget the claims snapshot ({@code BootLoader.resetMemos}, before any set mounts).
          */
@@ -593,6 +606,9 @@ public enum Law {
                 CLAIMS_LOADED = false;
                 EVICTED.clear();
                 CLAIMED.clear();
+                ONCE_CANDIDATES.clear();
+                for (final PendingWrites.Write write : PendingWrites.writes())
+                    if (write.address().hasQ(QCollection.DECQ)) noteOnce(write.address(), write.value());
             }
             ADMITS.clear();
         }
@@ -1445,6 +1461,9 @@ public enum Law {
             if (tid.hasQ(LAW) && M_ISA_INST_TID.equals(tid.basePath()))
                 return declares(declaredRow(tid), Law.once);
             if (!Machine.loaded() || Thread.holdsLock(CLAIMED)) return false;
+            // InstBuilder asks for the form while mounting each contract. Rebuilding all the
+            // theory bindings after every staged write makes boot quadratic.
+            if (!ONCE_CANDIDATES.contains(tid.basePath())) return false;
             final List<Claim> contracts = claims().once().get(tid.basePath());
             if (null == contracts) return false;
             boolean matched = false;

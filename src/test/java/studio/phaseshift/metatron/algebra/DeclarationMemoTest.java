@@ -121,7 +121,9 @@ public class DeclarationMemoTest extends AbstractMetatronTest {
         final fURI address = Inst.Helper.operationTid(bare.tid()).addQ(DECQ);
         final List<Inst> idempotents = Law.Helper.claimants(Law.idempotent);
         try {
-            PendingWrites.write(address, rec(mutableMap(uri(LAW), ObjmtronSerializer.parse("[pure,idempotent]"), uri(OBJ), bare), DECS_TID, null));
+            assertFalse(Law.Helper.firesOnce(bare));
+            PendingWrites.write(address, rec(mutableMap(uri(LAW), ObjmtronSerializer.parse("[pure,idempotent,once]"), uri(OBJ), bare), DECS_TID, null));
+            assertTrue(Law.Helper.firesOnce(bare), "a staged once claim is visible before any other algebra query");
             final List<Inst> declared = Law.Helper.claimants(Law.idempotent);
             assertTrue(declared.stream().anyMatch(term -> term.tid().basePath().equals(bare.tid().basePath())),
                     "the staged claim of " + bare.tid() + " makes it a claimant, got " + declared);
@@ -131,6 +133,7 @@ public class DeclarationMemoTest extends AbstractMetatronTest {
             PendingWrites.write(address, noobj());
             Machine.write(address, noobj());
         }
+        assertFalse(Law.Helper.firesOnce(bare), "a withdrawn once claim no longer fires");
         assertEquals(idempotents, Law.Helper.claimants(Law.idempotent), "the withdrawn claim leaves the claimants as they were");
     }
 
