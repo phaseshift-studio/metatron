@@ -18,11 +18,11 @@
       \draw[mred,thick] (\x,\y-.48) -- (\x,\y+.48);
     }
   }
-  \node at (3.375,1.13) {File $F$};
+  \node at (3.375,1.13) {file $F$};
   \node at (1.125,0) {$[0,b_p)$};
   \node at (3.375,0) {$[b_p,b_q)$};
   \node at (5.625,0) {$[b_q,B)$};
-  \node at (13.15,1.13) {Selected bytes};
+  \node at (13.15,1.13) {selected bytes};
   \node at (13.15,0) {$F[b_p,b_q)$};
   \draw[edge] (6.94,0) -- node[above=2pt] {$B_{p,q}$} node[note,below=3pt] {cut at byte offsets} (10.36,0);
   \foreach \x/\v in {2.25/{17\,689\,586},4.50/{35\,379\,223}}{
@@ -38,7 +38,7 @@
   \draw[edge] (6.94,-3.9) -- node[above=2pt] {$R_{p,q-p}$} node[note,below=3pt] {skip $p$, take $q-p$} (10.36,-3.9);
   \node[tick] at (2.25,-4.61) {$p=29\,969$};
   \node[tick] at (4.50,-4.61) {$q=61\,471$};
-  \node[note] at (3.375,-5.06) {90,078 JSON strings};
-  \node[note] at (13.15,-4.61) {31,502 JSON strings};
+  \node[note] at (3.375,-5.06) {90,078 json strings};
+  \node[note] at (13.15,-4.61) {31,502 json strings};
 \end{tikzpicture}
 \end{equation*}
