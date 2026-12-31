@@ -23,6 +23,7 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
+import studio.phaseshift.metatron.util.PipeDrawingUtility;
 
 import java.util.Comparator;
 import java.util.HashMap;
@@ -91,7 +92,7 @@ final class AdjacencyMatrix {
     private static String label(final Obj vertex) {
         return vertex.isUri()
                 ? ObjmtronSerializer.single().write(uri(vertex.uriValue()))
-                : PipeDiagramUtility.label(vertex);
+                : PipeDrawingUtility.label(vertex);
     }
 
     /**

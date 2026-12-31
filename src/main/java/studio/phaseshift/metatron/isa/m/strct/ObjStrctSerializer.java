@@ -22,6 +22,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.AbstractObjSerializer;
 import studio.phaseshift.metatron.util.MTronException;
+import studio.phaseshift.metatron.util.PipeDrawingUtility;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -73,7 +74,7 @@ public class ObjStrctSerializer extends AbstractObjSerializer<String> {
     public String write(final Obj graph) {
         return MTRX_STR_TID.equals(this.strType())
                 ? AdjacencyMatrix.draw(graph.asRec())
-                : PipeDiagramUtility.draw(graph.asRec());
+                : PipeDrawingUtility.draw(graph.asRec());
     }
 
     @Override

@@ -24,9 +24,9 @@ import studio.phaseshift.metatron.Training;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
-import studio.phaseshift.metatron.isa.m.strct.PipeDiagramUtility;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.util.PipeDrawingUtility;
 
 import java.util.Map;
 
@@ -51,7 +51,7 @@ public class TopologyTest extends AbstractMetatronTest {
     /**
      * A TOPOLOGY DRAWING READ AS ITS TOKENS: the places and coefficients it names, row by row, its box-drawing glyphs,
      * its arrows (► ▲) and its padding dropped. A test reads what the picture names, never how it lays it out (Marko,
-     * 2026-12-17): a run of ─, a corner and a column's width are PipeDiagramUtility's to draw.
+     * 2026-12-17): a run of ─, a corner and a column's width are PipeDrawingUtility's to draw.
      */
     public static String tokens(final String drawing) {
         return drawing.replaceAll("[\\p{InBoxDrawing}\\p{InGeometricShapes}]", " ").strip().replaceAll("\\s+", " ");
@@ -60,7 +60,7 @@ public class TopologyTest extends AbstractMetatronTest {
     @Training.SkipTraining(reason = "a Java-side drawing of a hand-built flow, not an mtron expression")
     @Test
     public void testTheDrawingMarkoSketched() {
-        final String drawing = PipeDiagramUtility.drawFlow(ObjmtronSerializer.parse("[['{15}'],"
+        final String drawing = PipeDrawingUtility.drawFlow(ObjmtronSerializer.parse("[['{15}'],"
                 + "[[place=>'//0',stage=>['{10}','{1}']],[place=>'//1',stage=>['{2}','{1}']],"
                 + "[place=>'//2',stage=>['{3}','{1}']]],"
                 + "['{3}','{1}']]").asLst(), Machine.current().network());
@@ -76,7 +76,7 @@ public class TopologyTest extends AbstractMetatronTest {
     @Training.SkipTraining(reason = "a Java-side drawing of a hand-built flow, not an mtron expression")
     @Test
     public void testAChildsSubtreeIsDrawnInsideItsLane() {
-        final String drawing = PipeDiagramUtility.drawFlow(ObjmtronSerializer.parse("[['{8}'],"
+        final String drawing = PipeDrawingUtility.drawFlow(ObjmtronSerializer.parse("[['{8}'],"
                 + "[[place=>'//0',stage=>['{4}','{1}'],topology=>[flow=>[['{4}'],"
                 + "[[place=>'//2',stage=>['{2}','{1}']],[place=>'//3',stage=>['{2}','{1}']]],['{2}','{1}']]]],"
                 + "[place=>'//1',stage=>['{4}','{1}']]],"
@@ -98,7 +98,7 @@ public class TopologyTest extends AbstractMetatronTest {
         final Network network = Machine.current().network();
         network.registerPrefix(f("zero"), f("ws://localhost:1111"));
         try {
-            final String drawing = PipeDiagramUtility.drawFlow(topology.at(uri(FLOW)).asLst(), network);
+            final String drawing = PipeDrawingUtility.drawFlow(topology.at(uri(FLOW)).asLst(), network);
             assertEquals("//zero {1} {1} {1} //local {2} //localhost:1112 {1} {1}", tokens(drawing));
             assertEquals(drawing, topology.at(uri(FORMAT)).strValue());
         } finally {
@@ -121,7 +121,7 @@ public class TopologyTest extends AbstractMetatronTest {
                 f("g3"), f("ws://ginger:1113"), f("l3"), f("ws://localhost:1113"), f("d"), f("ws://localhost:1114"));
         prefixes.forEach(network::registerPrefix);
         try {
-            final String drawing = PipeDiagramUtility.drawFlow(ObjmtronSerializer.parse("[['{6}'],["
+            final String drawing = PipeDrawingUtility.drawFlow(ObjmtronSerializer.parse("[['{6}'],["
                     + "[place=><ws://localhost:1112>,stage=>['{2}','{1}']],"
                     + "[place=><ws://ginger:8555>,stage=>['{2}','{1}'],topology=>[flow=>[['{2}'],"
                     + "[[place=><~>,stage=>['{1}','{1}']],[place=><ws://localhost:1113>,stage=>['{1}','{1}']]],"
@@ -143,7 +143,7 @@ public class TopologyTest extends AbstractMetatronTest {
     @Test
     public void testAFanOfNoLanes() {
         assertEquals("{8} //local {0}",
-                tokens(PipeDiagramUtility.drawFlow(ObjmtronSerializer.parse("[['{8}'],[,],['{0}']]").asLst(), Machine.current().network())));
+                tokens(PipeDrawingUtility.drawFlow(ObjmtronSerializer.parse("[['{8}'],[,],['{0}']]").asLst(), Machine.current().network())));
     }
 
     /**
@@ -156,7 +156,7 @@ public class TopologyTest extends AbstractMetatronTest {
     @Training.SkipTraining(reason = "a Java-side drawing of a hand-built flow, not an mtron expression")
     @Test
     public void testARepeatIsDrawnWithItsBackEdge() {
-        final String drawing = PipeDiagramUtility.drawFlow(ObjmtronSerializer.parse("[['{4}'],"
+        final String drawing = PipeDrawingUtility.drawFlow(ObjmtronSerializer.parse("[['{4}'],"
                 + "[loop=>[[[place=>'//0',stage=>['{2}','{1}']],[place=>'//1',stage=>['{2}','{1}']]],['{2}','{1}']]],"
                 + "['{2}']]").asLst(), Machine.current().network());
         assertEquals("//0 {2} {1} {4} //local {2} {1} {2} //1 {2} {1}", tokens(drawing));
@@ -170,7 +170,7 @@ public class TopologyTest extends AbstractMetatronTest {
     @Training.SkipTraining(reason = "a Java-side drawing of a hand-built flow, not an mtron expression")
     @Test
     public void testAOneRowBodyShowsWhichWayItRuns() {
-        final String drawing = PipeDiagramUtility.drawFlow(ObjmtronSerializer.parse("[['{4}'],"
+        final String drawing = PipeDrawingUtility.drawFlow(ObjmtronSerializer.parse("[['{4}'],"
                 + "[loop=>[[[place=>'//0',stage=>['{4}','{4}']]],['{4}']]],"
                 + "['{4}']]").asLst(), Machine.current().network());
         assertEquals("{4} //0 {4} {4} //local {4} {4}", tokens(drawing));
@@ -185,7 +185,7 @@ public class TopologyTest extends AbstractMetatronTest {
     @Training.SkipTraining(reason = "a Java-side drawing of a hand-built flow, not an mtron expression")
     @Test
     public void testABodyThatStartsAtHomeJoinsTheEntryThroughADash() {
-        final String drawing = PipeDiagramUtility.drawFlow(ObjmtronSerializer.parse("[['{3}'],"
+        final String drawing = PipeDrawingUtility.drawFlow(ObjmtronSerializer.parse("[['{3}'],"
                 + "[loop=>[['{3}'],[[place=>'//0',stage=>['{3}','{3}']],[place=>'//1',stage=>['{3}','{3}']]],['{6}']]],"
                 + "['{6}']]").asLst(), Machine.current().network());
         assertEquals("//0 {3} {3} {3} {3} //local {6} {6} //1 {3} {3}", tokens(drawing));
@@ -204,7 +204,7 @@ public class TopologyTest extends AbstractMetatronTest {
                 + "partition?<=A{*}(hash([<//a>,<//b>]) => {<//a?hop=0> => plus(1), <//b?hop=0> => plus(1)}),"
                 + "until=>loop()?>3)").asCode());
         assertTrue(topology.isRec(), "a dealing repeat has a topology: " + topology);
-        final String drawing = PipeDiagramUtility.drawFlow(topology.asRec().at(uri(FLOW)).asLst(), Machine.current().network());
+        final String drawing = PipeDrawingUtility.drawFlow(topology.asRec().at(uri(FLOW)).asLst(), Machine.current().network());
         assertEquals("//a {0,3} {0,3} {3} //local {0,6} {*} //b {0,3} {0,3}", tokens(drawing));
         assertTrue(drawing.contains("┬") && drawing.contains("▲"), "a loop draws its back edge: " + drawing);
     }

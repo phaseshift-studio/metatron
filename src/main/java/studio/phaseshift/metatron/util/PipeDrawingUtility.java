@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package studio.phaseshift.metatron.isa.m.strct;
+package studio.phaseshift.metatron.util;
 
 import org.jline.utils.WCWidth;
 import studio.phaseshift.metatron.furi.fURI;
@@ -43,8 +43,8 @@ import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /** Draw directed adjacency records and topology flows without following their addresses. */
-public final class PipeDiagramUtility {
-    private PipeDiagramUtility() {}
+public final class PipeDrawingUtility {
+    private PipeDrawingUtility() {}
 
     public static String draw(final Rec graph) {
         return draw(graph, Obj::stream);
@@ -90,7 +90,8 @@ public final class PipeDiagramUtility {
         return drawing.contains("\n") ? "\n" + drawing + "\n" : drawing;
     }
 
-    static String label(final Obj value) {
+    /** Keep a vertex on one line in both pipe diagrams and adjacency matrices. */
+    public static String label(final Obj value) {
         return (value.isUri() ? value.uriValue().toString() : value.toString())
                 .replace("\r", "\\r").replace("\n", "\\n").replace("\t", "\\t").replace("\u001b", "\\e");
     }

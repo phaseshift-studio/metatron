@@ -30,7 +30,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
-import studio.phaseshift.metatron.isa.m.strct.PipeDiagramUtility;
 import static studio.phaseshift.metatron.Tokens.FORMAT;
 import static studio.phaseshift.metatron.isa.m.strct.strctInstSet.PIPE_STR_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
@@ -52,6 +51,7 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Rel;
 import studio.phaseshift.metatron.util.MTronException;
+import studio.phaseshift.metatron.util.PipeDrawingUtility;
 
 /** Configures shared frames and reads their live topology through machine cuts. */
 public final class NetworkTopology {
@@ -156,7 +156,7 @@ public final class NetworkTopology {
         public <O extends Obj> O at(final Obj key) {
             if (!uri(FORMAT).equals(key)) return super.at(key);
             // outgoing() uses an empty list for a machine with no live peers.
-            return (O) str(PipeDiagramUtility.draw(this, row -> row.isLst() && row.asLst().isEmpty()
+            return (O) str(PipeDrawingUtility.draw(this, row -> row.isLst() && row.asLst().isEmpty()
                     ? Stream.empty() : row.stream()), PIPE_STR_TID, null);
         }
     }

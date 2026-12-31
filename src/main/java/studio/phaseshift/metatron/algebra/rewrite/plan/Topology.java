@@ -25,10 +25,10 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Rewriter;
-import studio.phaseshift.metatron.isa.m.strct.PipeDiagramUtility;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 import studio.phaseshift.metatron.util.MTronException;
+import studio.phaseshift.metatron.util.PipeDrawingUtility;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -182,7 +182,7 @@ public final class Topology {
      */
     private static Rec topology(final Lst flow) {
         return rec(uri(FLOW), flow, uri(FORMAT),
-                   auto_(() -> str(PipeDiagramUtility.drawFlow(flow, Machine.current().network()))));
+                   auto_(() -> str(PipeDrawingUtility.drawFlow(flow, Machine.current().network()))));
     }
 
     /**
