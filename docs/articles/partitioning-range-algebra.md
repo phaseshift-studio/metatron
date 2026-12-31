@@ -86,14 +86,15 @@ the 90,078 places. How much work should the machine do on the sixth?
 
 ```mtron_pre
 [NO_PROMPT][== mount the root directory of the checkout as a space ==]
-fsspace::[pattern=>fs:#,route=>[fs:=><.>]]@::mem/space/fs;
+fsspace::[pattern=>fs:#, /
+          route=>[fs:=><.>]]@::mem/space/fs;
 [NO_PROMPT][== show the first five JSON strings ==]
 *<fs:docs/articles/data/locations.jsonld>.take(5)
 [NO_PROMPT][== show the first place as a rec ==]
 *<fs:docs/articles/data/locations.jsonld>.take(1).as(rec::T)
 [NO_PROMPT][== project the five place identifiers ==]
 *<fs:docs/articles/data/locations.jsonld>.take(5). /
-  as(rec::T).rshift(place_id)
+  as(rec::T)>>place_id
 ```
 
 The first query returns five JSON strings. The second opens the first one as a rec.
@@ -134,7 +135,7 @@ an open question until `as(rec::T)` parses the line.
 ```
 
 A count requires only the first representation. A projection such as
-`rshift(place_id)` requires the second.
+`>>place_id` requires the second.
 
 </aside>
 
@@ -160,7 +161,7 @@ quotes the name. What type does the village have after the conversion to a rec?
 
 ```mtron_pre
 *<fs:docs/articles/data/locations.jsonld>.take(50). /
-  as(rec::T).skip(49).rshift(address)==[village=>type()]
+  as(rec::T).skip(49)>>address==[village=>type()]
 ```
 
 The answer describes the reader's interpretation of a string. A gazetteer has
@@ -174,7 +175,7 @@ the reader's choices. The second treats county names as strings and country code
 
 ```mtron_pre
 *<fs:docs/articles/data/locations.jsonld>.take(3). /
-  as(rec::T).rshift(address).to?<=#{*}(three_addresses);
+  as(rec::T)>>address.to?<=#{*}(three_addresses);
 *three_addresses==[{county,country_code}=>type()].merge()
 *three_addresses==[county=>as(str::T),country_code=>as(uri::T)]
 ```
@@ -321,9 +322,10 @@ move(<//{local,1,2,3}>).         /
 *::mem/space/data/route
 move(<//{1,2,3}>)..*::mem/space/data/route
 [NO_PROMPT][== mount the file space on each machine ==]
-move(<//{local,1,2,3}>).                   /
-  .fsspace::[pattern=>fs:#,                /
-             q=>[partq::[=>],mimeq::[=>]], /
+move(<//{local,1,2,3}>).       /
+  .fsspace::[pattern=>fs:#,    /
+             q=>[partq::[=>],  /
+                 mimeq::[=>]], /
              route=>[fs:=><.>]]@::mem/space/fs;
 ```
 
@@ -339,7 +341,7 @@ Back at the coordinator, ask for the identifier without naming a peer.
 ```mtron_pre
 move(//2).                                                                                      /
   .*<fs:docs/articles/data/locations.jsonld?mimeq=application/ld+json&partq=17689586-17691069>. /
-  as(rec::T).rshift(place_id)
+  as(rec::T)>>place_id
 move(//2).                                                                                      /
   .*<fs:docs/articles/data/locations.jsonld?mimeq=application/ld+json&partq=17689586-17691069>. /
   take(1).as(rec::T).to(/data/g/17689586);
@@ -405,12 +407,13 @@ to a parser expecting a line of JSON.
 In mtron, give the directory containing the gazetteer the shorter name `sample:`.
 
 ```mtron_pre
-fsspace::[pattern=>sample:#,            /
-          q=>[mimeq::[=>],partq::[=>]], /
+fsspace::[pattern=>sample:#, /
+          q=>[mimeq::[=>],   /
+              partq::[=>]],  /
           route=>[sample:=><docs/articles/data>]]@::mem/space/sample;
 *<sample:locations.jsonld>.count()
 *<sample:locations.jsonld>.take(1).as(rec::T). /
-  rshift(address).rshift(hamlet)
+  >>address>>hamlet
 ```
 
 The parser has done enough work to tell us the name of the hamlet. Did it have to learn
@@ -486,7 +489,7 @@ The first two records match those assigned to the second machine above.
 *<sample:locations.jsonld?mimeq=application/ld+json&partq=3>
 *<sample:locations.jsonld?mimeq=application/ld+json&partq=3>.>>2
 *<sample:locations.jsonld?mimeq=application/ld+json&partq=3>. /
-  >>2.apply().take(2).as(rec::T).rshift(place_id)
+  >>2.apply().take(2).as(rec::T)>>place_id
 ```
 
 A third of the file falls between bytes 17,689,461 and 17,689,462. The line crossing
@@ -871,8 +874,8 @@ our test.
 
 ```mtron_pre
 *<sample:locations.jsonld>.skip(1).take(4).skip(1).take(2). /
-  as(rec::T).rshift(place_id)
-*<sample:locations.jsonld>.range(2,2).as(rec::T).rshift(place_id)
+  as(rec::T)>>place_id
+*<sample:locations.jsonld>.range(2,2).as(rec::T)>>place_id
 ```
 
 Both programs return places 112865265 and 123347553, the third and fourth records in the file.
@@ -1215,8 +1218,8 @@ through the address for an answer to each question.
 ```mtron_pre
 *<sample:locations.jsonld>.take(5).as(rec::T).to?<=#{*}(places);
 *places.count()
-*places.rshift(address).rshift(country_code).is(eq(af)).count()
-*places.rshift(address).rshift(country_code).dedup()
+*places>>address>>country_code.is(eq(af)).count()
+*places>>address>>country_code.dedup()
 ```
 
 All five places are in Afghanistan. Suppose the next five are too. Adding the number
@@ -1247,8 +1250,8 @@ datetime_now().as(int::T)
 datetime_now().as(int::T)
 *all_places.count()
 datetime_now().as(int::T)
-*all_places.rshift(address).rshift(country_code).is(eq(gb)).count()
-*all_places.rshift(place_id).is(eq(147633688)).count()
+*all_places>>address>>country_code.is(eq(gb)).count()
+*all_places>>place_id.is(eq(147633688)).count()
 datetime_now().as(int::T)
 *<sample:locations.jsonld?mimeq=application/ld+json&partq=0-17689586>.
   as(rec::T).to?<=#{*}(west);
@@ -1325,7 +1328,9 @@ across the network. Its highway must survive translation from JSON to a rec,
 serialization as mtron source, and parsing at the receiving machine.
 
 ```mtron_pre
-move(//1)..*<fs:src/test/resources/experiment/location/sample.jsonld>.take(1).as(rec::T).rshift(address).rshift(highway)
+move(//1).                                                     /
+  .*<fs:src/test/resources/experiment/location/sample.jsonld>. /
+  take(1).as(rec::T)>>address>>highway
 ```
 
 A physical read (`?d=p`) asks the addressed store for every matching key, including
