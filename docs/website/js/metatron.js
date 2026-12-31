@@ -525,3 +525,173 @@ function featurePanel(id) {
     if ('loading' === document.readyState) document.addEventListener('DOMContentLoaded', links);
     else links();
 })();
+
+// The generated menus are the catalog. Keep the original links and the skills accordion.
+(function () {
+    'use strict';
+    function library() {
+        const root = document.querySelector('.navbar .library');
+        if (!root) return;
+        const nav = root.parentElement;
+        const trigger = root.querySelector('button');
+        const browser = root.querySelector('#library-browser');
+        const desktop = matchMedia('(min-width: 992px)');
+        const books = nav.querySelector('a[href$="tractatus/index.html"]');
+        const collections = [
+            [books, 'The Tractatus', 'A treatise', 'book', '#d7bb88'],
+            [nav.querySelector('#skills_dropdown'), 'Agent Skills', 'A laboratory manual', 'flask', '#83ccc3'],
+            [nav.querySelector('#articles-dropdown'), 'Articles', 'A collection of papers', 'files', '#f18179'],
+            [nav.querySelector('#journal-dropdown'), 'Journal', 'A field notebook', 'journal-text', '#ee9977'],
+            [nav.querySelector('#apps-dropdown'), 'Applications', 'A workshop', 'boxes', '#89b8e8']
+        ];
+        const entries = [];
+        let active;
+        let closeTimer;
+        function mark(list) {
+            for (const link of list.querySelectorAll('a:not(.article-format)')) {
+                if (link.pathname === location.pathname) link.setAttribute('aria-current', 'page');
+            }
+        }
+        async function chapters(list) {
+            // The index remains usable even on file: URLs or when the fetch fails.
+            try {
+                const response = await fetch(books.href);
+                if (!response.ok) return;
+                const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+                for (const chapter of doc.querySelectorAll('.tutorial-grid a[href]:not([aria-disabled="true"])')) {
+                    const link = document.createElement('a');
+                    link.href = new URL(chapter.getAttribute('href'), books.href);
+                    link.textContent = chapter.textContent;
+                    link.className = 'dropdown-item';
+                    list.appendChild(document.createElement('li')).append(link);
+                }
+                mark(list);
+            } catch { /* The chapter index is already linked. */ }
+        }
+        function select(entry) {
+            active = entry;
+            for (const item of entries) {
+                item.button.setAttribute('aria-expanded', String(item === entry));
+                item.panel.hidden = item !== entry;
+            }
+            if (!entry) return;
+            if (entry.source === books && !entry.loaded) {
+                entry.loaded = true;
+                chapters(entry.list);
+            }
+        }
+        for (const [source, title, subtitle, icon, color] of collections) {
+            if (!source) continue;
+            const original = source.closest('li');
+            const button = document.createElement('button');
+            const panel = document.createElement('section');
+            const id = 'collection-' + icon;
+            button.type = 'button';
+            button.className = 'library-choice';
+            button.setAttribute('aria-controls', id);
+            button.innerHTML = '<i aria-hidden="true" class="bi bi-' + icon + '"></i>' + title;
+            panel.className = 'library-panel dropdown-menu-dark';
+            panel.id = id;
+            panel.setAttribute('aria-label', title);
+            panel.innerHTML = '<header><strong>' + title + '</strong><em>' + subtitle + '</em></header>';
+            for (const el of [button, panel]) el.style.setProperty('--collection', color);
+            let list = original.querySelector('ul');
+            if (source === books) {
+                list = document.createElement('ul');
+                books.className = 'dropdown-item';
+                books.textContent = 'All chapters';
+                list.appendChild(document.createElement('li')).append(books);
+            }
+            list.className = 'library-list';
+            list.removeAttribute('aria-labelledby');
+            mark(list);
+            panel.append(list);
+            browser.append(button, panel);
+            original.remove();
+            const entry = { button, panel, source, list };
+            entries.push(entry);
+            button.addEventListener('pointerenter', e => {
+                if (!desktop.matches || e.pointerType !== 'mouse') return;
+                if (active?.panel.contains(document.activeElement)) button.focus({ preventScroll: true });
+                select(entry);
+            });
+            button.addEventListener('click', () => select(!desktop.matches && active === entry ? null : entry));
+        }
+        const current = entries.find(e => e.list.querySelector('[aria-current]')) ||
+            entries.find(e => {
+                const first = e.list.querySelector('a');
+                if (!first) return false;
+                const base = e.source.id === 'skills_dropdown' ? '../' : '.';
+                return location.pathname.startsWith(new URL(base, first.href).pathname);
+            }) || entries.find(e => e.source.id === 'articles-dropdown') || entries[0];
+        let pinned = false;
+        function open() {
+            clearTimeout(closeTimer);
+            if (!browser.hidden) return;
+            browser.hidden = false;
+            trigger.setAttribute('aria-expanded', 'true');
+            select(current);
+            const here = current.list.querySelector('[aria-current]');
+            if (here && here.offsetTop + here.offsetHeight > current.list.clientHeight) current.list.scrollTop = Math.max(0, here.offsetTop - current.list.clientHeight / 2);
+        }
+        function close() {
+            pinned = false;
+            browser.hidden = true;
+            trigger.setAttribute('aria-expanded', 'false');
+        }
+        // Bootstrap dropdowns opened by click must not sit on top of the Library.
+        root.addEventListener('pointerenter', () => {
+            for (const other of nav.querySelectorAll('.dropdown-toggle.show')) {
+                window.bootstrap?.Dropdown.getInstance(other)?.hide();
+            }
+        });
+        root.hidden = false;
+        nav.classList.add('has-library');
+        root.addEventListener('pointerenter', e => {
+            if (desktop.matches && e.pointerType === 'mouse') open();
+        });
+        root.addEventListener('pointerleave', () => {
+            if (desktop.matches && !root.matches(':focus-within')) closeTimer = setTimeout(close, 150);
+        });
+        trigger.addEventListener('click', e => {
+            if (browser.hidden) {
+                open();
+                pinned = true;
+            } else if (!desktop.matches || !e.detail || pinned) close();
+            else pinned = true;
+        });
+        document.addEventListener('pointerdown', e => { if (!root.contains(e.target)) close(); });
+        desktop.addEventListener('change', close);
+        nav.addEventListener('pointerover', e => {
+            if (desktop.matches && !root.contains(e.target) && e.target.closest('.nav-link')) close();
+        });
+        root.addEventListener('focusout', e => { if (e.relatedTarget && !root.contains(e.relatedTarget)) close(); });
+        root.addEventListener('keydown', e => {
+            if (e.key === 'Escape') {
+                close();
+                trigger.focus();
+                return;
+            }
+            if (e.key === 'ArrowLeft' && active?.panel.contains(e.target)) {
+                e.preventDefault();
+                active.button.focus();
+                return;
+            }
+            const index = entries.findIndex(item => item.button === e.target);
+            if (index < 0 && e.target !== trigger) return;
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                open();
+                const step = e.key === 'ArrowDown' ? 1 : -1;
+                const next = index < 0 ? current : entries[(index + step + entries.length) % entries.length];
+                select(next);
+                next.button.focus();
+            } else if (e.key === 'ArrowRight' && index >= 0) {
+                select(entries[index]);
+                active.list.querySelector('a')?.focus();
+            }
+        });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', library);
+    else library();
+})();
