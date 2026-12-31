@@ -526,13 +526,6 @@ A remote reference is useful only if the recipient can resolve it against the sa
 The `sample:` route in these examples is local to the documentation machine. On another
 machine it needs a route to the same bytes or an address qualified by the serving machine.
 
-<aside class="margin-footnote">
-
-An editor who inserts a single space on the first line can relocate every subsequent
-village in the file without disturbing a single inhabitant.
-
-</aside>
-
 If we are going to load every line, why on earth would we want to skip any? Give the
 second reader a checkpoint after 12,000 successful writes. Have it resume with a batch of
 500. The reader owns 31,502 lines. It should skip 12,000 *within its part*, take 500 and
@@ -715,9 +708,8 @@ cancel $a$ from $a\oplus a=a\oplus\infty$, every bound would equal $\infty$. $\s
 
 <aside class="margin-footnote">
 
-Two travelers reach a fork. Each takes the shorter road. Along a route the distances
-add. Across routes the shorter distance wins. The arithmetic of a road map has turned up
-in a file reader.
+Along a route the distances add. Across alternative routes the shorter distance wins.
+The arithmetic of a road map has turned up in a file reader.
 
 </aside>
 
@@ -760,11 +752,11 @@ Apparently neither family was consulted about the marriage.
 
 Where did the 2 go?
 
-**Lemma 2** (Exchange). Write $m\dotminus j=\max(0,m-j)$ for truncated subtraction,
-with $\infty\dotminus j=\infty$ for finite $j$. Then
+**Lemma 2** (Exchange). Write $m\mathbin{\dot{-}} j=\max(0,m-j)$ for truncated subtraction,
+with $\infty\mathbin{\dot{-}} j=\infty$ for finite $j$. Then
 
 $$
-T_m S_j=S_j T_{m\dotminus j}.
+T_m S_j=S_j T_{m\mathbin{\dot{-}} j}.
 $$
 
 *Proof.* Both programs retain exactly the occurrences with $j\le k<m$ in their
@@ -784,8 +776,8 @@ $$
 \begin{aligned}
 R_{i,m}R_{j,n}
  &= S_i T_m S_j T_n \\
- &= S_i S_j T_{m\dotminus j} T_n \\
- &= R_{i+j,\min(m\dotminus j,n)}.
+ &= S_i S_j T_{m\mathbin{\dot{-}} j} T_n \\
+ &= R_{i+j,\min(m\mathbin{\dot{-}} j,n)}.
 \end{aligned}
 $$
 
@@ -818,11 +810,11 @@ and takes fits in two numbers.
 The 500-record restart now has a description independent of the file format.
 Substitute the second reader's offset into Theorem 2.
 
-$
+$$
 R_{29969,31502}R_{12000,500}
 =R_{41969,\min(19502,500)}
 =R_{41969,500}.
-$
+$$
 
 ## A ring of partitions and a module of records
 
@@ -1272,6 +1264,13 @@ bin/metatron-docker --harness codex --desc "Owner location load" build test -Dte
 ```
 
 ### Moving the choice of owner ahead of the parse
+
+<aside class="margin-footnote">
+
+An editor who inserts a single space on the first line can relocate every subsequent
+village in the file without disturbing a single inhabitant.
+
+</aside>
 
 A reader can know where a place belongs before learning anything about the
 place. Its key is its starting byte offset written in decimal. Let $h$ be the
