@@ -13,7 +13,8 @@ isa/tble/tbleInstSet.java            ← instruction set + SQL rewrite registrat
 isa/tble/KVStoreUtil.java            ← key-value URI-to-SQL LIKE translation
 isa/tble/schema/SQLRewriteUtils.java ← SQL condition formatting (equality, comparison, AND-joiner)
 isa/tble/space/ExistingTableSchema.java  ← table metadata, ALTER TABLE, type coercion, foreign keys, fields()
-isa/SchemaSpace.java (Helper)            ← a table's type: declared, or inferred from its rows (grph, dcmnt, vec infer none)
+isa/tble/space/tbleCatalog.java          ← the space's schema: its database's catalog as an instset (/tble/<head>)
+isa/SchemaSpace.java (Helper)            ← a table's type: declared, else its schema's (grph, dcmnt, vec infer none)
 isa/tble/space/tbleIncrQ.java            ← DB-backed increment queue
 isa/tble/schema/storage/TableSchema.java ← table-mapped read path
 isa/tble/schema/storage/TypedKeyValueSchema.java  ← KV-store read path with type coercion
@@ -38,6 +39,7 @@ coercion.
 │  databaseName → catalog name                      │
 │  schema       → TableSchema | TypedKeyValueSchema │
 │  existingTableSchema → ExistingTableSchema        │
+│  catalog             → tbleCatalog: the schema    │
 │  ?typeq              → each table's type (Helper) │
 │  routes              → URI-prefix routing map     │
 ├───────────────────────────────────────────────────┤
@@ -62,13 +64,14 @@ public tbleSpace(final Connection sjvm, final Map<Obj, Obj> config,
    and `TypedKeyValueSchema` for KV paths
 4. **Initialize table mapping**: creates the `ExistingTableSchema`; its catalog walk (`ensureTables()`) runs on the first
    table-mapped access
-5. **Attach the space's `?typeq` and route its schema**: `SchemaSpace.Helper.mount(this)` adds a typeq q-proc to the
-   space (unless it declares one), whose store holds each table's type. It holds no types yet: a table's type is
-   inferred when it is first asked for (see *A table's type* below), or at mount with `infer=>[discover=>eager]`. A
-   space whose `schema` field names a location (`schema => /sql/people`) has `<its pattern's head>/schema` routed
-   there, so `*db:schema/person` reads `/sql/people/person`, the type every row of `person` is declared by. Each type
-   the schema holds is declared at its table's `?typeq` when the space mounts, and no row is read: a declaration reads
-   no data (Marko, 2026-12-26), and the writes after it are type checked by it
+5. **Mount the catalog, attach the space's `?typeq` and route its schema**: a space whose `schema` field names no
+   location names its database's catalog, a `tbleCatalog` mounted at `/tble/<its pattern's head>` (`/tble/db` for
+   `db:#`; see *A table's type* below). `SchemaSpace.Helper.mount(this)` then adds a typeq q-proc to the space (unless
+   it declares one), whose store holds each table's type, declared when it is first asked for, or at mount with
+   `infer=>[discover=>eager]`, and routes `<its pattern's head>/schema` to the schema, so `*db:schema/person` reads
+   `/tble/db/person`, or `/sql/people/person` for a space that names `schema => /sql/people`, the type every row of
+   `person` is declared by. Each type a named schema holds is declared at its table's `?typeq` when the space mounts,
+   and no row is read: a declaration reads no data (Marko, 2026-12-26), and the writes after it are type checked by it
 
 ```java
 // Backend detection
@@ -140,9 +143,14 @@ Manages table metadata discovered at construction time. Key capabilities:
   there. Without the widening, MySQL and MariaDB would clip the value silently, as tble's session is not strict.
 
 Column types are stored in `_mtron_meta` (with a `$table` sentinel row for the first record's tid), and a read gives a
-value back its recorded type. **`fields(conn, table)`** is the table's side of `SchemaSpace.fields`: it folds every row
-as a read answers it (`SchemaSpace.Helper.fields`), types a foreign-key column as its pointer, and types a column no row
-holds a value in by its SQL type.
+value back its recorded type. **`fields(conn, table)`** is the table's type as its catalog states it, no row read: it
+reads the table's columns afresh (`registerTable`), a NOT NULL column a required field and a nullable one `{?}`, typed
+by the logical type `_mtron_meta` recorded where that refines its SQL type, else by its SQL type, and a foreign-key
+column by the address of the rows it points at (`{?}owner=>db:owner/+`, `buildFKReferencePath` with `+` for the row),
+as a read of the key gives a pointer to one (`!*db:owner/1`); the rows' type is the schema's for their table, so no
+table's type holds another's. A table first named after discovery is registered by the name the catalog reports
+(`reportedName`), as the space lists its tables lowercased. `altered()` drains the tables a write made, gave a column
+or recorded a column's value anew as another type, since the last ask.
 
 ## SQL rewrite pushdown
 
@@ -275,27 +283,52 @@ stripped by `DBRewriteBuilder.build()`, and one that replaced an `@` keeps them,
 
 ## A table's type
 
-tble infers a table's type with the algorithm in `SchemaSpace.Helper` (Marko, 2026-11-16), which a graph space, a
-document space and a vector space no longer run: they derive no type from their data (Marko, 2026-12-26: "In no universe
-is it okay to do a linear scan of the database to derive types. The user creates a schema"):
+A TABLE SPACE'S SCHEMA IS ITS DATABASE'S CATALOG (Marko, 2026-12-31: "Database catalog as instset backend"; 2026-12-26:
+"In no universe is it okay to do a linear scan of the database to derive types"). `tbleCatalog` is an instset whose
+types are the tables the catalog lists, each read from the catalog when a read names it (`tbleSpace.catalogType`,
+`fields` above), at `/tble/<the pattern's head>/<table>`: its scheme, host, port and path in turn (`/tble/db` for
+`db:#`, `/tble/db/ginger.local/3306` for `db://ginger.local:3306/#`, `/tble/usr/dr` for `/usr/dr/#`), so two databases
+file two catalogs. The space's `schema` field names it, so `db:schema/<table>` reads it there, as a graph's
+`g:schema/person` reads `/tp3/modern/person` (a table named `schema` is then read through `sql`), and a type is named
+by its vid (`/tble/db/person::T`) or through the route (`<db:schema/person>::T`):
 
-- the type is declared at the table's own address in the space's `?typeq` (Marko, 2026-12-06), its rows the level below
-  the table, any number of them: `*db:<table>?typeq` reads `{2}T{*}`, `*db:<table>/<id>?typeq` a row's type, and the
-  inferred type is named by the table's address (`db:<table>`, no query in it, Marko 2026-12-25). The name reads as the
-  table's rows, never as its type, so the type is reached at the table's `?typeq` (`<db:<table>?typeq>::T`), and no row
-  carries it as its tid: the SQL plans name a row by its table's DECLARED type alone (`SchemaSpace.Helper.declared`,
-  which infers nothing), so a row copied into another table never names this one. `*db:<table>` reads the table as
-  data. The first read of a
-  table's `?typeq` infers it (tbleSpace.read). A branch read of the space's `?typeq` (`*db:+/?typeq`, or
-  `*/usr/dr/?typeq` on a space mounted at a path) lists every table's type, keyed by its table: tbleSpace.read infers
-  every table the catalog holds first (`SchemaSpace.Helper.types`), and typeq answers each declaration below the head
-- a column is required when every row holds a value in it (a NULL is an absent field), counted over every row, and
-  `{?}` otherwise; its type is the LCD of its values' types (`Type.Helper.findLCD`); the type is open
-  (`{?}uri::T=>_`)
+- a mount reads none of it (`declaresSchemaOnMount` is false): the set is a member of the machine's instruction set
+  (`BasicInstSet.refer`, no `setup`), and a table is read when a read names it, as the space's discovery is lazy
+- the set holds what the catalog's last read found. A read of a table, or of a pattern or branch below the schema
+  (`db:schema/+`, `db:schema/`), reads the catalog again, one read at a time, and a type that differs is a change of
+  the set (`SchemaSpace.Helper.states`; `isaChanged`, `typeGraph().onWrite`): a name is resolved to the table's type
+  again and a compile that read the set is retaken. A read that finds what the set holds changes nothing. The fallback
+  read (`readDeclared`) reads no catalog
+- the space's `sql` reads the tables the set holds again after DDL (`CREATE`, `ALTER`, `DROP`, `RENAME`, past a leading
+  comment), a table it made read when a read names it, and a write that made a table, gave it a column or recorded a
+  column's value anew as another type (`ExistingTableSchema.altered`) reads that table again; either reads after it
+  succeeded, and a read that fails then is logged, or suppressed in the statement's own failure. Another client's DDL is
+  the type the next read of the schema states: a type named by its vid is as fresh as the catalog's last read, and a
+  read of a table's `?typeq` is one. A write reads no catalog for its own sake (`SchemaSpace.Helper.admit` returns for
+  a schema that describes)
+- each table's type is declared at the table's own address in the space's `?typeq` (Marko, 2026-12-06), its rows the
+  level below the table, any number of them: `*db:<table>?typeq` reads `{2}T{*}`, `*db:<table>/<id>?typeq` a row's
+  type. The declaration is named by the table's address (`db:<table>`, no query in it, Marko 2026-12-25), so it
+  describes (`tbleSpace.describes`): typeq's guard type checks no write by it, as the database checks its columns, and
+  `SchemaSpace.Helper.type` returns a type of the user's own declared there first. A table the catalog no longer lists
+  has its declaration withdrawn (`SchemaSpace.Helper.withdraw`). The name reads as the table's rows, never as its type,
+  and no row carries it as its tid: the SQL plans name a row by its table's DECLARED type alone
+  (`SchemaSpace.Helper.declared`, which a describing schema declares nothing for), so a row copied into another table
+  never names this one. `*db:<table>` reads the table as data. A branch read of the space's `?typeq` (`*db:+/?typeq`,
+  or `*/usr/dr/?typeq` on a space mounted at a path) lists every table's type, keyed by its table: tbleSpace.read reads
+  every table the catalog lists first, and typeq returns each declaration below the head
+- the schema takes no write: `db:schema/<table> -> ...` and `/tble/db/<table> -> ...` are refused. The catalog closes
+  with the space: memory routes no read to it, and it holds no type a name would still find (`tbleCatalog.clear`)
+
+A space that names its own `schema` keeps it, and its types constrain. A table that schema holds no type for is
+inferred with the algorithm in `SchemaSpace.Helper` (Marko, 2026-11-16), from the same catalog fields, no row read:
+
+- a NOT NULL column is required and a nullable one `{?}` (`infer=>[required=>false]` makes every column `{?}`); the
+  type is open (`{?}uri::T=>_`) and named by the table's address
 - a write to a table whose type is inferred widens the type (the directWriter admits the row once the write has passed
-  the space's q-procs, `SchemaSpace.Helper.admit`, so a refused write declares nothing): a new column is `{?}`, a column
-  the row leaves out becomes `{?}`, a value of another type widens the column to the LCD. The inferred type is named by
-  the table's address, its declaration's own, so it describes: typeq's guard judges no write by it, and it shadows no
+  the space's q-procs, `SchemaSpace.Helper.admit`, so a refused write declares nothing; `infer=>[widen=>false]` refuses
+  it instead): a new column is `{?}`, a column the row leaves out becomes `{?}`, a value of another type widens the
+  column to the LCD. The inferred type describes: typeq's guard type checks no write by it, and it shadows no
   declaration above the table
 - a type declared at the table's `?typeq` under another name (`db:people?typeq -> {2}person{*}::T`) declares the table:
   it keeps its own vid, is never widened, and refuses a row it does not hold (the write answers a fail). A type named
@@ -381,8 +414,8 @@ public void close() {
 }
 ```
 
-A table's type leaves with the space's `?typeq`. The schema a space names is not closed with it: spaces share a
-schema, and it lives at its own address.
+A table's type leaves with the space's `?typeq`, and its catalog with the space (`memory().removeSpace`). The schema a
+space names is not closed with it: spaces share a schema, and it lives at its own address.
 
 ## Test infrastructure
 

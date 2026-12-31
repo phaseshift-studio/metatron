@@ -130,6 +130,10 @@
         <a href="../index.html" title="metatron"><img src="../images/favicon-32x32.png" alt="PhaseShift Studio"></a>
         <a href="http://phaseshift.studio">PhaseShift Studio</a>
     </h2>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse"
+            aria-controls="navbarCollapse" aria-expanded="false" aria-label="Navigation">
+        <span class="navbar-toggler-icon"></span>
+    </button>
     <div class="collapse navbar-collapse" id="navbarCollapse">
         <div class="navbar-nav ms-auto p-4 p-lg-0">
             <!----------------------------------------------------------------------------------------------------------
@@ -279,6 +283,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
             <!----------------------------------------------------------------------------------------------------------
              ----------------------------------- TRACTATUS LINK --------------------------------------------------------
              ---------------------------------------------------------------------------------------------------------->
+            <li class="nav-item library" hidden>
+                <button class="nav-link dropdown-toggle" type="button" aria-expanded="false"
+                        aria-controls="library-browser">Library</button>
+                <div id="library-browser" hidden>
+                    <span class="library-label">Collections</span>
+                </div>
+            </li>
             <li class="nav-item">
                 <a class="nav-link" href="../tractatus/index.html">the
                     tractatus</a>
@@ -440,6 +451,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         <span class="article-formats">
                             <a class="article-format" href="../articles/tensor-product-computing-machine.html">html</a>
                             <a class="article-format" href="../articles/tensor-product-computing-machine.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/partitioning-range-algebra.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>Partitioning with the Range Algebra</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/partitioning-range-algebra.html">html</a>
+                            <a class="article-format" href="../articles/partitioning-range-algebra.md">md</a>
                         </span>
                     </li>
                     <li class="article-row">
@@ -705,20 +725,7 @@ Read Ollama&#8217;s model list, convert the JSON to a <code>rec::T</code> and se
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *&lt;http://localhost:11434/api/tags&gt;.as(rec::T)&gt;&gt;models/+.
          filter(&gt;&gt;name.?=&lt;qwen3.5:4b&gt;)
-==&gt;[name=&gt;&lt;qwen3.5:4b&gt;,
-    model=&gt;&lt;qwen3.5:4b&gt;,
-    modified_at=&gt;&lt;2026-10-02T01:56:52.3384474-06:00&gt;,
-    size=&gt;3389983735,
-    digest=&gt;&lt;2a654d98e6fba55d452b7043684e9b57a947e393bbffa62485a7aac05ee4eefd&gt;,
-    details=&gt;[
-     format=&gt;gguf,
-     family=&gt;qwen35,
-     families=&gt;[qwen35],
-     parameter_size=&gt;&lt;4.7B&gt;,
-     quantization_level=&gt;Q4_K_M,
-     context_length=&gt;262144,
-     embedding_length=&gt;2560],
-    capabilities=&gt;[vision,completion,tools,thinking]]</code></pre>
+==&gt;fail::[fail [SocketChannelImpl&lt;204&gt;]][fail][fail]</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -731,13 +738,8 @@ Compare the <code>size</code>, <code>context</code> and <code>skill</code> field
                protocol =&gt; ollama,
                host     =&gt; &lt;http://localhost:11434&gt;,
                llm      =&gt; &lt;qwen3.5:4b&gt;]@qwen3
-==&gt;model::[skill=&gt;[completion,vision,tools,thinking],
-           size=&gt;gB::3.1571,
-           context=&gt;262144,
-           provider=&gt;ollama,
-           protocol=&gt;ollama,
-           host=&gt;http://localhost:11434,
-           llm=&gt;&lt;qwen3.5:4b&gt;]@qwen3</code></pre>
+==&gt;fail::[error at line 1, col 1: unable to construct model::T: fail::['inst apply failure: java.net.ConnectException (at /m/inst/ctor) [SocketChannelImpl&lt;204&gt;]']['java.net.ConnectException [SocketChannelImpl&lt;204&gt;]']['fail']['fail']['fail']
+   	while constructing: model::[provider=&gt;ollama,protocol=&gt;ollama,host=&gt;http://localhost:11434,llm=&gt;&lt;qwen3.5:4b&gt;]@qwen3]</code></pre>
 </div>
 </div>
 <!--
@@ -762,9 +764,7 @@ Read the size from the model and convert it to megabytes and kilobytes with the 
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *qwen3&gt;&gt;size.as(mB::T)
-==&gt;mB::3232.9404
-mtron&gt; *qwen3&gt;&gt;size.as(kB::T)
-==&gt;kB::3310530.9912</code></pre>
+mtron&gt; *qwen3&gt;&gt;size.as(kB::T)</code></pre>
 </div>
 </div>
 </div>
@@ -812,13 +812,8 @@ mtron&gt; agent::[name    =&gt; 'chatter',
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; @chatter.chat('What is 6 times 7? Reply with only the number.')
-==&gt;chat_result::[runtime=&gt;millis::934.0,
-                 time=&gt;datetime::&lt;//2026.12:30/23/32/05/661?tz=-0700&gt;,
-                 prompt=&gt;'What is 6 times 7? Reply with only the number.',
-                 chat=&gt;'42',
-                 user=&gt;'What is 6 times 7? Reply with only the number.']@/usr/chatter/chat_result/1
-mtron&gt; */usr/chatter/chat_result/1/chat
-==&gt;'42'</code></pre>
+==&gt;fail::[inst apply failure: llm provider does not support chatting: noobj{0} (at /m/ai/llm/inst/chat@1)]
+mtron&gt; */usr/chatter/chat_result/1/chat</code></pre>
 </div>
 </div>
 <div class="paragraph">

@@ -130,6 +130,10 @@
         <a href="../index.html" title="metatron"><img src="../images/favicon-32x32.png" alt="PhaseShift Studio"></a>
         <a href="http://phaseshift.studio">PhaseShift Studio</a>
     </h2>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse"
+            aria-controls="navbarCollapse" aria-expanded="false" aria-label="Navigation">
+        <span class="navbar-toggler-icon"></span>
+    </button>
     <div class="collapse navbar-collapse" id="navbarCollapse">
         <div class="navbar-nav ms-auto p-4 p-lg-0">
             <!----------------------------------------------------------------------------------------------------------
@@ -279,6 +283,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
             <!----------------------------------------------------------------------------------------------------------
              ----------------------------------- TRACTATUS LINK --------------------------------------------------------
              ---------------------------------------------------------------------------------------------------------->
+            <li class="nav-item library" hidden>
+                <button class="nav-link dropdown-toggle" type="button" aria-expanded="false"
+                        aria-controls="library-browser">Library</button>
+                <div id="library-browser" hidden>
+                    <span class="library-label">Collections</span>
+                </div>
+            </li>
             <li class="nav-item">
                 <a class="nav-link" href="../tractatus/index.html">the
                     tractatus</a>
@@ -440,6 +451,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         <span class="article-formats">
                             <a class="article-format" href="../articles/tensor-product-computing-machine.html">html</a>
                             <a class="article-format" href="../articles/tensor-product-computing-machine.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/partitioning-range-algebra.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>Partitioning with the Range Algebra</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/partitioning-range-algebra.html">html</a>
+                            <a class="article-format" href="../articles/partitioning-range-algebra.md">md</a>
                         </span>
                     </li>
                     <li class="article-row">
@@ -608,7 +628,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <li class="legend-lvl-2"><a href="#sec-nominal-types">Nominal Types</a></li>
 <li class="legend-lvl-3"><a href="#sec-integrating-nominal-types-with-structural-types">Integrating Nominal Types with Structural Types</a></li>
 <li class="legend-lvl-2"><a href="#sec-type-constructors">Type Constructors</a></li>
-<li class="legend-lvl-3"><a href="#sec-normalizing-constructors">Normalizing Constructors</a></li>
+<li class="legend-lvl-3"><a href="#sec-normalizing-units">Normalizing Units</a></li>
 <li class="legend-lvl-2"><a href="#sec-algebras">Algebras</a></li>
 <li class="legend-lvl-3"><a href="#sec-algebra-inheritance">Algebra Inheritance</a></li>
 <li class="legend-lvl-2"><a href="#sec-mono-types">mono types</a></li>
@@ -1173,10 +1193,10 @@ mtron&gt; natc::2 * -1     ​7​
 </tr>
 </table>
 </div>
-<h4 id="sec-normalizing-constructors" class="discrete">Normalizing Constructors</h4>
+<h4 id="sec-normalizing-units" class="discrete">Normalizing Units</h4>
 <div class="paragraph">
-<p>Constructor normalizes: value to normal form, normal values untouched.
-Time units refine <code>time::T</code> refines <code>real::T</code>, converting units.
+<p>A normalizing constructor maps a value to its normal form and leaves normal values untouched; a unit does the like by its scale.
+Time units refine <code>time::T</code> refines <code>real::T</code>, and a cast measures a time in its unit.
 Snowbutt: 26 h; Punky: 1.5 h.</p>
 </div>
 <div class="listingblock">
@@ -1288,6 +1308,7 @@ Theories (mtron types): <code>ring_theory</code>, <code>field_theory</code>, <co
                  rec[{*}#]::T[?[&lt;#{*}&gt;::T=&gt;tree_rec::T]][ctor?tree_rec&lt;=(#{*}::T){&lt;j&gt;}]@/m/strct/tree_rec,
                  rec[{*}#]::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)][ctor?binary_rec&lt;=(#{*}::T){&lt;j&gt;}]@/m/strct/binary_rec],
                 inst=&gt;[
+                 as?pipe_str&lt;=uri(pipe_str::T){&lt;j&gt;},
                  as?pipe_str&lt;=adj_rec(pipe_str::T){&lt;j&gt;},
                  as?mtrx_str&lt;=adj_rec(mtrx_str::T){&lt;j&gt;},
                  as?adj_rec&lt;=mtrx_str(adj_rec::T){&lt;j&gt;}]]@/m/strct</code></pre>
@@ -1404,7 +1425,7 @@ mtron&gt; {datetime::&lt;//2026.12:2/8/00/00/000?tz=+0000&gt;,'punky'}.order()  
 </div>
 <h4 id="sec-algebra-inheritance" class="discrete">Algebra Inheritance</h4>
 <div class="paragraph">
-<p>Grams/hours/ages compute as refined numbers: declaring nothing inherits first declaration on path to root, unchanged; <code>obj</code> names declaring type, at absolute addresses (<code>/farm/grams</code>).</p>
+<p>Grams/hours/ages compute as refined numbers: a facet not declared is inherited from the first declaration stating it on the path to root, unchanged; <code>obj</code> names the type whose algebra it is, at absolute addresses (<code>/farm/grams</code>).</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -1415,7 +1436,7 @@ mtron&gt; {/farm/grams::61.5,/farm/grams::57.25}.order()     ​3​
 ==&gt;[/farm/grams::57.25,/farm/grams::61.5]
 mtron&gt; /farm/grams::61.5 + /farm/grams::57.25     ​4​
 ==&gt;/farm/grams::118.75
-mtron&gt; */m/math/time/hour?decq.eq(*/m/real?decq)     ​5​
+mtron&gt; */m/math/time/hour?decq.&gt;&gt;theory.eq(*/m/real?decq.&gt;&gt;theory)     ​5​
 ==&gt;true
 mtron&gt; {hour::27.0,hour::26.0}.order()     ​6​
 ==&gt;[hour::26.0,hour::27.0]
@@ -1445,7 +1466,7 @@ mtron&gt; hour::26.0.gt(minute::90.0)     ​8​
 </tr>
 <tr>
 <td><i class="conum" data-value="5"></i><b>5</b></td>
-<td><code>hour</code> refines <code>time</code>, which refines <code>real</code>, and neither declares an algebra: the constructor normalizes, it declares nothing.</td>
+<td><code>hour</code> refines <code>time</code>, which refines <code>real</code>: <code>hour</code> declares its scale alone, so it reads `real&#8217;s theory beside it.</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="6"></i><b>6</b></td>

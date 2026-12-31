@@ -455,6 +455,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/partitioning-range-algebra.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>Partitioning with the Range Algebra</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/partitioning-range-algebra.html">html</a>
+                            <a class="article-format" href="../articles/partitioning-range-algebra.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
                            href="../articles/graph-traversal-rings.html"><i
                                 class="bi bi-share icon-color me-2 isa-row"></i>Graph Traversal Rings</a>
                         <span class="article-formats">
@@ -1501,6 +1510,10 @@ Definition 3, and the until predicate is its upper bound:</p>
 <tr><td><code>{*}a</code></td><td><code>repeat(code=&gt;a,emit=&gt;true)</code></td><td>\(a^* = 1 + a + a^2 + \cdots\)</td></tr>
 </tbody>
 </table>
+<aside class="margin-footnote">
+<p>In the fourth row, <code>loop()</code> counts every iteration. At what count should it stop?</p>
+<p>The ability of a system to represent its own behavior does not entail the ability of that system to control its own behavior.</p>
+</aside>
 <p>The until predicate passes on the object it stops at, so <code>{n}a</code> needs no emit. An open span has no until: its repeat
 ends where a run is empty, which is where the walk halts (Corollary 8). The walk is this repeat with its loop count kept
 on the instruction rather than in a loop frame, and an engine that loops natively runs the same repeat: a span range on

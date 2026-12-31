@@ -444,27 +444,6 @@ the default values are `#{?}` and `#{*}`, respectively.
 
 ```mtron
 mtron> *plus?docq
-==>docs::[obj=>plus?time<=time(time::T){<j>},
-          dom=>'/m/math/time',
-          rng=>'/m/math/time',
-          args=>[0=>'/m/real'],
-          desc=>"""[mapper] add two durations of the same time unit
-   one-to-one...""",
-          example=>['millis::1500.0 + millis::500.0   [-- millis::2000.0 --]']]
-==>docs::[obj=>plus?metric<=metric(metric::T){<j>},
-          dom=>'/m/math/metric',
-          rng=>'/m/math/metric',
-          args=>[0=>'/m/real'],
-          desc=>"""[mapper] add two distances of the same metric unit
-   one-to-o...""",
-          example=>['meter::1500.0 + meter::500.0   [-- meter::2000.0 --]']]
-==>docs::[obj=>plus?imperial<=imperial(imperial::T){<j>},
-          dom=>'/m/math/imperial',
-          rng=>'/m/math/imperial',
-          args=>[0=>'/m/real'],
-          desc=>"""[mapper] add two distances of the same imperial unit
-   one-to...""",
-          example=>['foot::12.0 + foot::36.0   [-- foot::48.0 --]']]
 ==>docs::[obj=>plus?datetime<=datetime(time::T){<j>},
           dom=>'/m/math/datetime',
           rng=>'/m/math/datetime',
@@ -522,9 +501,10 @@ The entry doc above is deliberately brief. These are the deep dives, keyed by ta
   and its security modulators, `sleep`/`stdout`/`stdin`, mounted state) and the full `fsspace::T` tour (configuration,
   MIME detection and the mime-to-tid map, `?mimeq` typed strings, file read/write, binary and structural reads,
   pattern-based access, `lineq` line-level editing).
-* [math instruction set](references/math-instset-mtron.md) -- `/m/math`: the unit types (`time`, `datasize`,
-  `currency`), the `datetime` uri and its construction/arithmetic, `normalize` and the trig/rounding instructions, and
-  the `pi`/`e` constants.
+* [math instruction set](references/math-instset-mtron.md) -- `/m/math`: the unit types on their scales (`time`,
+  `datasize`, `length`, `temperature`; a unit's `?decq` states its factor and offset, and a unit can be declared in
+  mtron), `currency`, the `datetime` uri and its construction/arithmetic, `normalize` and the trig/rounding
+  instructions, and the `pi`/`e` constants.
 * [as-graph](references/cat-instset-mtron.md) -- every `as` instruction read as a property-graph edge (label `as`,
   outV the dom, inV the rng) and `?asq` as its property map: the six edge kinds and what each means when you add a
   cast, how to read an edge that no row declares, the fully generic arg-type cast behind a plain tag, and the

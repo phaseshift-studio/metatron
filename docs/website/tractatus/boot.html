@@ -130,6 +130,10 @@
         <a href="../index.html" title="metatron"><img src="../images/favicon-32x32.png" alt="PhaseShift Studio"></a>
         <a href="http://phaseshift.studio">PhaseShift Studio</a>
     </h2>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse"
+            aria-controls="navbarCollapse" aria-expanded="false" aria-label="Navigation">
+        <span class="navbar-toggler-icon"></span>
+    </button>
     <div class="collapse navbar-collapse" id="navbarCollapse">
         <div class="navbar-nav ms-auto p-4 p-lg-0">
             <!----------------------------------------------------------------------------------------------------------
@@ -279,6 +283,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
             <!----------------------------------------------------------------------------------------------------------
              ----------------------------------- TRACTATUS LINK --------------------------------------------------------
              ---------------------------------------------------------------------------------------------------------->
+            <li class="nav-item library" hidden>
+                <button class="nav-link dropdown-toggle" type="button" aria-expanded="false"
+                        aria-controls="library-browser">Library</button>
+                <div id="library-browser" hidden>
+                    <span class="library-label">Collections</span>
+                </div>
+            </li>
             <li class="nav-item">
                 <a class="nav-link" href="../tractatus/index.html">the
                     tractatus</a>
@@ -440,6 +451,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         <span class="article-formats">
                             <a class="article-format" href="../articles/tensor-product-computing-machine.html">html</a>
                             <a class="article-format" href="../articles/tensor-product-computing-machine.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/partitioning-range-algebra.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>Partitioning with the Range Algebra</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/partitioning-range-algebra.html">html</a>
+                            <a class="article-format" href="../articles/partitioning-range-algebra.md">md</a>
                         </span>
                     </li>
                     <li class="article-row">
@@ -660,16 +680,22 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
    """
 ==&gt;[stdin=&gt;block(/sys/io/stdin?str&lt;=(){&lt;j&gt;}),
     stdout=&gt;/sys/io/stdout?#{?}&lt;=(#{?}::T){&lt;j&gt;}]
-==&gt;[executor=&gt;thread_executor::[
-     stop=&gt;[!*/sys/thread/7b2787e2],
-     run=&gt;[!*/sys/thread/main]]@/sys/thread/executor,
-    &lt;7b2787e2&gt;=&gt;virtual::[
+==&gt;[c4feb995=&gt;virtual::[
      code=&gt;λ(#{*}::T){&lt;j&gt;},
      source=&gt;!*::compiler/analyzer,
-     time=&gt;datetime::&lt;//2026.12:30/23/31/48/052?tz=-0700&gt;]@/sys/thread/7b2787e2,
+     time=&gt;datetime::&lt;//2026.12:31/07/22/28/254?tz=-0700&gt;]@/sys/thread/c4feb995,
+    executor=&gt;thread_executor::[
+     stop=&gt;[
+      !*/sys/thread/965cc111,
+      !*/sys/thread/c4feb995],
+     run=&gt;[!*/sys/thread/main]]@/sys/thread/executor,
     main=&gt;core::[
      code=&gt;λ(#{*}::T){&lt;j&gt;},
-     time=&gt;datetime::&lt;//2026.12:30/23/31/48/143?tz=-0700&gt;]@/sys/thread/main]
+     time=&gt;datetime::&lt;//2026.12:31/07/22/28/519?tz=-0700&gt;]@/sys/thread/main,
+    &lt;965cc111&gt;=&gt;virtual::[
+     code=&gt;λ(#{*}::T){&lt;j&gt;},
+     source=&gt;!*::compiler/analyzer,
+     time=&gt;datetime::&lt;//2026.12:31/07/22/27/218?tz=-0700&gt;]@/sys/thread/965cc111]
 ==&gt;[PATH=&gt;'/home/killswitch/.local/bin:/home/killswitch/.bun/bin:/home...',
     XAUTHORITY=&gt;'/home/killswitch/.Xauthority',
     XMODIFIERS=&gt;'@im=ibus',

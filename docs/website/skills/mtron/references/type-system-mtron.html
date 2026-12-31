@@ -455,6 +455,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../articles/partitioning-range-algebra.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>Partitioning with the Range Algebra</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../articles/partitioning-range-algebra.html">html</a>
+                            <a class="article-format" href="../../../articles/partitioning-range-algebra.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
                            href="../../../articles/graph-traversal-rings.html"><i
                                 class="bi bi-share icon-color me-2 isa-row"></i>Graph Traversal Rings</a>
                         <span class="article-formats">
@@ -827,9 +836,11 @@ mtron&gt; [a=&gt;1,b=&gt;2].?([c=&gt;int::T])  [-- nothing: there is no c --]
 <p>So a computed argument is never an equality test. <code>x.?(f)</code> asks whether <code>f</code> answers on <code>x</code>, not whether <code>x</code> equals
 what <code>f</code> computes; compare two computed values with <code>eq</code>.</p>
 <h4>casting</h4>
-<p><code>.as(T)</code> admits, then constructs: the predicate stack type checks the value, and only an admitted value is given
-<code>T</code>'s name and run through <code>T</code>'s constructor, if it has one. What admits a value depends on the kind of type it is
-cast to.</p>
+<p><code>.as(T)</code> gives a value <code>T</code>'s name once <code>T</code> admits it. A type with a constructor builds from the value first (see
+<em>constructors</em>), and a unit measures a value of another unit of its scale in its own (<code>hour::1.5.as(minute::T)</code> is
+<code>minute::90.0</code>, see <em>scales</em> in the <a href="math-instset-mtron.html">math instruction set</a>); the predicate stack type checks what
+was built. Any other type type checks the value as it is. What admits a value depends on the kind of type it is cast
+to.</p>
 <p>A <strong>structural</strong> type admits by structure, whatever name the value already carries. A hen whose name has two words
 is, by structure, a human:</p>
 <pre><code class="language-mtron">mtron&gt; rec::T[?[name=&gt;str::T,age=&gt;int::T]]@/farm/hen
@@ -960,8 +971,8 @@ first and admits what was built (see constructors):</p>
 <h3>constructors</h3>
 <p>A constructor is an instruction the type runs on a value to build a member. Construction and a cast both run it
 first and then type check what it built; a filter never runs it, so a filter before a cast casts only what already
-is one. A value the type already built is not built again, and an operand of a comparison or of arithmetic is cast
-only when it already is one.</p>
+is one. A value the type already built is not built again, and an operand of a comparison or of arithmetic is never
+built: it is taken into the lhs's type as it is (<a href="#operands">operands</a>).</p>
 <pre><code class="language-mtron">construction and a cast run the constructor; a filter never does
 mtron&gt; int::T[?&gt;0][-&lt;|[is(lt(0)) =&gt; * -1,_ =&gt; _]&gt;&gt;]@natc
 mtron&gt; natc::-2                            [-- natc::2: built into a member on the way in --]
@@ -973,8 +984,8 @@ mtron&gt; -2.as(natc::T)                      [-- natc::2: the cast builds first
 mtron&gt; -2.isa(natc::T)                     [-- nothing: a filter never constructs --]
 mtron&gt; {-2,2}.isa(natc::T).as(natc::T)     [-- natc::2: only the value that already is one --]
 ==&gt;natc::2
-mtron&gt; -2.eq(natc::2)                      [-- false: an operand is cast only when it already is one --]
-==&gt;false
+mtron&gt; natc::2.gt(-2)                      [-- true: -2 is taken into natc as it is, never built into natc::2 --]
+==&gt;true
 </code></pre>
 <p>The predicate judges the value the constructor built, never the input, so a constructor cannot build a value out of
 its own type. Under <code>?&gt;10</code> with a successor constructor, 10 is kept (it builds 11) and 2 is refused (it builds 3),
@@ -988,9 +999,15 @@ mtron&gt; cnat::2                     [-- refused: 2 builds 3, and 3 is not ?&gt
 mtron&gt; 2.as(cnat::T)               [-- refused: the cast builds 3 as well --]
 ==&gt;fail::[inst apply failure: cnat::3 is not a int::T[/m/inst/is(/m/inst/gt(10))][/m/inst/plus(1)]@cnat [structural], built from 2 (at /m/inst/as@1)]
 </code></pre>
-<p>A constructor is a <strong>normalization</strong> when it maps every value to a normal form and leaves a normal form as it is. The
-units of time are the stock case: each unit's constructor turns a value of any other unit into its own.</p>
-<pre><code class="language-mtron">mtron&gt; minute::90.0.as(hour::T)            [-- an hour and a half --]
+<p>A constructor is a <strong>normalization</strong> when it maps every value to a normal form and leaves a normal form as it is:
+<code>natc</code> turns a negative into its magnitude and leaves a positive as it is. A unit normalizes likewise, by its scale
+rather than a constructor (see <em>scales</em> in the <a href="math-instset-mtron.html">math instruction set</a>): a value of another unit
+of the scale is measured in its own.</p>
+<pre><code class="language-mtron">mtron&gt; natc::-2                            [-- natc::2 --]
+==&gt;natc::2
+mtron&gt; natc::2.as(natc::T)                 [-- natc::2: a normal form is left as it is --]
+==&gt;natc::2
+mtron&gt; minute::90.0.as(hour::T)            [-- an hour and a half, by the time scale --]
 ==&gt;hour::1.5
 </code></pre>
 <h3>instructions over types</h3>
@@ -1012,9 +1029,7 @@ count with it.</p>
 <code>?&lt;={2,3}</code> takes two or three, and <code>{0}</code> is the zero type, so <code>?{0}&lt;=str</code> is a terminal and <code>?int{*}&lt;={0}</code> an
 initial. With no <code>&lt;=</code>, a coefficient alone is the dom, so <code>inst?{*}(…)</code> is a barrier and nothing more:</p>
 <pre><code class="language-mtron">mtron&gt; {1,2,3}.inst(){ count() }            [-- {3}1  (an unstated dom meets each member) --]
-==&gt;fail::[1 is not a bool{?}::T (native)]
-==&gt;fail::[2 is not a bool{?}::T (native)]
-==&gt;fail::[3 is not a bool{?}::T (native)]
+==&gt;{3}1
 mtron&gt; {1,2,3}.inst?&lt;={*}(){ count() }      [-- 3     (a barrier: the body meets the whole stream) --]
 ==&gt;3
 mtron&gt; {1,2,3}.inst?{*}(){ count() }        [-- 3     (a coefficient alone is the dom) --]
@@ -1070,6 +1085,38 @@ learns at run time whether a result has left it.</p>
 as a peer's or a space's wildcard, answers <code>#{*}</code>, and the step after it may then bind the wrong overload. State the
 types where that information is lost (<code>*//0/data/+.sum?rec&lt;=rec{*}()</code>), and every step after it binds the rec
 overloads.</p>
+<h4>operands</h4>
+<p>The comparisons, <code>eq</code> and <code>neq</code>, and <code>gt</code>, <code>gte</code>, <code>lt</code> and <code>lte</code> on int, real and str, and real's <code>plus</code>, <code>minus</code>,
+<code>mult</code> and <code>div</code> declare the <code>align</code> law: an argument declared with the instruction's domain is taken into the lhs's
+type as the call binds it. The lhs has precedence on the type, as an expression is written from its lhs: a stream of
+grams plus <code>2.0</code> adds two grams, and nobody writes <code>plus(/farm/grams::2.0)</code>. So a relation and a mutation are the lhs's.
+An operand whose type refines the lhs's or is refined by it, or a bare value of the lhs's base, is taken in as it is: no
+constructor runs and no predicate is asked, and an operation's result is type checked, as any result is. An operand in
+another unit of the lhs's scale is measured in the lhs's unit, and two other types of one carrier meet where one value
+is a member of the other's type. Operands that do not meet are apart: <code>eq</code> and <code>neq</code> compare them as written, an order
+relation returns false, and an operation fails. The law is read where Java builds an instruction; an instruction
+declared with an mtron body is handed its arguments as written.</p>
+<pre><code class="language-mtron">an operand is taken into the lhs's type: the lhs has precedence
+mtron&gt; -2.lt(natc::2)                       [-- true: natc::2 is taken into int --]
+==&gt;true
+mtron&gt; /farm/grams::61.5 + 2.0              [-- /farm/grams::63.5 --]
+==&gt;/farm/grams::63.5
+mtron&gt; real::T[?&gt;0.0]@/farm/kg
+mtron&gt; /farm/kg::3.0 + -2.0                 [-- /farm/kg::1.0: -2.0 is taken in as it is --]
+==&gt;/farm/kg::1.0
+mtron&gt; /farm/kg::3.0 + -5.0         [-- -2.0 is no kg: the result is type checked --]
+==&gt;fail::[inst apply failure: -2.0 is not a real::T[/m/inst/is(/m/inst/gt(0.0))]@/farm/kg (at /m/inst/plus@1)]
+mtron&gt; hour::1.0 + minute::30.0             [-- hour::1.5: the minutes are measured in hours --]
+==&gt;hour::1.5
+mtron&gt; minute::30.0 + hour::1.0             [-- minute::90.0 --]
+==&gt;minute::90.0
+mtron&gt; hour::1.0.gt(meter::1.0)             [-- false: a time and a length are apart --]
+==&gt;false
+mtron&gt; hour::1.0.neq(meter::1.0)            [-- true --]
+==&gt;true
+mtron&gt; hour::1.0 + meter::1.0       [-- an operation on apart operands fails --]
+==&gt;fail::[hour::1.0 and meter::1.0 never meet: they share no scale]
+</code></pre>
 <h3>algebras</h3>
 <p>The values of a type come with operations, and a type's <strong>algebra</strong> states which of those operations form which
 structures. A type declares its algebra once, at its address, in its <code>?decq</code>:</p>
@@ -1152,7 +1199,7 @@ root, unchanged, so the declaration's <code>obj</code> names the type that made 
 <pre><code class="language-mtron">mtron&gt; */farm/grams?decq.eq(*/m/real?decq)                 [-- true: grams declares nothing --]
 ==&gt;true
 mtron&gt; {/farm/grams::61.5,/farm/grams::57.25}.order()      [-- by real's order, the lighter egg first --]
-==&gt;fail::[inst apply failure: /farm/grams::T declares no order (at /m/inst/order@1)]@::proc/fail/24
+==&gt;[/farm/grams::57.25,/farm/grams::61.5]
 mtron&gt; /farm/grams::61.5 + /farm/grams::57.25              [-- by real's plus --]
 ==&gt;/farm/grams::118.75
 mtron&gt; /farm/grams::57.25.zero()                           [-- real's additive identity --]
@@ -1172,7 +1219,7 @@ the refinement does:</p>
 </table>
 <p>An age is a <code>nat</code> under 120. It sorts by nat's order, and its <code>plus</code> can leave it:</p>
 <pre><code class="language-mtron">mtron&gt; {/farm/age::29,/farm/age::7}.order()                [-- by nat's order --]
-==&gt;fail::[inst apply failure: /farm/age::T declares no order (at /m/inst/order@1)]@::proc/fail/27
+==&gt;[/farm/age::7,/farm/age::29]
 mtron&gt; /farm/age::100 + 30                         [-- 130 is no age: the result is judged against the type --]
 ==&gt;fail::[inst apply failure: 130 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
 </code></pre>
@@ -1203,34 +1250,48 @@ mtron&gt; /farm/eggs?decq -&gt; decs::[obj=&gt;/farm/eggs::T,theory=&gt;[rig=&gt
 mtron&gt; ~::compiler/process/typer/audit(/farm/eggs::T)&gt;&gt;theory       [-- the declaration replaced int's ring --]
 ==&gt;[rig,add_monoid,mul_monoid,poset]
 </code></pre>
-<p>A declaration replaces the inherited one whole; it does not merge with it. Writing back a declaration identical to the
-inherited one stores nothing, and the type keeps following its path.</p>
+<p>A declaration's facets are inherited one by one. A facet the type declares replaces the inherited one whole and does not
+merge with it, and each facet it does not declare is read from the first declaration on its path that states it. The
+<code>obj</code> names the type whose algebra the declaration carries. A millisecond declares its scale (see <em>scales</em> in the
+<a href="math-instset-mtron.html">math instruction set</a>) and computes by real's algebra:</p>
+<pre><code class="language-mtron">mtron&gt; */m/math/time/millis?decq.&gt;&gt;scale                  [-- its own --]
+==&gt;[/m/math/time=&gt;[factor=&gt;1000000.0]]
+mtron&gt; */m/math/time/millis?decq.&gt;&gt;obj                    [-- real::T: the theory it reads is real's --]
+==&gt;real::T
+</code></pre>
+<p>Writing back what a type reads stores nothing, and the type keeps following its path. A read written back with a facet
+changed stores that facet beside the type's own, never a copy of what the type inherits.</p>
 <h4>ordering a type by a projection</h4>
 <p>A rec type has no order until it declares one, and the <code>poset</code>'s projection says what to compare. Hens compare by
 age:</p>
 <pre><code class="language-mtron">mtron&gt; {/farm/hen::[name=&gt;'punky',age=&gt;3],/farm/hen::[name=&gt;'snowbutt',age=&gt;7]}.order()   [-- a hen declares no order --]
-==&gt;fail::[inst apply failure: /farm/hen::T declares no order (at /m/inst/order@1)]@::proc/fail/30
+==&gt;fail::[inst apply failure: rec::T[?[name=&gt;str::T,age=&gt;int::T]]@/farm/hen declares no order (at /m/inst/order@1)]
 mtron&gt; /farm/hen?decq -&gt; decs::[obj=&gt;/farm/hen::T,theory=&gt;[poset=&gt;poset_theory::[order=&gt;&gt;&gt;age]]]
 ==&gt;decs::[obj=&gt;/farm/hen::T,
           theory=&gt;[poset=&gt;poset_theory::[order=&gt;rshift(age)]]]
 mtron&gt; {/farm/hen::[name=&gt;'punky',age=&gt;3],/farm/hen::[name=&gt;'snowbutt',age=&gt;7],/farm/hen::[name=&gt;'fuzzy feet',age=&gt;2]}.order()
-==&gt;fail::[inst apply failure: /farm/hen::T declares no order (at /m/inst/order@1)]@::proc/fail/33
+==&gt;[/farm/hen::[name=&gt;'fuzzy feet',age=&gt;2],
+    /farm/hen::[name=&gt;'punky',age=&gt;3],
+    /farm/hen::[name=&gt;'snowbutt',age=&gt;7]]
 mtron&gt; /farm/hen::[name=&gt;'punky',age=&gt;3].lt(/farm/hen::[name=&gt;'snowbutt',age=&gt;7])      [-- true --]
 ==&gt;true
 </code></pre>
 <p>The projection is code that the comparator applies to each value (<code>&gt;&gt;age</code> is stored as <code>rshift(age)</code>), so write it
 unblocked. A blocked <code>|&gt;&gt;age</code> would hand the comparator the code itself, which nothing can compare.</p>
 <h4>order across types</h4>
-<p>Two types of one carrier meet in one: hours and minutes both refine <code>real</code>, so mtron casts one value into the other's
-type before it compares them, as <code>gt</code> and its kin cast their lhs, and a sort keeps the values as written. A pair is
-cast into the type whose path sorts first, and into the other when that type refuses the value (<code>nat::130</code> is no age
-under 120). Two carriers share no order:</p>
+<p>Two types of one carrier meet in one: hours and minutes both refine <code>real</code>, so a sort takes one value of a pair into the
+other's type before it compares them, as <code>gt</code> and its kin take their operand into the lhs's type
+(<a href="#operands">operands</a>), and keeps the values as written. Hours and minutes are units of one scale, so 90 minutes is
+measured as an hour and a half. A pair meets in the type whose path sorts first, else in the other's. Units of two
+scales, and two carriers, share no order:</p>
 <pre><code class="language-mtron">mtron&gt; {hour::26.0,minute::90.0}.order()                   [-- [minute::90.0,hour::26.0]: 90 minutes is an hour and a half --]
 ==&gt;[minute::90.0,hour::26.0]
 mtron&gt; hour::26.0.gt(minute::90.0)                         [-- true: 26 hours is more than 90 minutes --]
 ==&gt;true
+mtron&gt; {hour::1.0,meter::1.0}.order()                                    [-- a time and a length share no order --]
+==&gt;fail::[inst apply failure: metric::T@meter and time::T@hour share no order (at /m/inst/order@1)]
 mtron&gt; {datetime::&lt;//2026.12:2/8/00/00/000?tz=+0000&gt;,'punky'}.order()   [-- a datetime and a str share no order --]
-==&gt;fail::[inst apply failure: str::T and uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@datetime share no order (at /m/inst/order@1)]@::proc/fail/36
+==&gt;fail::[inst apply failure: str::T and uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@datetime share no order (at /m/inst/order@1)]
 </code></pre>
 <p>Which casts exist between two types, and the families they form, is read from the as-graph in the
 <a href="cat-instset-mtron.html">category graph</a>.</p>

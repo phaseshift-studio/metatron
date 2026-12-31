@@ -412,8 +412,8 @@ mtron> [a=>b,b=>c]{+}
 mtron> */m/mach/component/processor?docq
 ==>docs::[obj=>processor::T,
           args=>[
-           {?}analyzer=>"the processor's statistics (analyzer::T), the machine's eva...",
            {?}tracer=>"the processor's diagnostics (tracer::T), as the compiler's ...",
+           {?}analyzer=>"the processor's statistics (analyzer::T), the machine's eva...",
            {?}comp=>'the computers this processor minted, one per evaluation, by...',
            {?}fail=>"the machine's fail stack: an uncaught fail raised outside a..."],
           desc=>"the processor contract of machine::T — a machine's executio..."]
@@ -530,11 +530,19 @@ construction, so its analyzer holds that socket's analysis, read by its registry
 message is a `read` at its wire address, a sent message a `write` there, a hang-up a write of `noobj` (a `delete`),
 and `connections` a gauge beside them. `<scheme>://host:port/#?analq` collates the readings of the socket's addresses
 that asked to be measured. Each socket's q-proc holds its own analyzer, so two servers on one machine never
-share meters — and the network's `~::net/analyzer` still counts the WIRE (`wire/sent`, `wire/recv`, every frame
+share meters — and the network's `~::net/analyzer` still counts the WIRE (`wire/message/sent`, `wire/message/recv`, every frame
 either way), which is a different question from the work one server did, and gauges the peers it holds (`peer`,
 sampled when the analysis is read, so a connect shows before any frame is sent). An `?analq` read of a local socket is
 answered locally even while a peer is declared at that origin: the meters of a socket this machine holds are not a
 peer's to answer.
+
+At `*::net/analyzer/analysis/wire`, each of three counters has a `sent` and a `recv` direction.
+`message` counts WebSocket messages. `byte` counts their payload bytes, including any printed mtron header,
+excluding WebSocket framing. `monad` counts the input carried by a leading `start()` before evaluation.
+A bag of three values reduced by `count()` sends three inputs and returns one. A list or a file reference
+travels as one value regardless of its contents. A finite nonnegative point supplies its multiplicity.
+A negative or open coefficient counts as one item. Subtract readings taken before and after the operation
+to obtain its traffic on an otherwise idle machine.
 
 Read a listener's analysis by its registry key, for example `*::net/listener/http/localhost/8777?analq`.
 `*::net/listener/http/#?analq` streams the analyses of matching HTTP sockets. Append `.sum()` to add their
@@ -544,7 +552,7 @@ A metric no producer records can be attached to the analyzer as a **derived `!` 
 analysis, pulled on demand (the mtron form of a recording rule):
 
 ```mtron
-mtron> ~::net/analyzer/total -> !*~::net/analyzer/analysis/wire/sent.plus(*~::net/analyzer/analysis/wire/recv)
+mtron> ~::net/analyzer/total -> !*~::net/analyzer/analysis/wire/message/sent.plus(*~::net/analyzer/analysis/wire/message/recv)
 ...
 ```
 `*~::net/analyzer/total` then answers the sum, re-derived each read, and stays a sibling of the mergeable
@@ -556,11 +564,11 @@ mtron> ~::net/analyzer/total -> !*~::net/analyzer/analysis/wire/sent.plus(*~::ne
 mtron> */m/mach/thread?docq
 ==>docs::[obj=>/m/mach/thread::T,
           args=>[
-           code=>"the thread's executing code",
            {?}rhs=>'the right-hand side: the last result the thread produced, p...',
-           {?}source=>'what spawned the thread, pointed to by its vid: the thread ...',
+           code=>"the thread's executing code",
+           {?}time=>'the datetime::T when the thread was started',
            {?}loop=>'delay to repeat code evaluation (default is evaluate once)',
-           {?}time=>'the datetime::T when the thread was started'],
+           {?}source=>'what spawned the thread, pointed to by its vid: the thread ...'],
           desc=>'the thread base type']
 ```
 | key    | value                                                            |
@@ -618,7 +626,7 @@ mtron> */m/mach/component/network?docq
           args=>[
            {?}pattern=>'the branch this network answers as a space: <location>net/#...',
            {?}host=>'the host this machine runs on, its canonical hostname by de...',
-           {?}analyzer=>"the network's statistics (analyzer::T): wire/sent and wire/...",
+           {?}analyzer=>"the network's statistics (analyzer::T): wire/{message,byte,...",
            {?}roster=>'what the system knows, connectionless, one listing at the r...',
            {?}peer=>"machine's own connections, one per API: <connect as a path>...",
            {?}listener=>'the sockets this machine serves through, one per authority:...',
@@ -751,17 +759,17 @@ network as `memspace::[pattern=>xyz/#]` indexes into memory.
 
 ```mtron
 mtron> ws_client::[pattern=><ws://localhost:8555/mtron>]
-==>ws_client::[pattern=>ws://localhost:8555/mtron,
-               host=>ws://localhost:8555/mtron,
-               send=>λ(){<j>},
-               send_recv=>λ(){<j>},
-               inst=>[
-                /m/inst/eval=>eval?A{*}<=code(uri::T){<j>},
-                /m/inst/from=>*uri::T,
-                /m/inst/to=>to?A{*}<=A{?}(uri::T){<j>}],
-               status=>!λstatus?bool<=(){<j>},
-               close=>λ(){<j>},
-               on_message=>print('received ${_}')]
+==>[pattern=>ws://localhost:8555/mtron,
+    host=>ws://localhost:8555/mtron,
+    send=>λ(){<j>},
+    send_recv=>λ(){<j>},
+    inst=>[
+     /m/inst/eval=>eval?A{*}<=code(uri::T){<j>},
+     /m/inst/from=>*uri::T,
+     /m/inst/to=>to?A{*}<=A{?}(uri::T){<j>}],
+    status=>!λstatus?bool<=(){<j>},
+    close=>λ(){<j>},
+    on_message=>print('received ${_}')]
 ```
 A client's `inst` is a mini-instset of overrides with the native signatures: `from(<uri>)` reads, `obj.to(<uri>)` writes
 its lhs, and `eval(code)` ships a program for the far side to run. A `ws_client` declares all three, and so does an
@@ -790,9 +798,9 @@ mtron> */m/mach/network_supervisor?docq
 ==>docs::[obj=>network_supervisor::T,
           args=>[
            retry=>'maximum consecutive failed reconnects per peer (default 5, ...',
-           last=>'check: time the latest check began; failure: peer and time ...',
+           status=>"the supervisor thread's state: run, pause, or stop",
            {?}retrying=>'active reconnects by peer key: failures completed, status w...',
-           status=>"the supervisor thread's state: run, pause, or stop"],
+           last=>'check: time the latest check began; failure: peer and time ...'],
           desc=>"the per-level reconciler that keeps a network's index true:...",
           example=>['network_supervisor::[=>] [-- start supervising the current ...']]
 ```

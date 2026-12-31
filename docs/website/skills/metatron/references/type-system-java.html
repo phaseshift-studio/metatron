@@ -455,6 +455,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../articles/partitioning-range-algebra.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>Partitioning with the Range Algebra</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../articles/partitioning-range-algebra.html">html</a>
+                            <a class="article-format" href="../../../articles/partitioning-range-algebra.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
                            href="../../../articles/graph-traversal-rings.html"><i
                                 class="bi bi-share icon-color me-2 isa-row"></i>Graph Traversal Rings</a>
                         <span class="article-formats">
@@ -683,6 +692,17 @@ forms document each slot</li>
 (<code>id()</code> for a carrier ordered as itself, <code>as(int::T)</code> for <code>datetime</code>). <code>gt</code>/<code>gte</code>/<code>lt</code>/<code>lte</code> and
 <code>order</code>/<code>kmerge</code>/<code>sup</code>/<code>inf</code> compare through it, and a type with no order on its path (its own, or the first an
 ancestor declares) cannot be compared</li>
+<li><code>.scale(fURI scale, double factor)</code> / <code>.scale(fURI scale, double factor, double offset)</code> — declare the type a unit
+on <code>scale</code>, one of it holding <code>factor</code> of the scale's base unit, its zero <code>offset</code> of its own steps above the scale's
+zero (<code>base = (value + offset) * factor</code>). <code>create()</code> writes it as the <code>scale</code> facet of the type's <code>?decq</code>
+(<code>decs::[obj=&gt;…,scale=&gt;[&lt;scale&gt;=&gt;[factor=&gt;f,offset=&gt;o]]]</code>), beside any theory, and declares it to
+<code>algebra.Scale</code>, the one table of units: <code>Obj.Helper.construct</code> measures a value of another unit of the scale in the
+type's own before any constructor runs, a value of another scale is refused, and <code>Scale.normalize</code>/<code>Scale.measure</code>
+read it with no type resolved (<code>mathInstSet.millis</code> on a peer that has not imported <code>/m/math</code>). A <code>?decq</code> write that
+states a scale declares a unit from mtron, at an absolute address, and a clear withdraws it; a unit measures reals.
+Choose a base that makes every factor whole (<code>/m/math</code>'s lengths are counted in micrometers, its temperatures in
+ninths of a kelvin): the arithmetic is decimal and a conversion is rounded once, from a 34-digit quotient, so a
+quotient that terminates is exact</li>
 <li><code>.inst(fURI, Poly, BiFunction)</code> — register a custom instruction</li>
 <li><code>.create()</code> — build and register. A type whose <code>isa</code> is a rec and that documents its slots documents exactly the
 fields the rec declares, each at the coefficient it is declared with (<code>{?}host</code> is documented as <code>{?}host</code>): a doc
@@ -745,7 +765,7 @@ Call constructor = jvm.get1(); // transforms values (null or noobj if none)
 </code></pre>
 <ul>
 <li><strong>Predicate</strong> (<code>jvm.get0()</code>): Tests whether a value qualifies as this type. Applied by <code>test()</code>, and to what the constructor built by <code>as()</code>, <code>::</code> and a retag.</li>
-<li><strong>Constructor</strong> (<code>jvm.get1()</code>): Transforms a value to fit the type. Every construction runs it in <code>Obj.Helper.construct(obj, type, name, cast)</code>: a literal's (<code>::</code>), a cast's (<code>as()</code>, unless the value already carries the type's name) and a retag's (<code>objClone</code>, when the new tid names a type with a constructor). That step names what was built (a copy, or in place for an obj of a class of its own), type checks it (always for a cast, through <code>objTypeCheck</code> where <code>type_pred</code> is on otherwise) and closes what the check refuses. Operand alignment (<code>Inst.Helper.alignLHSType</code>/<code>alignRHSType</code>) casts only a member, so a comparison never builds one. If absent, <code>as()</code> is a pure test (fails on non-members), save under a sum: where <code>type_pred</code> type checks construction, <code>as()</code> of a sum re-tags the value with the one term that holds it, as construction does (<code>1.as(ab::T)</code> is <code>1</code> under <code>&lt;/m/{int,str}&gt;::T@ab</code>), and refuses a value two terms hold (ambiguous).</li>
+<li><strong>Constructor</strong> (<code>jvm.get1()</code>): Transforms a value to fit the type. Every construction runs it in <code>Obj.Helper.construct(obj, type, name, cast)</code>: a literal's (<code>::</code>), a cast's (<code>as()</code>, unless the value already carries the type's name) and a retag's (<code>objClone</code>, when the new tid names a type with a constructor or a unit). A unit's step comes first: <code>Scale.convert</code> measures a value of another unit of the type's scale in the type's unit, and a value of another scale is refused. That step names what was built (a copy, or in place for an obj of a class of its own), type checks it (always for a cast, through <code>objTypeCheck</code> where <code>type_pred</code> is on otherwise) and closes what the check refuses. Operand alignment runs no constructor: for an instruction that declares <code>Law.align</code>, <code>Processor.Helper.applyArgs</code> binds each argument declared with its domain into the lhs's type (<code>Inst.Alignment</code>, through <code>Inst.Helper.align</code>). An operand whose type refines the lhs's or is refined by it, or a bare value of its base, is relabeled; another unit of the lhs's scale is measured in the lhs's unit (-100 °C against a kelvin is 173.15); any two other types of one carrier meet where one value is a member of the other's type; arithmetic refuses two units of an interval scale (<code>Scale.mixesUnits</code>); and the result, never the operand, is type checked. Operands that do not meet are apart: <code>eq</code> and <code>neq</code> compare them as written, an order relation returns false, and an operation fails. A meeting is decided once per pair of absolute types while the type graph records generations (<code>TypeGraph.memoizes</code>). Only <code>InstBuilder</code> computes the alignment, so an instruction with an mtron body is handed its arguments as written. If absent, and the type is no unit, <code>as()</code> is a pure test (fails on non-members), save under a sum: where <code>type_pred</code> type checks construction, <code>as()</code> of a sum re-tags the value with the one term that holds it, as construction does (<code>1.as(ab::T)</code> is <code>1</code> under <code>&lt;/m/{int,str}&gt;::T@ab</code>), and refuses a value two terms hold (ambiguous).</li>
 </ul>
 <p>A structural type has a predicate; a nominal type does not. Either can have a constructor.</p>
 <h4>Predicate stack</h4>

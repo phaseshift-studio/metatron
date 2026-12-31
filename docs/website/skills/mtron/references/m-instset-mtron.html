@@ -455,6 +455,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../articles/partitioning-range-algebra.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>Partitioning with the Range Algebra</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../articles/partitioning-range-algebra.html">html</a>
+                            <a class="article-format" href="../../../articles/partitioning-range-algebra.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
                            href="../../../articles/graph-traversal-rings.html"><i
                                 class="bi bi-share icon-color me-2 isa-row"></i>Graph Traversal Rings</a>
                         <span class="article-formats">
@@ -792,6 +801,13 @@ mtron&gt; [a=&gt;{2}1] =o= [a=&gt;{3}1]         [-- the points multiply --]
 ==&gt;[a=&gt;{6}1]
 mtron&gt; [a=&gt;1,b=&gt;2] =o= [_=&gt;_]          [-- [_=&gt;_] is the one --]
 ==&gt;[a=&gt;1,b=&gt;2]
+mtron&gt; [a=&gt;[b=&gt;c]].rot(1)             [-- c moves to the front of the path --]
+==&gt;[c=&gt;[a=&gt;b]]
+mtron&gt; [a=&gt;b].shuffle([x=&gt;y])         [-- all six orders with a before b and x before y --]
+==&gt;[a=&gt;[b=&gt;[x=&gt;y],x=&gt;[b=&gt;y,y=&gt;b]],
+    x=&gt;[a=&gt;[b=&gt;y,y=&gt;b],y=&gt;[a=&gt;b]]]
+mtron&gt; [a=&gt;a].shuffle([a=&gt;a])         [-- the six equal paths add --]
+==&gt;[a=&gt;[a=&gt;[a=&gt;{6}a]]]
 mtron&gt; [a=&gt;b,b=&gt;a].cycle()             [-- no walk comes back to its key --]
 ==&gt;0
 mtron&gt; [a=&gt;b,b=&gt;a]{2}.cycle()          [-- two hops: a=&gt;b=&gt;a and b=&gt;a=&gt;b each come back once --]
@@ -989,16 +1005,16 @@ mtron&gt; 1 + 2                          [-- sugar sytnax for previous --]
 ==&gt;3
 mtron&gt; {1,2,3}.plus(2)                [-- {3,4,5} (applied to each obj in the stream) --]
 ==&gt;5
-==&gt;3
 ==&gt;4
+==&gt;3
 mtron&gt; {1,2,3}.mult(10)               [-- {10,20,30} --]
 ==&gt;30
-==&gt;10
 ==&gt;20
+==&gt;10
 mtron&gt; {1,2,3} * 10                   [-- sugar syntax for previous --]
 ==&gt;30
-==&gt;10
 ==&gt;20
+==&gt;10
 mtron&gt; 1.plus(1.plus(1))              [-- 3 (nested) --]
 ==&gt;3
 mtron&gt; {1,2,3,4}.prod()               [-- 24 --]
@@ -1018,8 +1034,8 @@ mtron&gt; {1,2,3,4,5}.reduce(|plus(0))   [-- 15 (| necessary to block evaluation
 ==&gt;2
 mtron&gt; {1,2,3}.map(_).plus(2)      [-- {3,4,5} --]
 ==&gt;5
-==&gt;3
 ==&gt;4
+==&gt;3
 </code></pre>
 <p><strong>compound ops:</strong> <code>inst?rng&lt;=dom(args){body}</code> for inline insts (lambdas):</p>
 <pre><code class="language-mtron">mtron&gt; {1,2,3}.inst?int&lt;=int(a=&gt;plus(2)){ plus(*a) }      [-- {4,8,18} --]
@@ -1136,6 +1152,17 @@ mtron&gt; (p=&gt;q).deriv((x=&gt;q))                       [-- rel zero --]
 mtron&gt; (p=&gt;q=&gt;r=&gt;s).deriv([(p=&gt;q),(q=&gt;r)])       [-- r=&gt;s --]
 ==&gt;r=&gt;s
 </code></pre>
+<p>On a rec, <code>deriv</code> compares the stored vertices of each path with each prefix. A nested record in a value
+continues the path. A record key stays a single vertex. Instructions stay
+unevaluated. The last matched vertex starts the residual path. A complete match contributes
+<code>[_=&gt;_]</code> and a miss contributes <code>[=&gt;]</code>. The point coefficients multiply and equal residual paths add.</p>
+<pre><code class="language-mtron">mtron&gt; [a=&gt;[b=&gt;{c,d}]].deriv([a=&gt;b])         [-- both paths continue from b --]
+==&gt;[b=&gt;{c,d}]
+mtron&gt; [a=&gt;b].deriv([a=&gt;b])                  [-- the empty path --]
+==&gt;[id()=&gt;id()]
+mtron&gt; [a=&gt;[b=&gt;[c=&gt;d]]].deriv([[a=&gt;b],[b=&gt;c]])  [-- consume two prefixes in order --]
+==&gt;[c=&gt;d]
+</code></pre>
 <p>On <code>lst::T</code>, the same action consumes leading letters under list concatenation.
 For relative data words made of ordinary segments, differentiation commutes with conversion. Differentiating <code>a/b/c</code> by
 <code>a/b</code>
@@ -1194,9 +1221,7 @@ mtron&gt; 'a b c'.split(' ')                            [-- [&quot;a&quot;, &quo
 mtron&gt; 'a b c'-&lt;' '                                  [-- sugar syntax for previous --]
 ==&gt;['a','b','c']
 mtron&gt; {'a','b','c'}&gt;-'-'                            [-- 'a-b-c'  (merge with separator) --]
-==&gt;'b'
-==&gt;'c'
-==&gt;'a'
+==&gt;'a-b-c'
 mtron&gt; 'ab3cd'.select('\d+')                         [-- ['3'] --]
 ==&gt;['3']
 mtron&gt; 'ab3cd'.select('\d{2}')                       [-- [,]  (no match — empty pair) --]
@@ -1312,19 +1337,19 @@ mtron&gt; posint::-1           [-- refused: a predicate-only type has no constru
 <h3>8. mapping &amp; filtering</h3>
 <pre><code class="language-mtron">mtron&gt; {1,2,3,4}.map(+2)                [-- {3,4,5,6} --]
 ==&gt;5
+==&gt;6
 ==&gt;3
 ==&gt;4
-==&gt;6
 mtron&gt; {1,2,3,4}.map(_).plus(2)         [-- same --]
 ==&gt;5
+==&gt;6
 ==&gt;3
 ==&gt;4
-==&gt;6
 mtron&gt; {1,2,3,4}.map(map(+2))           [-- nested --]
 ==&gt;5
+==&gt;6
 ==&gt;3
 ==&gt;4
-==&gt;6
 mtron&gt; {1,2,3}.is(gt(1))                [-- {2,3}  (filter: keep the members the predicate admits) --]
 ==&gt;3
 ==&gt;2
@@ -1339,8 +1364,8 @@ mtron&gt; [a=&gt;1,b=&gt;2,c=&gt;3]==[a=&gt;_]                                  
 mtron&gt; [a=&gt;1,b=&gt;2,c=&gt;3]==[a=&gt;+10]                                 [-- [a=&gt;11] --]
 ==&gt;[a=&gt;11]
 mtron&gt; {[a=&gt;1],[a=&gt;2],[a=&gt;3]}==[a=&gt;?&gt;=2.+10]                      [-- {[a=&gt;12],[a=&gt;13]} --]
-==&gt;[a=&gt;13]
 ==&gt;[a=&gt;12]
+==&gt;[a=&gt;13]
 mtron&gt; [1,2,3]==[_,plus(5),_]                                     [-- [1,7,3] --]
 ==&gt;[1,7,3]
 </code></pre>
@@ -1384,11 +1409,11 @@ mtron&gt; (1=&gt;2=&gt;3).select([{*}_,plus(1)])           [-- 1=&gt;2=&gt;4 --]
 <p><code>lhs ? predicate</code> is the filter: it keeps the lhs when the predicate admits it and yields <code>noobj</code> when it does
 not. A rec predicate matches structurally — the value's field is checked against the field's type:</p>
 <pre><code class="language-mtron">mtron&gt; {[a=&gt;1],[a=&gt;2],[a=&gt;3]}?[a=&gt;is(gt(1))]   [-- {[a=&gt;2],[a=&gt;3]}  (the rec predicate matches each rec's a-field) --]
+==&gt;[a=&gt;2]
 ==&gt;[a=&gt;3]
-==&gt;[a=&gt;2]
 mtron&gt; {[a=&gt;1],[a=&gt;2],[a=&gt;3]}?[a=&gt;is(lt(3))]   [-- {[a=&gt;1],[a=&gt;2]}  (the same shape admits the low fields) --]
-==&gt;[a=&gt;2]
 ==&gt;[a=&gt;1]
+==&gt;[a=&gt;2]
 </code></pre>
 <p><strong><code>isa()</code> is for uris, not values.</strong> Its live row is <code>where?uri&lt;=uri(rec)</code>: the arg is a profile over the uri's
 fields, the uri is projected against it, and the uri passes through only when the projection agrees with the
@@ -1413,10 +1438,12 @@ stream of uris, rels or recs into one polynomial, their sum, which split (<code>
 ==&gt;2
 ==&gt;3
 mtron&gt; {&lt;x/a&gt;,&lt;x/b&gt;}&gt;-                      [-- &lt;x/{a,b}&gt;  (uris collect into their sum) --]
-==&gt;&lt;x/{a,b}&gt;
+==&gt;x/b
+==&gt;x/a
 mtron&gt; {(1=&gt;2),(1=&gt;3),(2=&gt;4)}&gt;-             [-- {1=&gt;{2,3},2=&gt;4}  (rels collect into their sum, one rel per head) --]
-==&gt;1=&gt;{2,3}
+==&gt;1=&gt;2
 ==&gt;2=&gt;4
+==&gt;1=&gt;3
 mtron&gt; {[a=&gt;1],[a=&gt;2]}&gt;-                    [-- [a=&gt;{1,2}]  (recs collect into one rec) --]
 ==&gt;[a=&gt;1]
 ==&gt;[a=&gt;2]
@@ -1474,8 +1501,8 @@ menu entry X of the <a href="distributed-computing-mtron.html">distributed compu
 <pre><code class="language-mtron">mtron&gt; {1,2,3,4}.partition(mod(2) =&gt; {?0 =&gt; plus(10), ?1 =&gt; plus(20)})   [-- the evens down ?0, the odds down ?1 --]
 ==&gt;23
 ==&gt;21
-==&gt;14
 ==&gt;12
+==&gt;14
 mtron&gt; {1,2,3,4}.partition(mod(2) =&gt; {?0 =&gt; sum(), ?1 =&gt; sum()})         [-- {6,4}  (each route folds its whole share) --]
 ==&gt;4
 ==&gt;6
@@ -1687,8 +1714,8 @@ mtron&gt; 10.to(a).plus(10).to(b).math('a+b')   [-- 30.0  --]
 ==&gt;[a,b,c]
 mtron&gt; {a,b,c}&gt;-/                         [-- a/b/c --]
 ==&gt;b
-==&gt;c
 ==&gt;a
+==&gt;c
 mtron&gt; a/b/c.split(/).merge(/)            [-- a/b/c --]
 ==&gt;a/b/c
 mtron&gt; a/b/c.split(/).merge(/).mult(&lt;.&gt;)  [-- a/b/c  (identity) --]
@@ -1795,6 +1822,9 @@ mtron&gt; &lt;//0&gt;.shuffle(&lt;//0/b&gt;)             [-- a route and data in
 mtron&gt; &lt;::a::&gt;.shuffle(&lt;::b::&gt;)           [-- two machines interleave nothing: the zero --]
 ==&gt;&lt;noobj&gt;
 </code></pre>
+<p>For recs, <code>shuffle</code> interleaves the vertices of each pair of paths. Each path keeps its own order.
+The point coefficients multiply and equal paths add. The product commutes and associates,
+<code>[=&gt;]</code> absorbs and <code>[_=&gt;_]</code> is the empty word. An instruction held as a vertex moves without running.</p>
 <p>For rels, <code>shuffle?rel{*}&lt;=rel{*}(rel{*}::T)</code> interleaves each lhs walk with each rhs walk. Each
 vertex is the uri product of the current vertices, with the lhs coordinate first. Each step advances
 one coordinate. Two edges give the two walks around their square in the box product. The points on
@@ -1816,6 +1846,10 @@ mtron&gt; {a=&gt;b,c=&gt;d}.shuffle({y=&gt;x,z=&gt;w}).-&lt;(dom()=&gt;rng().rng
 ==&gt;{2}(c/z=&gt;d/w)
 </code></pre>
 <h4>rot (rotation)</h4>
+<p>On a rec, <code>rot(k)</code> moves the vertices of each path forward by <code>k</code> positions modulo its length.
+A negative shift moves them backward. Stored instructions move without running. A rec or rel key
+cannot turn into the last vertex, where it would extend the path. Wherever converse
+is defined, <code>R.rot(k).conv()</code> equals <code>R.conv().rot(-k)</code>. For paths of two vertices, one turn is the converse.</p>
 <p><code>u.rot(k)</code> pushes each term's data forward <code>k</code> positions, cyclically: the last segment wraps to the front, and a
 negative <code>k</code> turns the other way. The location, the query and the branch marker ride along, and a sum turns term by
 term, each by its own length. A shift is an integer, so one with a mass (<code>{2}1</code>, a sum of shifts) is refused, and so
@@ -1928,7 +1962,7 @@ mtron&gt; {{-1}(a=&gt;b)}.join({a=&gt;b})        [-- the greater of minus one an
 mtron&gt; {a=&gt;b,a=&gt;c}.mult({b=&gt;d}.join({c=&gt;d}))                  [-- two paths give point two --]
 ==&gt;{2}(a=&gt;d)
 mtron&gt; {a=&gt;b,a=&gt;c}.mult({b=&gt;d}).join({a=&gt;b,a=&gt;c}.mult({c=&gt;d})) [-- the greater of one and one --]
-==&gt;{2}(a=&gt;d)
+==&gt;a=&gt;d
 </code></pre>
 <hr />
 <h3>18. failure &amp; error handling</h3>
@@ -1957,8 +1991,8 @@ mtron&gt; &gt;-.sum()                       [-- sum flattens the coefficient bar
 <p>Collections distribute operations:</p>
 <pre><code class="language-mtron">mtron&gt; {1,2,3}.plus(2)                [-- {3,4,5} --]
 ==&gt;5
-==&gt;3
 ==&gt;4
+==&gt;3
 mtron&gt; {1,2,3}&gt;-                      [-- unmerge — flattens barriers --]
 ==&gt;1
 ==&gt;2

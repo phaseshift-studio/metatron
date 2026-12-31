@@ -130,6 +130,10 @@
         <a href="../index.html" title="metatron"><img src="../images/favicon-32x32.png" alt="PhaseShift Studio"></a>
         <a href="http://phaseshift.studio">PhaseShift Studio</a>
     </h2>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse"
+            aria-controls="navbarCollapse" aria-expanded="false" aria-label="Navigation">
+        <span class="navbar-toggler-icon"></span>
+    </button>
     <div class="collapse navbar-collapse" id="navbarCollapse">
         <div class="navbar-nav ms-auto p-4 p-lg-0">
             <!----------------------------------------------------------------------------------------------------------
@@ -279,6 +283,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
             <!----------------------------------------------------------------------------------------------------------
              ----------------------------------- TRACTATUS LINK --------------------------------------------------------
              ---------------------------------------------------------------------------------------------------------->
+            <li class="nav-item library" hidden>
+                <button class="nav-link dropdown-toggle" type="button" aria-expanded="false"
+                        aria-controls="library-browser">Library</button>
+                <div id="library-browser" hidden>
+                    <span class="library-label">Collections</span>
+                </div>
+            </li>
             <li class="nav-item">
                 <a class="nav-link" href="../tractatus/index.html">the
                     tractatus</a>
@@ -440,6 +451,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         <span class="article-formats">
                             <a class="article-format" href="../articles/tensor-product-computing-machine.html">html</a>
                             <a class="article-format" href="../articles/tensor-product-computing-machine.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/partitioning-range-algebra.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>Partitioning with the Range Algebra</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/partitioning-range-algebra.html">html</a>
+                            <a class="article-format" href="../articles/partitioning-range-algebra.md">md</a>
                         </span>
                     </li>
                     <li class="article-row">
@@ -607,7 +627,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">2</span><span class="instset-stat-l">types</span></div><div class="instset-stat"><span class="instset-stat-n">13</span><span class="instset-stat-l">insts</span></div><div class="instset-stat"><span class="instset-stat-n">1</span><span class="instset-stat-l">spaces</span></div><div class="instset-stat"><span class="instset-stat-n">12</span><span class="instset-stat-l">rewrites</span></div><div class="instset-stat"><span class="instset-stat-n">1</span><span class="instset-stat-l">defined elsewhere</span></div></div>
         <div class="instset-meta-foot">
             
-            <span class="instset-built">built December 30, 2026</span>
+            <span class="instset-built">built December 31, 2026</span>
         </div>
     </div>
 </header><div class="instset-subnav" id="instset-subnav">
@@ -1045,7 +1065,7 @@ maps an obj to objs (rng_c = {0,})</p>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> returns the lhs edge&#39;s head and tail vertices, if the edge&#39;s label is among the arg labels</p>
 </div><div class="card-body py-2">
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#an edge: its relation, or the record a label naming another space reads" class="text-info">an edge: its relation, or the record a label naming another space reads</a> <span class="text-light">=&gt;</span> <a href="#both vertices: the edge's head and tail" class="text-success">both vertices: the edge&#39;s head and tail</a></pre>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#an edge: its relation, or the record a label its graph routes away reads" class="text-info">an edge: its relation, or the record a label its graph routes away reads</a> <span class="text-light">=&gt;</span> <a href="#both vertices: the edge's head and tail" class="text-success">both vertices: the edge&#39;s head and tail</a></pre>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__db__grph__inst__gremlin">
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
@@ -1122,7 +1142,7 @@ maps an obj to objs (rng_c = {0,})</p>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> returns the lhs edge head vertex, if the edge&#39;s label is among the arg labels</p>
 </div><div class="card-body py-2">
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#an edge: its relation, or the record a label naming another space reads" class="text-info">an edge: its relation, or the record a label naming another space reads</a> <span class="text-light">=&gt;</span> <a href="#the incoming vertex, or nothing when the edge's label is not among the arg labels" class="text-success">the incoming vertex, or nothing when the edge&#39;s label is not among the arg labels</a></pre>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#an edge: its relation, or the record a label its graph routes away reads" class="text-info">an edge: its relation, or the record a label its graph routes away reads</a> <span class="text-light">=&gt;</span> <a href="#the incoming vertex, or nothing when the edge's label is not among the arg labels" class="text-success">the incoming vertex, or nothing when the edge&#39;s label is not among the arg labels</a></pre>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__db__grph__inst__label">
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">
@@ -1199,7 +1219,7 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> returns the lhs edge tail vertex, if the edge&#39;s label is among the arg labels</p>
 </div><div class="card-body py-2">
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#an edge: its relation, or the record a label naming another space reads" class="text-info">an edge: its relation, or the record a label naming another space reads</a> <span class="text-light">=&gt;</span> <a href="#the outgoing vertex, or nothing when the edge's label is not among the arg labels" class="text-success">the outgoing vertex, or nothing when the edge&#39;s label is not among the arg labels</a></pre>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#an edge: its relation, or the record a label its graph routes away reads" class="text-info">an edge: its relation, or the record a label its graph routes away reads</a> <span class="text-light">=&gt;</span> <a href="#the outgoing vertex, or nothing when the edge's label is not among the arg labels" class="text-success">the outgoing vertex, or nothing when the edge&#39;s label is not among the arg labels</a></pre>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__db__grph__inst__values">
     <div class="card-header d-flex justify-content-between align-items-center py-2     text-light border-bottom border-secondary">

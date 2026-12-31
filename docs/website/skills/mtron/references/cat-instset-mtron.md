@@ -148,11 +148,13 @@ instance carries: the roles are its fields, the rules what to do with them. The 
 | `right_monoid_action_theory` | `action`, `monoid` | A monoid $(S,\circ,1)$ acts on a set $X$ with $x\cdot 1=x$ and $(x\cdot s)\cdot t=x\cdot(s\circ t)$. The named scalar monoid supplies `op` and `id`. The declaration at `*/m/inst/skip?decq.>>theory/right_monoid_action` describes forward skips on ordered streams under the `add_monoid` of natural numbers. No addition on $X$ is required. |
 | `monoid_action_theory` | `action`, `add`, `zero`, `one`, `monoid` | two-sorted, $\langle X, S, \cdot, +, \circ, 0, 1 \rangle$ with no sum of scalars: a monoid $(S, \circ, 1)$ acting on $X$ by additive maps, $x \cdot 1 = x$, $(x \cdot s) \cdot t = x \cdot (s \circ t)$, $(x + y) \cdot s = x \cdot s + y \cdot s$ and $0 \cdot s = 0$. The `monoid` role names the acting monoid by its form, and $\circ$ is that monoid's `op`, read from the scalars' own algebra. uri declares rotation under `monoid_action_a`: the integers rotate its data through their `add_monoid` (`<a/b/c>.rot(1)` is `<c/a/b>`), `+` its sum, `<noobj>` its zero, and its one the identity function `id()`, a role of the carrier: the identity shift, `0`, is the named monoid's own `id`, and the unit law reads $x \cdot 0 = \mathrm{id}(x)$ |
 
-A type that declares nothing has the algebra on its path. Its `?decq` answers the first declaration on its path to the
-root, the path instruction admission walks (`second → time → real`, and past a predicate as admission walks past one),
-unchanged, so its `obj` names the type that declared it: `*/m/math/time/second?decq` answers real's, `obj=>real::T`.
-Declaring a `?decq` of its own is how a type says its algebra differs (nat declares a `rig` over int's operations), and
-it replaces the inherited one; writing an inherited declaration back stores nothing.
+A type that declares nothing has the algebra on its path. Its `?decq` returns the first declaration on its path to the
+root, the path instruction admission traverses (`time → real`, and past a predicate as admission passes one),
+unchanged, so its `obj` names the type that declared it: `*/m/math/time?decq` returns real's, `obj=>real::T`. A type
+that declares some facets reads each other facet from the first declaration on its path that states it, its `obj`
+naming the type whose algebra it carries: `*/m/math/time/second?decq` is its own `scale` beside real's `theory`, with
+`obj=>real::T`. Declaring a theory of its own is how a type says its algebra differs (nat declares a `rig` over int's
+operations), and it replaces the inherited one; writing an inherited declaration back stores nothing.
 
 A one-off type, one a frame binds by a relative name (`real::T@grams`), has its parent's algebra as well: `order()`,
 the law rewrites and `~::compiler/process/typer/audit(T)` read it through the same walk. Its own `?decq` is not that read: a frame
@@ -328,6 +330,7 @@ mtron> |plus?int<=int(int::T).as(morphism::T)>>law
 | `nomadic`                 | changes the current machine (`move`, `push`, `pop`, `cut`): the rest of the chain is compiled where it lands, never here                                                                                                                                                                                                                                                                 |
 | `partial`                 | pass-through-or-drop $\{0,1\}$ — the optional (maybe) lift of a value                                                                                                                                                                                                                                                                                                                    |
 | `poset`                   | the carrier is partially ordered — these insts are its comparisons                                                                                                                                                                                                                                                                                                                       |
+| `align`                   | an operand of the carrier is taken into the lhs's type as the call binds it: the lhs has precedence on the type, a refinement is relabeled and a unit converted into the lhs's unit; `eq` and `neq` compare an operand apart from the lhs as written, an order relation is false and an operation fails. Read where Java builds the instruction                                          |
 
 ## the declared rewrites — laws as rules
 
@@ -764,7 +767,7 @@ turns nothing live:
 
 ```mtron
 mtron> 0.spawn(<//localhost/peer>,<//peer>).-<[host=>_].as(ws_client::T)>>host
-==>ws://localhost:37499/mtron
+==>ws://localhost:36879/mtron
 mtron> *::net
 ==>network::[pattern=>::net/#,
              analyzer=>analyzer::[
@@ -814,18 +817,18 @@ form a tree. Every rewrite of the machine's pool is an edge, so the rewrite tabl
 
 ```mtron
 mtron> [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:37499?hop=0>,
+==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:36879?hop=0>,
                           start({1,2,3,4,5}).plus?int<=int(10).sum?int<=int{*}())).sum(),
-           where=>[[span=>at]=>[//localhost:37499=>1]]]]
+           where=>[[span=>at]=>[//localhost:36879=>1]]]]
 ```
 A keyed fold distributes the same way, its master recombining pointwise: the `sum()` after the branch deep-merges the
 partial recs and `select([_=>sum()])` folds each key (see *the deep merge*).
 
 ```mtron
 mtron> [start({1,2,3,4,5,6}).group([mod(3)=>sum()])]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:37499?hop=0>,
+==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:36879?hop=0>,
                           start({1,2,3,4,5,6}).group?rec<=int{*}([mod(3)=>sum()]))).sum?rec<=rec{*}().select([id()=>sum()]),
-           where=>[[span=>at]=>[//localhost:37499=>1]]]]
+           where=>[[span=>at]=>[//localhost:36879=>1]]]]
 ```
 ### may / must — the fiber modality
 
@@ -862,7 +865,7 @@ map** (who is dialed) — and is not a rewrite projection at all: a place is a m
 ```mtron
 mtron> <//localhost>.as(place::T)
 ==>place::[obj=>//localhost,
-           authority=>[ws://localhost:37499],
+           authority=>[ws://localhost:36879],
            linked_to=>!λ(){<j>},
            linked_from=>!λ(){<j>},
            status=>!λ(){<j>}]

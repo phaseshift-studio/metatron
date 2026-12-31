@@ -130,6 +130,10 @@
         <a href="../index.html" title="metatron"><img src="../images/favicon-32x32.png" alt="PhaseShift Studio"></a>
         <a href="http://phaseshift.studio">PhaseShift Studio</a>
     </h2>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse"
+            aria-controls="navbarCollapse" aria-expanded="false" aria-label="Navigation">
+        <span class="navbar-toggler-icon"></span>
+    </button>
     <div class="collapse navbar-collapse" id="navbarCollapse">
         <div class="navbar-nav ms-auto p-4 p-lg-0">
             <!----------------------------------------------------------------------------------------------------------
@@ -279,6 +283,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
             <!----------------------------------------------------------------------------------------------------------
              ----------------------------------- TRACTATUS LINK --------------------------------------------------------
              ---------------------------------------------------------------------------------------------------------->
+            <li class="nav-item library" hidden>
+                <button class="nav-link dropdown-toggle" type="button" aria-expanded="false"
+                        aria-controls="library-browser">Library</button>
+                <div id="library-browser" hidden>
+                    <span class="library-label">Collections</span>
+                </div>
+            </li>
             <li class="nav-item">
                 <a class="nav-link" href="../tractatus/index.html">the
                     tractatus</a>
@@ -440,6 +451,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         <span class="article-formats">
                             <a class="article-format" href="../articles/tensor-product-computing-machine.html">html</a>
                             <a class="article-format" href="../articles/tensor-product-computing-machine.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/partitioning-range-algebra.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>Partitioning with the Range Algebra</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/partitioning-range-algebra.html">html</a>
+                            <a class="article-format" href="../articles/partitioning-range-algebra.md">md</a>
                         </span>
                     </li>
                     <li class="article-row">
@@ -667,7 +687,9 @@ Moreover, with metatron&#8217;s type system, schemas and type checking are avail
 mtron&gt; grphspace::[
          pattern  =&gt; g:#,
          schema   =&gt; /tp3/modern,
-         route    =&gt; [g: =&gt; &lt;&gt;],
+         route    =&gt; [g:     =&gt; &lt;&gt;,
+                      g:hot  =&gt; /te/hot,
+                      g:cold =&gt; /te/cold],
          config   =&gt; [
            dataset         =&gt; &lt;org.apache.tinkerpop.gremlin.LoadGraphWith.GraphData.MODERN&gt;,
            &lt;gremlin.graph&gt; =&gt; &lt;org.apache.tinkerpop.gremlin.tinkergraph.structure.TinkerGraph&gt;]
@@ -699,7 +721,7 @@ mtron&gt; *g:person/+     ​5​
 </tr>
 <tr>
 <td><i class="conum" data-value="2"></i><b>2</b></td>
-<td>spawning a <code>grphspace</code> backed by a locally embedded TinkerGraph, its schema the one at <code>/tp3/modern</code>.</td>
+<td>spawning a <code>grphspace</code> backed by a locally embedded TinkerGraph, its schema the one at <code>/tp3/modern</code>, and two of its labels routed to other spaces: <code>hot</code> and <code>cold</code>, to an in-memory and a disk-backed space (<em>sympathetic partitions</em>).</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="3"></i><b>3</b></td>
@@ -1068,12 +1090,15 @@ In this way, mtron conveniently supports space agnostic retrieval of data across
 </li>
 </ol>
 </div>
+<div class="paragraph">
+<p>The examples read toy company data that this page loads into an in-memory relational database when it imports <code>/m/db/grph</code>, so they run on any machine.</p>
+</div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; tblespace::[pattern =&gt; acme:#,
-                   host    =&gt; &lt;sqlite:target/test&gt;,
-                   driver  =&gt; &lt;org.sqlite.JDBC&gt;,
-                   route   =&gt; [acme:=&gt;&lt;&gt;]]@/sys/space/acme</code></pre>
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">tblespace::[pattern =&gt; acme:#,
+            host    =&gt; &lt;sqlite::memory:&gt;,
+            driver  =&gt; &lt;org.sqlite.JDBC&gt;,
+            route   =&gt; [acme:=&gt;&lt;&gt;]]@/sys/space/acme</code></pre>
 </div>
 </div>
 <div class="exampleblock primary">
@@ -1197,8 +1222,8 @@ mtron&gt; *g:V/+.?[address=&gt;[_ =&gt; [state=&gt;NM]]].&gt;&gt;address/+/city 
 <div class="title">interspace traversals</div>
 <div class="content">
 <div class="paragraph">
-<p>The bootloader used for this documentation exposes a number of data sources.
-For the following example, a tp3 (graph database) and mariadb (relational database) storing social data and movie data, respectively.</p>
+<p>The examples of this page use a number of data sources.
+For the following example, a tp3 (graph database) and a relational database storing social data and company data, respectively.</p>
 </div>
 <div class="paragraph">
 <p>The schemas for the respective data stores are provided in the expandable accordions below.</p>
@@ -1221,7 +1246,9 @@ For the following example, a tp3 (graph database) and mariadb (relational databa
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">grphspace::
  [pattern =&gt; g:#,
   schema  =&gt; /tp3/modern,
-  route   =&gt; [g: =&gt; &lt;&gt;],
+  route   =&gt; [g:     =&gt; &lt;&gt;,
+              g:hot  =&gt; /te/hot,
+              g:cold =&gt; /te/cold],
   config  =&gt; [dataset =&gt; &lt;..GraphData.MODERN&gt;,
               &lt;gremlin.graph&gt; =&gt;
                 &lt;..TinkerGraph&gt;]]@/sys/space/grph/modern</code></pre>
@@ -1231,10 +1258,29 @@ For the following example, a tp3 (graph database) and mariadb (relational databa
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">tblespace::
  [pattern =&gt; acme:#,
-  host    =&gt; &lt;mariadb://localhost:3306/acme&gt;,
+  host    =&gt; &lt;sqlite::memory:&gt;,
   route   =&gt; [acme: =&gt; &lt;&gt;],
-  table   =&gt; [,],
-  driver  =&gt; &lt;org.mariadb.jdbc.Driver&gt;]</code></pre>
+  driver  =&gt; &lt;org.sqlite.JDBC&gt;]@/sys/space/acme</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-sql hljs" data-lang="sql">CREATE TABLE employees (
+  id int PRIMARY KEY,
+  firstName varchar(50),
+  lastName varchar(50),
+  jobTitle varchar(50),
+  email varchar(100),
+  reportsTo int REFERENCES employees(id));
+CREATE TABLE customers (
+  id int PRIMARY KEY,
+  name varchar(50),
+  contact_first varchar(50),
+  contact_last varchar(50),
+  city varchar(50),
+  state varchar(50),
+  salesRepEmployeeNumber int
+    REFERENCES employees(id));</code></pre>
 </div>
 </div></div></td>
 </tr>
@@ -1272,21 +1318,25 @@ To unify these two contrasting perspectives, metatron capitalizes on each&#8217;
                   home=&gt;[city=&gt;'santa fe',state=&gt;NM],
                   work=&gt;!*&lt;../home&gt;]]
 mtron&gt; *acme:customers/357     ​2​
-==&gt;[name=&gt;'fhatpig',
-    contact_last=&gt;'stynx',
+==&gt;[name=&gt;'Odds &amp; Ends Antiques',
     contact_first=&gt;'dr.',
-    city=&gt;'nowhere',
-    state=&gt;ND]
+    contact_last=&gt;'stynx',
+    city=&gt;'santa fe',
+    state=&gt;'NM',
+    salesRepEmployeeNumber=&gt;!*acme:employees/1166]
 mtron&gt; @g:V/1.addE(consulted,|*acme:customers/357)     ​3​
 ==&gt;consulted::(person::g:V/1=&gt;g:V/25)@g:E/27
 mtron&gt; *g:V/1/OUT/consulted/IN     ​4​
-==&gt;[name=&gt;'fhatpig',
-    contact_last=&gt;'stynx',
+==&gt;[name=&gt;'Odds &amp; Ends Antiques',
     contact_first=&gt;'dr.',
-    city=&gt;'nowhere',
-    state=&gt;ND]
+    contact_last=&gt;'stynx',
+    city=&gt;'santa fe',
+    state=&gt;'NM',
+    salesRepEmployeeNumber=&gt;!*acme:employees/1166]
 mtron&gt; *g:V/1/OUT/consulted/IN.test(rec::T)     ​5​
-==&gt;true</code></pre>
+==&gt;true
+mtron&gt; *g:V/1/OUT/consulted/IN/salesRepEmployeeNumber/lastName     ​6​
+==&gt;'Ruiz'</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -1311,6 +1361,10 @@ mtron&gt; *g:V/1/OUT/consulted/IN.test(rec::T)     ​5​
 <td><i class="conum" data-value="5"></i><b>5</b></td>
 <td>a row <em>is a</em> <code>rec::T</code> according to metatron&#8217;s structural type system.</td>
 </tr>
+<tr>
+<td><i class="conum" data-value="6"></i><b>6</b></td>
+<td>the drawing&#8217;s hops as one path: through the reference vertex to row <code>357</code>, and through its foreign key to its sales rep in the <code>employees</code> table.</td>
+</tr>
 </table>
 </div>
 <div class="paragraph">
@@ -1323,6 +1377,10 @@ The <code>!route</code> pointer is resolved transparently when the vertex is acc
 bridging the two data sources.</p>
 </div>
 <div class="paragraph">
+<p>The link is the graph&#8217;s: it adds no table or column to the relational database, whose schema stays as its own.
+Its own foreign keys carry a traversal on, as a <code>REFERENCES</code> column reads as a <code>!*</code> pointer: <code>salesRepEmployeeNumber</code> into the <code>employees</code> table, and <code>reportsTo</code> within it.</p>
+</div>
+<div class="paragraph">
 <p>Some more expressions are provided below that extend what has been constructed thus far.
 These expressions highlight the nested structural pattern matching and data manipulation capabilities of mtron.</p>
 </div>
@@ -1333,12 +1391,16 @@ These expressions highlight the nested structural pattern matching and data mani
            "${&gt;&gt;contact_first} ${&gt;&gt;contact_last}",
          address =&gt; ==[city=&gt;_,state=&gt;_]]
 ==&gt;[name=&gt;'dr. stynx',
-    address=&gt;[city=&gt;'nowhere',state=&gt;ND]]
+    address=&gt;[city=&gt;'santa fe',state=&gt;'NM']]
 mtron&gt; *g:V/1.out(consulted)
          &gt;&gt;salesRepEmployeeNumber
          &gt;&gt;reportsTo.-&lt;[
            name  =&gt;"${&gt;&gt;firstName} ${&gt;&gt;lastName}",
-           job   =&gt;-&lt;[title=&gt;&gt;&gt;jobTitle,email=&gt;&gt;&gt;email]]</code></pre>
+           job   =&gt;-&lt;[title=&gt;&gt;&gt;jobTitle,email=&gt;&gt;&gt;email]]
+==&gt;[name=&gt;'Max Okafor',
+    job=&gt;[
+     title=&gt;'VP Sales',
+     email=&gt;'mokafor@acme.com']]</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -1410,7 +1472,8 @@ nested structures existing across heterogeneous data sources.</p>
   v[A]   v[B]  !* ┌─┬─┬─┬┼┬─┐ ┌┼┬─┬─┬─┐
  ┌───┐   ┌───┐┌──►├─┼─├─┼┼┼─┤ ├▼┼─┼─┼─┤
  │   │──►│   ├┘   ├─┼─┼─┼─┼─┤ ├─┼─┼─┼─┤
- └───┘   └───┘    └─┴─┴─┴─┴─┘ └─┴─┴─┴─┘</code></pre>
+ └───┘   └───┘    └─┴─┴─┴─┴─┘ └─┴─┴─┴─┘
+ v[1]    ref      customers   employees</code></pre>
 </div>
 </div></div></td>
 </tr>
@@ -1432,10 +1495,10 @@ nested structures existing across heterogeneous data sources.</p>
 <div class="paragraph">
 <p>A vertex&#8217;s edges can span multiple storage backends.
 Hot edges (frequently traversed) live in an in-memory space; cold edges (archival) live in a disk-backed space.
-The vertex does not know the difference — <code>*/g/V/1/OUT/+</code> returns all edges regardless of where they reside.</p>
+The vertex does not know the difference — the same path syntax reads a <code>hot</code> edge and a <code>knows</code> edge.</p>
 </div>
 <div class="paragraph">
-<p>The following example configures the modern TinkerGraph dataset with two additional edge stores: <code>hot:</code> for in-memory edges and <code>cold:</code> for disk-backed edges.</p>
+<p>The following example configures the two edge stores the modern graph&#8217;s routes name (<code>g:hot &#8658; /te/hot</code> and <code>g:cold &#8658; /te/cold</code>): an in-memory space for its <code>hot</code> edges and a disk-backed space for its <code>cold</code> edges.</p>
 </div>
 <div class="listingblock">
 <div class="title">hot and cold edge storage spaces</div>
@@ -1471,7 +1534,7 @@ mtron&gt; /te/cold/1/x -&gt; [item   =&gt; 'book',total=&gt;15.0,
 </div>
 <div class="paragraph">
 <p>Once seeded, the edges are accessible through the same <code>OUT</code> traversal used for native graph edges.
-The namespace prefix in the label (<code>te:hot</code>, <code>te:cold</code>) instructs the engine to route the read to the respective space.</p>
+The graph&#8217;s routes send the read of a <code>hot</code> or a <code>cold</code> edge to the respective space.</p>
 </div>
 <table class="tableblock frame-all grid-all stretch table-bordered small center">
 <colgroup>
@@ -1483,13 +1546,13 @@ The namespace prefix in the label (<code>te:hot</code>, <code>te:cold</code>) in
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="title">traversing a distributed edge set (path syntax)</div>
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *g:V/1/OUT/te:hot/+.count()     ​1​
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *g:V/1/OUT/hot/+.count()     ​1​
 ==&gt;2
-mtron&gt; *g:V/1/OUT/te:hot/a/item     ​2​
+mtron&gt; *g:V/1/OUT/hot/a/item     ​2​
 ==&gt;'laptop'
-mtron&gt; *g:V/1/OUT/te:hot/a/owner/name     ​3​
+mtron&gt; *g:V/1/OUT/hot/a/owner/name     ​3​
 ==&gt;'vadas'
-mtron&gt; *g:V/1/OUT/te:cold/x/total     ​4​
+mtron&gt; *g:V/1/OUT/cold/x/total     ​4​
 ==&gt;15.0
 mtron&gt; *g:V/1/OUT/knows.count()     ​5​
 ==&gt;2</code></pre>
@@ -1498,13 +1561,13 @@ mtron&gt; *g:V/1/OUT/knows.count()     ​5​
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="title">traversing a distributed edge set (instruction-call syntax)</div>
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *g:V/1.outE(te:hot).count()     ​1​
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *g:V/1.outE(hot).count()     ​1​
 ==&gt;2
-mtron&gt; *g:V/1.outE(te:hot/a)&gt;&gt;item     ​2​
+mtron&gt; *g:V/1.outE(hot/a)&gt;&gt;item     ​2​
 ==&gt;'laptop'
-mtron&gt; *g:V/1.outE(te:hot/a)&gt;&gt;owner&gt;&gt;name     ​3​
+mtron&gt; *g:V/1.outE(hot/a)&gt;&gt;owner&gt;&gt;name     ​3​
 ==&gt;'vadas'
-mtron&gt; *g:V/1.outE(te:cold/x)&gt;&gt;total     ​4​
+mtron&gt; *g:V/1.outE(cold/x)&gt;&gt;total     ​4​
 ==&gt;15.0
 mtron&gt; *g:V/1.outE(knows).count()     ​5​
 ==&gt;2</code></pre>
@@ -1543,10 +1606,10 @@ When accessed via <code>/owner/name</code>, the pointer resolves to vertex <code
 The traversal path <code>graph → external edge → graph</code> is transparent to the user.</p>
 </div>
 <div class="paragraph">
-<p>The two syntactic forms — <code>*/g/V/1/OUT/te:hot/a/item</code> and <code>*g:V/1.outE(te:hot/a)&gt;&gt;item</code> — are dual representations of the same underlying identifier resolution.
-The <em>path form</em> decomposes into <code>g:V</code> (collection), <code>1</code> (entry), <code>OUT</code> (direction), <code>te:hot</code> (external-space label), <code>a</code> (edge key), and <code>item</code> (field).
-The <em>instruction form</em> wraps the same decomposition: <code>outE(te:hot/a)</code> encodes direction + label + key, and <code>&gt;&gt;item</code> projects the field.
-Both route through the graph engine&#8217;s <code>readVertexTraversal</code>, where the namespace prefix <code>te:</code> triggers a read from the external <code>memspace</code>.
+<p>The two syntactic forms — <code>*g:V/1/OUT/hot/a/item</code> and <code>*g:V/1.outE(hot/a)&gt;&gt;item</code> — are dual representations of the same underlying identifier resolution.
+The <em>path form</em> decomposes into <code>g:V</code> (collection), <code>1</code> (entry), <code>OUT</code> (direction), <code>hot</code> (a label the graph routes to another space), <code>a</code> (edge key), and <code>item</code> (field).
+The <em>instruction form</em> wraps the same decomposition: <code>outE(hot/a)</code> encodes direction + label + key, and <code>&gt;&gt;item</code> projects the field.
+Both route through the graph engine&#8217;s <code>readVertexTraversal</code>, where the label&#8217;s route sends the read to the <code>memspace</code>.
 Whether expressed as uri-path segments or instruction calls, the traversal graph <code>⎡vertex⎦ &#8594; ⎡external edge⎦ &#8594; ⎡property⎦</code> is identical — the instructions are simply an alternate notation for the same underlying path resolution.</p>
 </div>
 </div>

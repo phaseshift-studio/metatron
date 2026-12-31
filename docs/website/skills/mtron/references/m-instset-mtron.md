@@ -187,6 +187,13 @@ mtron> [a=>{2}1] =o= [a=>{3}1]         [-- the points multiply --]
 ==>[a=>{6}1]
 mtron> [a=>1,b=>2] =o= [_=>_]          [-- [_=>_] is the one --]
 ==>[a=>1,b=>2]
+mtron> [a=>[b=>c]].rot(1)             [-- c moves to the front of the path --]
+==>[c=>[a=>b]]
+mtron> [a=>b].shuffle([x=>y])         [-- all six orders with a before b and x before y --]
+==>[a=>[b=>[x=>y],x=>[b=>y,y=>b]],
+    x=>[a=>[b=>y,y=>b],y=>[a=>b]]]
+mtron> [a=>a].shuffle([a=>a])         [-- the six equal paths add --]
+==>[a=>[a=>[a=>{6}a]]]
 mtron> [a=>b,b=>a].cycle()             [-- no walk comes back to its key --]
 ==>0
 mtron> [a=>b,b=>a]{2}.cycle()          [-- two hops: a=>b=>a and b=>a=>b each come back once --]
@@ -402,16 +409,16 @@ mtron> 1 + 2                          [-- sugar sytnax for previous --]
 ==>3
 mtron> {1,2,3}.plus(2)                [-- {3,4,5} (applied to each obj in the stream) --]
 ==>5
-==>3
 ==>4
+==>3
 mtron> {1,2,3}.mult(10)               [-- {10,20,30} --]
 ==>30
-==>10
 ==>20
+==>10
 mtron> {1,2,3} * 10                   [-- sugar syntax for previous --]
 ==>30
-==>10
 ==>20
+==>10
 mtron> 1.plus(1.plus(1))              [-- 3 (nested) --]
 ==>3
 mtron> {1,2,3,4}.prod()               [-- 24 --]
@@ -433,8 +440,8 @@ mtron> 1.plus(_)                   [-- 2 --]
 ==>2
 mtron> {1,2,3}.map(_).plus(2)      [-- {3,4,5} --]
 ==>5
-==>3
 ==>4
+==>3
 ```
 **compound ops:** `inst?rng<=dom(args){body}` for inline insts (lambdas):
 
@@ -568,6 +575,19 @@ mtron> (p=>q).deriv((x=>q))                       [-- rel zero --]
 mtron> (p=>q=>r=>s).deriv([(p=>q),(q=>r)])       [-- r=>s --]
 ==>r=>s
 ```
+On a rec, `deriv` compares the stored vertices of each path with each prefix. A nested record in a value
+continues the path. A record key stays a single vertex. Instructions stay
+unevaluated. The last matched vertex starts the residual path. A complete match contributes
+`[_=>_]` and a miss contributes `[=>]`. The point coefficients multiply and equal residual paths add.
+
+```mtron
+mtron> [a=>[b=>{c,d}]].deriv([a=>b])         [-- both paths continue from b --]
+==>[b=>{c,d}]
+mtron> [a=>b].deriv([a=>b])                  [-- the empty path --]
+==>[id()=>id()]
+mtron> [a=>[b=>[c=>d]]].deriv([[a=>b],[b=>c]])  [-- consume two prefixes in order --]
+==>[c=>d]
+```
 On `lst::T`, the same action consumes leading letters under list concatenation.
 For relative data words made of ordinary segments, differentiation commutes with conversion. Differentiating `a/b/c` by
 `a/b`
@@ -632,9 +652,7 @@ mtron> 'a b c'.split(' ')                            [-- ["a", "b", "c"] --]
 mtron> 'a b c'-<' '                                  [-- sugar syntax for previous --]
 ==>['a','b','c']
 mtron> {'a','b','c'}>-'-'                            [-- 'a-b-c'  (merge with separator) --]
-==>'b'
-==>'c'
-==>'a'
+==>'a-b-c'
 mtron> 'ab3cd'.select('\d+')                         [-- ['3'] --]
 ==>['3']
 mtron> 'ab3cd'.select('\d{2}')                       [-- [,]  (no match — empty pair) --]
@@ -778,19 +796,19 @@ mtron> posint::-1           [-- refused: a predicate-only type has no constructo
 ```mtron
 mtron> {1,2,3,4}.map(+2)                [-- {3,4,5,6} --]
 ==>5
+==>6
 ==>3
 ==>4
-==>6
 mtron> {1,2,3,4}.map(_).plus(2)         [-- same --]
 ==>5
+==>6
 ==>3
 ==>4
-==>6
 mtron> {1,2,3,4}.map(map(+2))           [-- nested --]
 ==>5
+==>6
 ==>3
 ==>4
-==>6
 mtron> {1,2,3}.is(gt(1))                [-- {2,3}  (filter: keep the members the predicate admits) --]
 ==>3
 ==>2
@@ -807,8 +825,8 @@ mtron> [a=>1,b=>2,c=>3]==[a=>_]                                   [-- [a=>1] --]
 mtron> [a=>1,b=>2,c=>3]==[a=>+10]                                 [-- [a=>11] --]
 ==>[a=>11]
 mtron> {[a=>1],[a=>2],[a=>3]}==[a=>?>=2.+10]                      [-- {[a=>12],[a=>13]} --]
-==>[a=>13]
 ==>[a=>12]
+==>[a=>13]
 mtron> [1,2,3]==[_,plus(5),_]                                     [-- [1,7,3] --]
 ==>[1,7,3]
 ```
@@ -859,11 +877,11 @@ not. A rec predicate matches structurally — the value's field is checked again
 
 ```mtron
 mtron> {[a=>1],[a=>2],[a=>3]}?[a=>is(gt(1))]   [-- {[a=>2],[a=>3]}  (the rec predicate matches each rec's a-field) --]
+==>[a=>2]
 ==>[a=>3]
-==>[a=>2]
 mtron> {[a=>1],[a=>2],[a=>3]}?[a=>is(lt(3))]   [-- {[a=>1],[a=>2]}  (the same shape admits the low fields) --]
-==>[a=>2]
 ==>[a=>1]
+==>[a=>2]
 ```
 **`isa()` is for uris, not values.** Its live row is `where?uri<=uri(rec)`: the arg is a profile over the uri's
 fields, the uri is projected against it, and the uri passes through only when the projection agrees with the
@@ -898,10 +916,12 @@ mtron> {1,2,3}>-                            [-- {1,2,3}  (the bare members, unba
 ==>2
 ==>3
 mtron> {<x/a>,<x/b>}>-                      [-- <x/{a,b}>  (uris collect into their sum) --]
-==><x/{a,b}>
+==>x/b
+==>x/a
 mtron> {(1=>2),(1=>3),(2=>4)}>-             [-- {1=>{2,3},2=>4}  (rels collect into their sum, one rel per head) --]
-==>1=>{2,3}
+==>1=>2
 ==>2=>4
+==>1=>3
 mtron> {[a=>1],[a=>2]}>-                    [-- [a=>{1,2}]  (recs collect into one rec) --]
 ==>[a=>1]
 ==>[a=>2]
@@ -965,8 +985,8 @@ menu entry X of the [distributed computing reference](distributed-computing-mtro
 mtron> {1,2,3,4}.partition(mod(2) => {?0 => plus(10), ?1 => plus(20)})   [-- the evens down ?0, the odds down ?1 --]
 ==>23
 ==>21
-==>14
 ==>12
+==>14
 mtron> {1,2,3,4}.partition(mod(2) => {?0 => sum(), ?1 => sum()})         [-- {6,4}  (each route folds its whole share) --]
 ==>4
 ==>6
@@ -1226,8 +1246,8 @@ mtron> a/b/c.split(/)                     [-- [a,b,c] --]
 ==>[a,b,c]
 mtron> {a,b,c}>-/                         [-- a/b/c --]
 ==>b
-==>c
 ==>a
+==>c
 mtron> a/b/c.split(/).merge(/)            [-- a/b/c --]
 ==>a/b/c
 mtron> a/b/c.split(/).merge(/).mult(<.>)  [-- a/b/c  (identity) --]
@@ -1349,6 +1369,10 @@ mtron> <//0>.shuffle(<//0/b>)             [-- a route and data interleave nothin
 mtron> <::a::>.shuffle(<::b::>)           [-- two machines interleave nothing: the zero --]
 ==><noobj>
 ```
+For recs, `shuffle` interleaves the vertices of each pair of paths. Each path keeps its own order.
+The point coefficients multiply and equal paths add. The product commutes and associates,
+`[=>]` absorbs and `[_=>_]` is the empty word. An instruction held as a vertex moves without running.
+
 For rels, `shuffle?rel{*}<=rel{*}(rel{*}::T)` interleaves each lhs walk with each rhs walk. Each
 vertex is the uri product of the current vertices, with the lhs coordinate first. Each step advances
 one coordinate. Two edges give the two walks around their square in the box product. The points on
@@ -1373,6 +1397,11 @@ mtron> {a=>b,c=>d}.shuffle({y=>x,z=>w}).-<(dom()=>rng().rng())  [-- each tensor 
 ==>{2}(c/z=>d/w)
 ```
 ### rot (rotation)
+
+On a rec, `rot(k)` moves the vertices of each path forward by `k` positions modulo its length.
+A negative shift moves them backward. Stored instructions move without running. A rec or rel key
+cannot turn into the last vertex, where it would extend the path. Wherever converse
+is defined, `R.rot(k).conv()` equals `R.conv().rot(-k)`. For paths of two vertices, one turn is the converse.
 
 `u.rot(k)` pushes each term's data forward `k` positions, cyclically: the last segment wraps to the front, and a
 negative `k` turns the other way. The location, the query and the branch marker ride along, and a sum turns term by
@@ -1499,7 +1528,7 @@ mtron> {{-1}(a=>b)}.join({a=>b})        [-- the greater of minus one and one --]
 mtron> {a=>b,a=>c}.mult({b=>d}.join({c=>d}))                  [-- two paths give point two --]
 ==>{2}(a=>d)
 mtron> {a=>b,a=>c}.mult({b=>d}).join({a=>b,a=>c}.mult({c=>d})) [-- the greater of one and one --]
-==>{2}(a=>d)
+==>a=>d
 ```
 ---
 
@@ -1539,8 +1568,8 @@ Collections distribute operations:
 ```mtron
 mtron> {1,2,3}.plus(2)                [-- {3,4,5} --]
 ==>5
-==>3
 ==>4
+==>3
 mtron> {1,2,3}>-                      [-- unmerge — flattens barriers --]
 ==>1
 ==>2

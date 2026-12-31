@@ -455,6 +455,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../articles/partitioning-range-algebra.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>Partitioning with the Range Algebra</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../articles/partitioning-range-algebra.html">html</a>
+                            <a class="article-format" href="../../../articles/partitioning-range-algebra.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
                            href="../../../articles/graph-traversal-rings.html"><i
                                 class="bi bi-share icon-color me-2 isa-row"></i>Graph Traversal Rings</a>
                         <span class="article-formats">
@@ -645,7 +654,7 @@ is what makes a <code>_?incrq</code> write assign its own key (see <em>keys the 
 </thead>
 <tbody>
 <tr><td><code>tblespace::T</code></td><td><code>/m/db/tble/space/tblespace</code></td><td><code>space::T</code></td><td>a JDBC database as a space; isa <code>rec[host=&gt;uri::T,driver=&gt;uri::T]</code></td></tr>
-<tr><td>table types</td><td><code>&lt;table&gt;?typeq</code></td><td><code>rec::T</code></td><td>one per discovered table, declared at the table's <code>?typeq</code>: <code>{2}T{*}</code></td></tr>
+<tr><td>table types</td><td><code>/tble/tbledoc/&lt;table&gt;</code></td><td><code>rec::T</code></td><td>one per table the catalog lists, read at <code>tbledoc:schema/&lt;table&gt;</code> and declared at the table's <code>?typeq</code>: <code>{2}T{*}</code></td></tr>
 </tbody>
 </table>
 <pre><code class="language-mtron">mtron&gt; *tblespace?docq      [-- the type, its ctor, and the space's own summary --]
@@ -670,7 +679,8 @@ mtron&gt; *&lt;/m/db/tble/helper&gt;    [-- the instset's helper rec: the llm ch
 <tr><td><code>driver</code></td><td><code>uri::T</code></td><td>the JDBC driver class — <code>&lt;org.sqlite.JDBC&gt;</code>, <code>&lt;org.postgresql.Driver&gt;</code>, <code>&lt;org.mariadb.jdbc.Driver&gt;</code></td></tr>
 <tr><td><code>route</code></td><td><code>rec::T</code></td><td>scheme → path inside the space: <code>[tbledoc: =&gt; &lt;&gt;]</code> strips the scheme; a value can point a subtree elsewhere</td></tr>
 <tr><td><code>q</code></td><td><code>rec::T</code></td><td>query processors — <code>incrq::[=&gt;]</code> for <code>_?incrq</code> key assignment, <code>docq</code> to document tables (above)</td></tr>
-<tr><td><code>infer</code></td><td><code>rec::T</code></td><td>how inferred tables are typed: <code>required=&gt;false</code> makes every column <code>{?}</code>, <code>widen=&gt;false</code> refuses a row the inferred type does not hold, <code>discover=&gt;eager</code> types every table at mount</td></tr>
+<tr><td><code>infer</code></td><td><code>rec::T</code></td><td><code>discover=&gt;eager</code> types every table at mount; for a table a named <code>schema</code> has no type for, <code>required=&gt;false</code> makes every column <code>{?}</code> and <code>widen=&gt;false</code> refuses a row its inferred type does not hold</td></tr>
+<tr><td><code>schema</code></td><td><code>uri::T</code></td><td>where the tables' types live: the database's catalog, at <code>/tble/</code> and the pattern's head (<code>/tble/tbledoc</code>), unless it names one of its own (<code>/sql/people</code>)</td></tr>
 <tr><td><code>serializer</code></td><td><code>uri::T</code></td><td>the serializer the key/value side uses; defaults to mtron's own</td></tr>
 <tr><td><code>table</code></td><td><code>lst::T</code></td><td><strong>deprecated and ignored</strong> — table mapping is always on (older boot files still carry <code>table =&gt; [,]</code>)</td></tr>
 </tbody>
@@ -968,40 +978,56 @@ intra-space pointer stores the bare table name; an inter-space pointer (<code>!*
 <code>grphspace</code>, an fsSpace…) keeps its scheme and routes through the router, so a row can point anywhere in the metatron
 graph. Both kinds may sit in one row.</p>
 <h3>the schema of what you are querying</h3>
-<pre><code class="language-mtron">mtron&gt; *tbledoc:person/+.take(1)    [-- a row the sql reads: its table's type is at the table's ?typeq --]
-==&gt;[name=&gt;'marko',age=&gt;29]
+<p>A table space's <strong>schema is its database's catalog</strong>: an instruction set at <code>/tble/tbledoc</code> whose types are the tables
+the catalog lists, each read from the catalog when a read names it. No row is read to type a table, the mount reads no
+table, and a table that DDL makes or alters — the space's own <code>sql</code>, a write that adds a column, another client's — is
+the type the next read states. The space routes <code>tbledoc:schema</code> there, as a graph routes <code>g:schema</code> to its own (so a
+table named <code>schema</code> is read through <code>sql</code>):</p>
+<pre><code class="language-mtron">mtron&gt; *~::mem/space/tbledoc&gt;&gt;schema     [-- where the space's schema lives --]
+==&gt;/tble/tbledoc
+mtron&gt; *tbledoc:schema/person            [-- the person table's type, as the catalog states it --]
+==&gt;rec::T[?[{?}name=&gt;str::T,
+            {?}age=&gt;int::T,
+            {?}skill=&gt;str::T,
+            uri{?}::T=&gt;#::T]]@/tble/tbledoc/person
+mtron&gt; *tbledoc:schema/award             [-- a foreign key is the address of the rows it points at --]
+==&gt;rec::T[?[{?}trophy=&gt;str::T,
+            {?}recipient=&gt;tbledoc:person/+,
+            uri{?}::T=&gt;#::T]]@/tble/tbledoc/award
 </code></pre>
-<p>A type is applicable, so this page cannot print one as a result; read it at a console. <code>*tbledoc:person?typeq</code> answers
-<code>{2}rec{*}::T[?[name=&gt;str::T,age=&gt;int::T,{?}skill=&gt;str::T,uri{?}::T=&gt;&lt;#&gt;::T]]@tbledoc:person</code>, the rows the level
-below the table, any number of them, and <code>*tbledoc:person/1?typeq</code> one row's type, <code>rec{*}::T[?[…]]</code> under that name,
-the table's address. The name reads as the table's rows, so the type is reached at the table's <code>?typeq</code>:</p>
+<p>Each type is a refinement of <code>rec::T</code> naming every column: <code>name=&gt;str::T</code> for a <code>NOT NULL</code> column and
+<code>{?}name=&gt;str::T</code> for a nullable one (a table a write made has nullable columns), typed by its SQL type or by the
+logical type <code>_mtron_meta</code> recorded for it. A foreign-key column (above, <code>recipient</code>) holds the address of a row of the
+table it points at, <code>{?}recipient=&gt;tbledoc:person/+</code>, as a read of it gives a pointer to that row; the row's type is
+the schema's for its table, so no table's type copies another's. A type is reached by its name
+(<code>/tble/tbledoc/person::T</code>, or through the route, <code>&lt;tbledoc:schema/person&gt;::T</code>), and the schema takes no write: DDL
+changes it.</p>
+<p>The same type is declared at the table's <code>?typeq</code>, the rows the level below the table, any number of them:
+<code>*tbledoc:person?typeq</code> reads <code>{2}rec{*}::T[?[…]]@tbledoc:person</code>, and <code>*tbledoc:person/1?typeq</code> one row's type,
+<code>rec{*}::T[?[…]]</code> under that name, the table's address. The name reads as the table's rows, so the type is reached at
+the table's <code>?typeq</code>:</p>
 <pre><code class="language-mtron">*tbledoc:person?typeq        [-- the table's type --]
 *tbledoc:person/1?typeq      [-- a row's type --]
-*tbledoc:award?typeq         [-- a foreign key is its column's type --]
 </code></pre>
-<p>A branch read of the space's <code>?typeq</code> lists every table's type at once, each keyed by its table, and infers the tables
-the space has not read yet: on a scheme like <code>tbledoc:</code> it is denoted <code>+/</code>, and on a space mounted at a path,
+<p>A branch read of the space's <code>?typeq</code> lists every table's type at once, each keyed by its table, and reads every table
+the catalog lists: on a scheme like <code>tbledoc:</code> it is denoted <code>+/</code>, and on a space mounted at a path,
 <code>*/usr/dr/?typeq</code>. A pattern without the trailing <code>/</code>, <code>*tbledoc:+?typeq</code>, asks what is declared for the tables as a
 level, which is nothing here:</p>
 <pre><code class="language-mtron">mtron&gt; *tbledoc:+/?typeq            [-- every table's type, by table --]
-==&gt;note=&gt;{2}rec{*}::T[?[body=&gt;str::T,uri{?}::T=&gt;#::T]]@tbledoc:note
-==&gt;award=&gt;{2}rec{*}::T[?[trophy=&gt;str::T,
-                  recipient=&gt;isa(person/+/id).!*id(),
+==&gt;note=&gt;{2}rec{*}::T[?[{?}body=&gt;str::T,uri{?}::T=&gt;#::T]]@tbledoc:note
+==&gt;award=&gt;{2}rec{*}::T[?[{?}trophy=&gt;str::T,
+                  {?}recipient=&gt;tbledoc:person/+,
                   uri{?}::T=&gt;#::T]]@tbledoc:award
-==&gt;person=&gt;{2}rec{*}::T[?[name=&gt;str::T,
-                  age=&gt;int::T,
+==&gt;person=&gt;{2}rec{*}::T[?[{?}name=&gt;str::T,
+                  {?}age=&gt;int::T,
                   {?}skill=&gt;str::T,
                   uri{?}::T=&gt;#::T]]@tbledoc:person
 </code></pre>
-<p>Reading the schema is how you meet a table you have never seen: each entry is a refinement of <code>rec::T</code> naming every
-column, <code>name=&gt;str::T</code> when every row holds a name and <code>{?}name=&gt;str::T</code> when some row does not (a SQL NULL is an absent
-field), each typed by the LCD of the values its rows hold. A foreign-key column is typed by the pointer it holds, an
-<code>auto_from</code> (above, <code>recipient</code>): the column <em>is</em> the pointer. A write the type does not hold widens it, so the
-type holds every row; a type declared at the table's <code>?typeq</code> (<code>tbledoc:person?typeq -&gt; {2}person{*}::T</code>) declares
-the table instead, and a declared table refuses a row its type does not hold. Every database space types its
-collections this way.</p>
+<p>Reading the schema is how you meet a table you have never seen. Its types describe, as the database checks its
+columns; a type declared at the table's <code>?typeq</code> under a name of its own (<code>tbledoc:person?typeq -&gt; {2}person{*}::T</code>)
+declares the table instead, and a declared table refuses a row its type does not hold.</p>
 <p>Discovery is <strong>lazy</strong>, and it is worth knowing exactly what fires it: the catalog walk runs on the first <em>write</em>, or on
-a read of a table's type (<code>*tbledoc:person?typeq</code>). Until it has run, the space does not know which
+a read of a table's type (<code>*tbledoc:person?typeq</code>, <code>*tbledoc:schema/person</code>). Until it has run, the space does not know which
 collections are tables, so a table read falls through to the key/value side and comes back empty — a freshly mounted
 space answers <code>0</code> to a count that the database file can prove is not zero (see <em>taking the space down</em> below).</p>
 <h3>the key/value fall-through — and documents</h3>
@@ -1040,9 +1066,9 @@ mtron&gt; *tbledoc:person/5
 database says <em>what its key is</em>. Two things have to be true for it to work: the space must declare the <code>incrq</code> query
 processor (<code>q =&gt; [incrq::[=&gt;]]</code>, in the setup block above), and the write must ask for it with <code>?incrq</code>:</p>
 <pre><code class="language-mtron">mtron&gt; tbledoc:note/_?incrq -&gt; [body=&gt;'a note with a database-assigned key']
-==&gt;[body=&gt;'a note with a database-assigned key']@tbledoc:note/31
+==&gt;[body=&gt;'a note with a database-assigned key']@tbledoc:note/33
 mtron&gt; tbledoc:note/_?incrq -&gt; [body=&gt;'another one']
-==&gt;[body=&gt;'another one']@tbledoc:note/32
+==&gt;[body=&gt;'another one']@tbledoc:note/34
 mtron&gt; *tbledoc:note/+/id                                    [-- the keys the backend picked --]
 ==&gt;1
 ==&gt;2
@@ -1076,10 +1102,12 @@ mtron&gt; *tbledoc:note/+/id                                    [-- the keys the
 ==&gt;30
 ==&gt;31
 ==&gt;32
+==&gt;33
+==&gt;34
 </code></pre>
 <h3>taking the space down</h3>
 <p>A space is a <strong>mount</strong>, not a copy. Writing <code>noobj</code> to its vid takes it down: the pattern stops routing, the JDBC
-connection closes, and the table types its <code>?typeq</code> held go with it. The rows do not — they live in the database
+connection closes, and its schema and the table types its <code>?typeq</code> held go with it. The rows do not — they live in the database
 file, so mounting a <code>tblespace</code> over the same file brings them back. The block below is also the shortest proof of how
 lazy that mount is: it walks no catalog until something reads a table, its rows or its <code>?typeq</code>, and then the rows
 are all there:</p>
@@ -1090,8 +1118,11 @@ mtron&gt; tblespace::[pattern =&gt; tbledoc:#,
                    route   =&gt; [tbledoc: =&gt; &lt;&gt;]]@~::mem/space/tbledoc
 mtron&gt; *tbledoc:person/+.count()                   [-- the first read walks the catalog: the rows were in the file all along --]
 ==&gt;5
-mtron&gt; *tbledoc:person/+.take(1)                   [-- and its type is inferred again, from the rows --]
-==&gt;[name=&gt;'marko',age=&gt;29]
+mtron&gt; *tbledoc:schema/person                      [-- and its type is the catalog's again --]
+==&gt;rec::T[?[{?}name=&gt;str::T,
+            {?}age=&gt;int::T,
+            {?}skill=&gt;str::T,
+            uri{?}::T=&gt;#::T]]@/tble/tbledoc/person
 mtron&gt; ~::mem/space/tbledoc -&gt; noobj                 [-- leave the graph as we found it --]
 </code></pre>
 <p>Unmount before re-mounting the same scheme under a different configuration: while a space is mounted it owns its

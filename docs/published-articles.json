@@ -42,6 +42,12 @@
     "enabled": true
   },
   {
+    "slug": "partitioning-range-algebra",
+    "title": "Partitioning with the Range Algebra",
+    "icon": "bi-diagram-3",
+    "enabled": true
+  },
+  {
     "slug": "graph-traversal-rings",
     "title": "Graph Traversal Rings",
     "icon": "bi-share",

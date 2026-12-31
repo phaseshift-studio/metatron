@@ -1,55 +1,128 @@
 ---
 name: math instruction set
-description: numeric constants, dates, time, distance, space, and currency.
+description: numeric constants, dates, units on scales (time, data size, length, temperature), and currency.
 ---
 
 # math instruction set (`/m/math`)
 
-The math instset provides numeric constants, unit-of-measurement types, and datetime handling. All types are registered
+The math instset provides numeric constants, unit-of-measurement types on scales, and datetime handling. All types are registered
 under `/m/math/+` and available via the standard type resolution system.
 
 **************************************************************************
 
 ## types
 
-| vid           | tid           | description               |
-|---------------|---------------|---------------------------|
-| `datetime::T` | `uri::T`      | calendar datetime URI     |
-| **time**      |               |                           |
-| `time::T`     | `real::T`     | time unit base            |
-| `nanos::T`    | `time::T`     | nanosecond unit           |
-| `micros::T`   | `time::T`     | microsecond unit          |
-| `millis::T`   | `time::T`     | millisecond unit          |
-| `second::T`   | `time::T`     | second unit (1000 millis) |
-| `minute::T`   | `time::T`     | minute unit (60 seconds)  |
-| `hour::T`     | `time::T`     | hour unit (60 minutes)    |
-| `day::T`      | `time::T`     | day unit (24 hours)       |
-| **data size** |               |                           |
-| `datasize::T` | `real::T`     | data size base            |
-| `bB::T`       | `datasize::T` | byte unit                 |
-| `kB::T`       | `datasize::T` | kilobyte (1024 bytes)     |
-| `mB::T`       | `datasize::T` | megabyte (1024 kB)        |
-| `gB::T`       | `datasize::T` | gigabyte (1024 mB)        |
-| `tB::T`       | `datasize::T` | terabyte (1024 gB)        |
-| `pB::T`       | `datasize::T` | petabyte (1024 tB)        |
-| **currency**  |               |                           |
-| `currency::T` | `real::T`     | currency base             |
-| `usd::T`      | `currency::T` | united states currency    |
-| `euro::T`     | `currency::T` | european union currency   |
-| **metric**    |               |                           |
-| `metric::T`   | `real::T`     | metric distance base      |
-| `mm::T`       | `metric::T`   | millimeter unit           |
-| `cm::T`       | `metric::T`   | centimeter (10 mm)        |
-| `dm::T`       | `metric::T`   | decimeter (10 cm)         |
-| `meter::T`    | `metric::T`   | meter (100 cm)            |
-| `km::T`       | `metric::T`   | kilometer (1000 m)        |
-| **imperial**  |               |                           |
-| `imperial::T` | `real::T`     | imperial distance base    |
-| `inch::T`     | `imperial::T` | inch (25.4 mm)            |
-| `foot::T`     | `imperial::T` | foot (12 inches)          |
-| `yard::T`     | `imperial::T` | yard (3 feet)             |
-| `mile::T`     | `imperial::T` | mile (1760 yards)         |
+| vid              | tid              | description                              |
+|------------------|------------------|------------------------------------------|
+| `datetime::T`    | `uri::T`         | calendar datetime URI                    |
+| **time**         |                  |                                          |
+| `time::T`        | `real::T`        | time unit base                           |
+| `nanos::T`       | `time::T`        | nanosecond unit                          |
+| `micros::T`      | `time::T`        | microsecond unit                         |
+| `millis::T`      | `time::T`        | millisecond unit                         |
+| `second::T`      | `time::T`        | second unit (1000 millis)                |
+| `minute::T`      | `time::T`        | minute unit (60 seconds)                 |
+| `hour::T`        | `time::T`        | hour unit (60 minutes)                   |
+| `day::T`         | `time::T`        | day unit (24 hours)                      |
+| **data size**    |                  |                                          |
+| `datasize::T`    | `real::T`        | data size base                           |
+| `bB::T`          | `datasize::T`    | byte unit                                |
+| `kB::T`          | `datasize::T`    | kilobyte (1024 bytes)                    |
+| `mB::T`          | `datasize::T`    | megabyte (1024 kB)                       |
+| `gB::T`          | `datasize::T`    | gigabyte (1024 mB)                       |
+| `tB::T`          | `datasize::T`    | terabyte (1024 gB)                       |
+| `pB::T`          | `datasize::T`    | petabyte (1024 tB)                       |
+| **currency**     |                  |                                          |
+| `currency::T`    | `real::T`        | currency base                            |
+| `usd::T`         | `currency::T`    | united states currency                   |
+| `euro::T`        | `currency::T`    | european union currency                  |
+| **length**       |                  |                                          |
+| `length::T`      | `real::T`        | length base                              |
+| `metric::T`      | `length::T`      | metric length base                       |
+| `mm::T`          | `metric::T`      | millimeter unit                          |
+| `cm::T`          | `metric::T`      | centimeter (10 mm)                       |
+| `dm::T`          | `metric::T`      | decimeter (10 cm)                        |
+| `meter::T`       | `metric::T`      | meter (100 cm)                           |
+| `km::T`          | `metric::T`      | kilometer (1000 m)                       |
+| `imperial::T`    | `length::T`      | imperial length base                     |
+| `inch::T`        | `imperial::T`    | inch (25.4 mm)                           |
+| `foot::T`        | `imperial::T`    | foot (12 inches)                         |
+| `yard::T`        | `imperial::T`    | yard (3 feet)                            |
+| `mile::T`        | `imperial::T`    | mile (1760 yards)                        |
+| **temperature**  |                  |                                          |
+| `temperature::T` | `real::T`        | temperature base                         |
+| `kelvin::T`      | `temperature::T` | kelvin, from absolute zero               |
+| `celsius::T`     | `temperature::T` | degree celsius (a kelvin, 0 at 273.15 K) |
+| `fahrenheit::T`  | `temperature::T` | degree fahrenheit (5/9 of a kelvin)      |
 
+### scales
+
+The units of a quantity convert through a **scale**. Each unit declares its step on its scale in its `?decq`: its
+`factor`, the base units one of it holds, and, for a unit whose zero is not the scale's, its `offset`, how far its zero
+lies above the scale's zero in its own steps. A value goes to the base by $b = (v + \mathit{offset}) \cdot
+\mathit{factor}$ and comes back by $v = b / \mathit{factor} - \mathit{offset}$.
+
+| scale         | base                | units, by factor                                                                            |
+|---------------|---------------------|---------------------------------------------------------------------------------------------|
+| `time`        | the nanosecond      | `micros` $10^3$, `millis` $10^6$, `second` $10^9$, `minute` $6 \cdot 10^{10}$, `hour` $3.6 \cdot 10^{12}$, `day` $8.64 \cdot 10^{13}$ |
+| `datasize`    | the byte            | `kB` $2^{10}$, `mB` $2^{20}$, `gB` $2^{30}$, `tB` $2^{40}$, `pB` $2^{50}$                    |
+| `length`      | the micrometer      | `mm` $10^3$, `cm` $10^4$, `dm` $10^5$, `meter` $10^6$, `km` $10^9$, `inch` 25400, `foot` 304800, `yard` 914400, `mile` 1609344000 |
+| `temperature` | a ninth of a kelvin | `kelvin` 9, `celsius` 9 (offset 273.15), `fahrenheit` 5 (offset 459.67)                    |
+
+Every factor is whole and the arithmetic is decimal, so a conversion is rounded once, from a 34-digit quotient, and a
+quotient that terminates is exact:
+
+```mtron
+mtron> */m/math/time/millis?decq.>>scale
+==>[/m/math/time=>[factor=>1000000.0]]
+mtron> celsius::100.0.as(fahrenheit::T)
+==>fahrenheit::212.0
+mtron> foot::1.0.as(meter::T)
+==>meter::0.3048
+```
+A cast, a construction and a retag measure a value of another unit of the scale in the target's unit. An operand is
+measured alike, in the lhs's unit, so `eq`, `gt` and their kin, `plus` and `minus` meet in one unit, as the values of
+`order()` do (on an interval scale, arithmetic does not mix two units: see *temperature::T*). A bare real is labeled,
+and a value of another scale is refused, and so is a value of a type that is no unit, a currency or a time in no unit,
+whichever side it is on:
+
+```mtron
+mtron> hour::1.5.as(minute::T)
+==>minute::90.0
+mtron> hour::26.0.gt(minute::90.0)
+==>true
+mtron> millis::1500.0 + second::1.0
+==>millis::2500.0
+mtron> 30000.0.as(minute::T)                      [-- a bare real is labeled, not converted --]
+==>minute::30000.0
+mtron> hour::1.0.eq(meter::1.0)                   [-- a time is no length --]
+==>false
+mtron> hour::1.0.as(meter::T)
+==>fail::[inst apply failure: hour::1.0 is no metric::T@meter: [/m/math/time] and [/m/math/length] share no scale (at /m/inst/as@1)]
+mtron> hour::1.0 + usd::5.0
+==>fail::[hour::1.0 and usd::5.0 never meet: only one measures in a unit]
+```
+#### normalize
+
+`normalize()` returns a quantity in the largest of its unit's siblings, the units of its scale that refine what its unit
+refines, that measures it at 2 or more, else in the smallest. A quantity normalizes to one value whatever unit it is
+written in: 90 minutes and an hour and a half are both `minute::90.0`. A zero, a value in no unit and a temperature are
+as they are.
+
+```mtron
+mtron> hour::0.0244.normalize()
+==>second::87.84
+mtron> millis::87840.0.normalize()
+==>second::87.84
+mtron> hour::1.5.normalize()
+==>minute::90.0
+mtron> km::1.5.normalize()
+==>meter::1500.0
+mtron> inch::30.0.normalize()                     [-- among the imperial units --]
+==>foot::2.5
+mtron> celsius::25.0.normalize()
+==>celsius::25.0
+```
 ### datetime::T (`/m/math/datetime`)
 
 #### structure
@@ -75,7 +148,7 @@ under `/m/math/+` and available via the standard type resolution system.
 
 ```mtron
 mtron> datetime_now()
-==>datetime::<//2026.12:30/23/50/01/948?tz=-0700>
+==>datetime::<//2026.12:31/07/24/54/717?tz=-0700>
 mtron> [host=><2024.12>,port=>25,path=>[<>,<09>,<00>,<00>,<000>],
         c=>[min=>1,max=>1],q=>[tz=>'-0500']].as(uri::T).as(datetime::T)
 ==>datetime::<//2024.12:25/09/00/00/000?tz=-0500>
@@ -170,8 +243,8 @@ mtron> <//2024.12:25/09/00/00/000?tz=-0500>.as(rec::T)>>=[q=>[tz=>'+0000']]>>q>>
 ```
 ### time::T (`/m/math/time`)
 
-`time::T` is a `real::T` refinement. The time unit types (`nanos::T` … `day::T`) convert to each other via `.as()`; a
-conversion preserves the total millis, changing only the unit label.
+`time::T` is a `real::T` refinement. Its units (`nanos::T` … `day::T`) are on the time scale (see *scales*), so a
+conversion via `.as()` measures the same duration in another unit.
 
 #### conversion
 
@@ -237,16 +310,16 @@ Time units require a real-backed value — an int-backed time is a type violatio
 
 ```mtron
 mtron> day::2.as(millis::T)         [-- int-backed time (bad) --]
-==>fail::[error at line 1, col 1: 2 is not a time::T[][/m/inst/ctor?/m/math/time/day<=(<#{*}>::T)]@day
+==>fail::[error at line 1, col 1: 2 is not a time::T@day
    	while constructing: day::2]
 mtron> hour::2.as(minute::T)        [-- int-backed time (bad) --]
-==>fail::[error at line 1, col 1: 2 is not a time::T[][/m/inst/ctor?/m/math/time/hour<=(<#{*}>::T)]@hour
+==>fail::[error at line 1, col 1: 2 is not a time::T@hour
    	while constructing: hour::2]
 mtron> nanos::2.as(millis::T)       [-- int-backed time (bad) --]
-==>fail::[error at line 1, col 1: 2 is not a time::T[][/m/inst/ctor?/m/math/time/nanos<=(<#{*}>::T)]@nanos
+==>fail::[error at line 1, col 1: 2 is not a time::T@nanos
    	while constructing: nanos::2]
 mtron> micros::2.as(millis::T)      [-- int-backed time (bad) --]
-==>fail::[error at line 1, col 1: 2 is not a time::T[][/m/inst/ctor?/m/math/time/micros<=(<#{*}>::T)]@micros
+==>fail::[error at line 1, col 1: 2 is not a time::T@micros
    	while constructing: micros::2]
 ```
 #### relational operators
@@ -281,16 +354,7 @@ mtron> minute::60.0.gte(hour::1.0)
 ```
 #### normalize
 
-`normalize()` cascades upward while the value reaches ~2× the next larger unit, until stable:
-
-| from   | threshold | to     |
-|--------|-----------|--------|
-| nanos  | ≥ 2000    | micros |
-| micros | ≥ 2000    | millis |
-| millis | ≥ 2000    | second |
-| second | ≥ 120     | minute |
-| minute | ≥ 120     | hour   |
-| hour   | ≥ 48      | day    |
+`normalize()` returns a duration in the largest time unit that measures it at 2 or more (see *scales*):
 
 ```mtron
 mtron> nanos::1999.0.normalize()
@@ -299,6 +363,8 @@ mtron> micros::1999.0.normalize()
 ==>micros::1999.0
 mtron> millis::1500.0.normalize()
 ==>millis::1500.0
+mtron> hour::1.5.normalize()
+==>minute::90.0
 mtron> nanos::2000.0.normalize()
 ==>micros::2.0
 mtron> micros::2000.0.normalize()
@@ -312,8 +378,8 @@ mtron> hour::72.0.normalize()
 ```
 ### datasize::T (`/m/math/datasize`)
 
-`datasize::T` is a `real::T` refinement. The data size unit types (`bB::T` … `pB::T`) convert to each other via `.as()`
-at a 1024 (binary) base; a conversion preserves the total bytes, changing only the unit label.
+`datasize::T` is a `real::T` refinement. Its units (`bB::T` … `pB::T`) are on the data size scale at a 1024 (binary)
+base (see *scales*), so a conversion via `.as()` measures the same size in another unit.
 
 #### conversion
 
@@ -372,26 +438,22 @@ mtron> kB::1024.0.lte(mB::1.0)
 ==>true
 mtron> kB::1024.0.gte(mB::1.0)
 ==>true
+mtron> bB::1000.0.lt(kB::1.0)
+==>true
+mtron> mB::0.5.gt(kB::500.0)
+==>true
 ```
-note: relational operators on non-exact unit conversions are a known bug (see the TODOs in `mathInstSetTest2`).
-
 #### normalize
 
-`normalize()` cascades upward while the value reaches ~2× the next larger unit, until stable:
-
-| from | threshold | to |
-|------|-----------|----|
-| bB   | ≥ 2048    | kB |
-| kB   | ≥ 2048    | mB |
-| mB   | ≥ 2048    | gB |
-| gB   | ≥ 2048    | tB |
-| tB   | ≥ 2048    | pB |
+`normalize()` returns a size in the largest data unit that measures it at 2 or more (see *scales*):
 
 ```mtron
 mtron> bB::1500.0.normalize()
 ==>bB::1500.0
 mtron> kB::1000.0.normalize()
 ==>kB::1000.0
+mtron> kB::1.5.normalize()
+==>bB::1536.0
 mtron> bB::1048576.0.normalize()
 ==>kB::1024.0
 mtron> kB::2048.0.normalize()
@@ -399,11 +461,24 @@ mtron> kB::2048.0.normalize()
 mtron> tB::2048.0.normalize()
 ==>pB::2.0
 ```
+### length::T (`/m/math/length`)
+
+`length::T` is a `real::T` refinement, and `metric::T` and `imperial::T` refine it. Their units are all on the length
+scale (see *scales*), so a metric length converts to an imperial one as it converts to another metric one, through the
+inch's 25.4 millimeters. `normalize()` keeps a length in its system: a unit's siblings refine what it refines.
+
+```mtron
+mtron> mm::5.0.isa(length::T)
+==>mm::5.0
+mtron> mile::1.0.isa(length::T)
+==>mile::1.0
+mtron> foot::1.0.eq(meter::0.3048)
+==>true
+```
 ### metric::T (`/m/math/metric`)
 
-`metric::T` is a `real::T` refinement. The metric distance unit types (`mm::T` … `km::T`) convert to each other via
-`.as()` at decimal ratios (the base unit is the millimeter); a conversion preserves the total millimeters, changing
-only the unit label.
+`metric::T` is a `length::T` refinement. Its units (`mm::T` … `km::T`) are at decimal ratios, and a conversion via
+`.as()` measures the same length in another unit.
 
 #### conversion
 
@@ -455,20 +530,13 @@ mtron> km::1.0.eq(mm::1000000.0)
 ```
 #### normalize
 
-`normalize()` cascades upward while the value reaches ~2× the next larger unit, until stable:
-
-| from  | threshold | to    |
-|-------|-----------|-------|
-| mm    | ≥ 20      | cm    |
-| cm    | ≥ 20      | dm    |
-| dm    | ≥ 20      | meter |
-| meter | ≥ 2000    | km    |
+`normalize()` returns a length in the largest metric unit that measures it at 2 or more (see *scales*):
 
 ```mtron
 mtron> mm::19.0.normalize()
 ==>mm::19.0
 mtron> km::1.5.normalize()
-==>km::1.5
+==>meter::1500.0
 mtron> mm::150.0.normalize()
 ==>cm::15.0
 mtron> cm::25.0.normalize()
@@ -480,9 +548,8 @@ mtron> meter::2500.0.normalize()
 ```
 ### imperial::T (`/m/math/imperial`)
 
-`imperial::T` is a `real::T` refinement. The imperial distance unit types (`inch::T` … `mile::T`) convert to each other
-via `.as()` at exact ratios (the base unit is the inch); a conversion preserves the total inches, changing only the
-unit label.
+`imperial::T` is a `length::T` refinement. Its units (`inch::T` … `mile::T`) are at exact ratios, and a conversion
+via `.as()` measures the same length in another unit.
 
 #### conversion
 
@@ -508,7 +575,7 @@ mtron> mile::1.5.as(inch::T)
 mtron> inch::1.0.as(mm::T)
 ==>mm::25.4
 mtron> foot::1.0.as(meter::T)
-==>meter::0.3047
+==>meter::0.3048
 mtron> mile::1.0.as(km::T)
 ==>km::1.6093
 mtron> 5.0.as(foot::T)
@@ -532,19 +599,13 @@ mtron> mile::1.0.eq(yard::1760.0)
 ```
 #### normalize
 
-`normalize()` cascades upward while the value reaches ~2× the next larger unit, until stable:
-
-| from | threshold | to   |
-|------|-----------|------|
-| inch | ≥ 24      | foot |
-| foot | ≥ 6       | yard |
-| yard | ≥ 3520    | mile |
+`normalize()` returns a length in the largest imperial unit that measures it at 2 or more (see *scales*):
 
 ```mtron
 mtron> inch::23.0.normalize()
 ==>inch::23.0
 mtron> mile::1.5.normalize()
-==>mile::1.5
+==>yard::2640.0
 mtron> inch::48.0.normalize()
 ==>foot::4.0
 mtron> foot::15.0.normalize()
@@ -552,18 +613,69 @@ mtron> foot::15.0.normalize()
 mtron> yard::7200.0.normalize()
 ==>mile::4.0909
 ```
+### temperature::T (`/m/math/temperature`)
+
+`temperature::T` is a `real::T` refinement, and its units are on an interval scale: `kelvin::T`, `celsius::T` and
+`fahrenheit::T` differ in their zeros as well as their sizes, so a temperature converts by both. None is below
+absolute zero, and `normalize()` leaves a temperature as it is. On an interval scale only differences add, and a value
+carries no mark of being one, so `plus` and `minus` do not mix two units: state both in one unit first. A bare real is
+a number of degrees of the unit it meets.
+
+```mtron
+mtron> celsius::100.0.as(fahrenheit::T)
+==>fahrenheit::212.0
+mtron> fahrenheit::98.6.as(celsius::T)
+==>celsius::37.0
+mtron> kelvin::0.0.as(celsius::T)
+==>celsius::-273.15
+mtron> celsius::37.0.eq(fahrenheit::98.6)
+==>true
+mtron> {kelvin::200.0,celsius::-100.0,fahrenheit::-100.0}.order()
+==>[celsius::-100.0,
+    fahrenheit::-100.0,
+    kelvin::200.0]
+mtron> celsius::20.0 + 10.0
+==>celsius::30.0
+mtron> celsius::20.0 + kelvin::10.0       [-- two units of an interval scale do not mix --]
+==>fail::[celsius::20.0 and kelvin::10.0 are two units of an interval scale, which arithmetic does not mix: state both in one unit]
+mtron> kelvin::-1.0                       [-- below absolute zero --]
+==>fail::[error at line 1, col 1: -1.0 is not a temperature::T[/m/inst/is(/m/inst/gte(0.0))]@kelvin
+   	while constructing: kelvin::-1.0]
+mtron> celsius::-273.16                   [-- below absolute zero --]
+==>fail::[error at line 1, col 1: -273.16 is not a temperature::T[/m/inst/is(/m/inst/gte(-273.15))]@celsius
+   	while constructing: celsius::-273.16]
+```
+### declaring a unit
+
+A unit is declared beside its type, in Java by `TypeBuilder.scale(scale, factor)` (or `scale(scale, factor, offset)`)
+and in mtron by a `?decq` write whose `scale` facet names the scale and the unit's step on it. A unit measures reals,
+and is declared at an absolute address, as a frame returns a relative name's binding for its `?decq`. A unit declared
+in mtron converts and normalizes as the units above do, and its `?decq` reads its scale beside the algebra it inherits
+from its path (see *inheritance* in the [type system](type-system-mtron.md)):
+
+```mtron
+mtron> /m/math/time::T@/farm/week
+mtron> /farm/week?decq -> decs::[obj=>/farm/week::T,scale=>[/m/math/time=>[factor=>604800000000000.0]]]
+==>decs::[obj=>/farm/week::T,
+          scale=>[/m/math/time=>[factor=>6.048E14]]]
+mtron> day::14.0.as(/farm/week::T)
+==>/farm/week::2.0
+mtron> day::21.0.normalize()
+==>/farm/week::3.0
+mtron> */farm/week?decq.>>obj                     [-- real::T: the algebra it computes by is real's --]
+==>real::T
+```
 **************************************************************************
 
 ## instructions
 
-| instruction            | signature                   | description             |
-|------------------------|-----------------------------|-------------------------|
-| `datetime_now()`       | `# → datetime::T`           | current system datetime |
-| `normalize` (time)     | `time::T → time::T`         | auto-scale time unit    |
-| `normalize` (data)     | `datasize::T → datasize::T` | auto-scale data unit    |
-| `cos`, `sin`, `tan`    | `real::T → real::T`         | trig functions          |
-| `sqrt`, `pow`, `log`   | `real::T → real::T`         | math functions          |
-| `abs`, `ceil`, `floor` | `real::T → real::T`         | rounding functions      |
+| instruction            | signature           | description                                     |
+|------------------------|---------------------|-------------------------------------------------|
+| `datetime_now()`       | `# → datetime::T`   | current system datetime                         |
+| `normalize`            | `real::T → real::T` | a quantity in its most readable unit (*scales*) |
+| `cos`, `sin`, `tan`    | `real::T → real::T` | trig functions                                  |
+| `sqrt`, `pow`, `log`   | `real::T → real::T` | math functions                                  |
+| `abs`, `ceil`, `floor` | `real::T → real::T` | rounding functions                              |
 
 **************************************************************************
 

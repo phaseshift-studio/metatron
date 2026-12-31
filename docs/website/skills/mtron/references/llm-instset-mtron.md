@@ -27,13 +27,8 @@ mtron> model::[provider=> ollama,
                protocol=> ollama,
                host    => <http://localhost:11434>,
                llm     => <qwen3.5:4b>]@qwen3
-==>model::[skill=>[completion,vision,tools,thinking],
-           size=>gB::3.1571,
-           context=>262144,
-           provider=>ollama,
-           protocol=>ollama,
-           host=>http://localhost:11434,
-           llm=><qwen3.5:4b>]@qwen3
+==>fail::[error at line 1, col 1: unable to construct model::T: fail::['inst apply failure: java.net.ConnectException (at /m/inst/ctor) [SocketChannelImpl<204>]']['java.net.ConnectException [SocketChannelImpl<204>]']['fail']['fail']['fail']
+   	while constructing: model::[provider=>ollama,protocol=>ollama,host=>http://localhost:11434,llm=><qwen3.5:4b>]@qwen3]
 mtron> agent::[name    => 'chatter',
                root    => /usr/chatter,
                feature => [
@@ -50,33 +45,13 @@ the workspace and a chat feature. Then:
 
 ```mtron
 mtron> @chatter.chat('what is the meaning of nothing?')
-==>chat_result::[runtime=>second::48.643,
-                 time=>datetime::<//2026.12:30/23/49/53/140?tz=-0700>,
-                 prompt=>'what is the meaning of nothing?',
-                 chat=>'The meaning of "nothing" is one of the most profound and mu...',
-                 user=>'what is the meaning of nothing?']@/usr/chatter/chat_result/1
+==>fail::[inst apply failure: llm provider does not support chatting: noobj{0} (at /m/ai/llm/inst/chat@1)]
 ```
 The `/usr/chatter/#` space serves as the default location for features to store their various constructions.
 
 ```mtron
 mtron> */usr/chatter/chat_result/+
-==>chat_result::[runtime=>second::48.643,
-                 time=>datetime::<//2026.12:30/23/49/53/140?tz=-0700>,
-                 prompt=>'what is the meaning of nothing?',
-                 chat=>'The meaning of "nothing" is one of the most profound and mu...',
-                 user=>'what is the meaning of nothing?']
 mtron> */usr/chatter/chat_result/1/chat
-==>"""The meaning of "nothing" is one of the most profound and multifaceted concepts in human experience. It resists a single definition because it operates on different levels: as an absence, as a concept, as a philosophical starting point, and even as a physical reality.
-   
-   Here are several ways to understand what "nothing" means:
-   
-   ### 1. The Absence of Substance
-   In its most literal sense, **nothing** is the lack of something. It is the emptiness between words on a page, the silence in a quiet room, or the vacuum of outer space before light reaches it. It represents a void where existence is absent. However, paradoxically, in physics, absolute "nothing" (a universe with no matter, energy, laws of physics, or time) is an impossible state; even empty space is filled with quantum fluctuations and virtual particles.
-   
-   ### 2. A Philosophical Starting Point
-   Philosophers have long debated the nature of nothingness:
-   *   **As the Source of Being**: In many traditions (including Spinoza and modern physics), "nothing" is not just an empty void but the potentiality from which everything emerges. Some argue that without the concept of "nothing," the word "something" would have no meaning. Thus, "nothing" is actually the prerequisite for existence.
-   ...
 ```
 **A tool is an instruction.** There is no tool registry to populate: anything callable *is* a tool, and `mTool`
 derives both the JSON schema and the name from the instruction's tid. That one rule is why a `tool_feature` can
@@ -233,8 +208,7 @@ mtron> """
            }
          }}}
        """.as(json::T).as(rec::T)>>mcpServers/local.as(json::T)@/usr/ai/mcp/local_cfg
-==>
-   json::'{"type":"streamable-http","url":"http://localhost:8777/mcp","headers":{}}'
+==>fail::[inst apply failure: unable to convert rec::T to mcpclient (at /m/inst/as) [webInstSet<741>]][unable to convert rec::T to mcpclient [webInstSet<741>]]
 ```
 That value is a `json::T` str — exactly what the client cast takes — so a published snippet becomes a client in
 one line:

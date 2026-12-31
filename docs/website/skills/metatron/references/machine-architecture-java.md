@@ -352,10 +352,11 @@ compiles to the walk it was (open).
 ## The processor (monadic execution)
 
 `Processor` is both an `mThread` and an `Obj`. `Processor.Helper` holds the runtime core that used to live on `Inst`:
-`apply` (ask the selector for the instruction → `invoke`), `invoke` (noobj/domain guards, coefficient compression,
-range check), `applyArgs` (computeArgs). The *resolution* is the selector's (`Selector.Helper.resolve`, which holds
-the `code_resolve`-gated dynamic escape), and the processor knows nothing of fibered recs: on a bundle, the selector
-hands it the instruction the call refers to, which is the bundle's own or the call's LIFT.
+`apply` (ask the selector for the instruction → `invoke`), `invoke` (noobj/domain guards, coefficient compression, range
+check), `applyArgs` (computeArgs, binding an aligned instruction's operands into the lhs's type: `Inst.Alignment`). The
+*resolution* is the selector's (`Selector.Helper.resolve`, which holds the `code_resolve`-gated dynamic escape), and the
+processor knows nothing of fibered recs: on a bundle, the selector hands it the instruction the call refers to, which is
+the bundle's own or the call's LIFT.
 
 **Fibered recs** (`FiberedRec`, `MFiberedRec`). A BUNDLE is a `rec` of a declaration whose bracket names the slots
 that may be fibers (`rec[role,mount]::T[?[…,role=>ninja::T]]@person`); the value's bracket names the ones that are

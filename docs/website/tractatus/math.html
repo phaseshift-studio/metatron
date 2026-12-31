@@ -130,6 +130,10 @@
         <a href="../index.html" title="metatron"><img src="../images/favicon-32x32.png" alt="PhaseShift Studio"></a>
         <a href="http://phaseshift.studio">PhaseShift Studio</a>
     </h2>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse"
+            aria-controls="navbarCollapse" aria-expanded="false" aria-label="Navigation">
+        <span class="navbar-toggler-icon"></span>
+    </button>
     <div class="collapse navbar-collapse" id="navbarCollapse">
         <div class="navbar-nav ms-auto p-4 p-lg-0">
             <!----------------------------------------------------------------------------------------------------------
@@ -279,6 +283,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
             <!----------------------------------------------------------------------------------------------------------
              ----------------------------------- TRACTATUS LINK --------------------------------------------------------
              ---------------------------------------------------------------------------------------------------------->
+            <li class="nav-item library" hidden>
+                <button class="nav-link dropdown-toggle" type="button" aria-expanded="false"
+                        aria-controls="library-browser">Library</button>
+                <div id="library-browser" hidden>
+                    <span class="library-label">Collections</span>
+                </div>
+            </li>
             <li class="nav-item">
                 <a class="nav-link" href="../tractatus/index.html">the
                     tractatus</a>
@@ -440,6 +451,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         <span class="article-formats">
                             <a class="article-format" href="../articles/tensor-product-computing-machine.html">html</a>
                             <a class="article-format" href="../articles/tensor-product-computing-machine.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/partitioning-range-algebra.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>Partitioning with the Range Algebra</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/partitioning-range-algebra.html">html</a>
+                            <a class="article-format" href="../articles/partitioning-range-algebra.md">md</a>
                         </span>
                     </li>
                     <li class="article-row">
@@ -606,6 +626,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <li class="legend-lvl-3"><a href="#sec-time">Time</a></li>
 <li class="legend-lvl-3"><a href="#sec-data-size">Data Size</a></li>
 <li class="legend-lvl-3"><a href="#sec-distance">Distance</a></li>
+<li class="legend-lvl-3"><a href="#sec-temperature">Temperature</a></li>
 <li class="legend-lvl-3"><a href="#sec-currency">Currency</a></li>
 <li class="legend-lvl-3"><a href="#sec-datetime">DateTime</a></li>
 <li class="legend-lvl-2"><a href="#sec-numbers">Numbers</a></li>
@@ -618,7 +639,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <h3 id="sec-units-of-measurement" class="discrete">Units of Measurement</h3>
 <div class="paragraph">
 <p>The subspace of <em>units of measurement</em> offer sets of types that denote different scales of a particular physical metric.
-In particular, there are types for representing and converting between units of time, units of size, units of currency, units of distance, etc.
+In particular, there are types for representing and converting between units of time, units of size, units of currency, units of distance, units of temperature, etc.
+A unit&#8217;s <code>?decq</code> states its scale: the units of one scale convert into each other, and a value of another scale is refused.
 A brief, example driven overview of these subspaces is provided below.</p>
 </div>
 <h4 id="sec-time" class="discrete">Time</h4>
@@ -708,7 +730,7 @@ mtron&gt; gB::1.0.lt(kB::12000000.0)
 </table>
 <h4 id="sec-distance" class="discrete">Distance</h4>
 <div class="paragraph">
-<p>The <code>/m/math/metric</code> and <code>/m/math/imperial</code> branches provide the following types, refining the nominal base types <code>metric::T</code> and <code>imperial::T</code>.
+<p>The <code>/m/math/metric</code> and <code>/m/math/imperial</code> branches provide the following types, refining the nominal base types <code>metric::T</code> and <code>imperial::T</code>, both lengths (<code>length::T</code>).
 Conversions within a system use exact ratios; conversions between systems are bridged through 25.4 millimeters per inch.</p>
 </div>
 <table class="tableblock frame-all grid-all stretch table-bordered small center">
@@ -720,7 +742,8 @@ Conversions within a system use exact ratios; conversions between systems are br
 <tr>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; metric::T
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; length::T
+mtron&gt; metric::T
 mtron&gt; mm::T
 mtron&gt; cm::T
 mtron&gt; dm::T
@@ -749,6 +772,41 @@ mtron&gt; inch::1.0.as(mm::T)
 ==&gt;mm::25.4
 mtron&gt; mile::1.0.as(km::T)
 ==&gt;km::1.6093</code></pre>
+</div>
+</div></div></td>
+</tr>
+</tbody>
+</table>
+<h4 id="sec-temperature" class="discrete">Temperature</h4>
+<div class="paragraph">
+<p>The <code>/m/math/temperature</code> branch provides kelvin, celsius and fahrenheit, refining the nominal base type <code>temperature::T</code>.
+Their zeros differ as well as their sizes, none is below absolute zero, and arithmetic does not mix two of them.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch table-bordered small center">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 66.6667%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; temperature::T
+mtron&gt; kelvin::T
+mtron&gt; celsius::T
+mtron&gt; fahrenheit::T</code></pre>
+</div>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; celsius::100.0.as(fahrenheit::T)
+==&gt;fahrenheit::212.0
+mtron&gt; fahrenheit::98.6.as(celsius::T)
+==&gt;celsius::37.0
+mtron&gt; kelvin::0.0.as(celsius::T)
+==&gt;celsius::-273.15
+mtron&gt; celsius::37.0.eq(fahrenheit::98.6)
+==&gt;true</code></pre>
 </div>
 </div></div></td>
 </tr>
@@ -803,7 +861,7 @@ mtron&gt; euro::12.5
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; datetime_now()     ​1​
-==&gt;datetime::&lt;//2026.12:30/23/32/05/905?tz=-0700&gt;
+==&gt;datetime::&lt;//2026.12:31/07/22/36/090?tz=-0700&gt;
 mtron&gt; &lt;//2024.12:25/09/00/00/000?tz=-0500&gt;?datetime::T     ​2​
 ==&gt;&lt;//2024.12:25/09/00/00/000?tz=-0500&gt;
 mtron&gt; datetime::&lt;//2024.12:25/09/00/00/000?tz=-0500&gt;&gt;&gt;year     ​3​

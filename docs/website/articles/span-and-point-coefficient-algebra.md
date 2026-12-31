@@ -983,6 +983,14 @@ Definition 3, and the until predicate is its upper bound:
 | `{m,}a`  | `repeat(code=>a,emit=>loop().is(gte(m)))`                         | $a^m + a^{m+1} + \cdots$     |
 | `{*}a`   | `repeat(code=>a,emit=>true)`                                      | $a^* = 1 + a + a^2 + \cdots$ |
 
+<aside class="margin-footnote">
+
+In the fourth row, `loop()` counts every iteration. At what count should it stop?
+
+The ability of a system to represent its own behavior does not entail the ability of that system to control its own behavior.
+
+</aside>
+
 The until predicate passes on the object it stops at, so `{n}a` needs no emit. An open span has no until: its repeat
 ends where a run is empty, which is where the walk halts (Corollary 8). The walk is this repeat with its loop count kept
 on the instruction rather than in a loop frame, and an engine that loops natively runs the same repeat: a span range on

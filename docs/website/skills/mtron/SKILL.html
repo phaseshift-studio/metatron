@@ -455,6 +455,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../articles/partitioning-range-algebra.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>Partitioning with the Range Algebra</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../articles/partitioning-range-algebra.html">html</a>
+                            <a class="article-format" href="../../articles/partitioning-range-algebra.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
                            href="../../articles/graph-traversal-rings.html"><i
                                 class="bi bi-share icon-color me-2 isa-row"></i>Graph Traversal Rings</a>
                         <span class="article-formats">
@@ -1010,27 +1019,6 @@ processor. <strong>Read the documentation of the code you are about to execute.<
 provided,
 the default values are <code>#{?}</code> and <code>#{*}</code>, respectively.</p>
 <pre><code class="language-mtron">mtron&gt; *plus?docq
-==&gt;docs::[obj=&gt;plus?time&lt;=time(time::T){&lt;j&gt;},
-          dom=&gt;'/m/math/time',
-          rng=&gt;'/m/math/time',
-          args=&gt;[0=&gt;'/m/real'],
-          desc=&gt;&quot;&quot;&quot;[mapper] add two durations of the same time unit
-   one-to-one...&quot;&quot;&quot;,
-          example=&gt;['millis::1500.0 + millis::500.0   [-- millis::2000.0 --]']]
-==&gt;docs::[obj=&gt;plus?metric&lt;=metric(metric::T){&lt;j&gt;},
-          dom=&gt;'/m/math/metric',
-          rng=&gt;'/m/math/metric',
-          args=&gt;[0=&gt;'/m/real'],
-          desc=&gt;&quot;&quot;&quot;[mapper] add two distances of the same metric unit
-   one-to-o...&quot;&quot;&quot;,
-          example=&gt;['meter::1500.0 + meter::500.0   [-- meter::2000.0 --]']]
-==&gt;docs::[obj=&gt;plus?imperial&lt;=imperial(imperial::T){&lt;j&gt;},
-          dom=&gt;'/m/math/imperial',
-          rng=&gt;'/m/math/imperial',
-          args=&gt;[0=&gt;'/m/real'],
-          desc=&gt;&quot;&quot;&quot;[mapper] add two distances of the same imperial unit
-   one-to...&quot;&quot;&quot;,
-          example=&gt;['foot::12.0 + foot::36.0   [-- foot::48.0 --]']]
 ==&gt;docs::[obj=&gt;plus?datetime&lt;=datetime(time::T){&lt;j&gt;},
           dom=&gt;'/m/math/datetime',
           rng=&gt;'/m/math/datetime',
@@ -1086,9 +1074,10 @@ and <code>partition()</code>, graph statistics and traversals, and what to watch
 and its security modulators, <code>sleep</code>/<code>stdout</code>/<code>stdin</code>, mounted state) and the full <code>fsspace::T</code> tour (configuration,
 MIME detection and the mime-to-tid map, <code>?mimeq</code> typed strings, file read/write, binary and structural reads,
 pattern-based access, <code>lineq</code> line-level editing).</li>
-<li><a href="references/math-instset-mtron.html">math instruction set</a> -- <code>/m/math</code>: the unit types (<code>time</code>, <code>datasize</code>,
-<code>currency</code>), the <code>datetime</code> uri and its construction/arithmetic, <code>normalize</code> and the trig/rounding instructions, and
-the <code>pi</code>/<code>e</code> constants.</li>
+<li><a href="references/math-instset-mtron.html">math instruction set</a> -- <code>/m/math</code>: the unit types on their scales (<code>time</code>,
+<code>datasize</code>, <code>length</code>, <code>temperature</code>; a unit's <code>?decq</code> states its factor and offset, and a unit can be declared in
+mtron), <code>currency</code>, the <code>datetime</code> uri and its construction/arithmetic, <code>normalize</code> and the trig/rounding
+instructions, and the <code>pi</code>/<code>e</code> constants.</li>
 <li><a href="references/cat-instset-mtron.html">as-graph</a> -- every <code>as</code> instruction read as a property-graph edge (label <code>as</code>,
 outV the dom, inV the rng) and <code>?asq</code> as its property map: the six edge kinds and what each means when you add a
 cast, how to read an edge that no row declares, the fully generic arg-type cast behind a plain tag, and the

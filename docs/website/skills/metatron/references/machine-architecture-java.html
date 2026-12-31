@@ -455,6 +455,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../articles/partitioning-range-algebra.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>Partitioning with the Range Algebra</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../articles/partitioning-range-algebra.html">html</a>
+                            <a class="article-format" href="../../../articles/partitioning-range-algebra.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
                            href="../../../articles/graph-traversal-rings.html"><i
                                 class="bi bi-share icon-color me-2 isa-row"></i>Graph Traversal Rings</a>
                         <span class="article-formats">
@@ -929,10 +938,11 @@ again, and a code of the same instructions is answered the same resolution. A br
 compiles to the walk it was (open).</p>
 <h3>The processor (monadic execution)</h3>
 <p><code>Processor</code> is both an <code>mThread</code> and an <code>Obj</code>. <code>Processor.Helper</code> holds the runtime core that used to live on <code>Inst</code>:
-<code>apply</code> (ask the selector for the instruction → <code>invoke</code>), <code>invoke</code> (noobj/domain guards, coefficient compression,
-range check), <code>applyArgs</code> (computeArgs). The <em>resolution</em> is the selector's (<code>Selector.Helper.resolve</code>, which holds
-the <code>code_resolve</code>-gated dynamic escape), and the processor knows nothing of fibered recs: on a bundle, the selector
-hands it the instruction the call refers to, which is the bundle's own or the call's LIFT.</p>
+<code>apply</code> (ask the selector for the instruction → <code>invoke</code>), <code>invoke</code> (noobj/domain guards, coefficient compression, range
+check), <code>applyArgs</code> (computeArgs, binding an aligned instruction's operands into the lhs's type: <code>Inst.Alignment</code>). The
+<em>resolution</em> is the selector's (<code>Selector.Helper.resolve</code>, which holds the <code>code_resolve</code>-gated dynamic escape), and the
+processor knows nothing of fibered recs: on a bundle, the selector hands it the instruction the call refers to, which is
+the bundle's own or the call's LIFT.</p>
 <p><strong>Fibered recs</strong> (<code>FiberedRec</code>, <code>MFiberedRec</code>). A BUNDLE is a <code>rec</code> of a declaration whose bracket names the slots
 that may be fibers (<code>rec[role,mount]::T[?[…,role=&gt;ninja::T]]@person</code>); the value's bracket names the ones that are
 (<code>person[role]</code>, <code>[,]</code> none, no bracket all), <code>Type#fibers</code>, and the declaration's shape types them, <code>Type#recFibers</code>

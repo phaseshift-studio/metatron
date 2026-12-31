@@ -455,6 +455,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../articles/partitioning-range-algebra.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>Partitioning with the Range Algebra</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../articles/partitioning-range-algebra.html">html</a>
+                            <a class="article-format" href="../../../articles/partitioning-range-algebra.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
                            href="../../../articles/graph-traversal-rings.html"><i
                                 class="bi bi-share icon-color me-2 isa-row"></i>Graph Traversal Rings</a>
                         <span class="article-formats">
@@ -987,8 +996,8 @@ mtron&gt; [a=&gt;b,b=&gt;c]{+}
 <pre><code class="language-mtron">mtron&gt; */m/mach/component/processor?docq
 ==&gt;docs::[obj=&gt;processor::T,
           args=&gt;[
-           {?}analyzer=&gt;&quot;the processor's statistics (analyzer::T), the machine's eva...&quot;,
            {?}tracer=&gt;&quot;the processor's diagnostics (tracer::T), as the compiler's ...&quot;,
+           {?}analyzer=&gt;&quot;the processor's statistics (analyzer::T), the machine's eva...&quot;,
            {?}comp=&gt;'the computers this processor minted, one per evaluation, by...',
            {?}fail=&gt;&quot;the machine's fail stack: an uncaught fail raised outside a...&quot;],
           desc=&gt;&quot;the processor contract of machine::T — a machine's executio...&quot;]
@@ -1096,17 +1105,24 @@ construction, so its analyzer holds that socket's analysis, read by its registry
 message is a <code>read</code> at its wire address, a sent message a <code>write</code> there, a hang-up a write of <code>noobj</code> (a <code>delete</code>),
 and <code>connections</code> a gauge beside them. <code>&lt;scheme&gt;://host:port/#?analq</code> collates the readings of the socket's addresses
 that asked to be measured. Each socket's q-proc holds its own analyzer, so two servers on one machine never
-share meters — and the network's <code>~::net/analyzer</code> still counts the WIRE (<code>wire/sent</code>, <code>wire/recv</code>, every frame
+share meters — and the network's <code>~::net/analyzer</code> still counts the WIRE (<code>wire/message/sent</code>, <code>wire/message/recv</code>, every frame
 either way), which is a different question from the work one server did, and gauges the peers it holds (<code>peer</code>,
 sampled when the analysis is read, so a connect shows before any frame is sent). An <code>?analq</code> read of a local socket is
 answered locally even while a peer is declared at that origin: the meters of a socket this machine holds are not a
 peer's to answer.</p>
+<p>At <code>*::net/analyzer/analysis/wire</code>, each of three counters has a <code>sent</code> and a <code>recv</code> direction.
+<code>message</code> counts WebSocket messages. <code>byte</code> counts their payload bytes, including any printed mtron header,
+excluding WebSocket framing. <code>monad</code> counts the input carried by a leading <code>start()</code> before evaluation.
+A bag of three values reduced by <code>count()</code> sends three inputs and returns one. A list or a file reference
+travels as one value regardless of its contents. A finite nonnegative point supplies its multiplicity.
+A negative or open coefficient counts as one item. Subtract readings taken before and after the operation
+to obtain its traffic on an otherwise idle machine.</p>
 <p>Read a listener's analysis by its registry key, for example <code>*::net/listener/http/localhost/8777?analq</code>.
 <code>*::net/listener/http/#?analq</code> streams the analyses of matching HTTP sockets. Append <code>.sum()</code> to add their
 counters and combine their timers.</p>
 <p>A metric no producer records can be attached to the analyzer as a <strong>derived <code>!</code> field</strong> — a live computation over the
 analysis, pulled on demand (the mtron form of a recording rule):</p>
-<pre><code class="language-mtron">mtron&gt; ~::net/analyzer/total -&gt; !*~::net/analyzer/analysis/wire/sent.plus(*~::net/analyzer/analysis/wire/recv)
+<pre><code class="language-mtron">mtron&gt; ~::net/analyzer/total -&gt; !*~::net/analyzer/analysis/wire/message/sent.plus(*~::net/analyzer/analysis/wire/message/recv)
 ...
 </code></pre>
 <p><code>*~::net/analyzer/total</code> then answers the sum, re-derived each read, and stays a sibling of the mergeable
@@ -1115,11 +1131,11 @@ analysis, pulled on demand (the mtron form of a recording rule):</p>
 <pre><code class="language-mtron">mtron&gt; */m/mach/thread?docq
 ==&gt;docs::[obj=&gt;/m/mach/thread::T,
           args=&gt;[
-           code=&gt;&quot;the thread's executing code&quot;,
            {?}rhs=&gt;'the right-hand side: the last result the thread produced, p...',
-           {?}source=&gt;'what spawned the thread, pointed to by its vid: the thread ...',
+           code=&gt;&quot;the thread's executing code&quot;,
+           {?}time=&gt;'the datetime::T when the thread was started',
            {?}loop=&gt;'delay to repeat code evaluation (default is evaluate once)',
-           {?}time=&gt;'the datetime::T when the thread was started'],
+           {?}source=&gt;'what spawned the thread, pointed to by its vid: the thread ...'],
           desc=&gt;'the thread base type']
 </code></pre>
 <table>
@@ -1172,7 +1188,7 @@ dom/rng types) is a data read, so instruction memory is not re-entered.</p>
           args=&gt;[
            {?}pattern=&gt;'the branch this network answers as a space: &lt;location&gt;net/#...',
            {?}host=&gt;'the host this machine runs on, its canonical hostname by de...',
-           {?}analyzer=&gt;&quot;the network's statistics (analyzer::T): wire/sent and wire/...&quot;,
+           {?}analyzer=&gt;&quot;the network's statistics (analyzer::T): wire/{message,byte,...&quot;,
            {?}roster=&gt;'what the system knows, connectionless, one listing at the r...',
            {?}peer=&gt;&quot;machine's own connections, one per API: &lt;connect as a path&gt;...&quot;,
            {?}listener=&gt;'the sockets this machine serves through, one per authority:...',
@@ -1312,17 +1328,17 @@ nearer level serves is refused to a later level, and dropping a non-owner's key 
 <p>There is no connect instruction: constructing a protocol client is the dial, and the client indexes itself into the
 network as <code>memspace::[pattern=&gt;xyz/#]</code> indexes into memory.</p>
 <pre><code class="language-mtron">mtron&gt; ws_client::[pattern=&gt;&lt;ws://localhost:8555/mtron&gt;]
-==&gt;ws_client::[pattern=&gt;ws://localhost:8555/mtron,
-               host=&gt;ws://localhost:8555/mtron,
-               send=&gt;λ(){&lt;j&gt;},
-               send_recv=&gt;λ(){&lt;j&gt;},
-               inst=&gt;[
-                /m/inst/eval=&gt;eval?A{*}&lt;=code(uri::T){&lt;j&gt;},
-                /m/inst/from=&gt;*uri::T,
-                /m/inst/to=&gt;to?A{*}&lt;=A{?}(uri::T){&lt;j&gt;}],
-               status=&gt;!λstatus?bool&lt;=(){&lt;j&gt;},
-               close=&gt;λ(){&lt;j&gt;},
-               on_message=&gt;print('received ${_}')]
+==&gt;[pattern=&gt;ws://localhost:8555/mtron,
+    host=&gt;ws://localhost:8555/mtron,
+    send=&gt;λ(){&lt;j&gt;},
+    send_recv=&gt;λ(){&lt;j&gt;},
+    inst=&gt;[
+     /m/inst/eval=&gt;eval?A{*}&lt;=code(uri::T){&lt;j&gt;},
+     /m/inst/from=&gt;*uri::T,
+     /m/inst/to=&gt;to?A{*}&lt;=A{?}(uri::T){&lt;j&gt;}],
+    status=&gt;!λstatus?bool&lt;=(){&lt;j&gt;},
+    close=&gt;λ(){&lt;j&gt;},
+    on_message=&gt;print('received ${_}')]
 </code></pre>
 <p>A client's <code>inst</code> is a mini-instset of overrides with the native signatures: <code>from(&lt;uri&gt;)</code> reads, <code>obj.to(&lt;uri&gt;)</code> writes
 its lhs, and <code>eval(code)</code> ships a program for the far side to run. A <code>ws_client</code> declares all three, and so does an
@@ -1345,9 +1361,9 @@ while its dispatch answers a ping, a server while its socket is bound. <code>*~:
 ==&gt;docs::[obj=&gt;network_supervisor::T,
           args=&gt;[
            retry=&gt;'maximum consecutive failed reconnects per peer (default 5, ...',
-           last=&gt;'check: time the latest check began; failure: peer and time ...',
+           status=&gt;&quot;the supervisor thread's state: run, pause, or stop&quot;,
            {?}retrying=&gt;'active reconnects by peer key: failures completed, status w...',
-           status=&gt;&quot;the supervisor thread's state: run, pause, or stop&quot;],
+           last=&gt;'check: time the latest check began; failure: peer and time ...'],
           desc=&gt;&quot;the per-level reconciler that keeps a network's index true:...&quot;,
           example=&gt;['network_supervisor::[=&gt;] [-- start supervising the current ...']]
 </code></pre>

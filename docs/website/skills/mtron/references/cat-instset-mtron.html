@@ -455,6 +455,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../articles/partitioning-range-algebra.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>Partitioning with the Range Algebra</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../articles/partitioning-range-algebra.html">html</a>
+                            <a class="article-format" href="../../../articles/partitioning-range-algebra.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
                            href="../../../articles/graph-traversal-rings.html"><i
                                 class="bi bi-share icon-color me-2 isa-row"></i>Graph Traversal Rings</a>
                         <span class="article-formats">
@@ -741,11 +750,13 @@ instance carries: the roles are its fields, the rules what to do with them. The 
 <tr><td><code>monoid_action_theory</code></td><td><code>action</code>, <code>add</code>, <code>zero</code>, <code>one</code>, <code>monoid</code></td><td>two-sorted, \(\langle X, S, \cdot, +, \circ, 0, 1 \rangle\) with no sum of scalars: a monoid \((S, \circ, 1)\) acting on \(X\) by additive maps, \(x \cdot 1 = x\), \((x \cdot s) \cdot t = x \cdot (s \circ t)\), \((x + y) \cdot s = x \cdot s + y \cdot s\) and \(0 \cdot s = 0\). The <code>monoid</code> role names the acting monoid by its form, and \(\circ\) is that monoid's <code>op</code>, read from the scalars' own algebra. uri declares rotation under <code>monoid_action_a</code>: the integers rotate its data through their <code>add_monoid</code> (<code>&lt;a/b/c&gt;.rot(1)</code> is <code>&lt;c/a/b&gt;</code>), <code>+</code> its sum, <code>&lt;noobj&gt;</code> its zero, and its one the identity function <code>id()</code>, a role of the carrier: the identity shift, <code>0</code>, is the named monoid's own <code>id</code>, and the unit law reads \(x \cdot 0 = \mathrm{id}(x)\)</td></tr>
 </tbody>
 </table>
-<p>A type that declares nothing has the algebra on its path. Its <code>?decq</code> answers the first declaration on its path to the
-root, the path instruction admission walks (<code>second → time → real</code>, and past a predicate as admission walks past one),
-unchanged, so its <code>obj</code> names the type that declared it: <code>*/m/math/time/second?decq</code> answers real's, <code>obj=&gt;real::T</code>.
-Declaring a <code>?decq</code> of its own is how a type says its algebra differs (nat declares a <code>rig</code> over int's operations), and
-it replaces the inherited one; writing an inherited declaration back stores nothing.</p>
+<p>A type that declares nothing has the algebra on its path. Its <code>?decq</code> returns the first declaration on its path to the
+root, the path instruction admission traverses (<code>time → real</code>, and past a predicate as admission passes one),
+unchanged, so its <code>obj</code> names the type that declared it: <code>*/m/math/time?decq</code> returns real's, <code>obj=&gt;real::T</code>. A type
+that declares some facets reads each other facet from the first declaration on its path that states it, its <code>obj</code>
+naming the type whose algebra it carries: <code>*/m/math/time/second?decq</code> is its own <code>scale</code> beside real's <code>theory</code>, with
+<code>obj=&gt;real::T</code>. Declaring a theory of its own is how a type says its algebra differs (nat declares a <code>rig</code> over int's
+operations), and it replaces the inherited one; writing an inherited declaration back stores nothing.</p>
 <p>A one-off type, one a frame binds by a relative name (<code>real::T@grams</code>), has its parent's algebra as well: <code>order()</code>,
 the law rewrites and <code>~::compiler/process/typer/audit(T)</code> read it through the same walk. Its own <code>?decq</code> is not that read: a frame
 answers a relative name with its binding, so <code>*grams?decq</code> is <code>grams</code> itself. An algebra worth declaring is declared at
@@ -924,6 +935,7 @@ process laws):</p>
 <tr><td><code>nomadic</code></td><td>changes the current machine (<code>move</code>, <code>push</code>, <code>pop</code>, <code>cut</code>): the rest of the chain is compiled where it lands, never here</td></tr>
 <tr><td><code>partial</code></td><td>pass-through-or-drop \(\{0,1\}\) — the optional (maybe) lift of a value</td></tr>
 <tr><td><code>poset</code></td><td>the carrier is partially ordered — these insts are its comparisons</td></tr>
+<tr><td><code>align</code></td><td>an operand of the carrier is taken into the lhs's type as the call binds it: the lhs has precedence on the type, a refinement is relabeled and a unit converted into the lhs's unit; <code>eq</code> and <code>neq</code> compare an operand apart from the lhs as written, an order relation is false and an operation fails. Read where Java builds the instruction</td></tr>
 </tbody>
 </table>
 <h3>the declared rewrites — laws as rules</h3>
@@ -1334,7 +1346,7 @@ dialed at it self-registers a <code>peer::T</code> into the network; that regist
 A dial back to this machine's own listener registers a <code>peer::T</code> too, but a machine is never its own peer, so that one
 turns nothing live:</p>
 <pre><code class="language-mtron">mtron&gt; 0.spawn(&lt;//localhost/peer&gt;,&lt;//peer&gt;).-&lt;[host=&gt;_].as(ws_client::T)&gt;&gt;host
-==&gt;ws://localhost:37499/mtron
+==&gt;ws://localhost:36879/mtron
 mtron&gt; *::net
 ==&gt;network::[pattern=&gt;::net/#,
              analyzer=&gt;analyzer::[
@@ -1379,16 +1391,16 @@ partials recombine at home through the reducer's combiner (Thm 19). A peer hande
 again over its own peers, so the shards
 form a tree. Every rewrite of the machine's pool is an edge, so the rewrite table is the category itself.</p>
 <pre><code class="language-mtron">mtron&gt; [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]==[&gt;&gt;law_shard&gt;&gt;result]
-==&gt;[path::[obj=&gt;branch?int{*}&lt;={0}(cut(&lt;ws://localhost:37499?hop=0&gt;,
+==&gt;[path::[obj=&gt;branch?int{*}&lt;={0}(cut(&lt;ws://localhost:36879?hop=0&gt;,
                           start({1,2,3,4,5}).plus?int&lt;=int(10).sum?int&lt;=int{*}())).sum(),
-           where=&gt;[[span=&gt;at]=&gt;[//localhost:37499=&gt;1]]]]
+           where=&gt;[[span=&gt;at]=&gt;[//localhost:36879=&gt;1]]]]
 </code></pre>
 <p>A keyed fold distributes the same way, its master recombining pointwise: the <code>sum()</code> after the branch deep-merges the
 partial recs and <code>select([_=&gt;sum()])</code> folds each key (see <em>the deep merge</em>).</p>
 <pre><code class="language-mtron">mtron&gt; [start({1,2,3,4,5,6}).group([mod(3)=&gt;sum()])]==[as(cat:path::T)]==[&gt;&gt;law_shard&gt;&gt;result]
-==&gt;[path::[obj=&gt;branch?rec{*}&lt;={0}(cut(&lt;ws://localhost:37499?hop=0&gt;,
+==&gt;[path::[obj=&gt;branch?rec{*}&lt;={0}(cut(&lt;ws://localhost:36879?hop=0&gt;,
                           start({1,2,3,4,5,6}).group?rec&lt;=int{*}([mod(3)=&gt;sum()]))).sum?rec&lt;=rec{*}().select([id()=&gt;sum()]),
-           where=&gt;[[span=&gt;at]=&gt;[//localhost:37499=&gt;1]]]]
+           where=&gt;[[span=&gt;at]=&gt;[//localhost:36879=&gt;1]]]]
 </code></pre>
 <h4>may / must — the fiber modality</h4>
 <p>An abstraction stands for its <strong>fiber</strong> — every concrete chain that lifts to it — so the moves a <code>path::T</code> exposes,
@@ -1422,7 +1434,7 @@ abstraction. The replayed route <em>is</em> the derivation witness.</p>
 map</strong> (who is dialed) — and is not a rewrite projection at all: a place is a machine, a <code>path::T</code> is code.</p>
 <pre><code class="language-mtron">mtron&gt; &lt;//localhost&gt;.as(place::T)
 ==&gt;place::[obj=&gt;//localhost,
-           authority=&gt;[ws://localhost:37499],
+           authority=&gt;[ws://localhost:36879],
            linked_to=&gt;!λ(){&lt;j&gt;},
            linked_from=&gt;!λ(){&lt;j&gt;},
            status=&gt;!λ(){&lt;j&gt;}]
