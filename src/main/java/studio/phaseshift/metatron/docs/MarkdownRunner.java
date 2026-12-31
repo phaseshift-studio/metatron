@@ -522,7 +522,9 @@ public class MarkdownRunner {
         final Path htmlFile = mdFile.resolveSibling(mdName.substring(0, mdName.length() - ".md".length()) + ".html");
 
         final String depth = DocsUtil.depth(websiteRoot, htmlFile);
-        final String header = SiteChrome.header(depth, fm.name() + " · PhaseShift Studio", articleExtraHead(depth));
+        final boolean journal = websiteRoot.relativize(htmlFile).startsWith("journal");
+        final String style = journal ? "\n    <link href=\"" + depth + "/css/journal.css\" rel=\"stylesheet\">" : "";
+        final String header = SiteChrome.header(depth, fm.name() + " · PhaseShift Studio", articleExtraHead(depth) + style);
         final String footer = SiteChrome.footer(depth);
 
         final String markdown = fm.body();
@@ -538,6 +540,8 @@ public class MarkdownRunner {
         final StringBuilder page = new StringBuilder();
         page.append(header);
         page.append("    <div class=\"article-doc\">\n");
+        if (journal)
+            page.append("        <div class=\"journal-masthead\">The Journal <em>A field notebook</em></div>\n");
         page.append("        <h1 class=\"article-title mb-1\">").append(fm.name()).append("</h1>\n");
         // the description renders as the page's subtitle, and it carries the link to the
         // markdown representation — the processed .md copy the markdown pass writes beside

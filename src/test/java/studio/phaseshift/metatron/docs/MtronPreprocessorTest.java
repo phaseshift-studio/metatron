@@ -30,6 +30,7 @@ import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /*
@@ -321,6 +322,37 @@ public class MtronPreprocessorTest extends AbstractMetatronTest {
                 'a<b'  [-- less --]
                 ```
                 """));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "mtron_tutorial % '' % tutorial",
+            "mtron_pre % [TABLE layout=paired] % paired",
+            "mtron_pre % [TABLE, layout=stacked] % stacked"
+    })
+    public void testExamples(final String fence, final String directive, final String layout) {
+        final String html = new MtronPreprocessor(MtronPreprocessor.MARKDOWN_HEADER, false).process(
+                "```" + fence + "\n" + directive + "\n[HIDDEN] 777\n1.{+1,+2} [-- Add | Two results --]\n"
+                        + "'a<b'\n```\n\n*next*");
+        assertTrue(html.contains("class=\"mtron-examples " + layout + "\""));
+        assertTrue(html.contains("<strong>Add</strong> Two results"));
+        assertTrue(html.contains("2&#10;3</code>"));
+        assertTrue(html.contains("a&lt;b"));
+        assertFalse(html.contains("777"));
+        assertEquals(2, html.split("<span>Input</span>").length - 1);
+        assertEquals(2, html.split("<span>Output</span>").length - 1);
+        assertTrue(html.contains("</div>\n\n"));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "mtron_pre % [TABLE layout=unknown]",
+            "mtron_tutorial % [TABLE]"
+    })
+    public void testInvalidLayout(final String fence, final String directive) {
+        final MtronPreprocessor processor = new MtronPreprocessor(MtronPreprocessor.MARKDOWN_HEADER, false);
+        assertThrows(IllegalArgumentException.class, () ->
+                processor.process("```" + fence + "\n" + directive + "\n1\n```"));
     }
 
     /// A [TABLE] row's code keeps a multi-line statement's line breaks and indent, and an annotation with no | is

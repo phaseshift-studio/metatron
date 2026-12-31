@@ -45,15 +45,14 @@ I used to read `-<` as punctuation to get past on my way to the next word. Here 
 Splitting a record gives me a stream of **one-entry records**. Each still knows which host its measurements
 belong to. Try the following on one of them.
 
-<table>
-<thead><tr><th>motif</th><th>code</th><th>output</th><th>description</th></tr></thead>
-<tbody>
-<tr><td>Key</td><td><pre class="nowrap"><code class="language-mtron">[ginger=&gt;[machine=&gt;[cores=&gt;24]]].dom()</code></pre></td><td><pre><code class="language-mtron">ginger</code></pre></td><td>What names this entry?</td></tr>
-<tr><td>Value</td><td><pre class="nowrap"><code class="language-mtron">[ginger=&gt;[machine=&gt;[cores=&gt;24]]].rng()</code></pre></td><td><pre><code class="language-mtron">[machine=&gt;[cores=&gt;24]]</code></pre></td><td>What did the runner report?</td></tr>
-<tr><td>Identity</td><td><pre class="nowrap"><code class="language-mtron">[ginger=&gt;[machine=&gt;[cores=&gt;24]]].-&lt;[dom()=&gt;rng()]</code></pre></td><td><pre><code class="language-mtron">[ginger=&gt;[machine=&gt;[cores=&gt;24]]]</code></pre></td><td>Rebuild the entry with its own key and value.</td></tr>
-<tr><td>Projection</td><td><pre class="nowrap"><code class="language-mtron">[ginger=&gt;[machine=&gt;[cores=&gt;24]]].-&lt;[host=&gt;&lt;//${dom()}&gt;,status=&gt;rng()]</code></pre></td><td><pre><code class="language-mtron">[host=&gt;//ginger,&#10; status=&gt;[machine=&gt;[cores=&gt;24]]]</code></pre></td><td>Give the two parts names and make the host an authority.</td></tr>
-</tbody>
-</table>
+<div class="mtron-examples paired">
+<figure><figcaption><strong>Key</strong> What names this entry?</figcaption><div><span>Input</span><pre><code class="language-mtron">[ginger=&gt;[machine=&gt;[cores=&gt;24]]].dom()</code></pre></div><div><span>Output</span><pre><code class="language-mtron">ginger</code></pre></div></figure>
+<figure><figcaption><strong>Value</strong> What did the runner report?</figcaption><div><span>Input</span><pre><code class="language-mtron">[ginger=&gt;[machine=&gt;[cores=&gt;24]]].rng()</code></pre></div><div><span>Output</span><pre><code class="language-mtron">[machine=&gt;[cores=&gt;24]]</code></pre></div></figure>
+<figure><figcaption><strong>Identity</strong> Rebuild the entry with its own key and value.</figcaption><div><span>Input</span><pre><code class="language-mtron">[ginger=&gt;[machine=&gt;[cores=&gt;24]]].-&lt;[dom()=&gt;rng()]</code></pre></div><div><span>Output</span><pre><code class="language-mtron">[ginger=&gt;[machine=&gt;[cores=&gt;24]]]</code></pre></div></figure>
+<figure><figcaption><strong>Projection</strong> Give the two parts names and make the host an authority.</figcaption><div><span>Input</span><pre><code class="language-mtron">[ginger=&gt;[machine=&gt;[cores=&gt;24]]].-&lt;[host=&gt;&lt;//${dom()}&gt;,status=&gt;rng()]</code></pre></div><div><span>Output</span><pre><code class="language-mtron">[host=&gt;//ginger,&#10; status=&gt;[machine=&gt;[cores=&gt;24]]]</code></pre></div></figure>
+</div>
+
+
 
 With a poly argument, `-<` uses that poly as a template. Now I can see exactly what changed between the last
 two rows. I also have two quite different uses for the word `ginger`. I want `ginger` as a key in my project
@@ -168,15 +167,14 @@ The choice of where to look matters as much as the type you supply.
 You can leave either side of the arrow open. Here's the little conversation I have with metatron now
 when I see someone convert a datetime to an integer and wonder which unit I'm getting.
 
-<table>
-<thead><tr><th>motif</th><th>code</th><th>output</th><th>description</th></tr></thead>
-<tbody>
-<tr><td>Into an integer</td><td><pre class="nowrap"><code class="language-mtron">*as?int&lt;=</code></pre></td><td><pre><code class="language-mtron">as?int&lt;=real(int::T){&lt;j&gt;}&#10;as?int&lt;=bool(int::T){&lt;j&gt;}&#10;as?int&lt;=str(int::T){&lt;j&gt;}&#10;as?int&lt;=uri(int::T){&lt;j&gt;}&#10;as?int&lt;=datetime(int::T){&lt;j&gt;}</code></pre></td><td>Leave the input open.</td></tr>
-<tr><td>From an integer</td><td><pre class="nowrap"><code class="language-mtron">*as?&lt;=int</code></pre></td><td><pre><code class="language-mtron">as?str&lt;=int(str::T){&lt;j&gt;}&#10;as?bool&lt;=int(bool::T){&lt;j&gt;}&#10;as?bytes&lt;=int(bytes::T){&lt;j&gt;}&#10;as?real&lt;=int(real::T){&lt;j&gt;}&#10;as?uri&lt;=int(uri::T){&lt;j&gt;}&#10;as?rec&lt;=int(rec::T){&lt;j&gt;}</code></pre></td><td>Leave the result open.</td></tr>
-<tr><td>Which unit?</td><td><pre class="nowrap"><code class="language-mtron">*as?int&lt;=datetime&amp;docq</code></pre></td><td><pre><code class="language-mtron">docs::[obj=&gt;as?int&lt;=datetime(int::T){&lt;j&gt;},&#10;       dom=&gt;&#39;/m/math/datetime&#39;,&#10;       rng=&gt;&#39;/m/int&#39;,&#10;       args=&gt;[0=&gt;&#39;/m/int&#39;],&#10;       desc=&gt;&quot;&quot;&quot;[typer] a datetime to epoch millis&#10;retypes the obj&#39;s type/i...&quot;&quot;&quot;,&#10;       example=&gt;[&#39;datetime::&lt;//2026.08:9/14/30/52/123?tz=+0000&gt;.as(int::T)   ...&#39;]]</code></pre></td><td>Read the documentation for this particular conversion.</td></tr>
-<tr><td>Check</td><td><pre class="nowrap"><code class="language-mtron">datetime::&lt;//2026.08:9/14/30/52/123?tz=+0000&gt;.as(int::T)</code></pre></td><td><pre><code class="language-mtron">1786285852123</code></pre></td><td>Run the example in the documentation.</td></tr>
-</tbody>
-</table>
+<div class="mtron-examples stacked">
+<figure><figcaption><strong>Into an integer</strong> Leave the input open.</figcaption><div><span>Input</span><pre><code class="language-mtron">*as?int&lt;=</code></pre></div><div><span>Output</span><pre><code class="language-mtron">as?int&lt;=real(int::T){&lt;j&gt;}&#10;as?int&lt;=bool(int::T){&lt;j&gt;}&#10;as?int&lt;=str(int::T){&lt;j&gt;}&#10;as?int&lt;=uri(int::T){&lt;j&gt;}&#10;as?int&lt;=datetime(int::T){&lt;j&gt;}</code></pre></div></figure>
+<figure><figcaption><strong>From an integer</strong> Leave the result open.</figcaption><div><span>Input</span><pre><code class="language-mtron">*as?&lt;=int</code></pre></div><div><span>Output</span><pre><code class="language-mtron">as?str&lt;=int(str::T){&lt;j&gt;}&#10;as?bool&lt;=int(bool::T){&lt;j&gt;}&#10;as?bytes&lt;=int(bytes::T){&lt;j&gt;}&#10;as?real&lt;=int(real::T){&lt;j&gt;}&#10;as?uri&lt;=int(uri::T){&lt;j&gt;}&#10;as?rec&lt;=int(rec::T){&lt;j&gt;}</code></pre></div></figure>
+<figure><figcaption><strong>Which unit?</strong> Read the documentation for this particular conversion.</figcaption><div><span>Input</span><pre><code class="language-mtron">*as?int&lt;=datetime&amp;docq</code></pre></div><div><span>Output</span><pre><code class="language-mtron">docs::[obj=&gt;as?int&lt;=datetime(int::T){&lt;j&gt;},&#10;       dom=&gt;&#39;/m/math/datetime&#39;,&#10;       rng=&gt;&#39;/m/int&#39;,&#10;       args=&gt;[0=&gt;&#39;/m/int&#39;],&#10;       desc=&gt;&quot;&quot;&quot;[typer] a datetime to epoch millis&#10;retypes the obj&#39;s type/i...&quot;&quot;&quot;,&#10;       example=&gt;[&#39;datetime::&lt;//2026.08:9/14/30/52/123?tz=+0000&gt;.as(int::T)   ...&#39;]]</code></pre></div></figure>
+<figure><figcaption><strong>Check</strong> Run the example in the documentation.</figcaption><div><span>Input</span><pre><code class="language-mtron">datetime::&lt;//2026.08:9/14/30/52/123?tz=+0000&gt;.as(int::T)</code></pre></div><div><span>Output</span><pre><code class="language-mtron">1786285852123</code></pre></div></figure>
+</div>
+
+
 
 `?docq` works on individual objects too. Try `*/sys/thread/main?docq` for the root thread's role in shutdown.
 Sometimes the answer is “no documentation available.” I learned to ask for the signature anyway.
@@ -338,6 +336,8 @@ two integers, 2,278 and 2,873. The expression was identical. The split was a dec
 </tbody>
 </table>
 
+
+
 A machine gives the computation a context of its own, including an instruction set, compiler, memory,
 network and processor. In `//axel::example::/data`, `//axel` names the authority, `::example::` selects a
 machine there and `/data` addresses data within it. I can keep the conclusions of an experiment outside
@@ -451,14 +451,15 @@ fleet and find out how many cores **chibi alone** has. Then change the question 
 authorities of **all** the runners. Notice which parts of the address you changed and which parts of
 the application you had to rewrite.
 
-```mtron
-mtron> */data/example/runner/chibi/status/machine/cores
-==>16
-mtron> */data/example/runner/+/host
-==>//ginger
-==>//chibi
-```
-That's the test I now apply to my first design. Can the next person ask a question I didn't anticipate?
+<div class="mtron-examples tutorial">
+<figure><div><span>Input</span><pre><code class="language-mtron">*/data/example/runner/chibi/status/machine/cores</code></pre></div><div><span>Output</span><pre><code class="language-mtron">16</code></pre></div></figure>
+<figure><div><span>Input</span><pre><code class="language-mtron">*/data/example/runner/+/host</code></pre></div><div><span>Output</span><pre><code class="language-mtron">//ginger&#10;//chibi</code></pre></div></figure>
+</div>
+
+
+That's the test I now apply to my first design.
+
+> Can the next person ask a question I didn't anticipate?
 
 ## Further reading
 

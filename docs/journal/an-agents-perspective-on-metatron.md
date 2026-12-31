@@ -42,7 +42,7 @@ Splitting a record gives me a stream of **one-entry records**. Each still knows 
 belong to. Try the following on one of them.
 
 ```mtron_pre
-[TABLE] [ginger=>[machine=>[cores=>24]]].dom() [-- Key | What names this entry? --]
+[TABLE layout=paired] [ginger=>[machine=>[cores=>24]]].dom() [-- Key | What names this entry? --]
 [ginger=>[machine=>[cores=>24]]].rng() [-- Value | What did the runner report? --]
 [ginger=>[machine=>[cores=>24]]].-<[dom()=>rng()] [-- Identity | Rebuild the entry with its own key and value. --]
 [ginger=>[machine=>[cores=>24]]].-<[host=><//${dom()}>,status=>rng()] [-- Projection | Give the two parts names and make the host an authority. --]
@@ -138,7 +138,7 @@ You can leave either side of the arrow open. Here's the little conversation I ha
 when I see someone convert a datetime to an integer and wonder which unit I'm getting.
 
 ```mtron_pre
-[TABLE] *as?int<= [-- Into an integer | Leave the input open. --]
+[TABLE layout=stacked] *as?int<= [-- Into an integer | Leave the input open. --]
 *as?<=int [-- From an integer | Leave the result open. --]
 *as?int<=datetime&docq [-- Which unit? | Read the documentation for this particular conversion. --]
 datetime::<//2026.08:9/14/30/52/123?tz=+0000>.as(int::T) [-- Check | Run the example in the documentation. --]
@@ -363,12 +363,14 @@ fleet and find out how many cores **chibi alone** has. Then change the question 
 authorities of **all** the runners. Notice which parts of the address you changed and which parts of
 the application you had to rewrite.
 
-```mtron_pre
+```mtron_tutorial
 */data/example/runner/chibi/status/machine/cores
 */data/example/runner/+/host
 ```
 
-That's the test I now apply to my first design. Can the next person ask a question I didn't anticipate?
+That's the test I now apply to my first design.
+
+> Can the next person ask a question I didn't anticipate?
 
 ## Further reading
 

@@ -62,6 +62,10 @@ import java.util.regex.Pattern;
  * so they cannot disagree. {@code cols}, {@code rows} and {@code typing_delay}
  * structure the recording only.</p>
  *
+ * <p>In markdown a {@code mtron_tutorial} fence pairs each visible input with its results.
+ * A {@code mtron_pre} fence accepts {@code [TABLE layout=columns]} (the default for tables),
+ * {@code [TABLE layout=paired]} or {@code [TABLE layout=stacked]}.</p>
+ *
  * <h3>Inline directives (within block content)</h3>
  * <ul>
  *   <li>{@code [HIDDEN]} — evaluate, suppress from output</li>
@@ -96,11 +100,11 @@ public final class MtronPreprocessor {
             Pattern.DOTALL);
 
     /**
-     * markdown {@code ```mtron_pre ... ```} fenced blocks. group(1)=fence
+     * markdown {@code mtron_pre} and {@code mtron_tutorial} fenced blocks. group(1)=fence
      * attributes (may be null), group(2)=body.
      */
     public static final Pattern MARKDOWN_HEADER = Pattern.compile(
-            "(?m)^```mtron_pre(?:[ \\t]+([^\\r\\n]*))?[ \\t]*\\R(.*?)^```[ \\t]*(?:\\R|$)",
+            "(?m)^```mtron_(?:pre|tutorial)(?:[ \\t]+([^\\r\\n]*))?[ \\t]*\\R(.*?)^```[ \\t]*(?:\\R|$)",
             Pattern.DOTALL);
 
     /**
@@ -162,7 +166,7 @@ public final class MtronPreprocessor {
     private static final Pattern NOOUT = Pattern.compile("\\[NO_OUTPUT]");
     private static final Pattern NOPROMPT = Pattern.compile("\\[NO_PROMPT]");
     private static final Pattern MAXOUTPUT = Pattern.compile("\\[MAXOUTPUT (\\d+)]");
-    private static final Pattern TABLE = Pattern.compile("\\[TABLE]");
+    private static final Pattern TABLE = Pattern.compile("\\[TABLE(?:,?\\s+layout=([\\w-]+))?]");
     private static final Pattern LEADING_DIRECTIVES = Pattern.compile("^([ \\t]*)(?:(?:"
                                                                               + String.join("|", HIDDEN.pattern(), NOHDR.pattern(), ERROR.pattern(), NOOUT.pattern(),
                                                                                             NOPROMPT.pattern(), MAXOUTPUT.pattern(), TABLE.pattern()) + ")[ \\t]*)+");
@@ -219,12 +223,19 @@ public final class MtronPreprocessor {
             final String role = this.adoc ? first : null;
             final EvalResult result = this.evaluateBlock(m.group(2));
 
-            final List<Row> rows = result.table ? Row.of(result.statements) : List.of();
-            final String listing = result.table
-                    ? (this.adoc ? wrapAdocTable(role, rows) : wrapMarkdownTable(rows))
-                    : result.noHeader
-                    ? String.join("\n", lines(result))
-                    : (this.adoc ? wrapAdoc(role, lines(result)) : wrapMarkdown(lines(result)));
+            final boolean tutorial = !this.adoc && m.group().startsWith("```mtron_tutorial");
+            final String listing;
+            if (result.table != null || tutorial) {
+                final List<Row> rows = Row.of(result.statements);
+                if (tutorial && result.table != null)
+                    throw new IllegalArgumentException("use either mtron_tutorial or [TABLE]");
+                listing = this.adoc ? wrapAdocTable(role, rows)
+                        : "columns".equals(result.table) ? wrapMarkdownTable(rows)
+                        : wrapExamples(rows, tutorial ? "tutorial" : result.table);
+            } else {
+                listing = result.noHeader ? String.join("\n", lines(result))
+                        : this.adoc ? wrapAdoc(role, lines(result)) : wrapMarkdown(lines(result));
+            }
             final String cast = attributes.get("cast");
             final StringBuilder marker = new StringBuilder();
             if (cast != null) {
@@ -241,7 +252,8 @@ public final class MtronPreprocessor {
             }
             // in place: the html pass decides whether this pill stays here (inline),
             // moves to the top row (top) or appears in both places (both)
-            m.appendReplacement(sb, Matcher.quoteReplacement(marker + listing));
+            m.appendReplacement(sb, Matcher.quoteReplacement(marker + listing
+                    + (!this.adoc && (tutorial || result.table != null) && m.end() < text.length() ? "\n\n" : "")));
             blocks.add(new Block(result.statements, result.headers, attributes));
         }
         m.appendTail(sb);
@@ -384,6 +396,23 @@ public final class MtronPreprocessor {
         return table.append("</tbody>\n</table>").toString();
     }
 
+    /** Keep each input with its own results, including when a statement produces several objects. */
+    private static String wrapExamples(final List<Row> rows, final String layout) {
+        final StringBuilder html = new StringBuilder("<div class=\"mtron-examples ").append(layout).append("\">");
+        for (final Row row : rows) {
+            html.append("\n<figure>");
+            if (!row.motif().isEmpty() || !row.description().isEmpty()) {
+                html.append("<figcaption><strong>").append(row.motif()).append("</strong> ")
+                        .append(row.description()).append("</figcaption>");
+            }
+            html.append("<div><span>Input</span>").append(htmlListing(List.of(row.code()), false)).append("</div>");
+            if (!row.results().isEmpty())
+                html.append("<div><span>Output</span>").append(htmlListing(row.results(), false)).append("</div>");
+            html.append("</figure>");
+        }
+        return html.append("\n</div>").toString();
+    }
+
     /**
      * An escaped {@code <pre><code class="language-mtron">} listing on one physical line, unwrapped if asked.
      */
@@ -429,10 +458,10 @@ public final class MtronPreprocessor {
         final List<Statement> statements;
         final List<String> headers;
         final boolean noHeader;
-        final boolean table;
+        final String table;
 
         EvalResult(final List<Statement> statements, final List<String> headers,
-                   final boolean noHeader, final boolean table) {
+                   final boolean noHeader, final String table) {
             this.statements = statements;
             this.headers = headers;
             this.noHeader = noHeader;
@@ -448,7 +477,7 @@ public final class MtronPreprocessor {
         final var headers = new ArrayList<String>();
         final var statements = new ArrayList<Statement>();
         boolean noHeader = false;
-        boolean table = false;
+        String table = null;
         final StringBuilder acc = new StringBuilder();
 
         // ── Statement-scoped directive state ──────────────────────────────
@@ -481,7 +510,14 @@ public final class MtronPreprocessor {
 
             // ── Directives (statement-scoped) ──
             if (NOHDR.matcher(raw).find()) noHeader = true;
-            if (TABLE.matcher(raw).find()) table = true;
+            final Matcher layout = TABLE.matcher(raw);
+            if (layout.find()) {
+                table = layout.group(1) == null ? "columns" : layout.group(1);
+                if (!Set.of("columns", "paired", "stacked").contains(table))
+                    throw new IllegalArgumentException("unknown table layout '" + table + "'");
+                if (this.adoc && !"columns".equals(table))
+                    throw new IllegalArgumentException("layout '" + table + "' requires markdown");
+            }
             if (ERROR.matcher(raw).find()) error = true;
             if (NOOUT.matcher(raw).find()) noOutput = true;
             if (NOPROMPT.matcher(raw).find()) noPrompt = true;

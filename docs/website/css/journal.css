@@ -1,0 +1,138 @@
+/*
+ * metatron: a distributed virtual machine and language
+ *  Copyright (C) 2025- PhaseShift Studio, LLC
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+/* A field notebook. Keep console typography and the site's navigation intact. */
+.article-doc, .article-body {
+    --ink: #ede3d8;
+    --copper: #ee9977;
+    max-width: 49rem;
+    color: var(--ink);
+    font: 1.18rem/1.62 Georgia, "Liberation Serif", serif;
+    overflow-wrap: anywhere;
+}
+
+.article-doc {
+    margin-top: 2rem;
+    margin-bottom: 2rem;
+    padding-bottom: 1.3rem;
+    border-bottom: 1px solid #da967458;
+}
+
+.journal-masthead {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    margin-bottom: 1.45rem;
+    color: var(--copper);
+    font: 500 .82rem/1.4 "IBM Plex Sans", sans-serif;
+    text-transform: uppercase;
+    letter-spacing: .2em;
+}
+
+.journal-masthead em {
+    color: #cabbb3;
+    text-transform: none;
+    letter-spacing: normal;
+    font: italic 1rem Georgia, serif;
+}
+
+.article-doc .article-title {
+    color: var(--ink);
+    font: normal clamp(2rem, 4vw, 3.05rem)/1.13 Georgia, "Liberation Serif", serif;
+    letter-spacing: -.035em;
+}
+
+.article-subtitle {
+    display: block;
+    margin-top: .6rem;
+    font-size: 1.13rem;
+    color: #d3bfb5;
+}
+
+.article-subtitle a, .article-author, .article-citation {
+    font: .91rem/1.5 "IBM Plex Sans", sans-serif;
+}
+
+.article-author, .article-citation {
+    display: inline-block;
+    margin: 1.2rem 1rem 0 0;
+}
+
+.article-citation { color: var(--copper); }
+
+.article-body > p { margin: 0 0 1em; }
+.article-body > p:first-child { font-size: 1.28em; line-height: 1.4; }
+.article-body strong { color: var(--copper); }
+.article-body :is(h2, h3, h4) {
+    color: var(--copper);
+    font: normal 1.7rem/1.25 Georgia, serif;
+    border: 0;
+}
+
+.article-body h4 { font-size: 1.35rem; }
+.article-body pre { font-size: .87rem; line-height: 1.55; }
+.article-body :not(pre) > code { font-size: .81em; }
+.article-body table {
+    display: block;
+    overflow-x: auto;
+    font: 1rem/1.5 "IBM Plex Sans", sans-serif;
+}
+
+.article-body table th { color: var(--copper); }
+.article-body table pre { margin: .3rem 0; }
+.article-body aside.deep-dive {
+    border: 0;
+    border-left: 2px solid #b86148;
+    border-radius: 0;
+    padding: .25rem 1rem;
+    background: transparent;
+    font: 1rem/1.55 "IBM Plex Sans", sans-serif;
+    color: #ccc1b9;
+}
+
+.article-body aside.deep-dive p { margin: 0 0 .45rem; }
+.article-body aside.deep-dive p:last-child { margin-bottom: 0; }
+
+@media screen and (min-width: 88rem) {
+    .article-body aside.deep-dive:not(:has(pre, table, img)) {
+        float: right;
+        clear: right;
+        width: 16rem;
+        margin: .35rem -18rem 1.5rem 0;
+        padding-right: 0;
+        font-size: .94rem;
+    }
+    .article-body { display: flow-root; }
+}
+
+.article-body blockquote {
+    margin: 1.6em 0;
+    padding: .6em 1em;
+    border-left: 2px solid var(--copper);
+    color: var(--ink);
+    font: italic 1.38rem/1.45 Georgia, serif;
+}
+
+.article-body blockquote p { margin: 0; }
+
+/* Let paired examples use the page margins while the prose keeps its measure. */
+@media screen and (min-width: 63rem) {
+    .article-body .mtron-examples.paired {
+        margin-inline: -5rem;
+    }
+}

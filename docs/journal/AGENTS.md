@@ -79,8 +79,16 @@ The slash is a documentation convention. Leave it out at the console.
 
 For a table, put `[TABLE]` on the first line. End each statement with
 `[-- motif | description --]`. The pipe separates the two prose cells. The compiler fills the code
-and output cells. Leave two blank lines between the end of a table fence and the next paragraph so
-inline Markdown in the paragraph renders. Keep the labels short. Omit `[HEADER]` in a table.
+and output cells. Keep the labels short. Omit `[HEADER]` in a table.
+
+* Use `[TABLE]` or `[TABLE layout=columns]` to compare short expressions across rows.
+* Use `[TABLE layout=paired]` to compare input and output side by side under a shared caption.
+  The pair stacks when space is tight.
+* Use `[TABLE layout=stacked]` when a long result needs the full reading width.
+
+For a sequence of exercises, use a `mtron_tutorial` fence in place of `mtron_pre`. Each visible
+statement gets an Input listing followed by its Output when present. Setup can still use
+`[HIDDEN]`. Omit `[TABLE]` in a tutorial. See the final exercise in the first entry.
 
 ````markdown
 ```mtron_pre

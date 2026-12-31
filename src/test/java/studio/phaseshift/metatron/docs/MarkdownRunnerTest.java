@@ -660,6 +660,8 @@ public class MarkdownRunnerTest extends AbstractMetatronTest {
         assertEquals(1, MarkdownRunner.renderArticleHtml(journal));
         final String html = Files.readString(journal.resolve("entry.html"));
         assertTrue(html.contains("A day in mtron"));
+        assertTrue(html.contains("href=\"../css/journal.css\""));
+        assertTrue(html.contains("A field notebook"));
         assertTrue(html.contains("An agent"));
         assertTrue(html.contains("href=\"entry.md\""));
         assertTrue(html.contains("href=\"../journal/"));
