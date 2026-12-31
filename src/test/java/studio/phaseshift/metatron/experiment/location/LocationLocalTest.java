@@ -27,6 +27,7 @@ import studio.phaseshift.metatron.experiment.Experiment;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.web.parser.ObjJSONSerializer;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -57,6 +58,8 @@ import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
  * evaluation, result collection by the processor and Java iteration. The JFR run includes recording overhead.
  * A through D read, parse, split and write respectively. E drains the stored records. F through K compare
  * counting records, mapping to one before counting, two projections, a filter and the map/sum derivation.
+ * Use -Dlocations.casts=true to run only A, B, the explicit json-to-rec signature (L) and the same
+ * JSON reader called during Java iteration (M). The fixture exercises all stages by default.
  */
 @Isolated("Mounts a local file space and memory space")
 public class LocationLocalTest extends Experiment {
@@ -120,7 +123,13 @@ public class LocationLocalTest extends Experiment {
             final String all = "*<" + root + "+>";
             final String country = "*<" + root + "+/address/country_code>";
             this.stage(rows, "A", read, rows, false);
-            this.stage(rows, "B", parse, rows, false);
+            final Obj decoded = this.stage(rows, "B", parse, rows, false);
+            final boolean casts = Boolean.getBoolean("locations.casts");
+            if (casts || null == System.getProperty("locations.local")) {
+                assertEquals(decoded, this.stage(rows, "L", read + ".as?rec<=json(rec::T)", rows, false));
+                assertEquals(decoded, this.stage(rows, "M", read, rows, false));
+                if (casts) return;
+            }
             this.stage(rows, "C", split, rows, false);
             this.stage(rows, "D", split + ".to(<" + root + ">)", rows, false);
             this.stage(rows, "E", all, rows, false);
@@ -137,8 +146,8 @@ public class LocationLocalTest extends Experiment {
         }
     }
 
-    private void stage(final int rows, final String name, final String program, final long expected,
-                       final boolean scalar) throws IOException {
+    private Obj stage(final int rows, final String name, final String program, final long expected,
+                      final boolean scalar) throws IOException {
         final Instant start = Instant.now();
         final long begin = System.nanoTime();
         final Obj output = Machine.evaluate(program);
@@ -151,7 +160,9 @@ public class LocationLocalTest extends Experiment {
             try (final var stream = output.stream()) {
                 final var iterator = stream.iterator();
                 while (iterator.hasNext()) {
-                    final Obj item = iterator.next();
+                    final Obj raw = iterator.next();
+                    final Obj item = "M".equals(name) && !raw.isFail()
+                            ? ObjJSONSerializer.simple().inputBytes(raw.strValue()) : raw;
                     if (item.isFail()) fail(program + " returned " + item);
                     if (null == first) first = item;
                     result += item.c().min();
@@ -163,6 +174,7 @@ public class LocationLocalTest extends Experiment {
                 + elapsed / 1000000.0 + "," + result + "\n", APPEND);
         assertEquals(expected, result, program);
         if ("A".equals(name)) assertEquals(WEB_JSON_TID, first.tid().basePath(), program);
-        if ("B".equals(name) || "C".equals(name)) assertTrue(first.isRec(), program);
+        if (List.of("B", "C", "L", "M").contains(name)) assertTrue(first.isRec(), program);
+        return scalar ? output : first;
     }
 }
