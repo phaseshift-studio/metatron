@@ -118,6 +118,7 @@ public final class SiteChrome {
                 .replace("href=\"tractatus/index.html\"", "href=\"" + pre + "tractatus/index.html\"")
                 .replace("href=\"start.html\"", "href=\"" + pre + "start.html\"")
                 .replace("href=\"./instset/", "href=\"" + pre + "instset/")
+                .replace("href=\"./theory/", "href=\"" + pre + "theory/")
                 .replace("href=\"./skills/", "href=\"" + pre + "skills/")
                 .replace("href=\"./articles/", "href=\"" + pre + "articles/")
                 .replace("href=\"./journal/", "href=\"" + pre + "journal/")

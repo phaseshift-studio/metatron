@@ -76,6 +76,7 @@ public class InstSetDocGenerator {
      * eager initializer here fails the whole boot with an NPE from inside {@code objToString}.
      */
     private static ObjmtronUISerializer SER;
+    private static TheoryDocGenerator theories;
 
     /**
      * The one place the page renderer's serializer is chosen — called by {@link #main} after {@code boot}.
@@ -192,6 +193,7 @@ public class InstSetDocGenerator {
 
         SER = ObjmtronUISerializer.prettyPrint();
         final String depth = relativeDepth;
+        int status = 1;
         try {
             /** inst tid => the instruction set that DECLARED it (not the one whose address holds it). */
             final Map<String, String> declaring = new LinkedHashMap<>();
@@ -228,6 +230,13 @@ public class InstSetDocGenerator {
                 }
             }
 
+            // Only a website build owns the sibling theory directory. A stand-alone export
+            // keeps its local type anchors and never writes outside its output directory.
+            if (websiteTemplate && outputPath.equals(Path.of("docs/website/instset").toAbsolutePath()) && built.contains("/m")) {
+                theories = new TheoryDocGenerator(pages.stream().flatMap(page -> page.types().stream()).toList(), built);
+                theories.write(outputPath.resolveSibling("theory"), depth);
+            }
+
             // PASS TWO — render. Every page now sees the COMPLETE declaration index, so an address page can
             // label a contract with its author and a declaring page can list what it provided elsewhere.
             for (final Page page : pages) {
@@ -249,9 +258,12 @@ public class InstSetDocGenerator {
             }
 
             LOG.info("Done. " + pages.size() + " instset(s) generated.");
+            status = 0;
+        } catch (final Exception e) {
+            LOG.error(e, "reference generation failed");
         } finally {
             BootLoader.close();
-            System.exit(0);
+            System.exit(status);
         }
     }
 
@@ -342,7 +354,7 @@ public class InstSetDocGenerator {
     /**
      * Fetch the doc Rec for an object via {@code uri.addQ("docq")}.
      */
-    private static Rec fetchDoc(final fURI uri) {
+    static Rec fetchDoc(final fURI uri) {
         if (uri == null) return null;
         try {
             final Obj docObj = Machine.read(uri.addQ("docq"));
@@ -1005,7 +1017,7 @@ public class InstSetDocGenerator {
         // each role is bound to; the mtron rec is the same fact in the language's own written form. They are the
         // same information at two densities, so they are offered side by side rather than stacked.
         final String body = algebraTabs(id,
-                                        algebraTheories(algebra, built),
+                                        algebraTheories(algebra, built, t.vid()),
                                         algebraEncoding(SER.write(lifted instanceof Rec r ? r : algebra)));
         return algebraConnectogHtml(id,
                                  DocsUtil.esc(t.vid() != null ? t.vid().name() : "") + "::T algebra", body);
@@ -1051,6 +1063,10 @@ public class InstSetDocGenerator {
      * first grid row unreadable), and the chip itself is a link to the page that defines the theory type.
      */
     static String algebraTheories(final Algebra algebra, final Set<String> built) {
+        return algebraTheories(algebra, built, null);
+    }
+
+    private static String algebraTheories(final Algebra algebra, final Set<String> built, final fURI carrier) {
         if (null == algebra || algebra.isEmpty()) return "";
         final StringBuilder sb = new StringBuilder("<div class=\"algebra-theories\">");
         for (final fURI theory : algebra.theories()) {
@@ -1061,7 +1077,9 @@ public class InstSetDocGenerator {
             final String name = theory.name();
             final String chip = "<span class=\"theory-chip theory-" + DocsUtil.esc(name) + "\">"
                     + DocsUtil.esc(name) + "</span>";
-            final String href = theoryHref(declaration, built);
+            final String href = theories != null && carrier != null && theories.includes(declaration.tid())
+                    ? "../theory/" + TheoryDocGenerator.instanceHref(declaration.tid(), carrier, name)
+                    : theoryHref(declaration, built);
             sb.append("<div class=\"algebra-theory\">")
                     .append("<div class=\"algebra-theory-head\">")
                     .append(null == href ? chip
@@ -1115,6 +1133,10 @@ public class InstSetDocGenerator {
      * a literal, printed as the language writes it.
      */
     static String roleValueHtml(final Obj value, final Set<String> built) {
+        return roleValueHtml(value, built, "");
+    }
+
+    static String roleValueHtml(final Obj value, final Set<String> built, final String prefix) {
         final Obj deref = value.dereference();
         if (deref.isInst()) {
             final Inst inst = deref.as();
@@ -1122,7 +1144,7 @@ public class InstSetDocGenerator {
             final String label = mtronInline(inst.tid().name() + "()");
             if (home.isEmpty() || !built.contains(home) || null == inst.tid().basePath())
                 return "<span class=\"algebra-value\">" + label + "</span>";
-            return "<a class=\"text-decoration-none\" href=\"" + vidToFilename(home) + "#"
+            return "<a class=\"text-decoration-none\" href=\"" + prefix + vidToFilename(home) + "#"
                     + vidToAnchor(inst.tid().basePath().toString()) + "\">" + label + "</a>";
         }
         return "<span class=\"algebra-value\">" + DocsUtil.esc(roleValue(value)) + "</span>";
@@ -1195,7 +1217,7 @@ public class InstSetDocGenerator {
      * ({@code plus}, {@code neg}, {@code inv}), an identity/element role to its
      * literal ({@code 0}, {@code 1}, {@code ""}).
      */
-    private static String roleValue(final Obj value) {
+    static String roleValue(final Obj value) {
         final Obj deref = value.dereference();
         return deref.isInst() ? deref.tid().name() : cleanLiteral(deref);
     }
@@ -1232,7 +1254,9 @@ public class InstSetDocGenerator {
             final String name = t.vid() != null ? t.vid().name() : "";
             final String uri = t.vid() != null ? t.vid().toString() : "";
             final String gid = vidToAnchor(uri);
-            final String refines = superTypeRefines(t, instsetVid) + theoryChips(t);
+            final String refines = superTypeRefines(t, instsetVid) + theoryChips(t)
+                    + (theories != null && theories.includes(t.vid())
+                    ? " <a class=\"theory-chip\" href=\"../theory/" + TheoryDocGenerator.file(t.vid()) + "\">explore theory</a>" : "");
             final String defn = SER.write(t);
             final String defnBlock = !defn.isEmpty()
                     ? "<div class=\"card-body p-2\"><pre class=\"mb-0\"><code class=\"language-mtron\">"
@@ -1462,8 +1486,10 @@ public class InstSetDocGenerator {
                 .append(DocsUtil.esc(name)).append("</span>");
         if (!doc.isEmpty())
             tip.append("<span class=\"chip-tip-desc\">").append(DocsUtil.esc(doc)).append("</span>");
-        return "<span class=\"law-chip law-" + name + "\">" + DocsUtil.esc(name)
+        final String chip = "<span class=\"law-chip law-" + name + "\">" + DocsUtil.esc(name)
                 + "<span class=\"chip-tip\">" + tip + "</span></span>";
+        return theories != null && theories.hasLaw(name)
+                ? "<a href=\"../theory/laws.html#" + name + "\">" + chip + "</a>" : chip;
     }
 
     /**
@@ -1475,6 +1501,7 @@ public class InstSetDocGenerator {
     }
 
     private static final Map<String, String> LAW_DOC = Map.ofEntries(
+            Map.entry("align", "for compatible operands \\(x : A, y : B\\), the left type takes precedence. Convert \\(y\\) to \\(A\\) before applying the instruction"),
             Map.entry("absorption", "the lattice operations absorb one another: \\(a \\wedge (a \\vee b)=a=a \\vee (a \\wedge b)\\)"),
             Map.entry("absorbing", "an annihilator: \\(a \\cdot x = a\\) for every \\(x\\) — the operation's absorbing element"),
             Map.entry("partial", "pass-through or drop \\(A \\to A^{?}\\) — the optional, zeroable lift of a value (\\(\\{0,1\\}\\))"),
@@ -2308,7 +2335,7 @@ public class InstSetDocGenerator {
     /**
      * Get the string value of a record field, or null if missing.
      */
-    private static String fieldStr(final Obj rec, final String field) {
+    static String fieldStr(final Obj rec, final String field) {
         if (!(rec instanceof Rec r)) return null;
         final Obj val = r.at(field);
         if (val == null || val.isNoObj()) return null;

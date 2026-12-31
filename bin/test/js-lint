@@ -8,5 +8,5 @@ cd "$(dirname "$(readlink -f "$0")")/../.."
 
 exec eslint --config eslint.config.mjs \
     docs/website/js/app docs/website/js/sdk docs/website/js/ui docs/website/js/test \
-    docs/website/js/index.js docs/website/js/module-doc.js \
+    docs/website/js/index.js docs/website/js/module-doc.js docs/website/js/theory.js \
     boot/space/web/cards src/test/js

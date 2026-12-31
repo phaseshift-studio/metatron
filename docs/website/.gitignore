@@ -41,6 +41,8 @@
 # served by the deploy, so a new set's page (e.g. m_strct.html) shows in git
 # status instead of needing git add -f.
 !/instset/
+# Algebraic theories are generated and shipped with the instruction set reference.
+!/theory/
 # ...and the apps: AppPageGenerator's page for each app in docs/published-apps.json,
 # a copy of its application file, a page and file per revision, and the index.
 # Generated, but committed and served by the deploy, so a new app or revision shows

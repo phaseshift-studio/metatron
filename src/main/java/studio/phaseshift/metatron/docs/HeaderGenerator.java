@@ -325,6 +325,8 @@ public class HeaderGenerator {
         sb.append("                <ul class=\"dropdown-menu dropdown-menu-dark\" aria-labelledby=\"isa_dropdown\">\n");
         sb.append("                    <li><a class=\"code dropdown-item d-flex align-items-center\" href=\"./instset/index.html\">\n");
         sb.append("                        <i class=\"bi bi-grid-3x3-gap-fill me-2\"></i>overview</a></li>\n");
+        sb.append("                    <li><a class=\"code dropdown-item d-flex align-items-center\" href=\"./theory/index.html\">\n");
+        sb.append("                        <i class=\"bi bi-diagram-3 me-2\"></i>algebraic theories</a></li>\n");
         sb.append("                    <li><hr class=\"dropdown-divider\"></li>\n");
         final Node root = buildTree(instsets);
         if (root != null) {

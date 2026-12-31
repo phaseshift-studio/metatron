@@ -296,7 +296,7 @@ import(/m/strct,strct)
 */m/theory/+.-<[tid().name() => vid().name()].sum().as(strct:adj_rec::T).as(strct:pipe_str::T)   [-- <1> --]
 ----
 
-<1> Every theory and the theories that refine it, as a tree: the structure instruction set (`strct`) draws a graph as a pipe diagram.
+<1> link:../theory/index.html[Every theory and the theories that refine it], as a tree: the structure instruction set (`strct`) draws a graph as a pipe diagram.
 
 Acted on:
 
