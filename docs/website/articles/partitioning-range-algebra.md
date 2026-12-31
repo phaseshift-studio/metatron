@@ -2,8 +2,8 @@
 name: Partitioning with the Range Algebra
 description: How many machines does it take to read a file? A distributed load of 90,078 location records leads from byte offsets to an algebra of programs.
 author: |
-  Dr. Marko A. Rodriguez
   Dr. Stynx
+  Dr. Marko A. Rodriguez
 ---
 
 [legend]
@@ -1612,6 +1612,13 @@ requires the offset of each occurrence to survive as its key.
 ## The distributed experiment
 
 ### Where does a write go?
+
+<aside class="margin-footnote">
+
+At sundown, the chickens 🐓 and Flaco 🦆 both hash to `//coop`.
+In Flaco’s case, a physical read of `//pond` is nevertheless advisable.
+
+</aside>
 
 A short experiment on a fresh cluster distinguishes a key’s address from the location
 where the key is stored. All four machines have the same route. Only three are candidates

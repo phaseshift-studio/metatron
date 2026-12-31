@@ -620,7 +620,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <main class="container my-4 flex-grow-1">    <div class="article-doc">
         <h1 class="article-title mb-1">Partitioning with the Range Algebra</h1>
         <small class="article-subtitle">How many machines does it take to read a file? A distributed load of 90,078 location records leads from byte offsets to an algebra of programs. <a href="partitioning-range-algebra.md">[markdown]</a></small>
-        <div class="article-author">Dr. Marko A. Rodriguez<br>Dr. Stynx</div>
+        <div class="article-author">Dr. Stynx<br>Dr. Marko A. Rodriguez</div>
     </div>
     <div class="article-body">
 <nav class="legend-index legend-right" aria-label="Contents">
@@ -1948,6 +1948,10 @@ a local baseline for storing and retrieving occurrences. The distributed design 
 requires the offset of each occurrence to survive as its key.</p>
 <h3 id="sec-the-distributed-experiment">The distributed experiment</h3>
 <h4 id="sec-where-does-a-write-go">Where does a write go?</h4>
+<aside class="margin-footnote">
+<p>At sundown, the chickens 🐓 and Flaco 🦆 both hash to <code>//coop</code>.
+In Flaco’s case, a physical read of <code>//pond</code> is nevertheless advisable.</p>
+</aside>
 <p>A short experiment on a fresh cluster distinguishes a key’s address from the location
 where the key is stored. All four machines have the same route. Only three are candidates
 for storage. The following transcript comes from a separate run.</p>
