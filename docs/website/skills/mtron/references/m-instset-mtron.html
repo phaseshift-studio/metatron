@@ -1694,6 +1694,23 @@ mtron&gt; a/b/c.split(/).merge(/)            [-- a/b/c --]
 mtron&gt; a/b/c.split(/).merge(/).mult(&lt;.&gt;)  [-- a/b/c  (identity) --]
 ==&gt;a/b/c
 </code></pre>
+<h4>Draw a factored uri</h4>
+<p>Read the diagram from left to right, choosing one lane at each fork. Three authorities and two path
+alternatives give six paths. The drawing keeps the shared segments together and leaves <code>+</code> unresolved.</p>
+<pre><code class="language-mtron">mtron&gt; &lt;//{1,2,3}/a/{b,c}/+/d&gt;.as(pipe_str::T)
+==&gt;pipe_str::&quot;&quot;&quot;
+        ╭── 1 ──╮         ╭── b ──╮
+   // ──┼── 2 ──┼── /a/ ──┤       ├── /+/d
+        ╰── 3 ──╯         ╰── c ──╯
+   &quot;&quot;&quot;
+mtron&gt; &lt;//{1,2,3}/a/{b,c}/+/d&gt;-&lt;
+==&gt;//1/a/b/+/d
+==&gt;//1/a/c/+/d
+==&gt;//2/a/b/+/d
+==&gt;//2/a/c/+/d
+==&gt;//3/a/b/+/d
+==&gt;//3/a/c/+/d
+</code></pre>
 <h4>link</h4>
 <p><code>a/b ~* b/c</code> spells <code>a/b.link(b/c)</code>. Each uri reads the last component it defines: its <code>/data</code>, else the
 <code>::machine::</code> of its last hop, else its <code>//host</code> hops. The last letter on the left meets the first on the right, and
