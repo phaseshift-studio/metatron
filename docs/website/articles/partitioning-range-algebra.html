@@ -1,0 +1,2407 @@
+<!--
+  ~ Metatron: A Distributed Computing Language and Virtual Machine
+  ~  Copyright (C) 2025- PhaseShift Studio, LLC
+  ~  
+  ~ This program is free software: you can redistribute it and/or modify
+  ~ it under the terms of the GNU Affero General Public License as published by
+  ~ the Free Software Foundation, either version 3 of the License, or
+  ~ (at your option) any later version.
+  ~  
+  ~ This program is distributed in the hope that it will be useful,
+  ~ but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~ GNU Affero General Public License for more details.
+  ~
+  ~ You should have received a copy of the GNU Affero General Public License
+  ~ along with this program.  If not, see <http://www.gnu.org/licenses/>.
+  -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Partitioning with the Range Algebra · PhaseShift Studio</title>
+    <!-- METADATA -->
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="keywords" content="metatron programming data graph database llm">
+    <meta name="description" content="Next Generation Data Technologies">
+    <meta name="theme-color" content="#ffffff">
+    <!-- FAVICON -->
+    <link rel="apple-touch-icon" sizes="114x114" href="../images/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="../images/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../images/favicon-16x16.png">
+    <link rel="mask-icon" href="../images/safari-pinned-tab.svg" color="#5bbad5">
+    <!-- FONTS -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&family=Oswald:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- CSS PACKAGES -->
+    <link href="https://unpkg.com/highlightjs-copy/dist/highlightjs-copy.min.css" rel="stylesheet"/>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="../css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.5.0/styles/night-owl.min.css" rel="stylesheet">
+    <!-- JAVASCRIPT PACKAGES -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
+            type="text/javascript"></script>
+    <script src="../highlight/highlight.min.js" type="text/javascript"></script>
+    <script src="https://unpkg.com/highlightjs-copy/dist/highlightjs-copy.min.js" type="text/javascript"></script>
+    <script src="../highlight/languages/mtron.min.js" type="text/javascript"></script>
+    <script src="../highlight/languages/java.min.js" type="text/javascript"></script>
+    <script src="../highlight/languages/bash.min.js" type="text/javascript"></script>
+    <script src="../highlight/languages/sql.min.js" type="text/javascript"></script>
+    <script src="../highlight/languages/json.min.js" type="text/javascript"></script>
+    <!-- MathJax is ~1.5MB and only pages whose content actually carries serialized LaTeX need it
+         (\( … \) or \[ … \]). Fetch it after the document is parsed, and only then — instead of
+         downloading it on every page view. Page-specific MathJax config scripts (e.g. the
+         theory articles) run during parse, before this loader fires. -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var content = document.querySelector('main') || document.body;
+            var text = content.textContent || '';
+            if (text.indexOf('\\(') === -1 && text.indexOf('\\[') === -1) return;
+            var mathjax = document.createElement('script');
+            mathjax.src = 'https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js';
+            mathjax.async = true;
+            document.head.appendChild(mathjax);
+        });
+    </script>
+    <!-- <script src="data/console.txt"></script>-->
+    <!-- CUSTOM CSS/JAVASCRIPT -->
+    <link href="../css/metatron.css" rel="stylesheet">
+    <style>
+        .hidden {
+            display: none;
+        }
+
+            .switch {
+                border-width: 1px 1px 0 1px;
+                border-style: solid;
+                border-color: #7a2518;
+                display: inline-block;
+                border-radius: 4px 4px 0 0;
+            }
+
+            .mjx-container {
+                font-size: 1.0rem;
+            }
+
+            .switch--item {
+                padding: 4px 14px;
+                font-size: 0.85rem;
+                background-color: #ffffff;
+                color: #7a2518;
+                display: inline-block;
+                cursor: pointer;
+            }
+
+            .switch--item:first-child {
+                border-radius: 3px 0 0 0;
+            }
+
+            .switch--item:last-child {
+                border-radius: 0 3px 0 0;
+            }
+
+            .switch--item.selected {
+                background-color: #7a2519;
+                color: #ffffff;
+            }
+
+            /* click-to-copy download commands: the whole block is the copy target */
+            .click-to-copy {
+                cursor: pointer;
+                -webkit-user-select: none;
+                user-select: none;
+            }
+
+            .click-to-copy:active {
+                background-color: var(--mred);
+            }
+        }
+    </style>
+    <script src="../js/metatron.js" type="text/javascript"></script>
+        <link href="../css/theory-article.css" rel="stylesheet">
+</head>
+<body class="d-flex flex-column min-vh-100" spellcheck="false">
+<!------------------------------------------------------->
+<!-- NAVIGATION BAR -->
+<nav class="navbar navbar-expand-lg navbar-dark sticky-top py-lg-0 px-lg-5">
+    <h2 class="mb-0 navbar-brand nav-brand ms-4 ms-lg-0">
+        <a href="../index.html" title="metatron"><img src="../images/favicon-32x32.png" alt="PhaseShift Studio"></a>
+        <a href="http://phaseshift.studio">PhaseShift Studio</a>
+    </h2>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse"
+            aria-controls="navbarCollapse" aria-expanded="false" aria-label="Navigation">
+        <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarCollapse">
+        <div class="navbar-nav ms-auto p-4 p-lg-0">
+            <!----------------------------------------------------------------------------------------------------------
+            ------------------------------------------ DOWNLOAD DROPDOWN -----------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <li class="nav-item dropdown download-menu">
+                <a id="download_dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">
+                    download
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="download_dropdown">
+                    <li>
+                        <div class="click-to-copy" title="click to copy">
+                            <span class="badge bg-danger">only linux tested</span>
+                            <pre><code class="language-none">curl -fsSL https://metatron.phaseshift.studio/install.sh | bash</code></pre>
+                        </div>
+                    </li>
+                    <li>
+                        <!-- dckrspace (the VM orchestrating containers on the host) needs the socket
+                             mounted AND the socket's gid granted. The two travel together: the image
+                             runs as uid 10001, which belongs to no host group, so the mount alone is
+                             denied (docker: permission denied on /var/run/docker.sock). Both are
+                             per-host facts, hence the `stat`. Without them the VM still boots and
+                             serves 8555/8777 (boot/space/dckr/socket.mtron degrades with a log, it
+                             does not fail the boot) but it is blind to every container it was meant
+                             to manage. Keep them; a tidier line is not worth losing dckrspace. -->
+                        <div class="click-to-copy" title="click to copy">
+                            <span class="badge bg-primary">docker</span>
+                            <pre><code class="language-none">docker run -d --name metatron -p 8555:8555 -p 8777:8777 \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  --group-add $(stat -c '%g' /var/run/docker.sock) \
+  ghcr.io/phaseshift-studio/metatron:latest</code></pre>
+                        </div>
+                    </li>
+                    <li>
+                        <!-- The distribution's compose file: one service (the VM), which pulls whatever
+                             the rest of a deployment needs itself.  METATRON_DOCKER_GID is not optional in
+                             practice -- without it dckrspace cannot open the socket, so the VM boots
+                             healthy but blind to every container it was supposed to manage. -->
+                        <div class="click-to-copy" title="click to copy">
+                            <span class="badge bg-primary">docker compose</span>
+                            <pre><code class="language-none">curl -fsSLO https://metatron.phaseshift.studio/compose.yaml
+METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</code></pre>
+                        </div>
+                    </li>
+                </ul>
+            </li>
+            <!----------------------------------------------------------------------------------------------------------
+            --------------------------------------- QUICK START LINK ----------------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <li class="nav-item">
+                <a class="nav-link quickstart-link" href="../start.html">
+                    <i class="bi bi-book me-1"></i> quick start
+                </a>
+            </li>
+            <!----------------------------------------------------------------------------------------------------------
+            -------------------------------- INSTRUCTION SET ARCHITECTURES DROPDOWN ------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <!-- INSTSET-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="isa_dropdown" class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
+                   aria-expanded="false">
+                    instruction sets
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="isa_dropdown">
+                    <li><a class="code dropdown-item d-flex align-items-center" href="../instset/index.html">
+                        <i class="bi bi-grid-3x3-gap-fill me-2"></i>overview</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-0" href="../instset/m.html"><img
+                                src="../images/icons/space/mtron-icon.svg" class="isa-row icon-color me-2"
+                                alt="mtron"/>/m</a>
+                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/m-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>/m/ai</li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../instset/m_ai_llm.html"><img
+                                src="../images/icons/space/llm-icon.svg" class="isa-row icon-color me-2"
+                                alt="llm"/>/m/ai/llm</a>
+                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/llm-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>/m/db</li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-2" href="../instset/m_db_dcmnt.html"><img
+                            src="../images/icons/space/dcmnt-icon.svg" class="isa-row icon-color me-2"
+                            alt="dcmnt"/>/m/db/dcmnt</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-2" href="../instset/m_db_grph.html"><img
+                            src="../images/icons/space/grph-icon.svg" class="isa-row icon-color me-2"
+                            alt="grph"/>/m/db/grph</a></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../instset/m_db_tble.html"><img
+                                src="../images/icons/space/tble-icon.svg" class="isa-row icon-color me-2"
+                                alt="tble"/>/m/db/tble</a>
+                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/tble-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../instset/m_mach.html"><img
+                                src="../images/icons/space/mach-icon.svg" class="isa-row icon-color me-2"
+                                alt="mach"/>/m/mach</a>
+                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/mach-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../instset/m_math.html"><img
+                                src="../images/icons/space/math-icon.svg" class="isa-row icon-color me-2"
+                                alt="math"/>/m/math</a>
+                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/math-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_strct.html"><img
+                            src="../images/icons/space/strct-icon.svg" class="isa-row icon-color me-2"
+                            alt="strct"/>/m/strct</a></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../instset/m_sys.html"><img
+                                src="../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
+                                alt="sys"/>/m/sys</a>
+                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/sys-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../instset/m_sys_ui.html"><img
+                                src="../images/icons/space/ui-icon.svg" class="isa-row icon-color me-2"
+                                alt="ui"/>/m/sys/ui</a>
+                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/ui-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_web.html"><img
+                            src="../images/icons/space/web-icon.svg" class="isa-row icon-color me-2"
+                            alt="web"/>/m/web</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-0"><i class="bi bi-boxes me-2"></i>modules</li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>phaseshift</li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/clstr/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>clstr</a>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/clstr/clstr.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/clstr/test/clstr.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.html">html</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.md">md</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/geo/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>geo</a>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/geo/geo.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/geo/test/geo.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/geo/doc/geo.doc.html">html</a><a class="article-format" href="../lib/phaseshift/geo/doc/geo.doc.md">md</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/location/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>location</a>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/location/location.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/location/test/location.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/location/doc/location.doc.html">html</a><a class="article-format" href="../lib/phaseshift/location/doc/location.doc.md">md</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/mtrx/mtrx.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/mtrx/test/mtrx.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a></span>
+                    </li>
+                </ul>
+            </li>
+            <!-- INSTSET-MENU:END -->
+            <!----------------------------------------------------------------------------------------------------------
+             ----------------------------------- TRACTATUS LINK --------------------------------------------------------
+             ---------------------------------------------------------------------------------------------------------->
+            <li class="nav-item library" hidden>
+                <button class="nav-link dropdown-toggle" type="button" aria-expanded="false"
+                        aria-controls="library-browser">Library</button>
+                <div id="library-browser" hidden>
+                    <span class="library-label">Collections</span>
+                </div>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="../tractatus/index.html">the
+                    tractatus</a>
+            </li>
+            <!-- SKILLS-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="skills_dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                    agent skills
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark" id="skills-accordion" aria-labelledby="skills_dropdown">
+                    <li class="skill-group">
+                        <div class="d-flex align-items-center">
+                            <a class="code dropdown-item skill-link d-flex align-items-center flex-grow-1" href="../skills/drstynx/SKILL.html"><i class="bi bi-robot icon-color me-2 isa-row"></i>drstynx</a>
+                            <button class="skill-chevron" type="button" data-bs-toggle="collapse" data-bs-target="#skill-drstynx" aria-expanded="false" aria-label="drstynx resources"><i class="bi bi-chevron-down"></i></button>
+                        </div>
+                        <div id="skill-drstynx" class="collapse" data-bs-parent="#skills-accordion">
+                            <div class="skill-resources">
+                                <div class="skill-resource-group">assets</div>
+                                <a class="skill-resource dropdown-item" href="../skills/drstynx/assets/drstynx.boot.mtron">drstynx.boot.mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/drstynx/assets/drstynx.page.mtron">drstynx.page.mtron</a>
+                            </div>
+                        </div>
+                    </li>
+                    <li><a class="code dropdown-item d-flex align-items-center" href="../skills/ide/SKILL.html"><i class="bi bi-robot icon-color me-2 isa-row"></i>ide</a></li>
+                    <li class="skill-group">
+                        <div class="d-flex align-items-center">
+                            <a class="code dropdown-item skill-link d-flex align-items-center flex-grow-1" href="../skills/metatron/SKILL.html"><i class="bi bi-robot icon-color me-2 isa-row"></i>metatron</a>
+                            <button class="skill-chevron" type="button" data-bs-toggle="collapse" data-bs-target="#skill-metatron" aria-expanded="false" aria-label="metatron resources"><i class="bi bi-chevron-down"></i></button>
+                        </div>
+                        <div id="skill-metatron" class="collapse" data-bs-parent="#skills-accordion">
+                            <div class="skill-resources">
+                                <div class="skill-resource-group">references</div>
+                                <a class="skill-resource dropdown-item" href="../skills/metatron/references/distributed-metatron.html">distributed-metatron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/metatron/references/m-instset-metatron.html">m-instset-metatron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/metatron/references/machine-architecture-java.html">machine-architecture-java</a>
+                                <a class="skill-resource dropdown-item" href="../skills/metatron/references/rewrite-system-java.html">rewrite-system-java</a>
+                                <a class="skill-resource dropdown-item" href="../skills/metatron/references/tble-space-java.html">tble-space-java</a>
+                                <a class="skill-resource dropdown-item" href="../skills/metatron/references/type-system-java.html">type-system-java</a>
+                                <a class="skill-resource dropdown-item" href="../skills/metatron/references/ui-instset-java.html">ui-instset-java</a>
+                                <div class="skill-resource-group">scripts</div>
+                                <a class="skill-resource dropdown-item" href="../skills/metatron/scripts/wsplus">wsplus</a>
+                            </div>
+                        </div>
+                    </li>
+                    <li class="skill-group">
+                        <div class="d-flex align-items-center">
+                            <a class="code dropdown-item skill-link d-flex align-items-center flex-grow-1" href="../skills/mtron/SKILL.html"><i class="bi bi-robot icon-color me-2 isa-row"></i>mtron</a>
+                            <button class="skill-chevron" type="button" data-bs-toggle="collapse" data-bs-target="#skill-mtron" aria-expanded="false" aria-label="mtron resources"><i class="bi bi-chevron-down"></i></button>
+                        </div>
+                        <div id="skill-mtron" class="collapse" data-bs-parent="#skills-accordion">
+                            <div class="skill-resources">
+                                <div class="skill-resource-group">references</div>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/cat-instset-mtron.html">cat-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/compiler-mtron.html">compiler-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/dckr-instset-mtron.html">dckr-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/distributed-computing-motifs-mtron.html">distributed-computing-motifs-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/distributed-computing-mtron.html">distributed-computing-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/dsh-mtron.html">dsh-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/fascinations-mtron.html">fascinations-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/geo-instset-mtron.html">geo-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/ide-instset-mtron.html">ide-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/llm-instset-mtron.html">llm-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/m-instset-mtron.html">m-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/mach-instset-mtron.html">mach-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/math-instset-mtron.html">math-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/mtest-mtron.html">mtest-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/sys-instset-mtron.html">sys-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/tble-instset-mtron.html">tble-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/type-system-mtron.html">type-system-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/ui-instset-mtron.html">ui-instset-mtron</a>
+                                <div class="skill-resource-group">scripts</div>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/scripts/export_gguf.py">export_gguf.py</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/scripts/unsloth_studio.py">unsloth_studio.py</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/scripts/wsplus">wsplus</a>
+                                <div class="skill-resource-group">assets</div>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/dsh_memory_loader.py">dsh_memory_loader.py</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.jsonl">mtron_training_dataset.jsonl</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.manifest.json">mtron_training_dataset.manifest.json</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.split.manifest.json">mtron_training_dataset.split.manifest.json</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.verification.txt">mtron_training_dataset.verification.txt</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.verified.dev.jsonl">mtron_training_dataset.verified.dev.jsonl</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.verified.jsonl">mtron_training_dataset.verified.jsonl</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.verified.manifest.json">mtron_training_dataset.verified.manifest.json</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.verified.train.jsonl">mtron_training_dataset.verified.train.jsonl</a>
+                            </div>
+                        </div>
+                    </li>
+                </ul>
+            </li>
+            <!-- SKILLS-MENU:END -->
+            <!----------------------------------------------------------------------------------------------------------
+            ----------------------------------- ARTICLES DROPDOWN ------------------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <!-- ARTICLES-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="articles-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">articles</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="articles-dropdown">
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/stream-ring-theory.html"><i
+                                class="bi bi-gem icon-color me-2 isa-row"></i>Stream Ring Theory</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/stream-ring-theory.pdf">pdf</a>
+                            <a class="article-format" href="../articles/stream-ring-theory.html">html</a>
+                            <a class="article-format" href="../articles/stream-ring-theory.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/parametric-identities-in-ring-theory.html"><i
+                                class="bi bi-arrow-repeat icon-color me-2 isa-row"></i>Parametric Identities in Ring Theory</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/parametric-identities-in-ring-theory.html">html</a>
+                            <a class="article-format" href="../articles/parametric-identities-in-ring-theory.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/span-and-point-coefficient-algebra.html"><i
+                                class="bi bi-three-dots icon-color me-2 isa-row"></i>A Span and Point Coefficient Algebra for Stream Rings</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/span-and-point-coefficient-algebra.html">html</a>
+                            <a class="article-format" href="../articles/span-and-point-coefficient-algebra.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/ring-theoretic-distributed-computing.html"><i
+                                class="bi bi-plus-slash-minus icon-color me-2 isa-row"></i>Ring Theoretic Distributed Computing</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/ring-theoretic-distributed-computing.html">html</a>
+                            <a class="article-format" href="../articles/ring-theoretic-distributed-computing.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/ring-theoretic-distributed-structures.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>Ring Theoretic Distributed Structures</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/ring-theoretic-distributed-structures.html">html</a>
+                            <a class="article-format" href="../articles/ring-theoretic-distributed-structures.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/functional-uri.html"><i
+                                class="bi bi-link-45deg icon-color me-2 isa-row"></i>The Functional URI</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/functional-uri.html">html</a>
+                            <a class="article-format" href="../articles/functional-uri.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/tensor-product-computing-machine.html"><i
+                                class="bi bi-cpu icon-color me-2 isa-row"></i>An M⊗<sub>R</sub>N Computing Machine</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/tensor-product-computing-machine.html">html</a>
+                            <a class="article-format" href="../articles/tensor-product-computing-machine.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/partitioning-range-algebra.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>Partitioning with the Range Algebra</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/partitioning-range-algebra.html">html</a>
+                            <a class="article-format" href="../articles/partitioning-range-algebra.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/graph-traversal-rings.html"><i
+                                class="bi bi-share icon-color me-2 isa-row"></i>Graph Traversal Rings</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/graph-traversal-rings.html">html</a>
+                            <a class="article-format" href="../articles/graph-traversal-rings.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/mm-adt.pdf"><i
+                                class="bi bi-layout-wtf icon-color me-2 isa-row"></i>mm-adt (metatron precursor)</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/mm-adt.pdf">pdf</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!-- ARTICLES-MENU:END -->
+            <!-- JOURNAL-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="journal-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">journal</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="journal-dropdown">
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../journal/an-agents-perspective-on-metatron.html"><i
+                                class="bi bi-journal-text icon-color me-2 isa-row"></i>An agent&#39;s perspective on metatron</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../journal/an-agents-perspective-on-metatron.html">html</a>
+                            <a class="article-format" href="../journal/an-agents-perspective-on-metatron.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../journal/the-one-at-the-root.html"><i
+                                class="bi bi-journal-text icon-color me-2 isa-row"></i>The one at the root</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../journal/the-one-at-the-root.html">html</a>
+                            <a class="article-format" href="../journal/the-one-at-the-root.md">md</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!-- JOURNAL-MENU:END -->
+            <!----------------------------------------------------------------------------------------------------------
+            ----------------------------------- APPS DROPDOWN ----------------------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <!-- APPS-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="apps-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">apps</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="apps-dropdown">
+                    <li><a class="code dropdown-item d-flex align-items-center" href="../apps/index.html"><i
+                            class="bi bi-grid-3x3-gap icon-color me-2 isa-row"></i>all apps</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../apps/wiki-graph.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>wiki-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../apps/wiki-graph/wiki-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../apps/git-graph.html"><i
+                                class="bi bi-git icon-color me-2 isa-row"></i>git-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../apps/git-graph/git-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../apps/location.html"><i
+                                class="bi bi-geo-alt icon-color me-2 isa-row"></i>location</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../apps/location/location.app.mtron">mtron</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!-- APPS-MENU:END -->
+            <!----------------------------------------------------------------------------------------------------------
+            ----------------------------------- GUILD DROPDOWN ---------------------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <li class="nav-item dropdown">
+                <a id="guild_dropdown" class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
+                   aria-expanded="false">
+                    software guild
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="guild_dropdown">
+                    <li><a class="code dropdown-item d-flex align-items-center" href="https://opencollective.com/metatron">
+                        <i class="bi bi-steam icon-color me-2 isa-row"></i>open collective</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center" href="https://github.com/phaseshift-studio/metatron">
+                        <i class="bi bi-github icon-color me-2 isa-row"></i>github</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center" href="https://huggingface.co/phaseshift-studio">
+                        <i class="bi bi-emoji-laughing icon-color me-2 isa-row"></i>hugging face</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center" href="https://groups.google.com/u/1/g/metatron-phaseshift">
+                        <i class="bi bi-envelope-at icon-color me-2 isa-row"></i>mailing list</a></li>
+                    <!--<li><a class="code dropdown-item d-flex align-items-center" href="../index.html">live coding</a></li>-->
+                    <!--<li><a class="code dropdown-item d-flex align-items-center" href="../index.html">artifacts</a></li>-->
+                </ul>
+            </li>
+            <!--<li class="nav-item dropdown">
+                <a id="services_dropdown" class="nav-link dropdown-toggle" href="#"  role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    Services
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="products_dropdown">
+                    <li><a class="dropdown-item" href="#" onclick="slideShowPage(2);">Consulting</a></li>
+                </ul>
+            </li>-->
+        </div>
+    </div>
+   <!-- <div>
+        <div class="d-flex pt-1 m-n1">
+            <a class="btn btn-lg-square btn-dark text-primary m-1"
+               href="http://localhost:8777/portal"
+               title="the metatron web console — served by this machine">
+                <i class="bi bi-terminal text-primary"></i>
+            </a>
+        </div>
+    </div> -->
+</nav>
+<script>
+    // Click-to-copy for the download dropdown bash commands: the whole block is
+    // the copy target. The :active CSS turns the block red while pressed; this
+    // copies the command on click release.
+    (function () {
+        function fallbackCopy(text) {
+            var tmp = document.createElement('input');
+            tmp.value = text;
+            document.body.appendChild(tmp);
+            tmp.select();
+            document.execCommand('copy');
+            document.body.removeChild(tmp);
+        }
+
+        document.querySelectorAll('.click-to-copy').forEach(function (box) {
+            box.addEventListener('click', function () {
+                var code = box.querySelector('code');
+                if (!code) return;
+                var text = code.textContent.trim();
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).catch(function () {
+                        fallbackCopy(text);
+                    });
+                } else {
+                    fallbackCopy(text);
+                }
+            });
+        });
+    })();
+</script>
+<main class="container my-4 flex-grow-1">    <div class="article-doc">
+        <h1 class="article-title mb-1">Partitioning with the Range Algebra</h1>
+        <small class="article-subtitle">How many machines does it take to read a file? A distributed load of 90,078 location records leads from byte offsets to an algebra of programs. <a href="partitioning-range-algebra.md">[markdown]</a></small>
+        <div class="article-author">Dr. Marko A. Rodriguez<br>Dr. Stynx</div>
+    </div>
+    <div class="article-body">
+<nav class="legend-index legend-right" aria-label="Contents">
+<details>
+<summary>Contents</summary>
+<ul>
+<li class="legend-lvl-2"><a href="#sec-problem-statement">Problem Statement</a></li>
+<li class="legend-lvl-3"><a href="#sec-a-file-of-places">A file of places</a></li>
+<li class="legend-lvl-3"><a href="#sec-one-machine">One machine</a></li>
+<li class="legend-lvl-3"><a href="#sec-three-more-machines">Three more machines</a></li>
+<li class="legend-lvl-3"><a href="#sec-a-distributed-memspace">A distributed memspace</a></li>
+<li class="legend-lvl-3"><a href="#sec-three-ways-of-going-about-it">Three ways of going about it</a></li>
+<li class="legend-lvl-2"><a href="#sec-partitioning">Partitioning</a></li>
+<li class="legend-lvl-3"><a href="#sec-one-reader-one-parser-one-writer">One reader, one parser, one writer</a></li>
+<li class="legend-lvl-3"><a href="#sec-one-reader-many-parsers-many-writers">One reader, many parsers, many writers</a></li>
+<li class="legend-lvl-3"><a href="#sec-many-readers-many-parsers-many-writers">Many readers, many parsers, many writers</a></li>
+<li class="legend-lvl-3"><a href="#sec-the-alignment-of-bytes-and-objects">The alignment of bytes and objects</a></li>
+<li class="legend-lvl-3"><a href="#sec-lazy-objs-of-lazy-obj">Lazy objs of lazy obj</a></li>
+<li class="legend-lvl-2"><a href="#sec-range-algebras">Range Algebras</a></li>
+<li class="legend-lvl-3"><a href="#sec-multiplication-on-code">Multiplication on code</a></li>
+<li class="legend-lvl-3"><a href="#sec-two-commutative-submonoids">Two commutative submonoids</a></li>
+<li class="legend-lvl-3"><a href="#sec-one-multiplication-two-arithmetics">One multiplication, two arithmetics</a></li>
+<li class="legend-lvl-3"><a href="#sec-a-noncommutative-monoid">A noncommutative monoid</a></li>
+<li class="legend-lvl-3"><a href="#sec-a-ring-of-partitions-and-a-module-of-records">A ring of partitions and a module of records</a></li>
+<li class="legend-lvl-2"><a href="#sec-instruction-sets">Instruction Sets</a></li>
+<li class="legend-lvl-3"><a href="#sec-a-machines-instruction-set">A machine's instruction set</a></li>
+<li class="legend-lvl-3"><a href="#sec-from-a-theorem-to-a-rewrite">From a theorem to a rewrite</a></li>
+<li class="legend-lvl-2"><a href="#sec-algebraic-bulk-loading">Algebraic Bulk Loading</a></li>
+<li class="legend-lvl-3"><a href="#sec-how-long-does-it-take-to-count-the-world">How long does it take to count the world?</a></li>
+<li class="legend-lvl-4"><a href="#sec-the-nave-implementation">The naïve implementation</a></li>
+<li class="legend-lvl-4"><a href="#sec-what-is-a-line">What is a line?</a></li>
+<li class="legend-lvl-4"><a href="#sec-what-does-the-partition-cost">What does the partition cost?</a></li>
+<li class="legend-lvl-3"><a href="#sec-a-load-we-can-read-back">A load we can read back</a></li>
+<li class="legend-lvl-3"><a href="#sec-one-machine-two-ways-to-load-90078-places">One machine, two ways to load 90,078 places</a></li>
+<li class="legend-lvl-3"><a href="#sec-the-distributed-experiment">The distributed experiment</a></li>
+<li class="legend-lvl-4"><a href="#sec-where-does-a-write-go">Where does a write go?</a></li>
+<li class="legend-lvl-4"><a href="#sec-reproducing-the-experiment">Reproducing the experiment</a></li>
+<li class="legend-lvl-4"><a href="#sec-moving-the-choice-of-owner-ahead-of-the-parse">Moving the choice of owner ahead of the parse</a></li>
+<li class="legend-lvl-4"><a href="#sec-how-many-places-have-country-code-gb">How many places have country code <code>gb</code>?</a></li>
+<li class="legend-lvl-4"><a href="#sec-when-does-a-record-cross-the-network">When does a record cross the network?</a></li>
+<li class="legend-lvl-4"><a href="#sec-what-remains-to-compare">What remains to compare</a></li>
+<li class="legend-lvl-2"><a href="#sec-conclusion">Conclusion</a></li>
+<li class="legend-lvl-2"><a href="#sec-references">References</a></li>
+</ul>
+</details>
+</nav>
+<p><strong>DRAFT</strong></p>
+<h2 id="sec-problem-statement">Problem Statement</h2>
+<p>One machine holds a file. Three machines must share the work of reading it.
+If each machine is to read a third of the file, what should the second machine receive?</p>
+<h3 id="sec-a-file-of-places">A file of places</h3>
+<aside class="margin-footnote">
+<p>“<a href="https://www.openstreetmap.org/about">OpenStreetMap®</a> is built by a community of
+mappers that contribute and maintain data about roads, trails, cafés, railway stations,
+and much more, all over the world. OpenStreetMap emphasizes local knowledge.
+Contributors use aerial imagery, GPS devices, and low-tech field maps to verify that
+OSM is accurate and up to date.”</p>
+</aside>
+<p>Ronald Bradford's <a href="https://github.com/ronaldbradford/data/tree/7eaad3049431a38cf3927e3ae9acbc0c8144da05/mysql-data/location">location extract</a>
+contains descriptions of places from OpenStreetMap. Save <code>location.json</code> as
+<code>docs/articles/data/locations.jsonld</code>. The full file is distributed separately from metatron.
+Here are three lines from it. I have taken the liberty of leaving out the 29,968 lines between
+the first and second and the 31,501 lines between the second and third.</p>
+<pre><code class="language-json">{&quot;place_id&quot;:112226120,&quot;licence&quot;:&quot;Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright&quot;,&quot;osm_type&quot;:&quot;way&quot;,&quot;osm_id&quot;:28468772,&quot;lat&quot;:&quot;36.730237029134294&quot;,&quot;lon&quot;:&quot;68.85690874499235&quot;,&quot;display_name&quot;:&quot;Chahil Dukhtaran, Kunduz, Kunduz District, Kunduz Province, Afghanistan&quot;,&quot;address&quot;:{&quot;hamlet&quot;:&quot;Chahil Dukhtaran&quot;,&quot;city&quot;:&quot;Kunduz&quot;,&quot;county&quot;:&quot;Kunduz District&quot;,&quot;state&quot;:&quot;Kunduz Province&quot;,&quot;ISO3166-2-lvl4&quot;:&quot;AF-KDZ&quot;,&quot;country&quot;:&quot;Afghanistan&quot;,&quot;country_code&quot;:&quot;af&quot;},&quot;boundingbox&quot;:[&quot;36.7259653&quot;,&quot;36.7311868&quot;,&quot;68.853961&quot;,&quot;68.8605004&quot;]}
+{&quot;place_id&quot;:268832237,&quot;licence&quot;:&quot;Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright&quot;,&quot;osm_type&quot;:&quot;way&quot;,&quot;osm_id&quot;:847058172,&quot;lat&quot;:&quot;43.11480730325182&quot;,&quot;lon&quot;:&quot;5.856718921473626&quot;,&quot;display_name&quot;:&quot;Chemin de la Seyne sur Mer à Ollioules, ZAC des Playes, La Seyne-sur-Mer, Toulon, Var, Provence-Alpes-Côte d'Azur, Metropolitan France, 83500, France&quot;,&quot;address&quot;:{&quot;road&quot;:&quot;Chemin de la Seyne sur Mer à Ollioules&quot;,&quot;retail&quot;:&quot;ZAC des Playes&quot;,&quot;town&quot;:&quot;La Seyne-sur-Mer&quot;,&quot;municipality&quot;:&quot;Toulon&quot;,&quot;county&quot;:&quot;Var&quot;,&quot;ISO3166-2-lvl6&quot;:&quot;FR-83&quot;,&quot;state&quot;:&quot;Provence-Alpes-Côte d'Azur&quot;,&quot;ISO3166-2-lvl4&quot;:&quot;FR-PAC&quot;,&quot;region&quot;:&quot;Metropolitan France&quot;,&quot;postcode&quot;:&quot;83500&quot;,&quot;country&quot;:&quot;France&quot;,&quot;country_code&quot;:&quot;fr&quot;},&quot;boundingbox&quot;:[&quot;43.1143889&quot;,&quot;43.1157669&quot;,&quot;5.8561237&quot;,&quot;5.8569087&quot;]}
+{&quot;place_id&quot;:202728966,&quot;licence&quot;:&quot;Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright&quot;,&quot;osm_type&quot;:&quot;way&quot;,&quot;osm_id&quot;:427555081,&quot;lat&quot;:&quot;50.3097756&quot;,&quot;lon&quot;:&quot;17.522509347453433&quot;,&quot;display_name&quot;:&quot;74, Nad Złotym Potokiem, Łąka Prudnicka, gmina Prudnik, Prudnik County, Opole Voivodeship, 48-200, Poland&quot;,&quot;address&quot;:{&quot;house_number&quot;:&quot;74&quot;,&quot;road&quot;:&quot;Nad Złotym Potokiem&quot;,&quot;village&quot;:&quot;Łąka Prudnicka&quot;,&quot;municipality&quot;:&quot;gmina Prudnik&quot;,&quot;county&quot;:&quot;Prudnik County&quot;,&quot;state&quot;:&quot;Opole Voivodeship&quot;,&quot;ISO3166-2-lvl4&quot;:&quot;PL-16&quot;,&quot;postcode&quot;:&quot;48-200&quot;,&quot;country&quot;:&quot;Poland&quot;,&quot;country_code&quot;:&quot;pl&quot;},&quot;boundingbox&quot;:[&quot;50.3097205&quot;,&quot;50.3098314&quot;,&quot;17.5224237&quot;,&quot;17.5225927&quot;]}
+</code></pre>
+<p>Data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL 1.0.</p>
+<p>We have gone from a hamlet in Afghanistan to a road in France to a house in Poland. Give each machine the same number of bytes. Will they finish at the same time?</p>
+<table>
+<thead>
+<tr><th>Property of <code>locations.jsonld</code></th><th align="right">Measurement</th></tr>
+</thead>
+<tbody>
+<tr><td>Bytes</td><td align="right">53,068,384</td></tr>
+<tr><td>Lines terminated by LF</td><td align="right">90,078</td></tr>
+<tr><td>JSON objects</td><td align="right">90,078</td></tr>
+<tr><td>Shortest line, including LF</td><td align="right">320 bytes</td></tr>
+<tr><td>Longest line, including LF</td><td align="right">1,203 bytes</td></tr>
+<tr><td>Mean line length, including LF</td><td align="right">589.14 bytes</td></tr>
+<tr><td>Distinct lines, compared byte for byte</td><td align="right">86,532</td></tr>
+<tr><td>Distinct <code>place_id</code> values</td><td align="right">82,065</td></tr>
+</tbody>
+</table>
+<aside class="margin-footnote">
+<p>How many places are in the file? The line counter says 90,078, the printer can
+distinguish 86,532 texts and the gazetteer supplies 82,065 identifiers. The first act of
+counting is deciding what counts as the same thing.</p>
+</aside>
+<p>Here <code>.jsonld</code> selects metatron's line-delimited JSON reader. Each UTF-8 line contains a
+complete JSON object. There is no surrounding array. An escaped newline in a string occupies
+two characters, <code>\n</code>. The byte separating two objects is <code>0A</code>. Nothing in what follows requires
+a JSON-LD context or a linked data processor.</p>
+<p>We will load one rec per <em>occurrence</em> into a distributed metatron space. Give the file a stable
+name and use the starting byte of a line within that version of the file as its key.
+Hash each key to one of the three storage peers. For instance, the three lines above
+belong at offsets 0, 17,689,586 and 35,379,223.</p>
+<p>Why bother with the offset? Read the line at 133,467 and then the one at 28,520,550.
+Both describe place 147633688. In fact, the two lines are byte for byte identical.
+A perfectly successful load keyed by <code>place_id</code> could lose 8,013 occurrences and never
+report a failed write.</p>
+<h3 id="sec-one-machine">One machine</h3>
+<aside class="margin-footnote experiment">
+<p><span>01 / 04</span> <strong>DATA PARSING</strong></p>
+</aside>
+<p>The data preparation instructions in <code>docs/articles/data/locations-jsonld-README.txt</code>
+cover a fresh site build. The <a href="https://raw.githubusercontent.com/ronaldbradford/data/7eaad3049431a38cf3927e3ae9acbc0c8144da05/mysql-data/location/location.json">full extract</a>
+belongs at <code>docs/articles/data/locations.jsonld</code> in the checkout. The first query requests five of
+the 90,078 places. How much work should the machine do on the sixth?</p>
+<pre><code class="language-mtron">[== mount the root directory of the checkout as a space ==]
+mtron&gt; fsspace::[pattern=&gt;fs:#,
+                 q=&gt;[typeq::[=&gt;]],
+                 route=&gt;[fs:=&gt;&lt;.&gt;]]@::mem/space/fs;
+[== show the first five JSON strings ==]
+mtron&gt; *&lt;fs:docs/articles/data/locations.jsonld&gt;.take(5)
+==&gt;
+   json::'{&quot;place_id&quot;:112226120,&quot;licence&quot;:&quot;Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright&quot;,&quot;osm_type&quot;:&quot;way&quot;,&quot;osm_id&quot;:28468772,&quot;lat&quot;:&quot;36.730237029134294&quot;,&quot;lon&quot;:&quot;68.85690874499235&quot;,&quot;display_name&quot;:&quot;Chahil Dukhtaran, Kunduz, Kunduz District, Kunduz Province, Afghanistan&quot;,&quot;address&quot;:{&quot;hamlet&quot;:&quot;Chahil Dukhtaran&quot;,&quot;city&quot;:&quot;Kunduz&quot;,&quot;county&quot;:&quot;Kunduz District&quot;,&quot;state&quot;:&quot;Kunduz Province&quot;,&quot;ISO3166-2-lvl4&quot;:&quot;AF-KDZ&quot;,&quot;country&quot;:&quot;Afghanistan&quot;,&quot;country_code&quot;:&quot;af&quot;},&quot;boundingbox&quot;:[&quot;36.7259653&quot;,&quot;36.7311868&quot;,&quot;68.853961&quot;,&quot;68.8605004&quot;]}'
+==&gt;
+   json::'{&quot;place_id&quot;:112544136,&quot;licence&quot;:&quot;Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright&quot;,&quot;osm_type&quot;:&quot;way&quot;,&quot;osm_id&quot;:28464831,&quot;lat&quot;:&quot;36.69204137708114&quot;,&quot;lon&quot;:&quot;67.11800874848262&quot;,&quot;display_name&quot;:&quot;شهر مزارشریف, Mazar-i-Sharif, Balkh Province, 1701, Afghanistan&quot;,&quot;address&quot;:{&quot;residential&quot;:&quot;شهر مزارشریف&quot;,&quot;city&quot;:&quot;Mazar-i-Sharif&quot;,&quot;state&quot;:&quot;Balkh Province&quot;,&quot;ISO3166-2-lvl4&quot;:&quot;AF-BAL&quot;,&quot;postcode&quot;:&quot;1701&quot;,&quot;country&quot;:&quot;Afghanistan&quot;,&quot;country_code&quot;:&quot;af&quot;},&quot;boundingbox&quot;:[&quot;36.6920105&quot;,&quot;36.6983188&quot;,&quot;67.1177006&quot;,&quot;67.1341773&quot;]}'
+==&gt;
+   json::'{&quot;place_id&quot;:112865265,&quot;licence&quot;:&quot;Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright&quot;,&quot;osm_type&quot;:&quot;way&quot;,&quot;osm_id&quot;:29163221,&quot;lat&quot;:&quot;34.59490899279749&quot;,&quot;lon&quot;:&quot;61.269158015475355&quot;,&quot;display_name&quot;:&quot;Herat to Islam Qala Highway, Kohsan, Herat Province, Afghanistan&quot;,&quot;address&quot;:{&quot;road&quot;:&quot;Herat to Islam Qala Highway&quot;,&quot;county&quot;:&quot;Kohsan&quot;,&quot;state&quot;:&quot;Herat Province&quot;,&quot;ISO3166-2-lvl4&quot;:&quot;AF-HER&quot;,&quot;country&quot;:&quot;Afghanistan&quot;,&quot;country_code&quot;:&quot;af&quot;},&quot;boundingbox&quot;:[&quot;34.5703926&quot;,&quot;34.5952001&quot;,&quot;61.2684935&quot;,&quot;61.3166582&quot;]}'
+==&gt;
+   json::'{&quot;place_id&quot;:123347553,&quot;licence&quot;:&quot;Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright&quot;,&quot;osm_type&quot;:&quot;way&quot;,&quot;osm_id&quot;:79378034,&quot;lat&quot;:&quot;33.82924790344462&quot;,&quot;lon&quot;:&quot;69.91739049003421&quot;,&quot;display_name&quot;:&quot;Dand wa Patan, Paktia Province, Afghanistan&quot;,&quot;address&quot;:{&quot;county&quot;:&quot;Dand wa Patan&quot;,&quot;state&quot;:&quot;Paktia Province&quot;,&quot;ISO3166-2-lvl4&quot;:&quot;AF-PIA&quot;,&quot;country&quot;:&quot;Afghanistan&quot;,&quot;country_code&quot;:&quot;af&quot;},&quot;boundingbox&quot;:[&quot;33.8246207&quot;,&quot;33.8866319&quot;,&quot;69.887794&quot;,&quot;69.9195295&quot;]}'
+==&gt;
+   json::'{&quot;place_id&quot;:1233723,&quot;licence&quot;:&quot;Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright&quot;,&quot;osm_type&quot;:&quot;node&quot;,&quot;osm_id&quot;:312781018,&quot;lat&quot;:&quot;36.2674938&quot;,&quot;lon&quot;:&quot;68.0215374&quot;,&quot;display_name&quot;:&quot;Samangan, Aybak District, Samangan Province, Afghanistan&quot;,&quot;address&quot;:{&quot;city&quot;:&quot;Samangan&quot;,&quot;county&quot;:&quot;Aybak District&quot;,&quot;state&quot;:&quot;Samangan Province&quot;,&quot;ISO3166-2-lvl4&quot;:&quot;AF-SAM&quot;,&quot;country&quot;:&quot;Afghanistan&quot;,&quot;country_code&quot;:&quot;af&quot;},&quot;boundingbox&quot;:[&quot;36.1074938&quot;,&quot;36.4274938&quot;,&quot;67.8615374&quot;,&quot;68.1815374&quot;]}'
+[== show the first place as a rec ==]
+mtron&gt; *&lt;fs:docs/articles/data/locations.jsonld&gt;.take(1).as(rec::T)
+==&gt;[place_id=&gt;112226120,
+    licence=&gt;'Data © OpenStreetMap contributors, ODbL 1.0. https://osm.or...',
+    osm_type=&gt;way,
+    osm_id=&gt;28468772,
+    lat=&gt;36.7302,
+    lon=&gt;68.8569,
+    display_name=&gt;'Chahil Dukhtaran, Kunduz, Kunduz District, Kunduz Province,...',
+    address=&gt;[
+     hamlet=&gt;'Chahil Dukhtaran',
+     city=&gt;Kunduz,
+     county=&gt;'Kunduz District',
+     state=&gt;'Kunduz Province',
+     ISO3166-2-lvl4=&gt;AF-KDZ,
+     country=&gt;Afghanistan,
+     country_code=&gt;af],
+    boundingbox=&gt;[
+     36.7259,
+     36.7311,
+     68.8539,
+     68.8605]]
+[== project the five place identifiers ==]
+mtron&gt; *&lt;fs:docs/articles/data/locations.jsonld&gt;.take(5).
+         as(rec::T)&gt;&gt;place_id
+==&gt;112226120
+==&gt;112544136
+==&gt;112865265
+==&gt;123347553
+==&gt;1233723
+</code></pre>
+<p>The first query returns five JSON strings. The second opens the first one as a rec.
+Its <code>address</code> is itself a rec and its <code>boundingbox</code> is a list of four real numbers.
+The third query projects just the five identifiers. What type does a line have
+between <code>take(5)</code> and <code>as(rec::T)</code>?</p>
+<aside class="deep-dive">
+<p><strong>A deep dive into <code>as()</code></strong></p>
+<p>The first three answers to each query illustrate how the machine finds a conversion
+by its name, range or domain.</p>
+<pre><code class="language-mtron">mtron&gt; *as
+==&gt;as?str&lt;=int(str::T){&lt;j&gt;}
+==&gt;as?bool&lt;=int(bool::T){&lt;j&gt;}
+==&gt;as?bytes&lt;=int(bytes::T){&lt;j&gt;}
+   ...
+mtron&gt; *as?rec&lt;=
+==&gt;as?rec&lt;=bool(rec::T){&lt;j&gt;}
+==&gt;as?rec&lt;=bytes(rec::T){&lt;j&gt;}
+==&gt;as?rec&lt;=uri(rec::T){&lt;j&gt;}
+   ...
+mtron&gt; *as?&lt;=rec
+==&gt;as?lst&lt;=rec(lst::T){&lt;j&gt;}
+==&gt;as?uri&lt;=rec(uri::T){&lt;j&gt;}
+==&gt;as?rel&lt;=rec(rel::T){&lt;j&gt;}
+   ...
+</code></pre>
+<p>In <code>rng&lt;=dom</code>, the domain specifies the input and the range specifies the result.
+The two signatures below distinguish a single JSON string from an entire document.</p>
+<pre><code class="language-mtron">mtron&gt; *as?rec&lt;=json
+==&gt;as?rec&lt;=json(rec::T){&lt;j&gt;}
+mtron&gt; *as?rec&lt;=jsonld
+==&gt;as?rec{*}&lt;=jsonld(rec{*}::T){&lt;j&gt;}
+</code></pre>
+<p>A JSON-LD document, read line by line, has the form <code>json{*}::T</code>. Each line is a
+<code>json::T</code>, a refinement of <code>str::T</code>. The newline determines where a line ends.
+The predicate for <code>json::T</code> checks the first character after JSON whitespace.
+For instance, <code>{</code> can begin an object. Whether the object is complete remains
+an open question until <code>as(rec::T)</code> parses the line.</p>
+<pre><code class="language-mtron">mtron&gt; *&lt;fs:docs/articles/data/locations.jsonld&gt;.take(5).type()
+==&gt;str{5}::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/web/mime/json
+mtron&gt; *&lt;fs:docs/articles/data/locations.jsonld&gt;.take(5).as(rec::T).type()
+==&gt;rec{5}::T
+</code></pre>
+<p>A count requires only the first representation. A projection such as
+<code>&gt;&gt;place_id</code> requires the second.</p>
+</aside>
+<p>There is a difference between taking three once and taking three at a time.
+Inspect the domain of the second instruction. Then give it two full batches of input.</p>
+<pre><code class="language-mtron">mtron&gt; {1,2,3,4,5}.take(3).explain()&gt;&gt;format
+==&gt;&quot;&quot;&quot;
+    op     dom          rng        args           f    desc     c_dom  c_rng  c_out 
+    start  noobj{0}::T  int{5}::T  [{1,2,3,4,5}]  &lt;j&gt;  initial  {0}    {5}    {5}   
+    take   int{0,3}::T  int{*}::T  [3]            &lt;j&gt;  gather   {0,3}  {*}    {3}   
+   &quot;&quot;&quot;
+mtron&gt; {1,2,3,4,5,6}.take?int{3}&lt;=int{3}(3)
+==&gt;1
+==&gt;2
+==&gt;3
+mtron&gt; {1,2}.take(3)
+==&gt;1
+==&gt;2
+</code></pre>
+<p>A forward take has room for at most three occurrences. Once it has them, it can close
+its input. If only two arrive before the input ends, an ordinary <code>take(3)</code> returns both.
+An exact domain of three would make a stronger demand on that short stream.</p>
+<aside class="deep-dive">
+<p><strong>Schema deduction — A village in Afghanistan is syntactically valid mtron</strong></p>
+<p>The fiftieth place has a village named <code>Gharow;Gharaw (2)</code>. The JSON document
+quotes the name. What type does the village have after the conversion to a rec?</p>
+<pre><code class="language-mtron">mtron&gt; *&lt;fs:docs/articles/data/locations.jsonld&gt;.take(50).
+         as(rec::T).skip(49)&gt;&gt;address==[village=&gt;type()]
+==&gt;[village=&gt;code::T]
+</code></pre>
+<p>The answer describes the reader's interpretation of a string. A gazetteer has
+little use for an executable village. Three operations separate the interpretation
+of the data from the claims made about it.</p>
+<p><strong>Prepare.</strong> Let \(P\) select and transform each record independently. In the first
+three addresses, <code>Kunduz District</code> and <code>Kohsan</code> name counties. The middle address
+omits the county. In mtron, store the addresses once. The first selection observes
+the reader's choices. The second treats county names as strings and country codes as URIs.</p>
+<pre><code class="language-mtron">mtron&gt; *&lt;fs:docs/articles/data/locations.jsonld&gt;.take(3).
+         as(rec::T)&gt;&gt;address.to?&lt;=#{*}(three_addresses);
+mtron&gt; *three_addresses==[{county,country_code}=&gt;type()].merge()
+==&gt;[county=&gt;{str::T,uri::T},
+    country_code=&gt;uri::T]
+mtron&gt; *three_addresses==[county=&gt;as(str::T),country_code=&gt;as(uri::T)]
+==&gt;[county=&gt;'Kunduz District',
+    country_code=&gt;af]
+==&gt;[country_code=&gt;af]
+==&gt;[county=&gt;'Kohsan',country_code=&gt;af]
+</code></pre>
+<p>A cast can change a value's representation. If parsing has already lost the original
+spelling, only the source can supply it.</p>
+<p><strong>Deduce.</strong> For a batch \(D\) of records with at most one value per selected key,
+let \(H_D(k,t)\) count the records in which \(P\) supplies a value of type \(t\) at \(k\).
+A missing key contributes zero. In mtron, <code>==[_=&gt;type()]</code> preserves the keys and
+<code>merge()</code> adds the observations. The second expression counts the prepared values at
+each key. Here each key has a single observed type.</p>
+<pre><code class="language-mtron">mtron&gt; *three_addresses==[
+         county=&gt;as(str::T),
+         country_code=&gt;as(uri::T)]==[_=&gt;type()].merge()
+==&gt;[county=&gt;str::T,
+    country_code=&gt;uri::T]
+mtron&gt; *three_addresses==[
+         county=&gt;as(str::T),
+         country_code=&gt;as(uri::T)].merge()==[_=&gt;count()]
+==&gt;[county=&gt;2,country_code=&gt;3]
+</code></pre>
+<p><strong>Transform.</strong> The support \(S_D(k)=\{t:H_D(k,t)&gt;0\}\) answers which types occurred.
+In mtron, a final selection drops the frequencies.</p>
+<pre><code class="language-mtron">mtron&gt; *three_addresses==[
+         county=&gt;as(str::T),
+         country_code=&gt;as(uri::T)]==[_=&gt;type()].merge()==[_=&gt;dedup()]
+==&gt;[county=&gt;str::T,country_code=&gt;uri::T]
+</code></pre>
+<p>Both fields now have one observed type. The counts distinguish
+two occurrences from three. In particular, three country codes hardly establish
+a requirement. The Gulf of Thailand, at byte 43,535,952, has no country code.</p>
+<p><strong>Which data did the statistic describe?</strong> For lists of equal length, Hadamard
+application sends \(([x_i],[f_i])\) to \([f_i(x_i)]\). Let \(C\) prepare a batch,
+\(T\) deduce its types and \(S\) count its fields. Applying the three independently
+gives \([C(D),T(D),S(D)]\).</p>
+<p>In mtron, <code>&gt;-[,]</code> gathers the three addresses into one list. Each slot of
+<code>-&lt;[_,_,_]</code> receives that entire list. The first slot cleans the addresses.
+The other two expand their copies with the first <code>merge()</code> and gather the
+resulting recs by key with the second. Inspect the type of <code>county</code>.</p>
+<pre><code class="language-mtron">mtron&gt; *three_addresses.&gt;-[,].-&lt;[_,_,_]==[
+         &gt;=&lt;(select([county=&gt;as(str::T),country_code=&gt;as(uri::T)])),
+         merge().merge()==[_=&gt;type().dedup()],
+         merge().merge()==[_=&gt;count()]]
+==&gt;[[
+     [
+      county=&gt;'Kunduz District',
+      country_code=&gt;af],
+     [country_code=&gt;af],
+     [county=&gt;'Kohsan',country_code=&gt;af]],
+    [
+     hamlet=&gt;str::T,
+     city=&gt;uri::T,
+     county=&gt;{str::T,uri::T},
+     state=&gt;str::T,
+     ISO3166-2-lvl4=&gt;uri::T,
+     country=&gt;uri::T,
+     country_code=&gt;uri::T,
+     residential=&gt;str::T,
+     postcode=&gt;int::T,
+     road=&gt;str::T],
+    [
+     hamlet=&gt;1,
+     city=&gt;2,
+     county=&gt;2,
+     state=&gt;3,
+     ISO3166-2-lvl4=&gt;3,
+     country=&gt;3,
+     country_code=&gt;3,
+     residential=&gt;1,
+     postcode=&gt;1,
+     road=&gt;1]]
+</code></pre>
+<p>The first slot contains two county names as strings. The second still reports
+a URI. To study the prepared data, change the order of application to
+\([C(D),T(C(D)),S(C(D))]\). In mtron, <code>|</code> holds each instruction for the cascade
+<code>&gt;|</code>. The cascade prepares the batch once, splits it and applies a different
+instruction to each slot. The identity retains the prepared data.</p>
+<pre><code class="language-mtron">mtron&gt; *three_addresses.&gt;-[,].-&lt;[_,
+         |&gt;=&lt;(select([county=&gt;as(str::T),country_code=&gt;as(uri::T)])),
+         |split([_,_,_]),
+         |select([_,
+           merge().merge()==[_=&gt;type().dedup()],
+           merge().merge()==[_=&gt;count()]])].&gt;|
+==&gt;[[
+     [
+      county=&gt;'Kunduz District',
+      country_code=&gt;af],
+     [country_code=&gt;af],
+     [county=&gt;'Kohsan',country_code=&gt;af]],
+    [county=&gt;str::T,country_code=&gt;uri::T],
+    [county=&gt;2,country_code=&gt;3]]
+</code></pre>
+<p>Now the last two slots describe exactly the records in the first. Slot
+independence permits parallel execution without prescribing a thread schedule.</p>
+<p><strong>Proposition.</strong> The pair \((|D|,H_D)\) suffices for every inference determined by
+field presence and the frequencies of individual field types. It can be computed
+independently on any partition of the records.</p>
+<p><strong>Proof.</strong> A record contributes one to the population and one unit at each
+observed \((k,t)\). For disjoint batches \(A\) and \(B\) of occurrences,</p>
+<p>\[
+(|A+B|,H_{A+B})=(|A|,H_A)+(|B|,H_B).
+\]</p>
+<p>Componentwise addition is associative and commutative. Thus every partition gives
+the same sum. The number of absences at \(k\) is \(|D|-\sum_t H_D(k,t)\).
+Consequently any two batches with the same pair agree on all the stated observations,
+so every such inference factors through the pair. \(\square\)</p>
+<p>The restriction matters. Exchanging the counties of two places preserves every
+frequency above. No function of the pair can say which county belongs to which
+place. An enumeration likewise requires retaining the observed values before
+<code>type()</code> discards them.</p>
+<p>The same method reaches inside the first place without naming a single field. In mtron,
+<code>select()</code> preserves the keys of the address and <code>&gt;=&lt;</code> preserves the four positions
+of the bounding box. The expression descends one level, sufficient for this file.</p>
+<pre><code class="language-mtron">mtron&gt; *&lt;fs:docs/articles/data/locations.jsonld&gt;.take(1).as(rec::T)==[
+         _=&gt;choose([
+           isa(rec::T)=&gt;select([_=&gt;type().dedup()]),
+           isa(lst::T)=&gt; &gt;=&lt;(type()),
+           _=&gt;type()]) &gt;&gt;.dedup()]
+==&gt;[place_id=&gt;int::T,
+    licence=&gt;str::T,
+    osm_type=&gt;uri::T,
+    osm_id=&gt;int::T,
+    lat=&gt;real::T,
+    lon=&gt;real::T,
+    display_name=&gt;str::T,
+    address=&gt;[
+     hamlet=&gt;str::T,
+     city=&gt;uri::T,
+     county=&gt;str::T,
+     state=&gt;str::T,
+     ISO3166-2-lvl4=&gt;uri::T,
+     country=&gt;uri::T,
+     country_code=&gt;uri::T],
+    boundingbox=&gt;[real::T,real::T,real::T,real::T]]
+</code></pre>
+<p>The result is a rec of observed types. Declaring a type of admissible recs requires
+a further decision. Four real numbers are visible in the data. Their interpretation
+as south, north, west and east belongs to geography.</p>
+</aside>
+<h3 id="sec-three-more-machines">Three more machines</h3>
+<p>Import the cluster instruction set and harvest three peers. Give the children one another's
+addresses by asking for a clique. The second argument supplies the cluster instruction set
+to the children when they boot.</p>
+<pre><code class="language-mtron">mtron&gt; import(*&lt;fs:lib/phaseshift/clstr/clstr.instset.mtron&gt;,clstr);
+mtron&gt; [//1,//2,//3].harvest(*clstr:topo/clique,*clstr:)
+==&gt;[//1=&gt;ws://localhost:42449/mtron,
+    //2=&gt;ws://localhost:40793/mtron,
+    //3=&gt;ws://localhost:39013/mtron]
+</code></pre>
+<aside class="margin-footnote">
+<p>The word <code>here</code> has the same spelling on all four machines. So does <code>//local</code>. Sending
+an expression containing either one is a small experiment in the philosophy of language.</p>
+</aside>
+<p>The three listener ports are allocated at startup. The names <code>//1</code>, <code>//2</code> and <code>//3</code>
+will do for the rest of the experiment. We now have four metatron machines on one host.
+From the machine on which we started, <code>//local</code> names the coordinator. All four can
+reach the same checkout on disk.</p>
+<h3 id="sec-a-distributed-memspace">A distributed memspace</h3>
+<p>Give all four machines the same pattern and the same rule for placing a write. Then give
+each a file space equipped to read a part of the file.</p>
+<pre><code class="language-mtron">[== a distributed memspace shares a URI pattern ==]
+mtron&gt; move(&lt;//{local,1,2,3}&gt;).
+         .memspace::[pattern=&gt;/data/#,
+                     route=&gt;[/data/g =&gt;
+                       hash(&lt;//{1,2,3}/data/g&gt;)]]@::mem/space/data.apply()
+mtron&gt; *::mem/space/data/route
+==&gt;[/data/g=&gt;hash(&lt;//{1,2,3}/data/g&gt;)]
+mtron&gt; move(&lt;//{1,2,3}&gt;)..*::mem/space/data/route
+==&gt;{3}[/data/g=&gt;hash(&lt;//{1,2,3}/data/g&gt;)]
+[== mount the file space on each machine ==]
+mtron&gt; move(&lt;//{local,1,2,3}&gt;).
+         .fsspace::[pattern=&gt;fs:#,
+                    q=&gt;[partq::[=&gt;],
+                        mimeq::[=&gt;],
+                        typeq::[=&gt;]],
+                    route=&gt;[fs:=&gt;&lt;.&gt;]]@::mem/space/fs;
+</code></pre>
+<p>There are two assignments here. The file interval determines <strong>who reads</strong> the line.
+The hash of the key under <code>/data/g</code> determines <strong>who keeps</strong> the rec. The three peers
+participate in the hash. The coordinator knows the rule and can issue a write without
+being one of the three destinations.</p>
+<p>Send the computation to <code>//2</code>. Have it read the two records between byte offsets
+17,689,586 and 17,691,069 of the file, then write the first one under its starting offset.
+Back at the coordinator, ask for the identifier without naming a peer.</p>
+<pre><code class="language-mtron">mtron&gt; move(//2).
+         .*&lt;fs:docs/articles/data/locations.jsonld?mimeq=application/ld+json&amp;partq=17689586-17691069&gt;.
+         as(rec::T)&gt;&gt;place_id
+==&gt;268832237
+==&gt;268872508
+mtron&gt; move(//2).
+         .*&lt;fs:docs/articles/data/locations.jsonld?mimeq=application/ld+json&amp;partq=17689586-17691069&gt;.
+         take(1).as(rec::T).to(/data/g/17689586);
+mtron&gt; */data/g/17689586/place_id
+==&gt;268832237
+</code></pre>
+<p>The first identifier, <code>268832237</code>, made the trip. We named the reader explicitly and
+left the choice of writer to the route. We will derive those two byte offsets shortly.</p>
+<h3 id="sec-three-ways-of-going-about-it">Three ways of going about it</h3>
+<table>
+<thead>
+<tr><th>Who reads?</th><th>Who parses?</th><th>Who writes?</th><th>What crosses the machine boundary?</th></tr>
+</thead>
+<tbody>
+<tr><td>One reader</td><td>One parser</td><td>One writer</td><td>Writes routed to the destination space</td></tr>
+<tr><td>One reader</td><td>Many parsers</td><td>Many writers</td><td>Batches of complete lines</td></tr>
+<tr><td>Many readers</td><td>Many parsers</td><td>Many writers</td><td>References to parts, followed by whatever reads their resolution requires</td></tr>
+</tbody>
+</table>
+<p>Keep the file, transformation and destination keys fixed. At the end we should be able to
+retrieve either occurrence of place 147633688, delete one and still retrieve the other.</p>
+<h2 id="sec-partitioning">Partitioning</h2>
+<aside class="margin-footnote experiment">
+<p><span>02 / 04</span> <strong>DATA PARTITIONING</strong></p>
+</aside>
+<aside class="margin-footnote">
+<p>In a file \(F\) of \(B\) bytes, \(b_i\) is the byte offset at which line \(i\) begins.
+With \(b_0=0\) and \(b_N=B\), the bytes of line \(i\) are
+\(\ell_i=F[b_i,b_{i+1})\).</p>
+</aside>
+<p>Two identical lines can belong to different readers. Each has its own position in the
+file. To divide \(N\) lines among \(k\) readers, assign each line index to exactly one reader.</p>
+<p>\[
+I=\{0,\ldots,N-1\}=\bigsqcup_{j=0}^{k-1} I_j,\qquad
+I_j\cap I_h=\varnothing\quad(j\ne h).
+\]</p>
+<aside class="margin-footnote">
+<p>Lose a line in one partition and copy a line twice in another. The sum of the counts is
+impeccable. A census can be accurate to the last digit and wrong about two people.</p>
+</aside>
+<p>Concatenating consecutive intervals in file order reconstructs \(F\). For any partition,
+\(N=\sum_j |I_j|\). One of these assertions is considerably easier to check than the other.</p>
+<h3 id="sec-one-reader-one-parser-one-writer">One reader, one parser, one writer</h3>
+<p><img src="images/partitioning-range-algebra/fig-01.svg" alt="One fsspace feeds one parser. A single writer routes each rec to its owner on //1, //2 or //3." />
+One machine reads line \(\ell_i\) from the fsspace, parses it with <code>as(rec::T)</code>
+and issues a write at the address determined by \(b_i\). Three machines own the
+destination memspace. Only one machine issues writes. Where the arrows fork
+in the diagram, the rec already exists.</p>
+<p>Let \(r_i\) read a line, \(p\) parse it and \(w_i\) write the rec. Multiplication
+in execution order gives the serial program</p>
+<p>\[
+L_i=r_i\cdot p\cdot w_i,\qquad
+L=L_0\cdot L_1\cdot L_2\cdots L_{N-1}.
+\]</p>
+<p>The product here sequences actions on the loading machine. The writer finishes one action
+and hands the machine to the next reader. Nobody is feeding the address of a house in Poland
+to a parser expecting a line of JSON.</p>
+<p>The file space below gives the directory containing the gazetteer the shorter name <code>sample:</code>.</p>
+<pre><code class="language-mtron">mtron&gt; fsspace::[pattern=&gt;sample:#,
+                 q=&gt;[mimeq::[=&gt;],
+                     partq::[=&gt;],
+                     typeq::[=&gt;]],
+                 route=&gt;[sample:=&gt;&lt;docs/articles/data&gt;]]@::mem/space/sample;
+mtron&gt; *&lt;sample:locations.jsonld&gt;.count()
+==&gt;90078
+mtron&gt; *&lt;sample:locations.jsonld&gt;.take(1).as(rec::T).
+         &gt;&gt;address&gt;&gt;hamlet
+==&gt;'Chahil Dukhtaran'
+</code></pre>
+<p>The first query counts lines. Only the second needs to parse the name of a hamlet.
+The compiler faces a different question. What type does <code>from()</code> supply to <code>as()</code>?</p>
+<pre><code class="language-mtron">mtron&gt; *&lt;sample:locations.jsonld&gt;.as(rec::T).explain()&gt;&gt;format
+==&gt;&quot;&quot;&quot;
+    op    dom      rng      args                         f    desc      c_dom  c_rng  c_out 
+    from  #{?}::T  #{*}::T  [&lt;sample:locations.jsonld&gt;]  &lt;j&gt;  standard  {?}    {*}    {*}   
+    as    #::T     #::T     [rec::T]                     &lt;?&gt;  typer     {1}    {1}    {*}   
+   &quot;&quot;&quot;
+mtron&gt; &lt;sample:locations.jsonld?typeq&gt; -&gt; json{*}::T
+==&gt;str{*}::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/web/mime/json
+mtron&gt; *&lt;sample:locations.jsonld?typeq&gt;
+==&gt;str{*}::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/web/mime/json
+mtron&gt; *&lt;sample:locations.jsonld&gt;.as(rec::T).explain()&gt;&gt;format
+==&gt;&quot;&quot;&quot;
+    op    dom      rng      args                         f    desc      c_dom  c_rng  c_out 
+    from  #{?}::T  json::T  [&lt;sample:locations.jsonld&gt;]  &lt;j&gt;  standard  {?}    {*}    {*}   
+    as    json::T  rec::T   [rec::T]                     &lt;j&gt;  typer     {1}    {1}    {*}   
+   &quot;&quot;&quot;
+</code></pre>
+<p>The expression is identical in both plans. The declaration at <code>?typeq</code> gives
+<code>from()</code> a range of <code>json{*}::T</code>. The compiler can now select the body of
+<code>as?rec&lt;=json(rec::T)</code> once. In the <code>f</code> column of the second plan, <code>&lt;j&gt;</code>
+replaces <code>&lt;?&gt;</code>. The schema of a place remains unknown. The type of a line
+suffices to select the parser.</p>
+<h3 id="sec-one-reader-many-parsers-many-writers">One reader, many parsers, many writers</h3>
+<p><img src="images/partitioning-range-algebra/fig-02.svg" alt="A single reader sends complete JSON strings to three workers. Each worker parses its own lines and issues writes." />
+Move the fork one step to the left. The reader now sends complete JSON strings
+to three workers. Each worker calls <code>as(rec::T)</code> and writes the resulting rec
+through its local memspace. The same routing rule still determines which
+machine owns each address.</p>
+<p>Split a byte earlier than the end of a record and the next parser may be handed the closing
+brace of an address. Split just after the LF and the parser has everything it needs.
+In this sense a line is <em>referentially atomic</em>. No other line is required to interpret it.</p>
+<p>What exactly can be added? Let \(e_i\) denote a contribution of one occurrence at \(b_i\) with
+its parsed value. A batch is a finite formal sum \(\sum_i n_i e_i\) with \(n_i\in\mathbb Z\).
+A blank line contributes \(0\) under a reader that ignores blank lines. A retraction contributes
+\(-e_i\). Applied to the occurrence it retracts, \(e_i+(-e_i)=0\). Deleting the other occurrence
+of the same place would be a mistake.</p>
+<p>Let \(M\) be the monoid of programs under composition. In the formal program ring
+\(\mathbb Z[M]\), \(1\) is the identity instruction, \(0\) the empty sum and distribution gives</p>
+<p>\[
+(r_0+r_1+r_2)\cdot p=r_0\cdot p+r_1\cdot p+r_2\cdot p.
+\]</p>
+<p>For a fixed input, extend evaluation linearly to formal sums of programs. The empty sum
+then produces the empty batch.
+The minus sign records a compensating contribution. It cannot unprint a receipt or unsend
+a network packet.</p>
+<aside class="margin-footnote">
+<p>A negative contribution to a ledger can cancel the price of a chicken. The chicken,
+having crossed the road, remains on the other side.</p>
+</aside>
+<p><strong>Proposition 1.</strong> If parsing depends only on the line and each writer contributes to a
+distinct key, the serial load and the following parallel load have the same final contents.</p>
+<p>\[
+(r_0\cdot p\cdot w_0)+(r_1\cdot p\cdot w_1)+\cdots+(r_{N-1}\cdot p\cdot w_{N-1}).
+\]</p>
+<p><em>Proof.</em> Inspect any output key. Exactly one summand supplies its value. In the serial
+program precisely the same action supplies it, and no subsequent action changes it.
+Apply the argument to every key. \(\square\)</p>
+<p>We have compared final contents after successful completion. We have made no assertion
+about the order in which a concurrent reader sees the writes. With one reader the \(r_i\)
+still pass through a single file cursor. That poor fellow is now responsible for keeping
+all the parsers busy.</p>
+<h3 id="sec-many-readers-many-parsers-many-writers">Many readers, many parsers, many writers</h3>
+<p><img src="images/partitioning-range-algebra/fig-03.svg" alt="Each worker reads its own interval from the fsspace, parses its lines and writes through its local memspace." />
+The fork can move ahead of the read itself. Instead of receiving a batch of
+strings, each worker receives a program for reading its interval \(I_j\).
+The three file cursors advance independently. A worker can begin parsing
+as soon as its own reader reaches the first newline.</p>
+<p>The partition index is a rec of <code>from</code> instructions. Projecting key <code>2</code> with <code>&gt;&gt;2</code>
+returns the instruction for the second byte range. The coordinator can send that
+instruction to a worker. The worker reads the range when it calls <code>apply()</code>.
+The first two records match those assigned to the second machine above.</p>
+<pre><code class="language-mtron">mtron&gt; *&lt;sample:locations.jsonld?mimeq=application/ld+json&amp;partq=3&gt;
+==&gt;[1=&gt;*&lt;sample:locations.jsonld?partq=0-17689586&amp;mimeq=application/ld+json&gt;,
+    2=&gt;*&lt;sample:locations.jsonld?partq=17689586-35379223&amp;mimeq=application/ld+json&gt;,
+    3=&gt;*&lt;sample:locations.jsonld?partq=35379223-53068384&amp;mimeq=application/ld+json&gt;]
+mtron&gt; *&lt;sample:locations.jsonld?mimeq=application/ld+json&amp;partq=3&gt;.&gt;&gt;2
+==&gt;*&lt;sample:locations.jsonld?partq=17689586-35379223&amp;mimeq=application/ld+json&gt;
+mtron&gt; *&lt;sample:locations.jsonld?mimeq=application/ld+json&amp;partq=3&gt;.
+         &gt;&gt;2.apply().take(2).as(rec::T)&gt;&gt;place_id
+==&gt;268832237
+==&gt;268872508
+</code></pre>
+<p>A third of the file falls between bytes 17,689,461 and 17,689,462. The line crossing
+that cut belongs to the first reader. The next two lines occupy 760 and 723 bytes.
+Thus the second reader begins at 17,689,586 and reaches 17,691,069 after two lines.
+For each cut, advance to the first line start at or after the cut. Use the same adjusted
+boundary for the end of one part and the beginning of the next.</p>
+<table>
+<thead>
+<tr><th>Part</th><th>Byte interval</th><th align="right">Bytes</th><th>Occurrence interval</th><th align="right">Lines</th><th align="right"><code>country_code</code> equal to <code>gb</code></th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td>\([0,17689586)\)</td><td align="right">17,689,586</td><td>\([0,29969)\)</td><td align="right">29,969</td><td align="right">15</td></tr>
+<tr><td>2</td><td>\([17689586,35379223)\)</td><td align="right">17,689,637</td><td>\([29969,61471)\)</td><td align="right">31,502</td><td align="right">28</td></tr>
+<tr><td>3</td><td>\([35379223,53068384)\)</td><td align="right">17,689,161</td><td>\([61471,90078)\)</td><td align="right">28,607</td><td align="right">10,150</td></tr>
+<tr><td>Total</td><td> </td><td align="right">53,068,384</td><td> </td><td align="right">90,078</td><td align="right">10,193</td></tr>
+</tbody>
+</table>
+<p>The addresses came from metatron. The line counts and country counts came from an independent
+scan of the source. The largest and smallest parts differ by 476 bytes and 2,895 records.
+A partition of the work depends on what we consider work.</p>
+<h3 id="sec-the-alignment-of-bytes-and-objects">The alignment of bytes and objects</h3>
+<p>Which byte begins the 29,970th object? For this file the answer is 17,689,586.
+The first row of the table supplies a change of coordinates. Its right endpoint
+is both the end of one partition and the beginning of the next.</p>
+<aside class="margin-footnote">
+<p>An index is a small dictionary translating “the 29,970th place” into “byte 17,689,586.”
+The two phrases are interchangeable until somebody edits the dictionary’s subject.</p>
+</aside>
+<p>Let \(D\) emit one JSON string \(s_i\) per line \(\ell_i\) in file order. Let \(B_{p,q}\) select
+the bytes in \([b_p,b_q)\). For \(0\leq p\leq q\leq N\), the diagram commutes.</p>
+<p><img src="images/partitioning-range-algebra/fig-04.svg" alt="The second partition begins at byte 17,689,586 and ends just before byte 35,379,223. Reading that interval gives the same 31,502 JSON strings as skipping 29,969 strings and taking 31,502." /></p>
+<p>Both paths encounter exactly the same line boundaries in the same order.
+The upper path reads only the selected bytes. The lower path selects objects
+by position after reading the file. For the second partition the two paths
+give the following equality.</p>
+<p>\[
+D\bigl(F[17689586,35379223)\bigr)=R_{29969,31502}\bigl(D(F)\bigr).
+\]</p>
+<p>Moving either cut into the middle of a line breaks the argument. So does
+discarding blank lines while numbering every physical line. The alignment
+depends on what the reader counts as an object.</p>
+<h3 id="sec-lazy-objs-of-lazy-obj">Lazy objs of lazy obj</h3>
+<p>The partition index delays the read. A machine can receive the entry
+<code>2=&gt;*&lt;sample:locations.jsonld?mimeq=application/ld+json&amp;partq=17689586-35379223&gt;</code>
+while the file stays on disk. Application determines where the read occurs. Within
+that range, a <code>LazyObjs</code> cursor supplies one JSON string at a time. Even after a
+line leaves the cursor, it remains a string until <code>as(rec::T)</code> parses it.</p>
+<aside class="margin-footnote">
+<p>A bookmark is a remarkably economical way of sending somebody the rest of a book. The
+economy depends rather heavily on the recipient owning a copy.</p>
+</aside>
+<p>The two delays are independent. A lazy stream over a string can have all 53,068,384 bytes in memory already.
+A remote reference is useful only if the recipient can resolve it against the same file.
+The <code>sample:</code> route in these examples is local to the documentation machine. On another
+machine it needs a route to the same bytes or an address qualified by the serving machine.</p>
+<p>If we are going to load every line, why on earth would we want to skip any? Give the
+second reader a checkpoint after 12,000 successful writes. Have it resume with a batch of
+500. The reader owns 31,502 lines. It should skip 12,000 <em>within its part</em>, take 500 and
+leave 19,002 for subsequent batches. The first and third readers need do nothing.</p>
+<p>Thus <code>skip(i)</code> discards a prefix, <code>take(n)</code> retains a prefix and <code>range(i,n)</code> takes a
+prefix of what remains. The first argument is an offset and the second a length. What
+happens when the computation assigning a batch to a machine is itself assigned a batch?</p>
+<h2 id="sec-range-algebras">Range Algebras</h2>
+<h3 id="sec-multiplication-on-code">Multiplication on code</h3>
+<p>Let \(X\) be a finite ordered stream. Two programs are equivalent here if on every such
+\(X\) they return the same ordered stream, multiplicities included. Restrict the programs
+to pure forward skips and takes with literal, nonnegative bounds. Identify equivalent
+programs. Our carrier consists of these equivalence classes of code. Its multiplication
+is composition in reading order, \(X(AB)=(XA)B\).</p>
+<p>In mtron, the declaration of <code>code::T</code> already tells us what to use for multiplication
+and its unit.</p>
+<pre><code class="language-mtron">mtron&gt; *code?decq&gt;&gt;theory&gt;&gt;mul_monoid
+==&gt;monoid_theory::[op=&gt;!*&lt;/m/inst/compose?rng=/m/code&amp;dom=/m/code&gt;,
+                   id=&gt;!*&lt;/m/inst/id?rng=/m/code&amp;dom=/m/code&gt;]
+</code></pre>
+<p>We may restrict the carrier without inventing another instruction for composition.</p>
+<h3 id="sec-two-commutative-submonoids">Two commutative submonoids</h3>
+<p><strong>Definition 1.</strong> For \(i,n\in\mathbb N_0\), let \(S_i\) discard the first \(i\) occurrences and
+\(T_n\) retain the first \(n\), stopping at the end of the stream in either case. Adjoin
+\(S_\infty=0\) and \(T_\infty=1\), where \(0\) empties a stream and \(1\) leaves it alone.</p>
+<p><strong>Lemma 1.</strong> \(S_i S_j=S_{i+j}\) and \(T_m T_n=T_{\min(m,n)}\).</p>
+<p><em>Proof.</em> An occurrence in position \(k\) survives the two skips just when \(k\ge i+j\).
+It survives the two takes just when \(k&lt;m\) and \(k&lt;n\). Both operations preserve the
+relative order of the survivors. \(\square\)</p>
+<p>In mtron, put the positions themselves on the stream. That way we can see which positions
+survive.</p>
+<pre><code class="language-mtron">mtron&gt; {0,1,2,3,4,5}.skip(1).skip(2)
+==&gt;3
+==&gt;4
+==&gt;5
+mtron&gt; {0,1,2,3,4,5}.skip(3)
+==&gt;3
+==&gt;4
+==&gt;5
+mtron&gt; {0,1,2,3,4,5}.take(4).take(2)
+==&gt;0
+==&gt;1
+mtron&gt; {0,1,2,3,4,5}.take(2)
+==&gt;0
+==&gt;1
+</code></pre>
+<p><strong>Corollary 1.</strong> The skips and the takes each form a commutative submonoid. Every take
+is idempotent. Their common unit is \(S_0=T_\infty\). Their common absorbing transformation
+is \(S_\infty=T_0\). The two families meet nowhere else. A positive finite skip changes
+the first item of a sufficiently long stream of distinct integers. A nonempty take never does.</p>
+<aside class="deep-dive">
+<p><strong>Once: The Lazy Idempotent</strong></p>
+<p>How many times did we take two in order to prove that taking two twice is the same
+as taking two once? Twice, of course. There are two takes in \(T_2 * T_2\). Each one
+gets to fire once.</p>
+<p>Suppose we have six places. Paging by twos gives us three pages. Take two and we
+have one page. What happened to the other two pages? With any luck, nobody ever
+parsed them.</p>
+<p>In mtron, how do we get our little list maker to stop after the first page?
+Leave its domain alone. Leave its body alone. Give it a law.</p>
+<aside class="margin-footnote">
+<p><strong>A law is an argument to the machine.</strong></p>
+<p>The instruction has the same body, domain and range in the first two expressions.
+Adding <code>&amp;law=[once]</code> changes three firings into one.</p>
+<p>At what point does a description of a program become a program?</p>
+</aside>
+<pre><code class="language-mtron">mtron&gt; {1,2,3,4,5,6}.inst?lst&lt;=int{2}(){&gt;-[,]}
+==&gt;[1,2]
+==&gt;[3,4]
+==&gt;[5,6]
+mtron&gt; {1,2,3,4,5,6}.inst?lst&lt;=int{2}&amp;law=[once](){&gt;-[,]}
+==&gt;[1,2]
+mtron&gt; {1,2,3,4,5,6}.take?int{2}&lt;=int{2}(2)
+==&gt;1
+==&gt;2
+mtron&gt; */m/inst/take?decq&gt;&gt;law
+==&gt;[window,pure,once]
+mtron&gt; */m/inst/start?decq&gt;&gt;law
+==&gt;[pure,once]
+</code></pre>
+<p>Our list maker emits one list. The take emits the two places in it. Both fire
+once. The domain coefficient tells us how many objs go into a firing. The law
+<code>once</code> tells us that, having fired, this occurrence of the instruction is through.
+<code>start()</code> is a particularly frugal example. It needs zero objs from the left to
+emit as many objs as we please to the right.</p>
+<p>Consider an existence test. One place suffices to establish that there are places.
+How many places must we examine to establish that there are <em>no</em> places satisfying
+a predicate? In the worst case, all of them. A first match settles a search and a
+first counterexample settles a universal claim. Each can give its answer once.
+The interesting question for the machine is <em>when</em>.</p>
+<p><strong>Proposition (the lazy idempotent).</strong> Let \(f:A\to B\) be any function. Give it
+one bit of memory and somewhere to put its answer. On the carrier
+\(\{0,1\}\times A\times B^*\) define</p>
+<p>\[
+L_f(0,x,y)=(1,x,y\mathbin{\|}[f(x)]),\qquad
+L_f(1,x,y)=(1,x,y),
+\]</p>
+<p>where \(\|\) appends to the output stream, \(0\) means ready and \(1\) means done.
+Then \(L_f * L_f=L_f\).</p>
+<p><em>Proof.</em> Both clauses land in \(\{1\}\times A\times B^*\). Every point in that
+set is a fixed point of \(L_f\). \(\square\)</p>
+<p>We never once applied \(f\) to \(f(x)\). For that matter, \(f\) needn't even accept
+its own answer as input. Let \(f\) increment an integer. Incrementing twice adds
+two. Asking the same completed computation to increment again adds nothing to
+the output. Observe just the successive contributions to the stream and we get</p>
+<p>\[
+[f(x)],\quad \epsilon,\quad \epsilon,\quad \ldots
+\]</p>
+<p>where \(\epsilon\) is the empty stream. Therein lies the laziness. Why bother
+computing all those additive identities? For a take, let \(x\) be the page gathered
+and append its members individually. The proof goes through unchanged.</p>
+<p><strong>Proposition (one machine or many).</strong> Write \(X\|Y\) for two consecutive partitions
+of a file. If \(|X|\geq n\), then for every subsequent pure program \(g\) on streams,</p>
+<p>\[
+(X\|Y)(T_n * g)=(XT_n)g.
+\]</p>
+<p><em>Proof.</em> The first \(n\) occurrences of \(X\|Y\) all belong to \(X\). Thus \(g\) is
+given precisely the same input on both sides. \(\square\)</p>
+<p>Now branch. Give each arm the same input and its own bit of memory. Let \(+\)
+collect the outputs of the arms with multiplicity. For \(|X|\geq 2\),</p>
+<p>\[
+|X(T_2 * T_2)|=2,\qquad |X(T_2+T_2)|=4.
+\]</p>
+<p>In the product the second take receives the first take's two places. In the sum
+each take receives the file. We get the same two places twice. And if one arm
+takes two and the other takes five, how far must a shared reader read?</p>
+<p>\[
+X(T_m+T_n)=(XT_{\max(m,n)})(T_m+T_n).
+\]</p>
+<p>Apply Lemma 1 to each arm. Both survive the extra take unchanged. On a long
+enough file any smaller bound starves the longer arm. <strong>We take the minimum
+in series and need the maximum in parallel.</strong> The first arm can retire after
+two places. The reader still owes the second arm three.</p>
+</aside>
+<h3 id="sec-one-multiplication-two-arithmetics">One multiplication, two arithmetics</h3>
+<p>Can we make a ring of the two operations on bounds? Try addition for addition and minimum
+for multiplication. Distributivity fails on three small integers.</p>
+<p>\[
+\min(5,3+4)=5\ne 7=\min(5,3)+\min(5,4).
+\]</p>
+<p>Turn them around.</p>
+<p><strong>Theorem 1.</strong> On \(E=\mathbb N_0\cup\{\infty\}\), put \(a\oplus b=\min(a,b)\) and
+\(a\otimes b=a+b\). Then \((E,\oplus,\otimes,\infty,0)\) is a commutative idempotent semiring.</p>
+<p><em>Proof.</em> Both operations are associative and commutative with the indicated units.
+Adding \(\infty\) absorbs every bound. Translation preserves order, hence</p>
+<p>\[
+a+\min(b,c)=\min(a+b,a+c).
+\]</p>
+<p>Commutativity supplies the other distributive law. Finally \(\min(a,a)=a\). If we could
+cancel \(a\) from \(a\oplus a=a\oplus\infty\), every bound would equal \(\infty\). \(\square\)</p>
+<aside class="margin-footnote">
+<p>Along a route the distances add. Across alternative routes the shorter distance wins.
+The arithmetic of a road map has turned up in a file reader.</p>
+</aside>
+<p>This is the <a href="https://en.wikipedia.org/wiki/Tropical_semiring">min-plus tropical semiring</a>. Its zero is infinity and its one is zero.
+At the level of code we have performed the same multiplication twice.</p>
+<p>\[
+S_a S_b=S_{a\otimes b},\qquad T_a T_b=T_{a\oplus b}.
+\]</p>
+<p>In mtron we can write down the two operation and identity pairs. For takes on a stream of six
+integers we restrict the bounds to \(\{0,\ldots,6\}\), so 6 plays the role
+of the greatest bound. For skips we retain ordinary addition on nonnegative integers.</p>
+<aside class="margin-footnote">
+<p><strong>Expression grouping</strong></p>
+<p>An instruction chain runs from left to right. The parentheses of an instruction
+group its arguments.</p>
+<p><code>1.plus(2).mult(5)</code> computes \((1+2)\times 5=15\).</p>
+<p><code>1.plus(2.mult(5))</code> computes \(1+(2\times 5)=11\).</p>
+</aside>
+<pre><code class="language-mtron">mtron&gt; skip_bounds -&gt; monoid_theory::[op=&gt;!*/m/inst/plus,id=&gt;0]
+==&gt;monoid_theory::[op=&gt;!*/m/inst/plus,
+                   id=&gt;0]
+mtron&gt; take_bounds -&gt; monoid_theory::[
+         op=&gt;|inst?int&lt;=int(n=&gt;int::T){_.?&lt;=*n.else(*n)},id=&gt;6]
+==&gt;monoid_theory::[op=&gt;block(inst?int&lt;=int(n=&gt;int::T){id().is(lte(*n)).else(*n)}),
+                   id=&gt;6]
+mtron&gt; 4.inst?int&lt;=int(n=&gt;2){_.?&lt;=*n.else(*n)}
+==&gt;2
+mtron&gt; 2.inst?int&lt;=int(n=&gt;4){_.?&lt;=*n.else(*n)}
+==&gt;2
+</code></pre>
+<p>These recs name the operations and their identities. The carrier restrictions and the
+proof that these are models are ours. Writing a rec does not prove a theorem.</p>
+<h3 id="sec-a-noncommutative-monoid">A noncommutative monoid</h3>
+<p>Try exchanging a skip with a take.</p>
+<pre><code class="language-mtron">mtron&gt; {0,1,2,3}.skip(1).take(2)
+==&gt;1
+==&gt;2
+mtron&gt; {0,1,2,3}.take(2).skip(1)
+==&gt;1
+</code></pre>
+<aside class="margin-footnote">
+<p>Every skip commutes with every other skip. Every take commutes with every other take.
+Apparently neither family was consulted about the marriage.</p>
+</aside>
+<p>Where did the 2 go?</p>
+<p><strong>Lemma 2</strong> (Exchange). Write \(m\mathbin{\dot{-}} j=\max(0,m-j)\) for truncated subtraction,
+with \(\infty\mathbin{\dot{-}} j=\infty\) for finite \(j\). Then</p>
+<p>\[
+T_m S_j=S_j T_{m\mathbin{\dot{-}} j}.
+\]</p>
+<p><em>Proof.</em> Both programs retain exactly the occurrences with \(j\le k&lt;m\) in their
+original order. If \(m\le j\) there are none. \(\square\)</p>
+<p><strong>Definition 2.</strong> A forward range \(R_{i,n}=S_i T_n\) has finite offset \(i\) and length
+\(n\in E\). All pairs of length zero denote the same transformation. An unrestricted
+length means <code>skip(i)</code>. The one-argument mtron instruction <code>range(i)</code> takes one.</p>
+<p><strong>Theorem 2</strong> (Normal form). Every finite word in forward skips and takes denotes a
+single range. Its pair is unique on nonempty transformations.</p>
+<p><em>Proof.</em> The empty word denotes \(R_{0,\infty}\). For the inductive step multiply two
+ranges, the second of which may be a single skip or take.</p>
+<p>\[
+\begin{aligned}
+R_{i,m}R_{j,n}
+ &amp;= S_i T_m S_j T_n \\
+ &amp;= S_i S_j T_{m\mathbin{\dot{-}} j} T_n \\
+ &amp;= R_{i+j,\min(m\mathbin{\dot{-}} j,n)}.
+\end{aligned}
+\]</p>
+<p>An infinite skip empties the stream immediately. To distinguish two nonempty ranges
+feed them consecutive integers beginning at zero. On a sufficiently long input the first
+survivor distinguishes unequal offsets and the number of survivors distinguishes unequal
+lengths, including a finite length from an unrestricted one. \(\square\)</p>
+<p><strong>Corollary 2.</strong> The ranges form a noncommutative monoid with zero \(R_{0,0}\) and unit
+\(R_{0,\infty}\). Associativity is inherited from composition. The occurrence of 2 in only the first of the two streams above witnesses the failure of commutativity.</p>
+<p>In mtron, ask for the place identifiers. A count would allow the wrong two records to pass
+our test.</p>
+<pre><code class="language-mtron">mtron&gt; *&lt;sample:locations.jsonld&gt;.skip(1).take(4).skip(1).take(2).
+         as(rec::T)&gt;&gt;place_id
+==&gt;112865265
+==&gt;123347553
+mtron&gt; *&lt;sample:locations.jsonld&gt;.range(2,2).as(rec::T)&gt;&gt;place_id
+==&gt;112865265
+==&gt;123347553
+</code></pre>
+<p>Both programs return places 112865265 and 123347553, the third and fourth records in the file.</p>
+<aside class="margin-footnote">
+<p><strong>Conjecture.</strong> A useful measure of the complexity of a stream operation is the smallest
+description of its effect on every interval. An arbitrarily long word of forward skips
+and takes fits in two numbers.</p>
+</aside>
+<p>The 500-record restart now has a description independent of the file format.
+Substitute the second reader's offset into Theorem 2.</p>
+<p>\[
+\begin{gathered}
+R_{29969,31502}R_{12000,500}\\
+{}=R_{41969,\min(19502,500)}\\
+{}=R_{41969,500}.
+\end{gathered}
+\]</p>
+<h3 id="sec-a-ring-of-partitions-and-a-module-of-records">A ring of partitions and a module of records</h3>
+<p>There is a trap in the word <em>position</em>. Take the first record of each of two nonempty
+parts and we have two records. Take the first record of their concatenation and we have
+one. A relative take does not distribute over concatenation. Can we retain the positions?</p>
+<p>Fix \(I=\{0,\ldots,N-1\}\) once and for all. Work in the ring \(A=\mathbb Z^I\) with
+pointwise addition and multiplication. Let \(V\) be the free abelian group on record values.
+A file with its positions intact is an element \(x\) of the \(A\)-module \(V^I\), with action</p>
+<p>\[
+(f x)_i=f_i x_i.
+\]</p>
+<p>The module laws follow at each coordinate from integer multiplication on \(V\). For a set
+of positions \(P\), let \(e_P\) be its indicator. Now a partition is a decomposition of unity.</p>
+<p>\[
+e_{I_j}^2=e_{I_j},\qquad e_{I_j}e_{I_h}=0\ (j\ne h),\qquad
+\sum_j e_{I_j}=1.
+\]</p>
+<p><strong>Theorem 3</strong> (Locality). For any requested interval \(J\),</p>
+<p>\[
+e_J x=e_J\left(\sum_j e_{I_j}\right)x
+     =\sum_j e_{J\cap I_j}x.
+\]</p>
+<p><em>Proof.</em> Distribute multiplication over the sum and observe that a product of indicators
+indicates their intersection. \(\square\)</p>
+<p><strong>Corollary 3.</strong> For \(J=[a,b)\) and a reader owning \([p,q)\), omit an empty intersection.
+Otherwise send that reader</p>
+<p>\[
+R_{\max(a,p)-p,\ \min(b,q)-\max(a,p)}.
+\]</p>
+<p>For example, request <code>range(29968,2)</code>. The first reader owes us its last line, the
+second owes us its first and the third owes us nothing. Recover the requested stream
+by emitting the selected occurrences in increasing global position.</p>
+<aside class="margin-footnote">
+<p>Keep the original page numbers when photocopying chapters and two editors can mark their
+selections independently. Renumber each extract from page one and the order in which the
+editors work suddenly matters.</p>
+</aside>
+<p>The masks commute. The programs in Theorem 2 need not. A mask keeps the old coordinates.
+A relative range numbers its answer from zero again. Forgetting the coordinates between
+two selections is enough to change the algebra.</p>
+<h2 id="sec-instruction-sets">Instruction Sets</h2>
+<p>We started with a reader that knew where to find a line. We now have a compiler that
+could tell the reader which lines matter. How do the two get acquainted?</p>
+<h3 id="sec-a-machines-instruction-set">A machine's instruction set</h3>
+<p>A single metatron server can host several machines. Each machine has its own
+instruction set and compiler. Which machine should import a serializer's
+instruction set? The one that will evaluate expressions over its documents.</p>
+<aside class="margin-footnote">
+<p>Any obj can contribute instructions to a machine. Other objs on that machine
+may depend on them. For example, <code>mqtt_client::T</code>, <code>mcp_client::T</code> and
+<code>ws_client::T</code> can carry objs between machines in a cluster. For a metatron peer the client's
+instruction set supplies <code>to()</code> (write), <code>from()</code> (read) and <code>eval()</code> (execute).
+An <code>http_client::T</code> can read from and write to metatron. It cannot execute
+code on the other machine.</p>
+</aside>
+<p>An instruction set is a rec. Its <code>const</code> are the things it supplies, its <code>type</code> the types
+it declares, its <code>inst</code> the instructions it implements, its <code>rewrite</code> the transformations
+it can perform on code and its <code>sugar</code> the syntax it recognizes.</p>
+<p><img src="images/partitioning-range-algebra/fig-05.svg" alt="The machine imports the JSON-LD serializer's instruction set alongside /m and /m/math. The compiler's rewriter draws the jsonld_cursor rule from that set and applies it to code." /></p>
+<aside class="margin-footnote">
+<p>If something has a lifetime, give it an address. If something has behavior,
+give it an instruction set.</p>
+</aside>
+<p>An <code>import()</code> adds a reference to the machine's instruction set. During compilation
+the rewriter consults the rules available through those references. The two arrows
+into the rewriter carry different things. One supplies the program. The other
+supplies the rules by which that program may change.</p>
+<p>The signature of the rewrite step can be written schematically as</p>
+<p>\[
+\mathtt{rewrite?code{&lt;}{=}code(code{::}T)}.
+\]</p>
+<p>An individual rule such as <code>jsonld_cursor</code> has range <code>code{?}</code>. A rule that
+recognizes the expression can supply a replacement. A rule that does not
+recognize it can return nothing.</p>
+<aside class="margin-footnote">
+<p>A file format ordinarily arrives with instructions for reading it. Here it can also
+arrive with instructions for recognizing when much of it need never be read.</p>
+</aside>
+<p>The JSON and JSON-LD serializers supply their own conversions.</p>
+<pre><code class="language-mtron">mtron&gt; *obj_json_simple&gt;&gt;instset
+==&gt;/m/instset::[pattern=&gt;/m/web/serializer/obj_json/instset/#,
+                q=&gt;[
+                 docq::[
+                  pattern=&gt;docq,
+                  pre_read=&gt;inst(uri::T){&lt;j&gt;},
+                  pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                  obj=&gt;memspace::[pattern=&gt;&lt;#&gt;,q=&gt;[,]],
+                  inst=&gt;/m/instset::[q=&gt;[,]]],
+                 decq::[
+                  pattern=&gt;decq,
+                  pre_read=&gt;inst(uri::T){&lt;j&gt;},
+                  pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                  obj=&gt;/m/instset::[q=&gt;[,]]]],
+                inst=&gt;[
+                 as?rec&lt;=json(rec::T){&lt;j&gt;},
+                 as?json&lt;=rec(json::T){&lt;j&gt;}]]@/m/web/serializer/obj_json/instset
+mtron&gt; *obj_jsonld&gt;&gt;instset
+==&gt;/m/instset::[pattern=&gt;/m/web/serializer/obj_jsonld/instset/#,
+                q=&gt;[
+                 docq::[
+                  pattern=&gt;docq,
+                  pre_read=&gt;inst(uri::T){&lt;j&gt;},
+                  pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                  obj=&gt;memspace::[pattern=&gt;&lt;#&gt;,q=&gt;[,]],
+                  inst=&gt;/m/instset::[q=&gt;[,]]],
+                 decq::[
+                  pattern=&gt;decq,
+                  pre_read=&gt;inst(uri::T){&lt;j&gt;},
+                  pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                  obj=&gt;/m/instset::[q=&gt;[,]]]],
+                inst=&gt;[
+                 count?int&lt;=jsonld(){&lt;j&gt;},
+                 take?json{*}&lt;=jsonld(int::T){&lt;j&gt;},
+                 skip?json{*}&lt;=jsonld(int::T){&lt;j&gt;},
+                 range?json{*}&lt;=jsonld(int::T,isa(int::T).else(1)){&lt;j&gt;},
+                 as?rec{*}&lt;=jsonld(rec{*}::T){&lt;j&gt;},
+                 as?jsonld&lt;=rec(jsonld::T){&lt;j&gt;}],
+                rewrite=&gt;[/m/web/inst/rewrite/jsonld_cursor?code{?}&lt;=code&amp;zindex=1000(){&lt;j&gt;}]]@/m/web/serializer/obj_jsonld/instset
+</code></pre>
+<p>Both instruction sets supply two directions of <code>as()</code>. The web instruction set makes
+these conversions available alongside its other overloads. The JSON-LD serializer
+also supplies <code>count()</code>, <code>skip()</code>, <code>take()</code> and <code>range()</code> over a document.</p>
+<aside class="deep-dive">
+<p><strong>Whose instruction is it?</strong></p>
+<p><em>A constructor binds a type to a value.</em><br>
+<em>A method invocation binds a value to an instruction.</em></p>
+<p>Two HTTP clients write to the same URI. One sends the header
+<code>X-Receiver: first</code>, the other <code>X-Receiver: second</code>. Where in <code>to()</code> does the
+client go?</p>
+<p>Let \(X\) be the set of clients of a given protocol, \(A\) the set of objs and \(U\)
+the set of URIs. For a single obj, currying the write operation gives</p>
+<p>\[
+\begin{aligned}
+w &amp;: X\times A\times U\longrightarrow A^*,\\
+w_x &amp;: A\times U\longrightarrow A^*,\\
+w_x(a,u)&amp;=w(x,a,u).
+\end{aligned}
+\]</p>
+<p>The protocol supplies \(w\) once. The client's <code>inst</code> rec holds the bound
+instruction \(w_x\). The receiver \(x\) supplies the headers at execution time.
+The obj remains on the left of <code>to()</code> and the URI remains its sole argument.</p>
+<p>In metatron's HTTP client test, three writes to the same address, through clients \(x,y,x\), give the server the headers
+<code>first</code>, <code>second</code>, <code>first</code>. The two clients share the implementation.
+The receiver determines which header accompanies each write.</p>
+</aside>
+<h3 id="sec-from-a-theorem-to-a-rewrite">From a theorem to a rewrite</h3>
+<p>Let \(D\) read the document into a stream and \(C\) count the occurrences. For a given range
+we seek an implementation \(K\) satisfying</p>
+<p>\[
+D\cdot R_{i,n}\cdot C\equiv K_{i,n},\qquad
+K_{i,n}(F)=\min(n,\max(0,N-i))
+\]</p>
+<p>when the file has \(N\) nonblank JSON lines. A final line can end at EOF. Each line counts
+once, even if the JSON encodes a rec with a coefficient of four. Counting after
+<code>as(rec::T)</code> asks a different question. Parsing can reveal a coefficient or fail.</p>
+<p>There are two quite different opportunities to rewrite the program. Theorem 2 reduces
+a word of arbitrary length to one range. It says nothing about files. The serializer's
+<code>jsonld_cursor</code> rule recognizes a leading literal <code>from()</code> on a plain JSON-LD file,
+a supported cursor operation or <code>skip(i).take(n)</code> and an optional following count.
+The cursor can advance over a line without allocating a typed string for it.
+The rule leaves URIs with query processors alone. A <code>partq</code> read still benefits
+from the representation of each line as a string. Neither reader needs to parse a
+single field to count the lines.</p>
+<pre><code class="language-mtron">mtron&gt; import(*/m/web/serializer/obj_jsonld/instset,jsonld);
+mtron&gt; *::instset/reference.is(eq(&lt;/m/web/serializer/obj_jsonld/instset&gt;))
+==&gt;/m/web/serializer/obj_jsonld/instset
+mtron&gt; *&lt;sample:locations.jsonld&gt;.range(2,2).count()
+==&gt;2
+</code></pre>
+<p>The answer is two. How many recs did the machine construct to arrive at two?</p>
+<aside class="deep-dive">
+<p><strong>Behind the veil with <code>profile()</code></strong></p>
+<p>The web instruction set already collects the rewrites of its serializers. Even
+if the explicit import is omitted, <code>jsonld_cursor</code> remains available. How can
+one tell whether the compiler used it?</p>
+<p>A stopwatch can answer how long a program ran. Which program ran?
+In mtron, <code>profile()</code> returns a rec. Saving that rec makes it possible to ask
+several questions of the same execution. For distributed programs the profiler
+collates the reports from the participating peers into a single report.</p>
+<p>First count the whole file directly. Then ask for one partition and count
+the contents of that partition. Both programs return 90,078. How many
+instructions did each require?</p>
+<pre><code class="language-mtron">mtron&gt; *&lt;sample:locations.jsonld&gt;.count().profile().to(direct_report);
+mtron&gt; *&lt;sample:locations.jsonld?partq=1&gt;.&gt;&gt;1.apply().
+         count().profile().to(index_report);
+mtron&gt; *direct_report&gt;&gt;rewrite/total
+==&gt;[in=&gt;2,out=&gt;1,time=&gt;millis::12.0426]
+mtron&gt; *index_report&gt;&gt;rewrite/total
+==&gt;[in=&gt;4,out=&gt;4,time=&gt;millis::124.6499]
+</code></pre>
+<p>Each report contains the shortest and longest observed execution times for
+the <code>apply</code> stage. The following program turns the two reports into a table.
+The first row names the columns. In a terminal, <code>*timings.display()</code> draws
+the table. Projecting <code>row</code> also works on a machine without a terminal.</p>
+<pre><code class="language-mtron">mtron&gt; 1.-&lt;[[&quot;read&quot;,&quot;insts&quot;,&quot;min (ms)&quot;,&quot;max (ms)&quot;],
+            *direct_report.-&lt;[&quot;direct&quot;,&gt;&gt;insts,
+               &gt;&gt;stage/apply/min,&gt;&gt;stage/apply/max],
+            *index_report.-&lt;[&quot;index&quot;,&gt;&gt;insts,
+               &gt;&gt;stage/apply/min,&gt;&gt;stage/apply/max]].
+         -&lt;[row=&gt;_,style=&gt;style::[border=&gt;&quot;continuous&quot;,divider=&gt;&quot;|&quot;]].
+         as(table_widget::T).to(timings);
+mtron&gt; *timings&gt;&gt;row
+==&gt;[['read','insts','min (ms)','max (ms)'],
+    [
+     'direct',
+     1,
+     millis::124.4490,
+     millis::132.4035],
+    [
+     'index',
+     4,
+     millis::1685.4834,
+     millis::1745.3305]]
+</code></pre>
+<p>A tempting shortcut is <code>*direct_report&gt;&gt;stage/apply.rng().mean()</code>. That
+computes the midpoint of the two extremes. The three observations 1, 2 and
+9 milliseconds have midpoint 5 and mean 4.</p>
+<p>The first ten lines of the formatted report give an overview of the direct read.</p>
+<pre><code class="language-mtron">mtron&gt; *direct_report&gt;&gt;format
+==&gt;&quot;&quot;&quot;
+     stage     min (ms)   max (ms)
+     rewrite      2.432      2.957
+     resolve      0.009      0.038
+     apply      124.449    132.404
+     insts     1
+     resolve sub-stages (avg ms):
+       inst-resolve         0.016    4.0%
+       generic-binding      0.216   55.7%
+       inst-composition     0.157   40.3%
+   ...
+</code></pre>
+<p>The direct program began with two instructions. The asterisk denotes <code>from()</code>
+and the second instruction is <code>count()</code>. The first entry in <code>per_inst</code> reveals
+a curious omission.</p>
+<pre><code class="language-mtron">mtron&gt; *direct_report&gt;&gt;per_inst&gt;&gt;0
+==&gt;[name=&gt;count,
+    monad_in=&gt;0,
+    c_in=&gt;0,
+    monad_out=&gt;1,
+    c_out=&gt;1,
+    time=&gt;millis::125.8274]
+</code></pre>
+<p>Where did <code>from()</code> go?</p>
+<p>The rewrite report records two instructions entering the compiler and one
+leaving it. The serializer's <code>jsonld_cursor</code> rule contracts the pair.
+Its <code>count()</code> opens the file through the space and advances the cursor from
+one line boundary to the next. The zero in <code>monad_in</code> counts objects arriving
+from an earlier instruction. The machine can read all 53,068,384 bytes without
+receiving a single such object.</p>
+<p>Now divide the file into one partition. The file boundaries remain exactly
+where they were. The presence of <code>partq</code> puts the read outside the scope of
+the rewrite. The report now has four entries, numbered from zero.</p>
+<pre><code class="language-mtron">mtron&gt; *index_report&gt;&gt;per_inst&gt;&gt;0&gt;&gt;name
+==&gt;from
+mtron&gt; *index_report&gt;&gt;per_inst&gt;&gt;1&gt;&gt;name
+==&gt;rshift
+mtron&gt; *index_report&gt;&gt;per_inst&gt;&gt;2&gt;&gt;name
+==&gt;apply
+mtron&gt; *index_report&gt;&gt;per_inst&gt;&gt;3&gt;&gt;name
+==&gt;count
+</code></pre>
+<p>The third instruction applies the <code>from()</code> stored in the partition index.
+How many monads does it emit? How many places do they carry?</p>
+<pre><code class="language-mtron">mtron&gt; *index_report&gt;&gt;per_inst&gt;&gt;2&gt;&gt;monad_out
+==&gt;1
+mtron&gt; *index_report&gt;&gt;per_inst&gt;&gt;2&gt;&gt;c_out
+==&gt;90078
+mtron&gt; *index_report&gt;&gt;per_inst&gt;&gt;3&gt;&gt;c_in
+==&gt;90078
+mtron&gt; *index_report&gt;&gt;per_inst&gt;&gt;3&gt;&gt;c_out
+==&gt;1
+</code></pre>
+<p>One monad carries all 90,078 places. The output coefficient of <code>apply()</code>
+becomes the input coefficient of <code>count()</code>. What enters <code>count()</code> as the
+<strong>coefficient</strong> of a stream leaves as the <strong>value</strong> of an integer whose
+coefficient is one.</p>
+<p>The name <code>apply</code> occurs twice in the report. The first projection below
+measures the mean time attributed to one instruction per iteration. The
+second gives the extremes for the stage that executes all four instructions.
+The full report is available at <code>*index_report&gt;&gt;format</code>.</p>
+<pre><code class="language-mtron">mtron&gt; *index_report&gt;&gt;per_inst&gt;&gt;2&gt;&gt;time
+==&gt;millis::1456.2104
+mtron&gt; *index_report&gt;&gt;stage&gt;&gt;apply
+==&gt;[min=&gt;millis::1685.4834,
+    max=&gt;millis::1745.3305]
+</code></pre>
+<p>For a longer view, <code>*::compiler/analyzer/analysis&gt;&gt;process/rewrite/rules/jsonld_cursor</code>
+returns the rule's cumulative measurements on the machine. Two snapshots
+bracketing an experiment include any other compilations during that interval.
+The saved profile answers the narrower question about a particular program.</p>
+</aside>
+<h2 id="sec-algebraic-bulk-loading">Algebraic Bulk Loading</h2>
+<h3 id="sec-how-long-does-it-take-to-count-the-world">How long does it take to count the world?</h3>
+<h4 id="sec-the-nave-implementation">The naïve implementation</h4>
+<p>How many places are in the file? The first partition reader answered the question
+by learning the name, address and coordinates of every place. Once the reader had
+located a line, the JSON branch of its iterator did the following.</p>
+<pre><code class="language-java">return MIME.MIMEType.APPLICATION_LD_JSON.serializer()
+        .inputBytes(line.getBytes(StandardCharsets.UTF_8));
+</code></pre>
+<p>At the time, that call parsed the line into a rec. The next instruction counted
+the rec and discarded it. The cost of that decision becomes visible with a
+partition of size one. Both readers have exactly the same 53,068,384 bytes to read.</p>
+<table>
+<thead>
+<tr><th>Original reader</th><th align="right">Places</th><th align="right">Elapsed</th></tr>
+</thead>
+<tbody>
+<tr><td>Direct read with the cursor rewrite</td><td align="right">90,078</td><td align="right"><span style="color: #87dc95">2.295 s</span></td></tr>
+<tr><td>One partition, naïve reader</td><td align="right">90,078</td><td align="right"><span style="color: #ff8585">110.775 s</span></td></tr>
+</tbody>
+</table>
+<h4 id="sec-what-is-a-line">What is a line?</h4>
+<p>A line already has a type. It is a JSON string. Once the iterator has located
+the next newline, its work reduces to a single expression.</p>
+<pre><code class="language-java">return str(line, WEB_JSON_TID, null);
+</code></pre>
+<aside class="margin-footnote">
+<p>Counting the envelopes in a mailbag is easy. Counting the letters inside them may
+require opening every envelope. The distinction survives digitization.</p>
+</aside>
+<p>The parser now has an address in the program. It is the instruction
+<code>as(rec::T)</code>. This makes the naïve algorithm easy to reproduce on the current
+machine. The two programs below select the same partition of the same file.
+Only the first asks for the fields of every place.</p>
+<pre><code class="language-mtron">mtron&gt; *&lt;sample:locations.jsonld?mimeq=application/ld+json&amp;partq=1/1&gt;.
+         as(rec::T).count()
+==&gt;90078
+mtron&gt; *&lt;sample:locations.jsonld?mimeq=application/ld+json&amp;partq=1/1&gt;.
+         count()
+==&gt;90078
+</code></pre>
+<table>
+<thead>
+<tr><th>Current reader, same session</th><th align="right">Places</th><th align="right">Elapsed</th></tr>
+</thead>
+<tbody>
+<tr><td>Naïve · parse each line, then count</td><td align="right">90,078</td><td align="right"><span style="color: #ff8585">307.782 s</span></td></tr>
+<tr><td>Count the JSON strings</td><td align="right">90,078</td><td align="right"><span style="color: #87dc95">1.918 s</span></td></tr>
+</tbody>
+</table>
+<p>The explicit conversion ran once for each of 90,078 strings. Omitting it made
+the count about 160 times faster in this run. The earlier implementation
+called the serializer directly. Its timing and the timing of an explicit
+<code>as(rec::T)</code> instruction measure different programs.</p>
+<p>For this file, both programs give the same answer. In general, a malformed
+object may fail to parse, and one serialized rec may carry a coefficient other
+than one. Counting lines and counting the values they denote are distinct operations.</p>
+<h4 id="sec-what-does-the-partition-cost">What does the partition cost?</h4>
+<p>A separate session compared the three ways of counting lines. The direct reader
+can skip a line without constructing a typed string. The partition reader still
+constructs one string per line.</p>
+<table>
+<thead>
+<tr><th>Expression in execution order</th><th align="right">Places</th><th align="right">Elapsed</th></tr>
+</thead>
+<tbody>
+<tr><td><code>*&lt;sample:locations.jsonld&gt;.count()</code></td><td align="right">90,078</td><td align="right"><span style="color: #87dc95">0.955 s</span></td></tr>
+<tr><td><code>*&lt;sample:locations.jsonld?mimeq=application/ld+json&amp;partq=1/1&gt;.count()</code></td><td align="right">90,078</td><td align="right"><span style="color: #87dc95">1.712 s</span></td></tr>
+<tr><td><code>*&lt;sample:locations.jsonld?partq=1&gt;.&gt;&gt;1.apply().count()</code></td><td align="right">90,078</td><td align="right"><span style="color: #87dc95">2.070 s</span></td></tr>
+</tbody>
+</table>
+<p>The last two expressions read the same range. The first selects it directly.
+The second obtains a rec, projects one instruction and applies it. Omitting
+<code>apply()</code> counts the instruction itself and yields one.</p>
+<p>Each time is a single wall-clock observation bracketed by calls to
+<code>datetime_now().as(int::T)</code> in the same metatron session. The measurements
+include console evaluation. Machine load varied between sessions.</p>
+<h3 id="sec-a-load-we-can-read-back">A load we can read back</h3>
+<aside class="margin-footnote experiment">
+<p><span>03 / 04</span> <strong>DATA LOADING</strong></p>
+</aside>
+<p>In mtron, gather the first five occurrences into a single write to a fresh address. Come back
+through the address for an answer to each question.</p>
+<pre><code class="language-mtron">mtron&gt; *&lt;sample:locations.jsonld&gt;.take(5).as(rec::T).to?&lt;=#{*}(places);
+mtron&gt; *places.count()
+==&gt;5
+mtron&gt; *places&gt;&gt;address&gt;&gt;country_code.is(eq(af)).count()
+==&gt;5
+mtron&gt; *places&gt;&gt;address&gt;&gt;country_code.dedup()
+==&gt;af
+</code></pre>
+<p>All five places are in Afghanistan. Suppose the next five are too. Adding the number
+of distinct countries in each batch gives two. To answer that question for the file
+we can union the sets of country codes before counting.</p>
+<h3 id="sec-one-machine-two-ways-to-load-90078-places">One machine, two ways to load 90,078 places</h3>
+<p>The following earlier measurements used the original reader, which parsed each line.
+A single machine wrote the full file in one batch to <code>all_places</code>, read it back,
+ran two queries and loaded the three parts in order. Each part went to a separate address. The clock brackets the read,
+conversion and gathered write. Readback is timed separately where indicated.</p>
+<table>
+<thead>
+<tr><th>Input</th><th>Destination</th><th align="right">Occurrences read back</th><th align="right">Elapsed write including input</th></tr>
+</thead>
+<tbody>
+<tr><td>Whole file</td><td><code>all_places</code></td><td align="right">90,078</td><td align="right">133.926 s</td></tr>
+<tr><td>Part 1</td><td><code>west</code></td><td align="right">29,969</td><td align="right">27.418 s</td></tr>
+<tr><td>Part 2</td><td><code>middle</code></td><td align="right">31,502</td><td align="right">27.607 s</td></tr>
+<tr><td>Part 3</td><td><code>east</code></td><td align="right">28,607</td><td align="right">31.528 s</td></tr>
+<tr><td>Three parts in succession</td><td>Three addresses</td><td align="right">90,078</td><td align="right">86.553 s</td></tr>
+</tbody>
+</table>
+<p>Here is the optional full-file run, using the directory mounted above. We leave it out
+of automatic evaluation to keep the timed writes separate from the examples.</p>
+<pre><code class="language-mtron">datetime_now().as(int::T)
+*&lt;sample:locations.jsonld&gt;.as(rec::T).to?&lt;=#{*}(all_places);
+datetime_now().as(int::T)
+*all_places.count()
+datetime_now().as(int::T)
+*all_places&gt;&gt;address&gt;&gt;country_code.?=gb.count()
+*all_places&gt;&gt;place_id.is(eq(147633688)).count()
+datetime_now().as(int::T)
+*&lt;sample:locations.jsonld?mimeq=application/ld+json&amp;partq=0-17689586&gt;.
+  as(rec::T).to?&lt;=#{*}(west);
+datetime_now().as(int::T)
+*&lt;sample:locations.jsonld?mimeq=application/ld+json&amp;partq=17689586-35379223&gt;.
+  as(rec::T).to?&lt;=#{*}(middle);
+datetime_now().as(int::T)
+*&lt;sample:locations.jsonld?mimeq=application/ld+json&amp;partq=35379223-53068384&gt;.
+  as(rec::T).to?&lt;=#{*}(east);
+datetime_now().as(int::T)
+*west.count()
+*middle.count()
+*east.count()
+</code></pre>
+<p>Counting the stored stream took 1.743 seconds. The two subsequent queries together took
+91.259 seconds. The first found 10,193 occurrences with country code <code>gb</code>. The second
+found both occurrences of place 147633688.</p>
+<aside class="margin-footnote">
+<p>A stopwatch is an excellent instrument for finding out which program finished first. Its
+opinions on causality deserve considerably less attention.</p>
+</aside>
+<p>The last three writes ran one after another. We saved 47.373 seconds in this run before
+putting a second machine to work. Which part of the saving belongs to the smaller batches?
+The file was already read once, the JVM had more practice, the address changed and we
+invoked different query processors. One observation in this order cannot separate them.
+The smallest batch by record count took the longest.</p>
+<p>These measurements use one gathered stream per address in temporary memory. They establish
+a local baseline for storing and retrieving occurrences. The distributed design additionally
+requires the offset of each occurrence to survive as its key.</p>
+<h3 id="sec-the-distributed-experiment">The distributed experiment</h3>
+<h4 id="sec-where-does-a-write-go">Where does a write go?</h4>
+<p>A short experiment on a fresh cluster distinguishes a key’s address from the location
+where the key is stored. All four machines have the same route. Only three are candidates
+for storage. The following transcript comes from a separate run.</p>
+<pre><code class="language-mtron">mtron&gt; a.hash(&lt;//{1,2,3}/data/g&gt;)
+==&gt;//2/data/g
+mtron&gt; //1/data/g/a -&gt; 34
+==&gt;34
+mtron&gt; *//1/data/g/a
+==&gt;34
+mtron&gt; */data/g/a
+mtron&gt; /data/g/a -&gt; 35
+==&gt;35
+mtron&gt; *//1/data/g/a
+==&gt;34
+mtron&gt; *//2/data/g/a
+==&gt;35
+mtron&gt; */data/g/a
+==&gt;35
+</code></pre>
+<p>The empty answer is the interesting one. The first write names a machine.
+The first unqualified read asks the route to select a machine. The route
+chooses <code>//2</code>, where nothing has yet been written. The second write leaves
+both values independently addressable.</p>
+<h4 id="sec-reproducing-the-experiment">Reproducing the experiment</h4>
+<p>The location experiment in <code>src/test/java/studio/phaseshift/metatron/experiment/location</code>
+runs on a coordinator and three peers. The small fixture contains six occurrences,
+including a duplicate and a highway named <code>GVR0??</code>. The first line tests a trip
+across the network. Its highway must survive translation from JSON to a rec,
+serialization as mtron source, and parsing at the receiving machine.</p>
+<pre><code class="language-mtron">mtron&gt; move(//1).
+         .*&lt;fs:src/test/resources/experiment/location/sample.jsonld&gt;.
+         take(1).as(rec::T)&gt;&gt;address&gt;&gt;highway
+==&gt;&lt;GVR0??&gt;
+</code></pre>
+<p>A physical read (<code>?d=p</code>) asks the addressed store for every matching key, including
+keys assigned elsewhere. The coordinator has a route and holds no records. The
+three storage locations together should account for the single write above.</p>
+<pre><code class="language-mtron">mtron&gt; *&lt;/data/g/+?d=p&gt;.count()
+==&gt;0
+mtron&gt; *&lt;//{1,2,3}/data/g/+?d=p&gt;.count()
+==&gt;1
+</code></pre>
+<aside class="margin-footnote">
+<p><strong>Four ways to read one rec</strong></p>
+<p><code>*&lt;/data/g&gt;</code></p>
+<p><code>*&lt;//{1,2,3}/data/g&gt;</code></p>
+<p><code>*&lt;//+/data/g&gt;</code></p>
+<p><code>*&lt;//1/data/g&gt; +</code><br>
+<code>*&lt;//2/data/g&gt; +</code><br>
+<code>*&lt;//3/data/g&gt;</code></p>
+<p>The route, the list of locations, the wildcard and the sum agree here.
+The same three stores contribute disjoint keys. Add a fourth peer and
+the wildcard may have more to say.</p>
+</aside>
+<p>Each of the four reads in the margin returns the place at offset <code>17689586</code>.
+The coordinator holds no copy of it.</p>
+<p>The full experiment requires the file described in
+<code>docs/articles/data/locations-jsonld-README.txt</code>. The first command runs the small
+fixture. The second stages consecutive batches of the full file. The third
+assigns each occurrence to its owner before parsing. Each invocation starts
+with a fresh space and writes a separate CSV under <code>.docker-target/</code>, e.g., <code>location-full-routed.csv</code>.</p>
+<pre><code class="language-bash">bin/metatron-docker --harness codex --desc &quot;Location fixture&quot; build test -Dtest=LocationLoadTest,LocationWireTest
+bin/metatron-docker --harness codex --desc &quot;Routed location load&quot; build test -Dtest=LocationLoadTest -Dlocations.full=true
+bin/metatron-docker --harness codex --desc &quot;Owner location load&quot; build test -Dtest=LocationLoadTest -Dlocations.full=true -Dlocations.owned=true
+</code></pre>
+<h4 id="sec-moving-the-choice-of-owner-ahead-of-the-parse">Moving the choice of owner ahead of the parse</h4>
+<aside class="margin-footnote">
+<p>An editor who inserts a single space on the first line can relocate every subsequent
+village in the file without disturbing a single inhabitant.</p>
+</aside>
+<p>A reader can know where a place belongs before learning anything about the
+place. Its key is its starting byte offset written in decimal. Let \(h\) be the
+route's assignment of keys to machines. The sets</p>
+<p>\[
+P_j=\{i\in I:h(b_i)=j\},\qquad j\in\{1,2,3\},
+\]</p>
+<p>partition the line indices. Theorem 3 still applies. Unlike consecutive byte
+intervals, the members of \(P_j\) can lie anywhere in the file.</p>
+<p>For this experiment a Python pass over the original bytes reproduced the
+equal-weight <code>hash()</code> calculation for the three host names. Each line acquired
+one outer key, its original offset. The first line illustrates the wrapping.
+Only the place identifier and the hamlet are shown here.</p>
+<pre><code class="language-json">{&quot;0&quot;:{&quot;place_id&quot;:112226120,&quot;address&quot;:{&quot;hamlet&quot;:&quot;Chahil Dukhtaran&quot;}}}
+</code></pre>
+<p>Each owner's file was divided into 31 batches.
+A second preparation took 0.224 seconds on the same host. A separate
+check recovered every original line from the staged files at its stated offset.</p>
+<p>Each round supplied three deferred reads. The first round illustrates the
+entire program. The file names below refer to the temporary preparation.</p>
+<pre><code class="language-mtron">[1=&gt;from(&lt;fs:docs/articles/data/owner29-1-00.jsonld&gt;),
+ 2=&gt;from(&lt;fs:docs/articles/data/owner29-2-00.jsonld&gt;),
+ 3=&gt;from(&lt;fs:docs/articles/data/owner29-3-00.jsonld&gt;)].-&lt;.
+  timeout(second::120.0).
+  partition(&lt;//${dom()}&gt; =&gt; _ =&gt;
+    rng().apply().as(rec::T).-&lt;.to(&lt;//local/data/g/&gt;);)
+</code></pre>
+<p>The two splits operate at different scales. The first emits one relation per
+reader. The second emits one relation per place. On each worker, <code>//local</code>
+names that worker. The trailing slash writes the relation into the branch.
+No reader has to gather its records into a single rec before writing.</p>
+<table>
+<thead>
+<tr><th>Owner</th><th align="right">Staged bytes</th><th align="right">Expected lines</th><th align="right">Stored keys</th><th align="right">Stored records with <code>gb</code></th></tr>
+</thead>
+<tbody>
+<tr><td><code>//1</code></td><td align="right">17,982,976</td><td align="right">29,867</td><td align="right">29,867</td><td align="right">3,394</td></tr>
+<tr><td><code>//2</code></td><td align="right">18,189,516</td><td align="right">30,213</td><td align="right">30,213</td><td align="right">3,483</td></tr>
+<tr><td><code>//3</code></td><td align="right">18,048,493</td><td align="right">29,998</td><td align="right">29,998</td><td align="right">3,316</td></tr>
+<tr><td>Total</td><td align="right">54,220,985</td><td align="right">90,078</td><td align="right">90,078</td><td align="right">10,193</td></tr>
+</tbody>
+</table>
+<p>The coordinator measured <strong>140.799 seconds</strong> across the 31 rounds, about
+640 occurrences per second. The interval includes one count after the first
+round. Cluster startup, file preparation and the final readback fall outside
+it. All four JVMs shared one host.</p>
+<h4 id="sec-how-many-places-have-country-code-gb">How many places have country code <code>gb</code>?</h4>
+<aside class="margin-footnote experiment">
+<p><span>04 / 04</span> <strong>DATA ANALYSIS</strong></p>
+</aside>
+<p>The following queries illustrate the local counts and the coordinator's
+unqualified reads.</p>
+<pre><code class="language-mtron">mtron&gt; move(//1)..*&lt;//1/data/g/+&gt;.count()
+==&gt;29867
+mtron&gt; move(//1)..*&lt;//local/data/g/+/address/country_code&gt;.
+         ?=gb.count()
+==&gt;3394
+mtron&gt; */data/g/133467/place_id
+==&gt;147633688
+mtron&gt; */data/g/28520550/place_id
+==&gt;147633688
+</code></pre>
+<p>Five sampled offsets resolved to the expected identifiers. A comparison of
+every stored field with its source remains open. The compiler analyzer also
+exposes a useful distinction. The three <code>structure/partition/keys</code> counters
+read 31, 19 and 27 after the queries. They describe compiler activity. The
+cardinalities in the table came from the spaces themselves.</p>
+<h4 id="sec-when-does-a-record-cross-the-network">When does a record cross the network?</h4>
+<p>The first routed load stopped at byte 3,761,597. The highway in that
+record is <code>GVR0??</code>. The JSON reader constructed a URI and the mtron writer
+printed <code>&lt;GVR0??&gt;</code>. The receiving parser recognized the first question mark
+as a query delimiter and refused the second as a key. Inside angle brackets
+that second character now belongs to the key. The six-line experiment above
+exercises the same round trip on every article build.</p>
+<aside class="margin-footnote">
+<p>A highway called <code>GVR0??</code> made it through the JSON reader and across the network before
+the second question mark became a matter of syntax. A surprisingly literal instance of a
+road ending at a language boundary.</p>
+</aside>
+<p>For an occurrence \(i\), let \(r(i)\) denote its reader and \(h(b_i)\) the owner
+of its starting byte. The number of occurrences requiring a remote write is</p>
+<p>\[
+W = \sum_{i\in I} \mathbf{1}_{r(i)\ne h(b_i)}.
+\]</p>
+<p>Consecutive ranges balance input bytes. Assigning \(r(i)=h(b_i)\) makes
+\(W=0\). Each worker then writes its own records, though coordinating the
+workers still requires communication.</p>
+<p>The Java experiment staged 31 batches on <code>ginger</code>. A coordinator and three
+peer JVMs shared the host and the file system. Preparation includes reading
+the original file, assigning byte offsets and writing the batches. The load
+interval begins with the first batch and ends when the last partition returns.
+Readback counts physical records and country codes and checks four offsets,
+including both occurrences of <code>147633688</code>. Cluster startup falls outside all
+three intervals.</p>
+<table>
+<thead>
+<tr><th>Assignment of readers</th><th align="right">Preparation</th><th align="right">Load</th><th align="right">Readback</th><th align="right">Records</th></tr>
+</thead>
+<tbody>
+<tr><td>Contiguous ranges with routed writes</td><td align="right">0.168 s</td><td align="right"><span style="color: #ff8585">299.375 s</span></td><td align="right">24.774 s</td><td align="right">90,078</td></tr>
+<tr><td>Owner assigned before parsing</td><td align="right">0.201 s</td><td align="right"><span style="color: #87dc95">87.949 s</span></td><td align="right">25.161 s</td><td align="right">90,078</td></tr>
+<tr><td>Owner assigned before parsing, repeat</td><td align="right">0.194 s</td><td align="right"><span style="color: #87dc95">87.961 s</span></td><td align="right">24.950 s</td><td align="right">90,078</td></tr>
+</tbody>
+</table>
+<p>Both assignments produced the physical counts in the preceding table,
+including the 10,193 occurrences of <code>gb</code>. The load intervals differed by a
+factor of 3.40 with either owner-first measurement. The two programs
+also differ in how they prepare and read the batches. The ratio measures the complete change
+of plan. The cost of a remote write alone remains undetermined.</p>
+<h4 id="sec-what-remains-to-compare">What remains to compare</h4>
+<p>The next comparison holds the assignment fixed and varies the cursor rewrite.
+Each trial starts with an empty space. Elapsed time at the coordinator
+includes the overlap between workers.</p>
+<table>
+<thead>
+<tr><th>Load into the distributed space</th><th align="right">Cursor rule disabled</th><th align="right">Cursor rule enabled</th></tr>
+</thead>
+<tbody>
+<tr><td>One reader, one parser, one writer</td><td align="right">pending</td><td align="right">pending</td></tr>
+<tr><td>One reader, three parsers, three writers</td><td align="right">pending</td><td align="right">pending</td></tr>
+<tr><td>Three readers, three parsers, three writers</td><td align="right">pending</td><td align="right">pending</td></tr>
+</tbody>
+</table>
+<p>For each row inspect the compiled code before timing. Mark identical plans as such.
+Repeat the runs in alternating order after warm-up. Report the median and spread for
+the full load and separately for the 500-record restart. A complete load has to parse
+all 90,078 records. The restart gives the machine permission to leave 89,578 alone.</p>
+<p>The first test of the winning program is a read of the resulting space. Check every
+offset against its source record. Count the 10,193 occurrences with country code <code>gb</code>.
+Read both copies of place 147633688. A fast program that has misplaced a village is
+of limited interest to the inhabitants of the village.</p>
+<h2 id="sec-conclusion">Conclusion</h2>
+<p>A road in France begins at byte 17,689,586. It also begins at position 29,969 in a
+stream of places and at position zero in the second reader's stream. Walk down the road
+and ask somebody where it begins. I suspect you will be given a fourth answer.</p>
+<aside class="margin-footnote">
+<p>A milepost is a rather curious object. It stands in one place and says how far away
+another place is.</p>
+</aside>
+<p>The little arithmetic we have developed concerns what becomes of a position when we
+change where we begin counting. A bookmark, a milepost and the first page of the second
+volume each have something to say on the matter.</p>
+<p><strong>NOTES</strong></p>
+<ul>
+<li>Can the serializer publish a sparse index of line starts so that a resumed reader can
+translate an occurrence offset into a nearby byte offset without reading the prefix?</li>
+<li>Which declarations on code suffice to derive the exchange law? Which must be supplied
+by the author of the instruction set?</li>
+<li>If a worker gives half its remaining interval to another, what must travel with the
+reference to keep both workers in the same coordinate system?</li>
+</ul>
+<h2 id="sec-references">References</h2>
+<ol>
+<li>Bradford, R., <a href="https://github.com/ronaldbradford/data/tree/7eaad3049431a38cf3927e3ae9acbc0c8144da05/mysql-data/location">Location data</a>.
+Data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL 1.0.</li>
+<li>Rodriguez, M.A., Dr. Stynx, <a href="./stream-ring-theory.html">Stream Ring Theory</a>.</li>
+<li>Rodriguez, M.A., Dr. Stynx, <a href="./functional-uri.html">The Functional URI</a>.</li>
+<li>Rodriguez, M.A., Dr. Stynx, <a href="./ring-theoretic-distributed-computing.html">Ring Theoretic Distributed Computing</a>.</li>
+</ol>
+
+    </div>
+</main>
+<footer class="container-fluid fixed-bottom text-light footer">
+    <div class="d-flex pt-1 mb-0">
+        <a class="btn btn-lg-square btn-dark text-primary m-1 center" href="mailto:info@phaseshift.studio"><i
+                class="bi bi-envelope text-primary"></i></a>
+        <div class="text-primary small align-content-center">&copy; 2025- PhaseShift Studio, LLC</div>
+    </div>
+</footer>
+<!-- Back to Top -->
+<a href="#" class="btn btn-primary btn-square back-to-top"><i class="bi bi-caret-up-fill"></i></a>
+
+<script>
+    // Languages are loaded via <script src> tags in header.html (they self-register
+    // against the global hljs).  ES module `import` statements are a SyntaxError in
+    // this classic script — they killed the whole block, including the CopyButtonPlugin
+    // [copy] rollover and hljs.highlightAll().
+    hljs.configure({
+        ignoreUnescapedHTML: true,
+        languages: ['mtron','java','bash','sql','json']
+    });
+    hljs.addPlugin(new CopyButtonPlugin({
+        callback: function(text, el) {
+            // Strip multi-line [== ... ==] comments
+            text = text.replace(/\[==[\s\S]*?==\]/g, '');
+            var inResult = false;
+            return text.split('\n')
+                .map(function(line) {
+                    // mtron> prompt — exit result mode, include the input
+                    if (/^\s*mtron>/.test(line)) {
+                        inResult = false;
+                        line = line.replace(/^\s*mtron>\s*/, '');
+                        line = line.replace(/\[--[^\]\[]*--\]/g, '');
+                        return line.trim();
+                    }
+                    // ==> result prefix — enter result mode, skip this line
+                    if (/^\s*==>/.test(line)) {
+                        inResult = true;
+                        return null;
+                    }
+                    // Inside a multi-line result block — skip
+                    if (inResult) return null;
+                    // Regular line (continuation of input)
+                    line = line.replace(/\[--[^\]\[]*--\]/g, '');
+                    return line.trim();
+                })
+                .filter(function(line) { return line !== null && line.length > 0; })
+                .join('\n');
+        }
+    }));
+    if (!hljs.initHighlighting.called) {
+        hljs.initHighlighting.called = true
+        ;[].slice.call(document.querySelectorAll('pre.highlight > code[data-lang]')).forEach(function (el) {
+            hljs.highlightBlock(el)
+        })
+    }
+    document.querySelectorAll('.btn[data-bs-toggle="collapse"]').forEach(button => {
+        button.addEventListener('click', () => {
+            button.classList.toggle("active")
+        });
+    });
+    hljs.highlightAll();
+    // inline code: markdown backticks render as a bare <code>, which highlightAll() skips
+    // (it selects pre code only) — color them with the mtron grammar like any other fragment.
+    // Classless code only: blocks already carry language-* classes and were highlighted above,
+    // so a blanket querySelectorAll('code') would double-highlight them.
+    document.querySelectorAll('code:not([class])').forEach(function (el) {
+        el.innerHTML = hljs.highlight(el.textContent, { language: 'mtron' }).value;
+    });
+
+    // ── Vanilla JS tab switching (replaces Zepto) ─────────────────
+    function initTabs() {
+        var primaries = document.querySelectorAll('.primary');
+        if (primaries.length === 0) return;
+
+        primaries.forEach(function(primary) {
+            var sw = document.createElement('div');
+            sw.className = 'switch';
+            primary.insertBefore(sw, primary.firstChild);
+
+            var titles = primary.getElementsByClassName('title');
+            var primaryTitle = titles.length > 0 ? titles[0] : null;
+            var primaryContent = primary.querySelectorAll(':scope > .content')[0];
+
+            var item = document.createElement('div');
+            item.className = 'switch--item selected';
+            item.textContent = primaryTitle ? primaryTitle.textContent : '';
+            // Click handler for the primary tab
+            item.addEventListener('click', function() {
+                var allItems = sw.querySelectorAll('.switch--item');
+                for (var i = 0; i < allItems.length; i++)
+                    allItems[i].classList.remove('selected');
+                item.classList.add('selected');
+                var allContent = primary.querySelectorAll(':scope > .content');
+                for (var j = 0; j < allContent.length; j++)
+                    allContent[j].classList.add('hidden');
+                if (primaryContent) {
+                    primaryContent.classList.remove('hidden');
+                    if (window.MathJax) MathJax.Hub.Queue(['Typeset', MathJax.Hub, primaryContent]);
+                }
+            });
+            sw.appendChild(item);
+            if (primaryTitle) primaryTitle.style.display = 'none';
+        });
+
+        document.querySelectorAll('.secondary').forEach(function(secondary) {
+            var candidate = secondary.previousElementSibling;
+            while (candidate && !candidate.classList.contains('primary'))
+                candidate = candidate.previousElementSibling;
+            if (!candidate) return;
+
+            var primary = candidate;
+            var sw = primary.querySelector('.switch');
+            if (!sw) return;
+
+            var contents = secondary.querySelectorAll(':scope > .content');
+            if (contents.length === 0) return;
+            var content = contents[0];
+            content.classList.add('hidden');
+            primary.appendChild(content);
+
+            var titles = secondary.getElementsByClassName('title');
+            var title = titles.length > 0 ? titles[0] : null;
+            var item = document.createElement('div');
+            item.className = 'switch--item';
+            item.textContent = title ? title.textContent : '';
+
+            item.addEventListener('click', function() {
+                var allItems = sw.querySelectorAll('.switch--item');
+                for (var i = 0; i < allItems.length; i++)
+                    allItems[i].classList.remove('selected');
+                item.classList.add('selected');
+                var allContent = primary.querySelectorAll(':scope > .content');
+                for (var j = 0; j < allContent.length; j++)
+                    allContent[j].classList.add('hidden');
+                content.classList.remove('hidden');
+                // Re-render math in newly visible content
+                if (window.MathJax) MathJax.Hub.Queue(['Typeset', MathJax.Hub, content]);
+            });
+
+            sw.appendChild(item);
+            secondary.parentNode.removeChild(secondary);
+        });
+    }
+
+    // Run after MathJax v2 finishes typesetting (loaded sync at page bottom,
+    // typesetting is queued, so 'load' + small delay ensures it completes)
+    window.addEventListener('load', function() {
+        setTimeout(initTabs, 200);
+    });
+
+    // ── Hash navigation into collapsed cards ─────────────────────
+    (function() {
+        function navigateToHash() {
+            var hash = window.location.hash;
+            if (!hash) return;
+            var target = document.querySelector(hash);
+            if (!target) return;
+            var card = target.closest('.collapse');
+            if (card && !card.classList.contains('show')) {
+                card.addEventListener('shown.bs.collapse', function scrollAfter() {
+                    card.removeEventListener('shown.bs.collapse', scrollAfter);
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+                var inst = bootstrap.Collapse.getInstance(card)
+                        || new bootstrap.Collapse(card, { toggle: false });
+                inst.show();
+            } else {
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+        window.addEventListener('hashchange', navigateToHash);
+        window.addEventListener('load', function() {
+            setTimeout(navigateToHash, 80);
+        });
+    })();
+
+    // ── Section heading anchor links + copy-to-clipboard ──────────
+    (function() {
+        var toast = document.createElement('div');
+        toast.className = 'heading-toast';
+        toast.textContent = 'link copied to clipboard';
+        document.body.appendChild(toast);
+
+        var toastTimer = null;
+        function showToast() {
+            toast.classList.add('show');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(function() { toast.classList.remove('show'); }, 1800);
+        }
+
+        document.querySelectorAll('h2[id]:not(.accordion-header), h3[id], h4[id], h5[id], h6[id]').forEach(function(heading) {
+            var anchor = document.createElement('a');
+            anchor.className = 'heading-anchor bi bi-link-45deg';
+            anchor.href = '#' + heading.id;
+            anchor.title = 'Copy link to this section';
+            anchor.setAttribute('aria-label', 'Copy link to section');
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                var url = window.location.origin + window.location.pathname + '#' + heading.id;
+                navigator.clipboard.writeText(url).then(function() {
+                    anchor.classList.add('copied');
+                    showToast();
+                    setTimeout(function() { anchor.classList.remove('copied'); }, 1500);
+                }).catch(function() {
+                    // Fallback for older browsers
+                    var tmp = document.createElement('input');
+                    tmp.value = url;
+                    document.body.appendChild(tmp);
+                    tmp.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(tmp);
+                    anchor.classList.add('copied');
+                    showToast();
+                    setTimeout(function() { anchor.classList.remove('copied'); }, 1500);
+                });
+            });
+            heading.appendChild(anchor);
+        });
+    })();
+</script>
+
+<!------------ FEATURES MODAL -------------->
+<div id="modalPanel" class="modal fade" tabindex="-1"></div>
+<!------------------------------------------>
+
+</body>
+</html>

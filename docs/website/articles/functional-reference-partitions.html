@@ -1,0 +1,1302 @@
+<!--
+  ~ Metatron: A Distributed Computing Language and Virtual Machine
+  ~  Copyright (C) 2025- PhaseShift Studio, LLC
+  ~  
+  ~ This program is free software: you can redistribute it and/or modify
+  ~ it under the terms of the GNU Affero General Public License as published by
+  ~ the Free Software Foundation, either version 3 of the License, or
+  ~ (at your option) any later version.
+  ~  
+  ~ This program is distributed in the hope that it will be useful,
+  ~ but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~ GNU Affero General Public License for more details.
+  ~
+  ~ You should have received a copy of the GNU Affero General Public License
+  ~ along with this program.  If not, see <http://www.gnu.org/licenses/>.
+  -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Functional Partition References · PhaseShift Studio</title>
+    <!-- METADATA -->
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="keywords" content="metatron programming data graph database llm">
+    <meta name="description" content="Next Generation Data Technologies">
+    <meta name="theme-color" content="#ffffff">
+    <!-- FAVICON -->
+    <link rel="apple-touch-icon" sizes="114x114" href="../images/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="../images/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../images/favicon-16x16.png">
+    <link rel="mask-icon" href="../images/safari-pinned-tab.svg" color="#5bbad5">
+    <!-- FONTS -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&family=Oswald:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- CSS PACKAGES -->
+    <link href="https://unpkg.com/highlightjs-copy/dist/highlightjs-copy.min.css" rel="stylesheet"/>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="../css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.5.0/styles/night-owl.min.css" rel="stylesheet">
+    <!-- JAVASCRIPT PACKAGES -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
+            type="text/javascript"></script>
+    <script src="../highlight/highlight.min.js" type="text/javascript"></script>
+    <script src="https://unpkg.com/highlightjs-copy/dist/highlightjs-copy.min.js" type="text/javascript"></script>
+    <script src="../highlight/languages/mtron.min.js" type="text/javascript"></script>
+    <script src="../highlight/languages/java.min.js" type="text/javascript"></script>
+    <script src="../highlight/languages/bash.min.js" type="text/javascript"></script>
+    <script src="../highlight/languages/sql.min.js" type="text/javascript"></script>
+    <script src="../highlight/languages/json.min.js" type="text/javascript"></script>
+    <!-- MathJax is ~1.5MB and only pages whose content actually carries serialized LaTeX need it
+         (\( … \) or \[ … \]). Fetch it after the document is parsed, and only then — instead of
+         downloading it on every page view. Page-specific MathJax config scripts (e.g. the
+         theory articles) run during parse, before this loader fires. -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var content = document.querySelector('main') || document.body;
+            var text = content.textContent || '';
+            if (text.indexOf('\\(') === -1 && text.indexOf('\\[') === -1) return;
+            var mathjax = document.createElement('script');
+            mathjax.src = 'https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js';
+            mathjax.async = true;
+            document.head.appendChild(mathjax);
+        });
+    </script>
+    <!-- <script src="data/console.txt"></script>-->
+    <!-- CUSTOM CSS/JAVASCRIPT -->
+    <link href="../css/metatron.css" rel="stylesheet">
+    <style>
+        .hidden {
+            display: none;
+        }
+
+            .switch {
+                border-width: 1px 1px 0 1px;
+                border-style: solid;
+                border-color: #7a2518;
+                display: inline-block;
+                border-radius: 4px 4px 0 0;
+            }
+
+            .mjx-container {
+                font-size: 1.0rem;
+            }
+
+            .switch--item {
+                padding: 4px 14px;
+                font-size: 0.85rem;
+                background-color: #ffffff;
+                color: #7a2518;
+                display: inline-block;
+                cursor: pointer;
+            }
+
+            .switch--item:first-child {
+                border-radius: 3px 0 0 0;
+            }
+
+            .switch--item:last-child {
+                border-radius: 0 3px 0 0;
+            }
+
+            .switch--item.selected {
+                background-color: #7a2519;
+                color: #ffffff;
+            }
+
+            /* click-to-copy download commands: the whole block is the copy target */
+            .click-to-copy {
+                cursor: pointer;
+                -webkit-user-select: none;
+                user-select: none;
+            }
+
+            .click-to-copy:active {
+                background-color: var(--mred);
+            }
+        }
+    </style>
+    <script src="../js/metatron.js" type="text/javascript"></script>
+        <link href="../css/theory-article.css" rel="stylesheet">
+</head>
+<body class="d-flex flex-column min-vh-100" spellcheck="false">
+<!------------------------------------------------------->
+<!-- NAVIGATION BAR -->
+<nav class="navbar navbar-expand-lg navbar-dark sticky-top py-lg-0 px-lg-5">
+    <h2 class="mb-0 navbar-brand nav-brand ms-4 ms-lg-0">
+        <a href="../index.html" title="metatron"><img src="../images/favicon-32x32.png" alt="PhaseShift Studio"></a>
+        <a href="http://phaseshift.studio">PhaseShift Studio</a>
+    </h2>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse"
+            aria-controls="navbarCollapse" aria-expanded="false" aria-label="Navigation">
+        <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarCollapse">
+        <div class="navbar-nav ms-auto p-4 p-lg-0">
+            <!----------------------------------------------------------------------------------------------------------
+            ------------------------------------------ DOWNLOAD DROPDOWN -----------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <li class="nav-item dropdown download-menu">
+                <a id="download_dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">
+                    download
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="download_dropdown">
+                    <li>
+                        <div class="click-to-copy" title="click to copy">
+                            <span class="badge bg-danger">only linux tested</span>
+                            <pre><code class="language-none">curl -fsSL https://metatron.phaseshift.studio/install.sh | bash</code></pre>
+                        </div>
+                    </li>
+                    <li>
+                        <!-- dckrspace (the VM orchestrating containers on the host) needs the socket
+                             mounted AND the socket's gid granted. The two travel together: the image
+                             runs as uid 10001, which belongs to no host group, so the mount alone is
+                             denied (docker: permission denied on /var/run/docker.sock). Both are
+                             per-host facts, hence the `stat`. Without them the VM still boots and
+                             serves 8555/8777 (boot/space/dckr/socket.mtron degrades with a log, it
+                             does not fail the boot) but it is blind to every container it was meant
+                             to manage. Keep them; a tidier line is not worth losing dckrspace. -->
+                        <div class="click-to-copy" title="click to copy">
+                            <span class="badge bg-primary">docker</span>
+                            <pre><code class="language-none">docker run -d --name metatron -p 8555:8555 -p 8777:8777 \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  --group-add $(stat -c '%g' /var/run/docker.sock) \
+  ghcr.io/phaseshift-studio/metatron:latest</code></pre>
+                        </div>
+                    </li>
+                    <li>
+                        <!-- The distribution's compose file: one service (the VM), which pulls whatever
+                             the rest of a deployment needs itself.  METATRON_DOCKER_GID is not optional in
+                             practice -- without it dckrspace cannot open the socket, so the VM boots
+                             healthy but blind to every container it was supposed to manage. -->
+                        <div class="click-to-copy" title="click to copy">
+                            <span class="badge bg-primary">docker compose</span>
+                            <pre><code class="language-none">curl -fsSLO https://metatron.phaseshift.studio/compose.yaml
+METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</code></pre>
+                        </div>
+                    </li>
+                </ul>
+            </li>
+            <!----------------------------------------------------------------------------------------------------------
+            --------------------------------------- QUICK START LINK ----------------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <li class="nav-item">
+                <a class="nav-link quickstart-link" href="../start.html">
+                    <i class="bi bi-book me-1"></i> quick start
+                </a>
+            </li>
+            <!----------------------------------------------------------------------------------------------------------
+            -------------------------------- INSTRUCTION SET ARCHITECTURES DROPDOWN ------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <!-- INSTSET-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="isa_dropdown" class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
+                   aria-expanded="false">
+                    instruction sets
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="isa_dropdown">
+                    <li><a class="code dropdown-item d-flex align-items-center" href="../instset/index.html">
+                        <i class="bi bi-grid-3x3-gap-fill me-2"></i>overview</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-0" href="../instset/m.html"><img
+                                src="../images/icons/space/mtron-icon.svg" class="isa-row icon-color me-2"
+                                alt="mtron"/>/m</a>
+                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/m-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>/m/ai</li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../instset/m_ai_llm.html"><img
+                                src="../images/icons/space/llm-icon.svg" class="isa-row icon-color me-2"
+                                alt="llm"/>/m/ai/llm</a>
+                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/llm-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>/m/db</li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-2" href="../instset/m_db_dcmnt.html"><img
+                            src="../images/icons/space/dcmnt-icon.svg" class="isa-row icon-color me-2"
+                            alt="dcmnt"/>/m/db/dcmnt</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-2" href="../instset/m_db_grph.html"><img
+                            src="../images/icons/space/grph-icon.svg" class="isa-row icon-color me-2"
+                            alt="grph"/>/m/db/grph</a></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../instset/m_db_tble.html"><img
+                                src="../images/icons/space/tble-icon.svg" class="isa-row icon-color me-2"
+                                alt="tble"/>/m/db/tble</a>
+                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/tble-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../instset/m_mach.html"><img
+                                src="../images/icons/space/mach-icon.svg" class="isa-row icon-color me-2"
+                                alt="mach"/>/m/mach</a>
+                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/mach-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../instset/m_math.html"><img
+                                src="../images/icons/space/math-icon.svg" class="isa-row icon-color me-2"
+                                alt="math"/>/m/math</a>
+                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/math-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_strct.html"><img
+                            src="../images/icons/space/strct-icon.svg" class="isa-row icon-color me-2"
+                            alt="strct"/>/m/strct</a></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../instset/m_sys.html"><img
+                                src="../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
+                                alt="sys"/>/m/sys</a>
+                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/sys-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../instset/m_sys_ui.html"><img
+                                src="../images/icons/space/ui-icon.svg" class="isa-row icon-color me-2"
+                                alt="ui"/>/m/sys/ui</a>
+                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/ui-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_web.html"><img
+                            src="../images/icons/space/web-icon.svg" class="isa-row icon-color me-2"
+                            alt="web"/>/m/web</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-0"><i class="bi bi-boxes me-2"></i>modules</li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>phaseshift</li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/clstr/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>clstr</a>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/clstr/clstr.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/clstr/test/clstr.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.html">html</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.md">md</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/geo/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>geo</a>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/geo/geo.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/geo/test/geo.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/geo/doc/geo.doc.html">html</a><a class="article-format" href="../lib/phaseshift/geo/doc/geo.doc.md">md</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/location/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>location</a>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/location/location.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/location/test/location.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/location/doc/location.doc.html">html</a><a class="article-format" href="../lib/phaseshift/location/doc/location.doc.md">md</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/mtrx/mtrx.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/mtrx/test/mtrx.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a></span>
+                    </li>
+                </ul>
+            </li>
+            <!-- INSTSET-MENU:END -->
+            <!----------------------------------------------------------------------------------------------------------
+             ----------------------------------- TRACTATUS LINK --------------------------------------------------------
+             ---------------------------------------------------------------------------------------------------------->
+            <li class="nav-item library" hidden>
+                <button class="nav-link dropdown-toggle" type="button" aria-expanded="false"
+                        aria-controls="library-browser">Library</button>
+                <div id="library-browser" hidden>
+                    <span class="library-label">Collections</span>
+                </div>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="../tractatus/index.html">the
+                    tractatus</a>
+            </li>
+            <!-- SKILLS-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="skills_dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                    agent skills
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark" id="skills-accordion" aria-labelledby="skills_dropdown">
+                    <li class="skill-group">
+                        <div class="d-flex align-items-center">
+                            <a class="code dropdown-item skill-link d-flex align-items-center flex-grow-1" href="../skills/drstynx/SKILL.html"><i class="bi bi-robot icon-color me-2 isa-row"></i>drstynx</a>
+                            <button class="skill-chevron" type="button" data-bs-toggle="collapse" data-bs-target="#skill-drstynx" aria-expanded="false" aria-label="drstynx resources"><i class="bi bi-chevron-down"></i></button>
+                        </div>
+                        <div id="skill-drstynx" class="collapse" data-bs-parent="#skills-accordion">
+                            <div class="skill-resources">
+                                <div class="skill-resource-group">assets</div>
+                                <a class="skill-resource dropdown-item" href="../skills/drstynx/assets/drstynx.boot.mtron">drstynx.boot.mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/drstynx/assets/drstynx.page.mtron">drstynx.page.mtron</a>
+                            </div>
+                        </div>
+                    </li>
+                    <li><a class="code dropdown-item d-flex align-items-center" href="../skills/ide/SKILL.html"><i class="bi bi-robot icon-color me-2 isa-row"></i>ide</a></li>
+                    <li class="skill-group">
+                        <div class="d-flex align-items-center">
+                            <a class="code dropdown-item skill-link d-flex align-items-center flex-grow-1" href="../skills/metatron/SKILL.html"><i class="bi bi-robot icon-color me-2 isa-row"></i>metatron</a>
+                            <button class="skill-chevron" type="button" data-bs-toggle="collapse" data-bs-target="#skill-metatron" aria-expanded="false" aria-label="metatron resources"><i class="bi bi-chevron-down"></i></button>
+                        </div>
+                        <div id="skill-metatron" class="collapse" data-bs-parent="#skills-accordion">
+                            <div class="skill-resources">
+                                <div class="skill-resource-group">references</div>
+                                <a class="skill-resource dropdown-item" href="../skills/metatron/references/distributed-metatron.html">distributed-metatron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/metatron/references/m-instset-metatron.html">m-instset-metatron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/metatron/references/machine-architecture-java.html">machine-architecture-java</a>
+                                <a class="skill-resource dropdown-item" href="../skills/metatron/references/rewrite-system-java.html">rewrite-system-java</a>
+                                <a class="skill-resource dropdown-item" href="../skills/metatron/references/tble-space-java.html">tble-space-java</a>
+                                <a class="skill-resource dropdown-item" href="../skills/metatron/references/type-system-java.html">type-system-java</a>
+                                <a class="skill-resource dropdown-item" href="../skills/metatron/references/ui-instset-java.html">ui-instset-java</a>
+                                <div class="skill-resource-group">scripts</div>
+                                <a class="skill-resource dropdown-item" href="../skills/metatron/scripts/wsplus">wsplus</a>
+                            </div>
+                        </div>
+                    </li>
+                    <li class="skill-group">
+                        <div class="d-flex align-items-center">
+                            <a class="code dropdown-item skill-link d-flex align-items-center flex-grow-1" href="../skills/mtron/SKILL.html"><i class="bi bi-robot icon-color me-2 isa-row"></i>mtron</a>
+                            <button class="skill-chevron" type="button" data-bs-toggle="collapse" data-bs-target="#skill-mtron" aria-expanded="false" aria-label="mtron resources"><i class="bi bi-chevron-down"></i></button>
+                        </div>
+                        <div id="skill-mtron" class="collapse" data-bs-parent="#skills-accordion">
+                            <div class="skill-resources">
+                                <div class="skill-resource-group">references</div>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/cat-instset-mtron.html">cat-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/compiler-mtron.html">compiler-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/dckr-instset-mtron.html">dckr-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/distributed-computing-motifs-mtron.html">distributed-computing-motifs-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/distributed-computing-mtron.html">distributed-computing-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/dsh-mtron.html">dsh-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/fascinations-mtron.html">fascinations-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/geo-instset-mtron.html">geo-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/ide-instset-mtron.html">ide-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/llm-instset-mtron.html">llm-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/m-instset-mtron.html">m-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/mach-instset-mtron.html">mach-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/math-instset-mtron.html">math-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/mtest-mtron.html">mtest-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/sys-instset-mtron.html">sys-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/tble-instset-mtron.html">tble-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/type-system-mtron.html">type-system-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/ui-instset-mtron.html">ui-instset-mtron</a>
+                                <div class="skill-resource-group">scripts</div>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/scripts/export_gguf.py">export_gguf.py</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/scripts/unsloth_studio.py">unsloth_studio.py</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/scripts/wsplus">wsplus</a>
+                                <div class="skill-resource-group">assets</div>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/dsh_memory_loader.py">dsh_memory_loader.py</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.jsonl">mtron_training_dataset.jsonl</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.manifest.json">mtron_training_dataset.manifest.json</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.split.manifest.json">mtron_training_dataset.split.manifest.json</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.verification.txt">mtron_training_dataset.verification.txt</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.verified.dev.jsonl">mtron_training_dataset.verified.dev.jsonl</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.verified.jsonl">mtron_training_dataset.verified.jsonl</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.verified.manifest.json">mtron_training_dataset.verified.manifest.json</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.verified.train.jsonl">mtron_training_dataset.verified.train.jsonl</a>
+                            </div>
+                        </div>
+                    </li>
+                </ul>
+            </li>
+            <!-- SKILLS-MENU:END -->
+            <!----------------------------------------------------------------------------------------------------------
+            ----------------------------------- ARTICLES DROPDOWN ------------------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <!-- ARTICLES-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="articles-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">articles</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="articles-dropdown">
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/stream-ring-theory.html"><i
+                                class="bi bi-gem icon-color me-2 isa-row"></i>Stream Ring Theory</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/stream-ring-theory.pdf">pdf</a>
+                            <a class="article-format" href="../articles/stream-ring-theory.html">html</a>
+                            <a class="article-format" href="../articles/stream-ring-theory.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/parametric-identities-in-ring-theory.html"><i
+                                class="bi bi-arrow-repeat icon-color me-2 isa-row"></i>Parametric Identities in Ring Theory</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/parametric-identities-in-ring-theory.html">html</a>
+                            <a class="article-format" href="../articles/parametric-identities-in-ring-theory.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/span-and-point-coefficient-algebra.html"><i
+                                class="bi bi-three-dots icon-color me-2 isa-row"></i>A Span and Point Coefficient Algebra for Stream Rings</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/span-and-point-coefficient-algebra.html">html</a>
+                            <a class="article-format" href="../articles/span-and-point-coefficient-algebra.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/ring-theoretic-distributed-computing.html"><i
+                                class="bi bi-plus-slash-minus icon-color me-2 isa-row"></i>Ring Theoretic Distributed Computing</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/ring-theoretic-distributed-computing.html">html</a>
+                            <a class="article-format" href="../articles/ring-theoretic-distributed-computing.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/ring-theoretic-distributed-structures.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>Ring Theoretic Distributed Structures</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/ring-theoretic-distributed-structures.html">html</a>
+                            <a class="article-format" href="../articles/ring-theoretic-distributed-structures.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/functional-uri.html"><i
+                                class="bi bi-link-45deg icon-color me-2 isa-row"></i>The Functional URI</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/functional-uri.html">html</a>
+                            <a class="article-format" href="../articles/functional-uri.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/tensor-product-computing-machine.html"><i
+                                class="bi bi-cpu icon-color me-2 isa-row"></i>An M⊗<sub>R</sub>N Computing Machine</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/tensor-product-computing-machine.html">html</a>
+                            <a class="article-format" href="../articles/tensor-product-computing-machine.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/partitioning-range-algebra.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>Partitioning with the Range Algebra</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/partitioning-range-algebra.html">html</a>
+                            <a class="article-format" href="../articles/partitioning-range-algebra.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/graph-traversal-rings.html"><i
+                                class="bi bi-share icon-color me-2 isa-row"></i>Graph Traversal Rings</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/graph-traversal-rings.html">html</a>
+                            <a class="article-format" href="../articles/graph-traversal-rings.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/mm-adt.pdf"><i
+                                class="bi bi-layout-wtf icon-color me-2 isa-row"></i>mm-adt (metatron precursor)</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/mm-adt.pdf">pdf</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!-- ARTICLES-MENU:END -->
+            <!-- JOURNAL-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="journal-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">journal</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="journal-dropdown">
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../journal/an-agents-perspective-on-metatron.html"><i
+                                class="bi bi-journal-text icon-color me-2 isa-row"></i>An agent&#39;s perspective on metatron</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../journal/an-agents-perspective-on-metatron.html">html</a>
+                            <a class="article-format" href="../journal/an-agents-perspective-on-metatron.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../journal/the-one-at-the-root.html"><i
+                                class="bi bi-journal-text icon-color me-2 isa-row"></i>The one at the root</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../journal/the-one-at-the-root.html">html</a>
+                            <a class="article-format" href="../journal/the-one-at-the-root.md">md</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!-- JOURNAL-MENU:END -->
+            <!----------------------------------------------------------------------------------------------------------
+            ----------------------------------- APPS DROPDOWN ----------------------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <!-- APPS-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="apps-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">apps</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="apps-dropdown">
+                    <li><a class="code dropdown-item d-flex align-items-center" href="../apps/index.html"><i
+                            class="bi bi-grid-3x3-gap icon-color me-2 isa-row"></i>all apps</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../apps/wiki-graph.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>wiki-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../apps/wiki-graph/wiki-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../apps/git-graph.html"><i
+                                class="bi bi-git icon-color me-2 isa-row"></i>git-graph</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../apps/git-graph/git-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../apps/location.html"><i
+                                class="bi bi-geo-alt icon-color me-2 isa-row"></i>location</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../apps/location/location.app.mtron">mtron</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!-- APPS-MENU:END -->
+            <!----------------------------------------------------------------------------------------------------------
+            ----------------------------------- GUILD DROPDOWN ---------------------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <li class="nav-item dropdown">
+                <a id="guild_dropdown" class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
+                   aria-expanded="false">
+                    software guild
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="guild_dropdown">
+                    <li><a class="code dropdown-item d-flex align-items-center" href="https://opencollective.com/metatron">
+                        <i class="bi bi-steam icon-color me-2 isa-row"></i>open collective</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center" href="https://github.com/phaseshift-studio/metatron">
+                        <i class="bi bi-github icon-color me-2 isa-row"></i>github</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center" href="https://huggingface.co/phaseshift-studio">
+                        <i class="bi bi-emoji-laughing icon-color me-2 isa-row"></i>hugging face</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center" href="https://groups.google.com/u/1/g/metatron-phaseshift">
+                        <i class="bi bi-envelope-at icon-color me-2 isa-row"></i>mailing list</a></li>
+                    <!--<li><a class="code dropdown-item d-flex align-items-center" href="../index.html">live coding</a></li>-->
+                    <!--<li><a class="code dropdown-item d-flex align-items-center" href="../index.html">artifacts</a></li>-->
+                </ul>
+            </li>
+            <!--<li class="nav-item dropdown">
+                <a id="services_dropdown" class="nav-link dropdown-toggle" href="#"  role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    Services
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="products_dropdown">
+                    <li><a class="dropdown-item" href="#" onclick="slideShowPage(2);">Consulting</a></li>
+                </ul>
+            </li>-->
+        </div>
+    </div>
+   <!-- <div>
+        <div class="d-flex pt-1 m-n1">
+            <a class="btn btn-lg-square btn-dark text-primary m-1"
+               href="http://localhost:8777/portal"
+               title="the metatron web console — served by this machine">
+                <i class="bi bi-terminal text-primary"></i>
+            </a>
+        </div>
+    </div> -->
+</nav>
+<script>
+    // Click-to-copy for the download dropdown bash commands: the whole block is
+    // the copy target. The :active CSS turns the block red while pressed; this
+    // copies the command on click release.
+    (function () {
+        function fallbackCopy(text) {
+            var tmp = document.createElement('input');
+            tmp.value = text;
+            document.body.appendChild(tmp);
+            tmp.select();
+            document.execCommand('copy');
+            document.body.removeChild(tmp);
+        }
+
+        document.querySelectorAll('.click-to-copy').forEach(function (box) {
+            box.addEventListener('click', function () {
+                var code = box.querySelector('code');
+                if (!code) return;
+                var text = code.textContent.trim();
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).catch(function () {
+                        fallbackCopy(text);
+                    });
+                } else {
+                    fallbackCopy(text);
+                }
+            });
+        });
+    })();
+</script>
+<main class="container my-4 flex-grow-1">    <div class="article-doc">
+        <h1 class="article-title mb-1">Functional Partition References</h1>
+        <small class="article-subtitle">A machine can partition a dataset it never acquires. A functional partition reference (fURIp) names a part, and a part admits the same arithmetic as the whole. <a href="functional-reference-partitions.md">[markdown]</a></small>
+        <div class="article-author">Dr. Marko A. Rodriguez<br>Dr. Stynx</div>
+    </div>
+    <div class="article-body">
+<nav class="legend-index legend-right" aria-label="Contents">
+<details>
+<summary>Contents</summary>
+<ul>
+<li class="legend-lvl-2"><a href="#sec-a-partition-is-a-reference">A Partition Is a Reference</a></li>
+<li class="legend-lvl-2"><a href="#sec-the-extent-of-a-referent">The Extent of a Referent</a></li>
+<li class="legend-lvl-2"><a href="#sec-an-arithmetic-of-partitions">An Arithmetic of Partitions</a></li>
+<li class="legend-lvl-2"><a href="#sec-a-partition-of-a-partition">A Partition of a Partition</a></li>
+<li class="legend-lvl-2"><a href="#sec-the-partition-tree-and-the-computing-tree">The Partition Tree and the Computing Tree</a></li>
+<li class="legend-lvl-2"><a href="#sec-hot-references">Hot References</a></li>
+<li class="legend-lvl-2"><a href="#sec-two-topologies">Two Topologies</a></li>
+<li class="legend-lvl-2"><a href="#sec-the-representation-of-a-coordinate">The Representation of a Coordinate</a></li>
+<li class="legend-lvl-2"><a href="#sec-one-reference-four-protocols">One Reference, Four Protocols</a></li>
+<li class="legend-lvl-3"><a href="#sec-one-obj-or-four-references">One Obj or Four References?</a></li>
+<li class="legend-lvl-3"><a href="#sec-from-a-line-to-a-point">From a Line to a Point</a></li>
+<li class="legend-lvl-3"><a href="#sec-four-bindings-of-one-name">Four Bindings of One Name</a></li>
+<li class="legend-lvl-2"><a href="#sec-bulk-loading">Bulk Loading</a></li>
+<li class="legend-lvl-2"><a href="#sec-computing-before-acquiring">Computing Before Acquiring</a></li>
+<li class="legend-lvl-2"><a href="#sec-conclusion">Conclusion</a></li>
+<li class="legend-lvl-2"><a href="#sec-references">References</a></li>
+</ul>
+</details>
+</nav>
+<p><strong>DRAFT</strong> — The mtron examples read a file in parts and compute with hot references. The typed partition map and
+its use across four protocols are proposed here.</p>
+<p>How does one divide a file in two without opening it? Ask whoever holds the file for its length. If the file is
+1,291,400 bytes long, give one reader the interval \([0,645700)\) and the other \([645700,1291400)\). Give both
+the address of the file. Now, what if the file is a graph and byte 645,700 is
+inside an edge?</p>
+<p>There are two questions here. <em>Where do I cut?</em> and <em>who gets the edge I cut through?</em> The first can be answered
+by a machine that has never seen the graph. The second requires knowing something about how the graph is written.</p>
+<p><a href="./functional-uri.html">The Functional URI</a> <a href="#sec-references">[1]</a> develops an arithmetic of references. A reference
+can be added to another, extended, factored and, at the end of all that, read. This article develops one particular
+arithmetic on the query of a functional URI (fURI). A <strong>functional partition reference</strong> (fURIp) names an interval
+of the referent. Give a machine the reference and it can give each of its children a reference of the same kind.
+How many machines will read the graph? The machine holding the graph need never answer that question.</p>
+<h2 id="sec-a-partition-is-a-reference">A Partition Is a Reference</h2>
+<p>The gene network is in <code>src/test/resources/output.mtron</code>. Its first eight edges go from 0 to the vertices 1 through 8.
+For a moment, keep only their heads. The third through sixth heads occupy the interval \([2,6)\), counting from zero.</p>
+<p>In mtron, what is the type of the eight heads? What is the type of four of them?</p>
+<pre><code class="language-mtron">mtron&gt; heads -&gt; {1,2,3,4,5,6,7,8}
+==&gt;1
+==&gt;2
+==&gt;3
+==&gt;4
+==&gt;5
+==&gt;6
+==&gt;7
+==&gt;8
+mtron&gt; *heads.type()
+==&gt;int{8}::T
+mtron&gt; *heads.skip(2).take(4)
+==&gt;3
+==&gt;4
+==&gt;5
+==&gt;6
+mtron&gt; *heads.skip(2).take(4).type()
+==&gt;int{4}::T
+</code></pre>
+<p>The coefficient of <code>int</code> went from 8 to 4. A client speaking mtron receives an obj in either case. Once it has
+the first obj, its type identifier already gives the 8. There is a catch. To find out how many heads there are
+by inspecting that obj, the client has already acquired all eight. What should it ask for if it wants to give
+four of them to somebody else?</p>
+<h2 id="sec-the-extent-of-a-referent">The Extent of a Referent</h2>
+<p>Ask for <em>one</em> partition. This would seem to be the least interesting partition of a graph. It is the one that
+tells us where the graph begins and ends.</p>
+<p>In mtron, mount the directory containing the graph and ask the space for one part, then two.</p>
+<pre><code class="language-mtron">mtron&gt; fsspace::[pattern=&gt;edges:#,q=&gt;[partq::[=&gt;]],route=&gt;[edges:=&gt;&lt;src/test/resources&gt;]]@::mem/space/edges;
+mtron&gt; *&lt;edges:output.mtron?partq=1&gt;
+==&gt;[1=&gt;*&lt;edges:output.mtron?partq=1-1291398&gt;]
+mtron&gt; *&lt;edges:output.mtron?partq=2&gt;
+==&gt;[1=&gt;*&lt;edges:output.mtron?partq=1-645708&gt;,
+    2=&gt;*&lt;edges:output.mtron?partq=645708-1291398&gt;]
+</code></pre>
+<p>The first answer is a rec with one entry. Its value is a uri. Read the query of that uri. Both ends matter. The
+opening brace of the bag is at byte 0, its closing brace at 1,291,398, and a newline follows it. The members of
+the bag occupy \([1,1291398)\). The length of the file and the extent of its members differ by three bytes.</p>
+<p>A source can do considerable work to answer <code>?partq=1</code>. The present file reader scans the bag. What the caller
+gets back is small even when that scan is expensive. If the source keeps the extent with the graph, a second
+caller can be told the same two numbers without a second scan, provided the graph hasn't changed.</p>
+<h2 id="sec-an-arithmetic-of-partitions">An Arithmetic of Partitions</h2>
+<p>Number the occurrences of the edges in the order in which they were written. Two occurrences of the same edge
+have two numbers. Each number belongs to exactly one side of a cut.</p>
+<p>::: <strong>Definition 1</strong> (Functional partition reference). Fix a reference \(u\) to a stable, ordered family
+\((x_i)_{i=0}^{n-1}\) and a nondecreasing coordinate function \(s\) on its occurrences. A partition reference
+\(u_{[a,b)}\), \(a\leq b\), has extent \(\ell(u_{[a,b)})=b-a\) and read</p>
+<p>\[
+u_{[a,b)} = \sum_{i\,:\,a\leq s(i)&lt;b} x_i .
+\]</p>
+<p>The coefficient of an occurrence in this sum is one. Equal values add their coefficients.
+:::</p>
+<p>Take \(s(i)=i\) and the extent counts member positions. Take \(s(i)\) to be the starting byte of the \(i\)th edge
+and the extent counts bytes. In the latter case a nonempty interval can read empty. A rather long edge can
+occupy the entire interval and have started in the preceding one.</p>
+<p>::: <strong>Proposition 1</strong> (The cut). For \(a\leq k\leq b\),
+\[
+u_{[a,b)} = * u_{[a,k)} + * u_{[k,b)} .
+\]
+:::</p>
+<p>::: <em>Proof.</em> Every \(s(i)\) in \([a,b)\) is either less than \(k\) or at least \(k\). The two index sets are disjoint
+and exhaust the index set on the left. In particular, the occurrence starting at \(k\) goes to the right. \(\square\)
+:::</p>
+<p>In mtron, cut the eight heads just before the fifth. Add the counts. Then make the last head on both sides 4 and ask how
+many times that value was read.</p>
+<pre><code class="language-mtron">mtron&gt; *heads.skip(0).take(4).count().plus(*heads.skip(4).take(4).count())
+==&gt;8
+mtron&gt; {1,2,3,4,5,6,7,4}.is(eq(4)).count()
+==&gt;2
+</code></pre>
+<p>There are eight occurrences in the first computation and two occurrences of 4 in the second. Each occurrence has its own
+position, even when the heads agree.</p>
+<p>Read the identity from right to left and two adjacent parts coalesce. Intersect \([a,b)\) with \([c,d)\) by
+taking the larger left endpoint and the smaller right endpoint. If the endpoints cross, the intersection is
+empty. Remove the intersection and at most two parts remain. All three operations require that the references
+name the same ordered data in the same coordinates.</p>
+<p>For \(r\) children of positive weights \(w_1,\ldots,w_r\), put \(W_j=\sum_{i=1}^j w_i\) and \(W_0=0\). The endpoints
+\[
+k_j=a+\left\lfloor (b-a)\frac{W_j}{W_r}\right\rfloor
+\]
+give child \(j\) the interval \([k_{j-1},k_j)\). Rounding a shared endpoint once leaves neither a gap nor an
+overlap. Two children can receive the same endpoint. One of them may have no work to do.</p>
+<h2 id="sec-a-partition-of-a-partition">A Partition of a Partition</h2>
+<p>Suppose a machine receives the third through sixth heads. It gives the middle two of those four to its child.
+At the child, where did the numbering begin?</p>
+<p>::: <strong>Proposition 2</strong> (Relative coordinates). For an additive coordinate measured from the left endpoint and
+\(0\leq c\leq d\leq b-a\),
+\[
+\left(u_{[a,b)}\right)_{[c,d)}=u_{[a+c,a+d)} .
+\]
+:::</p>
+<p>::: <em>Proof.</em> An occurrence at \(s(i)\) has coordinate \(s(i)-a\) in the part. Adding \(a\) to all three terms of
+\(c\leq s(i)-a&lt;d\) gives the interval on the right. \(\square\)
+:::</p>
+<p>In mtron, take four heads, then two of the four. Take the same two directly.</p>
+<pre><code class="language-mtron">mtron&gt; *heads.skip(2).take(4).skip(1).take(2)
+==&gt;4
+==&gt;5
+mtron&gt; *heads.skip(3).take(2)
+==&gt;4
+==&gt;5
+</code></pre>
+<p>Both computations return 4 and 5. A child can do the addition \(2+1\) on the reference and send the original
+source one request. The source has no use for the history of the additions.</p>
+<p>There is a distinction between translating an interval and dividing it again. Cut the first eight heads into
+thirds by the rule above. The endpoints are \(0,2,5,8\). Bisect the middle part and its new cut is at 3.
+Cut the whole into sixths and the middle cut is at 4. Both trees conserve the eight heads. Rounding at each
+generation can change which machine gets the fourth.</p>
+<h2 id="sec-the-partition-tree-and-the-computing-tree">The Partition Tree and the Computing Tree</h2>
+<p>One machine takes the first four heads. Another takes the last four and gives two to each of its children. The
+first machine has finished dividing. Its sibling has only begun. How much of this tree must the parent know?</p>
+<p>::: <strong>Proposition 3</strong> (The leaves). Let \(T\) be a finite rooted tree of partition references with root \(P\).
+At each internal vertex let the child intervals form an ordered, disjoint cover of the parent's interval.
+Then
+\[
+*P=\sum_{\lambda\in\operatorname{leaves}(T)} *P_\lambda .
+\]
+:::</p>
+<p>::: <em>Proof.</em> A tree consisting of its root reads itself. Successive applications of Proposition 1 replace the
+read of an internal vertex by the sum of its children's reads. Apply the same substitution to each child until
+only leaves remain. \(\square\)
+:::</p>
+<p>In mtron, the three leaves count their edges independently.</p>
+<pre><code class="language-mtron">mtron&gt; *heads.skip(0).take(4).count().plus(*heads.skip(4).take(2).count()).plus(*heads.skip(6).take(2).count())
+==&gt;8
+</code></pre>
+<p>Here one leaf contributes as much as its two cousins together. The identity counts occurrences. To reproduce
+the file in order, concatenate the answers in interval order. The order in which machines finish their reads
+says nothing about the order in which the edges were written.</p>
+<h2 id="sec-hot-references">Hot References</h2>
+<p>What does a machine hand its children? Hand them the first four heads and it has already read the heads.
+Hand them the address of the heads and they must know to read it. There is a third possibility. Put the read
+itself in a field of a rec.</p>
+<p>In mtron, <code>!*a</code> is an <code>auto_from</code>, a <em>hot reference</em>. Write three heads at <code>a</code> and a rec at <code>x</code>. Read the second
+field first.</p>
+<pre><code class="language-mtron">mtron&gt; a -&gt; {1,2,3}
+==&gt;1
+==&gt;2
+==&gt;3
+mtron&gt; [part1=&gt;!*a,part2=&gt;{4,5,6,7}]@x
+==&gt;[part1=&gt;!*a,part2=&gt;{4,5,6,7}]@x
+mtron&gt; *x/part2
+==&gt;4
+==&gt;5
+==&gt;6
+==&gt;7
+mtron&gt; *x/part1
+==&gt;1
+==&gt;2
+==&gt;3
+</code></pre>
+<p>The second read of a field reaches <code>!*a</code> and continues at <code>a</code>. How much did the machine that delivered the rec
+have to know about <code>a</code>? It could have delivered the rec before the three heads were written.</p>
+<p>Here is the same computation with two references into the edge file. The first four edges end just before
+<code>0=&gt;5</code> at byte 29. The next four end just before <code>0=&gt;9</code> at byte 57.</p>
+<pre><code class="language-mtron">mtron&gt; [left=&gt;!*&lt;edges:output.mtron?partq=1-29&gt;,right=&gt;!*&lt;edges:output.mtron?partq=29-57&gt;]@cuts
+==&gt;[left=&gt;!*&lt;edges:output.mtron?partq=1-29&gt;,
+    right=&gt;!*&lt;edges:output.mtron?partq=29-57&gt;]@cuts
+mtron&gt; *cuts/right
+==&gt;0=&gt;5
+==&gt;0=&gt;6
+==&gt;0=&gt;7
+==&gt;0=&gt;8
+mtron&gt; *cuts/left
+==&gt;0=&gt;1
+==&gt;0=&gt;2
+==&gt;0=&gt;3
+==&gt;0=&gt;4
+</code></pre>
+<p>Read the rec as printed and then read its two fields. The rec carries two instructions. The fields yield
+eight edges between them. A distributor must be able to take the rec apart while leaving those instructions
+alone. Following a field to find out what to send would perform the very read it means to send.</p>
+<p>The proposed type <code>partitionq::T</code> gives such a rec a name. The query processor is <code>partq::T</code>. The answer
+<code>partitionq::[left=&gt;!*&lt;//archive/edges?partq=0-4&gt;,right=&gt;!*&lt;//archive/edges?partq=4-8&gt;]</code> uses member
+coordinates at <code>//archive</code>. A receiver can recognize the answer by its type. A user is free to have a rec with
+fields named <code>left</code> and <code>right</code>, and a partition map is free to contain a materialized part beside a hot one.</p>
+<h2 id="sec-two-topologies">Two Topologies</h2>
+<p>Let <code>//archive</code> hold the graph. Give <code>//west</code> the first four heads and <code>//east</code> the last four. East sends the
+fifth and sixth to <code>//north</code> and the seventh and eighth to <code>//south</code>. Where did the seventh head go?</p>
+<table>
+<thead>
+<tr><th>Interval</th><th>Route taken by the assignment</th><th>Reader's address of the data</th></tr>
+</thead>
+<tbody>
+<tr><td>\([0,4)\)</td><td><code>//west</code></td><td><code>&lt;//archive/edges?partq=0-4&gt;</code></td></tr>
+<tr><td>\([4,6)\)</td><td><code>//east//north</code></td><td><code>&lt;//archive/edges?partq=4-6&gt;</code></td></tr>
+<tr><td>\([6,8)\)</td><td><code>//east//south</code></td><td><code>&lt;//archive/edges?partq=6-8&gt;</code></td></tr>
+</tbody>
+</table>
+<p>The reference to the seventh head went through East. The seventh head went from the archive to South.
+This assumes that South can resolve <code>//archive</code> to the same source its parent meant. A name is resolved by
+the machine that uses it <a href="#sec-references">[1]</a>. If South knows the archive only through East, the address
+must give the route through East and the data will travel that route too.</p>
+<p>Suppose North finishes early. South can give North the reference to the eighth head if South still owns
+that work and relinquishes it. Copying the reference is inexpensive. Giving both machines credit for the
+eighth head would count it twice.</p>
+<!-- Figure proposal. Above, follow the assignment through East to South. Below, align //archive, /edges
+and ?partq=6-8 with the server, the stored graph and the two occurrences. Draw the reply directly to South. -->
+<h2 id="sec-the-representation-of-a-coordinate">The Representation of a Coordinate</h2>
+<p>The file has 108,818 edges and 4,413 distinct vertex identifiers. Half the edges is 54,409 edges. Edge 54,410
+begins at byte 641,809. Half the bytes of the bag's interior puts the cut at byte 645,699. By then another
+324 edges have begun. The scanner advances to the next delimiter and the second part begins at 645,708,
+in the white space preceding <code>536=&gt;542</code>.</p>
+<p>In mtron, count the edges on each side of the cut returned by <code>?partq=2</code>.</p>
+<pre><code class="language-mtron">mtron&gt; *&lt;edges:output.mtron?partq=1-645708&gt;.count()
+==&gt;54734
+mtron&gt; *&lt;edges:output.mtron?partq=645708-1291398&gt;.count()
+==&gt;54084
+</code></pre>
+<p>The first part has 54,734 edges, the second 54,084. The two counts add to 108,818. A third way to divide a graph would
+be to give each child the same number of
+vertices. The first eight edges alone tell us why this is a different problem. Their tails are all 0.</p>
+<p><strong>Who gets the edge?</strong> For member positions, every integer between the endpoints is a permissible cut. For the
+serialized bag, a comma in a string and a comma between edges have quite different consequences. The current
+reader finds the delimiters before handing out the addresses. A child handed a byte interval needs the same
+knowledge, an index of permissible cuts, or a reader that resolves a cut when it reads.</p>
+<p>There is a useful special case. Put one JSON object on each line. Assign an object to the interval containing
+its first byte. At a nonzero left endpoint, inspect the previous byte. If it is a newline, start here.
+Otherwise pass over the remainder of the line. Read each line beginning before the right endpoint through
+its end, even if that entails reading past the endpoint. An object crossing several intervals still has only
+one first byte. This is Proposition 1 with \(s(i)\) the byte following the preceding newline and \(s(0)=0\).</p>
+<p>That rule would permit a child to bisect an arbitrary byte interval locally. It requires a reader that can
+look behind and read ahead. Today's <code>partq</code> delivers aligned intervals. Sending an arbitrary half of a JSON
+object to today's decoder would be a poor test of the proposition.</p>
+<h2 id="sec-one-reference-four-protocols">One Reference, Four Protocols</h2>
+<p>Change the dataset. The location application (<code>docs/apps/location/location.app.mtron</code>) divides a Nominatim extract
+<a href="#sec-references">[3]</a> among three peers. The file is named <code>location.json</code>. Its 90,078 lines are 90,078
+JSON objects. In metatron this is the line-delimited representation read by the <code>jsonld</code> serializer.
+The first line identifies Chahil Dukhtaran in Kunduz. Line 30,027 identifies Guyancourt in France. Why these
+two lines? They start the first two thirds of the file by record count.</p>
+<h3 id="sec-one-obj-or-four-references">One Obj or Four References?</h3>
+<p>Take the first two lines of each third, in order. The six lines in <code>docs/articles/data/places.jsonld</code> are
+copied byte for byte from the extract. In mtron, mount their directory, read the file, and ask for its type.
+Then ask for the representation explicitly and finally ask for four parts of that representation.</p>
+<pre><code class="language-mtron">mtron&gt; fsspace::[pattern=&gt;sample:#,q=&gt;[mimeq::[=&gt;],partq::[=&gt;]],route=&gt;[sample:=&gt;&lt;docs/articles/data&gt;]]@::mem/space/sample;
+mtron&gt; *&lt;sample:places.jsonld&gt;.type()
+==&gt;str{6}::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/web/mime/json
+mtron&gt; *&lt;sample:places.jsonld?mimeq=application/ld+json&gt;.type()
+==&gt;str{6}::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/web/mime/json
+mtron&gt; *&lt;sample:places.jsonld?mimeq=application/ld+json&amp;partq=4&gt;
+==&gt;[1=&gt;*&lt;sample:places.jsonld?partq=0-1073&amp;mimeq=application/ld+json&gt;,
+    2=&gt;*&lt;sample:places.jsonld?partq=1073-2289&amp;mimeq=application/ld+json&gt;,
+    3=&gt;*&lt;sample:places.jsonld?partq=2289-2991&amp;mimeq=application/ld+json&gt;,
+    4=&gt;*&lt;sample:places.jsonld?partq=2991-3644&amp;mimeq=application/ld+json&gt;]
+</code></pre>
+<p>The first read answers one obj of type <code>rec{6}</code>. The extension selects the serializer. The second read asks
+<code>mimeq</code> for a representation and on this space answers six strings. In the third read <code>mimeq</code> specifies the
+representation that <code>partq</code> is to divide. The answer has four fields. Each field carries the information
+required to read its part, including the MIME type. A client can hand the second address to a child that
+never saw the question.</p>
+<p>In mtron, select the whole of one part out of one, then read just the second address of the four above.
+Which two records did the second reader get?</p>
+<pre><code class="language-mtron">mtron&gt; *&lt;sample:places.jsonld?mimeq=application/ld+json&amp;partq=1/1&gt;.type()
+==&gt;str{6}::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/web/mime/json
+mtron&gt; *&lt;sample:places.jsonld?mimeq=application/ld+json&amp;partq=1073-2289&gt;.rshift(place_id)
+</code></pre>
+<p>The first expression is back to <code>rec{6}</code>. The second yields two identifiers. The six lines take 3,644 bytes,
+so the first quarter ends at byte 911, inside the second line. Its reader finishes that line. The second
+reader starts at 1,073, with the first of two records for Guyancourt. The four parts have 2, 2, 1 and 1
+members respectively.</p>
+<h3 id="sec-from-a-line-to-a-point">From a Line to a Point</h3>
+<p>In mtron, import the instruction sets used by the location application. Read the first member of each of the
+first two parts. The serializer has already constructed the recs, so <code>nominatim:point()</code> can read their
+longitude and latitude directly.</p>
+<pre><code class="language-mtron">mtron&gt; import(*&lt;lib:phaseshift/geo/geo.instset.mtron&gt;,geo);
+mtron&gt; import(*&lt;lib:phaseshift/location/location.instset.mtron&gt;,location);
+mtron&gt; import(*&lt;fs:docs/apps/location/location.instset.mtron&gt;,nominatim);
+mtron&gt; *&lt;sample:places.jsonld?mimeq=application/ld+json&amp;partq=0-1073&gt;.take(1).nominatim:point().to(kunduz)
+==&gt;fail::[lhs range does not match inst domain: str::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@json =&gt; rec::T [/phaseshift/nominatim/inst/point?/phaseshift/geo/point&lt;=/m/rec(){/m/inst(place=&gt;rec::T){*place./m/inst/split(point::[/m/inst/rshift(lon)./m/inst/as(real::T),/m/inst/rshift(lat)./m/inst/as(real::T)])}}@&lt;2&gt;]]
+mtron&gt; *&lt;sample:places.jsonld?mimeq=application/ld+json&amp;partq=1073-2289&gt;.take(1).nominatim:point().to(guyancourt)
+==&gt;fail::[lhs range does not match inst domain: str::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@json =&gt; rec::T [/phaseshift/nominatim/inst/point?/phaseshift/geo/point&lt;=/m/rec(){/m/inst(place=&gt;rec::T){*place./m/inst/split(point::[/m/inst/rshift(lon)./m/inst/as(real::T),/m/inst/rshift(lat)./m/inst/as(real::T)])}}@&lt;2&gt;]]
+mtron&gt; *kunduz.geo:distance(*guyancourt)
+</code></pre>
+<p>The coordinates in the source are strings. The two <code>geo:point</code> objs put longitude first, latitude second.
+The distance between them, 5,431,601.5208 meters, gives us a test of the data we received. An interchange of the two
+coordinates
+can survive a count of every row.</p>
+<p>What would the WebSocket server hold? Construct a <code>location:place</code> for each rec, as the location application
+does when it loads a line. Keep the rec in <code>name</code>. Compute the type of the resulting obj and read the first
+point through the field the server has kept.</p>
+<pre><code class="language-mtron">mtron&gt; *&lt;sample:places.jsonld&gt;.-&lt;[place_id=&gt;rshift(place_id),country_code=&gt;rshift(address).rshift(country_code).as(str::T),display_name=&gt;rshift(display_name),name=&gt;_].as(location:place::T).type()
+==&gt;fail::[inst apply failure: [name=&gt;json::'{&quot;place_id&quot;:112226120,&quot;licence&quot;:&quot;Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright&quot;,&quot;osm_type&quot;:&quot;way&quot;,&quot;osm_id&quot;:28468772,&quot;lat&quot;:&quot;36.730237029134294&quot;,&quot;lon&quot;:&quot;68.85690874499235&quot;,&quot;display_name&quot;:&quot;Chahil Dukhtaran, Kunduz, Kunduz District, Kunduz Province, Afghanistan&quot;,&quot;address&quot;:{&quot;hamlet&quot;:&quot;Chahil Dukhtaran&quot;,&quot;city&quot;:&quot;Kunduz&quot;,&quot;county&quot;:&quot;Kunduz District&quot;,&quot;state&quot;:&quot;Kunduz Province&quot;,&quot;ISO3166-2-lvl4&quot;:&quot;AF-KDZ&quot;,&quot;country&quot;:&quot;Afghanistan&quot;,&quot;country_code&quot;:&quot;af&quot;},&quot;boundingbox&quot;:[&quot;36.7259653&quot;,&quot;36.7311868&quot;,&quot;68.853961&quot;,&quot;68.8605004&quot;]}'] is not a rec::T[?[place_id=&gt;int::T,{?}country_code=&gt;str::T,display_name=&gt;str::T,name=&gt;rec::T]]@place [structural] (at /m/inst/as)]
+==&gt;fail::[inst apply failure: [name=&gt;json::'{&quot;place_id&quot;:112544136,&quot;licence&quot;:&quot;Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright&quot;,&quot;osm_type&quot;:&quot;way&quot;,&quot;osm_id&quot;:28464831,&quot;lat&quot;:&quot;36.69204137708114&quot;,&quot;lon&quot;:&quot;67.11800874848262&quot;,&quot;display_name&quot;:&quot;شهر مزارشریف, Mazar-i-Sharif, Balkh Province, 1701, Afghanistan&quot;,&quot;address&quot;:{&quot;residential&quot;:&quot;شهر مزارشریف&quot;,&quot;city&quot;:&quot;Mazar-i-Sharif&quot;,&quot;state&quot;:&quot;Balkh Province&quot;,&quot;ISO3166-2-lvl4&quot;:&quot;AF-BAL&quot;,&quot;postcode&quot;:&quot;1701&quot;,&quot;country&quot;:&quot;Afghanistan&quot;,&quot;country_code&quot;:&quot;af&quot;},&quot;boundingbox&quot;:[&quot;36.6920105&quot;,&quot;36.6983188&quot;,&quot;67.1177006&quot;,&quot;67.1341773&quot;]}'] is not a rec::T[?[place_id=&gt;int::T,{?}country_code=&gt;str::T,display_name=&gt;str::T,name=&gt;rec::T]]@place [structural] (at /m/inst/as)]
+==&gt;fail::[inst apply failure: [name=&gt;json::'{&quot;place_id&quot;:293389859,&quot;licence&quot;:&quot;Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright&quot;,&quot;osm_type&quot;:&quot;way&quot;,&quot;osm_id&quot;:1040202160,&quot;lat&quot;:&quot;48.77092852334839&quot;,&quot;lon&quot;:&quot;2.0801988712421204&quot;,&quot;display_name&quot;:&quot;Guyancourt, Versailles, Yvelines, Ile-de-France, Metropolitan France, 78280, France&quot;,&quot;address&quot;:{&quot;town&quot;:&quot;Guyancourt&quot;,&quot;municipality&quot;:&quot;Versailles&quot;,&quot;county&quot;:&quot;Yvelines&quot;,&quot;ISO3166-2-lvl6&quot;:&quot;FR-78&quot;,&quot;state&quot;:&quot;Ile-de-France&quot;,&quot;ISO3166-2-lvl4&quot;:&quot;FR-IDF&quot;,&quot;region&quot;:&quot;Metropolitan France&quot;,&quot;postcode&quot;:&quot;78280&quot;,&quot;country&quot;:&quot;France&quot;,&quot;country_code&quot;:&quot;fr&quot;},&quot;boundingbox&quot;:[&quot;48.7705143&quot;,&quot;48.7710117&quot;,&quot;2.0794184&quot;,&quot;2.0802973&quot;]}'] is not a rec::T[?[place_id=&gt;int::T,{?}country_code=&gt;str::T,display_name=&gt;str::T,name=&gt;rec::T]]@place [structural] (at /m/inst/as)]
+==&gt;fail::[inst apply failure: [name=&gt;json::'{&quot;place_id&quot;:293788543,&quot;licence&quot;:&quot;Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright&quot;,&quot;osm_type&quot;:&quot;way&quot;,&quot;osm_id&quot;:1040202160,&quot;lat&quot;:&quot;48.77092852334839&quot;,&quot;lon&quot;:&quot;2.0801988712421204&quot;,&quot;display_name&quot;:&quot;Guyancourt, Versailles, Yvelines, Ile-de-France, Metropolitan France, 78280, France&quot;,&quot;address&quot;:{&quot;town&quot;:&quot;Guyancourt&quot;,&quot;municipality&quot;:&quot;Versailles&quot;,&quot;county&quot;:&quot;Yvelines&quot;,&quot;ISO3166-2-lvl6&quot;:&quot;FR-78&quot;,&quot;state&quot;:&quot;Ile-de-France&quot;,&quot;ISO3166-2-lvl4&quot;:&quot;FR-IDF&quot;,&quot;region&quot;:&quot;Metropolitan France&quot;,&quot;postcode&quot;:&quot;78280&quot;,&quot;country&quot;:&quot;France&quot;,&quot;country_code&quot;:&quot;fr&quot;},&quot;boundingbox&quot;:[&quot;48.7705143&quot;,&quot;48.7710117&quot;,&quot;2.0794184&quot;,&quot;2.0802973&quot;]}'] is not a rec::T[?[place_id=&gt;int::T,{?}country_code=&gt;str::T,display_name=&gt;str::T,name=&gt;rec::T]]@place [structural] (at /m/inst/as)]
+==&gt;fail::[inst apply failure: [name=&gt;json::'{&quot;place_id&quot;:166075317,&quot;licence&quot;:&quot;Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright&quot;,&quot;osm_type&quot;:&quot;way&quot;,&quot;osm_id&quot;:243811470,&quot;lat&quot;:&quot;49.8051523&quot;,&quot;lon&quot;:&quot;22.937885754029075&quot;,&quot;display_name&quot;:&quot;Kościół pw. św. Piotra i Pawła, 28, Zahipczyzna, Medyka, gmina Medyka, Przemyśl County, Subcarpathian Voivodeship, 37-732, Poland&quot;,&quot;address&quot;:{&quot;amenity&quot;:&quot;Kościół pw. św. Piotra i Pawła&quot;,&quot;road&quot;:&quot;28&quot;,&quot;hamlet&quot;:&quot;Zahipczyzna&quot;,&quot;village&quot;:&quot;Medyka&quot;,&quot;municipality&quot;:&quot;gmina Medyka&quot;,&quot;county&quot;:&quot;Przemyśl County&quot;,&quot;state&quot;:&quot;Subcarpathian Voivodeship&quot;,&quot;ISO3166-2-lvl4&quot;:&quot;PL-18&quot;,&quot;postcode&quot;:&quot;37-732&quot;,&quot;country&quot;:&quot;Poland&quot;,&quot;country_code&quot;:&quot;pl&quot;},&quot;boundingbox&quot;:[&quot;49.8049593&quot;,&quot;49.8053389&quot;,&quot;22.9375697&quot;,&quot;22.9380933&quot;]}'] is not a rec::T[?[place_id=&gt;int::T,{?}country_code=&gt;str::T,display_name=&gt;str::T,name=&gt;rec::T]]@place [structural] (at /m/inst/as)]
+==&gt;fail::[inst apply failure: [name=&gt;json::'{&quot;place_id&quot;:166076199,&quot;licence&quot;:&quot;Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright&quot;,&quot;osm_type&quot;:&quot;way&quot;,&quot;osm_id&quot;:241902060,&quot;lat&quot;:&quot;52.737666649999994&quot;,&quot;lon&quot;:&quot;20.717158499291862&quot;,&quot;display_name&quot;:&quot;2, Strażacka, Janówek, Gąsocin, gmina Sońsk, Ciechanów County, Masovian Voivodeship, 06-440, Poland&quot;,&quot;address&quot;:{&quot;house_number&quot;:&quot;2&quot;,&quot;road&quot;:&quot;Strażacka&quot;,&quot;hamlet&quot;:&quot;Janówek&quot;,&quot;village&quot;:&quot;Gąsocin&quot;,&quot;municipality&quot;:&quot;gmina Sońsk&quot;,&quot;county&quot;:&quot;Ciechanów County&quot;,&quot;state&quot;:&quot;Masovian Voivodeship&quot;,&quot;ISO3166-2-lvl4&quot;:&quot;PL-14&quot;,&quot;postcode&quot;:&quot;06-440&quot;,&quot;country&quot;:&quot;Poland&quot;,&quot;country_code&quot;:&quot;pl&quot;},&quot;boundingbox&quot;:[&quot;52.7375866&quot;,&quot;52.7377467&quot;,&quot;20.7170258&quot;,&quot;20.7172912&quot;]}'] is not a rec::T[?[place_id=&gt;int::T,{?}country_code=&gt;str::T,display_name=&gt;str::T,name=&gt;rec::T]]@place [structural] (at /m/inst/as)]
+==&gt;fail::[fail count forcing machine halt: 11 &gt; 10]@::proc/fail/1
+mtron&gt; *&lt;sample:places.jsonld&gt;.take(1).-&lt;[place_id=&gt;rshift(place_id),country_code=&gt;rshift(address).rshift(country_code).as(str::T),display_name=&gt;rshift(display_name),name=&gt;_].as(location:place::T).rshift(name).nominatim:point()
+==&gt;fail::[inst apply failure: [name=&gt;json::'{&quot;place_id&quot;:112226120,&quot;licence&quot;:&quot;Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright&quot;,&quot;osm_type&quot;:&quot;way&quot;,&quot;osm_id&quot;:28468772,&quot;lat&quot;:&quot;36.730237029134294&quot;,&quot;lon&quot;:&quot;68.85690874499235&quot;,&quot;display_name&quot;:&quot;Chahil Dukhtaran, Kunduz, Kunduz District, Kunduz Province, Afghanistan&quot;,&quot;address&quot;:{&quot;hamlet&quot;:&quot;Chahil Dukhtaran&quot;,&quot;city&quot;:&quot;Kunduz&quot;,&quot;county&quot;:&quot;Kunduz District&quot;,&quot;state&quot;:&quot;Kunduz Province&quot;,&quot;ISO3166-2-lvl4&quot;:&quot;AF-KDZ&quot;,&quot;country&quot;:&quot;Afghanistan&quot;,&quot;country_code&quot;:&quot;af&quot;},&quot;boundingbox&quot;:[&quot;36.7259653&quot;,&quot;36.7311868&quot;,&quot;68.853961&quot;,&quot;68.8605004&quot;]}'] is not a rec::T[?[place_id=&gt;int::T,{?}country_code=&gt;str::T,display_name=&gt;str::T,name=&gt;rec::T]]@place [structural] (at /m/inst/as)]
+</code></pre>
+<p>The coefficient counts locations. The point still identifies Chahil Dukhtaran. The server can now count in
+members of this obj where the file reader counts in bytes.</p>
+<h3 id="sec-four-bindings-of-one-name">Four Bindings of One Name</h3>
+<p>Give <code>//gazetteer</code> a different client on each of four runs. On every run ask for
+<code>*&lt;//gazetteer/places?partq=1&gt;</code>. Give the resulting hot reference to a child. Have it acquire the first
+place of each of the first two thirds and repeat the distance computation. Here is what each client would
+have to do to make the experiment work.</p>
+<table>
+<thead>
+<tr><th>Client</th><th>What the source holds</th><th>What crosses the connection</th></tr>
+</thead>
+<tbody>
+<tr><td><code>http_client::T</code></td><td>The JSON lines of the extract</td><td>A GET of the representation for analysis, then a byte range for each selected part when the server honors <code>Range</code></td></tr>
+<tr><td><code>ws_client::T</code></td><td>One mtron obj of type <code>location:place{90078}</code></td><td>A request for the extent, then a read of the selected member interval and the resulting obj</td></tr>
+<tr><td><code>mqtt_client::T</code></td><td>The same extract at a service answering mtron requests</td><td>A request naming the interval and a reply carrying the selected lines</td></tr>
+<tr><td><code>mcp_client::T</code></td><td>The extract exposed by a server with a read tool</td><td>A tool call naming the interval and a result containing the selected records</td></tr>
+</tbody>
+</table>
+<p><strong>The same two reads.</strong> The extract occupies 53,068,384 bytes. Its first line occupies 530 bytes, including
+the newline. The first 30,026 lines occupy 17,730,244 bytes and the next line occupies 608. Here are two
+ways to ask for Guyancourt, depending on what the server offers. The two replies to <code>?partq=1</code> tell us
+the extent in their respective units. The line offsets below come from the file. The extent alone couldn't
+have told us where line 30,027 begins.</p>
+<table>
+<thead>
+<tr><th>Binding of <code>//gazetteer</code> in the experiment</th><th>Chahil Dukhtaran</th><th>Guyancourt</th></tr>
+</thead>
+<tbody>
+<tr><td>HTTP serving the file</td><td><code>*&lt;//gazetteer/places?partq=0-530&gt;</code></td><td><code>*&lt;//gazetteer/places?partq=17730244-17730852&gt;</code></td></tr>
+<tr><td>WebSocket serving the mtron obj</td><td><code>*&lt;//gazetteer/places?partq=0-1&gt;</code></td><td><code>*&lt;//gazetteer/places?partq=30026-30027&gt;</code></td></tr>
+<tr><td>MQTT service reading the file by byte</td><td><code>*&lt;//gazetteer/places?partq=0-530&gt;</code></td><td><code>*&lt;//gazetteer/places?partq=17730244-17730852&gt;</code></td></tr>
+<tr><td>MCP tool reading the file by line</td><td><code>*&lt;//gazetteer/places?partq=0-1&gt;</code></td><td><code>*&lt;//gazetteer/places?partq=30026-30027&gt;</code></td></tr>
+</tbody>
+</table>
+<p>For HTTP the second request translates to <code>Range: bytes=17730244-17730851</code>. HTTP includes the last byte.
+For the mtron WebSocket peer the corresponding computation on the server is <code>*&lt;/places&gt;.skip(30026).take(1)</code>.
+A service reading the same file over MQTT can seek to the first byte of the line. An MCP tool with a line
+index can find the same line from its ordinal. A file served by another MCP tool might just as well use bytes.</p>
+<p>The common spelling is <code>?partq</code>. The URI scheme still selects a transport where one is written explicitly.
+An MCP server, for instance, can itself be reached over HTTP. The name <code>//gazetteer</code> lets the writer of the
+computation leave that choice to the network.</p>
+<p>A direct HTTP read of the published file begins with
+<code>*&lt;https://raw.githubusercontent.com/ronaldbradford/data/7eaad3049431a38cf3927e3ae9acbc0c8144da05/mysql-data/location/location.json?partq=1&gt;</code>.
+The other rows specify an experiment for clients that can have the
+source perform the selection. A WebSocket client can receive the entire obj, learn its coefficient and take
+a part locally. To save the transfer, the server must return the reference first and honor the subsequent
+selection there. The same distinction applies to the service answering MQTT requests and the tool exposed
+through MCP. A transport alone promises none of these operations.</p>
+<h2 id="sec-bulk-loading">Bulk Loading</h2>
+<p>What if the child that receives a part is the machine that is to store it? Then the data can go straight
+from its source to its destination. In the proposed protocol the bulk load has the following form, with
+<code>atype</code> the destination type and the source written out in full.</p>
+<blockquote>
+<p><code>*&lt;//gazetteer/places?partq=5&gt;.-&lt;.partition(&lt;//${_}&gt; =&gt; _ =&gt; as(atype::T).to(/db/collection/_?incrq))</code></p>
+</blockquote>
+<p>There are two partitions in this expression, in two senses of the word. The <code>partq</code> query partitions the
+input. The <code>partition()</code> instruction distributes the work. Split the five-entry rec, use the label of each
+entry to select the child and pass the child its hot reference. At the child, acquire the members, construct
+the destination type and write each member at the next address supplied by <code>incrq</code>. Each child needs a
+destination space declaring <code>incrq</code>. The address allocated there is local to that space.</p>
+<p>For example, five equal weights on the 90,078 member positions give the endpoints
+\(0,18015,36031,54046,72062,90078\). Child 2 receives <code>[2=&gt;!*&lt;//gazetteer/places?partq=18015-36031&gt;]</code>.
+Guyancourt is at position \(30026-18015=12011\) in that part. If child 2 gives the second half of its part
+to another machine, the new reference starts at \(18015+9008=27023\). Guyancourt goes with it, at position
+\(30026-27023=3003\). The server still knows Guyancourt as the record at position 30,026.</p>
+<p>For the gazetteer, a line of text first goes through <code>location:row()</code>, which constructs a <code>location:place</code> and keeps the
+source rec in its <code>name</code> field. A WebSocket peer that already supplies
+a <code>location:place</code> saves that construction. Either way, the test of the load is the same. Count the rows,
+then find the two places by their source identifiers and measure their distance again. The order in which
+five writers acquire local identifiers is of no use in locating Guyancourt.</p>
+<h2 id="sec-computing-before-acquiring">Computing Before Acquiring</h2>
+<p>Suppose we would like to know how many of the locations have country code <code>gb</code>. The three readers in the
+location application have 30,026 rows apiece. Of these, 15, 28 and 10,150 respectively have the code <code>gb</code>.
+What must each reader send home?</p>
+<p>::: <strong>Proposition 4</strong> (Distribution). Let \(F\) take sums of occurrences to a commutative monoid \((M,+,0)\),
+with \(F(0)=0\) and \(F(x+y)=F(x)+F(y)\). For the tree of Proposition 3,
+\[
+F(*P)=\sum_{\lambda\in\operatorname{leaves}(T)} F(*P_\lambda).
+\]
+:::</p>
+<p>::: <em>Proof.</em> Substitute the sum of Proposition 3 for \(*P\) and distribute \(F\) over the finite sum. \(\square\)
+:::</p>
+<p>The count of occurrences satisfying a predicate is such an \(F\). In mtron, add the three answers and compare
+the work of the three readers with the number of matches.</p>
+<pre><code class="language-mtron">mtron&gt; {15,28,10150}.sum()
+==&gt;10193
+mtron&gt; {30026,30026,30026}.sum()
+==&gt;90078
+</code></pre>
+<p>Three integers suffice to answer the question. Equal numbers of rows gave the readers very different numbers
+of matches. Had the question been how many <em>distinct</em> country codes occur, adding three local counts would
+have counted a code once for every part containing it. Send the sets of codes, take their union, then count.
+Which computation can travel with the reference is the subject of
+<a href="./ring-theoretic-distributed-computing.html">Ring Theoretic Distributed Computing</a> <a href="#sec-references">[2]</a>.</p>
+<h2 id="sec-conclusion">Conclusion</h2>
+<p>A machine need never possess the data it is responsible for partitioning. It needs a reference, the extent of
+the referent and a rule for assigning each occurrence to a part. The machine can then decide where to cut.
+The reader answers the question we left open at the beginning. The edge that began at byte 645,699 belongs
+to the first reader, even though the second reader's half of the file contains most of it.</p>
+<p><strong>NOTES</strong></p>
+<ul>
+<li>A hot reference reads what is there when it is followed. A versioned address or a common snapshot is needed
+when the source can change between the computation of the extent and the last read.</li>
+<li>A byte extent and a member extent can be written with the same two integers. How should a typed partition
+map carry the unit and the permissible cuts when it travels between unlike sources?</li>
+<li>Can two requests for adjacent parts be coalesced before the read and the answers separated afterwards?
+The answer depends on whether the reader can recover the boundary and the two assignments.</li>
+<li>How far can a child subdivide a part before the expense of another request exceeds that of reading the
+remainder itself?</li>
+</ul>
+<h2 id="sec-references">References</h2>
+<ol>
+<li>Rodriguez, M.A., Dr. Stynx, <a href="./functional-uri.html">The Functional URI</a>.</li>
+<li>Rodriguez, M.A., Dr. Stynx, <a href="./ring-theoretic-distributed-computing.html">Ring Theoretic Distributed Computing</a>.</li>
+<li>Bradford,
+R., <a href="https://github.com/ronaldbradford/data/tree/7eaad3049431a38cf3927e3ae9acbc0c8144da05/mysql-data/location">Location data</a>.
+Data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL 1.0.</li>
+</ol>
+
+    </div>
+</main>
+<footer class="container-fluid fixed-bottom text-light footer">
+    <div class="d-flex pt-1 mb-0">
+        <a class="btn btn-lg-square btn-dark text-primary m-1 center" href="mailto:info@phaseshift.studio"><i
+                class="bi bi-envelope text-primary"></i></a>
+        <div class="text-primary small align-content-center">&copy; 2025- PhaseShift Studio, LLC</div>
+    </div>
+</footer>
+<!-- Back to Top -->
+<a href="#" class="btn btn-primary btn-square back-to-top"><i class="bi bi-caret-up-fill"></i></a>
+
+<script>
+    // Languages are loaded via <script src> tags in header.html (they self-register
+    // against the global hljs).  ES module `import` statements are a SyntaxError in
+    // this classic script — they killed the whole block, including the CopyButtonPlugin
+    // [copy] rollover and hljs.highlightAll().
+    hljs.configure({
+        ignoreUnescapedHTML: true,
+        languages: ['mtron','java','bash','sql','json']
+    });
+    hljs.addPlugin(new CopyButtonPlugin({
+        callback: function(text, el) {
+            // Strip multi-line [== ... ==] comments
+            text = text.replace(/\[==[\s\S]*?==\]/g, '');
+            var inResult = false;
+            return text.split('\n')
+                .map(function(line) {
+                    // mtron> prompt — exit result mode, include the input
+                    if (/^\s*mtron>/.test(line)) {
+                        inResult = false;
+                        line = line.replace(/^\s*mtron>\s*/, '');
+                        line = line.replace(/\[--[^\]\[]*--\]/g, '');
+                        return line.trim();
+                    }
+                    // ==> result prefix — enter result mode, skip this line
+                    if (/^\s*==>/.test(line)) {
+                        inResult = true;
+                        return null;
+                    }
+                    // Inside a multi-line result block — skip
+                    if (inResult) return null;
+                    // Regular line (continuation of input)
+                    line = line.replace(/\[--[^\]\[]*--\]/g, '');
+                    return line.trim();
+                })
+                .filter(function(line) { return line !== null && line.length > 0; })
+                .join('\n');
+        }
+    }));
+    if (!hljs.initHighlighting.called) {
+        hljs.initHighlighting.called = true
+        ;[].slice.call(document.querySelectorAll('pre.highlight > code[data-lang]')).forEach(function (el) {
+            hljs.highlightBlock(el)
+        })
+    }
+    document.querySelectorAll('.btn[data-bs-toggle="collapse"]').forEach(button => {
+        button.addEventListener('click', () => {
+            button.classList.toggle("active")
+        });
+    });
+    hljs.highlightAll();
+    // inline code: markdown backticks render as a bare <code>, which highlightAll() skips
+    // (it selects pre code only) — color them with the mtron grammar like any other fragment.
+    // Classless code only: blocks already carry language-* classes and were highlighted above,
+    // so a blanket querySelectorAll('code') would double-highlight them.
+    document.querySelectorAll('code:not([class])').forEach(function (el) {
+        el.innerHTML = hljs.highlight(el.textContent, { language: 'mtron' }).value;
+    });
+
+    // ── Vanilla JS tab switching (replaces Zepto) ─────────────────
+    function initTabs() {
+        var primaries = document.querySelectorAll('.primary');
+        if (primaries.length === 0) return;
+
+        primaries.forEach(function(primary) {
+            var sw = document.createElement('div');
+            sw.className = 'switch';
+            primary.insertBefore(sw, primary.firstChild);
+
+            var titles = primary.getElementsByClassName('title');
+            var primaryTitle = titles.length > 0 ? titles[0] : null;
+            var primaryContent = primary.querySelectorAll(':scope > .content')[0];
+
+            var item = document.createElement('div');
+            item.className = 'switch--item selected';
+            item.textContent = primaryTitle ? primaryTitle.textContent : '';
+            // Click handler for the primary tab
+            item.addEventListener('click', function() {
+                var allItems = sw.querySelectorAll('.switch--item');
+                for (var i = 0; i < allItems.length; i++)
+                    allItems[i].classList.remove('selected');
+                item.classList.add('selected');
+                var allContent = primary.querySelectorAll(':scope > .content');
+                for (var j = 0; j < allContent.length; j++)
+                    allContent[j].classList.add('hidden');
+                if (primaryContent) {
+                    primaryContent.classList.remove('hidden');
+                    if (window.MathJax) MathJax.Hub.Queue(['Typeset', MathJax.Hub, primaryContent]);
+                }
+            });
+            sw.appendChild(item);
+            if (primaryTitle) primaryTitle.style.display = 'none';
+        });
+
+        document.querySelectorAll('.secondary').forEach(function(secondary) {
+            var candidate = secondary.previousElementSibling;
+            while (candidate && !candidate.classList.contains('primary'))
+                candidate = candidate.previousElementSibling;
+            if (!candidate) return;
+
+            var primary = candidate;
+            var sw = primary.querySelector('.switch');
+            if (!sw) return;
+
+            var contents = secondary.querySelectorAll(':scope > .content');
+            if (contents.length === 0) return;
+            var content = contents[0];
+            content.classList.add('hidden');
+            primary.appendChild(content);
+
+            var titles = secondary.getElementsByClassName('title');
+            var title = titles.length > 0 ? titles[0] : null;
+            var item = document.createElement('div');
+            item.className = 'switch--item';
+            item.textContent = title ? title.textContent : '';
+
+            item.addEventListener('click', function() {
+                var allItems = sw.querySelectorAll('.switch--item');
+                for (var i = 0; i < allItems.length; i++)
+                    allItems[i].classList.remove('selected');
+                item.classList.add('selected');
+                var allContent = primary.querySelectorAll(':scope > .content');
+                for (var j = 0; j < allContent.length; j++)
+                    allContent[j].classList.add('hidden');
+                content.classList.remove('hidden');
+                // Re-render math in newly visible content
+                if (window.MathJax) MathJax.Hub.Queue(['Typeset', MathJax.Hub, content]);
+            });
+
+            sw.appendChild(item);
+            secondary.parentNode.removeChild(secondary);
+        });
+    }
+
+    // Run after MathJax v2 finishes typesetting (loaded sync at page bottom,
+    // typesetting is queued, so 'load' + small delay ensures it completes)
+    window.addEventListener('load', function() {
+        setTimeout(initTabs, 200);
+    });
+
+    // ── Hash navigation into collapsed cards ─────────────────────
+    (function() {
+        function navigateToHash() {
+            var hash = window.location.hash;
+            if (!hash) return;
+            var target = document.querySelector(hash);
+            if (!target) return;
+            var card = target.closest('.collapse');
+            if (card && !card.classList.contains('show')) {
+                card.addEventListener('shown.bs.collapse', function scrollAfter() {
+                    card.removeEventListener('shown.bs.collapse', scrollAfter);
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+                var inst = bootstrap.Collapse.getInstance(card)
+                        || new bootstrap.Collapse(card, { toggle: false });
+                inst.show();
+            } else {
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+        window.addEventListener('hashchange', navigateToHash);
+        window.addEventListener('load', function() {
+            setTimeout(navigateToHash, 80);
+        });
+    })();
+
+    // ── Section heading anchor links + copy-to-clipboard ──────────
+    (function() {
+        var toast = document.createElement('div');
+        toast.className = 'heading-toast';
+        toast.textContent = 'link copied to clipboard';
+        document.body.appendChild(toast);
+
+        var toastTimer = null;
+        function showToast() {
+            toast.classList.add('show');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(function() { toast.classList.remove('show'); }, 1800);
+        }
+
+        document.querySelectorAll('h2[id]:not(.accordion-header), h3[id], h4[id], h5[id], h6[id]').forEach(function(heading) {
+            var anchor = document.createElement('a');
+            anchor.className = 'heading-anchor bi bi-link-45deg';
+            anchor.href = '#' + heading.id;
+            anchor.title = 'Copy link to this section';
+            anchor.setAttribute('aria-label', 'Copy link to section');
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                var url = window.location.origin + window.location.pathname + '#' + heading.id;
+                navigator.clipboard.writeText(url).then(function() {
+                    anchor.classList.add('copied');
+                    showToast();
+                    setTimeout(function() { anchor.classList.remove('copied'); }, 1500);
+                }).catch(function() {
+                    // Fallback for older browsers
+                    var tmp = document.createElement('input');
+                    tmp.value = url;
+                    document.body.appendChild(tmp);
+                    tmp.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(tmp);
+                    anchor.classList.add('copied');
+                    showToast();
+                    setTimeout(function() { anchor.classList.remove('copied'); }, 1500);
+                });
+            });
+            heading.appendChild(anchor);
+        });
+    })();
+</script>
+
+<!------------ FEATURES MODAL -------------->
+<div id="modalPanel" class="modal fade" tabindex="-1"></div>
+<!------------------------------------------>
+
+</body>
+</html>
