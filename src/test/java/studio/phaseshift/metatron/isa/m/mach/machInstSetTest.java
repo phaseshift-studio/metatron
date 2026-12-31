@@ -136,7 +136,7 @@ public class machInstSetTest extends AbstractInstSetTest {
                     + ".isa(/m/mach/component/compiler/decision::T)>>candidates>>remote>>validation"
                     + ">>mismatches>>taos>>actual % [taos=>15]",
             "[" + DECISION_INPUTS + "," + CANDIDATES + "].isa(/m/mach/component/compiler/decision::T)"
-                    + ">>candidates>>local>>analysis>>wire>>sent.type() % counter::T",
+                    + ">>candidates>>local>>analysis>>wire>>message>>sent.type() % counter::T",
             "[" + DECISION_INPUTS + "," + CANDIDATES
                     + ",selection=>[choice=>local]].isa(/m/mach/component/compiler/decision::T) % noobj",
             "[" + DECISION_INPUTS + ",candidates=>[local=>" + CANDIDATE + ",remote=>[structure=>[=>]]]]"
