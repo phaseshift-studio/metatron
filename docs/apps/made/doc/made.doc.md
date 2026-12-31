@@ -17,11 +17,15 @@ From the checkout root:
 bin/metatron -b docs/apps/made/made.app.mtron
 ```
 
-The boot profile imports `made:` and stores the project commands at `/dev/metatron/command/`. It reads
-`bin/metatron-remote status --json` once from the checkout root. The console shows
-the hosts visible to the user running metatron, with that user's SSH and Docker access.
+The boot profile imports `made:` and opens `.made/metatron.made.mtron` at `/dev/metatron`.
+The project names its root (`fs:.`) and the user space (`/usr`). The installation chooses
+how to mount `/usr`. Opening the project runs none of its commands.
+
+Take a snapshot with the project's `status` command. It calls `bin/metatron-remote status --json`
+with the SSH and Docker access of the user running metatron.
 
 ```mtron
+/dev/metatron/command/status().dom()
 */dev/metatron/runner/+/status/+.>>format
 */dev/metatron/runner/+/status/machine/building.sum()
 ```
@@ -33,6 +37,13 @@ The history counts omit malformed log entries without a valid exit code and dura
 
 Run `/dev/metatron/command/status().dom()` to replace the snapshot and list its hosts.
 A read of the snapshot makes no new SSH connections.
+
+## Project commands
+
+Read `*/dev/metatron/command/+` to inspect the instructions. From the checkout root,
+`/dev/metatron/command/verify()` runs `bin/verify` using `METATRON_HARNESS` and
+`METATRON_TASK_DESC` from the environment. Set both before launching the console.
+`/dev/metatron/command/site()` runs `bin/metatron-site all` to rebuild the website.
 
 ## Constructing a runner
 
@@ -53,7 +64,7 @@ keys so each runner has an address in the project.
 [ginger=>[machine=>[cores=>24]],chibi=>[machine=>[cores=>16]]].-<.-<[dom()=>-<.as(made:runner::T)].sum()
 ```
 
-The metatron project's `/dev/metatron/command/runners()` also gives each shell row a
+The metatron project's `/dev/metatron/runners()` also gives each shell row a
 `format` field that reads its `line`. Other projects can supply their own status records.
 
 ## The objects
@@ -62,6 +73,8 @@ The instruction set declares the types mADE is made of; the spaces hold the rows
 
 | Type | What it is |
 |---|---|
+| `made:project` | a name, root URI, user space URI and optional commands |
+| `made:user` | a named person or agent |
 | `made:workspace` | a repository or worktree, the commit it is at, and the paths an agent may write |
 | `made:agent` | a harness session working in a workspace, with an inbox |
 | `made:runner` | a host URI and its status rows |

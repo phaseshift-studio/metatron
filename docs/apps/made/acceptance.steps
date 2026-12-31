@@ -1,5 +1,21 @@
 WAIT for console features 120
 SLEEP 1
+MARK project
+SEND */dev/metatron.tid()
+WAIT_SINCE project ==>/made/project 10
+SLEEP 1
+MARK user
+SEND made:user::[name=>'marko'].tid()
+WAIT_SINCE user ==>/made/user 10
+SLEEP 1
+MARK commands
+SEND */dev/metatron/command/+.count()
+WAIT_SINCE commands ==>3 10
+SLEEP 1
+MARK status
+SEND /dev/metatron/command/status().dom().count().gt(0).-<[loaded=>_]
+WAIT_SINCE status ==>[loaded=>true] 110
+SLEEP 1
 MARK runners
 SEND */dev/metatron/runner/+/status/+.>>format
 WAIT_SINCE runners building 30
@@ -15,7 +31,7 @@ SEND /dev/metatron/command/status().dom().count().gt(0).-<[refreshed=>_]
 WAIT_SINCE reload ==>[refreshed=>true] 120
 SLEEP 1
 MARK fixture
-SEND '{"one":{"machine":{"cores":4,"line":"first runner"}},"two":{"machine":{"cores":8,"line":"second runner"}}}'./dev/metatron/command/runners().to(/dev/test/runner).count()
+SEND '{"one":{"machine":{"cores":4,"line":"first runner"}},"two":{"machine":{"cores":8,"line":"second runner"}}}'./dev/metatron/runners().to(/dev/test/runner).count()
 WAIT_SINCE fixture ==>1 30
 SLEEP 1
 MARK rows

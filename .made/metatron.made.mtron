@@ -1,0 +1,18 @@
+made:project::[
+  name => 'metatron',
+  root => <fs:.>,
+  user => /usr,
+  runners => inst?rec<=str(){
+    as(json::T).as(rec::T).-<.-<[
+      dom()=>-<[dom()=>rng().-<.-<[dom()=>rng().join([format=>!rshift(line)])].sum()].as(made:runner::T)
+    ].sum()
+  },
+  command => [
+    status => inst?rec<=#{*}(){
+      bash(cmd=>'bin/metatron-remote status --json',timeout=>second::90.0)>>0.
+        /dev/metatron/runners().to(/dev/metatron/runner)
+    },
+    verify => inst?lst<=#{*}(){ bash(cmd=>'bin/verify',timeout=>second::7200.0) },
+    site   => inst?lst<=#{*}(){ bash(cmd=>'bin/metatron-site all',timeout=>second::7200.0) }
+  ]
+]

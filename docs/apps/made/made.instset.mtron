@@ -1,13 +1,15 @@
 [== |
   [instset => /made,
    prefix  => made,
-   desc    => "mADE: the metatron Agent Development Environment. Workspaces, agents, runners, jobs, recipes, services and messages as metatron objects.",
+   desc    => "mADE: the metatron Agent Development Environment. Projects, users, workspaces, agents, runners, jobs, recipes, services and messages as metatron objects.",
    test    => test/#]
 | ==]
 import(/m/web,web);
 /m/instset::[
   pattern=>made:#,
   type=>[
+    rec::T[?[name=>str::T]]@made:user,
+    rec::T[?[name=>str::T,root=>uri::T,user=>uri::T]]@made:project,
     rec::T[?[id=>str::T,path=>uri::T,commit=>str::T,scopes=>str{*}::T]]@made:workspace,
     rec::T[?[id=>str::T,harness=>str::T,session=>uri::T,workspace=>made:workspace]]@made:agent,
     rec::T[?[host=>uri::T,status=>rec::T]][(){
@@ -25,6 +27,8 @@ import(/m/web,web);
     made:inst/hello?str<=int(){ (n=>int::T){ 'made' } }
   ]
 ]@made:;
+docs::[desc=>'A person or agent with a home in the user space.',dom=>'A record with a name.',rng=>'A user.']@<made:user?docq>;
+docs::[desc=>'A project names its root and user space and can supply named commands.',dom=>'A name, root URI and user URI.',rng=>'A project.']@<made:project?docq>;
 docs::[desc=>'A repository or worktree, the commit it is at, and the paths an agent may write.',dom=>'A workspace id.',rng=>'A workspace.']@<made:workspace?docq>;
 docs::[desc=>'A harness session working in a workspace, with an inbox.',dom=>'An agent id.',rng=>'An agent.']@<made:agent?docq>;
 docs::[desc=>'A runner has a host URI and a status record.',dom=>'A record with host and status, or one host name mapped to status rows including machine.',rng=>'A runner.']@<made:runner?docq>;

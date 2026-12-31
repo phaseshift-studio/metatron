@@ -6,7 +6,7 @@
 [== the human windows. Run it from the checkout root:                                             ==]
 [==   bin/metatron -b docs/apps/made/made.app.mtron                                                ==]
 [==                                                                                                ==]
-[== The project takes a snapshot on boot. Refresh it from the console with                         ==]
+[== Open the project without running its commands. Take a snapshot with                            ==]
 [== /dev/metatron/command/status().dom() and read */dev/metatron/runner/+/status/+.>>format        ==]
 [== ============================================================================================== ==]
 [space  => ::mem/space,
@@ -17,17 +17,8 @@ import(/m/sys/ui,ui);
 fsspace::[pattern=>app:#,route=>[app:=><docs/apps/made/>]]@::mem/space/app;
 import(*<app:made.instset.mtron>,made);
 import(/m/math,math);
-[== The project supplies the command and indexes the runners by their original host names. ==]
-|inst?rec<=str(){
-  as(json::T).as(rec::T).-<.-<[
-    dom()=>-<[dom()=>rng().-<.-<[dom()=>rng().join([format=>!rshift(line)])].sum()].as(made:runner::T)
-  ].sum()
-}@/dev/metatron/command/runners;
-|inst?rec<=#{*}(){
-  bash(cmd=>'bin/metatron-remote status --json',timeout=>second::90.0)>>0.
-    /dev/metatron/command/runners().to(/dev/metatron/runner)
-}@/dev/metatron/command/status;
-/dev/metatron/command/status().count();
-print("Refresh with /dev/metatron/command/status().dom() then read */dev/metatron/runner/+/status/+.>>format\n");
+fsspace::[pattern=>fs:#,route=>[fs: => <>]]@::mem/space/fs;
+*<fs:.made/metatron.made.mtron>.to(/dev/metatron);
+print("Take a snapshot with /dev/metatron/command/status().dom() then read */dev/metatron/runner/+/status/+.>>format\n");
 print("{{g}}made{{X}} ready -- docs/apps/made/made.instset.mtron imported\n");
 console::[header=>'mADE -- metatron agent development environment']@/sys/console;
