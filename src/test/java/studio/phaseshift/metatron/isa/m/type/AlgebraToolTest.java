@@ -900,6 +900,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         assertEquals(
                 3,
                 rec.uncheckable().lstValue().stream()
+                        .filter(result -> uri(OP).equals(result.asRec().atDirect(uri(ROLE))))
                         .filter(result -> result.asRec()
                                 .at(uri(REASON))
                                 .equals(str("the instruction declares no idempotent law")))
