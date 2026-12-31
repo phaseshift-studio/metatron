@@ -132,7 +132,7 @@ public class AnalyzerTest extends AbstractMetatronTest {
 
     private static Analysis measured(final long sent, final long... splits) {
         final Analyzer analyzer = new BasicAnalyzer();
-        analyzer.incr(f(WIRE).extend(f(SENT)), sent);
+        analyzer.incr(f(WIRE).extend(MESSAGE).extend(f(SENT)), sent);
         for (final long split : splits)
             analyzer.record(f(APPLY).extend(f(SPLIT)), split);
         return analyzer.analysis();
@@ -273,7 +273,7 @@ public class AnalyzerTest extends AbstractMetatronTest {
         try {
             final List<Future<?>> running = IntStream.range(0, threads).<Future<?>>mapToObj(t -> pool.submit(() -> {
                 for (int i = 1; i <= each; i++) {
-                    analyzer.incr(f(WIRE).extend(f(SENT)), 1L);
+                    analyzer.incr(f(WIRE).extend(MESSAGE).extend(f(SENT)), 1L);
                     analyzer.record(f(APPLY).extend(f(SPLIT)), i);
                 }
             })).toList();
@@ -283,7 +283,7 @@ public class AnalyzerTest extends AbstractMetatronTest {
             pool.shutdownNow();
         }
         final Analysis analysis = analyzer.analysis();
-        assertEquals((long) threads * each, read(analysis, "wire/sent"), "every increment counted");
+        assertEquals((long) threads * each, read(analysis, "wire/message/sent"), "every increment counted");
         assertEquals((long) threads * each, read(analysis, "apply/split/count"), "every observation counted");
         assertEquals((long) threads * each * (each + 1) / 2, read(analysis, "apply/split/total"), "and summed");
         assertEquals(1L, read(analysis, "apply/split/min"), "the least kept");
@@ -297,13 +297,13 @@ public class AnalyzerTest extends AbstractMetatronTest {
     @Test
     void shouldHandAReaderAValue() {
         final Analyzer analyzer = new BasicAnalyzer();
-        analyzer.incr(f(WIRE).extend(f(SENT)), 1L);
+        analyzer.incr(f(WIRE).extend(MESSAGE).extend(f(SENT)), 1L);
         final Analysis before = analyzer.analysis();
-        analyzer.incr(f(WIRE).extend(f(SENT)), 1L);
-        assertEquals(1L, read(before, "wire/sent"), "a read is the meters as they stood");
-        assertEquals(2L, read(analyzer.analysis(), "wire/sent"), "and the next read is fresh");
-        before.at(uri(WIRE)).asRec().jvm().put(uri(SENT), BasicAnalysis.counter(99L));
-        assertEquals(2L, read(analyzer.analysis(), "wire/sent"), "a reader's write never reaches the meters");
+        analyzer.incr(f(WIRE).extend(MESSAGE).extend(f(SENT)), 1L);
+        assertEquals(1L, read(before, "wire/message/sent"), "a read is the meters as they stood");
+        assertEquals(2L, read(analyzer.analysis(), "wire/message/sent"), "and the next read is fresh");
+        before.at(uri("wire/message")).asRec().jvm().put(uri(SENT), BasicAnalysis.counter(99L));
+        assertEquals(2L, read(analyzer.analysis(), "wire/message/sent"), "a reader's write never reaches the meters");
     }
 
     // ======================== the monoid ========================
@@ -314,7 +314,7 @@ public class AnalyzerTest extends AbstractMetatronTest {
         final Analysis b = measured(2L, 30L, 5L);
         final Analysis c = measured(4L, 20L);
         final Analysis ab = Analysis.Helper.merge(a, b);
-        assertEquals(3L, read(ab, "wire/sent"), "counters add");
+        assertEquals(3L, read(ab, "wire/message/sent"), "counters add");
         assertEquals(3L, read(ab, "apply/split/count"), "timers combine their counts");
         assertEquals(45L, read(ab, "apply/split/total"), "and their totals");
         assertEquals(5L, read(ab, "apply/split/min"), "the least of the leasts");
@@ -328,7 +328,7 @@ public class AnalyzerTest extends AbstractMetatronTest {
         final Analyzer flow = new BasicAnalyzer();
         flow.incr(f(FLOW).extend(f(MONADS)), 6L);
         final Analysis union = Analysis.Helper.merge(a, flow.analysis());
-        assertEquals(1L, read(union, "wire/sent"), "a's probes survive");
+        assertEquals(1L, read(union, "wire/message/sent"), "a's probes survive");
         assertEquals(6L, read(union, "flow/monads"), "and so do the other's");
     }
 
@@ -376,7 +376,7 @@ public class AnalyzerTest extends AbstractMetatronTest {
         final Machine machine = Machine.current().push(f("~::analyzer_write::"));
         try {
             final Analyzer analyzer = machine.<Component>at(uri(component)).analyzer();
-            analyzer.incr(f(WIRE).extend(f(SENT)), 2L);
+            analyzer.incr(f(WIRE).extend(MESSAGE).extend(f(SENT)), 2L);
             final fURI at = f("~::" + component).extend(ANALYZER);
             Machine.write(at.extend(STEP), jnt(400));
             assertEquals(400L, analyzer.atDirect(uri(STEP)).intValue(), "a field write is received in the analyzer itself");
@@ -384,15 +384,15 @@ public class AnalyzerTest extends AbstractMetatronTest {
             Machine.write(at, rec(uri(STEP), jnt(300)));
             assertSame(analyzer, machine.<Component>at(uri(component)).analyzer(), "a write at the analyzer never replaces it");
             assertEquals(300L, analyzer.atDirect(uri(STEP)).intValue(), "it declares the settings");
-            assertEquals(2L, read(analyzer.analysis(), "wire/sent"), "and the meters behind it are kept");
+            assertEquals(2L, read(analyzer.analysis(), "wire/message/sent"), "and the meters behind it are kept");
             Machine.write(at.extend(ANALYSIS), jnt(5));
-            assertEquals(2L, Machine.read(at.extend(ANALYSIS).extend(WIRE).extend(SENT)).intValue(),
+            assertEquals(2L, Machine.read(at.extend(ANALYSIS).extend(WIRE).extend(MESSAGE).extend(SENT)).intValue(),
                     "an analysis is derived from its meters, and takes no write");
             // the mtron written form of the same declaration: an update of the analyzer read where it lives
             ObjmtronSerializer.parse("@~::" + component + "/analyzer >>= [step => 200]").apply();
             assertEquals(200L, machine.<Component>at(uri(component)).analyzer().atDirect(uri(STEP)).intValue(),
                     "an update declares a setting");
-            assertEquals(2L, read(machine.<Component>at(uri(component)).analyzer().analysis(), "wire/sent"),
+            assertEquals(2L, read(machine.<Component>at(uri(component)).analyzer().analysis(), "wire/message/sent"),
                     "and keeps the meters");
         } finally {
             machine.pop();
@@ -440,18 +440,18 @@ public class AnalyzerTest extends AbstractMetatronTest {
             }));
             final Analyzer network = machine.network().analyzer();
             for (int i = 0; i < 200; i++)
-                network.incr(f(WIRE).extend(f(SENT)), 1L);
+                network.incr(f(WIRE).extend(MESSAGE).extend(f(SENT)), 1L);
             CommonUtil.sleepThread(PUBLISHED_MS);
             assertEquals(1, heard.get(), "a burst rides one publication, not one per change");
-            assertEquals(200L, read(last.get(), "wire/sent"), "and the publication carries every change before it");
+            assertEquals(200L, read(last.get(), "wire/message/sent"), "and the publication carries every change before it");
             CommonUtil.sleepThread(PUBLISHED_MS);
             assertEquals(1, heard.get(), "a quiet analyzer publishes nothing");
-            network.incr(f(WIRE).extend(f(SENT)), 1L);
+            network.incr(f(WIRE).extend(MESSAGE).extend(f(SENT)), 1L);
             CommonUtil.sleepThread(PUBLISHED_MS);
             assertEquals(2, heard.get(), "the next change is the next publication");
-            assertEquals(201L, read(last.get(), "wire/sent"), "carrying the meters as they stand");
+            assertEquals(201L, read(last.get(), "wire/message/sent"), "carrying the meters as they stand");
             Machine.write(f("~::net/analyzer/analysis").addQ(SUBQ), noobj());
-            network.incr(f(WIRE).extend(f(SENT)), 1L);
+            network.incr(f(WIRE).extend(MESSAGE).extend(f(SENT)), 1L);
             CommonUtil.sleepThread(PUBLISHED_MS);
             assertEquals(2, heard.get(), "an unsubscribed analyzer reaches no one");
         } finally {
@@ -497,7 +497,7 @@ public class AnalyzerTest extends AbstractMetatronTest {
                 return noobj();
             }));
             final List<fURI> running = listedThreads(RUN);
-            machine.network().analyzer().incr(f(WIRE).extend(f(SENT)), 1L);
+            machine.network().analyzer().incr(f(WIRE).extend(MESSAGE).extend(f(SENT)), 1L);
             final List<fURI> scheduled = listedThreads(RUN).stream().filter(thread -> !running.contains(thread)).toList();
             CommonUtil.sleepThread(PUBLISHED_MS);
             assertNotNull(heardOn.get(), "the subscriber hears the change");
@@ -601,14 +601,14 @@ public class AnalyzerTest extends AbstractMetatronTest {
             final AtomicBoolean refusing = new AtomicBoolean(true);
             refuseThreads(machine, refusing);
             final Analyzer network = machine.network().analyzer();
-            network.incr(f(WIRE).extend(f(SENT)), 1L);
+            network.incr(f(WIRE).extend(MESSAGE).extend(f(SENT)), 1L);
             CommonUtil.sleepThread(PUBLISHED_MS);
             assertEquals(0, heard.get(), "a change whose publication cannot be made goes unpublished");
             refusing.set(false);
-            network.incr(f(WIRE).extend(f(SENT)), 1L);
+            network.incr(f(WIRE).extend(MESSAGE).extend(f(SENT)), 1L);
             CommonUtil.sleepThread(PUBLISHED_MS);
             assertEquals(1, heard.get(), "and the next change publishes");
-            assertEquals(2L, read(last.get(), "wire/sent"), "carrying the change that went unpublished");
+            assertEquals(2L, read(last.get(), "wire/message/sent"), "carrying the change that went unpublished");
         } finally {
             machine.pop();
         }
@@ -627,7 +627,7 @@ public class AnalyzerTest extends AbstractMetatronTest {
                 heard.add(pub.asLst().lstValue().getFirst().uriValue().toString());
                 return noobj();
             }));
-            machine.network().analyzer().incr(f(WIRE).extend(f(SENT)), 1L);
+            machine.network().analyzer().incr(f(WIRE).extend(MESSAGE).extend(f(SENT)), 1L);
             machine.processor().analyzer().incr(f(FLOW).extend(f(MONADS)), 1L);
             CommonUtil.sleepThread(PUBLISHED_MS);
             final fURI root = machine.vid().resolve();
@@ -1432,17 +1432,17 @@ public class AnalyzerTest extends AbstractMetatronTest {
         try {
             // a pushed machine's network is a level of its own, with meters of its own: they start at zero
             final Analyzer analyzer = machine.network().analyzer();
-            analyzer.incr(f(WIRE).extend(f(SENT)), 100L);
-            analyzer.incr(f(WIRE).extend(f(RECV)), 50L);
-            // total = wire/sent + wire/recv, attached to the analyzer as a derived (auto) field
+            analyzer.incr(f(WIRE).extend(MESSAGE).extend(f(SENT)), 100L);
+            analyzer.incr(f(WIRE).extend(MESSAGE).extend(f(RECV)), 50L);
+            // total = wire/message/sent + wire/message/recv, attached to the analyzer as a derived (auto) field
             Machine.write(f("~::net/analyzer/total"),
                     auto_(instLambda(lhs -> {
                         final Analysis analysis = analyzer.analysis();
-                        return jnt(analysis.at(uri("wire/sent")).intValue() + analysis.at(uri("wire/recv")).intValue());
+                        return jnt(analysis.at(uri("wire/message/sent")).intValue() + analysis.at(uri("wire/message/recv")).intValue());
                     })).tryToInst());
             assertEquals(150L, Machine.read(f("~::net/analyzer/total")).intValue(),
                     "a derived field computes over the live analysis");
-            analyzer.incr(f(WIRE).extend(f(SENT)), 5L);
+            analyzer.incr(f(WIRE).extend(MESSAGE).extend(f(SENT)), 5L);
             assertEquals(155L, Machine.read(f("~::net/analyzer/total")).intValue(),
                     "and re-derives as the meters move");
             assertTrue(Machine.read(f("~::net/analyzer/analysis")).asRec().at(uri("total")).isNoObj(),

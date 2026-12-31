@@ -253,7 +253,7 @@ public class StatusLine implements Runnable, AutoCloseable {
      * never changed again. A pure function of the analysis it is handed, so it is tested like the banner.
      */
     static String netMarkup(final String fore, final String back, final Analysis analysis) {
-        final ToLongFunction<fURI> wire = probe -> analysis.at(uri(f(WIRE).extend(probe))).orElse(jnt(0)).intValue();
+        final ToLongFunction<fURI> wire = probe -> analysis.at(uri(f(WIRE).extend(MESSAGE).extend(probe))).orElse(jnt(0)).intValue();
         return " {{W}}↓{{%s&[%s]}}%d {{W}}↑{{%s&[%s]}}%d".formatted(
                 fore, back, wire.applyAsLong(f(RECV)),
                 fore, back, wire.applyAsLong(f(SENT)));

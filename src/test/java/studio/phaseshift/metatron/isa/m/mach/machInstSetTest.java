@@ -121,7 +121,7 @@ public class machInstSetTest extends AbstractInstSetTest {
     private static final String DECISION_INPUTS =
             "reads=>[</weather/+/{name:A,temp:B}>],workload=>[scan=>4],resources=>[capacity_bytes=>3600],objective=>[min=>wire_bytes]";
     private static final String CANDIDATE =
-            "[structure=>[parts=>[]],code=>start(1).plus(1),analysis=>analysis::[wire=>[sent=>counter::2]],"
+            "[structure=>[parts=>[]],code=>start(1).plus(1),analysis=>analysis::[wire=>[message=>[sent=>counter::2]]],"
                     + "validation=>[traversals=>[taos],mismatches=>[taos=>[expected=>[taos=>23],actual=>[taos=>15]]]],"
                     + "cost=>[setup=>[wire_bytes=>80],per_operation=>[scan=>[requests=>1,wire_bytes=>8]]]]";
     private static final String CANDIDATES = "candidates=>[local=>" + CANDIDATE + "]";

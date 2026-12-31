@@ -320,7 +320,7 @@ public class NetworkPanelTool extends AccordionWidget {
         final List<LineUI> lines = new ArrayList<>();
         // THE COUNTS ARE THE NETWORK'S METERS, not the window's: the wire is counted at its taps, beside the rows, so a
         // frozen view still reports the live totals
-        final ToLongFunction<fURI> wire = probe -> analysis.at(uri(f(WIRE).extend(probe))).orElse(jnt(0)).intValue();
+        final ToLongFunction<fURI> wire = probe -> analysis.at(uri(f(WIRE).extend(MESSAGE).extend(probe))).orElse(jnt(0)).intValue();
         lines.add(new LineUI(MiniWidget.clip("{{c}}↓{{y}}%d {{c}}↑{{y}}%d  {{y}}%d peer%s%s"
                         .formatted(wire.applyAsLong(f(RECV)),
                                 wire.applyAsLong(f(SENT)),

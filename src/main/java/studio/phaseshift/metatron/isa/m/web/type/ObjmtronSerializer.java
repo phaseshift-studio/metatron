@@ -32,6 +32,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.c.cInt;
@@ -810,8 +811,13 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
 
     @Override
     public Obj read(final String data) throws MTronException {
+        return this.read(data, ignored -> {});
+    }
+
+    /** Observe the input of an evaluating reader before its program runs. */
+    public Obj read(final String data, final Consumer<Obj> before) {
         try {
-            return Machine.evaluate(data);
+            return Machine.evaluate(data, before);
         } catch (final Exception e) {
             try {
                 return ObjmtronSerializer.parse(data);

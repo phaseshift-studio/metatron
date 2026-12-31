@@ -481,11 +481,19 @@ construction, so its analyzer holds that socket's analysis, read by its registry
 message is a `read` at its wire address, a sent message a `write` there, a hang-up a write of `noobj` (a `delete`),
 and `connections` a gauge beside them. `<scheme>://host:port/#?analq` collates the readings of the socket's addresses
 that asked to be measured. Each socket's q-proc holds its own analyzer, so two servers on one machine never
-share meters — and the network's `~::net/analyzer` still counts the WIRE (`wire/sent`, `wire/recv`, every frame
+share meters — and the network's `~::net/analyzer` still counts the WIRE (`wire/message/sent`, `wire/message/recv`, every frame
 either way), which is a different question from the work one server did, and gauges the peers it holds (`peer`,
 sampled when the analysis is read, so a connect shows before any frame is sent). An `?analq` read of a local socket is
 answered locally even while a peer is declared at that origin: the meters of a socket this machine holds are not a
 peer's to answer.
+
+At `*::net/analyzer/analysis/wire`, each of three counters has a `sent` and a `recv` direction.
+`message` counts WebSocket messages. `byte` counts their payload bytes, including any printed mtron header,
+excluding WebSocket framing. `monad` counts the input carried by a leading `start()` before evaluation.
+A bag of three values reduced by `count()` sends three inputs and returns one. A list or a file reference
+travels as one value regardless of its contents. A finite nonnegative point supplies its multiplicity.
+A negative or open coefficient counts as one item. Subtract readings taken before and after the operation
+to obtain its traffic on an otherwise idle machine.
 
 Read a listener's analysis by its registry key, for example `*::net/listener/http/localhost/8777?analq`.
 `*::net/listener/http/#?analq` streams the analyses of matching HTTP sockets. Append `.sum()` to add their
@@ -495,7 +503,7 @@ A metric no producer records can be attached to the analyzer as a **derived `!` 
 analysis, pulled on demand (the mtron form of a recording rule):
 
 ```mtron_pre
-[NO_OUTPUT] ~::net/analyzer/total -> !*~::net/analyzer/analysis/wire/sent.plus(*~::net/analyzer/analysis/wire/recv)
+[NO_OUTPUT] ~::net/analyzer/total -> !*~::net/analyzer/analysis/wire/message/sent.plus(*~::net/analyzer/analysis/wire/message/recv)
 ```
 
 `*~::net/analyzer/total` then answers the sum, re-derived each read, and stays a sibling of the mergeable

@@ -114,6 +114,7 @@ public interface WebSocketObj extends Rec, Closeable {
      */
     default void onMessage(final WebSocket conn, final String message) {
         final Obj obj = this.getIO().input().fromBytes(message);
+        Network.Helper.received(Machine.current().network().analyzer(), obj);
         this.onMessage(conn, obj.isFail() ? obj.asFail().caughtTransient() : obj);
     }
 
@@ -174,22 +175,31 @@ public interface WebSocketObj extends Rec, Closeable {
             }
             final MIME.MIMEType outType = this.getIO().output();
             final ByteBuffer bytes = outType.serializer().outputBytes(frame);
+            final int size;
             if (outType.isText()) {
                 // send as a websocket text frame so clients using onText listeners receive it
                 final String outgoing = new String(bytes.array(), StandardCharsets.UTF_8);
                 // AN ANSWER THAT PRINTED LEADS WITH WHAT IT PRINTED, taken once the answer is written: an mtron reader
                 // drops the header as a comment, a header-aware one acts on it
-                this.getWebSocket().send(ANSWERING.isBound() && this == ANSWERING.get().session()
+                final String payload = ANSWERING.isBound() && this == ANSWERING.get().session()
                                                  && (outType.isMtron() || outType.isMtronUI())
                                                  ? mSystem.Helper.header(ANSWERING.get().printed().take()) + outgoing
-                                                 : outgoing);
+                                                 : outgoing;
+                size = payload == outgoing ? bytes.array().length : payload.getBytes(StandardCharsets.UTF_8).length;
+                this.getWebSocket().send(payload);
                 this.logger().status(DEBUG, "sent %s to %s", frame, this.getWebSocket().getRemoteSocketAddress());
             } else {
+                size = bytes.remaining();
                 this.getWebSocket().send(bytes);
             }
             // THE WIRE IS COUNTED WHERE IT IS: below the q-procs, which see only the writes this machine addresses at a
             // peer — never a reply, never an inbound push — so a ?subq could not feed these meters
-            Analyzer.Helper.incr(Machine.current().network().analyzer(), Network.WIRE_SENT, 1L);
+            final Analyzer analyzer = Machine.current().network().analyzer();
+            if (null != analyzer) {
+                analyzer.incr(Network.WIRE_MESSAGE_SENT, 1L);
+                analyzer.incr(Network.WIRE_BYTE_SENT, size);
+                analyzer.incr(Network.WIRE_MONAD_SENT, Network.Helper.wireMonads(frame));
+            }
             // ... AND A SERVER COUNTS ITS OWN REPLY AS A WRITE AT THE ROUTE IT SERVED, in the socket's own analyzer:
             // the network's wire meters say what crossed this vm's sockets, the listener's say what one server did
             final Listener served = this.listener();

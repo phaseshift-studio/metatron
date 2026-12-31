@@ -44,7 +44,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *   {@link Helper} (the per-step probes of the processor and {@code repeat()} still record directly, until their
  *   per-step cost is measured). It never writes a rec: the meters are lock-free cells, so a socket frame or a monad step
  *   pays an atomic add — never a map copy, a type check or a store write;</li>
- *   <li><b>reading</b> is anyone's, in mtron: {@code *~::net/analyzer/analysis/wire/sent};</li>
+ *   <li><b>reading</b> is anyone's, in mtron: {@code *~::net/analyzer/analysis/wire/message/sent};</li>
  *   <li><b>subscribing</b> is the space's own pubsub: {@code ~::+/analyzer/analysis?subq -> sub::[code=>…]} receives
  *   {@code pub::[<address>, analysis::T]} at most once per {@code step} (millis), and only after a change;</li>
  *   <li><b>{@code profile}</b> is the uri a processor profiles every evaluation it mints into, the one analyzer kept
@@ -55,7 +55,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *   {@code ~::<component>/analyzer/analysis/<probe> -> noobj} mutes the one probe, and its subtree (see {@link #mute}).</li>
  * </ul>
  * <p>
- * A PROBE IS A PATH: {@code wire/recv}, {@code resolve/inst_resolve}, {@code per_inst/0/time}. The analysis nests a
+ * A PROBE IS A PATH: {@code wire/message/recv}, {@code resolve/inst_resolve}, {@code per_inst/0/time}. The analysis nests a
  * probe as deep as its path, so a read traversals it ({@code *~::net/analyzer/analysis/wire}).
  * <p>
  * An analyzer sits at its owner's address (Marko, 2026-11-22/23): a component's at {@code ~::<component>/analyzer}, in

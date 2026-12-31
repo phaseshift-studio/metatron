@@ -48,6 +48,7 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
 
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -432,11 +433,42 @@ public class wsServerTest extends AbstractMetatronTest {
         final Obj warm = network.submit(this.socket, ObjmtronSerializer.parse("1.plus(1)"));
         assertFalse(warm.isFail(), "the socket answers: " + warm);
         // client and server share this machine's network, so its wire counts the server's arrivals and the client's
-        final long before = Machine.read(f("::net/analyzer/analysis/wire/recv")).orElse(jnt(0)).intValue();
-        final Obj seen = network.submit(this.socket, ObjmtronSerializer.parse("*::net/analyzer/analysis/wire/recv"));
+        final long before = Machine.read(f("::net/analyzer/analysis/wire/message/recv")).orElse(jnt(0)).intValue();
+        final Obj seen = network.submit(this.socket, ObjmtronSerializer.parse("*::net/analyzer/analysis/wire/message/recv"));
         assertFalse(seen.isFail(), "the program answered: " + seen);
         assertEquals(before + 1L, seen.orElse(jnt(0)).intValue(),
                 "the program read the wire with its own frame already counted: " + seen);
+    }
+
+    private static long wire(final String path) {
+        return Machine.read(f("::net/analyzer/analysis/wire/" + path)).orElse(jnt(0)).intValue();
+    }
+
+    @Test
+    void testWireCountsTheInputBeforeReductionAndTheUtf8Payload() throws Exception {
+        wsServer.serve(this.socket, mtron("/mtron"));
+        final BlockingQueue<String> replies = new LinkedBlockingQueue<>();
+        final WebSocketClient client = this.client("/mtron", replies);
+        try {
+            assertTrue(client.connectBlocking(5, TimeUnit.SECONDS));
+            final String source = "{'café','東京','🐓'}.count()";
+            for (int pass = 0; pass < 2; pass++) {
+                final long bytes = wire("byte/recv");
+                final long inputs = wire("monad/recv");
+                final long sent = wire("byte/sent");
+                final long outputs = wire("monad/sent");
+                client.send(source);
+                final String reply = replies.poll(5, TimeUnit.SECONDS);
+                assertNotNull(reply);
+                assertEquals("3", reply.trim());
+                assertEquals(source.getBytes(StandardCharsets.UTF_8).length, wire("byte/recv") - bytes);
+                assertEquals(3L, wire("monad/recv") - inputs);
+                assertEquals(reply.getBytes(StandardCharsets.UTF_8).length, wire("byte/sent") - sent);
+                assertEquals(1L, wire("monad/sent") - outputs);
+            }
+        } finally {
+            client.closeBlocking();
+        }
     }
 
     /**
@@ -452,10 +484,10 @@ public class wsServerTest extends AbstractMetatronTest {
         try {
             assertTrue(client.connectBlocking(2, TimeUnit.SECONDS), "the client connects the route");
             // the raw client's own frames are no machine's: this machine's wire counts only what the server takes
-            final long before = Machine.read(f("::net/analyzer/analysis/wire/recv")).orElse(jnt(0)).intValue();
+            final long before = Machine.read(f("::net/analyzer/analysis/wire/message/recv")).orElse(jnt(0)).intValue();
             client.send("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}");
             assertNotNull(replies.poll(5, TimeUnit.SECONDS), "the server answers the assertiong");
-            assertEquals(before + 1L, Machine.read(f("::net/analyzer/analysis/wire/recv")).orElse(jnt(0)).intValue(),
+            assertEquals(before + 1L, Machine.read(f("::net/analyzer/analysis/wire/message/recv")).orElse(jnt(0)).intValue(),
                     "the request crossed the wire into this machine");
             assertEquals(1L, this.reads(1L).at(uri("count")).intValue(), "and is a read in the socket's own analysis");
         } finally {
@@ -543,12 +575,12 @@ public class wsServerTest extends AbstractMetatronTest {
         Machine.write(f("::net/analyzer"), noobj());
         try {
             assertNull(network.analyzer(), "noobj removes the network's analyzer");
-            final long received = before.analysis().at(uri("wire/recv")).orElse(jnt(0)).intValue();
-            final long sent = before.analysis().at(uri("wire/sent")).orElse(jnt(0)).intValue();
+            final long received = before.analysis().at(uri("wire/message/recv")).orElse(jnt(0)).intValue();
+            final long sent = before.analysis().at(uri("wire/message/sent")).orElse(jnt(0)).intValue();
             // a network switched off still carries frames: the round trip answers
             checkEquality(LOG, jnt(3), network.submit(this.socket, ObjmtronSerializer.parse("1.plus(2)")), true);
-            assertEquals(received, before.analysis().at(uri("wire/recv")).orElse(jnt(0)).intValue(), "and counts none it receives");
-            assertEquals(sent, before.analysis().at(uri("wire/sent")).orElse(jnt(0)).intValue(), "and none it sends");
+            assertEquals(received, before.analysis().at(uri("wire/message/recv")).orElse(jnt(0)).intValue(), "and counts none it receives");
+            assertEquals(sent, before.analysis().at(uri("wire/message/sent")).orElse(jnt(0)).intValue(), "and none it sends");
         } finally {
             Machine.write(f("::net/analyzer"), rec());
         }
@@ -557,7 +589,7 @@ public class wsServerTest extends AbstractMetatronTest {
         assertTrue(after.analysis().at(uri("wire")).isNoObj(), "which count from zero: " + after.analysis());
         assertTrue(Machine.read(f("::net/analyzer/analysis/peer")).realValue() >= 1.0d, "the peer gauge registered with them");
         checkEquality(LOG, jnt(4), network.submit(this.socket, ObjmtronSerializer.parse("1.plus(3)")), true);
-        assertTrue(after.analysis().at(uri("wire/sent")).orElse(jnt(0)).intValue() > 0, "and the frames counted again");
+        assertTrue(after.analysis().at(uri("wire/message/sent")).orElse(jnt(0)).intValue() > 0, "and the frames counted again");
     }
 
     /**
@@ -641,7 +673,7 @@ public class wsServerTest extends AbstractMetatronTest {
             final mtron_wsHandler session = accepted.get(5, TimeUnit.SECONDS);
             Machine.current(child);
             final Analyzer analyzer = child.network().analyzer();
-            final long received = analyzer.analysis().at(uri("wire/recv")).orElse(jnt(0)).intValue();
+            final long received = analyzer.analysis().at(uri("wire/message/recv")).orElse(jnt(0)).intValue();
             Machine.write(f("~::net/analyzer/analysis").addQ(SUBQ), instLambda((pub, inst) -> {
                 heard.incrementAndGet();
                 answers.add(FutureObj.resolveFuture(session.apply(ObjmtronSerializer.parse("1.plus(2)"))));
@@ -661,7 +693,7 @@ public class wsServerTest extends AbstractMetatronTest {
             assertTrue(settled >= 1, "the route's machine went quiet after the subscriber's round trip: heard " + heard.get() + ", answers " + answers);
             checkEquality(LOG, jnt(3), answers.getFirst(), true);
             // COUNTED, NEVER ANNOUNCED: each reply crossed into the route's machine and is on its wire
-            assertEquals(received + answers.size(), analyzer.analysis().at(uri("wire/recv")).orElse(jnt(0)).intValue(),
+            assertEquals(received + answers.size(), analyzer.analysis().at(uri("wire/message/recv")).orElse(jnt(0)).intValue(),
                     "every reply is counted on the wire of the machine whose route it took");
         } finally {
             Machine.current(child);

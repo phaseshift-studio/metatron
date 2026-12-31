@@ -37,9 +37,10 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 @Isolated("Measures the coordinator's WebSocket traffic across three peers")
 public class PartitionTransportTest extends Experiment {
 
-    private record Wire(long sent, long received, long exchanges) {
+    private record Wire(long sent, long received, long bytes, long monads, long replies, long exchanges) {
         static Wire read() {
-            return new Wire(counter("sent"), counter("recv"), WireTrace.snapshot(0).exchanged());
+            return new Wire(counter("message/sent"), counter("message/recv"), counter("byte/sent"),
+                    counter("monad/sent"), counter("monad/recv"), WireTrace.snapshot(0).exchanged());
         }
 
         private static long counter(final String key) {
@@ -69,6 +70,11 @@ public class PartitionTransportTest extends Experiment {
             System.out.printf("LANES,%s,%d,%d%n", name, lanes, members);
             assertEquals(expected, members, name);
             assertEquals(lanes, after.exchanges - before.exchanges, name);
+            assertEquals(lanes, after.sent - before.sent, name);
+            assertEquals(lanes, after.received - before.received, name);
+            assertTrue(after.bytes > before.bytes, name);
+            assertEquals(expected, after.monads - before.monads, name);
+            assertEquals(lanes, after.replies - before.replies, name);
         }
         return lanes;
     }

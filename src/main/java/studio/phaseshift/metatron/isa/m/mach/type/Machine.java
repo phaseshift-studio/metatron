@@ -407,7 +407,13 @@ public interface Machine extends Rec, AutoCloseable {
      * @return the obj the program computed, or the {@code fail::T} that stopped it
      */
     public static Obj evaluate(final String source) {
+        return evaluate(source, ignored -> {});
+    }
+
+    /** Observe the compiled input once, before evaluation, including on a compiler cache hit. */
+    public static Obj evaluate(final String source, final Consumer<Obj> before) {
         final Obj compiled = compile(source);
+        before.accept(compiled);
         // a fail leaves the inst chain; it is returned as itself, never run
         return compiled.isFail() ? compiled : evaluate(noobj(), compiled.asCode(), true);
     }

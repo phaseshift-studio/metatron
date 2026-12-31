@@ -25,6 +25,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Addressable;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.NetworkTopology;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Binder;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Selector;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
@@ -55,6 +56,7 @@ import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.REPLY_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.ROOT_MACHINE_VID;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -130,9 +132,12 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
      * THE WIRE'S PROBES in a level's analyzer: the frames that crossed its sockets each way, counted where each one
      * crosses, and {@code peer}, a gauge of the peers the level holds, sampled when the analysis is read.
      */
-    fURI WIRE_SENT = f(WIRE).extend(SENT);
-
-    fURI WIRE_RECV = f(WIRE).extend(RECV);
+    fURI WIRE_MESSAGE_SENT = f(WIRE).extend(MESSAGE).extend(SENT);
+    fURI WIRE_MESSAGE_RECV = f(WIRE).extend(MESSAGE).extend(RECV);
+    fURI WIRE_BYTE_SENT = f(WIRE).extend("byte").extend(SENT);
+    fURI WIRE_BYTE_RECV = f(WIRE).extend("byte").extend(RECV);
+    fURI WIRE_MONAD_SENT = f(WIRE).extend(MONAD).extend(SENT);
+    fURI WIRE_MONAD_RECV = f(WIRE).extend(MONAD).extend(RECV);
     fURI PEER_GAUGE = f(PEER);
 
     default Rec roster() {
@@ -777,6 +782,42 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
      * string is the origin whose body runs.
      */
     class Helper {
+        /**
+         * Count the input carried by a program's leading start, before a reducer can replace it with its answer.
+         * An ordinary value carries its point multiplicity. An empty input carries zero. A reference, an open
+         * coefficient or a signed correction travels as one item. Never project a poly or drain a lazy stream.
+         */
+        public static long wireMonads(final Obj frame) {
+            Obj value = frame;
+            // A request without a vid travels as reply(program, tag). Inspect only that envelope and
+            // the initial input. In particular a reference inside a record stays a reference.
+            for (int depth = 0; depth < 2 && (value.isCode() || value.isInst()); depth++) {
+                final List<Inst> chain = value.asCall().insts();
+                if (chain.isEmpty()) break;
+                final Inst head = chain.getFirst();
+                final fURI op = head.tid().basePath();
+                if (!head.args().isLst() || head.args().lstValue().isEmpty()) break;
+                if (START_INST_TID.equals(op)) {
+                    value = head.args().lstValue().getFirst();
+                    break;
+                }
+                if (depth != 0 || !REPLY_INST_TID.equals(op)) break;
+                value = head.args().lstValue().getFirst();
+            }
+            final cInt count = value.c();
+            return count.isExact() && null != count.min() && count.min() >= 0 ? count.min() : 1L;
+        }
+
+        public static void received(final Analyzer analyzer, final int bytes) {
+            Analyzer.Helper.incr(analyzer, WIRE_MESSAGE_RECV, 1L);
+            Analyzer.Helper.incr(analyzer, WIRE_BYTE_RECV, bytes);
+        }
+
+        public static void received(final Analyzer analyzer, final Obj input) {
+            if (null != analyzer)
+                analyzer.incr(WIRE_MONAD_RECV, wireMonads(input));
+        }
+
 
         /**
          * Hosts that all denote "this machine" — a server bound to the first is reachable at the others.

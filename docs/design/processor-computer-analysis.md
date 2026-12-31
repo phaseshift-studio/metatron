@@ -296,7 +296,7 @@ compiler's typer and the processor's tracer. Every metric in metatron follows th
    ```
    analyzer::[analysis => analysis::T, step => int::T, profile => bool::T]
 
-   *~/network/analyzer/analysis/wire/sent           [-- read live: the meters as they stand --]
+   *~/network/analyzer/analysis/wire/message/sent           [-- read live: the meters as they stand --]
    ~/processor/analyzer/profile -> true             [-- a write sets a setting in place --]
    ~/network/analyzer -> [step=>1000]               [-- a write AT the analyzer declares settings, never replaces it --]
    ~/processor/analyzer -> noobj                    [-- OFF: the analyzer is removed, and nothing records into it --]
@@ -369,7 +369,7 @@ records into `Analyzer.PROFILE`.
   is the gate's choice:
   the owner's for the cheap meters that are always on (`network.analyzer()`, the processor's evaluations, a server's
   `analyzer()`), the run's
-  (`Analyzer.PROFILE.get()`) for the costly ones a profile switches on. A probe is one path (`wire/recv`,
+  (`Analyzer.PROFILE.get()`) for the costly ones a profile switches on. A probe is one path (`wire/message/recv`,
   `resolve/inst_resolve`), held in a `static final` so a probe nobody measures costs no `f()`.
 
   | verb | meter |
@@ -415,7 +415,7 @@ records into `Analyzer.PROFILE`.
 - **A server** (`http_server`, `ws_server`, `mqtt_server`) takes the q-procs its config declares on a socket it binds (`Listener.declare`, an analq replacing the built-in one; a config that joins a held socket changes nothing). It is an addressable source carrying its own `?analq` from
   construction (`Listener`), so `*<origin>/#?analq` answers that socket's analysis: a request or a received message is
   a read at its wire address (timed over its whole answer and counted with that latency once the answer is given;
-  only the wire, `wire/recv`, counts a frame as it arrives), a sent message a write, a hang-up a write of `noobj`, and
+  only the wire, `wire/message/recv`, counts a frame as it arrives), a sent message a write, a hang-up a write of `noobj`, and
   `connections` a gauge set through the verbs. Two servers on one machine never share meters.
 - The 2026-11-15 design bound each server to a shared bucket under the network's analyzer
   (`analyzer => ~/network/analyzer/web_analyzer/http`, resolved by `Analyzable.Helper.locateBase`). The per-socket
@@ -426,7 +426,9 @@ records into `Analyzer.PROFILE`.
 
 | component | probe | kind | where it is counted |
 |---|---|---|---|
-| network | `wire/sent`, `wire/recv` | counter | `WebSocketObj.send`; a frame as it arrives, before it is read or run (`wsServer.evaluate` for a server's session, `WebSocketRecClient.received` for a client) |
+| network | `wire/byte/sent`, `wire/byte/recv` | counter | WebSocket payload bytes, including mtron headers |
+| network | `wire/monad/sent`, `wire/monad/recv` | counter | input multiplicity before the program runs |
+| network | `wire/message/sent`, `wire/message/recv` | counter | `WebSocketObj.send`; a frame as it arrives, before it is read or run (`wsServer.evaluate` for a server's session, `WebSocketRecClient.received` for a client) |
 | network | `peer` | gauge, sampled when read | `BasicNetwork`, registered with each analyzer the level is given: the peers it holds |
 | processor | `eval`, `time` | counter, timer | `BasicSwarmComputer`'s run: counted as it starts, timed to its end, nested evaluations included |
 | processor | `fail` | counter | `BasicSwarmComputer`, each uncaught fail a run halts with, beside its filing in the computer's stack |
@@ -445,8 +447,8 @@ records into `Analyzer.PROFILE`.
 evaluation while the processor's `profile` setting is on. Either is held by the first computer minted under it, so its
 probes are read at `~/processor/computer/<n>/analyzer/analysis`.
 
-The status line's wire gauge (`↓ ↑`) and the network panel's summary read the network analyzer's `wire/recv` and
-`wire/sent`, and the panel repaints as a `?subq` subscriber to it. `profile()` builds its whole `profile_report::T` report
+The status line's wire gauge (`↓ ↑`) and the network panel's summary read the network analyzer's `wire/message/recv` and
+`wire/message/sent`, and the panel repaints as a `?subq` subscriber to it. `profile()` builds its whole `profile_report::T` report
 from its scoped analyzer, the `cache` section included: the type graph's hits and misses during the timed runs.
 
 **Retired.** The analyzer's `enabled` setting (2026-11-23): off is a `noobj` write, at the analyzer or at one probe of

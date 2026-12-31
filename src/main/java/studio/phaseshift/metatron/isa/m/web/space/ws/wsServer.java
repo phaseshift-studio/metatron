@@ -49,6 +49,7 @@ import studio.phaseshift.metatron.util.MTronException;
 
 import java.net.InetSocketAddress;
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.*;
 
@@ -551,7 +552,7 @@ public final class wsServer extends Listener {
         }
     }
 
-    private void message(final WebSocket conn, final String message) {
+    private void message(final WebSocket conn, final String message, final int size) {
         final Session session = this.sessions.get(conn);
         if (null == session)
             return;
@@ -570,15 +571,15 @@ public final class wsServer extends Listener {
         // their order, on the worker.
         if (session.rec() instanceof mtron_wsHandler program && program.evaluates()
                 || session.rec() instanceof mcp_wsHandler)
-            ThreadExecutor.instance().execute(() -> guard(conn, () -> this.evaluate(conn, session, message)));
+            ThreadExecutor.instance().execute(() -> guard(conn, () -> this.evaluate(conn, session, message, size)));
         else
-            this.evaluate(conn, session, message);
+            this.evaluate(conn, session, message, size);
     }
 
     /**
      * One frame, evaluated as the machine whose route the connection took, on the thread that runs it.
      */
-    private void evaluate(final WebSocket conn, final Session session, final String message) {
+    private void evaluate(final WebSocket conn, final Session session, final String message, final int size) {
         session.evaluating().add(Thread.currentThread());
         try {
             // a hang-up between the lookup and here found no thread to interrupt, so the session is asked for again
@@ -594,7 +595,10 @@ public final class wsServer extends Listener {
                     final boolean outer = Analyzer.REPLY.get();
                     Analyzer.REPLY.set(outer || WebSocketObj.observed(session.rec()));
                     try {
-                        Analyzer.Helper.incr(Machine.current().network().analyzer(), Network.WIRE_RECV, 1L);
+                        final Analyzer analyzer = Machine.current().network().analyzer();
+                        Network.Helper.received(analyzer, size);
+                        if (session.rec() instanceof mcp_wsHandler)
+                            Analyzer.Helper.incr(analyzer, Network.WIRE_MONAD_RECV, 1L);
                         // THE WINDOW COUNTS THE INBOUND FRAME TOO, at the meter's own tap: a frame that arrives on
                         // a served socket has no round trip waiting for it HERE (the far side connected us), so it is a
                         // recv in the wire's ledger. Without it a machine whose traffic is all inbound — the portal
@@ -740,12 +744,12 @@ public final class wsServer extends Listener {
 
         @Override
         public void onMessage(final WebSocket conn, final String message) {
-            guard(conn, () -> wsServer.this.message(conn, message));
+            guard(conn, () -> wsServer.this.message(conn, message, message.getBytes(StandardCharsets.UTF_8).length));
         }
 
         @Override
         public void onMessage(final WebSocket conn, final ByteBuffer message) {
-            guard(conn, () -> wsServer.this.message(conn, new String(message.array())));
+            guard(conn, () -> wsServer.this.message(conn, StandardCharsets.UTF_8.decode(message.duplicate()).toString(), message.remaining()));
         }
 
         @Override

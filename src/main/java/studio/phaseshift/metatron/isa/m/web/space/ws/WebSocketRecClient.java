@@ -35,10 +35,12 @@ import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.web.type.MIME;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.io.Closeable;
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
@@ -253,7 +255,7 @@ public class WebSocketRecClient extends WebSocketClient implements Rec, Closeabl
     // reads the frame as it always did, the header dropped with its comments.
     @Override
     public void onMessage(final String message) {
-        final Runnable read = () -> this.received(() -> this.getIO().input().serializer().inputBytes(ByteBuffer.wrap(message.getBytes())));
+        final Runnable read = () -> this.received(ByteBuffer.wrap(message.getBytes(StandardCharsets.UTF_8)));
         final String printed = this.wsclient.headerAware() ? mSystem.Helper.printed(message) : "";
         if (printed.isEmpty()) read.run();
         else ScopedValue.where(WebSocketObj.PRINTED, printed).run(read);
@@ -261,10 +263,10 @@ public class WebSocketRecClient extends WebSocketClient implements Rec, Closeabl
 
     @Override
     public void onMessage(final ByteBuffer message) {
-        this.received(() -> this.getIO().input().serializer().inputBytes(message));
+        this.received(message);
     }
 
-    private void received(final ScopedValue.CallableOp<Obj, RuntimeException> read) {
+    private void received(final ByteBuffer message) {
         // A REPLY TO AN OBSERVER'S ROUND TRIP IS THE OBSERVER'S WORK (WebSocketObj.observed): this is the socket library's
         // thread, which no executor marked, so while such a trip is outstanding the frame is counted, read and handed on
         // under Analyzer.REPLY -- this thread's alone, so what the frame starts runs unmarked
@@ -272,7 +274,17 @@ public class WebSocketRecClient extends WebSocketClient implements Rec, Closeabl
         Analyzer.REPLY.set(outer || WebSocketObj.observed(this.wsclient));
         try {
             // THE FRAME IS COUNTED AS IT ARRIVES, before the read: a protocol client evaluates a request while it reads it
-            Analyzer.Helper.incr(Machine.current().network().analyzer(), Network.WIRE_RECV, 1L);
+            final Analyzer analyzer = Machine.current().network().analyzer();
+            Network.Helper.received(analyzer, message.remaining());
+            final ScopedValue.CallableOp<Obj, RuntimeException> read = () -> {
+                final var serializer = this.getIO().input().serializer();
+                if (serializer instanceof ObjmtronSerializer mtron)
+                    return mtron.read(StandardCharsets.UTF_8.decode(message.duplicate()).toString(),
+                            input -> Network.Helper.received(analyzer, input));
+                final Obj obj = serializer.inputBytes(message);
+                Network.Helper.received(analyzer, obj);
+                return obj;
+            };
             this.wsclient.onMessage(this, this.answersRequests ? read.call() : ScopedValue.where(Obj.Helper.SELF_VID, true).call(read));
         } finally {
             Analyzer.REPLY.set(outer);

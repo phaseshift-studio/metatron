@@ -22,6 +22,7 @@ import org.java_websocket.WebSocket;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.machInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.sys.mSystem;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
@@ -258,7 +259,7 @@ public class mtron_wsHandler extends WebSocketRec {
         }
         try {
             // the frame's text is the compiler's to read, so a frame sent before is the code it compiled to
-            return Machine.evaluate(frame);
+            return Machine.evaluate(frame, input -> Network.Helper.received(route.network().analyzer(), input));
         } catch (final Exception e) {
             return fail(e);
         } finally {
