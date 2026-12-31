@@ -138,8 +138,12 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
      */
     public static final fURI CATALOGS = f("/tble");
 
-    /** A statement that changes the catalog: it makes, alters, renames or drops a table. */
-    private static final Pattern DDL = Pattern.compile("\\s*(CREATE|ALTER|DROP|RENAME)\\b", Pattern.CASE_INSENSITIVE);
+    /**
+     * A statement that changes the catalog: it makes, alters, renames or drops a table, past any comment it opens with (a
+     * line comment is stripped before a statement is matched).
+     */
+    private static final Pattern DDL = Pattern.compile("\\s*(?:/\\*.*?\\*/\\s*)*(CREATE|ALTER|DROP|RENAME)\\b",
+            Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
 
     // ---- Instance state --------------------------------------------------------
 
@@ -217,7 +221,7 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
             throw MTronException.of(ex);
         }
         // A SPACE THAT NAMES NO SCHEMA NAMES ITS CATALOG (Marko, 2026-12-31: "Database catalog as instset backend"), so the
-        // mount routes its schema there and declares each table's type from it
+        // mount routes its schema there, and a table's type is read from it when a read names the table
         if (null == SchemaSpace.Helper.schema(this) && Machine.loaded())
             this.mountCatalog();
         SchemaSpace.Helper.mount(this);
@@ -225,20 +229,39 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
 
     /**
      * THE SCHEMA IS THE CATALOG ({@link tbleCatalog}), filed at {@link #CATALOGS} below the pattern's head and named as the
-     * space's schema: mounted in the machine's instruction set, a set at the same address replaced, as a re-mounted space's
-     * is (BasicInstSet.refer).
+     * space's schema: a member of the machine's instruction set, a set at the same address replaced, as a re-mounted
+     * space's is (BasicInstSet.refer, which takes no setup: the set declares nothing, and reads no table until a read
+     * names one).
      */
     private void mountCatalog() {
-        final fURI pattern = this.pattern().hasBranches() ? this.pattern().branches().findFirst().orElseThrow() : this.pattern();
-        final fURI head = Space.Helper.head(pattern);
-        fURI location = head.hasScheme() ? CATALOGS.extend(head.scheme()) : CATALOGS;
-        for (final String segment : head.segments())
-            if (!segment.isEmpty())
-                location = location.extend(segment);
+        final fURI location = catalogLocation(Space.Helper.head(
+                this.pattern().hasBranches() ? this.pattern().branches().findFirst().orElseThrow() : this.pattern()));
         this.catalog = new tbleCatalog(this, location);
         InstSet.mount(this.catalog);
-        this.catalog.setup();
         this.at(uri(SCHEMA), uri(location), MUTABLE);
+    }
+
+    /**
+     * WHERE A HEAD'S CATALOG IS FILED: below {@link #CATALOGS}, its scheme, host, port and path in turn ({@code /tble/acme}
+     * for {@code acme:}, {@code /tble/db/ginger.local/3306} for {@code db://ginger.local:3306/}, {@code /tble/usr/dr} for
+     * {@code /usr/dr/}), so the spaces of two databases file two catalogs.
+     */
+    private static fURI catalogLocation(final fURI head) {
+        return Stream.of(Stream.ofNullable(head.hasScheme() ? head.scheme() : null),
+                        Stream.ofNullable(head.hasHost() ? head.host() : null),
+                        Stream.ofNullable(head.hasPort() ? String.valueOf(head.port()) : null),
+                        head.segments().stream().filter(segment -> !segment.isEmpty()))
+                .flatMap(parts -> parts)
+                .reduce(CATALOGS, fURI::extend, (a, b) -> b);
+    }
+
+    /**
+     * A CATALOG IS READ WHEN A READ NAMES A TABLE, never at mount: the discovery of the tables stays lazy, and a read of
+     * a table or of its {@code ?typeq} declares the type it reads. A schema the space names is declared at mount.
+     */
+    @Override
+    public boolean declaresSchemaOnMount() {
+        return null == this.catalog;
     }
 
     /**
@@ -273,9 +296,12 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
     @Override
     public void close() {
         try {
-            // the catalog goes with its connection: memory routes no read to it any more (BasicInstSet's unrouted)
-            if (null != this.catalog && Machine.loaded())
+            // the catalog goes with its connection: memory routes no read to it any more (BasicInstSet's unrouted), and
+            // the set, which the machine keeps a member, holds no type a name would still find
+            if (null != this.catalog && Machine.loaded()) {
                 Machine.current().memory().removeSpace(this.catalog.vid());
+                this.catalog.clear();
+            }
             if (null != this.sjvm() && !this.sjvm().isClosed())
                 this.sjvm().close();
         } catch (final Exception e) {
@@ -422,48 +448,39 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
     }
 
     /**
-     * THE TYPE A TABLE'S CATALOG STATES ({@link #fields}, no row read), named by the schema and the table
-     * ({@code /tble/acme/customers}): its columns as fields, open as tble's tables are (a field no column holds yet is one
-     * a write adds a column for), its tid the one its rows were made with. Null for no table the catalog lists, and for a
-     * space that names a schema of its own.
+     * THE TYPE A TABLE'S CATALOG STATES ({@link ExistingTableSchema#fields}, no row read), named by the schema and the
+     * table ({@code /tble/acme/customers}): its columns as fields, open as tble's tables are (a field no column holds yet
+     * is one a write adds a column for), its tid the one its rows were made with. Null for a table not among the tables
+     * the catalog lists, as the caller read them once for every table it reads, and for a space that names a schema of
+     * its own.
      */
-    public Type catalogType(final String table) {
-        final String name = table.toLowerCase();
+    public Type catalogType(final String table, final List<String> tables) {
         // the table is registered as its type is read (ExistingTableSchema.fields), and no other is: the discovery of
         // every table stays lazy, so a table made outside the space before its first table read is discovered then
-        if (null == this.catalog || !this.isTableCandidate(name) || this.collections().noneMatch(name::equals))
+        if (null == this.catalog || !this.isTableCandidate(table) || !tables.contains(table))
             return null;
-        final Rec fields = this.fields(name);
+        final Rec fields = MTronException.wrap(() -> this.existingTableSchema.fields(this.sjvm(), table));
         final Map<Obj, Obj> predicate = new LinkedHashMap<>(fields.jvm());
         predicate.put(T(URI_TID.maybe()), ALL_TYPE);
-        final fURI type = this.catalog.vid().extend(name);
+        final fURI type = this.catalog.vid().extend(table);
         // a rec type given its rows' tid as it is: built by T from it, a tid that names a registered type (fox::[...])
         // would rebase the type onto fox's own; rows that carry the table's address name no refinement of it
         return T(REC_TID, null, isa_(rec(predicate)).tryToInst(), null)
-                .tid(type.equals(fields.tid()) || SchemaSpace.Helper.address(this, name).equals(fields.tid()) ? REC_TID : fields.tid())
+                .tid(type.equals(fields.tid()) || SchemaSpace.Helper.address(this, table).equals(fields.tid()) ? REC_TID : fields.tid())
                 .vid(type)
                 .as();
     }
 
     /**
-     * A WRITE THAT MADE OR ALTERED A TABLE DECLARES ITS TYPE AGAIN, FROM THE CATALOG (Marko, 2026-12-27: the schema and the
-     * catalog "are always in sync"): a table made by its first row, given a column, or a column whose logical type a
-     * write recorded anew ({@link ExistingTableSchema#altered}). A write that changes no catalog declares nothing.
+     * THE CATALOG'S TABLES READ AND DECLARED AGAIN: every table it lists, for a read of every table's type, or the
+     * tables the schema holds, as DDL the space ran may have altered or dropped any of them (a table it made is read when
+     * a read names it). A table the catalog no longer lists has its type withdrawn ({@link #declare}).
      */
-    private void declareAltered() {
-        if (null != this.catalog)
-            this.existingTableSchema.altered().forEach(this::declareCatalog);
-    }
-
-    /**
-     * EVERY TABLE THE CATALOG LISTS, READ AND DECLARED AGAIN, as DDL the space ran may have made, altered or dropped any
-     * of them.
-     */
-    private void declareCatalog() {
-        if (null == this.catalog)
-            return;
-        this.catalog.refreshAll();
-        this.collections().forEach(table -> this.declare(table, this.catalog.type(table)));
+    private void declareCatalog(final boolean every) {
+        final List<String> held = this.catalog.tables();
+        final List<String> tables = every ? this.catalog.refreshAll() : this.catalog.refreshHeld();
+        held.stream().filter(table -> !tables.contains(table)).forEach(table -> this.declare(table, null));
+        tables.forEach(table -> this.declare(table, this.catalog.type(table)));
     }
 
     /**
@@ -474,22 +491,40 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
     }
 
     /**
-     * A TABLE'S CATALOG TYPE DECLARED AT ITS {@code ?typeq} as the mount declares it, a description under the table's
-     * address ({@link #describes}), where the {@code ?typeq} holds a description or nothing: a type of the user's own
-     * declared there is kept, and a declaration that states what is held already is no write.
+     * A TABLE'S CATALOG TYPE DECLARED AT ITS {@code ?typeq}, a description under the table's address
+     * ({@link #describes}), where the {@code ?typeq} holds a description or nothing, and withdrawn there for a table the
+     * catalog no longer lists (null): a type of the user's own declared there is kept, and a declaration that states what
+     * is held already is no write.
      */
     private void declare(final String table, final Type type) {
-        if (null == type)
-            return;
         final fURI address = SchemaSpace.Helper.address(this, table);
         final Type held = SchemaSpace.Helper.held(this, table);
         if (null != held && !address.equals(held.vid()))
             return;
-        final Type description = type.vid(address).asType();
-        if (null != held && held.tid().equals(description.tid())
-                && Objects.equals(held.isPredicateObj(), description.isPredicateObj()))
+        if (null == type) {
+            if (null != held)
+                SchemaSpace.Helper.withdraw(this, table);
             return;
-        SchemaSpace.Helper.declare(this, table, description);
+        }
+        final Type description = type.vid(address).asType();
+        if (null == held || !SchemaSpace.Helper.states(held, description))
+            SchemaSpace.Helper.declare(this, table, description);
+    }
+
+    /**
+     * THE CATALOG AFTER A STATEMENT OR A WRITE CHANGED IT: read again after it succeeded, and a read that fails is
+     * logged, as the change it follows has been made; after a statement that failed, a failure to read it is suppressed
+     * in that failure, which the caller is told.
+     */
+    private void afterCatalogChange(final Runnable declaration, final Exception failure) {
+        try {
+            declaration.run();
+        } catch (final RuntimeException e) {
+            if (null != failure)
+                failure.addSuppressed(e);
+            else
+                LOG.warn("the catalog of %s was changed and could not be read again: %s", this.vid(), e.getMessage());
+        }
     }
 
     // =========================================================================
@@ -537,35 +572,43 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
 
         // DDL MAKES, ALTERS OR DROPS TABLES: the catalog is read again and each table's type declared from it, a table the
         // space never wrote included, so the schema and the catalog stay in step (Marko, 2026-12-27)
-        final boolean ddl = valid.stream().anyMatch(statement -> DDL.matcher(statement).lookingAt());
+        if (null == this.catalog || valid.stream().noneMatch(statement -> DDL.matcher(statement).lookingAt()))
+            return this.execute(valid);
+        final Obj result;
         try {
-            // 2. Execute all but the last as updates
-            for (int i = 0; i < valid.size() - 1; i++) {
-                LOG.status(DEBUG, "sql update: %s", valid.get(i));
-                try (final Statement stmt = this.sjvm().createStatement()) {
-                    stmt.executeUpdate(valid.get(i));
-                }
-            }
+            result = this.execute(valid);
+        } catch (final SQLException | RuntimeException e) {
+            // a statement before the one that failed may have changed the catalog
+            this.afterCatalogChange(() -> this.declareCatalog(false), e);
+            throw e;
+        }
+        this.afterCatalogChange(() -> this.declareCatalog(false), null);
+        return result;
+    }
 
-            // 3. Execute the final statement and return its result
-            final String lastStmt = valid.getLast();
-            LOG.status(DEBUG, "sql query: %s", lastStmt);
+    /**
+     * The statements run in turn: all but the last as updates, the last as the query whose result set is returned.
+     */
+    private Obj execute(final List<String> statements) throws SQLException {
+        for (int i = 0; i < statements.size() - 1; i++) {
+            LOG.status(DEBUG, "sql update: %s", statements.get(i));
             try (final Statement stmt = this.sjvm().createStatement()) {
-                final boolean hasResultSet = stmt.execute(lastStmt);
-                if (hasResultSet) {
-                    try (final ResultSet rs = stmt.getResultSet()) {
-                        Obj objs = objs0();
-                        while (rs.next()) {
-                            objs = objs.append(ObjSQLSerializer.readCurrentAsRec(rs));
-                        }
-                        return objs;
-                    }
-                }
-                return noobj();
+                stmt.executeUpdate(statements.get(i));
             }
-        } finally {
-            if (ddl)
-                this.declareCatalog();
+        }
+        final String lastStmt = statements.getLast();
+        LOG.status(DEBUG, "sql query: %s", lastStmt);
+        try (final Statement stmt = this.sjvm().createStatement()) {
+            if (stmt.execute(lastStmt)) {
+                try (final ResultSet rs = stmt.getResultSet()) {
+                    Obj objs = objs0();
+                    while (rs.next()) {
+                        objs = objs.append(ObjSQLSerializer.readCurrentAsRec(rs));
+                    }
+                    return objs;
+                }
+            }
+            return noobj();
         }
     }
 
@@ -670,9 +713,10 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
     // =========================================================================
 
     /**
-     * A TABLE'S TYPE IS INFERRED WHEN ITS {@code ?typeq} IS FIRST READ (SchemaSpace.Helper: discovery is lazy), so the
-     * read answers what the rows the table holds are; a branch read of the space's ({@code *db:/?typeq}), or a wildcard
-     * table's, infers every table the catalog holds, so the read answers each one's type.
+     * A TABLE'S TYPE IS READ WHEN ITS {@code ?typeq} IS (SchemaSpace.Helper: discovery is lazy): from its catalog, and
+     * declared there, the type a table the catalog no longer lists withdrawn; a branch read of the space's
+     * ({@code *db:/?typeq}), or a wildcard table's, reads every table the catalog lists, so the read returns each one's
+     * type. A space that names a schema of its own infers a table its schema has no type for.
      */
     @Override
     public Obj read(final fURI vid) {
@@ -681,7 +725,7 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
             if (dp.hasCollection() ? dp.collectionIsWildcard() : vid.qLess().isBranch()) {
                 this.ensureTables();
                 if (null != this.catalog)
-                    this.declareCatalog();
+                    this.declareCatalog(true);
                 else
                     SchemaSpace.Helper.types(this).forEach(type -> {
                     });
@@ -698,16 +742,26 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
     }
 
     /**
-     * A WRITE, AND THEN THE TABLES IT MADE OR ALTERED DECLARED AGAIN FROM THE CATALOG ({@link #declareAltered}), whichever
-     * path stored it: a row, a field, a row a ?incrq numbered.
+     * A WRITE, AND THEN THE TABLES IT MADE OR ALTERED DECLARED AGAIN FROM THE CATALOG (Marko, 2026-12-27: the schema and
+     * the catalog "are always in sync"), whichever path stored it: a row, a field, a row a ?incrq numbered. A table made by
+     * its first row, given a column, or a column whose logical type a write recorded anew
+     * ({@link ExistingTableSchema#altered}); a write that changes no catalog declares nothing.
      */
     @Override
     public Obj write(final fURI vid, final Obj obj) {
-        try {
+        if (null == this.catalog)
             return super.write(vid, obj);
-        } finally {
-            this.declareAltered();
+        final Runnable declaration = () -> this.existingTableSchema.altered().forEach(this::declareCatalog);
+        final Obj written;
+        try {
+            written = super.write(vid, obj);
+        } catch (final RuntimeException e) {
+            // the write may have made a table, or a column, before it failed
+            this.afterCatalogChange(declaration, e);
+            throw e;
         }
+        this.afterCatalogChange(declaration, null);
+        return written;
     }
 
     @Override

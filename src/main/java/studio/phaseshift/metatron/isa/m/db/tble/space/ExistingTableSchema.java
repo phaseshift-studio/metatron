@@ -28,6 +28,7 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Type;
+import studio.phaseshift.metatron.isa.m.type.Uri;
 import studio.phaseshift.metatron.isa.m.type.impl.MType;
 import studio.phaseshift.metatron.isa.m.web.type.ObjSQLSerializer;
 import studio.phaseshift.metatron.isa.m.db.tble.schema.storage.TableSchema;
@@ -41,6 +42,7 @@ import studio.phaseshift.metatron.util.Tuple;
 import java.sql.*;
 import java.math.BigInteger;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 import static studio.phaseshift.metatron.Tokens.M_ISA_INST_TID;
 import static studio.phaseshift.metatron.Tokens.REC_TID;
@@ -51,7 +53,6 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.LST_TYPE;
 import static studio.phaseshift.metatron.isa.m.mInstSet.REAL_TYPE;
 import static studio.phaseshift.metatron.isa.m.mInstSet.REC_TYPE;
 import static studio.phaseshift.metatron.isa.m.mInstSet.STR_TYPE;
-import static studio.phaseshift.metatron.isa.m.mInstSet.URI_TYPE;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
@@ -114,13 +115,13 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
      * THE TID A TABLE'S ROWS WERE MADE WITH, as the catalog records it: the {@code $table} row of
      * {@link #MTRON_META_TABLE}, written when a typed record made the table ({@code beaver::[...]} rows a beaver table).
      */
-    private final Map<String, fURI> rowTids = new LinkedHashMap<>();
+    private final Map<String, fURI> rowTids = new ConcurrentHashMap<>();
 
     /**
      * THE TABLES A WRITE CHANGED THE CATALOG OF since the space last asked ({@link #altered()}): one a record made, one
      * given a column, and one a column of which a write recorded a logical type anew.
      */
-    private final Set<String> altered = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private final Set<String> altered = ConcurrentHashMap.newKeySet();
 
     private final String excludeTableName;
 
@@ -1756,16 +1757,15 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
      * 2026-12-26: "In no universe is it okay to do a linear scan of the database to derive types"): each column a field,
      * required where the column is NOT NULL and {@code {?}} where it is nullable, typed by the logical type its writes
      * recorded where that refines its SQL type, else by its SQL type ({@link #columnType}), and a foreign-key column by
-     * the type of the table it points at ({@link #referenceType}); the key and the {@code _tid} column are no field. The
-     * catalog is read afresh ({@link #registerTable}), so a column another client added is a field the next read states.
-     * The rec's tid is the one the table's rows were made with, as the catalog records it ({@link #rowTids}), else rec. A
-     * type description, its tid given with selfTID, as SchemaSpace.Helper.fields gives one: constructed with the tid, it
-     * was tested as an instance.
+     * the address of the rows it points at ({@link #referencedRows}); the key and the {@code _tid} column are no field.
+     * The catalog is read afresh ({@link #registerTable}), so a column another client added is a field the next read
+     * states. The rec's tid is the one the table's rows were made with, as the catalog records it ({@link #rowTids}),
+     * else rec. A type description, its tid given with selfTID, as SchemaSpace.Helper.fields gives one: constructed with
+     * the tid, it was tested as an instance.
      */
     public Rec fields(final Connection conn, final String tableName) throws SQLException {
-        // by the name the catalog reported: a lowercased name reads no column of a case-sensitive catalog's table
         final TableMetadata known = this.tableSchemas.get(tableName.toLowerCase());
-        this.registerTable(conn, null == known ? tableName : known.tableName());
+        this.registerTable(conn, null == known ? this.reportedName(conn, tableName) : known.tableName());
         final TableMetadata metadata = this.tableSchemas.get(tableName.toLowerCase());
         final Map<Obj, Obj> fields = new LinkedHashMap<>();
         for (final ColumnMetadata column : metadata.columns) {
@@ -1773,24 +1773,36 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
                 continue;
             final String foreignKey = this.getFKTarget(tableName, column.name);
             fields.put(column.nullable ? uri(column.name).maybe() : uri(column.name),
-                    null != foreignKey ? this.referenceType(foreignKey) : this.columnType(tableName, column));
+                    null != foreignKey ? this.referencedRows(foreignKey) : this.columnType(tableName, column));
         }
         final fURI rows = this.rowTids.get(tableName.toLowerCase());
         return rec(fields, REC_TID, null).selfTID(null == rows ? REC_TID : rows).asRec();
     }
 
     /**
-     * A KEY IS TYPED BY THE TABLE IT POINTS AT (Marko, 2026-12-30: link to the table's type "by reference ... no cloning,
-     * no copying"): the type the space's schema states for that table, named, so a row read through the key is checked
-     * by what the schema states for it (tbleCatalog reads a table again when a table it points at changes). A key into a
-     * table outside the space names its row by address, a uri.
+     * THE NAME THE CATALOG REPORTS FOR A TABLE, matched without case: the space lists its tables lowercased, and a
+     * case-sensitive catalog (PostgreSQL's quoted names, MySQL's on a case-sensitive file system) reads no column of
+     * {@code CatPet} asked for as {@code catpet}.
      */
-    private Type referenceType(final String foreignKey) {
-        final String table = referencedTable(foreignKey);
-        final fURI schema = SchemaSpace.Helper.schema(this.space);
-        return null == schema || table.startsWith("/") || table.indexOf(':') >= 0 ?
-                URI_TYPE :
-                MType.T(schema.extend(table.toLowerCase()));
+    private String reportedName(final Connection conn, final String tableName) throws SQLException {
+        try (final ResultSet tables = conn.getMetaData().getTables(conn.getCatalog(), null, "%", new String[]{"TABLE"})) {
+            while (tables.next()) {
+                final String reported = tables.getString("TABLE_NAME");
+                if (reported.equalsIgnoreCase(tableName))
+                    return reported;
+            }
+        }
+        return tableName;
+    }
+
+    /**
+     * A KEY IS THE ADDRESS OF A ROW OF THE TABLE IT POINTS AT (Marko, 2026-12-30: "uris are uris"): the pattern of those
+     * rows' addresses, {@code db:owner/+}, as a read of the key gives a pointer to one ({@code !*db:owner/1},
+     * {@link #buildFKReferencePath}), or a key into another space its row's address. The rows' type is the schema's for
+     * their table, read at that address, so a key's field names the rows and copies none of their type.
+     */
+    private Uri referencedRows(final String foreignKey) {
+        return uri(this.buildFKReferencePath(foreignKey, "+"));
     }
 
     /**
@@ -1803,22 +1815,11 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
     }
 
     /**
-     * THE TABLES WITH A KEY INTO A TABLE, by the foreign keys the schema registered: their types name its type
-     * ({@link #referenceType}).
-     */
-    public Set<String> referencing(final String table) {
-        final Set<String> tables = new LinkedHashSet<>();
-        this.foreignKeys.forEach((column, target) -> {
-            if (table.equalsIgnoreCase(referencedTable(target)))
-                tables.add(column.substring(0, column.lastIndexOf('.')));
-        });
-        return tables;
-    }
-
-    /**
      * THE TABLES A WRITE CHANGED THE CATALOG OF since the last ask, each once: the space declares their types again.
      */
     public Set<String> altered() {
+        if (this.altered.isEmpty())
+            return Set.of();
         final Set<String> tables = new LinkedHashSet<>();
         for (final String table : List.copyOf(this.altered)) {
             if (this.altered.remove(table))

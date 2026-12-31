@@ -59,7 +59,7 @@ is what makes a `_?incrq` write assign its own key (see *keys the database assig
 | `route`      | `rec::T` | scheme → path inside the space: `[tbledoc: => <>]` strips the scheme; a value can point a subtree elsewhere                                                                           |
 | `q`          | `rec::T` | query processors — `incrq::[=>]` for `_?incrq` key assignment, `docq` to document tables (above)                                                                                      |
 | `infer`      | `rec::T` | `discover=>eager` types every table at mount; for a table a named `schema` has no type for, `required=>false` makes every column `{?}` and `widen=>false` refuses a row its inferred type does not hold |
-| `schema`     | `uri::T` | where the tables' types live: the database's catalog at `/tble/<scheme>` unless it names one of its own (`/sql/people`)                                                                        |
+| `schema`     | `uri::T` | where the tables' types live: the database's catalog, at `/tble/` and the pattern's head (`/tble/tbledoc`), unless it names one of its own (`/sql/people`)                                 |
 | `serializer` | `uri::T` | the serializer the key/value side uses; defaults to mtron's own                                                                                                                       |
 | `table`      | `lst::T` | **deprecated and ignored** — table mapping is always on (older boot files still carry `table => [,]`)                                                                                 |
 
@@ -227,22 +227,24 @@ graph. Both kinds may sit in one row.
 ## the schema of what you are querying
 
 A table space's **schema is its database's catalog**: an instruction set at `/tble/tbledoc` whose types are the tables
-the catalog lists, each read from the catalog when a read names it. No row is read to type a table, and a table that DDL
-makes or alters — the space's own `sql`, a write that adds a column, another client's — is the type the next read
-states. The space routes `tbledoc:schema` there, as a graph routes `g:schema` to its own:
+the catalog lists, each read from the catalog when a read names it. No row is read to type a table, the mount reads no
+table, and a table that DDL makes or alters — the space's own `sql`, a write that adds a column, another client's — is
+the type the next read states. The space routes `tbledoc:schema` there, as a graph routes `g:schema` to its own (so a
+table named `schema` is read through `sql`):
 
 ```mtron_pre
 *~::mem/space/tbledoc>>schema     [-- where the space's schema lives --]
 *tbledoc:schema/person            [-- the person table's type, as the catalog states it --]
-*tbledoc:schema/award             [-- a foreign key is the type of the table it points at --]
+*tbledoc:schema/award             [-- a foreign key is the address of the rows it points at --]
 ```
 
 Each type is a refinement of `rec::T` naming every column: `name=>str::T` for a `NOT NULL` column and
 `{?}name=>str::T` for a nullable one (a table a write made has nullable columns), typed by its SQL type or by the
-logical type `_mtron_meta` recorded for it. A foreign-key column (above, `recipient`) is typed by the table it points
-at, by name, so the field is checked by what the catalog states for that table now, and a key into another space by a
-uri. A type is reached by its name (`/tble/tbledoc/person::T`, or through the route, `<tbledoc:schema/person>::T`), and
-the schema takes no write: DDL changes it.
+logical type `_mtron_meta` recorded for it. A foreign-key column (above, `recipient`) holds the address of a row of the
+table it points at, `{?}recipient=>tbledoc:person/+`, as a read of it gives a pointer to that row; the row's type is
+the schema's for its table, so no table's type copies another's. A type is reached by its name
+(`/tble/tbledoc/person::T`, or through the route, `<tbledoc:schema/person>::T`), and the schema takes no write: DDL
+changes it.
 
 The same type is declared at the table's `?typeq`, the rows the level below the table, any number of them:
 `*tbledoc:person?typeq` reads `{2}rec{*}::T[?[…]]@tbledoc:person`, and `*tbledoc:person/1?typeq` one row's type,

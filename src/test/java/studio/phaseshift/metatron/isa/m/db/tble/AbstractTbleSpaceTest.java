@@ -110,11 +110,13 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
         @SkipRegexTest.Skip(method = "testReadsAreInvariantUnderFactorization",
                 params = {"^(B3/beside|C[34]/entry|Q[12]/entry)$"}),
         // A TABLE'S TYPE IS ITS CATALOG'S (Marko, 2026-12-31: "Database catalog as instset backend"), no row read: a
-        // column is required where it is NOT NULL, and typed by its SQL type and the type its writes recorded, so the
-        // contract's rows that infer a type from the records skip, as a graph's, a document store's and a vector
-        // store's do, and the catalog's own rows are testATableIsTypedByItsCatalog's
+        // column is required where it is NOT NULL, and the columns a write makes are nullable, so a field every written
+        // record holds is {?}: the rows that count the records required to hold it (kennel, apiary, roost, warren), or
+        // that tell it from a field only some records hold (aviary), count the records that leave it out as well. The
+        // rows that ask whether the stored records hold their table's type run (stable, burrow, hive, coop), and the
+        // catalog's own rows are testATableIsTypedByItsCatalog's
         @SkipRegexTest.Skip(method = "testSchemaInference",
-                params = {"^(kennel|aviary|stable|burrow|hive|apiary|roost|warren|coop)$"})
+                params = {"^(kennel|aviary|apiary|roost|warren)$"})
 })
 @Isolated
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
@@ -2268,11 +2270,13 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
      * A TABLE IS TYPED BY ITS CATALOG (Marko, 2026-12-31: "Database catalog as instset backend"): a space that names no
      * schema names its database's catalog, an instruction set at /tble/&lt;its head&gt; its schema route reads
      * ({@code db:schema/cat_pet}). A table made outside the space is typed by its DDL, no row read: a NOT NULL column is a
-     * required field and a nullable one {@code {?}}, though every row holds it, a foreign key the type of the table it
-     * points at, by name; the table's rows are its type, and its {@code ?typeq} holds the type as a description under the
-     * table's address. The catalog changes as the table does, by the space's sql, a write that adds a column and another
-     * client's DDL, which the next read of the schema states; a table with a key into a changed one is read again. The
-     * schema takes no write.
+     * required field and a nullable one {@code {?}}, though every row holds it, and a foreign key the address of the rows
+     * it points at ({@code db:cat_owner/+}), its own table's included; the table's rows are its type, and its
+     * {@code ?typeq} holds the type as a description under the table's address. The catalog changes as the table does, by
+     * the space's sql (a statement that opens with a comment included), by a write that makes a table, adds a column or
+     * records a column's value anew as another type, and by another client's DDL, which the next read of the schema
+     * states; a read that finds nothing new changes nothing. A dropped table has no type, and its {@code ?typeq} none. A
+     * table another client makes is read by the name its catalog reports. The schema takes no write.
      */
     @Test
     public void testATableIsTypedByItsCatalog() throws Exception {
@@ -2280,55 +2284,113 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
         final String db = space.pattern().scheme();
         final String pet = db + ":schema/cat_pet";
         final String type = "/tble/" + db + "/cat_pet::T";
-        space.sql("DROP TABLE IF EXISTS cat_pet; DROP TABLE IF EXISTS cat_owner");
+        space.sql("DROP TABLE IF EXISTS cat_pet; DROP TABLE IF EXISTS cat_owner; DROP TABLE IF EXISTS cat_tmp; DROP TABLE IF EXISTS cat_new");
+        final String quote;
         try (final Connection conn = staticDbConfig.getConnection();
              final Statement stmt = conn.createStatement()) {
+            quote = conn.getMetaData().getIdentifierQuoteString().trim();
+            stmt.execute("DROP TABLE IF EXISTS " + quote + "CatMix" + quote);
             stmt.execute("CREATE TABLE cat_owner (id INTEGER PRIMARY KEY, name VARCHAR(50) NOT NULL)");
             stmt.execute("CREATE TABLE cat_pet (id INTEGER PRIMARY KEY, name VARCHAR(50) NOT NULL, age INTEGER, owner INTEGER, "
-                    + "FOREIGN KEY (owner) REFERENCES cat_owner(id))");
+                    + "mother INTEGER, FOREIGN KEY (owner) REFERENCES cat_owner(id), FOREIGN KEY (mother) REFERENCES cat_pet(id))");
             stmt.execute("INSERT INTO cat_owner (id, name) VALUES (1, 'marko')");
-            stmt.execute("INSERT INTO cat_pet (id, name, age, owner) VALUES (1, 'rex', 3, 1), (2, 'fido', 5, 1)");
+            stmt.execute("INSERT INTO cat_pet (id, name, age, owner, mother) VALUES (1, 'rex', 3, 1, NULL), (2, 'fido', 5, 1, 1)");
         }
         try {
             for (final String row : new String[]{
-                    "*" + pet + ".vid()                                               % /tble/" + db + "/cat_pet",
+                    "*" + pet + ".vid()                                                 % /tble/" + db + "/cat_pet",
                     // name is NOT NULL, age nullable though every row holds one: no row was read
                     "{[name=>'kit'],[age=>3],[name=>'tom',age=>'old']}.isa(" + type + ").count()   % 1",
-                    "{[name=>'kit'],[age=>3]}.isa(<" + pet + ">::T).count()             % 1",
-                    "*" + db + ":cat_pet/+.isa(" + type + ").count()                  % 2",
-                    // the owner is a cat_owner, whose name is NOT NULL
-                    "[name=>'kit',owner=>[name=>'bob']].isa(" + type + ").count()     % 1",
-                    "[name=>'kit',owner=>[age=>2]].isa(" + type + ").count()          % 0",
-                    "*" + db + ":cat_pet/1/owner/name                                  % 'marko'",
-                    "[name=>'kit',color=>3].isa(" + type + ").count()                  % 1",
+                    "{[name=>'kit'],[age=>3]}.isa(<" + pet + ">::T).count()               % 1",
+                    "*" + db + ":cat_pet/+.isa(" + type + ").count()                    % 2",
+                    // a key holds the address of a row of the table it points at, its own table's for mother
+                    "[name=>'kit',owner=><" + db + ":cat_owner/1>].isa(" + type + ").count()  % 1",
+                    "[name=>'kit',owner=><" + db + ":cat_pet/1>].isa(" + type + ").count()    % 0",
+                    "[name=>'kit',owner=>'marko'].isa(" + type + ").count()             % 0",
+                    "[name=>'kit',mother=><" + db + ":cat_pet/1>].isa(" + type + ").count()   % 1",
+                    "*" + db + ":cat_pet/1/owner/name                                    % 'marko'",
+                    "*" + db + ":cat_pet/2/mother/name                                   % 'rex'",
+                    "[name=>'kit',color=>3].isa(" + type + ").count()                    % 1",
             }) {
                 final String[] parts = row.split("%");
                 checkCodeParseApply(LOG, parts[0].trim(), parts[1].trim());
             }
+            // the mtron vid() of a ?typeq read anchors each member of its {*} read: the address is read here as a peer's is
             final Obj described = Machine.read(f(db + ":cat_pet").addQ(QCollection.TYPEQ));
             assertEquals(f(db + ":cat_pet"), described.vid(), "the table's ?typeq describes it under its address: " + described);
-            // a column the space's sql adds, and one a table the key points at gains
-            space.sql("ALTER TABLE cat_pet ADD COLUMN color VARCHAR(20)");
+            // a read that finds the catalog as the set holds it changes nothing
+            final long settled = space.catalog.runtimeVersion();
+            checkCodeParseApply(LOG, "*" + pet + ".vid()", "/tble/" + db + "/cat_pet");
+            checkCodeParseApply(LOG, "*" + pet + ".vid()", "/tble/" + db + "/cat_pet");
+            assertEquals(settled, space.catalog.runtimeVersion(), "two reads of an unchanged catalog change no version");
+            // a column the space's sql adds
+            space.sql("/* a column */ ALTER TABLE cat_pet ADD COLUMN color VARCHAR(20)");
             checkCodeParseApply(LOG, "[name=>'kit',color=>3].isa(" + type + ").count()", "0");
-            space.sql("ALTER TABLE cat_owner ADD COLUMN email VARCHAR(50) NOT NULL DEFAULT ''");
-            checkCodeParseApply(LOG, "[name=>'kit',owner=>[name=>'bob']].isa(" + type + ").count()", "0");
-            checkCodeParseApply(LOG, "[name=>'kit',owner=>[name=>'bob',email=>'b@c']].isa(" + type + ").count()", "1");
-            // a write that holds a field the table has no column for adds one
-            ObjmtronSerializer.parse(db + ":cat_pet/9 -> [name=>'zed',size=>4]").apply();
+            // a write that holds a field the table has no column for adds one, and one that records a column's value as
+            // another type retypes the column
+            ObjmtronSerializer.parse(db + ":cat_pet/9 -> [name=>'zed',size=>4,tag=><a:b>]").apply();
             checkCodeParseApply(LOG, "[name=>'kit',size=>'big'].isa(" + type + ").count()", "0");
+            checkCodeParseApply(LOG, "[name=>'kit',tag=>'b'].isa(" + type + ").count()", "0");
+            ObjmtronSerializer.parse(db + ":cat_pet/10 -> [name=>'zoe',tag=>'plain']").apply();
+            checkCodeParseApply(LOG, "[name=>'kit',tag=>'b'].isa(" + type + ").count()", "1");
+            // a table a write makes, its name resolved before there was one (a name, which no table types yet)
+            ObjmtronSerializer.parse("[a=>'x'].isa(/tble/" + db + "/cat_new::T)").apply();
+            ObjmtronSerializer.parse(db + ":cat_new/1 -> [a=>1]").apply();
+            checkCodeParseApply(LOG, "{[a=>1],[a=>'x']}.isa(/tble/" + db + "/cat_new::T).count()", "1");
             // a column another client's DDL adds is the type the next read of the schema states
             try (final Connection conn = staticDbConfig.getConnection();
                  final Statement stmt = conn.createStatement()) {
                 stmt.execute("ALTER TABLE cat_pet ADD COLUMN weight INTEGER");
+                stmt.execute("CREATE TABLE " + quote + "CatMix" + quote + " (id INTEGER PRIMARY KEY, label VARCHAR(20))");
             }
             checkCodeParseApply(LOG, "*" + pet + ".vid()", "/tble/" + db + "/cat_pet");
             checkCodeParseApply(LOG, "[name=>'kit',weight=>'heavy'].isa(" + type + ").count()", "0");
+            // and a table it makes is read by the name its catalog reports: a case-sensitive catalog reads no column of
+            // CatMix asked for as catmix
+            checkCodeParseApply(LOG, "{[label=>'a'],[label=>3]}.isa(/tble/" + db + "/catmix::T).count()", "1");
+            // a dropped table has no type, and its ?typeq declares none
+            space.sql("CREATE TABLE cat_tmp (id INTEGER PRIMARY KEY, x INTEGER)");
+            checkCodeParseApply(LOG, "*" + db + ":schema/cat_tmp.vid()", "/tble/" + db + "/cat_tmp");
+            assertEquals(f(db + ":cat_tmp"), Machine.read(f(db + ":cat_tmp").addQ(QCollection.TYPEQ)).vid(), "cat_tmp is declared");
+            space.sql("DROP TABLE cat_tmp");
+            checkCodeParseApply(LOG, "*" + db + ":schema/cat_tmp", "noobj");
+            assertNotEquals(f(db + ":cat_tmp"), Machine.read(f(db + ":cat_tmp").addQ(QCollection.TYPEQ)).vid(), "cat_tmp is withdrawn");
             // the schema is written neither through the space's route nor at its own address
             checkCodeRefusal(LOG, "<" + pet + "> -> rec::T", "is the schema of");
             checkCodeRefusal(LOG, "</tble/" + db + "/cat_pet> -> rec::T", "takes no write");
         } finally {
-            space.sql("DROP TABLE IF EXISTS cat_pet; DROP TABLE IF EXISTS cat_owner; "
-                    + "DELETE FROM _mtron_meta WHERE table_name IN ('cat_pet', 'cat_owner')");
+            space.sql("DROP TABLE IF EXISTS cat_pet; DROP TABLE IF EXISTS cat_owner; DROP TABLE IF EXISTS cat_tmp; "
+                    + "DROP TABLE IF EXISTS cat_new; DROP TABLE IF EXISTS " + quote + "CatMix" + quote + "; "
+                    + "DELETE FROM _mtron_meta WHERE table_name IN ('cat_pet', 'cat_owner', 'cat_new')");
+        }
+    }
+
+    /**
+     * A CATALOG CLOSES WITH ITS SPACE: a type it read is found by its name no more, though the machine keeps the set a
+     * member (BasicInstSet.unroute).
+     */
+    @Test
+    public void testACatalogClosesWithItsSpace() throws Exception {
+        final tbleSpace space = tbleSpace.of(rec(
+                                                     uri(PATTERN), uri("dbcat:#"),
+                                                     uri(HOST), uri(staticDbConfig.getJdbcHost()),
+                                                     uri(DRIVER), uri(staticDbConfig.getDriverClass()),
+                                                     uri(ROUTE), rec(uri("dbcat:"), uri(""))).jvm(),
+                                             f("::mem/space/tble/test/" + testSpaceCounter.getAndIncrement()));
+        try {
+            space.sql("DROP TABLE IF EXISTS cat_close; CREATE TABLE cat_close (id INTEGER PRIMARY KEY, label VARCHAR(20))");
+            checkCodeParseApply(LOG, "*dbcat:schema/cat_close.vid()", "/tble/dbcat/cat_close");
+        } finally {
+            Machine.current().memory().removeSpace(space.vid());
+            space.close();
+        }
+        try {
+            checkCodeParseApply(LOG, "*</tble/dbcat/cat_close>", "noobj");
+        } finally {
+            try (final Connection conn = staticDbConfig.getConnection();
+                 final Statement stmt = conn.createStatement()) {
+                stmt.execute("DROP TABLE IF EXISTS cat_close");
+            }
         }
     }
 

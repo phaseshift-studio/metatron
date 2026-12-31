@@ -58,10 +58,11 @@ import studio.phaseshift.metatron.util.MTronException;
 
 /**
  * A space over a database whose collections (tables, document collections, graph labels) have types. A collection's
- * type is DECLARED (by the space's schema, or at the collection's {@code ?typeq}) or INFERRED from the records the
- * store holds. One algorithm infers them: {@link Helper}. A space supplies only what its store knows, and a graph, a
- * document and a vector store supply no record, so they infer nothing (Marko, 2026-12-26: "In no universe is it okay
- * to do a linear scan of the database to derive types"): only a table's type is still inferred.
+ * type is DECLARED (by the space's schema, or at the collection's {@code ?typeq}) or INFERRED from what the store
+ * states of it ({@link #fields}). One algorithm infers them: {@link Helper}. A space supplies only what its store knows,
+ * and no store reads its records for a type (Marko, 2026-12-26: "In no universe is it okay to do a linear scan of the
+ * database to derive types"): a graph, a document and a vector store state nothing, so they infer nothing, and a table
+ * space states its tables' columns as its catalog has them, which is its schema when it names none of its own.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
@@ -74,12 +75,22 @@ public interface SchemaSpace extends Space {
     Stream<String> collections();
 
     /**
-     * WHAT A COLLECTION'S RECORDS HOLD, as the predicate of its inferred type: each field keyed by its name, required
-     * when every record holds it and {@code {?}} otherwise, valued by the LCD of the types of its values; the rec's tid
-     * is the records' own type. Empty when the store holds no such collection. A store folds its records with
-     * {@link Helper#fields(Stream)}.
+     * WHAT A COLLECTION'S RECORDS HOLD, AS THE STORE STATES IT, as the predicate of its inferred type: each field keyed
+     * by its name, required or {@code {?}}, valued by its type; the rec's tid is the records' own type. No record is
+     * read: a table's fields are its columns, a NOT NULL column required, as its catalog states them. Empty when the
+     * store holds no such collection, or states nothing of it.
      */
     Rec fields(final String collection);
+
+    /**
+     * WHETHER THE SPACE'S SCHEMA IS DECLARED WHEN IT MOUNTS (Marko, 2026-12-25: from() typing without access): a schema
+     * the user files is, each of its types at its collection's {@code ?typeq} ({@link Helper#mount}). A schema the store
+     * states for itself, a database's catalog, is read when a collection is, as the store's discovery is lazy, and the
+     * space declares what it reads; a mount reads none of it.
+     */
+    default boolean declaresSchemaOnMount() {
+        return true;
+    }
 
 
     /**
@@ -136,8 +147,9 @@ public interface SchemaSpace extends Space {
      *   named by the collection's address ({@code db:person}), no query in it (Marko, 2026-12-25: "No more ?typeq in the
      *   type uri"), which makes it a description typeq's guard judges nothing by (QCollection.typeQ); a type declared
      *   there keeps its own name, and typeq's guard judges every write by it.</li>
-     *   <li>A FIELD IS REQUIRED WHEN EVERY RECORD HOLDS IT, counted over every record, not a sample (a SQL NULL is an
-     *   absent field); a field's type is the LCD of its values' types ({@code Type.Helper.findLCD}).</li>
+     *   <li>A FIELD IS REQUIRED AS THE STORE STATES IT, no record read: a table's NOT NULL column ({@link
+     *   SchemaSpace#fields}); the first record written to a collection the store states nothing of has its own fields
+     *   required.</li>
      *   <li>A DECLARED TYPE IS DECLARED: a type the space's schema holds for the collection, or one declared at the
      *   collection's {@code ?typeq}, is never inferred, and typeq's guard type checks every write by it, the schema's
      *   declared at its key's {@code ?typeq} when the space mounts ({@link #mount}).</li>
@@ -257,6 +269,10 @@ public interface SchemaSpace extends Space {
          * union; a collection's first value is its type.
          */
         public static void admit(final SchemaSpace space, final String collection, final Obj value) {
+            // A SCHEMA THAT DESCRIBES THE COLLECTION, a database's catalog, widens nothing: the store checks what it holds,
+            // and a write that alters the collection alters the catalog, so its type is not read on a write's behalf
+            if (space.describes(collection))
+                return;
             // ONE VALUE AT A TIME: the type is read, widened and declared back under the space's monitor, so two writers'
             // widenings are never lost to each other. A ?typeq declaration takes typeq's own monitor, not this one: one
             // arrival between the read and the declaration back is replaced, as a later declaration replaces an earlier
@@ -347,7 +363,7 @@ public interface SchemaSpace extends Space {
             // ITS SCHEMA IS DECLARED WHEN IT MOUNTS (Marko, 2026-12-25: from() typing without access): each type the
             // schema holds, at the key it is held under, so the writes after it are type checked by the schema. A
             // declaration reads no data (Marko, 2026-12-26): the schema is read, never the collections it declares
-            if (null != schema) {
+            if (null != schema && space.declaresSchemaOnMount()) {
                 final List<Rel> entries = Machine.read(schema.extend("+").asBranch()).stream()
                         .filter(Obj::isRel)
                         .map(Obj::asRel)
@@ -500,7 +516,7 @@ public interface SchemaSpace extends Space {
          * Whether two types state the same, member by member: MType.equals compares a type's name and tid alone, so a
          * type is told apart by what it states.
          */
-        private static boolean states(final Type held, final Type type) {
+        public static boolean states(final Type held, final Type type) {
             final List<Type> was = held.getUnionPredicate();
             final List<Type> is = type.getUnionPredicate();
             return Objects.equals(held.vid(), type.vid())
@@ -520,6 +536,17 @@ public interface SchemaSpace extends Space {
                     space, address(space, collection).addQ(QCollection.TYPEQ), records(type), NoObj::noobj);
             if (declared.isFail())
                 throw MTronException.of("collection %s can not be declared %s: %s", collection, type, declared);
+        }
+
+        /**
+         * WITHDRAW A COLLECTION'S TYPE from its {@code ?typeq} ({@link #declare}), as a collection the store no longer
+         * holds declares nothing: the noobj write the typeq takes as a withdrawal.
+         */
+        public static void withdraw(final SchemaSpace space, final String collection) {
+            final Obj withdrawn = QProc.Layer.write(
+                    space, address(space, collection).addQ(QCollection.TYPEQ), NoObj.noobj(), NoObj::noobj);
+            if (withdrawn.isFail())
+                throw MTronException.of("collection %s's type can not be withdrawn: %s", collection, withdrawn);
         }
 
         /**
