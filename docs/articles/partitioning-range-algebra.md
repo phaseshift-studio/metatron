@@ -79,12 +79,16 @@ the 90,078 places. How much work should the machine do on the sixth?
 fsspace::[pattern=>fs:#,route=>[fs:=><.>]]@::mem/space/fs;
 [NO_PROMPT][== show the first five JSON strings ==]
 *<fs:docs/articles/data/locations.jsonld>.take(5)
+[NO_PROMPT][== show the first place as a rec ==]
+*<fs:docs/articles/data/locations.jsonld>.take(1).as(rec::T)
 [NO_PROMPT][== read the five lines as recs and ask each for its place identifier ==]
 *<fs:docs/articles/data/locations.jsonld>.take(5).as(rec::T).rshift(place_id)
 ```
 
-The first expression selects five lines. The second parses those five lines. What
-type does a line have between `take(5)` and `as(rec::T)`?
+The first query returns five JSON strings. The second opens the first one as a rec.
+Its `address` is itself a rec and its `boundingbox` is a list of four real numbers.
+The third query projects just the five identifiers. What type does a line have
+between `take(5)` and `as(rec::T)`?
 
 <aside class="deep-dive">
 
