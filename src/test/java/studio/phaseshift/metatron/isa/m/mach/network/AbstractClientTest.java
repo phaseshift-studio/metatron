@@ -22,15 +22,27 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import studio.phaseshift.metatron.isa.m.mInstSetCases;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.m.mInstSetCases;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Client;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
+import studio.phaseshift.metatron.isa.m.type.Rec;
 
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static studio.phaseshift.metatron.Tokens.INSTSET;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mInstSet.EVAL_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.FROM_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.TO_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * THE CLIENT CONTRACT — one test per method of {@link Client}, run against each protocol's live server by a subclass.
@@ -58,6 +70,21 @@ public abstract class AbstractClientTest extends AbstractMetatronTest {
         if (this.client instanceof AutoCloseable closeable)
             closeable.close();
         this.client = null;
+    }
+
+    @Test
+    void testClientInstructionSet() {
+        final Rec receiver = (Rec) this.client;
+        final InstSet isa = this.client.instset();
+        assertSame(isa, receiver.atDirect(uri(INSTSET)));
+        assertEquals(1, isa.insts(FROM_INST_TID).size());
+        assertEquals(1, isa.insts(TO_INST_TID).size());
+        assertEquals(this.supportsEval() ? 1 : 0, isa.insts(EVAL_INST_TID).size());
+        for (final var tid : List.of(FROM_INST_TID, TO_INST_TID, EVAL_INST_TID)) {
+            final var override = Network.Helper.overrideIn(receiver, tid);
+            if (isa.insts(tid).isEmpty()) assertTrue(override.isNoObj());
+            else assertSame(override.f(), isa.insts(tid).getFirst().f());
+        }
     }
 
     @Test

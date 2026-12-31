@@ -23,8 +23,10 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Client;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
+import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.web.space.http.HttpClient;
 import studio.phaseshift.metatron.isa.m.web.space.http.httpServer;
@@ -36,16 +38,16 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static studio.phaseshift.metatron.isa.m.mInstSet.EVAL_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.FROM_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.TO_INST_TID;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mInstSet.TO_INST_TID;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.to_;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.space.http.handler.mtron_httpHandler.MTRON_HTTP_TID;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
@@ -74,11 +76,33 @@ public class HttpClientTest extends AbstractClientTest {
     }
 
     @Test
-    void testClientInstructionSet() {
-        final InstSet isa = this.newClient().instset();
-        assertEquals(1, isa.insts(FROM_INST_TID).size());
-        assertEquals(1, isa.insts(TO_INST_TID).size());
-        assertTrue(isa.insts(EVAL_INST_TID).isEmpty());
+    void oneWriteBodyUsesTheHeadersOfEachReceiver() throws IOException {
+        final HttpServer far = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+        final AtomicReference<String> header = new AtomicReference<>();
+        far.createContext("/", exchange -> {
+            header.set(exchange.getRequestHeaders().getFirst("X-Receiver"));
+            exchange.getRequestBody().readAllBytes();
+            exchange.sendResponseHeaders(200, -1);
+            exchange.close();
+        });
+        far.start();
+        try {
+            final var host = uri("http://localhost:" + far.getAddress().getPort());
+            final HttpClient first = new HttpClient(host, rec(str("X-Receiver"), str("first")));
+            final HttpClient second = new HttpClient(host, rec(str("X-Receiver"), str("second")));
+            final Inst a = Network.Helper.overrideIn(first, TO_INST_TID);
+            final Inst b = Network.Helper.overrideIn(second, TO_INST_TID);
+            assertSame(((Client.Instructions.Bound<?>) a.f().func()).body(), ((Client.Instructions.Bound<?>) b.f().func()).body());
+            final Inst call = to_(host.uriValue().extend("write")).tryToInst().asInst();
+            Network.Helper.dispatch(a, call, jnt(1));
+            assertEquals("first", header.getAndSet(null));
+            Network.Helper.dispatch(b, call, jnt(2));
+            assertEquals("second", header.getAndSet(null));
+            Network.Helper.dispatch(a, call, jnt(3));
+            assertEquals("first", header.get());
+        } finally {
+            far.stop(0);
+        }
     }
 
     @Override

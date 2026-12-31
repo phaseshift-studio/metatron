@@ -57,6 +57,7 @@ import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_TIME_TID;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.*;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
+import static studio.phaseshift.metatron.isa.m.type.InstSet.INSTSET_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -614,6 +615,7 @@ public class webInstSet extends AbstractInstSet {
                                                 uri(TOOL).maybe(), rec(URI_TYPE, T(LLM_TOOL_TID)),
                                                 uri(RESOURCE).maybe(), T(ALL),
                                                 uri("resources").maybe(), T(ALL),
+                                                uri(INSTSET).maybe().asUri(), INSTSET_TYPE,
                                                 uri(STATUS).maybe(), BOOL_TYPE))
                                         .constructor(instC(INST_CTOR_TID.dom(ALL.maybe()).rng(MCP_CLIENT_TID), lst(REC_TYPE), (x, inst) -> {
                                             final mcpClient client = new mcpClient(inst.arg(0).asRec().jvm(), MCP_CLIENT_TID, inst.arg(0).vid());
@@ -637,6 +639,7 @@ public class webInstSet extends AbstractInstSet {
                                                         uri(TOOL).maybe(), "the tools/functions available for use on the mcp server",
                                                         uri(RESOURCE).maybe(), "the resources the mcp server exposes (listed beside its tools)",
                                                         uri("resources").maybe(), "the MCP methods the client answers (resources/read)",
+                                                        uri(INSTSET).maybe(), "the instruction set of the operations this connection supplies",
                                                         uri(STATUS).maybe(), "the current status of the mcp client/server connection"))
                                         .desc("a client implementing the model content protocol used by llms for the acquisition of tools and access to external software systems")
                                         .example("mcp_client::[host => <http://127.0.0.1:29170/index-mcp/streamable-http>]@/usr/ai/mcp/intellij [-- connection populates tool and status      --]")

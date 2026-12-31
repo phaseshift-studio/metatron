@@ -72,6 +72,10 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
 public class mcpClient extends MRec implements AutoCloseable, Client {
+    private static final Client.Instructions<mcpClient> INSTRUCTIONS = new Client.Instructions<>(
+            (client, lhs, inst) -> client.evalMtron(client.evalName, from_(inst.arg(0).uriValue().localize().toUri()).tryToInst()),
+            (client, lhs, inst) -> client.evalMtron(client.evalName, Network.Helper.written(lhs, inst.arg(0).uriValue().localize())),
+            (client, lhs, inst) -> client.evalMtron(client.evalName, lhs));
 
     protected static final GraphittyLogger LOG = Graphitty.log(mcpClient.class);
 
@@ -238,22 +242,7 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
         // them, and an inst_map entry for the same instruction wins.
         final String evalName = mTool.toolName(mcpMetatronBuilder.EVAL_MTRON_TID);
         this.evalName = tools.at(f(evalName)).orElse(rec0()).at(uri(INST)).isObjInst() ? evalName : null;
-        if (null != this.evalName) {
-            final Obj eval = Network.Helper.override(EVAL_INST_TID,
-                                                     (lhs, inst) -> this.evalMtron(evalName, lhs));
-            final Obj from = Network.Helper.override(FROM_INST_TID,
-                                                     (lhs, inst) -> this.evalMtron(evalName,
-                                                                                   from_(inst.arg(0).uriValue().localize().toUri()).tryToInst()));
-            final Obj to = Network.Helper.override(TO_INST_TID,
-                                                   (lhs, inst) -> this.evalMtron(evalName,
-                                                                                 Network.Helper.written(lhs, inst.arg(0).uriValue().localize())));
-            if (eval.isObjInst())
-                overrides.jvm().putIfAbsent(uri(EVAL_INST_TID), eval);
-            if (from.isObjInst())
-                overrides.jvm().putIfAbsent(uri(FROM_INST_TID), from);
-            if (to.isObjInst())
-                overrides.jvm().putIfAbsent(uri(TO_INST_TID), to);
-        }
+        if (null != this.evalName) INSTRUCTIONS.bind(this, overrides);
         if (!overrides.isEmpty())
             this.jvm().put(uri(INST), overrides);
         Client.installInstSet(this);

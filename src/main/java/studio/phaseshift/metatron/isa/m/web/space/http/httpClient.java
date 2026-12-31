@@ -43,10 +43,12 @@ import java.util.Set;
 
 import static studio.phaseshift.metatron.Tokens.HEADER;
 import static studio.phaseshift.metatron.Tokens.HOST;
+import static studio.phaseshift.metatron.Tokens.INSTSET;
 import static studio.phaseshift.metatron.furi.q.QCollection.MIMEQ_PATTERN;
 import static studio.phaseshift.metatron.furi.q.QCollection.PARTQ_PATTERN;
 import static studio.phaseshift.metatron.isa.m.mInstSet.REC_TYPE;
 import static studio.phaseshift.metatron.isa.m.mInstSet.URI_TYPE;
+import static studio.phaseshift.metatron.isa.m.type.InstSet.INSTSET_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBytes.bytes;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
@@ -98,9 +100,11 @@ public final class httpClient {
             // what a user writes; inst (from/to) and status are the constructor's own, so neither is declared here
             .isaPredicate(rec(
                             uri(HOST), URI_TYPE,
+                            uri(INSTSET).maybe().asUri(), INSTSET_TYPE,
                             uri(HEADER).maybe().asUri(), REC_TYPE),
                     mutableMap(
                             uri(HOST), "the authority the client serves, and its claim: the network indexes the client under it and sends every read and write of an address it covers through the client. one site (http://markorodriguez.com) or a wildcard (http://#, https://#: the web gateway), and an exact authority answers before a wildcard",
+                            uri(INSTSET).maybe(), "the instruction set of the operations this connection supplies",
                             uri(HEADER).maybe(), "the http headers the client sends with every request it makes (its GET, its POST, the HEAD its status asks), name => value: ['Authorization'=>'Bearer <token>','Accept'=>'application/json']. a redirect that leaves the origin asked is followed without them, a name the http stack sets itself (Host, Content-Length, Connection, Expect, Upgrade) is refused, and they are kept in the client's rec, where every request reads them"))
             .constructor(socket -> {
                 final HttpClient client = new HttpClient(socket.asRec().at(uri(HOST)), socket.asRec().at(uri(HEADER)).orElse(rec0()).asRec());

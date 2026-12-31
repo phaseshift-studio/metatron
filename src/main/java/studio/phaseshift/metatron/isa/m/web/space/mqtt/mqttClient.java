@@ -36,6 +36,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.network.Client;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
@@ -60,6 +61,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.iot.space.mqtt.mqttServer.MQTT_CLIENT_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
+import static studio.phaseshift.metatron.isa.m.type.InstSet.INSTSET_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -81,6 +83,10 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.MQTT_TID;
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
 public class mqttClient extends MRec implements Client, AutoCloseable {
+    private static final Client.Instructions<mqttClient> INSTRUCTIONS = new Client.Instructions<>(
+            (client, lhs, inst) -> client.from(inst.arg(0).uriValue()),
+            (client, lhs, inst) -> client.to(lhs, inst.arg(0).uriValue()),
+            (client, lhs, inst) -> client.eval(lhs));
 
     /**
      * THE REQUEST TOPICS as the client writes them: {@code $eval} carries the mtron expression to evaluate,
@@ -99,6 +105,7 @@ public class mqttClient extends MRec implements Client, AutoCloseable {
                             uri(OUT).maybe().asUri(), MIME_OBJ_TYPE,
                             uri(SERIALIZER).maybe().asUri(), T(ALL),
                             uri(INST).maybe().asUri(), REC_TYPE,
+                            uri(INSTSET).maybe().asUri(), INSTSET_TYPE,
                             uri(STATUS).maybe().asUri(), BOOL_TYPE),
                     CommonUtil.mutableMap(
                             uri(HOST), "the broker the client connects to (mqtt://host:port, port 1883 when absent)",
@@ -106,6 +113,7 @@ public class mqttClient extends MRec implements Client, AutoCloseable {
                             uri(OUT).maybe(), "the mime the client's payloads are written and read as (application/x-mtron, application/json, ...)",
                             uri(SERIALIZER).maybe(), "the serializer the payloads are written and read with when out names no mime (the simple json serializer when absent)",
                             uri(INST).maybe(), "the mini-instset {instruction tid => override} the network reaches the client with; installed when absent",
+                            uri(INSTSET).maybe(), "the instruction set of the operations this connection supplies",
                             uri(STATUS).maybe(), "true while the client is connected to its broker; installed when absent and derived on read"))
             .constructor(config -> {
                 final mqttClient client = new mqttClient(new LinkedHashMap<>(config.asRec().jvm()), MQTT_CLIENT_TID, config.vid());
@@ -175,10 +183,11 @@ public class mqttClient extends MRec implements Client, AutoCloseable {
                     .get(TIMEOUT_S, TimeUnit.SECONDS);
             LOG.debug("{{g}}connected{{X}} %s to mqtt broker %s", connAck, this.at(HOST));
             this.established.set(true);
-            this.jvm().putIfAbsent(uri(INST), rec(
-                    uri(EVAL_INST_TID), Network.Helper.override(EVAL_INST_TID, (lhs, inst) -> this.eval(lhs)),
-                    uri(FROM_INST_TID), Network.Helper.override(FROM_INST_TID, (lhs, inst) -> this.from(inst.arg(0).uriValue())),
-                    uri(TO_INST_TID), Network.Helper.override(TO_INST_TID, (lhs, inst) -> this.to(lhs, inst.arg(0).uriValue()))));
+            if (!this.jvm().containsKey(uri(INST))) {
+                final Rec overrides = rec();
+                INSTRUCTIONS.bind(this, overrides);
+                this.jvm().put(uri(INST), overrides);
+            }
             Client.installInstSet(this);
             this.jvm().putIfAbsent(uri(STATUS), Network.Helper.statusOf(this::isConnected));
             // THE ANSWER CAPTURE: the broker answers a request straight down this session's socket — the request

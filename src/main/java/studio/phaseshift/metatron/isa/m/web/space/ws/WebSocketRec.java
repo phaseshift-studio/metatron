@@ -24,6 +24,7 @@ import org.java_websocket.handshake.Handshakedata;
 import org.java_websocket.handshake.ServerHandshake;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.network.Client;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
@@ -50,6 +51,10 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 public class WebSocketRec extends MRec implements WebSocketObj {
+    private static final Client.Instructions<WebSocketRec> INSTRUCTIONS = new Client.Instructions<>(
+            (socket, lhs, inst) -> socket.ship(() -> from_(inst.arg(0).uriValue().localize().toUri()).tryToInst()),
+            (socket, lhs, inst) -> socket.ship(() -> Network.Helper.written(lhs, inst.arg(0).uriValue().localize())),
+            (socket, lhs, inst) -> socket.ship(() -> lhs));
 
     protected WebSocket socket = null;
     protected final GraphittyLogger LOG = Graphitty.log(this);
@@ -123,18 +128,7 @@ public class WebSocketRec extends MRec implements WebSocketObj {
         // memory to read the natives' signatures from, the client declares nothing.
         if (!map.containsKey(uri(INST))) {
             final Rec overrides = rec();
-            final Obj eval = Network.Helper.override(EVAL_INST_TID, (lhs, inst) ->
-                    this.ship(() -> lhs));
-            final Obj from = Network.Helper.override(FROM_INST_TID, (lhs, inst) ->
-                    this.ship(() -> from_(inst.arg(0).uriValue().localize().toUri()).tryToInst()));
-            final Obj to = Network.Helper.override(TO_INST_TID, (lhs, inst) ->
-                    this.ship(() -> Network.Helper.written(lhs, inst.arg(0).uriValue().localize())));
-            if (eval.isObjInst())
-                overrides.jvm().put(uri(EVAL_INST_TID), eval);
-            if (from.isObjInst())
-                overrides.jvm().put(uri(FROM_INST_TID), from);
-            if (to.isObjInst())
-                overrides.jvm().put(uri(TO_INST_TID), to);
+            INSTRUCTIONS.bind(this, overrides);
             if (!overrides.isEmpty())
                 this.jvm().put(uri(INST), overrides);
         }

@@ -59,6 +59,7 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.LISTENER_TID;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.isa_;
+import static studio.phaseshift.metatron.isa.m.type.InstSet.INSTSET_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
@@ -147,6 +148,7 @@ public final class wsServer extends Listener {
                             uri(SEND_RECV).maybe().asUri(), INST_TYPE,
                             uri(CLOSE).maybe().asUri(), INST_TYPE,
                             uri(INST).maybe().asUri(), REC_TYPE,
+                            uri(INSTSET).maybe().asUri(), INSTSET_TYPE,
                             uri(STATUS).maybe().asUri(), BOOL_TYPE),
                     mutableMap(
                             uri(HOST).maybe(), "the ws(s) endpoint the client connects (ws://host:port/mtron); host or pattern is required",
@@ -163,6 +165,7 @@ public final class wsServer extends Listener {
                             uri(SEND_RECV).maybe(), "an inst that sends its argument and awaits the reply (a second argument is the timeout in ms); installed when absent",
                             uri(CLOSE).maybe(), "an inst that hangs the client up; installed when absent",
                             uri(INST).maybe(), "the mini-instset {instruction tid => override} the network reaches the client with; installed when absent (eval, from and to ship to the far side)",
+                            uri(INSTSET).maybe(), "the instruction set of the operations this connection supplies",
                             uri(STATUS).maybe(), "true while the socket is open; installed when absent and derived on read"))
             .desc("a websocket client: a peer the network reaches through the instructions it declares, eval shipping code to the far side and from and to shipping the localized read and write. its constructor connects and indexes it, and a connect that does not open is reconnected in place until the far side answers")
             .example(

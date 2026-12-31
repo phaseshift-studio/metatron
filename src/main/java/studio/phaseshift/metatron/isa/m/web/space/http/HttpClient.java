@@ -28,8 +28,6 @@ import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.util.MTronException;
 
 import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.isa.m.mInstSet.FROM_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.TO_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -43,6 +41,11 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
 public final class HttpClient extends MRec implements Client {
+    private static final Client.Instructions<HttpClient> INSTRUCTIONS = new Client.Instructions<>(
+            (client, lhs, inst) -> httpClient.get(inst.arg(0).uriValue(), client.header()),
+            (client, lhs, inst) -> httpClient.post(lhs, inst.arg(0).uriValue(), client.header()),
+            null);
+
 
     public HttpClient(final Obj host, final Rec header) {
         super(mutableMap(uri(HOST), host), REC_TID, null);
@@ -52,9 +55,9 @@ public final class HttpClient extends MRec implements Client {
         // THE HEADERS ARE THE CLIENT'S OWN STATE (Marko, 2026-12-25): kept in its rec, where every request reads them
         if (!header.isEmpty())
             this.jvm().put(uri(HEADER), header);
-        this.jvm().put(uri(INST), rec(
-                uri(FROM_INST_TID), Network.Helper.override(FROM_INST_TID, (lhs, inst) -> httpClient.get(inst.arg(0).uriValue(), this.header())),
-                uri(TO_INST_TID), Network.Helper.override(TO_INST_TID, (lhs, inst) -> httpClient.post(lhs, inst.arg(0).uriValue(), this.header()))));
+        final Rec overrides = rec();
+        INSTRUCTIONS.bind(this, overrides);
+        this.jvm().put(uri(INST), overrides);
         Client.installInstSet(this);
         this.jvm().put(uri(STATUS), Network.Helper.statusOf(() -> host.isUri() && (host.uriValue().hasPattern() || httpClient.head(host.uriValue(), this.header()))));
     }
