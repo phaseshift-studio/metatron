@@ -769,6 +769,42 @@ public class RecTest extends AbstractObjTest {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "[a=>[b=>c]].rot(1)                               % [c=>[a=>b]]",
+            "[a=>[b=>c]].rot(-1)                              % [b=>[c=>a]]",
+            "[a=>[b=>{c,d}],1=>2].rot(4)                      % [c=>[a=>b],d=>[a=>b],1=>2]",
+            "[a=>[b=>{2}c]].rot(1)                            % [c=>[a=>{2}b]]",
+            "[{a,b}=>c].rot(1)                                % [c=>{a,b}]",
+            "[//1=>//2,//2=>//3].rot(1)                       % [//1=>//2,//2=>//3].conv()",
+            "[a=>[b=>c]].rot(1).conv()                        % [a=>[b=>c]].conv().rot(-1)",
+            "[a=>plus(1)].rot(1).rot(-1)                      % [a=>plus(1)]",
+            "[a=>int::T].rot(1)                               % [int::T=>a]",
+            "[a=>b].rot({2}1)                                 % <ERROR>",
+            "[_=>_].rot(-1)                                   % [_=>_]",
+            "[=>].rot(1)                                      % [=>]",
+            "[a=>b].shuffle([x=>y])                           % [a=>[b=>[x=>y],x=>[b=>y,y=>b]],x=>[a=>[b=>y,y=>b],y=>[a=>b]]]",
+            "[a=>a].shuffle([a=>a])                           % [a=>[a=>[a=>{6}a]]]",
+            "[a=>{2}a].shuffle([a=>{-3}a])                    % [a=>[a=>[a=>{-36}a]]]",
+            "[a=>b].shuffle([=>])                             % [=>]",
+            "[_=>_].shuffle([a=>b])                           % [a=>b]",
+            "[a=>b].shuffle([_=>_])                           % [a=>b]",
+            "[_=>_,a=>a].shuffle([a=>a])                      % [a=>{a,[a=>[a=>{6}a]]}]",
+            "[a=>b].shuffle([x=>y]).conv()                    % [b=>a].shuffle([y=>x])",
+            "[a=>throw('ran')].rot(1).rot(1)                   % [a=>throw('ran')]",
+            "[a=>throw('ran')].shuffle([x=>y]).rot(4)          % [x=>y].shuffle([a=>throw('ran')])",
+            "[a=>a].shuffle({3}[a=>a])                        % [a=>[a=>[a=>{18}a]]]",
+            "[a=>a].shuffle([a=>a]).plus([a=>a].shuffle([a=>{-1}a])) % [=>]",
+            "[a=>plus(1)].shuffle([_=>_])                     % [a=>plus(1)]",
+            "[//1=>//2].shuffle([1=>2])                       % [1=>2].shuffle([//1=>//2])",
+            "*rec?decq.>>theory/monoid_action_a.verify(carrier=>[rec::T,int::T],sample=>[[[a=>[b=>c]],[1=>2]],[0,1,-2]]) % true",
+            "*rec?decq.>>theory/shuffle_ring.verify(carrier=>[rec::T],sample=>[[[a=>b],[x=>y]]]) % true",
+            "*rec?decq.>>theory/shuffle_commutative_monoid.verify(carrier=>[rec::T],sample=>[[[a=>b],[x=>y]]]) % true",
+    })
+    public void testRotationAndShuffle(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
     @Test
     public void testTopologyConverse() {
         final Machine child = Machine.current().push();

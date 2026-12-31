@@ -144,6 +144,9 @@ mounted, and a rewrite is *code*.
 [a=>1] =o= [#=>1]               [-- two uris meet where either tests the other, keeping the more specific --]
 [a=>{2}1] =o= [a=>{3}1]         [-- the points multiply --]
 [a=>1,b=>2] =o= [_=>_]          [-- [_=>_] is the one --]
+[a=>[b=>c]].rot(1)             [-- c moves to the front of the path --]
+[a=>b].shuffle([x=>y])         [-- all six orders with a before b and x before y --]
+[a=>a].shuffle([a=>a])         [-- the six equal paths add --]
 [a=>b,b=>a].cycle()             [-- no walk comes back to its key --]
 [a=>b,b=>a]{2}.cycle()          [-- two hops: a=>b=>a and b=>a=>b each come back once --]
 ```
@@ -976,6 +979,10 @@ interleave nothing, and neither do two machine stacks, whose order is the stack'
 <::a::>.shuffle(<::b::>)           [-- two machines interleave nothing: the zero --]
 ```
 
+For recs, `shuffle` interleaves the vertices of each pair of paths. Each path keeps its own order.
+The point coefficients multiply and equal paths add. The product commutes and associates,
+`[=>]` absorbs and `[_=>_]` is the empty word. An instruction held as a vertex moves without running.
+
 For rels, `shuffle?rel{*}<=rel{*}(rel{*}::T)` interleaves each lhs walk with each rhs walk. Each
 vertex is the uri product of the current vertices, with the lhs coordinate first. Each step advances
 one coordinate. Two edges give the two walks around their square in the box product. The points on
@@ -993,6 +1000,10 @@ A stream the compiler cannot type, such as a read `*x`, is added one rel at a ti
 ```
 
 ### rot (rotation)
+
+On a rec, `rot(k)` moves the vertices of each path forward by `k` positions modulo its length.
+A negative shift moves them backward. Stored instructions move without running. Wherever converse
+is defined, `R.rot(k).conv()` equals `R.conv().rot(-k)`. For paths of two vertices, one turn is the converse.
 
 `u.rot(k)` pushes each term's data forward `k` positions, cyclically: the last segment wraps to the front, and a
 negative `k` turns the other way. The location, the query and the branch marker ride along, and a sum turns term by

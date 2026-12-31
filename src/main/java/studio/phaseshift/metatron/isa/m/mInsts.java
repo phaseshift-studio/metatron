@@ -96,6 +96,12 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  */
 public final class mInsts {
 
+    private static long shift(final Obj shift) {
+        if (!shift.c().isOne())
+            throw MTronException.of("a shift is an integer, and %s, with a point coefficient, is a sum of shifts", shift);
+        return shift.intValue();
+    }
+
     /**
      * repeat()'s probes in a profiled run: each pass, and the phases a pass is made of
      */
@@ -1438,12 +1444,7 @@ public final class mInsts {
                         .dom(URI_TID, "a uri")
                         .rng(URI_TID.maybe(), "the uri with its data, or its //host hops, rotated")
                         .argLst(INT_TYPE, "how many positions each segment or hop moves forward, back where negative")
-                        .body((lhs, inst) -> {
-                            if (!inst.arg(0).c().isOne())
-                                throw MTronException.of("a shift is an integer, and %s, with a point coefficient, is a sum of shifts",
-                                                        inst.arg(0));
-                            return lhs.asUri().jvm(Uri.Helper.rot(lhs.uriValue(), inst.arg(0).intValue()));
-                        })
+                        .body((lhs, inst) -> lhs.asUri().jvm(Uri.Helper.rot(lhs.uriValue(), shift(inst.arg(0)))))
                         .desc("a rotation \\(x \\cdot k\\) of a uri's data by an integer: each term's segments move \\(k\\) positions forward, the last wrapping to the front, its location, query and branch marker kept. a term with no data turns its //host hops, one that ends at a ::machine:: stays, and a route whose earlier hop carries a machine part is refused. it is linear in \\(x\\), and the integers act through it: \\(x \\cdot 0 = x\\), \\((x \\cdot j) \\cdot k = x \\cdot (j + k)\\), \\((x + y) \\cdot k = x \\cdot k + y \\cdot k\\) and \\(0 \\cdot k = 0\\)")
                         .example("<a/b/c>.rot(1)", "<c/a/b>", null).example("<a/b/c>.rot(-1)", "<b/c/a>", null).example("</bodies/io>.rot(1)", "</io/bodies>", null).example("<//1//2//3>.rot(1)", "<//3//1//2>", null)
                         .law(Law.pure, Law.action, Law.unit, Law.absorbing, Law.right_distributive)
@@ -2258,6 +2259,30 @@ public final class mInsts {
                         .body((lhs, inst) -> lhs.asRec().elements().map(inst.arg(0)).map(Obj::asRel).collect(new CommonUtil.RecCollector(lhs.tid(), lhs.vid())))
                         .law(Law.pure)
                         .form(Inst.Form.mapper)
+                        .create(),
+                InstBuilder.build()
+                        .tid(ROT_INST_TID, "rotate the vertices of each path in the lhs rec")
+                        .dom(REC_TID, "a rec")
+                        .rng(REC_TID, "the sum of the rotated paths")
+                        .argLst(INT_TYPE, "positions forward, backward when negative")
+                        .body((lhs, inst) -> Rec.Helper.rot(lhs.asRec(), shift(inst.arg(0))))
+                        .desc("rotate each path forward by \\(k\\) positions, wrapping the last vertex to the front. "
+                              + "Each path turns by its own length and retains its point coefficient. Stored instructions move without running. "
+                              + "Where converse is defined, \\(\\mathrm{conv}(\\mathrm{rot}_k(R))=\\mathrm{rot}_{-k}(\\mathrm{conv}(R))\\). "
+                              + "For paths of two vertices, \\(\\mathrm{conv}(R)=\\mathrm{rot}_1(R)\\).")
+                        .example("[a=>[b=>c]].rot(1)", "[c=>[a=>b]]", null)
+                        .law(Law.pure, Law.action, Law.unit, Law.absorbing, Law.right_distributive)
+                        .create(),
+                InstBuilder.build()
+                        .tid(SHUFFLE_INST_TID, "interleave the vertices of each pair of paths in two recs")
+                        .dom(REC_TID, "the lhs rec")
+                        .rng(REC_TID, "the sum of all interleavings")
+                        .argLst(T(REC_TID.any()), "the rhs rec")
+                        .body((lhs, inst) -> Rec.Helper.shuffle(lhs.asRec(), inst.arg(0).asRec()))
+                        .desc("each interleaving preserves the order of both paths. Only the point coefficients multiply. "
+                              + "Equal paths add, [=>] absorbs and [_=>_] is the empty word. Stored instructions never run.")
+                        .example("[a=>a].shuffle([a=>a])", "[a=>[a=>[a=>{6}a]]]", null)
+                        .law(Law.monoidic, Law.commutative, Law.absorbing, Law.pure)
                         .create(),
                 InstBuilder.build()
                         .tid(CONV_INST_TID, "the converse of the lhs rec: each traversal reversed, its multiplicity kept, the rec's span -1 for a rec a read returns")

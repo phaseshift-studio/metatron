@@ -36,6 +36,7 @@ import studio.phaseshift.metatron.util.ProjectionFailureException;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -955,6 +956,71 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          */
         static Obj end(final Obj traversal) {
             return traversal instanceof MRecSingle step ? end(step.value()) : traversal;
+        }
+
+        /**
+         * Free algebras on the elements of a rec (Marko, 2026-12-31). A path's vertices are letters, including
+         * instructions. Only their point coefficients multiply. The unit [_=>_] writes the empty word.
+         */
+        private static Map<List<Obj>, cInt> words(final Rec rec) {
+            final Map<List<Obj>, cInt> words = new LinkedHashMap<>();
+            rec.p(cInt.ONE()).asRec().elements().forEach(entry -> words(entry, List.of(), rec.tid().p(), words));
+            return words;
+        }
+
+        private static void words(final Rel entry, final List<Obj> prefix, final cInt point, final Map<List<Obj>, cInt> words) {
+            Rel.Helper.arrows(entry).forEach(edge -> {
+                final cInt copies = point.mult(edge.tid().p());
+                if (prefix.isEmpty() && edge.isOne()) {
+                    words.merge(List.of(), copies, cInt::plus);
+                    return;
+                }
+                final List<Obj> path = new ArrayList<>(prefix);
+                path.add(edge.jvm().get0());
+                final Obj end = edge.jvm().get1();
+                if (holdsTraversals(end))
+                    end.asRec().elements().forEach(next -> words(next, path, copies, words));
+                else if (end.isRel())
+                    words(end.asRel(), path, copies, words);
+                else {
+                    path.add(end);
+                    words.merge(path, copies, cInt::plus);
+                }
+            });
+        }
+
+        private static Rec factor(final Map<List<Obj>, cInt> words) {
+            return words.entrySet().stream().filter(term -> !term.getValue().isZero()).map(term -> {
+                final List<Obj> word = term.getKey();
+                if (word.isEmpty())
+                    return Poly.Helper.distributed(rec0().one().p(term.getValue())).asRec();
+                Obj path = word.getLast().p(term.getValue());
+                for (int i = word.size() - 2; i >= 0; i--)
+                    path = single(word.get(i), path);
+                return path.asRec();
+            }).reduce(rec0(), Rec::plus);
+        }
+
+        public static Rec rot(final Rec rec, final long k) {
+            final Map<List<Obj>, cInt> result = new LinkedHashMap<>();
+            words(rec).forEach((word, point) -> {
+                final List<Obj> rotated = new ArrayList<>(word);
+                if (!word.isEmpty())
+                    Collections.rotate(rotated, Math.floorMod(k, word.size()));
+                result.put(rotated, point);
+            });
+            return factor(result);
+        }
+
+        public static Rec shuffle(final Rec lhs, final Rec rhs) {
+            final Map<List<Obj>, cInt> result = new LinkedHashMap<>();
+            final Map<List<Obj>, cInt> right = words(rhs);
+            words(lhs).forEach((u, a) -> right.forEach((v, b) -> {
+                final cInt point = a.mult(b);
+                if (!point.isZero())
+                    IteratorUtil.interleave(u, v, word -> result.merge(word, point, cInt::plus));
+            }));
+            return factor(result);
         }
 
         /**
