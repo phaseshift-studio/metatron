@@ -47,7 +47,7 @@ each step, and write down the values you can reach. I wrote down 4, 5 and 6.
 
 Where did the 1 come from?
 
-<aside class="deep-dive">
+<aside class="margin-footnote">
 
 **What happened to the six?**
 

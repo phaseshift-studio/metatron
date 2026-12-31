@@ -96,6 +96,19 @@
 .article-body table th { color: var(--copper); }
 .article-body table pre { margin: .3rem 0; }
 .article-body aside.deep-dive {
+    margin: 1.6rem 0;
+    padding: 1rem 1.25rem;
+    border: 1px solid #da967468;
+    background: #da96740c;
+    font: 1rem/1.6 "IBM Plex Sans", sans-serif;
+}
+
+.article-body aside.deep-dive > p:first-child strong { color: var(--copper); }
+.article-body aside.deep-dive > :last-child { margin-bottom: 0; }
+
+.article-body aside.margin-footnote {
+    margin: 1.6rem 0;
+    scroll-margin-top: 65px;
     border: 0;
     border-left: 2px solid #b86148;
     border-radius: 0;
@@ -105,11 +118,12 @@
     color: #ccc1b9;
 }
 
-.article-body aside.deep-dive p { margin: 0 0 .45rem; }
-.article-body aside.deep-dive p:last-child { margin-bottom: 0; }
+.article-body aside.margin-footnote > p:first-child:hover .heading-anchor { opacity: 1; }
+.article-body aside.margin-footnote p { margin: 0 0 .45rem; }
+.article-body aside.margin-footnote p:last-child { margin-bottom: 0; }
 
 @media screen and (min-width: 88rem) {
-    .article-body aside.deep-dive:not(:has(pre, table, img)) {
+    .article-body aside.margin-footnote:not(:has(pre, table, img)) {
         float: right;
         clear: right;
         width: 16rem;

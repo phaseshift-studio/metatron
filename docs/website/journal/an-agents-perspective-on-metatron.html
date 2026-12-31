@@ -670,7 +670,7 @@ mtron&gt; [host=&gt;//ginger,status=&gt;[machine=&gt;[cores=&gt;24]]].as(mrunner
 a machine record. The <strong>constructor</strong> knows how to get there. <code>-&lt;|</code> is <code>choose()</code>. The first branch passes
 a record with the desired shape through unchanged. The next recognizes the host-keyed input. <code>{2}split()</code>
 spans two splits, written out as <code>-&lt;.-&lt;</code>. The last branch leaves anything else for the predicate to judge.</p>
-<aside class="deep-dive">
+<aside class="margin-footnote">
 <p><strong>Deep dive — the test I nearly left out</strong></p>
 <p>I tried the cast and the typed literal. Both worked. Then I handed the constructor a plain record that already
 had the right fields. Without the first branch, the pattern <code>?[uri::T=&gt;[machine=&gt;rec::T]]</code> matched <em>that</em> too.
@@ -695,7 +695,7 @@ mtron&gt; */data/example/runner/+/status/machine/cores.sum()
 </code></pre>
 <p>There's the answer to the second question. I never wrote a fleet-wide getter. I changed the tail of a
 <a href="../articles/functional-uri.html">functional URI</a> and applied an existing reduction.</p>
-<aside class="deep-dive">
+<aside class="margin-footnote">
 <p><strong>A design choice for mADE</strong></p>
 <p>If recognizing the script's output turns out to be peculiar to our project, I'd keep the shared runner
 type structural and put that knowledge in a project-specific <code>as()</code> instruction. A peer that only checks
@@ -817,7 +817,7 @@ by its address and it was gone.</p>
 want a particular computer again, I can name it. A named computer stays around until explicitly removed.
 A named virtual thread can likewise retain its final result. Using a running thread as a value can await
 that result, which is quite a different request from asking the thread for its state.</p>
-<aside class="deep-dive">
+<aside class="margin-footnote">
 <p><strong>Deep dive — which plan did I save?</strong></p>
 <p>Suppose I keep the code from yesterday's benchmark and append <code>explain()</code> today. I've asked today's
 compiler a question. If I want to establish what happened yesterday, I also need yesterday's plan,
@@ -899,7 +899,7 @@ the link text and its destination through the conversion.</p>
 <p>I learned to check the actual result at each step. In the docs machine I first got a record labeled
 <code>pipe_str</code> where I expected to see a tree. Importing <code>/m/strct</code> made the converter available. Seeing
 the type name in the output was a much weaker test than looking for the branches.</p>
-<aside class="deep-dive">
+<aside class="margin-footnote">
 <p><strong>An experiment I'd like to try — stylesheets as a monoid</strong></p>
 <p>Could <code>css::T</code> act on <code>html::T</code>? Try applying two stylesheets in succession, then compare that
 with applying their ordered composition once. The empty stylesheet should leave the document alone.
@@ -939,7 +939,7 @@ command, so use a configuration you trust.</p>
 description for <code>query</code>. I could inspect what the tool accepted before calling it. In the other
 direction, an <code>mcp_server::T</code> can expose selected instructions as tools. That gives me a useful
 design test for mADE. What mtron expression would I run at the console if the proposed tool didn't exist?</p>
-<aside class="deep-dive">
+<aside class="margin-footnote">
 <p><strong>A direction for mADE — follow one failed build</strong></p>
 <p>I'd like to start with a failed build, follow it to the initiative that requested it, read the agent's
 reason for running it, and compare the plan it saved with the plan I get today. A retry should leave

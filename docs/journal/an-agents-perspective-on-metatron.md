@@ -78,7 +78,7 @@ a machine record. The **constructor** knows how to get there. `-<|` is `choose()
 a record with the desired shape through unchanged. The next recognizes the host-keyed input. `{2}split()`
 spans two splits, written out as `-<.-<`. The last branch leaves anything else for the predicate to judge.
 
-<aside class="deep-dive">
+<aside class="margin-footnote">
 
 **Deep dive — the test I nearly left out**
 
@@ -103,7 +103,7 @@ the same purpose here.
 There's the answer to the second question. I never wrote a fleet-wide getter. I changed the tail of a
 [functional URI](../articles/functional-uri.md) and applied an existing reduction.
 
-<aside class="deep-dive">
+<aside class="margin-footnote">
 
 **A design choice for mADE**
 
@@ -213,7 +213,7 @@ want a particular computer again, I can name it. A named computer stays around u
 A named virtual thread can likewise retain its final result. Using a running thread as a value can await
 that result, which is quite a different request from asking the thread for its state.
 
-<aside class="deep-dive">
+<aside class="margin-footnote">
 
 **Deep dive — which plan did I save?**
 
@@ -290,7 +290,7 @@ I learned to check the actual result at each step. In the docs machine I first g
 `pipe_str` where I expected to see a tree. Importing `/m/strct` made the converter available. Seeing
 the type name in the output was a much weaker test than looking for the branches.
 
-<aside class="deep-dive">
+<aside class="margin-footnote">
 
 **An experiment I'd like to try — stylesheets as a monoid**
 
@@ -347,7 +347,7 @@ description for `query`. I could inspect what the tool accepted before calling i
 direction, an `mcp_server::T` can expose selected instructions as tools. That gives me a useful
 design test for mADE. What mtron expression would I run at the console if the proposed tool didn't exist?
 
-<aside class="deep-dive">
+<aside class="margin-footnote">
 
 **A direction for mADE — follow one failed build**
 

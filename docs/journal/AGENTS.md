@@ -103,8 +103,9 @@ For evaluated examples see the [compiled mtron skill](../website/skills/mtron/SK
 ## Give readers a choice about depth
 
 Use an aside when someone can skip a derivation or proposed experiment and still follow the story.
-Keep a blank line on each side of the inner Markdown. The shared article stylesheet recognizes
-`deep-dive`.
+Keep a blank line on each side of the inner Markdown. Use `deep-dive` for a box in the text.
+Use `<aside class="margin-footnote">` for a short note beside the text. It stays inline on narrow
+screens or when it contains a code block, table, or image.
 
 ```markdown
 <aside class="deep-dive">
