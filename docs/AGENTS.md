@@ -8,6 +8,7 @@ source instead:
 |--------------------------------------------------------|------------------------------------------------------|
 | `skills/`                                              | `docs/skills/`, plus the bundled `bin/wsplus`        |
 | `articles/<name>.md` and `.html`                       | `docs/articles/<name>.md`                            |
+| `journal/<name>.md` and `.html`                         | [journal entries](journal/AGENTS.md) in `docs/journal/` |
 | `asciinema/`                                           | `docs/asciinema/`                                    |
 | `instset/`                                             | the instruction sets in `src/` (InstSetDocGenerator) |
 | `index.html`, `start.html`, `tractatus.html`           | `docs/website/adoc/` (AsciiDocRunner)                |

@@ -485,6 +485,7 @@ cmd_build() {
                             # --html, which walks up from the OUTPUT, renders it there
                             out_dir="docs/website/articles"
                             ;;
+                        docs/journal/*.md) out_dir="docs/website/journal" ;;
                         docs/asciinema/*.md)
                             # a CAST-ONLY source: evaluate the tagged blocks and emit
                             # the recordings; no page is rendered
@@ -496,6 +497,7 @@ cmd_build() {
                             ;;
                     esac
                     ;;
+                docs/journal|docs/journal/) out_dir="docs/website/journal" ;;
                 docs/articles|docs/articles/)
                     out_dir="docs/website/articles"
                     ;;

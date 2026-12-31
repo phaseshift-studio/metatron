@@ -111,6 +111,7 @@ public class HeaderGenerator {
         Path articlesDir = Path.of("docs/website/articles");
         Path publishedInstsets = null;
         Path publishedArticles = null;
+        Path journal = null;
         Path publishedApps = null;
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
@@ -122,6 +123,7 @@ public class HeaderGenerator {
                 case "-a", "--articles" -> articlesDir = Path.of(args[++i]);
                 case "--published-instsets" -> publishedInstsets = Path.of(args[++i]);
                 case "--published-articles" -> publishedArticles = Path.of(args[++i]);
+                case "--journal" -> journal = Path.of(args[++i]);
                 case "--published-apps" -> publishedApps = Path.of(args[++i]);
                 default -> LOG.error("[header] ignoring unknown arg: %s", args[i]);
             }
@@ -145,6 +147,8 @@ public class HeaderGenerator {
         updated = replaceRegion(updated, SKILLS_START, SKILLS_END, renderSkillsMenu(skills));
         if (!articles.isEmpty())
             updated = replaceRegion(updated, ARTICLES_START, ARTICLES_END, renderArticlesMenu(articles, articlesDir));
+        if (journal != null)
+            updated = replaceRegion(updated, "<!-- JOURNAL-MENU:START -->", "<!-- JOURNAL-MENU:END -->", renderJournalMenu(journal));
         // the apps region follows the list even when it lists no app, since the build then writes no app page
         if (publishedApps != null)
             updated = replaceRegion(updated, APPS_START, APPS_END, renderAppsMenu(apps));
@@ -330,6 +334,35 @@ public class HeaderGenerator {
         sb.append("                </ul>\n");
         sb.append("            </li>");
         return sb.toString();
+    }
+
+    /** Read source titles at pre-site, before either rendition exists on a clean build. */
+    static String renderJournalMenu(final Path journal) throws IOException {
+        final StringBuilder rows = new StringBuilder();
+        for (final Path entry : MarkdownRunner.collectAnyMarkdown(journal)) {
+            final String title = DocsUtil.split(Files.readString(entry)).name();
+            if (title.isBlank()) continue;
+            final String path = journal.relativize(entry).toString().replace('\\', '/');
+            rows.append("""
+                                    <li class="article-row">
+                                        <a class="code dropdown-item article-link d-flex align-items-center"
+                                           href="./journal/%1$s.html"><i
+                                                class="bi bi-journal-text icon-color me-2 isa-row"></i>%2$s</a>
+                                        <span class="article-formats">
+                                            <a class="article-format" href="./journal/%1$s.html">html</a>
+                                            <a class="article-format" href="./journal/%1$s.md">md</a>
+                                        </span>
+                                    </li>
+                """.formatted(DocsUtil.esc(path.substring(0, path.length() - 3)), DocsUtil.esc(title)));
+        }
+        if (rows.isEmpty()) return "";
+        return """
+                            <li class="nav-item dropdown">
+                                <a id="journal-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                                   data-bs-toggle="dropdown" aria-expanded="false">journal</a>
+                                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="journal-dropdown">
+                %s                </ul>
+                            </li>""".formatted(rows);
     }
 
     /**

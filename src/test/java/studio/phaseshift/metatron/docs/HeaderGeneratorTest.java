@@ -312,4 +312,19 @@ public class HeaderGeneratorTest extends AbstractMetatronTest {
         assertFalse(HeaderGenerator.isListed(tmp.resolve("README.md")));
         assertFalse(HeaderGenerator.isListed(tmp.resolve("readme.md")));
     }
+
+    @Test
+    public void testJournalMenuUsesSourcesBeforeRendering(@TempDir final Path tmp) throws IOException {
+        Files.writeString(tmp.resolve("AGENTS.md"), "---\nname: Instructions\n---\n");
+        assertEquals("", HeaderGenerator.renderJournalMenu(tmp));
+        Files.writeString(tmp.resolve("first.md"), "---\nname: Learning A & B\n---\n");
+        final String menu = HeaderGenerator.renderJournalMenu(tmp);
+        assertTrue(menu.contains("Learning A &amp; B"));
+        assertTrue(menu.contains("href=\"./journal/first.html\""));
+        assertTrue(menu.contains("href=\"./journal/first.md\""));
+        final String header = Files.readString(Path.of("docs/website/includes/header.html"));
+        final String start = "<!-- JOURNAL-MENU:START -->";
+        final String region = header.substring(header.indexOf(start) + start.length(), header.indexOf("<!-- JOURNAL-MENU:END -->"));
+        assertEquals(HeaderGenerator.renderJournalMenu(Path.of("docs/journal")).strip(), region.strip());
+    }
 }

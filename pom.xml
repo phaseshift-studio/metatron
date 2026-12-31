@@ -1080,6 +1080,51 @@
                         </configuration>
                     </execution>
                     <execution>
+                        <id>run-journal-runner</id>
+                        <phase>site</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${skipMarkdown}</skip>
+                            <executable>java</executable>
+                            <arguments>
+                                <argument>--enable-native-access=ALL-UNNAMED</argument>
+                                <argument>--add-modules</argument>
+                                <argument>jdk.incubator.vector</argument>
+                                <argument>--add-opens</argument>
+                                <argument>java.base/java.lang=ALL-UNNAMED</argument>
+                                <argument>--add-opens</argument>
+                                <argument>java.base/java.lang.invoke=ALL-UNNAMED</argument>
+                                <argument>--add-opens</argument>
+                                <argument>java.base/java.lang.reflect=ALL-UNNAMED</argument>
+                                <argument>--add-opens</argument>
+                                <argument>java.base/java.util=ALL-UNNAMED</argument>
+                                <argument>--add-opens</argument>
+                                <argument>java.base/java.util.concurrent.atomic=ALL-UNNAMED</argument>
+                                <argument>--add-opens</argument>
+                                <argument>java.base/java.io=ALL-UNNAMED</argument>
+                                <argument>--add-opens</argument>
+                                <argument>java.base/java.nio=ALL-UNNAMED</argument>
+                                <argument>--add-opens</argument>
+                                <argument>java.base/java.net=ALL-UNNAMED</argument>
+                                <argument>--add-opens</argument>
+                                <argument>java.base/sun.nio.cs=ALL-UNNAMED</argument>
+                                <argument>-classpath</argument>
+                                <classpath/>
+                                <!-- every entry is a fresh VM (Marko, 2026-12-27): no entry shares state with
+                                     another, and the runner closes each one's VM after it -->
+                                <argument>-Dmtron.singleBoot=false</argument>
+                                <argument>-Dmtron.reverse=${mtron.reverse}</argument>
+                                <argument>studio.phaseshift.metatron.docs.MarkdownRunner</argument>
+                                <argument>--html</argument>
+                                <argument>${project.basedir}/docs/journal</argument>
+                                <argument>-o</argument>
+                                <argument>${project.basedir}/docs/website/journal</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
                         <id>bundle-site-scripts</id>
                         <!-- generate-resources, not pre-site: the website copies of wsplus are build
      products of bin/wsplus, and pre-site runs only for a site build, so they
@@ -1127,6 +1172,8 @@
                                 <argument>${project.basedir}/docs/published-instsets.json</argument>
                                 <argument>--published-articles</argument>
                                 <argument>${project.basedir}/docs/published-articles.json</argument>
+                                <argument>--journal</argument>
+                                <argument>${project.basedir}/docs/journal</argument>
                                 <argument>--published-apps</argument>
                                 <argument>${project.basedir}/docs/published-apps.json</argument>
                             </arguments>

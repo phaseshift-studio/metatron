@@ -60,7 +60,7 @@ usage() {
 usage: bin/metatron-site <stage ... | file ...>
 
 stages (build only what you name; the rest is skipped):
-  markdown   the skill references + theory articles   (MarkdownRunner)
+  markdown   skills, theory articles and the Journal  (MarkdownRunner)
   instset    the instruction-set API reference        (InstSetDocGenerator)
   asciidoc   the adoc pages                           (AsciiDocRunner)
   header     the navigation dropdowns, module pages   (HeaderGenerator, ModulePageGenerator)
@@ -78,6 +78,7 @@ what a single file builds:
                             markdown into docs/website/articles/, THEN renders the html
                             page for THAT ONE file (--only <name>.md); the other
                             articles are left untouched.
+  docs/journal/<name>.md    evaluates the entry and writes both formats to docs/website/journal/.
   docs/skills/**/SKILL.md   evaluates the blocks and writes the processed markdown
                             copy; no page (the `markdown` stage renders skill html).
   docs/asciinema/*.md       evaluates the tagged blocks and emits the .cast only.
@@ -164,6 +165,7 @@ markdown_out_dir() {
             esac
             echo ".metatron/skills${sub:+/$sub}"
             ;;
+        docs/journal/*.md) echo "docs/website/journal" ;;
         docs/articles/*.md) echo "docs/website/articles" ;;
         *) echo "_probe" ;;
     esac
@@ -197,8 +199,8 @@ run_file() {
             # article build left the page unrendered and only the site-wide build produced
             # the .html.
             case "$f" in
-                docs/articles/*.md)
-                    echo "==> article html: docs/website/articles ($(basename "$f") only)"
+                docs/articles/*.md|docs/journal/*.md)
+                    echo "==> page html: $out ($(basename "$f") only)"
                     # The input must be an EMPTY directory: MarkdownRunner runs the
                     # markdown pass over its input BEFORE the --html pass, so passing
                     # docs/articles here re-processed every article (the very thing the
@@ -208,7 +210,7 @@ run_file() {
                     mkdir -p target/temp/empty-article-pass
                     html_cmd=(java "${JVM_FLAGS[@]}" -cp "$jar" "$MARKDOWN_RUNNER"
                               --html target/temp/empty-article-pass
-                              -o docs/website/articles
+                              -o "$out"
                               --only "$(basename "$f")")
                     ;;
             esac

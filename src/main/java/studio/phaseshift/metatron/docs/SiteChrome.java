@@ -38,7 +38,7 @@ import java.util.regex.Pattern;
  * asset URLs ({@code images/}, {@code css/}, {@code js/}, {@code highlight/},
  * {@code lib/}) and the top-level page links ({@code index.html},
  * {@code tractatus.html}, {@code start.html}, {@code ./instset/}, {@code ./skills/},
- * {@code ./articles/}, {@code ./apps/}, {@code ./console/}) are depth-rewritten so they resolve from
+ * {@code ./articles/}, {@code ./journal/}, {@code ./apps/}, {@code ./console/}) are depth-rewritten so they resolve from
  * a nested page: {@code depth} is the relative path up to the website root
  * ({@code ""}, {@code ".."}, {@code "../.."}, …).
  *
@@ -120,6 +120,7 @@ public final class SiteChrome {
                 .replace("href=\"./instset/", "href=\"" + pre + "instset/")
                 .replace("href=\"./skills/", "href=\"" + pre + "skills/")
                 .replace("href=\"./articles/", "href=\"" + pre + "articles/")
+                .replace("href=\"./journal/", "href=\"" + pre + "journal/")
                 .replace("href=\"./apps/", "href=\"" + pre + "apps/")
                 .replace("href=\"./console/", "href=\"" + pre + "console/")
                 .replace("location.href='./articles/", "location.href='" + pre + "articles/")

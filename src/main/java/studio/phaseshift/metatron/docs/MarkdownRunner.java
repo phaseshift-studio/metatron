@@ -309,7 +309,7 @@ public class MarkdownRunner {
             renderArticleHtml(articlesDir, onlyArticle);
             LOG.info("html rendered into " + articlesDir + " (" + DocsUtil.elapsedMs(t1) + "ms)");
         } else {
-            LOG.info("--html skipped: output " + out + " is not under a website skills or articles tree");
+            LOG.info("--html skipped: output " + out + " is not under a website skills, articles or journal tree");
         }
     }
 
@@ -333,16 +333,16 @@ public class MarkdownRunner {
     }
 
     /**
-     * The canonical website articles container that the markdown output directory
+     * The articles or journal container that the markdown output directory
      * {@code out} lives under: the nearest ancestor (or {@code out} itself) whose
-     * directory name is {@code articles}, symlinks resolved. Returns null when
-     * {@code out} is not under an {@code articles} directory (probe outputs).
+     * directory name is {@code articles} or {@code journal}, symlinks resolved. Returns null when
+     * {@code out} is not under either directory (probe outputs).
      */
     static Path articlesContainer(final Path out) throws IOException {
         Path p = out.toRealPath();
         while (p != null) {
             final Path name = p.getFileName();
-            if (name != null && "articles".equals(name.toString())) return p;
+            if (name != null && ("articles".equals(name.toString()) || "journal".equals(name.toString()))) return p;
             p = p.getParent();
         }
         return null;

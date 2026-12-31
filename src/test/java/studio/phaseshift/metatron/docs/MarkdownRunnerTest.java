@@ -648,4 +648,22 @@ public class MarkdownRunnerTest extends AbstractMetatronTest {
         return html.replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
                 .replace("&quot;", "\"").replace("&#39;", "'").replace("&apos;", "'");
     }
+
+    @Test
+    public void testJournalRendersWithRelativeNavigation(@TempDir final Path tmp) throws IOException {
+        final Path journal = Files.createDirectories(tmp.resolve("website/journal"));
+        final Path entry = journal.resolve("entry.md");
+        Files.writeString(entry, "---\nname: A day in mtron\nauthor: An agent\n---\n\nMy first expression.\n");
+        Files.writeString(journal.resolve("AGENTS.md"), "# Instructions\n");
+        assertEquals(List.of(entry), MarkdownRunner.collectMarkdownFiles(journal));
+        assertEquals(journal.toRealPath(), MarkdownRunner.articlesContainer(entry));
+        assertEquals(1, MarkdownRunner.renderArticleHtml(journal));
+        final String html = Files.readString(journal.resolve("entry.html"));
+        assertTrue(html.contains("A day in mtron"));
+        assertTrue(html.contains("An agent"));
+        assertTrue(html.contains("href=\"entry.md\""));
+        assertTrue(html.contains("href=\"../journal/"));
+        assertFalse(Files.exists(journal.resolve("AGENTS.html")));
+        assertEquals(0, MarkdownRunner.renderArticleHtml(journal));
+    }
 }

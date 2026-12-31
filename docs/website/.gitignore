@@ -46,6 +46,8 @@
 # Generated, but committed and served by the deploy, so a new app or revision shows
 # in git status instead of needing git add -f.
 !/apps/
+# Journal entries ship as evaluated Markdown and HTML, with their figure sidecars.
+!/journal/
 # ...and the stylesheets, for the same reason: css/ is hand-authored source (the portal's
 # stylesheet lives there with the site's own), not a rendered page
 !/css
