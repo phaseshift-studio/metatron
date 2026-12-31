@@ -101,7 +101,7 @@ strong {
 @media (min-width: 52rem) {
     .article-body img[src*="images/partitioning-range-algebra/"] {
         float: right;
-        width: min(48%, 26rem);
+        width: min(53%, 29rem);
         margin: 0.25rem 0 0.5rem 1.25rem;
     }
 
