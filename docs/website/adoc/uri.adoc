@@ -188,6 +188,16 @@ So past the location every character is data: in `//a::b::c::/x/y//z` the data i
 After a host the bare root is that host's, so `//0::/x` is `//0/x`.
 A single `:` after a machine names a variable: `//0::a:::c` is the variable `c` of `::a::` on host 0.
 
+What if the machine `::a::b::` on host `0` names two hosts, `1` and `2`, and each of those hosts has a machine `::c::` and a machine `::d::`?
+Branch once in the network and once in the machine dimension and the one data path `/data/g` has four locations.
+
+[mtron]
+----
+[NO_OUTPUT] import(/m/strct,strct)
+<//0::a::b:://{1,2}::{c,d}::/data/g>.as(pipe_str::T)
+<//0::a::b:://{1,2}::{c,d}::/data/g>-<
+----
+
 [discrete]
 ==== The Crossroads
 
@@ -477,8 +487,6 @@ lifted to the type level.
 A type and its instances obey the *identical* algebra, so distributivity
 latexmath:[a \cdot (b+c) = a \cdot b + a \cdot c] holds for both.
 
-Here is the complete, self-contained AsciiDoc section—preserving your original ANSI art matrices, separator=🧱 tables, callouts, and latexmath equations, while fixing the +/· equations, complexity tables, Asciidoctor *...* escaping, sequential [mtron] session safety, and adding both the column encoding and rel::T matrix multiplication (*matA * *matB).
-
 [discrete]
 [[sec-isomorphic-identical]]
 ==== Isomorphic != Identical
@@ -640,6 +648,27 @@ Because a `lst` (`[]`) always places its index at the *tail* of a cascading URI 
 \[
 (mc/0 \cdot [0,4,8]) + (mc/1 \cdot [1,5,9]) + (mc/2 \cdot [2,6,10]) + (mc/3 \cdot [3,7,11]) \]
 
+Follow the address of the entry `7` through the two diagrams below.
+In `m/1/3` the first branch selects row `1` and the second selects column `3`. In `mc/3/1` the same two choices are made in the opposite order.
+
+[cols="1a,1a",separator=🧱,grid=cols,frame=none]
+|===
+^🧱 **Row first** (`m/row/col`)
+^🧱 **Column first** (`mc/col/row`)
+
+🧱
+[mtron]
+----
+<m/{0,1,2}/{0,1,2,3}>.as(pipe_str::T)
+----
+
+🧱
+[mtron]
+----
+<mc/{0,1,2,3}/{0,1,2}>.as(pipe_str::T)
+----
+|===
+
 Because URI concatenation `/` is non-commutative (`row/col != col/row`), `pass:[*mc/0/+]` now scans **column `0`** (`0, 4, 8`) in **1 lookup** (latexmath:[O(n)] space), while `pass:[*mc/+/0]` scans **row `0`** (`0, 1, 2, 3`) across all latexmath:[m] column objects (latexmath:[O(n \cdot m)] space).
 
 [cols="5,10",frame=none,subs="+macros",separator=🧱,grid=cols,role="center"]
@@ -765,37 +794,6 @@ C_{i,k} = \mathbf{E}_{i,i}\,\mathbf{A}\,\mathbf{B}\,\mathbf{E}_{k,k} \qquad\qqua
 (0=>0) * *matA * *matB * (0=>0)     [-- dot product (0,0) --]
 *matA * *matB                       [-- C = A * B         --]
 ----
-
-[discrete]
-=== Navigating the Reference Structure
-
-Metatron is address-first: `a` answers the *address*, `*a` answers the *value*.
-The uri is the reference; the obj is the referent — and the same operator walks either side of the reference.
-The address space is first-class, obj-free navigation; the referent is what you fetch when you choose.
-
-[mtron]
-----
-n/m/r -> 1                        [-- seed a leaf --]
-n/m/r/s -> 2                      [-- seed a deeper leaf --]
-*n/m                              [-- <1> --]
-n/m >> r                          [-- <2> --]
-n/m/r <<                          [-- <3> --]
-n/m/r/s << r/s                    [-- <4> --]
-n/m/r >> 0                        [-- <5> --]
-----
-
-<1> the **branch**: the child uris of `n/m`, each with its subtree.
-<2> the **walk**: descend to the child `r` through the address tree.
-<3> **retract** one level: the parent uri.
-<4> **retract** a matching postfix.
-<5> descend zero — the uri itself (the identity).
-
-`>>` on a **poly** selects a branch — keyed on a `rec`, indexed on a `lst` (the referent walk). `>>` on a **uri** extends — descends the address tree (the reference walk, nothing resolves). `<<` is pure uri arithmetic — the uri carries its own parent in its segments, never an obj parent link.
-The `@` anchor collapses the bridge: `5@a` is the value *with* its address, so writes flow back (pass-by-value@reference).
-
-Navigation never invents an address: `uri >> <path>` returns the child only if it *exists* (it resolves through the space); otherwise `noobj`.
-Walking the reference is safe because the reference is real — a made-up path is not an address, it is a lie.
-See `docs/design/ring-uri.md` for the full theory.
 
 [discrete]
 === Navigating the Reference Structure
