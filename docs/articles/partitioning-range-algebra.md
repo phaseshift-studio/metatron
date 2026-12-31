@@ -44,6 +44,14 @@ We have gone from a hamlet in Afghanistan to a road in France to a house in Pola
 | Distinct lines, compared byte for byte | 86,532 |
 | Distinct `place_id` values | 82,065 |
 
+<aside class="margin-footnote">
+
+How many places are in the file? The line counter says 90,078, the printer can
+distinguish 86,532 texts and the gazetteer supplies 82,065 identifiers. The first act of
+counting is deciding what counts as the same thing.
+
+</aside>
+
 Here `.jsonld` selects metatron's line-delimited JSON reader. Each UTF-8 line contains a
 complete JSON object. There is no surrounding array. An escaped newline in a string occupies
 two characters, `\n`. The byte separating two objects is `0A`. Nothing in what follows requires
@@ -258,6 +266,13 @@ import(*<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr);
 [//1,//2,//3].harvest(*clstr:topo/clique,*clstr:)
 ```
 
+<aside class="margin-footnote">
+
+The word `here` has the same spelling on all four machines. So does `//local`. Sending
+an expression containing either one is a small experiment in the philosophy of language.
+
+</aside>
+
 The three listener ports are allocated at startup. The names `//1`, `//2` and `//3`
 will do for the rest of the experiment. We now have four metatron machines on one host.
 From the machine on which we started, `//local` names the coordinator. All four can
@@ -321,6 +336,13 @@ $$
 I=\{0,\ldots,N-1\}=\bigsqcup_{j=0}^{k-1} I_j,\qquad
 I_j\cap I_h=\varnothing\quad(j\ne h).
 $$
+
+<aside class="margin-footnote">
+
+Lose a line in one partition and copy a line twice in another. The sum of the counts is
+impeccable. A census can be accurate to the last digit and wrong about two people.
+
+</aside>
 
 Equal lines present no difficulty. Their indices differ. For an ordered partition into
 intervals, concatenating the parts in order reconstructs $F$. For any partition,
@@ -387,6 +409,13 @@ then produces the empty batch.
 The minus sign records a compensating contribution. It cannot unprint a receipt or unsend
 a network packet.
 
+<aside class="margin-footnote">
+
+A negative contribution to a ledger can cancel the price of a chicken. The chicken,
+having crossed the road, remains on the other side.
+
+</aside>
+
 **Proposition 1.** If parsing depends only on the line and each writer contributes to a
 distinct key, the serial load and the following parallel load have the same final contents.
 
@@ -445,6 +474,13 @@ Which byte begins the 29,970th object? For this file the answer is 17,689,586.
 The first row of the table supplies a change of coordinates. Its right endpoint
 is both the end of one partition and the beginning of the next.
 
+<aside class="margin-footnote">
+
+An index is a small dictionary translating “the 29,970th place” into “byte 17,689,586.”
+The two phrases are interchangeable until somebody edits the dictionary’s subject.
+
+</aside>
+
 Let $D$ emit one JSON string $s_i$ per line $\ell_i$ in file order. Let $B_{p,q}$ select
 the bytes in $[b_p,b_q)$. For $0\leq p\leq q\leq N$, the diagram commutes.
 
@@ -478,10 +514,24 @@ while the file stays on disk. Application determines where the read occurs. With
 that range, a `LazyObjs` cursor supplies one JSON string at a time. Even after a
 line leaves the cursor, it remains a string until `as(rec::T)` parses it.
 
+<aside class="margin-footnote">
+
+A bookmark is a remarkably economical way of sending somebody the rest of a book. The
+economy depends rather heavily on the recipient owning a copy.
+
+</aside>
+
 The two delays are independent. A lazy stream over a string can have all 53,068,384 bytes in memory already.
 A remote reference is useful only if the recipient can resolve it against the same file.
 The `sample:` route in these examples is local to the documentation machine. On another
 machine it needs a route to the same bytes or an address qualified by the serving machine.
+
+<aside class="margin-footnote">
+
+An editor who inserts a single space on the first line can relocate every subsequent
+village in the file without disturbing a single inhabitant.
+
+</aside>
 
 If we are going to load every line, why on earth would we want to skip any? Give the
 second reader a checkpoint after 12,000 successful writes. Have it resume with a batch of
@@ -663,6 +713,14 @@ $$
 Commutativity supplies the other distributive law. Finally $\min(a,a)=a$. If we could
 cancel $a$ from $a\oplus a=a\oplus\infty$, every bound would equal $\infty$. $\square$
 
+<aside class="margin-footnote">
+
+Two travelers reach a fork. Each takes the shorter road. Along a route the distances
+add. Across routes the shorter distance wins. The arithmetic of a road map has turned up
+in a file reader.
+
+</aside>
+
 This is the min-plus tropical semiring. Its zero is infinity and its one is zero.
 At the level of code we have performed the same multiplication twice.
 
@@ -692,6 +750,13 @@ Try exchanging a skip with a take.
 {0,1,2,3}.skip(1).take(2)
 {0,1,2,3}.take(2).skip(1)
 ```
+
+<aside class="margin-footnote">
+
+Every skip commutes with every other skip. Every take commutes with every other take.
+Apparently neither family was consulted about the marriage.
+
+</aside>
 
 Where did the 2 go?
 
@@ -741,6 +806,14 @@ our test.
 ```
 
 Both programs return places 112865265 and 123347553, the third and fourth records in the file.
+
+<aside class="margin-footnote">
+
+**Conjecture.** A useful measure of the complexity of a stream operation is the smallest
+description of its effect on every interval. An arbitrarily long word of forward skips
+and takes fits in two numbers.
+
+</aside>
 
 The 500-record restart now has a description independent of the file format.
 Substitute the second reader's offset into Theorem 2.
@@ -794,6 +867,14 @@ For example, request `range(29968,2)`. The first reader owes us its last line, t
 second owes us its first and the third owes us nothing. Recover the requested stream
 by emitting the selected occurrences in increasing global position.
 
+<aside class="margin-footnote">
+
+Keep the original page numbers when photocopying chapters and two editors can mark their
+selections independently. Renumber each extract from page one and the order in which the
+editors work suddenly matters.
+
+</aside>
+
 The masks commute. The programs in Theorem 2 need not. A mask keeps the old coordinates.
 A relative range numbers its answer from zero again. Forgetting the coordinates between
 two selections is enough to change the algebra.
@@ -809,6 +890,13 @@ An instruction set is a rec. Its `const` are the things it supplies, its `type` 
 it declares, its `inst` the instructions it implements, its `rewrite` the transformations
 it can perform on code and its `sugar` the syntax it recognizes. A machine can refer to
 other instruction sets. A serializer can carry one of its own.
+
+<aside class="margin-footnote">
+
+A file format ordinarily arrives with instructions for reading it. Here it can also
+arrive with instructions for recognizing when much of it need never be read.
+
+</aside>
 
 In mtron, ask the JSON-LD serializer for its instruction set.
 
@@ -991,6 +1079,13 @@ the next newline, its work reduces to a single expression.
 return str(line, WEB_JSON_TID, null);
 ```
 
+<aside class="margin-footnote">
+
+Counting the envelopes in a mailbag is easy. Counting the letters inside them may
+require opening every envelope. The distinction survives digitization.
+
+</aside>
+
 The parser now has an address in the program. It is the instruction
 `as(rec::T)`. This makes the naïve algorithm easy to reproduce on the current
 machine. The two programs below select the same partition of the same file.
@@ -1094,6 +1189,13 @@ datetime_now().as(int::T)
 Counting the stored stream took 1.743 seconds. The two subsequent queries together took
 91.259 seconds. The first found 10,193 occurrences with country code `gb`. The second
 found both occurrences of place 147633688.
+
+<aside class="margin-footnote">
+
+A stopwatch is an excellent instrument for finding out which program finished first. Its
+opinions on causality deserve considerably less attention.
+
+</aside>
 
 The last three writes ran one after another. We saved 47.373 seconds in this run before
 putting a second machine to work. Which part of the saving belongs to the smaller batches?
@@ -1245,6 +1347,14 @@ as a query delimiter and refused the second as a key. Inside angle brackets
 that second character now belongs to the key. The six-line experiment above
 exercises the same round trip on every article build.
 
+<aside class="margin-footnote">
+
+A highway called `GVR0??` made it through the JSON reader and across the network before
+the second question mark became a matter of syntax. A surprisingly literal instance of a
+road ending at a language boundary.
+
+</aside>
+
 For an occurrence $i$, let $r(i)$ denote its reader and $h(b_i)$ the owner
 of its starting byte. The number of occurrences requiring a remote write is
 
@@ -1303,6 +1413,13 @@ of limited interest to the inhabitants of the village.
 A road in France begins at byte 17,689,586. It also begins at position 29,969 in a
 stream of places and at position zero in the second reader's stream. Walk down the road
 and ask somebody where it begins. I suspect you will be given a fourth answer.
+
+<aside class="margin-footnote">
+
+A milepost is a rather curious object. It stands in one place and says how far away
+another place is.
+
+</aside>
 
 The little arithmetic we have developed concerns what becomes of a position when we
 change where we begin counting. A bookmark, a milepost and the first page of the second
