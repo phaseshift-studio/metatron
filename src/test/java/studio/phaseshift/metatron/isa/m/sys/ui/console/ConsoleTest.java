@@ -390,7 +390,7 @@ public class ConsoleTest extends AbstractMetatronTest {
         try {
             final Executor executor = new Executor(f("/usr/marko"), f("/t/nosubq/console/executor"));
             final Obj answer = executor.submit("6.mult(7)", uri("/usr/claude"));
-            assertTrue(answer instanceof Computer, "the line started: " + answer);
+            assertTrue(answer instanceof Computer, () -> "the line started: " + answer);
             assertTrue(awaits(() -> executor.at(uri(RESULT)).asLst().count() == 1, 2000), "its answer was received");
             checkEquality(
                     this.LOG,

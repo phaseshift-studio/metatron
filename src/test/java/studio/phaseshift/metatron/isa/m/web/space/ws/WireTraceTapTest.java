@@ -78,7 +78,7 @@ public class WireTraceTapTest extends AbstractMetatronTest {
             // monotonic, never reset -- are read as what this round trip adds to them
             WireTrace.clear();
             final ToLongFunction<String> wire = probe ->
-                    Machine.read(f("::net/analyzer/analysis/wire").extend(probe)).orElse(jnt(0)).intValue();
+                    Machine.read(f("::net/analyzer/analysis/wire/message").extend(probe)).orElse(jnt(0)).intValue();
             final long sent = wire.applyAsLong(SENT);
             final long received = wire.applyAsLong(RECV);
 
