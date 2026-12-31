@@ -784,6 +784,7 @@ public class RecTest extends AbstractObjTest {
             "[_=>_].rot(-1)                                   % [_=>_]",
             "[=>].rot(1)                                      % [=>]",
             "[a=>b].shuffle([x=>y])                           % [a=>[b=>[x=>y],x=>[b=>y,y=>b]],x=>[a=>[b=>y,y=>b],y=>[a=>b]]]",
+            "[a=>b].shuffle([a=>b]).neq([a=>b])               % true",
             "[a=>a].shuffle([a=>a])                           % [a=>[a=>[a=>{6}a]]]",
             "[a=>{2}a].shuffle([a=>{-3}a])                    % [a=>[a=>[a=>{-36}a]]]",
             "[a=>b].shuffle([=>])                             % [=>]",

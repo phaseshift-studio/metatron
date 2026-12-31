@@ -877,7 +877,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     /**
      * AN INSTRUCTION'S OWN LAWS ARE JUDGED WHERE THEY ARE DECLARED (2026-12-03) — idempotence, like commutativity, is
      * about the operation that declares it. No str instruction declares it, so the claim is str's alone and its
-     * concatenation fails it. rec's meet and join declare it and hold it, while its plus and mult, which declare none,
+     * concatenation fails it. rec's meet and join declare it and hold it, while plus, mult and shuffle, which declare none,
      * are not its subject. Its Hadamard product (2026-12-24) declares none either, as its points multiply ({2}·{2} is
      * {4}), and holds it on rec's samples, whose entries are at point one: a verdict verified but undeclared, which the
      * tool keeps and warns of. A lattice declared with no bottom leaves its join, which declares a unit, an identity it
@@ -898,13 +898,13 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                 equations(rec.holds()),
                 "meet and join each hold it, and hmult on point-one samples, got " + rec.toRec());
         assertEquals(
-                2,
+                3,
                 rec.uncheckable().lstValue().stream()
                         .filter(result -> result.asRec()
                                 .at(uri(REASON))
                                 .equals(str("the instruction declares no idempotent law")))
                         .count(),
-                "plus and mult declare no idempotence, got " + rec.toRec());
+                "plus, mult and shuffle declare no idempotence, got " + rec.toRec());
         final fURI bottomless = f("/m/algebratool/bottomless");
         final Type bottomlessType = TypeBuilder.build()
                 .tid(REC_TID)
