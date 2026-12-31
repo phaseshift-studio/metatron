@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.experiment.location;
 
+import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.parallel.Isolated;
@@ -26,6 +27,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -47,7 +49,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 @Isolated("Mounts file spaces and imports private JSON readers")
 public class LocationScalingTest extends Experiment {
-    private record Partition(Machine machine, int start, int end, int rows) {
+    private record Partition(Machine machine, int start, int end, int rows, long firstPlaceId) {
     }
 
     @Test
@@ -70,12 +72,12 @@ public class LocationScalingTest extends Experiment {
         final List<Boolean> modes = null == sizes ? List.of(false, true) : List.of(Boolean.getBoolean("locations.virtual"));
         for (final boolean virtual : modes)
             for (final String size : (null == sizes ? "1,2" : sizes).split(","))
-                measure(source, offsets, Integer.parseInt(size), results, virtual);
+                measure(source, data, offsets, Integer.parseInt(size), results, virtual);
     }
 
-    private static void measure(final Path source, final List<Integer> offsets, final int size, final Path results, final boolean virtual) throws IOException {
+    private static void measure(final Path source, final byte[] data, final List<Integer> offsets, final int size, final Path results, final boolean virtual) throws IOException {
         final int rows = offsets.size() - 1;
-        assertTrue(size > 0 && size <= rows);
+        assertTrue(size > 0 && size <= rows, "locations.parsers must be between 1 and " + rows + ", got " + size);
         final Machine parent = Machine.current();
         final long[] warmHits = new long[size];
         final var system = ManagementFactory.getPlatformMXBean(com.sun.management.OperatingSystemMXBean.class);
@@ -85,12 +87,14 @@ public class LocationScalingTest extends Experiment {
             for (int i = 0; i < size; i++) {
                 final int lo = (int) ((long) i * rows / size);
                 final int hi = (int) ((long) (i + 1) * rows / size);
+                final String first = new String(data, offsets.get(lo), offsets.get(lo + 1) - offsets.get(lo), StandardCharsets.UTF_8);
+                final long firstPlaceId = JsonParser.parseString(first).getAsJsonObject().get("place_id").getAsLong();
                 final String name = "worker" + i;
                 names.add(name);
                 run("push(~::" + name + "::);");
                 final Machine child = Machine.current();
                 assertNotSame(parent, child, "push must enter the named local machine");
-                partitions.add(new Partition(child, offsets.get(lo), offsets.get(hi), hi - lo));
+                partitions.add(new Partition(child, offsets.get(lo), offsets.get(hi), hi - lo, firstPlaceId));
                 run("fsspace::[pattern=>fs:#,q=>[mimeq::[=>],partq::[=>]],route=>[fs:=><.>]]@::mem/space/fs;");
                 run("obj_json::[=>]@reader;");
                 run("import(*reader/instset);");
@@ -116,6 +120,8 @@ public class LocationScalingTest extends Experiment {
                 assertEquals(part.rows(), number("*~/sys/rows"));
                 final long hits = number("*reader/cache>>hits") - warmHits[i];
                 assertTrue(hits > 0, "the partition used its learning reader");
+                assertEquals(part.firstPlaceId(), number("from?json{*}<=(*~/sys/input).take(1).as?rec<=json(rec::T)>>place_id"),
+                        "first place in partition " + i);
                 Files.writeString(results, (virtual ? "virtual" : "move") + "," + size + "," + i + "," + part.start() + "," + part.end() + "," + part.rows()
                         + "," + wall + "," + cpu + "," + hits + "\n", APPEND);
             }
