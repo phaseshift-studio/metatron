@@ -359,10 +359,9 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
         assertEquals(f("/m/int"), Machine.evaluate("*~::instset/type/int").vid(), "a type is read by its name");
         // ONE CONST PER SERIALIZER CONFIGURATION (2026-12-26): a serializer is its class and its configuration, so the json
         // serializer's four are four consts, each read through the access point by its name (as one class's, three answered noobj)
-        // OBJ_JSON GROUPS THEM (Marko, 2026-12-26: "There is no obj_json value. It's simply a nominal type"): each is an
-        // obj_json at its own obj_json_<configuration>, and obj_json is a type with nothing at its address
+        // obj_json constructs private readers. Each shared configuration keeps its own address.
         final Obj grouping = Machine.evaluate("*~::instset/type/obj_json");
-        assertTrue(grouping.isType() && grouping.asType().isNominal(), "obj_json is a nominal type: " + grouping);
+        assertTrue(grouping.isType() && grouping.asType().hasConstructor(), "obj_json constructs private readers: " + grouping);
         assertTrue(Machine.evaluate("*~::instset/const/obj_json").isNoObj(), "and no serializer is at its address");
         for (final ObjJSONSerializer json : List.of(ObjJSONSerializer.single(), ObjJSONSerializer.simple(),
                                                     ObjJSONSerializer.literal(), ObjJSONSerializer.web())) {

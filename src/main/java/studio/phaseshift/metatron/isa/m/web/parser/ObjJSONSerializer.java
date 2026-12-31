@@ -90,9 +90,7 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
     // edit there, for every caller, so a caller that wants its own takes a copy at no address (schema)
     // EACH IS NAMED obj_json_<configuration>, BESIDE obj_json (Marko, 2026-12-26): a const's last segment is a bare name
     // the whole vocabulary reads, and web (/m/web's own), simple and literal name other things
-    // OBJ_JSON IS THEIR TID, A NOMINAL TYPE THAT GROUPS THEM (Marko, 2026-12-26: "There is no obj_json value. It's simply
-    // a nominal type (a grouping)."): no serializer is at its address, so the lossless one, there until then, is
-    // obj_json_lossless. At the type's address, a resolution of the type's name read the serializer and re-typed it
+    // obj_json is their type and constructs private readers. Only the shared configurations are constants.
     public static final fURI OBJ_JSON_LOSSLESS_VID =
             studio.phaseshift.metatron.isa.m.web.webInstSet.OBJ_SERIALIZER_TID.extend("obj_json_lossless");
     public static final fURI OBJ_JSON_SIMPLE_VID =
