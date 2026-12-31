@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.web.parser;
 
+import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.algebra.rewrite.RewriterBuilder;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
@@ -30,16 +31,19 @@ import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
 import studio.phaseshift.metatron.isa.m.type.impl.LazyObjs;
 import studio.phaseshift.metatron.isa.m.web.type.MIME;
 import studio.phaseshift.metatron.isa.m.web.webInstSet;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
+import static studio.phaseshift.metatron.furi.q.QCollection.docWrap;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.isa_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -48,11 +52,14 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_JSONLD_TYPE;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_JSONLD_TID;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
-/** The cursor instructions supplied by the JSON-LD serializer. */
+/** The conversions and cursor instructions supplied by the JSON-LD serializer. */
 @InstSet.JREService(vid = "/m/web/serializer/obj_jsonld/instset")
 public final class jsonldInstSet extends AbstractInstSet {
 
@@ -75,8 +82,20 @@ public final class jsonldInstSet extends AbstractInstSet {
         final Inst rule = InstSet.Helper.rewriter(
                 webInstSet.INST_TID.extend(REWRITE).extend("jsonld_cursor").q(ZINDEX, 1000),
                 code -> rewrite(code, operations));
-        this.jvm().putAll(mutableMap(uri(INST), lst(List.copyOf(operations)), uri(REWRITE), lst(rule)));
-        operations.forEach(this::addInstruction);
+        final List<Inst> instructions = new ArrayList<>(operations);
+        instructions.addAll(List.of(
+                docWrap(instC(AS_INST_TID.dom(WEB_JSONLD_TID).rng(REC_TID.maybeSome()), lst(T(REC_TID.maybeSome())), (lhs, inst) -> ObjJSONLDSerializer.single().records(lhs.strValue())),
+                        "parse a jsonld document into many recs",
+                        "*<http://localhost:8555/api/status>.as(rec{*}::T)                    [-- a jsonld response parsed into rec{*}::T --]",
+                        "*<http://localhost:8555/api/status>.as(jsonld{*}::T).as(rec{*}::T)   [-- as jsonld prior to rec{*}::T conversion --]"),
+                docWrap(InstBuilder.build().tid(AS_INST_TID).dom(REC_TID).rng(WEB_JSONLD_TID)
+                                .argLst(WEB_JSONLD_TYPE).law(Law.pure)
+                                .body((lhs, inst) -> str(new String(ObjJSONLDSerializer.single().outputBytes(lhs).array(), StandardCharsets.UTF_8),
+                                                         WEB_JSONLD_TID, null)).create(),
+                        "serialize a rec as a jsonld document",
+                        "[name=>'metatron',port=>8555].as(jsonld::T)   [-- the rec as a jsonld document --]")));
+        this.jvm().putAll(mutableMap(uri(INST), lst(List.copyOf(instructions)), uri(REWRITE), lst(rule)));
+        instructions.forEach(this::addInstruction);
         this.REWRITE_TABLE.put(rule.tid(), rule);
     }
 

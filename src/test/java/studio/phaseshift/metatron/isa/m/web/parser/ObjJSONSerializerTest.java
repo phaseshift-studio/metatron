@@ -64,6 +64,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mInstSet.AS_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.INT_TYPE;
 import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.gt_;
@@ -83,6 +84,24 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_JSON_TID;
 
 public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
+
+    @Test
+    void testJsonConversions() {
+        final var conversions = ObjJSONSerializer.single().instset();
+        assertSame(conversions, ObjJSONSerializer.simple().at(INSTSET));
+        assertSame(conversions, ObjJSONSerializer.web().instset());
+        assertSame(conversions, ObjJSONSerializer.literal().instset());
+        assertEquals(jsonInstSet.JSON_ISA_TID, conversions.vid());
+        assertEquals(2, conversions.insts(AS_INST_TID).size());
+        final Obj record = rec(uri("n"), jnt(42));
+        final Obj json = str("{\"n\":42}", WEB_JSON_TID, null);
+        for (final Inst cast : conversions.insts(AS_INST_TID)) {
+            assertTrue(cast.hasf());
+            if (cast.tid().dom().basePath().equals(WEB_JSON_TID))
+                assertEquals(record, cast.apply(str("{\"n\":\"42\"}", WEB_JSON_TID, null)));
+            else assertEquals(json, cast.apply(record));
+        }
+    }
 
     public ObjJSONSerializerTest() {
         super(ObjJSONSerializer.single(), WEB_JSON_TID, "json");

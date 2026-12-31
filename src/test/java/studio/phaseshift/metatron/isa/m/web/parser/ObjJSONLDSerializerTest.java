@@ -95,7 +95,7 @@ public class ObjJSONLDSerializerTest extends AbstractMetatronTest {
         assertEquals(last, isa.insts(RANGE_INST_TID).getFirst().args(lst(jnt(2), jnt(3))).apply(document));
         assertEquals(noobj(), isa.insts(SKIP_INST_TID).getFirst().args(lst(jnt(5))).apply(document));
         assertEquals(jnt(0), isa.insts(COUNT_INST_TID).getFirst().apply(str("", WEB_JSONLD_TID, null)));
-        assertTrue(ObjJSONSerializer.single().instset().insts().isEmpty());
+        assertEquals(2, isa.insts(AS_INST_TID).size());
     }
 
     @Test
@@ -316,7 +316,7 @@ public class ObjJSONLDSerializerTest extends AbstractMetatronTest {
         final Obj recs = ObjmtronSerializer.parse("'{\"a\":1}\n{\"b\":2}'.as(jsonld::T).as(rec{*}::T)").apply();
         assertEquals(List.of(ObjJSONSerializer.single().read(jsonObject("{\"a\":1}")),
                         ObjJSONSerializer.single().read(jsonObject("{\"b\":2}"))),
-                recs.stream().toList(), "each line reads as a rec through the webInstSet as");
+                recs.stream().toList(), "each line reads as a rec through the serializer conversion");
         // A single record can end at EOF.
         final Obj single = ObjmtronSerializer.parse("'{\"a\":1}'.as(jsonld::T).as(rec{*}::T)").apply();
         assertEquals(ObjJSONSerializer.single().read(jsonObject("{\"a\":1}")), single);
@@ -329,7 +329,7 @@ public class ObjJSONLDSerializerTest extends AbstractMetatronTest {
         assertEquals(WEB_JSONLD_TID, written.tid(), "must be tagged as jsonld::T");
         final Obj back = ObjmtronSerializer.parse("'" + written.strValue() + "'.as(jsonld::T).as(rec{*}::T)").apply();
         assertEquals(ObjmtronSerializer.parse("[name=>'metatron',port=>8555]").apply(), back,
-                "the rec reads back through the webInstSet as");
+                "the rec reads back through the serializer conversion");
     }
 
     @Test

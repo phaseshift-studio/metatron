@@ -1071,6 +1071,13 @@ it can perform on code and its `sugar` the syntax it recognizes.
 \end{equation*}
 ```
 
+<aside class="margin-footnote">
+
+If something has a lifetime, give it an address. If something has behavior,
+give it an instruction set.
+
+</aside>
+
 An `import()` adds a reference to the machine's instruction set. During compilation
 the rewriter consults the rules available through those references. The two arrows
 into the rewriter carry different things. One supplies the program. The other
@@ -1093,15 +1100,16 @@ arrive with instructions for recognizing when much of it need never be read.
 
 </aside>
 
-In mtron, ask the JSON-LD serializer for its instruction set.
+The JSON and JSON-LD serializers supply their own conversions.
 
 ```mtron_pre
+*obj_json_simple>>instset
 *obj_jsonld>>instset
 ```
 
-There are four familiar names in `inst`. Read the domains of `count()`, `skip()`,
-`take()` and `range()`. Here is somebody who knows how to perform the arithmetic of
-streams on a document.
+Both instruction sets supply two directions of `as()`. The web instruction set makes
+these conversions available alongside its other overloads. The JSON-LD serializer
+also supplies `count()`, `skip()`, `take()` and `range()` over a document.
 
 <aside class="deep-dive">
 

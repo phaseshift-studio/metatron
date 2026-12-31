@@ -120,6 +120,7 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
     private static final fURI KEY_BIAS_OBJS = fURI.Singleton.f("bias_towards_objs");
     private static final fURI KEY_SCHEMA = fURI.Singleton.f("schema");
 
+    private static final InstSet CONVERSIONS = new jsonInstSet();
     private static final ObjJSONSerializer INSTANCE = new ObjJSONSerializer();
     private static final ObjJSONSerializer SIMPLE = placed(OBJ_JSON_SIMPLE_VID, s -> {
         s.at(KEY_DENSITY, uri("TRANSPARENT"), Poly.MUTABLE);
@@ -250,6 +251,7 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
     private ObjJSONSerializer(final fURI vid) {
         super(OBJ_JSON_SERIALIZER_TID, vid);
         this.address = vid;
+        this.jvm().put(uri(Tokens.INSTSET), CONVERSIONS);
         this.at(KEY_DENSITY, uri("OPAQUE"), Poly.MUTABLE);
         this.at(KEY_WRAP_URI, BOOL_TRUE, Poly.MUTABLE);
         this.at(KEY_BIAS_URI, BOOL_TRUE, Poly.MUTABLE);

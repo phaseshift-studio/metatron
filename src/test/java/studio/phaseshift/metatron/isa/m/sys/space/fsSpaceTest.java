@@ -158,12 +158,13 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, PartQTe
     void testSerializerInstSetRshift() {
         final Obj read = Machine.evaluate("*/m/web/serializer/obj_jsonld>>instset");
         assertInstanceOf(InstSet.class, read, read::toString);
-        assertEquals(4, read.asRec().at(INST).lstValue().size());
+        assertEquals(6, read.asRec().at(INST).lstValue().size());
     }
 
-    @Test
-    void testSerializerInstSetReadAndImport() {
-        final String path = "/m/web/serializer/obj_jsonld/instset";
+    @ParameterizedTest
+    @CsvSource({"obj_json", "obj_jsonld"})
+    void testSerializerInstSetReadAndImport(final String name) {
+        final String path = "/m/web/serializer/" + name + "/instset";
         final Obj read = Machine.evaluate("*" + path);
         assertInstanceOf(InstSet.class, read, read::toString);
         assertEquals(f(path), read.vid());
@@ -171,6 +172,9 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, PartQTe
         assertInstanceOf(InstSet.class, imported, imported::toString);
         assertTrue(Machine.current().instset().members().stream().anyMatch(member -> f(path).equals(member.vid())));
         assertTrue(Machine.evaluate("import(*" + path + ")").isNoObj());
+        assertEquals(jnt(42), Machine.evaluate("[n=>42].as(json::T).as(rec::T)>>n"));
+        assertEquals(jnt(42), Machine.evaluate("[n=>42].as(jsonld::T).as(rec{*}::T)>>n"));
+        assertEquals(jnt(42), Machine.evaluate("yaml::'n: 42'.as(rec::T)>>n"));
     }
 
     @ParameterizedTest
@@ -208,7 +212,7 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, PartQTe
             assertEquals("count", compiled.asCall().insts().getFirst().tid().basePath().name());
             final Obj serializer = Machine.read(OBJ_JSONLD_SERIALIZER_TID).stream().filter(Obj::isRec).findFirst().orElseThrow();
             final InstSet isa = assertInstanceOf(InstSet.class, serializer.asRec().at(INSTSET));
-            assertEquals(4, isa.insts().size());
+            assertEquals(6, isa.insts().size());
             assertTrue(Machine.current().instset().rewrites().containsAll(isa.rewrites()));
             checkEquality(LOG, jnt(3), compiled.apply(), true);
             for (final String step : List.of("take(2)", "skip(1)", "range(1,2)", "skip(1).take(2)",

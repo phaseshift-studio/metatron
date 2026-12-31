@@ -20,7 +20,6 @@ package studio.phaseshift.metatron.isa.m.web;
 
 import com.google.gson.JsonSyntaxException;
 import org.yaml.snakeyaml.Yaml;
-import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractInstSet;
 import studio.phaseshift.metatron.isa.m.ai.llm.type.mSkill;
@@ -31,7 +30,6 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
-import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
 import studio.phaseshift.metatron.isa.m.web.parser.*;
 import studio.phaseshift.metatron.isa.m.web.space.PortalSpace;
 import studio.phaseshift.metatron.isa.m.web.space.mdns.handler.mdnsDiscovery;
@@ -41,6 +39,7 @@ import java.net.InetSocketAddress;
 import java.nio.channels.SocketChannel;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -673,25 +672,9 @@ public class webInstSet extends AbstractInstSet {
                                 docWrap(instC(AS_INST_TID.dom(MARKDOWN_TID).rng(LLM_SKILL_TID), lst(STR_TYPE), (lhs, inst) -> mSkill.of(lhs.asStr())),
                                         "parse a markdown skill document into an llm_skill::T",
                                         "*<fs:.>/.metatron/skills/mtron/SKILL.md.as(llm_skill::T)   [-- an llm_skill::T with the skill's tools and resources --]"),
-                                docWrap(instC(AS_INST_TID.dom(WEB_JSON_TID).rng(REC_TID), lst(REC_TYPE), (lhs, inst) -> ObjJSONSerializer.simple().inputBytes(lhs.strValue())),
-                                        "parse a json document into a rec",
-                                        "*<http://localhost:8555/api/status>.as(rec::T)   [-- a json response parsed into rec::T --]"),
-                                docWrap(instC(AS_INST_TID.dom(WEB_JSONLD_TID).rng(REC_TID.maybeSome()), lst(T(REC_TID.maybeSome())), (lhs, inst) -> ObjJSONLDSerializer.single().records(lhs.strValue())),
-                                        "parse a jsonld document into many recs",
-                                        "*<http://localhost:8555/api/status>.as(rec{*}::T)                    [-- a jsonld response parsed into rec{*}::T --]",
-                                        "*<http://localhost:8555/api/status>.as(jsonld{*}::T).as(rec{*}::T)   [-- as jsonld prior to rec{*}::T conversion --]"),
-                                docWrap(InstBuilder.build().tid(AS_INST_TID).dom(REC_TID).rng(WEB_JSONLD_TID)
-                                                .argLst(WEB_JSONLD_TYPE).law(Law.pure)
-                                                .body((lhs, inst) -> str(new String(ObjJSONLDSerializer.single().outputBytes(lhs).array(), StandardCharsets.UTF_8),
-                                                                         WEB_JSONLD_TID, null)).create(),
-                                        "serialize a rec as a jsonld document",
-                                        "[name=>'metatron',port=>8555].as(jsonld::T)   [-- the rec as a jsonld document --]"),
                                 docWrap(instC(AS_INST_TID.dom(YAML_TID).rng(REC_TID), lst(REC_TYPE), (lhs, inst) -> ObjYAMLSerializer.single().inputBytes(lhs.strValue())),
                                         "parse a yaml document into a rec",
                                         "*<fs:conf/settings.yaml>.as(rec::T)   [-- a yaml document parsed into rec::T --]"),
-                                docWrap(instC(AS_INST_TID.dom(REC_TID).rng(WEB_JSON_TID), lst(WEB_JSON_TYPE), (lhs, inst) -> str(new String(ObjJSONSerializer.web().outputBytes(lhs).array(), StandardCharsets.UTF_8), WEB_JSON_TID, null)),
-                                        "serialize a rec as a json document",
-                                        "[name=>'metatron',port=>8555].as(json::T)   [-- the rec as a json document --]"),
                                 docWrap(instC(AS_INST_TID.dom(XML_TID).rng(REC_TID), lst(REC_TYPE), (lhs, inst) -> ObjXMLSerializer.parse(lhs.strValue())),
                                         "parse an xml document into a rec",
                                         "*<fs:conf/settings.xml>.as(rec::T)   [-- an xml document parsed into rec::T --]"),
@@ -814,20 +797,26 @@ public class webInstSet extends AbstractInstSet {
                                         mutableMap(jnt(0), "the server type"),
                                         "maps a skill to an mcp server exposing its tools and resources",
                                         "skill.as(mcp_server::T)"))));
-        //  instC(AS_INST_TID.dom(ALL).rng(STR_TID), lst(JSON_STRING_TYPE), (lhs, inst) ->
-        // str(ObjJSONSerializer.simple().write(lhs).toString())))))
         docWrap(this,
                 "the world of the web widens metatron",
                 "/usr/idea -> *<http://metatron.phaseshift.studio/html/head/title>");
         // Give each nested instruction set its own address without binding the short name "instset".
+        // Publish only the serializer conversions by default. Cursor operations stay on their provider.
+        final List<Obj> instructions = new ArrayList<>(this.atDirect(INST).lstValue());
         final List<Obj> rewrites = new ArrayList<>();
+        final var providers = new HashSet<fURI>();
         for (final Obj value : this.atDirect(CONST).lstValue()) {
             if (!(value instanceof final ObjSerializer<?> serializer) || null == value.vid()) continue;
             final var isa = serializer.instset();
             if (isa.isNoObj()) continue;
-            if (null != isa.vid()) this.CONST_TABLE.put(isa.vid(), isa);
+            if (null != isa.vid()) {
+                if (!providers.add(isa.vid())) continue;
+                this.CONST_TABLE.put(isa.vid(), isa);
+            }
+            instructions.addAll(isa.insts(AS_INST_TID));
             rewrites.addAll(isa.rewrites());
         }
+        this.jvm().put(uri(INST), lst(instructions));
         this.jvm().put(uri(REWRITE), lst(rewrites));
         super.setup();
     }
