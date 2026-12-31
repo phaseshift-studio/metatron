@@ -243,10 +243,10 @@ natc::-2                                              [-- <4> --]
 <7> `natc::2 * -1` is -2, which fails the `natc` predicate.
 
 [discrete]
-==== Normalizing Constructors
+==== Normalizing Units
 
-Constructor normalizes: value to normal form, normal values untouched.
-A unit does the like by its scale: time units refine `time::T` refines `real::T`, and a cast measures a time in its unit.
+A normalizing constructor maps a value to its normal form and leaves normal values untouched; a unit does the like by its scale.
+Time units refine `time::T` refines `real::T`, and a cast measures a time in its unit.
 Snowbutt: 26 h; Punky: 1.5 h.
 
 [mtron]

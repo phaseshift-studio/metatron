@@ -69,7 +69,8 @@ lies above the scale's zero in its own steps. A value goes to the base by $b = (
 | `length`      | the micrometer      | `mm` $10^3$, `cm` $10^4$, `dm` $10^5$, `meter` $10^6$, `km` $10^9$, `inch` 25400, `foot` 304800, `yard` 914400, `mile` 1609344000 |
 | `temperature` | a ninth of a kelvin | `kelvin` 9, `celsius` 9 (offset 273.15), `fahrenheit` 5 (offset 459.67)                    |
 
-Every factor is whole and the arithmetic is decimal, so a conversion is exact to the digits written:
+Every factor is whole and the arithmetic is decimal, so a conversion is rounded once, from a 34-digit quotient, and a
+quotient that terminates is exact:
 
 ```mtron_pre
 */m/math/time/millis?decq.>>scale
@@ -78,8 +79,9 @@ foot::1.0.as(meter::T)
 ```
 
 A cast, a construction and a retag measure a value of another unit of the scale in the target's unit. Operands are
-measured alike, so `eq`, `gt` and their kin, `plus`, `minus` and `order()` meet in one unit. A value in no unit is
-labeled, and a value of another scale is refused:
+measured alike, so `eq`, `gt` and their kin, `plus`, `minus` and `order()` meet in one unit (on an interval scale,
+arithmetic does not mix two units: see *temperature::T*). A value in no unit is labeled, and a value of another scale
+is refused; an operand of a type that is no unit (a currency) is refused too:
 
 ```mtron_pre
 hour::1.5.as(minute::T)
@@ -88,6 +90,7 @@ millis::1500.0 + second::1.0
 30000.0.as(minute::T)                      [-- a bare real is labeled, not converted --]
 hour::1.0.eq(meter::1.0)                   [-- a time is no length --]
 [ERROR] hour::1.0.as(meter::T)
+[ERROR] hour::1.0 + usd::5.0
 ```
 
 #### normalize
@@ -548,7 +551,9 @@ yard::7200.0.normalize()
 
 `temperature::T` is a `real::T` refinement, and its units are on an interval scale: `kelvin::T`, `celsius::T` and
 `fahrenheit::T` differ in their zeros as well as their sizes, so a temperature converts by both. None is below
-absolute zero, and `normalize()` leaves a temperature as it is.
+absolute zero, and `normalize()` leaves a temperature as it is. On an interval scale only differences add, and a value
+carries no mark of being one, so `plus` and `minus` do not mix two units: state both in one unit first. A bare real is
+a number of degrees of the unit it meets.
 
 ```mtron_pre
 celsius::100.0.as(fahrenheit::T)
@@ -556,6 +561,8 @@ fahrenheit::98.6.as(celsius::T)
 kelvin::0.0.as(celsius::T)
 celsius::37.0.eq(fahrenheit::98.6)
 {kelvin::200.0,celsius::-100.0,fahrenheit::-100.0}.order()
+celsius::20.0 + 10.0
+[ERROR] celsius::20.0 + kelvin::10.0       [-- two units of an interval scale do not mix --]
 [ERROR] kelvin::-1.0                       [-- below absolute zero --]
 [ERROR] celsius::-273.16                   [-- below absolute zero --]
 ```
@@ -563,9 +570,10 @@ celsius::37.0.eq(fahrenheit::98.6)
 ### declaring a unit
 
 A unit is declared beside its type, in Java by `TypeBuilder.scale(scale, factor)` (or `scale(scale, factor, offset)`)
-and in mtron by a `?decq` write whose `scale` facet names the scale and the unit's step on it. A unit declared in mtron
-converts and normalizes as the units above do, and its `?decq` reads its scale beside the algebra it inherits from its
-path (see *inheritance* in the [type system](type-system-mtron.md)):
+and in mtron by a `?decq` write whose `scale` facet names the scale and the unit's step on it. A unit measures reals,
+and is declared at an absolute address, as a frame returns a relative name's binding for its `?decq`. A unit declared
+in mtron converts and normalizes as the units above do, and its `?decq` reads its scale beside the algebra it inherits
+from its path (see *inheritance* in the [type system](type-system-mtron.md)):
 
 ```mtron_pre
 /m/math/time::T@/farm/week

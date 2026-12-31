@@ -27,13 +27,13 @@ import studio.phaseshift.metatron.util.MTronException;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -53,15 +53,19 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * ({@code scale=>[/m/math/temperature=>[factor=>9.0,offset=>273.15]]}). A value goes to the base by
  * {@code base = (value + offset) * factor} and comes back by {@code value = base / factor - offset}: a ratio scale (time,
  * length, data size) relates its units by factors alone, an interval scale (temperature) by factors and offsets. Two
- * units convert when they share a scale, and a value is refused by a unit of a scale it does not measure on.
+ * units convert when they share a scale, and a value of a scale the target does not measure on is refused.
  * <p>
- * The arithmetic is decimal, from each number's shortest decimal form, so a base that makes every factor whole (lengths in
- * micrometers, temperatures in ninths of a kelvin) converts exactly whatever a person writes in decimals:
- * {@code celsius::100.0} is {@code fahrenheit::212.0}, and {@code foot::1.0} is {@code meter::0.3048}.
+ * The arithmetic is decimal, from each number's shortest decimal form, and a conversion is rounded once, from a 34-digit
+ * quotient. With a base that makes every factor whole (lengths in micrometers, temperatures in ninths of a kelvin), a
+ * quotient that terminates is exact: {@code celsius::100.0} is {@code fahrenheit::212.0}, and {@code foot::1.0} is
+ * {@code meter::0.3048}.
  * <p>
- * The units are declarations, read where they are written: Java declares its units as it builds their types
- * ({@code TypeBuilder.scale}), for the JVM's life, and a {@code ?decq} write declares or withdraws one for the boot's
- * life ({@link #evict}). A type that refines a unit measures in that unit, as it reads that unit's declaration.
+ * The units are declarations, read where they are written. A {@code ?decq} write declares or withdraws a unit for the
+ * boot's life ({@link #evict}), at an absolute address, as a frame answers a relative name with its binding. Java
+ * declares its units as it builds their types ({@code TypeBuilder.scale}), and they are kept for the JVM's life, the one
+ * table of units, as {@code PendingWrites} keeps what the builders staged: a value is measured where no type is read, so
+ * a peer that has not imported the units' instruction set still waits a timeout in seconds ({@code mathInstSet.millis}).
+ * A type that refines a unit measures in that unit, as it reads that unit's declaration. A unit measures reals.
  */
 public final class Scale {
 
@@ -81,8 +85,15 @@ public final class Scale {
         }
 
         /**
+         * whether this step's unit and {@code other}'s count from one zero, where only a factor relates them
+         */
+        public boolean sharesZero(final Step other) {
+            return 0 == this.offset.multiply(this.factor).compareTo(other.offset.multiply(other.factor));
+        }
+
+        /**
          * {@code value} in this step's unit, measured in {@code target}'s: to the base and back, multiplied before it is
-         * divided, so a whole factor loses nothing
+         * divided, so the one rounding is the quotient's
          */
         public double to(final double value, final Step target) {
             if (this.equals(target))
@@ -107,6 +118,19 @@ public final class Scale {
     }
 
     /**
+     * the unit a type that declares none measures in, the unit it refines or none, and the generation of the type graph
+     * it was read at: a type redefined since measures again ({@link #unit(Type)})
+     */
+    private record Measure(Unit unit, long generation) {
+    }
+
+    /**
+     * the most types a traversal to the unit a type refines passes, as a path that returns to a type it passed never
+     * ends
+     */
+    private static final int MAX_HOPS = 64;
+
+    /**
      * the units Java declared as it built their types, by vid, for the JVM's life
      */
     private static final Map<fURI, Unit> BUILT = new ConcurrentHashMap<>();
@@ -118,12 +142,12 @@ public final class Scale {
     private static final Map<fURI, Unit> DECLARED = new ConcurrentHashMap<>();
 
     /**
-     * the unit a type measures in that declares none, by vid: the unit it refines, or none ({@link #unit(Type)})
+     * what each absolute type that declares no unit measures in, by vid ({@link #unit(Type)})
      */
-    private static final Map<fURI, Optional<Unit>> MEASURES = new ConcurrentHashMap<>();
+    private static final Map<fURI, Measure> MEASURES = new ConcurrentHashMap<>();
 
     /**
-     * the count of declarations received, so a walk one overlapped does not memoize
+     * the count of declarations received, so a traversal one overlapped does not memoize
      */
     private static final AtomicLong DECLARATIONS = new AtomicLong();
 
@@ -162,43 +186,44 @@ public final class Scale {
     }
 
     /**
-     * THE {@code scale} FACET a declaration states for {@code steps}, each a scale's factor and offset:
-     * {@code [<scale>=>[factor=>f]]}, with the offset where the unit's zero is not the scale's.
+     * THE {@code scale} FACET a declaration states for {@code steps}: {@code [<scale>=>[factor=>f]]}, with the offset
+     * where the unit's zero is not the scale's.
      */
-    public static Rec facet(final Map<fURI, double[]> steps) {
+    public static Rec facet(final Map<fURI, Step> steps) {
         final Map<Obj, Obj> scales = new LinkedHashMap<>();
         steps.forEach((scale, step) -> {
             final Map<Obj, Obj> fields = new LinkedHashMap<>();
-            fields.put(uri(FACTOR), real(step[0]));
-            if (0.0d != step[1])
-                fields.put(uri(OFFSET), real(step[1]));
+            fields.put(uri(FACTOR), real(step.factor().doubleValue()));
+            if (!step.ratio())
+                fields.put(uri(OFFSET), real(step.offset().doubleValue()));
             scales.put(uri(scale), rec(fields));
         });
         return rec(scales);
     }
 
     /**
-     * A DECLARATION'S SCALES ARE ITS FACTORS (the {@code ?decq} admitting hook): a declaration that states a scale
-     * states it as {@code [<scale>=>[factor=>f,offset=>o]]}, every factor positive and every number finite, or is
-     * refused.
+     * A DECLARATION'S SCALES ARE ITS FACTORS (the {@code ?decq} admitting hook): a declaration that states a scale is
+     * about a type of reals, and states it as {@code [<scale>=>[factor=>f,offset=>o]]}, every factor positive and every
+     * number finite, or is refused. An int counts, and a unit of ints would be labeled where it must be measured.
      */
     public static Obj validate(final Rec declaration) {
         final Obj scales = declaration.atDirect(uri(SCALE));
-        return scales.isNoObj() || null != steps(scales) ? noobj() :
+        if (scales.isNoObj())
+            return noobj();
+        final Obj named = declaration.atDirect(uri(OBJ));
+        if (!named.isType() || !REAL_TID.basePath().equals(named.asType().baseTypeID().basePath()))
+            return fail(MTronException.of("a unit measures reals, and %s is no type of reals", named));
+        return null != steps(scales) ? noobj() :
                 fail(MTronException.of("a scale is [<scale>=>[factor=>real,offset=>real]], its factor positive: %s",
                                        scales));
     }
 
     /**
-     * {@code type} measures on {@code scales} (its {@code scale} facet): declared as Java builds the type, for the
-     * JVM's life.
+     * {@code type} measures on the scales {@code steps} names: declared as Java builds the type, for the JVM's life.
      */
-    public static void declare(final Type type, final Rec scales) {
-        final Map<fURI, Step> steps = steps(scales);
-        if (null == steps)
-            throw MTronException.of("a scale is [<scale>=>[factor=>real,offset=>real]], its factor positive: %s", scales);
+    public static void declare(final Type type, final Map<fURI, Step> steps) {
         final fURI vid = type.vid().basePath();
-        final Unit unit = new Unit(vid, type.tid().basePath(), steps);
+        final Unit unit = new Unit(vid, type.tid().basePath(), Collections.unmodifiableMap(new LinkedHashMap<>(steps)));
         if (!unit.equals(BUILT.put(vid, unit)))
             declared();
     }
@@ -206,27 +231,29 @@ public final class Scale {
     /**
      * A {@code ?decq} DECLARATION WRITTEN TO {@code address} ({@code QCollection.EVICT}): a declaration that states a
      * scale declares its type a unit, and any other, or a clear, withdraws the unit it declared. The type it refines is
-     * the declaration's obj's, or the one at the address.
+     * the declaration's obj's, or the one at the address. A relative address declares nothing: its unit would be every
+     * machine's.
      */
     public static void evict(final fURI address, final Obj declaration) {
         final fURI vid = address.basePath();
+        if (!vid.isAbsolute())
+            return;
         final Map<fURI, Step> steps = declaration.isRec() ? steps(declaration.asRec().atDirect(uri(SCALE))) : null;
-        final Unit previous;
-        final Unit unit;
-        if (null == steps) {
-            unit = null;
-            previous = DECLARED.remove(vid);
-        } else {
-            final Obj named = declaration.asRec().atDirect(uri(OBJ));
-            final Obj type = named.isType() && vid.equals(named.asType().vidOrTid().basePath()) ?
-                    named : Machine.loaded() ? Machine.read(vid) : noobj();
-            unit = new Unit(vid, type.isType() ? type.asType().tid().basePath() : null, steps);
-            previous = DECLARED.put(vid, unit);
-        }
+        final Unit unit = null == steps ? null : new Unit(vid, parent(vid, declaration.asRec().atDirect(uri(OBJ))), steps);
+        final Unit previous = null == unit ? DECLARED.remove(vid) : DECLARED.put(vid, unit);
         // most declarations state no scale (an instruction's claims), and a mount publishes its units again: only a unit
         // declared, changed or withdrawn changes what a type measures in
         if (!Objects.equals(previous, unit))
             declared();
+    }
+
+    /**
+     * the type a unit at {@code vid} refines, read from the type its declaration names, else from the one at its address
+     */
+    private static fURI parent(final fURI vid, final Obj named) {
+        final Obj type = named.isType() && vid.equals(named.asType().vidOrTid().basePath()) ?
+                named : Machine.loaded() ? Machine.read(vid) : noobj();
+        return type.isType() ? type.asType().tid().basePath() : null;
     }
 
     /**
@@ -251,6 +278,13 @@ public final class Scale {
     }
 
     /**
+     * the generation of the current machine's type graph, which a type's write moves
+     */
+    private static long generation() {
+        return Machine.loaded() ? Machine.current().memory().typeGraph().generation() : 0L;
+    }
+
+    /**
      * THE UNIT A TYPE MEASURES IN: the one it declares, or, for a type that declares none, the one it refines, else
      * null. A base type measures in none.
      */
@@ -261,24 +295,32 @@ public final class Scale {
         final Unit unit = registered(vid);
         if (null != unit || BASE_TYPES.contains(vid))
             return unit;
-        final Optional<Unit> measured = MEASURES.get(vid);
-        if (null != measured)
-            return measured.orElse(null);
+        final long generation = generation();
+        final Measure measured = MEASURES.get(vid);
+        if (null != measured && generation == measured.generation())
+            return measured.unit();
         final long declarations = DECLARATIONS.get();
-        Unit found = null;
-        final Set<fURI> seen = new HashSet<>();
-        for (Type at = type.parentType(); null == found && at.hasVID() && !at.isBaseType()
-                && seen.add(at.vid().basePath()); at = at.parentType())
-            found = registered(at.vid().basePath());
-        // a relative vid names a machine's own type, so only an absolute one is memoized, and a walk a declaration
+        final Unit found = refined(type.parentType(), 0);
+        // a relative vid names a machine's own type, so only an absolute one is memoized, and a traversal a declaration
         // overlapped is not, or it could restore what that declaration cleared
         if (vid.isAbsolute() && declarations == DECLARATIONS.get()) {
-            final Optional<Unit> memo = Optional.ofNullable(found);
+            final Measure memo = new Measure(found, generation);
             MEASURES.put(vid, memo);
             if (declarations != DECLARATIONS.get())
                 MEASURES.remove(vid, memo);
         }
         return found;
+    }
+
+    /**
+     * the unit the first type from {@code at} up its path declares, else null: the traversal ends at a base type, at the
+     * root, and after {@link #MAX_HOPS} types
+     */
+    private static Unit refined(final Type at, final int hops) {
+        if (hops >= MAX_HOPS || !at.hasVID() || at.isBaseType())
+            return null;
+        final Unit unit = registered(at.vid().basePath());
+        return null != unit ? unit : refined(at.parentType(), hops + 1);
     }
 
     /**
@@ -291,9 +333,9 @@ public final class Scale {
         final Unit unit = registered(vid);
         if (null != unit || BASE_TYPES.contains(vid) || !Machine.loaded())
             return unit;
-        final Optional<Unit> measured = MEASURES.get(vid);
-        if (null != measured)
-            return measured.orElse(null);
+        final Measure measured = MEASURES.get(vid);
+        if (null != measured && generation() == measured.generation())
+            return measured.unit();
         final Obj type = Machine.read(vid);
         return type.isType() ? unit(type.asType()) : null;
     }
@@ -302,13 +344,15 @@ public final class Scale {
 
     /**
      * A VALUE IN THE TARGET'S UNIT (a cast, a construction and a retag measure here first, {@code Obj.Helper.construct}):
-     * {@code value} as it is, for the target to name, when the target measures in no unit, or the value in none (a
-     * literal states its unit) or in the target's; the value measured in the target's unit when the two share a scale,
-     * still labeled by its own, for the target's constructor and name; and a fail when they share none.
+     * {@code value} as it is, for the target to name, when it is no real, the target measures in no unit, or the value
+     * is in none (a literal states its unit) or in the target's; the value measured in the target's unit when the two
+     * share a scale, still labeled by its own, for the target's constructor and name; and a fail when they share none.
      */
     public static Obj convert(final Obj value, final Type target) {
+        if (!value.isReal())
+            return value;
         final Unit to = unit(target);
-        if (null == to || !value.isReal())
+        if (null == to)
             return value;
         final Unit from = unit(value.tid());
         if (null == from || from.vid().equals(to.vid()))
@@ -320,6 +364,30 @@ public final class Scale {
         }
         return fail(MTronException.of("%s is no %s: %s and %s share no scale", value, target, from.steps().keySet(),
                                       to.steps().keySet()));
+    }
+
+    /**
+     * NO MIXED UNITS ON AN INTERVAL SCALE (Marko, 2026-12-31): whether {@code operand}, an operand of arithmetic on a
+     * value of {@code lhs}, is in a unit of {@code lhs}'s scale that counts from another zero. Only differences add on an
+     * interval scale, and a value carries no mark of being one, so 20 degrees celsius plus 10 kelvin has no one sum,
+     * where 20 plus 10 degrees celsius, or plus a bare 10.0, is real arithmetic. Two units with one zero relate by a
+     * factor alone and mix, as every pair of a ratio scale does.
+     */
+    public static boolean mixesUnits(final Obj operand, final Type lhs) {
+        if (!operand.isReal())
+            return false;
+        final Unit to = unit(lhs);
+        if (null == to)
+            return false;
+        final Unit from = unit(operand.tid());
+        if (null == from || from.vid().equals(to.vid()))
+            return false;
+        for (final Map.Entry<fURI, Step> scale : to.steps().entrySet()) {
+            final Step step = from.steps().get(scale.getKey());
+            if (null != step)
+                return !step.sharesZero(scale.getValue());
+        }
+        return false;
     }
 
     /**
@@ -342,11 +410,12 @@ public final class Scale {
     }
 
     /**
-     * A VALUE IN ITS MOST READABLE UNIT (Marko, 2026-12-30): the largest of its unit's siblings, the units on its scale
+     * A VALUE IN ITS MOST READABLE UNIT (Marko, 2026-12-30): the largest of its unit's siblings, the units of its scale
      * that refine the type its unit refines, that measures it at 2 or more, else the smallest. So a quantity
      * normalizes to one value whatever unit it is written in: {@code hour::0.0244} and {@code millis::87840.0} are both
-     * {@code second::87.84}, and {@code hour::1.5} is {@code minute::90.0}. The value is new and written nowhere. A value
-     * in no unit, a zero, and a value on an interval scale (a temperature) are as they are.
+     * {@code second::87.84}, and {@code hour::1.5} is {@code minute::90.0}. The value is new, keeps its count and is
+     * written nowhere. A value in no unit, a zero, an infinity and a value on an interval scale (a temperature) are as
+     * they are.
      */
     public static Obj normalize(final Obj value) {
         if (!value.isReal() || !Double.isFinite(value.realValue()) || 0.0d == value.realValue())
@@ -357,23 +426,30 @@ public final class Scale {
         final Map.Entry<fURI, Step> scale = from.steps().entrySet().iterator().next();
         if (!scale.getValue().ratio())
             return value;
+        final List<Unit> siblings = siblings(from, scale.getKey());
+        final Unit to = siblings.stream()
+                .filter(sibling -> Math.abs(scale.getValue().to(value.realValue(), sibling.steps().get(scale.getKey())))
+                        >= 2.0d)
+                .reduce((smaller, larger) -> larger)
+                .orElse(siblings.getFirst());
+        if (to.vid().equals(from.vid()))
+            return value;
+        // the count is the value's, its span and its point, as its base type keeps them (Obj.baseTypeID)
+        return value.clone().self(scale.getValue().to(value.realValue(), to.steps().get(scale.getKey())),
+                                  to.vid().s(value.tid().s()).p(value.tid().p()), null);
+    }
+
+    /**
+     * the units of {@code scale}, related by their factors alone, that refine what {@code unit} refines (it among them),
+     * from the smallest
+     */
+    private static List<Unit> siblings(final Unit unit, final fURI scale) {
         final Map<fURI, Unit> units = new HashMap<>(BUILT);
         units.putAll(DECLARED);
-        Unit largest = null;
-        Unit smallest = null;
-        for (final Unit sibling : units.values()) {
-            final Step step = sibling.steps().get(scale.getKey());
-            if (null == step || !step.ratio() || !Objects.equals(sibling.parent(), from.parent()))
-                continue;
-            if (null == smallest || step.factor().compareTo(smallest.steps().get(scale.getKey()).factor()) < 0)
-                smallest = sibling;
-            if ((null == largest || step.factor().compareTo(largest.steps().get(scale.getKey()).factor()) > 0)
-                    && Math.abs(scale.getValue().to(value.realValue(), step)) >= 2.0d)
-                largest = sibling;
-        }
-        final Unit to = null == largest ? smallest : largest;
-        if (null == to || to.vid().equals(from.vid()))
-            return value;
-        return real(scale.getValue().to(value.realValue(), to.steps().get(scale.getKey())), to.vid(), null);
+        return units.values().stream()
+                .filter(sibling -> Objects.equals(sibling.parent(), unit.parent()))
+                .filter(sibling -> sibling.steps().containsKey(scale) && sibling.steps().get(scale).ratio())
+                .sorted(Comparator.comparing(sibling -> sibling.steps().get(scale).factor()))
+                .toList();
     }
 }

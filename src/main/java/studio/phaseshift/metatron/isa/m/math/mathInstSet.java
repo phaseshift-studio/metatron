@@ -211,7 +211,8 @@ public class mathInstSet extends AbstractInstSet {
     /**
      * TEMPERATURE, AN INTERVAL SCALE (Marko, 2026-12-30): its units differ in their zeros as well as their sizes, and
      * none is below absolute zero. Its base is a ninth of a kelvin, so every factor is whole: a kelvin and a degree
-     * celsius are nine of it, a degree fahrenheit five.
+     * celsius are nine of it, a degree fahrenheit five. Absolute zero is each unit's own predicate, as a predicate judges
+     * the number a value holds, never its unit (Type.Helper.rejectedBy).
      */
     public static final Type TEMPERATURE_TYPE = TypeBuilder.build()
             .tid(REAL_TID)

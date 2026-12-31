@@ -33,6 +33,7 @@ import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.INT_TID;
@@ -43,8 +44,10 @@ import static studio.phaseshift.metatron.isa.m.math.mathInstSet.NAT_TID;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.gt_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.is_;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 
 /**
@@ -195,6 +198,26 @@ public class LatticeReadTest extends AbstractInstSetTest {
         assertTrue(covered, "resolved dom " + got + " must be admitted by *plus?<=nat; admitted=" + admitted);
     }
 
+    /**
+     * TWO SIBLINGS, EACH WITH A PLUS OF ITS OWN: {@code /lattice/metric} and {@code /lattice/imperial} refine
+     * {@code /lattice/length}, which refines real, as /m/math's metric and imperial did when each declared its own plus
+     * (before their units converted by their scale, 2026-12-31). The contracts are withdrawn when the test closes the
+     * fixture, so no other test reads them.
+     */
+    private static AutoCloseable siblings() {
+        ObjmtronSerializer.parse("real::T@/lattice/length").apply();
+        ObjmtronSerializer.parse("/lattice/length::T@/lattice/metric").apply();
+        ObjmtronSerializer.parse("/lattice/length::T@/lattice/imperial").apply();
+        // built by instC, which stages nothing: a builder's staged write would outlive the fixture in the JVM's log
+        final List<Inst> pluses = Stream.of("metric", "imperial").map(side -> {
+            final fURI dom = f("/lattice").extend(side);
+            final Inst plus = instC(PLUS_INST_TID.dom(dom).rng(dom), lst(T(dom)), (lhs, inst) -> lhs);
+            Machine.write(plus.tid(), plus);
+            return plus;
+        }).toList();
+        return () -> pluses.forEach(plus -> Machine.write(plus.tid(), noobj()));
+    }
+
     private static boolean domEquals(final Inst inst, final String name) {
         final String vid = inst.dom().vid().toString();
         final String last = vid.substring(vid.lastIndexOf('/') + 1);
@@ -202,33 +225,41 @@ public class LatticeReadTest extends AbstractInstSetTest {
     }
 
     @Test
-    public void imperialAdmitsItsPathButNotMetricSibling() {
-        final List<Inst> admitted = admitted(f("imperial"));
-        assertTrue(admitted.stream().anyMatch(i -> domEquals(i, "imperial")), "*plus?<=imperial must admit the exact imperial contract; admitted=" + admitted);
-        assertTrue(admitted.stream().anyMatch(i -> domEquals(i, "real")), "*plus?<=imperial must admit the real contract (imperial -> real -> #); admitted=" + admitted);
-        assertTrue(T(f("imperial")).pathIncludes(T(f("#"))), "# (root) is on every type's path to # -- a # dom, if registered, would be admitted");
-        assertFalse(admitted.stream().anyMatch(i -> domEquals(i, "metric")), "metric is imperial's sibling under real -- its plus converts cm/mm/km and must NEVER be admitted for imperial; admitted=" + admitted);
+    public void imperialAdmitsItsPathButNotMetricSibling() throws Exception {
+        try (final AutoCloseable ignored = siblings()) {
+            final List<Inst> admitted = admitted(f("/lattice/imperial"));
+            assertTrue(admitted.stream().anyMatch(i -> domEquals(i, "imperial")), "*plus?<=imperial must admit the exact imperial contract; admitted=" + admitted);
+            assertTrue(admitted.stream().anyMatch(i -> domEquals(i, "real")), "*plus?<=imperial must admit the real contract (imperial -> length -> real -> #); admitted=" + admitted);
+            assertTrue(T(f("/lattice/imperial")).pathIncludes(T(f("#"))), "# (root) is on every type's path to # -- a # dom, if registered, would be admitted");
+            assertFalse(admitted.stream().anyMatch(i -> domEquals(i, "metric")), "metric is imperial's sibling under length -- its plus must NEVER be admitted for imperial; admitted=" + admitted);
+        }
     }
 
     /**
      * THE DEDUCTION — which instruction implementation a type reaches. A type with no implementation of its own
      * continues up its path to the root until it resolves to one: {@code nat::T}'s {@code plus} is the {@code int}-dom
-     * contract ({@code nat -> int -> #}), while {@code imperial}'s is its own (its path is
-     * {@code imperial -> real -> #}, {@code real}'s the next admission, and never the sibling). The rule lives on
-     * {@link Typer.Helper}; this asserts it, since {@code Law.Helper.declared} reads the same answer to decide what can
-     * cancel.
+     * contract ({@code nat -> int -> #}), and /m/math's {@code imperial}, whose units convert by their scale, has real's
+     * ({@code imperial -> length -> real -> #}), while a type with a plus of its own reaches it (its path's first
+     * admission, and never the sibling's). The rule lives on {@link Typer.Helper}; this asserts it, since
+     * {@code Law.Helper.declared} reads the same answer to decide what can cancel.
      */
     @Test
-    public void deduceTypeInstResolvesToThePathContract() {
+    public void deduceTypeInstResolvesToThePathContract() throws Exception {
         final Inst plus = instB(PLUS_INST_TID, lst());
 
         final Inst forNat = Typer.Helper.deduceTypeInst(T(f(NAT_TID.name())), plus);
         assertNotNull(forNat, "nat::T must resolve to the int-dom plus contract (nat -> int -> #)");
         assertTrue(domEquals(forNat, INT_TID.name()), "nat has no plus of its own -- it resolves to int's, got " + forNat);
 
-        final Inst forImperial = Typer.Helper.deduceTypeInst(T(f("imperial")), plus);
-        assertNotNull(forImperial, "imperial::T must resolve to a plus contract");
-        assertTrue(domEquals(forImperial, "imperial"), "imperial's own contract is closest to the token, got " + forImperial);
+        final Inst forUnits = Typer.Helper.deduceTypeInst(T(f("imperial")), plus);
+        assertNotNull(forUnits, "imperial::T must resolve to a plus contract");
+        assertTrue(domEquals(forUnits, REAL_TID.name()), "imperial has no plus of its own -- it resolves to real's, got " + forUnits);
+
+        try (final AutoCloseable ignored = siblings()) {
+            final Inst forImperial = Typer.Helper.deduceTypeInst(T(f("/lattice/imperial")), plus);
+            assertNotNull(forImperial, "/lattice/imperial::T must resolve to a plus contract");
+            assertTrue(domEquals(forImperial, "imperial"), "imperial's own contract is closest to the token, got " + forImperial);
+        }
 
         final Inst forReal = Typer.Helper.deduceTypeInst(T(f(REAL_TID.name())), plus);
         assertNotNull(forReal, "real::T must resolve to the real plus contract");
@@ -236,18 +267,20 @@ public class LatticeReadTest extends AbstractInstSetTest {
     }
 
     /**
-     * A SIBLING IS NEVER DEDUCED — {@code metric} and {@code imperial} both refine {@code real}, and neither lies
-     * on the other's path, so each deduces only its own contract. A mis-deduction here would convert centimetres
-     * into miles silently.
+     * A SIBLING IS NEVER DEDUCED — {@code metric} and {@code imperial} both refine {@code length}, and neither lies
+     * on the other's path, so each deduces only its own contract. A mis-deduction here would add centimetres to miles
+     * silently.
      */
     @Test
-    public void deduceTypeInstNeverResolvesToASibling() {
-        final Inst plus = instB(PLUS_INST_TID, lst());
-        final Inst forMetric = Typer.Helper.deduceTypeInst(T(f("metric")), plus);
-        assertNotNull(forMetric, "metric::T must resolve to its own plus contract");
-        assertTrue(domEquals(forMetric, "metric"), "metric resolves to its own contract, got " + forMetric);
-        final Inst forImperial = Typer.Helper.deduceTypeInst(T(f("imperial")), plus);
-        assertFalse(domEquals(forImperial, "metric"), "imperial must not deduce metric's contract, got " + forImperial);
+    public void deduceTypeInstNeverResolvesToASibling() throws Exception {
+        try (final AutoCloseable ignored = siblings()) {
+            final Inst plus = instB(PLUS_INST_TID, lst());
+            final Inst forMetric = Typer.Helper.deduceTypeInst(T(f("/lattice/metric")), plus);
+            assertNotNull(forMetric, "metric::T must resolve to its own plus contract");
+            assertTrue(domEquals(forMetric, "metric"), "metric resolves to its own contract, got " + forMetric);
+            final Inst forImperial = Typer.Helper.deduceTypeInst(T(f("/lattice/imperial")), plus);
+            assertFalse(domEquals(forImperial, "metric"), "imperial must not deduce metric's contract, got " + forImperial);
+        }
     }
 
     /**
@@ -266,7 +299,7 @@ public class LatticeReadTest extends AbstractInstSetTest {
     @Test
     public void timeAdmitsRealButNotDatetimeChild() {
         final List<Inst> admitted = admitted(f("time"));
-        assertTrue(admitted.stream().anyMatch(i -> domEquals(i, "time")), "*plus?<=time must admit the exact time contract; admitted=" + admitted);
+        assertTrue(admitted.stream().anyMatch(i -> domEquals(i, "real")), "*plus?<=time must admit the real contract (time -> real -> #: a time's units convert by their scale, never a plus of time's own); admitted=" + admitted);
         assertFalse(admitted.stream().anyMatch(i -> domEquals(i, "datetime")), "datetime refines uri, not time -- not on time's path to #; admitted=" + admitted);
     }
 
@@ -286,7 +319,7 @@ public class LatticeReadTest extends AbstractInstSetTest {
     @Test
     public void unqualifiedFamilyUnchanged() {
         final long n = Machine.read(f("plus")).stream().count();
-        assertTrue(n >= 13, "unqualified family must list the full set (9 core + 4 math), got " + n);
+        assertTrue(n >= 12, "unqualified family must list the full set (the core contracts and /m/math's cmplx and datetime ones), got " + n);
     }
 
 

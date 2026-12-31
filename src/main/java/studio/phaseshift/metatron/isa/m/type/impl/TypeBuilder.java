@@ -30,6 +30,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiFunction;
@@ -137,9 +138,9 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
     private Algebra algebra;
 
     /**
-     * The scales the type measures on, by name, each its factor and offset ({@link #scale(fURI, double, double)}).
+     * The scales the type measures on, by name, and its step on each ({@link #scale(fURI, double, double)}).
      */
-    private final Map<fURI, double[]> scales = new LinkedHashMap<>();
+    private final Map<fURI, Scale.Step> scales = new LinkedHashMap<>();
 
     /**
      * The instructions the type declares, in declaration order, each with the documentation it stated.
@@ -414,9 +415,9 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
 
     /**
      * DECLARE the type a UNIT on {@code scale}, one of it holding {@code factor} of the scale's base unit
-     * ({@link Scale}). It is persisted beside the type at {@code vid?decq}, as its {@code scale} facet. A value of
-     * another unit on the scale is measured in this one as it is cast, constructed or retagged to it, and a value of
-     * another scale is refused.
+     * ({@link Scale}); a unit measures reals. It is persisted beside the type at {@code vid?decq}, as its {@code scale}
+     * facet. A value of another unit on the scale is measured in this one as it is cast, constructed or retagged to it,
+     * and a value of another scale is refused.
      */
     public TypeBuilder scale(final fURI scale, final double factor) {
         return this.scale(scale, factor, 0.0d);
@@ -427,7 +428,9 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      * as a degree celsius's lies 273.15 degrees above absolute zero: {@code base = (value + offset) * factor}.
      */
     public TypeBuilder scale(final fURI scale, final double factor, final double offset) {
-        this.scales.put(scale, new double[]{factor, offset});
+        // a zero is the one a declaration read back states: no offset at all
+        this.scales.put(scale, new Scale.Step(BigDecimal.valueOf(factor),
+                                              0.0d == offset ? BigDecimal.ZERO : BigDecimal.valueOf(offset)));
         return this;
     }
 
@@ -705,7 +708,7 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
                 PendingWrites.write(PendingWrites.decq(this.vid), new MRec(facets, QCollection.DECS_TID, null));
             }
             if (null != scale)
-                Scale.declare(type, scale);
+                Scale.declare(type, this.scales);
             // ... AND STAGE WHO DECLARED THE INSTRUCTIONS, for the registering set to record in its own `inst` list
             if (!this.insts.isEmpty())
                 INSTS.computeIfAbsent(this.vid.basePath(), _key -> ConcurrentHashMap.newKeySet())

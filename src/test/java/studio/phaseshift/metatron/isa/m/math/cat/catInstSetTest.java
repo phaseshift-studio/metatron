@@ -248,9 +248,13 @@ public class catInstSetTest extends AbstractInstSetTest {
                 LOG, bool(orbit.stream().noneMatch(o -> o.type().vid().name().equals("#"))), bool(true), true);
     }
 
+    /**
+     * EVERY REGISTRATION OF plus IS A SIBLING: the core contracts and /m/math's cmplx and datetime ones. Its time, metric
+     * and imperial contracts went when its units came to convert by their scales (2026-12-31).
+     */
     @Test
     public void testFamilyCountsTheSiblingRegistrations() {
-        checkEquality(LOG, jnt(catGraph.family(plus()).lstValue().size()), jnt(15), true);
+        checkEquality(LOG, jnt(catGraph.family(plus()).lstValue().size()), jnt(12), true);
     }
 
     @Test
@@ -937,12 +941,13 @@ public class catInstSetTest extends AbstractInstSetTest {
         assertFalse(divOnNat.isNoObj(), "nat's div is received at the int contract");
         assertNull(TheoryHelper.roleAddress(divOnNat, INVERSE), "truncating division is nobody's inverse");
 
-        // no claim declared, none to license a rewrite: imperial has its own plus contract but no laws declared for it.
-        // As a type it declares no algebra either, so it models real's, the first declaration on its path (Marko,
-        // 2026-12-02: a type that declares nothing reads its path, imperial -> real)
+        // no claim declared, none to license a rewrite: datetime has its own plus contract (a datetime shifted by a
+        // time) but no laws declared for it. imperial, which has none of its own, declares no algebra either, so it
+        // models real's, the first declaration on its path (Marko, 2026-12-02: a type that declares nothing reads its
+        // path, imperial -> length -> real)
         assertTrue(
-                Law.Helper.declared(PLUS_INST_TID.basePath(), T(f("imperial"))).isNoObj(),
-                "imperial's own plus declares no laws, so it has no row and licenses nothing");
+                Law.Helper.declared(PLUS_INST_TID.basePath(), T(f("datetime"))).isNoObj(),
+                "datetime's own plus declares no laws, so it has no row and licenses nothing");
         assertEquals(
                 TheoryHelper.instances(T(f("real"))).jvm().keySet(),
                 TheoryHelper.instances(T(f("imperial"))).jvm().keySet(),

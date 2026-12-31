@@ -1469,13 +1469,18 @@ public interface Inst extends Call {
          * AN OPERAND IS ALIGNED, NEVER CONSTRUCTED INTO A MEMBER (Marko, 2026-11-23: no type casting by coercion): a cast
          * builds through the type's constructor first ({@link Obj#as(Type)}), which would make an operand a value it is
          * not ({@code -3.eq(pos::3)} true, {@code preal::3.0.plus(-2.0)} {@code preal::5.0}), so only an operand the
-         * type already holds is cast to it. A unit measures and coerces nothing: an operand in another unit of its scale
-         * is the same quantity, so it is measured in the unit before the unit type checks it ({@link Scale#convert}).
-         * 90 minutes is still an hour and a half, and -100 degrees celsius is 173.15 kelvin.
+         * type already holds is cast to it. A unit measures: an operand in another unit of its scale is the same
+         * quantity, so it is measured in the unit before the unit type checks it ({@link Scale#convert}), and a bare
+         * real is labeled by it. 90 minutes is still an hour and a half, and -100 degrees celsius is 173.15 kelvin. Any
+         * other operand measures nothing the unit can, so a currency is no hour.
          */
         private static Obj aligned(final Obj operand, final Type type) {
-            final boolean measures = !type.hasConstructor() && null != Scale.unit(type);
-            if (!measures && !operand.test(type))
+            if (operand.isReal() && !type.hasConstructor() && null != Scale.unit(type)) {
+                if (!REAL_TID.basePath().equals(operand.tid().basePath()) && null == Scale.unit(operand.tid()))
+                    throw MTronException.of("%s is no %s: it measures in no unit", operand, type);
+                return operand.as(type);
+            }
+            if (!operand.test(type))
                 throw MTronException.of("%s is not a %s [%s]", operand, type, type.isNominal() ? "nominal" : "structural");
             return operand.as(type);
         }
@@ -1487,14 +1492,21 @@ public interface Inst extends Call {
          * is cast to the lhs's type (90 minutes to an hour and a half), and an rhs of another carrier is refused by
          * name, as an accessor refuses it ({@code 2.5.plus(1)}: {@code 1 [int::T] unable to convert real::T}). Answered
          * as noobj, it reached a real body as a real with no value, and the body threw a null pointer (2026-12-26), as
-         * a real with a coefficient did, whose base type was read with its coefficient.
+         * a real with a coefficient did, whose base type was read with its coefficient. Two units of an interval scale
+         * are refused ({@link Scale#mixesUnits}): {@code celsius::20.0 + kelvin::10.0} has no one sum.
          */
         public static <O extends Obj> O alignRHSType(final O lhs, final Obj rhs) {
             if (rhs.isFail() || rhs.isCaughtFail()) throw rhs.asFail().asException();
             final Obj one = rhs.c().isOne() ? rhs : rhs.c(cInt.ONE());
             if (lhs.type().equals(one.type())) return (O) one;
             final fURI carrier = lhs.baseTypeID().basePath();
-            if (carrier.equals(one.baseTypeID().basePath())) return (O) aligned(one, lhs.type());
+            if (carrier.equals(one.baseTypeID().basePath())) {
+                // NO MIXED UNITS ON AN INTERVAL SCALE (Marko, 2026-12-31): 20 °C plus 10 K has no one sum
+                if (Scale.mixesUnits(one, lhs.type()))
+                    throw MTronException.of("%s and %s are two units of an interval scale, which arithmetic does not "
+                                                    + "mix: state both in one unit", lhs, one);
+                return (O) aligned(one, lhs.type());
+            }
             throw MTronException.of(Obj.xxxValue, rhs.toCleanString(), T(rhs.tid()), T(carrier));
         }
 

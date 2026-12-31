@@ -544,7 +544,7 @@ public final class Tokens {
     public static final String IN_V = "inV";
     public static final String CONVERSE = "converse";
     public static final String FACTOR = "factor";
-    // a unit's place on a scale: base = (value + offset) * factor
+    // a unit's step on a scale: base = (value + offset) * factor
     public static final String SCALE = "scale";
     public static final String OFFSET = "offset";
     public static final String COMBINER = "combiner";

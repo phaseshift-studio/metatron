@@ -1600,7 +1600,7 @@ public final class QCollection {
     }
 
     /**
-     * THE DECLARATION A TYPE READS — the {@code decs::T} its {@code ?decq} answers (its own, each facet it does not
+     * THE DECLARATION A TYPE READS — the {@code decs::T} its {@code ?decq} returns (its own, each facet it does not
      * declare inherited ({@link #inherited}), or the first on its path: {@link #decQ}), else noobj. A frame's stack
      * reads a relative name in its frames and never runs the q-procs it hosts, so a one-off type's own {@code ?decq}
      * answers its binding (the type itself), or a declaration its frame wrote under that key. A one-off type (one a
@@ -1653,6 +1653,22 @@ public final class QCollection {
         above.asRec().jvm().forEach(facets::putIfAbsent);
         // built as decs::T's constructor builds it, never through it: this is every read of a unit's ?decq
         return facets.size() == own.jvm().size() ? own : new MRec(facets, DECS_TID, null);
+    }
+
+    /**
+     * WHAT A WRITE TO A TYPE'S {@code ?decq} DECLARES: the write, or null when it is the read the type returns already,
+     * or, for a read the writer edited, what the edit declares ({@link #edited}). Only a declaration whose obj is
+     * another type can be a read, so only it is read against.
+     */
+    private static Obj written(final Obj write, final fURI address, final fURI read, final InstSet declarations) {
+        final Obj named = write.isRec() ? write.asRec().atDirect(uri(OBJ)) : noobj();
+        if (!named.isType() || null == named.asType().vid() || address.basePath().equals(named.asType().vid().basePath()))
+            return write;
+        final Obj reads = Machine.read(read);
+        if (write.equals(reads))
+            return null;
+        final Obj own = declarations.read(address);
+        return own.isRec() && reads.isRec() ? edited(write.asRec(), reads.asRec(), own.asRec()) : write;
     }
 
     /**
@@ -1709,22 +1725,11 @@ public final class QCollection {
                     if (obj.equals(declarations.read(address))) return obj;
                     // A READ WRITTEN BACK DECLARES NOTHING (AGENTS.md §6): a type reads each facet it does not declare
                     // from the first declaration on its path that does (preRead), and storing that copy would shadow
-                    // the ancestor's for good. Only a declaration whose obj is another type can be one, so only it is
-                    // read against: what the type reads already is stored as nothing, and a read the writer edited
-                    // keeps, beside the type's own facets, only the facets the edit changed
-                    final Obj named = obj.isRec() ? obj.asRec().atDirect(uri(OBJ)) : noobj();
-                    Obj claim = obj;
-                    if (named.isType()
-                            && null != named.asType().vid()
-                            && !address.basePath().equals(named.asType().vid().basePath())) {
-                        final Obj reads = Machine.read(vidBig);
-                        if (obj.equals(reads)) return obj;
-                        final Obj own = declarations.read(address);
-                        if (own.isRec() && reads.isRec()) {
-                            claim = edited(obj.asRec(), reads.asRec(), own.asRec());
-                            if (claim.equals(own)) return claim;
-                        }
-                    }
+                    // the ancestor's for good. What the type reads already is stored as nothing, and a read the writer
+                    // edited keeps, beside the type's own facets, only the facets the edit changed (written)
+                    final Obj claim = written(obj, address, vidBig, declarations);
+                    if (null == claim) return obj;
+                    if (claim != obj && claim.equals(declarations.read(address))) return claim;
                     // a claim a test VM admitted at this address in an earlier boot passed the tests below then
                     final Map<fURI, Obj> admitted = ADMITTED;
                     if (null == admitted || claim.isNoObj() || !claim.equals(admitted.get(address))) {

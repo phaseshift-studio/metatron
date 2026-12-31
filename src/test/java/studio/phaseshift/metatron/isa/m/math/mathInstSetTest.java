@@ -744,7 +744,7 @@ public class mathInstSetTest extends AbstractInstSetTest {
                     "mile::1.0.as(meter::T)                                                              % meter::1609.344",
                     "mile::1.0.as(km::T)                                                                 % km::1.609344",
 
-                    // equality measures the rhs in the lhs's unit, within a system and across one
+                    // equality measures the lhs in the rhs's unit, within a system and across one
                     "foot::1.0.eq(inch::12.0)                                                            % true",
                     "yard::1.0.eq(foot::3.0)                                                             % true",
                     "mile::1.0.eq(yard::1760.0)                                                          % true",
@@ -832,7 +832,8 @@ public class mathInstSetTest extends AbstractInstSetTest {
     /**
      * TEMPERATURE IS AN INTERVAL SCALE (Marko, 2026-12-30): kelvin, celsius and fahrenheit differ in their zeros as well
      * as their sizes, so a temperature converts by both, exactly in decimals, and none is below absolute zero. Normalize
-     * leaves a temperature as it is, no unit of it being more readable than another.
+     * leaves a temperature as it is, no unit of it being more readable than another, and plus and minus do not mix two
+     * of its units (Marko, 2026-12-31): only differences add, and 20 degrees celsius plus 10 kelvin has no one sum.
      */
     @Training(
             instruction = "what does the mtron expression {{{code}}} evaluate to?",
@@ -860,6 +861,20 @@ public class mathInstSetTest extends AbstractInstSetTest {
                     // a temperature is no time, and normalizes to itself
                     "celsius::25.0.as(second::T)                            % <ERROR>",
                     "celsius::25.0.normalize()                              % celsius::25.0",
+                    // arithmetic in one unit, or with a bare real, is real arithmetic; two units of the scale do not
+                    // mix (Marko, 2026-12-31), and a value of another scale is refused
+                    "celsius::20.0 + celsius::10.0                          % celsius::30.0",
+                    "celsius::30.0 - celsius::10.0                          % celsius::20.0",
+                    "celsius::20.0 + 10.0                                   % celsius::30.0",
+                    "celsius::20.0 + kelvin::10.0                           % <ERROR>",
+                    "kelvin::300.0 - fahrenheit::10.0                       % <ERROR>",
+                    "celsius::-270.0 - 10.0                                 % <ERROR>",
+                    "celsius::20.0 + hour::1.0                              % <ERROR>",
+                    "celsius::20.0 + usd::5.0                               % <ERROR>",
+                    // a temperature is no length
+                    "kelvin::300.0.isa(kelvin::T).count().gt(0)             % true",
+                    "celsius::10.0.isa(temperature::T).count().gt(0)        % true",
+                    "meter::300.0.isa(temperature::T).count().gt(0)         % false",
             },
             delimiter = '%',
             quoteCharacter = '~')

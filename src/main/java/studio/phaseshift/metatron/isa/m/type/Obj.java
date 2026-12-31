@@ -594,7 +594,7 @@ public interface Obj
      */
     default Obj as(final Type type) {
         final fURI name = type.vidOrTid().big();
-        if ((type.hasConstructor() || null != Scale.unit(type))
+        if ((type.hasConstructor() || (this.isReal() && null != Scale.unit(type)))
                 && !this.isCall()
                 && !Helper.builtBy(this, type, name)) {
             // the kind, never the count, as a literal's construction asks it (Helper.construct(Class, ...))
@@ -1738,7 +1738,7 @@ public interface Obj
                         && !Objects.equals(tid, obj.tid()) && !Objects.equals(tid.one(), obj.tid().one())) {
                     final Obj type = Machine.read(tid);
                     if (!type.isNoObj() && type.isType()
-                            && (type.<Type>as().hasConstructor() || null != Scale.unit(type.<Type>as()))) {
+                            && (type.<Type>as().hasConstructor() || (obj.isReal() && null != Scale.unit(type.<Type>as())))) {
                         // a retag that builds type checks what it built, as a construction does (construct), and a
                         // retag to a unit measures in it
                         final Obj built = construct(obj, type.asType(), tid, false);

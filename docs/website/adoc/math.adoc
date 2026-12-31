@@ -8,7 +8,7 @@ The `/m/math` instruction set offers a collection of constants, types, and instr
 
 The subspace of __units of measurement__ offer sets of types that denote different scales of a particular physical metric.
 In particular, there are types for representing and converting between units of time, units of size, units of currency, units of distance, units of temperature, etc.
-A unit's `?decq` states its scale: the units of one scale convert exactly, and a value of another scale is refused.
+A unit's `?decq` states its scale: the units of one scale convert into each other, and a value of another scale is refused.
 A brief, example driven overview of these subspaces is provided below.
 
 [discrete]
@@ -119,7 +119,7 @@ mile::1.0.as(km::T)
 ==== Temperature
 
 The `/m/math/temperature` branch provides kelvin, celsius and fahrenheit, refining the nominal base type `temperature::T`.
-Their zeros differ as well as their sizes, and none is below absolute zero.
+Their zeros differ as well as their sizes, none is below absolute zero, and arithmetic does not mix two of them.
 
 [cols="4a,8a",separator=🧱,role="table-bordered small center"]
 |===

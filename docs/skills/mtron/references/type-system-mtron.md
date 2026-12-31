@@ -373,11 +373,15 @@ cnat::10                            [-- cnat::11 --]
 [ERROR] 2.as(cnat::T)               [-- refused: the cast builds 3 as well --]
 ```
 
-A constructor is a **normalization** when it maps every value to a normal form and leaves a normal form as it is. The
-units of time are the stock case: each unit's constructor turns a value of any other unit into its own.
+A constructor is a **normalization** when it maps every value to a normal form and leaves a normal form as it is:
+`natc` turns a negative into its magnitude and leaves a positive as it is. A unit normalizes likewise, by its scale
+rather than a constructor (see *scales* in the [math instruction set](math-instset-mtron.md)): a value of another unit
+of the scale is measured in its own.
 
 ```mtron_pre
-minute::90.0.as(hour::T)            [-- an hour and a half --]
+natc::-2                            [-- natc::2 --]
+natc::2.as(natc::T)                 [-- natc::2: a normal form is left as it is --]
+minute::90.0.as(hour::T)            [-- an hour and a half, by the time scale --]
 ```
 
 ## instructions over types

@@ -106,9 +106,9 @@ instance carries: the roles are its fields, the rules what to do with them. The 
 | `right_monoid_action_theory` | `action`, `monoid` | A monoid $(S,\circ,1)$ acts on a set $X$ with $x\cdot 1=x$ and $(x\cdot s)\cdot t=x\cdot(s\circ t)$. The named scalar monoid supplies `op` and `id`. The declaration at `*/m/inst/skip?decq.>>theory/right_monoid_action` describes forward skips on ordered streams under the `add_monoid` of natural numbers. No addition on $X$ is required. |
 | `monoid_action_theory` | `action`, `add`, `zero`, `one`, `monoid` | two-sorted, $\langle X, S, \cdot, +, \circ, 0, 1 \rangle$ with no sum of scalars: a monoid $(S, \circ, 1)$ acting on $X$ by additive maps, $x \cdot 1 = x$, $(x \cdot s) \cdot t = x \cdot (s \circ t)$, $(x + y) \cdot s = x \cdot s + y \cdot s$ and $0 \cdot s = 0$. The `monoid` role names the acting monoid by its form, and $\circ$ is that monoid's `op`, read from the scalars' own algebra. uri declares rotation under `monoid_action_a`: the integers rotate its data through their `add_monoid` (`<a/b/c>.rot(1)` is `<c/a/b>`), `+` its sum, `<noobj>` its zero, and its one the identity function `id()`, a role of the carrier: the identity shift, `0`, is the named monoid's own `id`, and the unit law reads $x \cdot 0 = \mathrm{id}(x)$ |
 
-A type that declares nothing has the algebra on its path. Its `?decq` answers the first declaration on its path to the
-root, the path instruction admission walks (`time → real`, and past a predicate as admission walks past one),
-unchanged, so its `obj` names the type that declared it: `*/m/math/time?decq` answers real's, `obj=>real::T`. A type
+A type that declares nothing has the algebra on its path. Its `?decq` returns the first declaration on its path to the
+root, the path instruction admission traverses (`time → real`, and past a predicate as admission passes one),
+unchanged, so its `obj` names the type that declared it: `*/m/math/time?decq` returns real's, `obj=>real::T`. A type
 that declares some facets reads each other facet from the first declaration on its path that states it, its `obj`
 naming the type whose algebra it carries: `*/m/math/time/second?decq` is its own `scale` beside real's `theory`, with
 `obj=>real::T`. Declaring a theory of its own is how a type says its algebra differs (nat declares a `rig` over int's
