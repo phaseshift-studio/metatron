@@ -37,6 +37,7 @@ import studio.phaseshift.metatron.isa.m.space.variableStack;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.isa.m.type.impl.MObjs;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
 
@@ -788,23 +789,35 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * coefficient or a signed correction travels as one item. Never project a poly or drain a lazy stream.
          */
         public static long wireMonads(final Obj frame) {
-            Obj value = frame;
-            // A request without a vid travels as reply(program, tag). Inspect only that envelope and
-            // the initial input. In particular a reference inside a record stays a reference.
-            for (int depth = 0; depth < 2 && (value.isCode() || value.isInst()); depth++) {
-                final List<Inst> chain = value.asCall().insts();
-                if (chain.isEmpty()) break;
-                final Inst head = chain.getFirst();
-                final fURI op = head.tid().basePath();
-                if (!head.args().isLst() || head.args().lstValue().isEmpty()) break;
-                if (START_INST_TID.equals(op)) {
-                    value = head.args().lstValue().getFirst();
-                    break;
-                }
-                if (depth != 0 || !REPLY_INST_TID.equals(op)) break;
-                value = head.args().lstValue().getFirst();
-            }
-            final cInt count = value.c();
+            // A request without a vid travels as reply(program, tag). Only that envelope is transparent.
+            final Inst envelope = head(frame);
+            final Obj program = null != envelope && REPLY_INST_TID.equals(envelope.tid().basePath())
+                    && envelope.args().isLst() && !envelope.args().lstValue().isEmpty()
+                    ? envelope.args().lstValue().getFirst() : frame;
+            final Inst start = program == frame ? envelope : head(program);
+            if (null == start || !START_INST_TID.equals(start.tid().basePath()) || !start.args().isLst())
+                return inputSize(program);
+            long total = 0L;
+            for (final Obj arg : start.args().lstValue()) total += inputSize(arg);
+            return total;
+        }
+
+        private static Inst head(final Obj value) {
+            if (value instanceof Inst inst) return inst;
+            if (value instanceof Code code && !code.insts().isEmpty()) return code.insts().getFirst();
+            return null;
+        }
+
+        private static long inputSize(final Obj value) {
+            if (!(value instanceof MObjs bag)) return points(value);
+            // The signed sum would cancel corrections. Only visit materialized members, never a lazy iterator.
+            long total = 0L;
+            for (final Obj member : bag.jvm()) total += points(member);
+            return total;
+        }
+
+        private static long points(final Obj value) {
+            final cInt count = value.tid().p();
             return count.isExact() && null != count.min() && count.min() >= 0 ? count.min() : 1L;
         }
 
@@ -817,7 +830,6 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             if (null != analyzer)
                 analyzer.incr(WIRE_MONAD_RECV, wireMonads(input));
         }
-
 
         /**
          * Hosts that all denote "this machine" — a server bound to the first is reachable at the others.

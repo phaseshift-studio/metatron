@@ -76,6 +76,7 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
@@ -445,6 +446,16 @@ public class wsServerTest extends AbstractMetatronTest {
     }
 
     @Test
+    void testWireCountsOnlyInputPoints() {
+        assertEquals(0L, Network.Helper.wireMonads(ObjmtronSerializer.parse("start()")));
+        assertEquals(1L, Network.Helper.wireMonads(lst(jnt(1), jnt(2))));
+        assertEquals(1L, Network.Helper.wireMonads(ObjmtronSerializer.parse("*<fs:unread.jsonld>")));
+        assertEquals(4L, Network.Helper.wireMonads(objs(jnt(1).p(3), jnt(2).p(-1))));
+        final Obj spanned = jnt(7).tid(jnt(7).tid().s(studio.phaseshift.metatron.furi.c.cInt.of(3L))).p(2);
+        assertEquals(2L, Network.Helper.wireMonads(spanned));
+    }
+
+    @Test
     void testWireCountsTheInputBeforeReductionAndTheUtf8Payload() throws Exception {
         wsServer.serve(this.socket, mtron("/mtron"));
         final BlockingQueue<String> replies = new LinkedBlockingQueue<>();
@@ -463,6 +474,9 @@ public class wsServerTest extends AbstractMetatronTest {
                 assertEquals("3", reply.trim());
                 assertEquals(source.getBytes(StandardCharsets.UTF_8).length, wire("byte/recv") - bytes);
                 assertEquals(3L, wire("monad/recv") - inputs);
+                final long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+                while (wire("monad/sent") == outputs && System.nanoTime() < deadline)
+                    Thread.sleep(5);
                 assertEquals(reply.getBytes(StandardCharsets.UTF_8).length, wire("byte/sent") - sent);
                 assertEquals(1L, wire("monad/sent") - outputs);
             }
