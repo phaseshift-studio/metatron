@@ -814,12 +814,25 @@ In mtron we can write down the two operation and identity pairs. For takes on a 
 integers we restrict the bounds to $\{0,\ldots,6\}$, so 6 plays the role
 of the greatest bound. For skips we retain ordinary addition on nonnegative integers.
 
+<aside class="margin-footnote">
+
+**Expression grouping**
+
+An instruction chain runs from left to right. The parentheses of an instruction
+group its arguments.
+
+`1.plus(2).mult(5)` computes $(1+2)\times 5=15$.
+
+`1.plus(2.mult(5))` computes $1+(2\times 5)=11$.
+
+</aside>
+
 ```mtron_pre
 skip_bounds -> monoid_theory::[op=>!*/m/inst/plus,id=>0]
 take_bounds -> monoid_theory::[ /
-  op=>|inst?int<=int(n=>int::T){is(lte(*n)).else(*n)},id=>6]
-4.inst?int<=int(n=>2){is(lte(*n)).else(*n)}
-2.inst?int<=int(n=>4){is(lte(*n)).else(*n)}
+  op=>|inst?int<=int(n=>int::T){_.?<=*n.else(*n)},id=>6]
+4.inst?int<=int(n=>2){_.?<=*n.else(*n)}
+2.inst?int<=int(n=>4){_.?<=*n.else(*n)}
 ```
 
 These recs name the operations and their identities. The carrier restrictions and the
