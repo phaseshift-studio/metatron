@@ -985,10 +985,78 @@ could tell the reader which lines matter. How do the two get acquainted?
 
 ## A machine's instruction set
 
+A single metatron server can host several machines. Each machine has its own
+instruction set and compiler. Which machine should import a serializer's
+instruction set? The one that will evaluate expressions over its documents.
+
+<aside class="margin-footnote">
+
+Any obj can contribute instructions to a machine. Other objs on that machine
+may depend on them. For example, `mqtt_client::T`, `mcp_client::T` and
+`ws_client::T` can carry objs between machines in a cluster. The client's
+instruction set supplies `to()` (write), `from()` (read) and `eval()` (execute).
+An `http_client::T` can read from and write to metatron. It cannot execute
+code on the other machine.
+
+</aside>
+
 An instruction set is a rec. Its `const` are the things it supplies, its `type` the types
 it declares, its `inst` the instructions it implements, its `rewrite` the transformations
-it can perform on code and its `sugar` the syntax it recognizes. A machine can refer to
-other instruction sets. A serializer can carry one of its own.
+it can perform on code and its `sugar` the syntax it recognizes.
+
+```tikzd fig=fig-05 alt="The machine imports the JSON-LD serializer's instruction set alongside /m and /m/math. The compiler's rewriter draws the jsonld_cursor rule from that set and applies it to code."
+\begin{equation*}
+\begin{tikzpicture}[x=.99cm,y=1cm,>=stealth,font=\small\sffamily,
+  frame/.style={draw=linkcolor,line width=.75pt,rounded corners=3pt},
+  active/.style={draw=mred,line width=1pt,rounded corners=2pt,fill=mred,fill opacity=.11},
+  flow/.style={->,line width=.85pt},
+  labeltext/.style={inner sep=1pt,font=\small\ttfamily}]
+  \path[use as bounding box] (0,0) rectangle (16,5.8);
+  \draw[frame] (4.75,.12) rectangle (15.9,5.68);
+  \node[anchor=west] at (5.04,5.24) {\textbf{machine}};
+  \draw[frame] (.10,1.26) rectangle (3.06,4.30);
+  \node at (1.58,3.87) {\textbf{obj}};
+  \node[labeltext] at (1.58,3.13) {obj\_jsonld};
+  \draw[active] (.40,1.63) rectangle (2.76,2.43);
+  \node[labeltext] at (1.58,2.03) {instset};
+  \draw[frame] (5.20,.56) rectangle (9.48,4.76);
+  \node at (7.34,4.31) {\textbf{instruction set}};
+  \draw[linkcolor] (5.20,3.91) -- (9.48,3.91);
+  \node[labeltext,anchor=west] at (5.58,3.49) {/m};
+  \node[labeltext,anchor=west] at (5.58,2.82) {/m/math};
+  \draw[active] (5.50,.91) rectangle (9.18,2.43);
+  \node[labeltext] at (7.34,2.03) {obj\_jsonld/instset};
+  \node[labeltext] at (7.34,1.33) {jsonld\_cursor};
+  \draw[flow] (2.76,2.03) -- node[above=3pt,xshift=-6pt,labeltext] {import()} (5.50,2.03);
+  \draw[frame] (11.36,.56) rectangle (15.45,4.76);
+  \node at (13.405,4.31) {\textbf{compiler}};
+  \draw[linkcolor] (11.36,3.91) -- (15.45,3.91);
+  \node[labeltext] at (13.405,3.52) {code};
+  \draw[active] (11.79,1.84) rectangle (15.02,2.67);
+  \node at (13.405,2.255) {\textbf{rewriter}};
+  \draw[flow] (13.405,3.25) -- (13.405,2.67);
+  \draw[flow] (13.405,1.84) -- (13.405,1.27);
+  \node[labeltext] at (13.405,.99) {rewritten code};
+  \draw[flow] (9.18,1.33) -- (10.36,1.33) -- (10.36,2.255) -- (11.79,2.255);
+  \node at (10.40,2.65) {rules};
+\end{tikzpicture}
+\end{equation*}
+```
+
+An `import()` adds a reference to the machine's instruction set. During compilation
+the rewriter consults the rules available through those references. The two arrows
+into the rewriter carry different things. One supplies the program. The other
+supplies the rules by which that program may change.
+
+The signature of the rewrite step can be written schematically as
+
+$$
+\mathtt{rewrite?code{<}{=}code(code{::}T)}.
+$$
+
+An individual rule such as `jsonld_cursor` has range `code{?}`. A rule that
+recognizes the expression can supply a replacement. A rule that does not
+recognize it can return nothing.
 
 <aside class="margin-footnote">
 

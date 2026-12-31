@@ -111,8 +111,9 @@ strong {
     }
 }
 
-/* The commuting square spans both coordinate systems across the reading column. */
-.article-body img[src$="images/partitioning-range-algebra/fig-04.svg"] {
+/* The commuting square and the machine diagram span the reading column. */
+.article-body img[src$="images/partitioning-range-algebra/fig-04.svg"],
+.article-body img[src$="images/partitioning-range-algebra/fig-05.svg"] {
     float: none;
     width: 100%;
     margin: 1rem auto;
