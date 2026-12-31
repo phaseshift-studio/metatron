@@ -484,14 +484,52 @@ The two phrases are interchangeable until somebody edits the dictionary’s subj
 Let $D$ emit one JSON string $s_i$ per line $\ell_i$ in file order. Let $B_{p,q}$ select
 the bytes in $[b_p,b_q)$. For $0\leq p\leq q\leq N$, the diagram commutes.
 
-$$
-\begin{array}{ccc}
-F & \xrightarrow{\quad B_{p,q}\quad} & F[b_p,b_q)\\
-\downarrow D & & \downarrow D\\
-(s_0,\ldots,s_{N-1}) & \xrightarrow{\quad R_{p,q-p}\quad} &
-(s_i)_{p\leq i<q}
-\end{array}
-$$
+```tikzd fig=fig-04 alt="The second partition begins at byte 17,689,586 and ends just before byte 35,379,223. Reading that interval gives the same 31,502 JSON strings as skipping 29,969 strings and taking 31,502."
+\begin{equation*}
+\begin{tikzpicture}[x=.99cm,y=1cm,>=stealth,font=\small,
+  edge/.style={->,line width=.85pt},
+  bar/.style={draw=linkcolor,line width=.65pt,rounded corners=1pt},
+  selected/.style={draw=mred,line width=1pt,fill=mred,fill opacity=.17},
+  tick/.style={font=\small\ttfamily,inner sep=1pt},
+  note/.style={font=\small\sffamily,inner sep=2pt}]
+  % File coordinates above, occurrence coordinates below. The two cuts align.
+  \path[use as bounding box] (-.12,-5.3) rectangle (15.87,1.43);
+  \foreach \x in {2.25,4.50}{
+    \draw[linkcolor,densely dotted] (\x,-.40) -- (\x,-3.48);
+  }
+  \foreach \y in {0,-3.9}{
+    \draw[bar] (0,\y-.38) rectangle (6.75,\y+.38);
+    \path[selected] (2.25,\y-.38) rectangle (4.50,\y+.38);
+    \path[selected,rounded corners=1pt] (10.55,\y-.38) rectangle (15.75,\y+.38);
+    \foreach \x in {2.25,4.50}{
+      \draw[mred,thick] (\x,\y-.48) -- (\x,\y+.48);
+    }
+  }
+  \node at (3.375,1.13) {File $F$};
+  \node at (1.125,0) {$[0,b_p)$};
+  \node at (3.375,0) {$[b_p,b_q)$};
+  \node at (5.625,0) {$[b_q,B)$};
+  \node at (13.15,1.13) {Selected bytes};
+  \node at (13.15,0) {$F[b_p,b_q)$};
+  \draw[edge] (6.94,0) -- node[above=2pt] {$B_{p,q}$} node[note,below=3pt] {cut at byte offsets} (10.36,0);
+  \foreach \x/\v in {2.25/{17\,689\,586},4.50/{35\,379\,223}}{
+    \node[tick] at (\x,.68) {\v};
+  }
+  \draw[edge] (3.375,-.57) -- node[right=3pt] {$D$} (3.375,-3.33);
+  \draw[edge] (13.15,-.57) -- node[right=3pt] {$D$} (13.15,-3.33);
+  \node[note] at (8.65,-1.95) {$D\circ B_{p,q}=R_{p,q-p}\circ D$};
+  \node at (1.125,-3.9) {$s_0,\ldots,s_{p-1}$};
+  \node at (3.375,-3.9) {$s_p,\ldots,s_{q-1}$};
+  \node at (5.625,-3.9) {$s_q,\ldots,s_{N-1}$};
+  \node at (13.15,-3.9) {$(s_p,\ldots,s_{q-1})$};
+  \draw[edge] (6.94,-3.9) -- node[above=2pt] {$R_{p,q-p}$} node[note,below=3pt] {skip $p$, take $q-p$} (10.36,-3.9);
+  \node[tick] at (2.25,-4.61) {$p=29\,969$};
+  \node[tick] at (4.50,-4.61) {$q=61\,471$};
+  \node[note] at (3.375,-5.06) {90,078 JSON strings};
+  \node[note] at (13.15,-4.61) {31,502 JSON strings};
+\end{tikzpicture}
+\end{equation*}
+```
 
 Both paths encounter exactly the same line boundaries in the same order.
 The upper path reads only the selected bytes. The lower path selects objects
