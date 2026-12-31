@@ -10,7 +10,11 @@ import(/m/web,web);
   type=>[
     rec::T[?[id=>str::T,path=>uri::T,commit=>str::T,scopes=>str{*}::T]]@made:workspace,
     rec::T[?[id=>str::T,harness=>str::T,session=>uri::T,workspace=>made:workspace]]@made:agent,
-    rec::T[?[host=>uri::T,status=>rec::T]]@made:runner,
+    rec::T[?[host=>uri::T,status=>rec::T]][(){
+      -<|([?[uri::T=>[machine=>rec::T]].-<.count().?=1 =>
+             {2}split().-<[host=><//${dom()}>,status=>rng()],
+           _ => _])>>
+    }]@made:runner,
     rec::T[?[id=>str::T,kind=>str::T,workspace=>made:workspace,owner=>made:agent,state=>str::T,runner=>made:runner]]@made:job,
     rec::T[?[name=>str::T,steps=>str{*}::T]]@made:recipe,
     rec::T[?[name=>str::T,host=>str::T,port=>int::T]]@made:service,
@@ -23,7 +27,7 @@ import(/m/web,web);
 ]@made:;
 docs::[desc=>'A repository or worktree, the commit it is at, and the paths an agent may write.',dom=>'A workspace id.',rng=>'A workspace.']@<made:workspace?docq>;
 docs::[desc=>'A harness session working in a workspace, with an inbox.',dom=>'An agent id.',rng=>'An agent.']@<made:agent?docq>;
-docs::[desc=>'A build host and its status rows. Read status/machine for measurements or status/+.>>format for the table.',dom=>'A host name.',rng=>'A runner.']@<made:runner?docq>;
+docs::[desc=>'A runner has a host URI and a status record.',dom=>'A record with host and status, or one host name mapped to status rows including machine.',rng=>'A runner.']@<made:runner?docq>;
 docs::[desc=>'One submitted unit of work: kind, workspace, owner, state, runner and result.',dom=>'A job id.',rng=>'A job.']@<made:job?docq>;
 docs::[desc=>'A named sequence of steps a job runs; the metatron profile supplies verify, docs and fmt.',dom=>'A recipe name.',rng=>'A recipe.']@<made:recipe?docq>;
 docs::[desc=>'A long-running thing with an address and a health: a metatron server, a docs preview, an ollama.',dom=>'A service name.',rng=>'A service.']@<made:service?docq>;

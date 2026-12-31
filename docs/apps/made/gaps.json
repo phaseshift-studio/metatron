@@ -8,7 +8,7 @@
     },
     "repro": "bash('echo \\'{\"n\":1}\\'')>>0.as(json::T).as(rec::T)",
     "measured": "On 35df962b3 the console reported 'as rhs does not match inst range: expected /m/ai/llm/skill'. The same JSON as a literal returned [n=>1].",
-    "workaround": "Give the JSON conversion an instruction with domain str, as in mm:runners().",
+    "workaround": "Give the JSON conversion an instruction with domain str, as in /dev/metatron/command/runners().",
     "status": "open"
   }
 ]

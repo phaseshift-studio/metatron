@@ -5,7 +5,7 @@ coding agents get a workspace, a job queue, runners to run the work on, services
 to test against, and the records of what happened — and where humans get a portal grid to
 watch and steer all of it.
 
-The application knows nothing about metatron. **mADE is the application; metatron is an
+The generic instruction set knows nothing about the metatron project. **mADE is the application; metatron is an
 instance.** A profile supplies the recipes (verify, docs, fmt), the build image, the servers
 and the project's knowledge. Another project supplies another profile.
 
@@ -17,7 +17,7 @@ From the checkout root:
 bin/metatron -b docs/apps/made/made.app.mtron
 ```
 
-The boot profile imports `made:` and the metatron profile `mm:`. It reads
+The boot profile imports `made:` and stores the project commands at `/dev/metatron/command/`. It reads
 `bin/metatron-remote status --json` once from the checkout root. The console shows
 the hosts visible to the user running metatron, with that user's SSH and Docker access.
 
@@ -31,8 +31,30 @@ counts across measured hosts. A host that cannot be reached has no count. The lo
 runner also holds the build cap, local restrictions and history totals when present.
 The history counts omit malformed log entries without a valid exit code and duration.
 
-Run `/dev/metatron.mm:status().dom()` to replace the snapshot and list its hosts.
+Run `/dev/metatron/command/status().dom()` to replace the snapshot and list its hosts.
 A read of the snapshot makes no new SSH connections.
+
+## Constructing a runner
+
+A runner has a host URI and a status record. The constructor also accepts a single host name
+mapped to a record containing a `machine` row. It turns the name into an authority and keeps
+all the rows, including any active builds. These expressions describe the same runner.
+
+```mtron
+made:runner::[host=>//ginger,status=>[machine=>[cores=>24]]]
+made:runner::[ginger=>[machine=>[cores=>24]]]
+[ginger=>[machine=>[cores=>24]]].as(made:runner::T)
+```
+
+For a fleet, split the record into one entry per host before construction. Keep the original
+keys so each runner has an address in the project.
+
+```mtron
+[ginger=>[machine=>[cores=>24]],chibi=>[machine=>[cores=>16]]].-<.-<[dom()=>-<.as(made:runner::T)].sum()
+```
+
+The metatron project's `/dev/metatron/command/runners()` also gives each shell row a
+`format` field that reads its `line`. Other projects can supply their own status records.
 
 ## The objects
 

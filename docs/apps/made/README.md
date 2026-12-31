@@ -58,8 +58,7 @@ project is another profile.
 ```
 docs/apps/made/
   README.md             this file: what mADE is and where it is going
-  made.app.mtron        the application boot profile
-  mm.instset.mtron      the metatron runner status profile
+  made.app.mtron        the boot profile and metatron project commands
   acceptance.steps      console checks for the runner table
   made.instset.mtron    the instruction set: workspace, agent, runner, job, recipe, service, message
   doc/made.doc.md       the guide

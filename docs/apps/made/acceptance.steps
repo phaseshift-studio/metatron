@@ -11,11 +11,11 @@ SEND */dev/metatron/runner/+/status/machine/cores.sum().gt(0).-<[measured=>_]
 WAIT_SINCE measured ==>[measured=>true] 30
 SLEEP 1
 MARK reload
-SEND /dev/metatron.mm:status().dom().count().gt(0).-<[refreshed=>_]
+SEND /dev/metatron/command/status().dom().count().gt(0).-<[refreshed=>_]
 WAIT_SINCE reload ==>[refreshed=>true] 120
 SLEEP 1
 MARK fixture
-SEND '{"one":{"machine":{"cores":4,"line":"first runner"}},"two":{"machine":{"cores":8,"line":"second runner"}}}'.mm:runners().to(/dev/test/runner).count()
+SEND '{"one":{"machine":{"cores":4,"line":"first runner"}},"two":{"machine":{"cores":8,"line":"second runner"}}}'./dev/metatron/command/runners().to(/dev/test/runner).count()
 WAIT_SINCE fixture ==>1 30
 SLEEP 1
 MARK rows
@@ -30,3 +30,40 @@ SLEEP 1
 MARK type
 SEND */dev/test/runner/one.tid()
 WAIT_SINCE type ==>/made/runner 30
+SLEEP 1
+MARK authority
+SEND */dev/test/runner/one/host
+WAIT_SINCE authority ==>//one 10
+SLEEP 1
+MARK literal
+SEND made:runner::[one=>[machine=>[cores=>4]]]>>host
+WAIT_SINCE literal ==>//one 10
+SLEEP 1
+MARK cast
+SEND [one=>[machine=>[cores=>4]]].as(made:runner::T)>>host
+WAIT_SINCE cast ==>//one 10
+SLEEP 1
+MARK canonical
+SEND [host=>worker,status=>[machine=>[cores=>4]]].as(made:runner::T)>>host
+WAIT_SINCE canonical ==>worker 10
+SLEEP 1
+MARK generic
+SEND made:runner::[host=>worker,status=>[active=>true]]>>status>>active
+WAIT_SINCE generic ==>true 10
+SLEEP 1
+MARK typed
+SEND */dev/test/runner/one.as(made:runner::T)>>host
+WAIT_SINCE typed ==>//one 10
+SLEEP 1
+MARK invalid
+SEND [host=>42,status=>[machine=>[cores=>4]]].as(made:runner::T)
+WAIT_SINCE invalid ==>fail:: 10
+
+SLEEP 1
+MARK fleet
+SEND [one=>[machine=>[cores=>4]],two=>[machine=>[cores=>8]]].as(made:runner::T)
+WAIT_SINCE fleet ==>fail:: 10
+SLEEP 1
+MARK build
+SEND [one=>[machine=>[cores=>4],build1=>[phase=>testing]]].as(made:runner::T)>>status>>build1>>phase
+WAIT_SINCE build ==>testing 10
