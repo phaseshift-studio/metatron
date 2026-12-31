@@ -916,9 +916,11 @@ The 500-record restart now has a description independent of the file format.
 Substitute the second reader's offset into Theorem 2.
 
 $$
-R_{29969,31502}R_{12000,500}
-=R_{41969,\min(19502,500)}
-=R_{41969,500}.
+\begin{gathered}
+R_{29969,31502}R_{12000,500}\\
+{}=R_{41969,\min(19502,500)}\\
+{}=R_{41969,500}.
+\end{gathered}
 $$
 
 ## A ring of partitions and a module of records
