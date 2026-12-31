@@ -145,8 +145,8 @@ of the data from the claims made about it.
 
 **Prepare.** Let $P$ select and transform each record independently. In the first
 three addresses, `Kunduz District` and `Kohsan` name counties. The middle address
-omits the county. In mtron, the first expression observes the reader's choices.
-The second treats county names as strings and country codes as URIs.
+omits the county. In mtron, store the addresses once. The first selection observes
+the reader's choices. The second treats county names as strings and country codes as URIs.
 
 ```mtron_pre
 *<fs:docs/articles/data/locations.jsonld>.take(3).as(rec::T).rshift(address).to?<=#{*}(three_addresses);
@@ -179,19 +179,38 @@ Both fields now have one observed type. The counts distinguish
 two occurrences from three. In particular, three country codes hardly establish
 a requirement. The Gulf of Thailand, at byte 43,535,952, has no country code.
 
-**Three statistics in parallel.** For lists of equal length, Hadamard application
-sends $([x_i],[f_i])$ to $[f_i(x_i)]$. In mtron, `-<[_,_,_]` gives each slot the
-same address summary. The first `==` selects a column per slot. The second counts
-counties, cities and country codes. Changing only the last slot counts distinct
-country codes instead.
+**Which data did the statistic describe?** For lists of equal length, Hadamard
+application sends $([x_i],[f_i])$ to $[f_i(x_i)]$. Let $C$ prepare a batch,
+$T$ deduce its types and $S$ count its fields. Applying the three independently
+gives $[C(D),T(D),S(D)]$.
+
+In mtron, `>-[,]` gathers the three addresses into one list. Each slot of
+`-<[_,_,_]` receives that entire list. The first slot cleans the addresses.
+The other two expand their copies with the first `merge()` and gather the
+resulting recs by key with the second. Inspect the type of `county`.
 
 ```mtron_pre
-*three_addresses.merge().-<[_,_,_]==[>>county,>>city,>>country_code]==[count(),count(),count()]
-*three_addresses.merge().-<[_,_,_]==[>>county,>>city,>>country_code]==[count(),count(),dedup().count()]
+*three_addresses.>-[,].-<[_,_,_]==[ /
+  >=<(select([county=>as(str::T),country_code=>as(uri::T)])), /
+  merge().merge()==[_=>type().dedup()], /
+  merge().merge()==[_=>count()]]
 ```
 
-Three occurrences of `af` identify one country. The slots are independent.
-Whether they execute on separate threads is a scheduling decision.
+The first slot contains two county names as strings. The second still reports
+a URI. To study the prepared data, change the order of application to
+$[C(D),T(C(D)),S(C(D))]$. In mtron, `|` holds each instruction for the cascade
+`>|`. The cascade prepares the batch once, splits it and applies a different
+instruction to each slot. The identity retains the prepared data.
+
+```mtron_pre
+*three_addresses.>-[,].-<[_, /
+  |>=<(select([county=>as(str::T),country_code=>as(uri::T)])), /
+  |split([_,_,_]), /
+  |select([_,merge().merge()==[_=>type().dedup()],merge().merge()==[_=>count()]])].>|
+```
+
+Now the last two slots describe exactly the records in the first. Slot
+independence permits parallel execution without prescribing a thread schedule.
 
 **Proposition.** The pair $(|D|,H_D)$ suffices for every inference determined by
 field presence and the frequencies of individual field types. It can be computed
