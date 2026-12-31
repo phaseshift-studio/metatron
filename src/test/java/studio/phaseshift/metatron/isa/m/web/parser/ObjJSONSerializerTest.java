@@ -36,6 +36,7 @@ import studio.phaseshift.metatron.isa.m.type.Fail;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Lst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Str;
 import studio.phaseshift.metatron.isa.m.web.type.ObjSerializer;
@@ -56,6 +57,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -107,6 +109,64 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
     private static Inst reader(final ObjJSONSerializer serializer) {
         return serializer.instset().insts(AS_INST_TID).stream()
                 .filter(cast -> WEB_JSON_TID.equals(cast.tid().dom().basePath())).findFirst().orElseThrow();
+    }
+
+    @Test
+    void testMtronReader() {
+        final Machine child = Machine.current().push(f("~::mtron_reader::"));
+        try {
+            final Obj built = Machine.evaluate("obj_json::[=>]@places_reader");
+            assertTrue(built instanceof ObjJSONSerializer, () -> built.getClass() + " " + built);
+            assertTrue(Machine.evaluate("*places_reader/learn").boolValue());
+            final Obj provider = Machine.evaluate("*places_reader/instset");
+            assertTrue(provider instanceof InstSet, provider.toString());
+            assertEquals(f("places_reader/instset"), provider.vid());
+            final Obj mounted = Machine.evaluate("import(*places_reader/instset)");
+            assertFalse(mounted.isFail(), mounted.toString());
+            assertEquals(rec(uri("name"), str("New Mexico")), Machine.evaluate("json::'{\"name\":\"New Mexico\"}'.as(rec::T)"));
+            assertEquals(rec(uri("name"), str("New York")), Machine.evaluate("json::'{\"name\":\"New York\"}'.as(rec::T)"));
+            assertEquals(jnt(1), Machine.evaluate("*places_reader/cache/hits"));
+            final Obj types = Machine.evaluate("*places_reader/instset/type");
+            assertEquals(provider.asRec().at(TYPE), types);
+            assertTrue(types.isLst() && types.lstValue().getFirst().isType(), types.toString());
+        } finally {
+            child.pop();
+        }
+    }
+
+    @Test
+    void testMtronSeededReader() {
+        final Machine child = Machine.current().push(f("~::seeded_reader::"));
+        try {
+            final Obj built = Machine.evaluate("obj_json::[learn=>true,schema=>[n=>str::T]]@seeded_reader");
+            assertTrue(built instanceof ObjJSONSerializer, built.toString());
+            final Obj mounted = Machine.evaluate("import(*seeded_reader/instset)");
+            assertFalse(mounted.isFail(), mounted.toString());
+            for (final String word : List.of("Jersey", "Kent"))
+                assertEquals(rec(uri("n"), str("42"), uri("place"), uri(word)),
+                        Machine.evaluate("json::'{\"n\":\"42\",\"place\":\"" + word + "\"}'.as(rec::T)"));
+            assertEquals(jnt(1), Machine.evaluate("*seeded_reader/cache/hits"));
+            assertTrue(Machine.evaluate("obj_json::[learn=>'no']").isFail());
+        } finally {
+            child.pop();
+        }
+    }
+
+    @Test
+    void testMtronReaderOptions() {
+        final Machine child = Machine.current().push(f("~::plain_reader::"));
+        try {
+            final Obj built = Machine.evaluate("obj_json::[learn=>false,schema=>[n=>str::T]]@plain_reader");
+            assertTrue(built instanceof ObjJSONSerializer, built.toString());
+            assertFalse(built.asRec().at("learn").boolValue());
+            assertTrue(built.asRec().at(CACHE).isNoObj());
+            final Obj mounted = Machine.evaluate("import(*plain_reader/instset)");
+            assertFalse(mounted.isFail(), mounted.toString());
+            assertEquals(rec(uri("n"), str("42"), uri("m"), jnt(42)),
+                    Machine.evaluate("json::'{\"n\":\"42\",\"m\":\"42\"}'.as(rec::T)"));
+        } finally {
+            child.pop();
+        }
     }
 
     @Test

@@ -369,13 +369,20 @@ public class webInstSet extends AbstractInstSet {
                                         .desc("a serializer for converting objs to/from mtron string format")
                                         .example("obj_mtron::[clip=>[m=>[rec=>10]]]")
                                         .create(),
-                                // OBJ_JSON IS A NOMINAL TYPE, A GROUPING (Marko, 2026-12-26): the tid of every json serializer,
-                                // each at its own obj_json_<configuration> address, with no predicate, no constructor and
-                                // no serializer at its own address. It replaces obj_simple_json, whose constructor built a
-                                // rec and which no serializer was
                                 OBJ_JSON_SERIALIZER_TYPE = TypeBuilder.build()
                                         .tid(OBJ_SERIALIZER_TID)
-                                        .vid(OBJ_JSON_SERIALIZER_TID, "the json serializers, each at its own obj_json_<configuration> address: lossless, simple, literal and web")
+                                        .vid(OBJ_JSON_SERIALIZER_TID, "the json serializers, each at its own address, or a private reader that learns by default")
+                                        .constructor(instC(INST_CTOR_TID.rng(OBJ_JSON_SERIALIZER_TID), lst(T(OBJ_JSON_SERIALIZER_TID)),
+                                                (lhs, inst) -> ObjJSONSerializer.of(inst.arg(0).asRec())))
+                                        .refinement("a configuration with optional learn and schema fields",
+                                                "learn field types by default, or set learn=>false for ordinary reads")
+                                        .slots(mutableMap(
+                                                uri(ObjJSONSerializer.LEARN).maybe(), "learn field types during as(rec::T) by default, false disables inference",
+                                                uri(SCHEMA).maybe(), "explicit field types that take precedence over inference",
+                                                uri(INSTSET).maybe(), "the reader's conversions and learned record type",
+                                                uri(CACHE).maybe(), "counts of field conversions, misses and tracked paths"))
+                                        .example("obj_json::[=>]@reader")
+                                        .example("obj_json::[learn=>false]@plain")
                                         .create(),
                                 OBJ_BSON_SERIALIZER_TYPE = TypeBuilder.build()
                                         .tid(OBJ_SERIALIZER_TID)

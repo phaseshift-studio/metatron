@@ -120,6 +120,7 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
     private static final fURI KEY_LITERAL_STR = fURI.Singleton.f("literal_str");
     private static final fURI KEY_BIAS_OBJS = fURI.Singleton.f("bias_towards_objs");
     private static final fURI KEY_SCHEMA = fURI.Singleton.f(Tokens.SCHEMA);
+    public static final String LEARN = "learn";
     private static final Uri CACHE_KEY = uri(Tokens.CACHE);
 
     private static final InstSet CONVERSIONS = new jsonInstSet();
@@ -225,17 +226,38 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
         return parameterized;
     }
 
+    /** Construct an independent simple JSON reader. A supplied schema takes precedence over inferred fields. */
+    public static ObjJSONSerializer of(final Rec options) {
+        final Obj learn = options.at(LEARN).orElse(BOOL_TRUE);
+        final Obj schema = options.at(Tokens.SCHEMA);
+        if (!learn.isBool() || !schema.isNoObj() && !schema.isRec())
+            throw MTronException.of("obj_json expects learn as bool and schema as rec");
+        final ObjJSONSerializer reader = SIMPLE.copyForRead(options.vid());
+        reader.jvm().put(uri(LEARN), learn);
+        if (schema.isRec()) reader.jvm().put(uri(KEY_SCHEMA), schema);
+        if (learn.boolValue()) reader.jvm().put(CACHE_KEY, new JsonReadCache(reader.instset(), reader.literalStr()));
+        return reader;
+    }
+
     /** A private reader with a fresh cache. Its as() instructions close over this copy's configuration. */
     public ObjJSONSerializer learning() {
         final ObjJSONSerializer reader = this.copyForRead();
+        reader.jvm().put(uri(LEARN), BOOL_TRUE);
         reader.jvm().put(CACHE_KEY, new JsonReadCache(reader.instset(), reader.literalStr()));
         return reader;
     }
 
     private ObjJSONSerializer copyForRead() {
+        return this.copyForRead(null);
+    }
+
+    private ObjJSONSerializer copyForRead(final fURI vid) {
         final ObjJSONSerializer copy = new ObjJSONSerializer((fURI) null);
+        copy.address = vid;
+        copy.selfVID(vid);
         copy.jvm().putAll(this.jvm());
         copy.jvm().remove(CACHE_KEY);
+        copy.jvm().remove(uri(LEARN));
         copy.jvm().put(uri(Tokens.INSTSET), jsonInstSet.bind(copy));
         return copy;
     }

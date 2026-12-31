@@ -71,9 +71,20 @@ public interface InstSet extends Space, Component.Prefix {
 
     /** Retain the provider's rewrites when binding instructions to a local receiver. */
     static InstSet of(final List<Inst> instructions, final List<Inst> rewrites) {
+        return of(instructions, rewrites, null);
+    }
+
+    /** An addressed provider can be imported into the current machine with its receiver already bound. */
+    static InstSet of(final List<Inst> instructions, final List<Inst> rewrites, final fURI vid) {
         if (instructions.isEmpty() && rewrites.isEmpty()) return instset_noobj();
-        return new AbstractInstSet(INSTSET_TID, null) {
+        return new AbstractInstSet(INSTSET_TID, vid) {
+            @Override
+            public void setup() {
+                // The provider indexed its declarations at construction. Keep them local to this set.
+            }
+
             {
+                if (null != vid) this.jvm().put(uri(PATTERN), uri(ALL));
                 this.jvm().put(uri(INST), lst(List.copyOf(instructions)));
                 instructions.forEach(this::addInstruction);
                 if (!rewrites.isEmpty()) {

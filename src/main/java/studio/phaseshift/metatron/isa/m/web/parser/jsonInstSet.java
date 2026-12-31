@@ -63,7 +63,7 @@ public final class jsonInstSet extends AbstractInstSet {
                 cast.f(WEB_JSON_TID.equals(cast.tid().dom().basePath())
                         ? Inst.f.of(lhs -> receiver.inputBytes(lhs.strValue()))
                         : Inst.f.of(lhs -> str(StandardCharsets.UTF_8.decode(receiver.outputBytes(lhs)).toString(),
-                                WEB_JSON_TID, null)))).toList());
+                                WEB_JSON_TID, null)))).toList(), List.of(), null == receiver.vid() ? null : receiver.vid().extend(INSTSET));
     }
 
     @Override
