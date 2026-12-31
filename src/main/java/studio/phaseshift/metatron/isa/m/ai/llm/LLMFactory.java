@@ -36,6 +36,7 @@ import dev.langchain4j.model.openai.OpenAiEmbeddingModel;
 import dev.langchain4j.model.openai.OpenAiModelCatalog;
 import dev.langchain4j.model.openai.OpenAiStreamingChatModel;
 import org.slf4j.event.Level;
+import studio.phaseshift.metatron.algebra.Scale;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.ai.llm.parser.JsonSchemaGenerator;
@@ -133,7 +134,7 @@ public final class LLMFactory {
                                         //uri(LICENSE), Optional.ofNullable(m.get1().getLicense()).map(MStr::str).map(o -> (Obj) o).orElse(noobj()),
                                         //uri(THINK), m.get1().getCapabilities().contains(THINKING) ? rec() : noobj(),
                                         uri(SKILL), lst(m.get1().getCapabilities().stream().map(MUri::uri)),
-                                        uri(SIZE), normalizeData(real(Long.valueOf(m.get0().getSize()).doubleValue(), MATH_BYTE_TID, null)),
+                                        uri(SIZE), Scale.normalize(real(Long.valueOf(m.get0().getSize()).doubleValue(), MATH_BYTE_TID, null)),
                                         uri(CONTEXT), ollamaContextLength(m.get1())));
                                 postModel.jvm().putAll(preModel.jvm());
                                 return postModel;

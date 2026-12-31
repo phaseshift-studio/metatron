@@ -85,6 +85,16 @@ Key builder methods:
   (`id()` for a carrier ordered as itself, `as(int::T)` for `datetime`). `gt`/`gte`/`lt`/`lte` and
   `order`/`kmerge`/`sup`/`inf` compare through it, and a type with no order on its path (its own, or the first an
   ancestor declares) cannot be compared
+- `.scale(fURI scale, double factor)` / `.scale(fURI scale, double factor, double offset)` — declare the type a unit
+  on `scale`, one of it holding `factor` of the scale's base unit, its zero `offset` of its own steps above the scale's
+  zero (`base = (value + offset) * factor`). `create()` writes it as the `scale` facet of the type's `?decq`
+  (`decs::[obj=>…,scale=>[<scale>=>[factor=>f,offset=>o]]]`), beside any theory, and declares it to
+  `algebra.Scale`, the one table of units: `Obj.Helper.construct` measures a value of another unit of the scale in the
+  type's own before any constructor runs, a value of another scale is refused, and `Scale.normalize`/`Scale.measure`
+  read it with no type resolved (`mathInstSet.millis` on a peer that has not imported `/m/math`). A `?decq` write that
+  states a scale declares a unit from mtron, and a clear withdraws it. Choose a base that makes every factor whole
+  (`/m/math`'s lengths are counted in micrometers, its temperatures in ninths of a kelvin): the arithmetic is decimal,
+  so whole factors convert exactly
 - `.inst(fURI, Poly, BiFunction)` — register a custom instruction
 - `.create()` — build and register. A type whose `isa` is a rec and that documents its slots documents exactly the
   fields the rec declares, each at the coefficient it is declared with (`{?}host` is documented as `{?}host`): a doc
@@ -152,7 +162,7 @@ Call constructor = jvm.get1(); // transforms values (null or noobj if none)
 ```
 
 - **Predicate** (`jvm.get0()`): Tests whether a value qualifies as this type. Applied by `test()`, and to what the constructor built by `as()`, `::` and a retag.
-- **Constructor** (`jvm.get1()`): Transforms a value to fit the type. Every construction runs it in `Obj.Helper.construct(obj, type, name, cast)`: a literal's (`::`), a cast's (`as()`, unless the value already carries the type's name) and a retag's (`objClone`, when the new tid names a type with a constructor). That step names what was built (a copy, or in place for an obj of a class of its own), type checks it (always for a cast, through `objTypeCheck` where `type_pred` is on otherwise) and closes what the check refuses. Operand alignment (`Inst.Helper.alignLHSType`/`alignRHSType`) casts only a member, so a comparison never builds one. If absent, `as()` is a pure test (fails on non-members), save under a sum: where `type_pred` type checks construction, `as()` of a sum re-tags the value with the one term that holds it, as construction does (`1.as(ab::T)` is `1` under `</m/{int,str}>::T@ab`), and refuses a value two terms hold (ambiguous).
+- **Constructor** (`jvm.get1()`): Transforms a value to fit the type. Every construction runs it in `Obj.Helper.construct(obj, type, name, cast)`: a literal's (`::`), a cast's (`as()`, unless the value already carries the type's name) and a retag's (`objClone`, when the new tid names a type with a constructor or a unit). A unit's step comes first: `Scale.convert` measures a value of another unit of the type's scale in the type's unit, and a value of another scale is refused. That step names what was built (a copy, or in place for an obj of a class of its own), type checks it (always for a cast, through `objTypeCheck` where `type_pred` is on otherwise) and closes what the check refuses. Operand alignment (`Inst.Helper.alignLHSType`/`alignRHSType`) casts only a member, so a comparison never builds one; an operand cast to a unit is measured first and then type checked, as a unit measures and coerces nothing (-100 °C is a kelvin, 173.15). If absent, `as()` is a pure test (fails on non-members), save under a sum: where `type_pred` type checks construction, `as()` of a sum re-tags the value with the one term that holds it, as construction does (`1.as(ab::T)` is `1` under `</m/{int,str}>::T@ab`), and refuses a value two terms hold (ambiguous).
 
 A structural type has a predicate; a nominal type does not. Either can have a constructor.
 

@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.type;
 import org.zeroturnaround.exec.ProcessExecutor;
 import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.algebra.Law;
+import studio.phaseshift.metatron.algebra.Scale;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Addressable;
@@ -585,14 +586,17 @@ public interface Obj
      * THE LHS AS A {@code type}. A CAST CONSTRUCTS FIRST (Marko, 2026-12-30): a type with a constructor builds from the
      * lhs, and the type checks what was built, never the lhs ({@link Helper#construct(Obj, Type, fURI, boolean)}), so
      * {@code -3.as(pos::T)} is {@code pos::3}, and {@code 5.as(flip::T)} is refused under {@code int::T[?>0][* -1]@flip}.
-     * The kind is asked first, as a literal's construction asks it: {@code 'a'} is no value to build an int from. A value
-     * the type already built is not built again ({@link Helper#builtBy}), and a call is never built. A type with no
-     * constructor type checks the lhs itself. A filter never constructs, so {@code x.isa(T).as(T)} casts only what
-     * already is a T.
+     * The kind is asked first, as a literal's construction asks it: {@code 'a'} is no value to build an int from. A
+     * unit builds too, measuring a value of another unit on its scale in its own ({@link Scale#convert}): {@code
+     * hour::1.5.as(minute::T)} is {@code minute::90.0}. A value the type already built is not built again
+     * ({@link Helper#builtBy}), and a call is never built. A type with no constructor and no unit type checks the lhs
+     * itself. A filter never constructs, so {@code x.isa(T).as(T)} casts only what already is a T.
      */
     default Obj as(final Type type) {
         final fURI name = type.vidOrTid().big();
-        if (type.hasConstructor() && !this.isCall() && !Helper.builtBy(this, type, name)) {
+        if ((type.hasConstructor() || null != Scale.unit(type))
+                && !this.isCall()
+                && !Helper.builtBy(this, type, name)) {
             // the kind, never the count, as a literal's construction asks it (Helper.construct(Class, ...))
             if (this.baseTypeID().one().test(type.baseTypeID().one())) {
                 final Obj built = Helper.construct(this, type, name, true);
@@ -1396,18 +1400,19 @@ public interface Obj
         }
 
         /**
-         * THE ONE CONSTRUCTION (Marko, 2026-12-30): what {@code type}'s constructor builds from {@code obj}, named
-         * {@code name} and type checked. A literal's construction ({@link #construct(Class, Object, fURI, fURI)}), a
-         * cast ({@link Obj#as(Type)}) and a retag to a type with a constructor ({@link #objClone}) all build here, so
-         * the type checks what its constructor built, never the input, whichever way the constructor was reached, and
-         * no constructor builds a value outside its own type. A cast type checks it always, as a cast always type
+         * THE ONE CONSTRUCTION (Marko, 2026-12-30): what {@code type}'s constructor builds from {@code obj}, measured
+         * in the type's unit first when the type is a unit ({@link Scale#convert}), named {@code name} and type
+         * checked. A literal's construction ({@link #construct(Class, Object, fURI, fURI)}), a cast
+         * ({@link Obj#as(Type)}) and a retag to a type with a constructor or a unit ({@link #objClone}) all build here,
+         * so the type checks what its constructor built, never the input, whichever way the constructor was reached,
+         * and no constructor builds a value outside its own type. A cast type checks it always, as a cast always type
          * checked what it returned; a construction and a retag type check it where type_pred type checks construction
          * ({@link #objTypeCheck}). A fail or nothing the constructor returns is returned as it is, for the caller to
-         * report. The name goes on a copy of what was built, as a constructor can return an obj others hold (a
-         * constant of its code, a field of its input, a stored value), and in place on an obj of a class of its own (a
-         * client the constructor indexed stays the one indexed). What the type check refuses is closed, so a client
-         * the constructor connected is retracted from the network, and a constructor that builds its own type again
-         * stops at the clone depth limit.
+         * report. The name goes on a copy of what was built, as a constructor can return an obj others hold (a constant
+         * of its code, a field of its input, a stored value), and in place on an obj of a class of its own (a client
+         * the constructor indexed stays the one indexed). What the type check refuses is closed, so a client the
+         * constructor connected is retracted from the network, and a constructor that builds its own type again stops
+         * at the clone depth limit.
          */
         public static Obj construct(final Obj obj, final Type type, final fURI name, final boolean cast) {
             final int depth = CLONE_DEPTH.get() + 1;
@@ -1418,7 +1423,12 @@ public interface Obj
             try {
                 // a constructor's work is done where it runs, so a compile that runs one is never kept
                 Cache.touch();
-                final Obj built = type.constructor().apply(obj);
+                // A UNIT MEASURES FIRST (Marko, 2026-12-30): a value of another unit on the type's scale is measured in
+                // the type's unit, and a value of another scale is refused (Scale.convert)
+                final Obj measured = Scale.convert(obj, type);
+                if (measured.isFail())
+                    return measured;
+                final Obj built = type.hasConstructor() ? type.constructor().apply(measured) : measured;
                 if (built.isFail() || built.isNoObj())
                     return built;
                 final Obj named = (isPlain(built) || built.isMono() ? built.clone() : built)
@@ -1727,8 +1737,10 @@ public interface Obj
                 if (!obj.isCall() && !tid.isProto() && !BASE_TYPES.contains(tid.basePath())
                         && !Objects.equals(tid, obj.tid()) && !Objects.equals(tid.one(), obj.tid().one())) {
                     final Obj type = Machine.read(tid);
-                    if (!type.isNoObj() && type.isType() && type.<Type>as().hasConstructor()) {
-                        // a retag that builds type checks what it built, as a construction does (construct)
+                    if (!type.isNoObj() && type.isType()
+                            && (type.<Type>as().hasConstructor() || null != Scale.unit(type.<Type>as()))) {
+                        // a retag that builds type checks what it built, as a construction does (construct), and a
+                        // retag to a unit measures in it
                         final Obj built = construct(obj, type.asType(), tid, false);
                         if (built.isFail()) throw MTronException.of(built.<Fail>as().jvm());
                         return (O) built;

@@ -405,9 +405,10 @@ The entry doc above is deliberately brief. These are the deep dives, keyed by ta
   and its security modulators, `sleep`/`stdout`/`stdin`, mounted state) and the full `fsspace::T` tour (configuration,
   MIME detection and the mime-to-tid map, `?mimeq` typed strings, file read/write, binary and structural reads,
   pattern-based access, `lineq` line-level editing).
-* [math instruction set](references/math-instset-mtron.md) -- `/m/math`: the unit types (`time`, `datasize`,
-  `currency`), the `datetime` uri and its construction/arithmetic, `normalize` and the trig/rounding instructions, and
-  the `pi`/`e` constants.
+* [math instruction set](references/math-instset-mtron.md) -- `/m/math`: the unit types on their scales (`time`,
+  `datasize`, `length`, `temperature`; a unit's `?decq` states its factor and offset, and a unit can be declared in
+  mtron), `currency`, the `datetime` uri and its construction/arithmetic, `normalize` and the trig/rounding
+  instructions, and the `pi`/`e` constants.
 * [as-graph](references/cat-instset-mtron.md) -- every `as` instruction read as a property-graph edge (label `as`,
   outV the dom, inV the rng) and `?asq` as its property map: the six edge kinds and what each means when you add a
   cast, how to read an edge that no row declares, the fully generic arg-type cast behind a plain tag, and the

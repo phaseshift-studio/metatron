@@ -275,13 +275,18 @@ public final class PendingWrites {
      */
     public static void install() {
         QCollection.LAZY_PUBLISH = PendingWrites::publish;
-        // the admitting hook: a declaration that states a law outside law::T, or an equation that cannot run both ways, is
-        // refused before the store holds it
-        QCollection.VALIDATE = Law.Helper::validate;
-        // and the writer hook: a declaration that is received evicts what the algebra memos derived from the one it replaced
+        // the admitting hook: a declaration that states a law outside law::T, an equation that cannot run both ways,
+        // or a scale without a positive factor, is refused before the store holds it
+        QCollection.VALIDATE = declaration -> {
+            final Obj refused = Scale.validate(declaration);
+            return refused.isFail() ? refused : Law.Helper.validate(declaration);
+        };
+        // and the writer hook: a declaration that is received evicts what the algebra memos derived from the one it
+        // replaced, and declares or withdraws the unit it states
         QCollection.EVICT = (address, declaration) -> {
             TheoryHelper.evict(address);
             Law.Helper.evict(address);
+            Scale.evict(address, declaration);
         };
     }
 

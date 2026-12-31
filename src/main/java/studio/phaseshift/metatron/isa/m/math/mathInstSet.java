@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.math;
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.algebra.Algebra;
 import studio.phaseshift.metatron.algebra.Law;
+import studio.phaseshift.metatron.algebra.Scale;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractInstSet;
@@ -30,7 +31,6 @@ import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.InstSet.JREService;
 import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.Real;
 import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.type.Uri;
 import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
@@ -106,12 +106,6 @@ public class mathInstSet extends AbstractInstSet {
     public static final fURI MATH_GBYTE_TID = MATH_DATASIZE_TID.extend("gB");
     public static final fURI MATH_TBYTE_TID = MATH_DATASIZE_TID.extend("tB");
     public static final fURI MATH_PBYTE_TID = MATH_DATASIZE_TID.extend("pB");
-    public static final String MATH_BYTE_STRING = "/m/math/datasize/bB";
-    public static final String MATH_KBYTE_STRING = "/m/math/datasize/kB";
-    public static final String MATH_MBYTE_STRING = "/m/math/datasize/mB";
-    public static final String MATH_GBYTE_STRING = "/m/math/datasize/gB";
-    public static final String MATH_TBYTE_STRING = "/m/math/datasize/tB";
-    public static final String MATH_PBYTE_STRING = "/m/math/datasize/pB";
     /// ///////////////////////
     public static final fURI MATH_TIME_TID = MATH_ISA_TID.extend("time");
     public static final fURI MATH_NANOS_TID = MATH_TIME_TID.extend("nanos");
@@ -121,34 +115,24 @@ public class mathInstSet extends AbstractInstSet {
     public static final fURI MATH_MINUTE_TID = MATH_TIME_TID.extend("minute");
     public static final fURI MATH_HOUR_TID = MATH_TIME_TID.extend("hour");
     public static final fURI MATH_DAY_TID = MATH_TIME_TID.extend("day");
-    public static final String MATH_NANOS_STRING = "/m/math/time/nanos";
-    public static final String MATH_MICROS_STRING = "/m/math/time/micros";
-    public static final String MATH_MILLIS_STRING = "/m/math/time/millis";
-    public static final String MATH_SECOND_STRING = "/m/math/time/second";
-    public static final String MATH_MINUTE_STRING = "/m/math/time/minute";
-    public static final String MATH_HOUR_STRING = "/m/math/time/hour";
-    public static final String MATH_DAY_STRING = "/m/math/time/day";
     /// ///////////////////////
+    public static final fURI MATH_LENGTH_TID = MATH_ISA_TID.extend("length");
     public static final fURI MATH_METRIC_TID = MATH_ISA_TID.extend("metric");
     public static final fURI MATH_MM_TID = MATH_METRIC_TID.extend("mm");
     public static final fURI MATH_CM_TID = MATH_METRIC_TID.extend("cm");
     public static final fURI MATH_DM_TID = MATH_METRIC_TID.extend("dm");
     public static final fURI MATH_METER_TID = MATH_METRIC_TID.extend("meter");
     public static final fURI MATH_KM_TID = MATH_METRIC_TID.extend("km");
-    public static final String MATH_MM_STRING = "/m/math/metric/mm";
-    public static final String MATH_CM_STRING = "/m/math/metric/cm";
-    public static final String MATH_DM_STRING = "/m/math/metric/dm";
-    public static final String MATH_METER_STRING = "/m/math/metric/meter";
-    public static final String MATH_KM_STRING = "/m/math/metric/km";
     public static final fURI MATH_IMPERIAL_TID = MATH_ISA_TID.extend("imperial");
     public static final fURI MATH_INCH_TID = MATH_IMPERIAL_TID.extend("inch");
     public static final fURI MATH_FOOT_TID = MATH_IMPERIAL_TID.extend("foot");
     public static final fURI MATH_YARD_TID = MATH_IMPERIAL_TID.extend("yard");
     public static final fURI MATH_MILE_TID = MATH_IMPERIAL_TID.extend("mile");
-    public static final String MATH_INCH_STRING = "/m/math/imperial/inch";
-    public static final String MATH_FOOT_STRING = "/m/math/imperial/foot";
-    public static final String MATH_YARD_STRING = "/m/math/imperial/yard";
-    public static final String MATH_MILE_STRING = "/m/math/imperial/mile";
+    /// ///////////////////////
+    public static final fURI MATH_TEMPERATURE_TID = MATH_ISA_TID.extend("temperature");
+    public static final fURI MATH_KELVIN_TID = MATH_TEMPERATURE_TID.extend("kelvin");
+    public static final fURI MATH_CELSIUS_TID = MATH_TEMPERATURE_TID.extend("celsius");
+    public static final fURI MATH_FAHRENHEIT_TID = MATH_TEMPERATURE_TID.extend("fahrenheit");
     /// ///////////////////////
     public static final fURI MATH_DATETIME_TID = MATH_ISA_TID.extend("datetime");
     public static final fURI MATH_DATETIME_NOW_TID = MATH_INST_TID.extend("datetime_now");
@@ -160,32 +144,6 @@ public class mathInstSet extends AbstractInstSet {
             .tid(REAL_TID)
             .vid(MATH_CURRENCY_TID)
             .create();
-
-    static {
-        assert MATH_BYTE_STRING.equals(MATH_BYTE_TID.toString());
-        assert MATH_KBYTE_STRING.equals(MATH_KBYTE_TID.toString());
-        assert MATH_MBYTE_STRING.equals(MATH_MBYTE_TID.toString());
-        assert MATH_GBYTE_STRING.equals(MATH_GBYTE_TID.toString());
-        assert MATH_TBYTE_STRING.equals(MATH_TBYTE_TID.toString());
-        assert MATH_PBYTE_STRING.equals(MATH_PBYTE_TID.toString());
-        assert MATH_NANOS_STRING.equals(MATH_NANOS_TID.toString());
-        assert MATH_MICROS_STRING.equals(MATH_MICROS_TID.toString());
-        assert MATH_MILLIS_STRING.equals(MATH_MILLIS_TID.toString());
-        assert MATH_SECOND_STRING.equals(MATH_SECOND_TID.toString());
-        assert MATH_MINUTE_STRING.equals(MATH_MINUTE_TID.toString());
-        assert MATH_HOUR_STRING.equals(MATH_HOUR_TID.toString());
-        assert MATH_DAY_STRING.equals(MATH_DAY_TID.toString());
-        assert MATH_MM_STRING.equals(MATH_MM_TID.toString());
-        assert MATH_CM_STRING.equals(MATH_CM_TID.toString());
-        assert MATH_DM_STRING.equals(MATH_DM_TID.toString());
-        assert MATH_METER_STRING.equals(MATH_METER_TID.toString());
-        assert MATH_KM_STRING.equals(MATH_KM_TID.toString());
-        assert MATH_INCH_STRING.equals(MATH_INCH_TID.toString());
-        assert MATH_FOOT_STRING.equals(MATH_FOOT_TID.toString());
-        assert MATH_YARD_STRING.equals(MATH_YARD_TID.toString());
-        assert MATH_MILE_STRING.equals(MATH_MILE_TID.toString());
-    }
-
 
     public mathInstSet() {
         super(mutableMap(uri(PATTERN), uri(MATH_ISA_TID.extend(HASH_FURI))), INSTSET_TID, MATH_ISA_TID);
@@ -199,128 +157,87 @@ public class mathInstSet extends AbstractInstSet {
     public static final Type NANOS_TYPE = TypeBuilder.build()
             .tid(MATH_TIME_TID)
             .vid(MATH_NANOS_TID)
-            .constructor(arg -> {
-                final String tid = arg.tid().basePath().toString();
-                return switch (tid) {
-                    case MATH_MICROS_STRING -> arg.jvm(arg.asReal().jvm() * 1000.0d);
-                    case MATH_MILLIS_STRING -> arg.jvm(arg.asReal().jvm() * 1_000_000.0d);
-                    case MATH_SECOND_STRING -> arg.jvm(arg.asReal().jvm() * 1_000_000_000.0d);
-                    case MATH_MINUTE_STRING -> arg.jvm(arg.asReal().jvm() * 1_000_000_000.0d * 60.0d);
-                    case MATH_HOUR_STRING -> arg.jvm(arg.asReal().jvm() * 1_000_000_000.0d * 60.0d * 60.0d);
-                    case MATH_DAY_STRING -> arg.jvm(arg.asReal().jvm() * 1_000_000_000.0d * 60.0d * 60.0d * 24.0d);
-                    default -> arg;
-                };
-            }).create();
+            .scale(MATH_TIME_TID, 1.0d)
+            .create();
 
     public static final Type MICROS_TYPE = TypeBuilder.build()
             .tid(MATH_TIME_TID)
             .vid(MATH_MICROS_TID)
-            .constructor(arg -> {
-                final String tid = arg.tid().basePath().toString();
-                return switch (tid) {
-                    case MATH_NANOS_STRING -> arg.jvm(arg.asReal().jvm() / 1000.0d);
-                    case MATH_MILLIS_STRING -> arg.jvm(arg.asReal().jvm() * 1000.0d);
-                    case MATH_SECOND_STRING -> arg.jvm(arg.asReal().jvm() * 1000.0d * 1000.0d);
-                    case MATH_MINUTE_STRING -> arg.jvm(arg.asReal().jvm() * 1000.0d * 1000.0d * 60.0d);
-                    case MATH_HOUR_STRING -> arg.jvm(arg.asReal().jvm() * 1000.0d * 1000.0d * 60.0d * 60.0d);
-                    case MATH_DAY_STRING -> arg.jvm(arg.asReal().jvm() * 1000.0d * 1000.0d * 60.0d * 60.0d * 24.0d);
-                    default -> arg;
-                };
-            }).create();
+            .scale(MATH_TIME_TID, 1_000.0d)
+            .create();
 
     public static final Type MILLIS_TYPE = TypeBuilder.build()
             .tid(MATH_TIME_TID)
             .vid(MATH_MILLIS_TID)
-            .constructor(arg -> {
-                // the one table of units (millis): a millis or a unitless time stands as it is
-                final double millis = millis(arg);
-                return arg.asReal().realValue() == millis ? arg : arg.jvm(millis);
-            }).create();
+            .scale(MATH_TIME_TID, 1_000_000.0d)
+            .create();
 
     /**
      * A TIME AS MILLISECONDS, by the unit its tid names: {@code second::2.0} is 2000, and a millis or a unitless real is
-     * as it stands. The one table of units: {@link #MILLIS_TYPE} converts by it, and a reader that must neither depend on
-     * /m/math's types being mounted nor build an obj does too. Converting through the type ({@code tid()} or {@code as()})
-     * finds the constructor among the mounted types, so where /m/math is not imported (a harvested peer) a time was
-     * relabeled, never converted ({@code second::120.0} read as {@code millis::120.0}), and the clone, keeping its vid,
-     * was saved over the value it was read from (Marko, 2026-12-19: a peer's timeout/future became 120 ms).
+     * as it stands. Measured by the time scale's declarations ({@link Scale#measure}), never through a type: converting
+     * through the type ({@code tid()} or {@code as()}) finds it among the mounted types, so where /m/math is not imported
+     * (a harvested peer) a time was relabeled, never converted ({@code second::120.0} read as {@code millis::120.0}),
+     * and the clone, keeping its vid, was saved over the value it was read from (Marko, 2026-12-19: a peer's
+     * timeout/future became 120 ms).
      */
     public static double millis(final Obj time) {
-        final double value = time.asReal().realValue();
-        return switch (time.tid().basePath().toString()) {
-            case MATH_NANOS_STRING -> value / 1_000_000.0d;
-            case MATH_MICROS_STRING -> value / 1000.0d;
-            case MATH_SECOND_STRING -> value * 1000.0d;
-            case MATH_MINUTE_STRING -> value * 1000.0d * 60.0d;
-            case MATH_HOUR_STRING -> value * 1000.0d * 60.0d * 60.0d;
-            case MATH_DAY_STRING -> value * 1000.0d * 60.0d * 60.0d * 24.0d;
-            default -> value;
-        };
+        return Scale.measure(time, MATH_MILLIS_TID);
     }
 
     public static final Type SECOND_TYPE = TypeBuilder.build()
             .tid(MATH_TIME_TID)
             .vid(MATH_SECOND_TID)
-            .constructor(arg -> {
-                final String tid = arg.tid().basePath().toString();
-                return switch (tid) {
-                    case MATH_NANOS_STRING -> arg.jvm(arg.asReal().jvm() / 1_000_000_000.0d);
-                    case MATH_MICROS_STRING -> arg.jvm(arg.asReal().jvm() / 1000.0d / 1000.0d);
-                    case MATH_MILLIS_STRING -> arg.jvm(arg.asReal().jvm() / 1000.0d);
-                    case MATH_MINUTE_STRING -> arg.jvm(arg.asReal().jvm() * 60.0d);
-                    case MATH_HOUR_STRING -> arg.jvm(arg.asReal().jvm() * 60.0d * 60.0d);
-                    case MATH_DAY_STRING -> arg.jvm(arg.asReal().jvm() * 60.0d * 60.0d * 24.0d);
-                    default -> arg;
-                };
-            }).create();
+            .scale(MATH_TIME_TID, 1_000_000_000.0d)
+            .create();
 
     public static final Type MINUTE_TYPE = TypeBuilder.build()
             .tid(MATH_TIME_TID)
             .vid(MATH_MINUTE_TID)
-            .constructor(arg -> {
-                final String tid = arg.tid().basePath().toString();
-                return switch (tid) {
-                    case MATH_NANOS_STRING -> arg.jvm(arg.asReal().jvm() / 60.0d / 1_000_000_000.0d);
-                    case MATH_MICROS_STRING -> arg.jvm(arg.asReal().jvm() / 60.0d / 1000.0d / 1000.0d);
-                    case MATH_MILLIS_STRING -> arg.jvm(arg.asReal().jvm() / 60.0d / 1000.0d);
-                    case MATH_SECOND_STRING -> arg.jvm(arg.asReal().jvm() / 60.0d);
-                    case MATH_HOUR_STRING -> arg.jvm(arg.asReal().jvm() * 60.0d);
-                    case MATH_DAY_STRING -> arg.jvm(arg.asReal().jvm() * 60.0d * 24.0d);
-                    default -> arg;
-                };
-            }).create();
+            .scale(MATH_TIME_TID, 60_000_000_000.0d)
+            .create();
 
     public static final Type HOUR_TYPE = TypeBuilder.build()
             .tid(MATH_TIME_TID)
             .vid(MATH_HOUR_TID)
-            .constructor(arg -> {
-                final String tid = arg.tid().basePath().toString();
-                return switch (tid) {
-                    case MATH_NANOS_STRING -> arg.jvm(arg.asReal().jvm() / 60.0d / 60.0d / 1_000_000_000.0d);
-                    case MATH_MICROS_STRING -> arg.jvm(arg.asReal().jvm() / 60.0d / 60.0d / 1000.0d / 1000.0d);
-                    case MATH_MILLIS_STRING -> arg.jvm(arg.asReal().jvm() / 60.0d / 60.0d / 1000.0d);
-                    case MATH_SECOND_STRING -> arg.jvm(arg.asReal().jvm() / 60.0d / 60.0d);
-                    case MATH_MINUTE_STRING -> arg.jvm(arg.asReal().jvm() / 60.0d);
-                    case MATH_DAY_STRING -> arg.jvm(arg.asReal().jvm() * 24.0d);
-                    default -> arg;
-                };
-            }).create();
+            .scale(MATH_TIME_TID, 3_600_000_000_000.0d)
+            .create();
 
     public static final Type DAY_TYPE = TypeBuilder.build()
             .tid(MATH_TIME_TID)
             .vid(MATH_DAY_TID)
-            .constructor(arg -> {
-                final String tid = arg.tid().basePath().toString();
-                return switch (tid) {
-                    case MATH_NANOS_STRING -> arg.jvm(arg.asReal().jvm() / 60.0d / 60.0d / 24.0d / 1_000_000_000.0d);
-                    case MATH_MICROS_STRING -> arg.jvm(arg.asReal().jvm() / 60.0d / 60.0d / 24.0d / 1000.0d / 1000.0d);
-                    case MATH_MILLIS_STRING -> arg.jvm(arg.asReal().jvm() / 60.0d / 60.0d / 24.0d / 1000.0d);
-                    case MATH_SECOND_STRING -> arg.jvm(arg.asReal().jvm() / 60.0d / 60.0d / 24.0d);
-                    case MATH_MINUTE_STRING -> arg.jvm(arg.asReal().jvm() / 60.0d / 24.0d);
-                    case MATH_HOUR_STRING -> arg.jvm(arg.asReal().jvm() / 24.0d);
-                    default -> arg;
-                };
-            }).create();
+            .scale(MATH_TIME_TID, 86_400_000_000_000.0d)
+            .create();
+
+    /**
+     * TEMPERATURE, AN INTERVAL SCALE (Marko, 2026-12-30): its units differ in their zeros as well as their sizes, and
+     * none is below absolute zero. Its base is a ninth of a kelvin, so every factor is whole: a kelvin and a degree
+     * celsius are nine of it, a degree fahrenheit five.
+     */
+    public static final Type TEMPERATURE_TYPE = TypeBuilder.build()
+            .tid(REAL_TID)
+            .vid(MATH_TEMPERATURE_TID)
+            .create();
+
+    public static final Type KELVIN_TYPE = TypeBuilder.build()
+            .tid(MATH_TEMPERATURE_TID)
+            .vid(MATH_KELVIN_TID)
+            .predicate(is_(gte_(real(0.0d))).tryToInst())
+            .scale(MATH_TEMPERATURE_TID, 9.0d)
+            .create();
+
+    public static final Type CELSIUS_TYPE = TypeBuilder.build()
+            .tid(MATH_TEMPERATURE_TID)
+            .vid(MATH_CELSIUS_TID)
+            .predicate(is_(gte_(real(-273.15d))).tryToInst())
+            .scale(MATH_TEMPERATURE_TID, 9.0d, 273.15d)
+            .create();
+
+    public static final Type FAHRENHEIT_TYPE = TypeBuilder.build()
+            .tid(MATH_TEMPERATURE_TID)
+            .vid(MATH_FAHRENHEIT_TID)
+            .predicate(is_(gte_(real(-459.67d))).tryToInst())
+            .scale(MATH_TEMPERATURE_TID, 5.0d, 459.67d)
+            .create();
 
     /**
      * DateTime is a uri::T with the structure:
@@ -494,149 +411,14 @@ public class mathInstSet extends AbstractInstSet {
     }
 
     /**
-     * Convert a {@code time::T} (nanos/micros/millis/second/minute/hour/day) to milliseconds.
-     * Time units require real-backed values — an int-backed time is a type
-     * violation and {@code asReal()} rejects it.
+     * Convert a {@code time::T} (nanos/micros/millis/second/minute/hour/day) to milliseconds ({@link #millis}). A value
+     * in no unit of the time scale is refused: a datetime is shifted by a duration, never by a number.
      */
     public static double timeToMillis(final Obj time) {
-        return switch (time.tid().basePath().toString()) {
-            case MATH_NANOS_STRING -> time.asReal().jvm() / 1_000_000.0d;
-            case MATH_MICROS_STRING -> time.asReal().jvm() / 1000.0d;
-            case MATH_MILLIS_STRING -> time.asReal().jvm();
-            case MATH_SECOND_STRING -> time.asReal().jvm() * 1000.0d;
-            case MATH_MINUTE_STRING -> time.asReal().jvm() * 1000.0d * 60.0d;
-            case MATH_HOUR_STRING -> time.asReal().jvm() * 1000.0d * 60.0d * 60.0d;
-            case MATH_DAY_STRING -> time.asReal().jvm() * 1000.0d * 60.0d * 60.0d * 24.0d;
-            default -> throw MTronException.of("not a time unit: %s", time);
-        };
-    }
-
-    /**
-     * Normalizes a time {@link Real} to the most human-readable unit.
-     * Cascades upward through the time hierarchy when the value crosses
-     * a ~2× threshold of the next larger unit:
-     * <pre>
-     *   nanos   ≥ 2000 → micros
-     *   micros  ≥ 2000 → millis
-     *   millis  ≥ 2000 → seconds
-     *   seconds ≥ 120  → minutes
-     *   minutes ≥ 120  → hours
-     *   hours   ≥ 48   → days
-     * </pre>
-     * Recurses until the value stabilizes in the appropriate unit. Each step divides by the next unit's size, so it needs
-     * no /m/math types and writes nothing: a step through the unit's type ({@code as(SECOND_TYPE)}) relabeled where
-     * /m/math is not imported (a harvested peer), {@code millis::5000.0} reading as {@code day::5000.0}, and saved its
-     * clone over a stored time.
-     */
-    public static Real normalizeTime(final Real time) {
-        final double value = time.realValue();
-        if (time.tid().test(MATH_NANOS_TID) && value >= 2000.0d)
-            return normalizeTime(real(value / 1000.0d, MATH_MICROS_TID, null));
-        if (time.tid().test(MATH_MICROS_TID) && value >= 2000.0d)
-            return normalizeTime(real(value / 1000.0d, MATH_MILLIS_TID, null));
-        if (time.tid().test(MATH_MILLIS_TID) && value >= 2000.0d)
-            return normalizeTime(real(value / 1000.0d, MATH_SECOND_TID, null));
-        if (time.tid().test(MATH_SECOND_TID) && value >= 120.0d)
-            return normalizeTime(real(value / 60.0d, MATH_MINUTE_TID, null));
-        if (time.tid().test(MATH_MINUTE_TID) && value >= 120.0d)
-            return normalizeTime(real(value / 60.0d, MATH_HOUR_TID, null));
-        if (time.tid().test(MATH_HOUR_TID) && value >= 48.0d)
-            return normalizeTime(real(value / 24.0d, MATH_DAY_TID, null));
-
-        return time;
-    }
-
-    /**
-     * Normalizes a data-size {@link Real} to the most human-readable unit.
-     * Cascades upward through the data hierarchy when the value crosses
-     * a ~2× threshold of the next larger unit:
-     * <pre>
-     *   bytes ≥ 2048  → kB
-     *   kB    ≥ 2048  → mB
-     *   mB    ≥ 2048  → gB
-     *   gB    ≥ 2048  → tB
-     *   tB    ≥ 2048  → pB
-     * </pre>
-     * Recurses until the value stabilizes in the appropriate unit.
-     */
-    public static Real normalizeData(final Real data) {
-        final String tid = data.tid().toString();
-        final double value = data.realValue();
-
-        if (tid.equals(MATH_BYTE_STRING) && value >= 2048.0d)
-            return normalizeData(data.as(KBYTE_TYPE).asReal());
-        if (tid.equals(MATH_KBYTE_STRING) && value >= 2048.0d)
-            return normalizeData(data.as(MBYTE_TYPE).asReal());
-        if (tid.equals(MATH_MBYTE_STRING) && value >= 2048.0d)
-            return normalizeData(data.as(GBYTE_TYPE).asReal());
-        if (tid.equals(MATH_GBYTE_STRING) && value >= 2048.0d)
-            return normalizeData(data.as(TBYTE_TYPE).asReal());
-        if (tid.equals(MATH_TBYTE_STRING) && value >= 2048.0d)
-            return normalizeData(data.as(PBYTE_TYPE).asReal());
-
-        return data;
-    }
-
-    /**
-     * One inch is exactly 25.4 millimeters — the bridge between the
-     * imperial and metric distance systems.
-     */
-    public static final double MM_PER_INCH = 25.4d;
-
-    public static boolean isMetricUnit(final String tid) {
-        return switch (tid) {
-            case MATH_MM_STRING, MATH_CM_STRING, MATH_DM_STRING, MATH_METER_STRING, MATH_KM_STRING -> true;
-            default -> false;
-        };
-    }
-
-    public static boolean isImperialUnit(final String tid) {
-        return switch (tid) {
-            case MATH_INCH_STRING, MATH_FOOT_STRING, MATH_YARD_STRING, MATH_MILE_STRING -> true;
-            default -> false;
-        };
-    }
-
-    private static final double MM_PER(final String tid) {
-        return switch (tid) {
-            case MATH_CM_STRING -> 10.0d;
-            case MATH_DM_STRING -> 100.0d;
-            case MATH_METER_STRING -> 1000.0d;
-            case MATH_KM_STRING -> 1000.0d * 1000.0d;
-            default -> 1.0d;
-        };
-    }
-
-    private static final double INCH_PER(final String tid) {
-        return switch (tid) {
-            case MATH_FOOT_STRING -> 12.0d;
-            case MATH_YARD_STRING -> 36.0d;
-            case MATH_MILE_STRING -> 63360.0d;
-            default -> 1.0d;
-        };
-    }
-
-    /**
-     * Converts a distance (metric or imperial, any unit) to the target unit.
-     * metric ↔ metric and imperial ↔ imperial conversions use exact integer
-     * ratios; a cross-system conversion is bridged through the exact
-     * {@value #MM_PER_INCH} millimeters per inch.  A bare real, or a target
-     * of a supertype ({@code metric::T}/{@code imperial::T}), is re-labeled
-     * only — its value is preserved.
-     */
-    public static Real convertTo(final Obj lhs, final fURI target) {
-        final String tid = lhs.tid().toString();
-        final String t = target.toString();
-        final double value = lhs.asReal().jvm();
-        if (t.equals(MATH_METRIC_TID) || t.equals(MATH_IMPERIAL_TID)
-                || (!isMetricUnit(tid) && !isImperialUnit(tid)))
-            return real(value, target, null);
-        if (isMetricUnit(tid)) {
-            final double mm = value * MM_PER(tid);
-            return real(isMetricUnit(t) ? mm / MM_PER(t) : mm / MM_PER_INCH / INCH_PER(t), target, null);
-        }
-        final double inches = value * INCH_PER(tid);
-        return real(isImperialUnit(t) ? inches / INCH_PER(t) : inches * MM_PER_INCH / MM_PER(t), target, null);
+        final Scale.Unit unit = Scale.unit(time.tid());
+        if (null == unit || !unit.steps().containsKey(MATH_TIME_TID))
+            throw MTronException.of("not a time unit: %s", time);
+        return millis(time);
     }
 
     /// ////////////////////////////////////////////////////////////////////////
@@ -661,94 +443,40 @@ public class mathInstSet extends AbstractInstSet {
     public static final Type BYTE_TYPE = TypeBuilder.build()
             .tid(MATH_DATASIZE_TID)
             .vid(MATH_BYTE_TID)
-            .constructor(arg -> {
-                final String tid = arg.tid().basePath().toString();
-                return switch (tid) {
-                    case MATH_KBYTE_STRING -> arg.jvm(arg.asReal().jvm() * 1024.0d);
-                    case MATH_MBYTE_STRING -> arg.jvm(arg.asReal().jvm() * 1024.0d * 1024.0d);
-                    case MATH_GBYTE_STRING -> arg.jvm(arg.asReal().jvm() * 1024.0d * 1024.0d * 1024.0d);
-                    case MATH_TBYTE_STRING -> arg.jvm(arg.asReal().jvm() * 1024.0d * 1024.0d * 1024.0d * 1024.0d);
-                    case MATH_PBYTE_STRING ->
-                            arg.jvm(arg.asReal().jvm() * 1024.0d * 1024.0d * 1024.0d * 1024.0d * 1024.0d);
-                    default -> arg;
-                };
-            }).create();
+            .scale(MATH_DATASIZE_TID, 1.0d)
+            .create();
 
     public static final Type KBYTE_TYPE = TypeBuilder.build()
             .tid(MATH_DATASIZE_TID)
             .vid(MATH_KBYTE_TID)
-            .constructor(arg -> {
-                final String tid = arg.tid().basePath().toString();
-                return switch (tid) {
-                    case MATH_BYTE_STRING -> arg.jvm(arg.asReal().jvm() / 1024.0d);
-                    case MATH_MBYTE_STRING -> arg.jvm(arg.asReal().jvm() * 1024.0d);
-                    case MATH_GBYTE_STRING -> arg.jvm(arg.asReal().jvm() * 1024.0d * 1024.0d);
-                    case MATH_TBYTE_STRING -> arg.jvm(arg.asReal().jvm() * 1024.0d * 1024.0d * 1024.0d);
-                    case MATH_PBYTE_STRING -> arg.jvm(arg.asReal().jvm() * 1024.0d * 1024.0d * 1024.0d * 1024.0d);
-                    default -> arg;
-                };
-            }).create();
+            .scale(MATH_DATASIZE_TID, 1_024.0d)
+            .create();
 
     public static final Type MBYTE_TYPE = TypeBuilder.build()
             .tid(MATH_DATASIZE_TID)
             .vid(MATH_MBYTE_TID)
-            .constructor(arg -> {
-                final String tid = arg.tid().basePath().toString();
-                return switch (tid) {
-                    case MATH_BYTE_STRING -> arg.jvm(arg.asReal().jvm() / 1024.0d / 1024.0d);
-                    case MATH_KBYTE_STRING -> arg.jvm(arg.asReal().jvm() / 1024.0d);
-                    case MATH_GBYTE_STRING -> arg.jvm(arg.asReal().jvm() * 1024.0d);
-                    case MATH_TBYTE_STRING -> arg.jvm(arg.asReal().jvm() * 1024.0d * 1024.0d);
-                    case MATH_PBYTE_STRING -> arg.jvm(arg.asReal().jvm() * 1024.0d * 1024.0d * 1024.0d);
-                    default -> arg;
-                };
-            }).create();
+            .scale(MATH_DATASIZE_TID, 1_048_576.0d)
+            .create();
 
     public static final Type GBYTE_TYPE = TypeBuilder.build()
             .tid(MATH_DATASIZE_TID)
             .vid(MATH_GBYTE_TID)
-            .constructor(arg -> {
-                final String tid = arg.tid().basePath().toString();
-                return switch (tid) {
-                    case MATH_BYTE_STRING -> arg.jvm(arg.asReal().jvm() / 1024.0d / 1024.0d / 1024.0d);
-                    case MATH_KBYTE_STRING -> arg.jvm(arg.asReal().jvm() / 1024.0d / 1024.0d);
-                    case MATH_MBYTE_STRING -> arg.jvm(arg.asReal().jvm() / 1024.0d);
-                    case MATH_TBYTE_STRING -> arg.jvm(arg.asReal().jvm() * 1024.0d);
-                    case MATH_PBYTE_STRING -> arg.jvm(arg.asReal().jvm() * 1024.0d * 1024.0d);
-                    default -> arg;
-                };
-            }).create();
+            .scale(MATH_DATASIZE_TID, 1_073_741_824.0d)
+            .create();
 
     public static final Type TBYTE_TYPE = TypeBuilder.build()
             .tid(MATH_DATASIZE_TID)
             .vid(MATH_TBYTE_TID)
-            .constructor(arg -> {
-                final String tid = arg.tid().basePath().toString();
-                return switch (tid) {
-                    case MATH_BYTE_STRING -> arg.jvm(arg.asReal().jvm() / 1024.0d / 1024.0d / 1024.0d / 1024.0d);
-                    case MATH_KBYTE_STRING -> arg.jvm(arg.asReal().jvm() / 1024.0d / 1024.0d / 1024.0d);
-                    case MATH_MBYTE_STRING -> arg.jvm(arg.asReal().jvm() / 1024.0d / 1024.0d);
-                    case MATH_GBYTE_STRING -> arg.jvm(arg.asReal().jvm() / 1024.0d);
-                    case MATH_PBYTE_STRING -> arg.jvm(arg.asReal().jvm() * 1024.0d);
-                    default -> arg;
-                };
-            }).create();
+            .scale(MATH_DATASIZE_TID, 1_099_511_627_776.0d)
+            .create();
 
     public static final Type PBYTE_TYPE = TypeBuilder.build()
             .tid(MATH_DATASIZE_TID)
             .vid(MATH_PBYTE_TID)
-            .constructor(arg -> {
-                final String tid = arg.tid().basePath().toString();
-                return switch (tid) {
-                    case MATH_BYTE_STRING ->
-                            arg.jvm(arg.asReal().jvm() / 1024.0d / 1024.0d / 1024.0d / 1024.0d / 1024.0d);
-                    case MATH_KBYTE_STRING -> arg.jvm(arg.asReal().jvm() / 1024.0d / 1024.0d / 1024.0d / 1024.0d);
-                    case MATH_MBYTE_STRING -> arg.jvm(arg.asReal().jvm() / 1024.0d / 1024.0d / 1024.0d);
-                    case MATH_GBYTE_STRING -> arg.jvm(arg.asReal().jvm() / 1024.0d / 1024.0d);
-                    case MATH_TBYTE_STRING -> arg.jvm(arg.asReal().jvm() / 1024.0d);
-                    default -> arg;
-                };
-            }).create();
+            .scale(MATH_DATASIZE_TID, 1_125_899_906_842_624.0d)
+            .create();
+
+    public static Type LENGTH_TYPE;
 
     public static Type METRIC_TYPE;
 
@@ -771,55 +499,6 @@ public class mathInstSet extends AbstractInstSet {
     public static Type YARD_TYPE;
 
     public static Type MILE_TYPE;
-
-    /**
-     * Normalizes a metric distance {@link Real} to the most human-readable unit.
-     * Cascades upward through the metric hierarchy when the value crosses
-     * a ~2× threshold of the next larger unit:
-     * <pre>
-     *   mm      ≥ 20     → cm
-     *   cm      ≥ 20     → dm
-     *   dm      ≥ 20     → meter
-     *   meter   ≥ 2000   → km
-     * </pre>
-     * Recurses until the value stabilizes in the appropriate unit.
-     */
-    public static Real normalizeMetric(final Real metric) {
-        final double value = metric.realValue();
-        if (metric.tid().test(MATH_MM_TID) && value >= 20.0d)
-            return normalizeMetric(metric.as(CM_TYPE).asReal());
-        if (metric.tid().test(MATH_CM_TID) && value >= 20.0d)
-            return normalizeMetric(metric.as(DM_TYPE).asReal());
-        if (metric.tid().test(MATH_DM_TID) && value >= 20.0d)
-            return normalizeMetric(metric.as(METER_TYPE).asReal());
-        if (metric.tid().test(MATH_METER_TID) && value >= 2000.0d)
-            return normalizeMetric(metric.as(KM_TYPE).asReal());
-
-        return metric;
-    }
-
-    /**
-     * Normalizes an imperial distance {@link Real} to the most human-readable unit.
-     * Cascades upward through the imperial hierarchy when the value crosses
-     * a ~2× threshold of the next larger unit:
-     * <pre>
-     *   inch  ≥ 24     → foot
-     *   foot  ≥ 6      → yard
-     *   yard  ≥ 3520   → mile
-     * </pre>
-     * Recurses until the value stabilizes in the appropriate unit.
-     */
-    public static Real normalizeImperial(final Real imperial) {
-        final double value = imperial.realValue();
-        if (imperial.tid().test(MATH_INCH_TID) && value >= 24.0d)
-            return normalizeImperial(imperial.as(FOOT_TYPE).asReal());
-        if (imperial.tid().test(MATH_FOOT_TID) && value >= 6.0d)
-            return normalizeImperial(imperial.as(YARD_TYPE).asReal());
-        if (imperial.tid().test(MATH_YARD_TID) && value >= 3520.0d)
-            return normalizeImperial(imperial.as(MILE_TYPE).asReal());
-
-        return imperial;
-    }
 
     public void setup() {
         // THE ALGEBRAS THIS SET'S CARRIERS MODEL, declared per boot (their roles name live insts), as mTypes does for /m
@@ -954,209 +633,69 @@ public class mathInstSet extends AbstractInstSet {
                         docWrap(MINUTE_TYPE, "a minute of time (60 seconds)"),
                         docWrap(HOUR_TYPE, "an hour of time (60 minutes)"),
                         docWrap(DAY_TYPE, "a day of time (24 hours)"),
-                        METRIC_TYPE = TypeBuilder.build()
+                        docWrap(TEMPERATURE_TYPE, "the nominal base type of temperature: its scale's base is a ninth of a kelvin"),
+                        docWrap(KELVIN_TYPE, "a kelvin of temperature, from absolute zero"),
+                        docWrap(CELSIUS_TYPE, "a degree celsius of temperature (a kelvin, from 273.15 kelvin)"),
+                        docWrap(FAHRENHEIT_TYPE, "a degree fahrenheit of temperature (5/9 of a kelvin, from 459.67 degrees below 0 fahrenheit)"),
+                        LENGTH_TYPE = TypeBuilder.build()
                                 .tid(REAL_TID)
+                                .vid(MATH_LENGTH_TID, "the nominal base type of length, metric and imperial: its scale's base is the micrometer")
+                                .create(),
+                        METRIC_TYPE = TypeBuilder.build()
+                                .tid(MATH_LENGTH_TID)
                                 .vid(MATH_METRIC_TID, "the nominal base type of metric distance")
                                 .create(),
                         MM_TYPE = TypeBuilder.build()
                                 .tid(MATH_METRIC_TID)
                                 .vid(MATH_MM_TID, "a millimeter of distance")
-                                .constructor(arg -> {
-                                    final String tid = arg.tid().basePath().toString();
-                                    return switch (tid) {
-                                        case MATH_CM_STRING -> arg.jvm(arg.asReal().jvm() * 10.0d);
-                                        case MATH_DM_STRING -> arg.jvm(arg.asReal().jvm() * 100.0d);
-                                        case MATH_METER_STRING -> arg.jvm(arg.asReal().jvm() * 1000.0d);
-                                        case MATH_KM_STRING -> arg.jvm(arg.asReal().jvm() * 1000.0d * 1000.0d);
-                                        case MATH_INCH_STRING -> arg.jvm(arg.asReal().jvm() * MM_PER_INCH);
-                                        case MATH_FOOT_STRING -> arg.jvm(arg.asReal().jvm() * 12.0d * MM_PER_INCH);
-                                        case MATH_YARD_STRING -> arg.jvm(arg.asReal().jvm() * 36.0d * MM_PER_INCH);
-                                        case MATH_MILE_STRING -> arg.jvm(arg.asReal().jvm() * 63360.0d * MM_PER_INCH);
-                                        default -> arg;
-                                    };
-                                }).create(),
+                                .scale(MATH_LENGTH_TID, 1_000.0d)
+                                .create(),
                         CM_TYPE = TypeBuilder.build()
                                 .tid(MATH_METRIC_TID)
                                 .vid(MATH_CM_TID, "a centimeter of distance (10 millimeters)")
-                                .constructor(arg -> {
-                                    final String tid = arg.tid().basePath().toString();
-                                    return switch (tid) {
-                                        case MATH_MM_STRING -> arg.jvm(arg.asReal().jvm() / 10.0d);
-                                        case MATH_DM_STRING -> arg.jvm(arg.asReal().jvm() * 10.0d);
-                                        case MATH_METER_STRING -> arg.jvm(arg.asReal().jvm() * 100.0d);
-                                        case MATH_KM_STRING -> arg.jvm(arg.asReal().jvm() * 100.0d * 1000.0d);
-                                        case MATH_INCH_STRING -> arg.jvm(arg.asReal().jvm() * MM_PER_INCH / 10.0d);
-                                        case MATH_FOOT_STRING ->
-                                                arg.jvm(arg.asReal().jvm() * 12.0d * MM_PER_INCH / 10.0d);
-                                        case MATH_YARD_STRING ->
-                                                arg.jvm(arg.asReal().jvm() * 36.0d * MM_PER_INCH / 10.0d);
-                                        case MATH_MILE_STRING ->
-                                                arg.jvm(arg.asReal().jvm() * 63360.0d * MM_PER_INCH / 10.0d);
-                                        default -> arg;
-                                    };
-                                }).create(),
+                                .scale(MATH_LENGTH_TID, 10_000.0d)
+                                .create(),
                         DM_TYPE = TypeBuilder.build()
                                 .tid(MATH_METRIC_TID)
                                 .vid(MATH_DM_TID, "a decimeter of distance (10 centimeters)")
-                                .constructor(arg -> {
-                                    final String tid = arg.tid().basePath().toString();
-                                    return switch (tid) {
-                                        case MATH_MM_STRING -> arg.jvm(arg.asReal().jvm() / 100.0d);
-                                        case MATH_CM_STRING -> arg.jvm(arg.asReal().jvm() / 10.0d);
-                                        case MATH_METER_STRING -> arg.jvm(arg.asReal().jvm() * 10.0d);
-                                        case MATH_KM_STRING -> arg.jvm(arg.asReal().jvm() * 10.0d * 1000.0d);
-                                        case MATH_INCH_STRING -> arg.jvm(arg.asReal().jvm() * MM_PER_INCH / 100.0d);
-                                        case MATH_FOOT_STRING ->
-                                                arg.jvm(arg.asReal().jvm() * 12.0d * MM_PER_INCH / 100.0d);
-                                        case MATH_YARD_STRING ->
-                                                arg.jvm(arg.asReal().jvm() * 36.0d * MM_PER_INCH / 100.0d);
-                                        case MATH_MILE_STRING ->
-                                                arg.jvm(arg.asReal().jvm() * 63360.0d * MM_PER_INCH / 100.0d);
-                                        default -> arg;
-                                    };
-                                }).create(),
+                                .scale(MATH_LENGTH_TID, 100_000.0d)
+                                .create(),
                         METER_TYPE = TypeBuilder.build()
                                 .tid(MATH_METRIC_TID)
                                 .vid(MATH_METER_TID, "a meter of distance (100 centimeters)")
-                                .constructor(arg -> {
-                                    final String tid = arg.tid().basePath().toString();
-                                    return switch (tid) {
-                                        case MATH_MM_STRING -> arg.jvm(arg.asReal().jvm() / 1000.0d);
-                                        case MATH_CM_STRING -> arg.jvm(arg.asReal().jvm() / 100.0d);
-                                        case MATH_DM_STRING -> arg.jvm(arg.asReal().jvm() / 10.0d);
-                                        case MATH_KM_STRING -> arg.jvm(arg.asReal().jvm() * 1000.0d);
-                                        case MATH_INCH_STRING -> arg.jvm(arg.asReal().jvm() * MM_PER_INCH / 1000.0d);
-                                        case MATH_FOOT_STRING ->
-                                                arg.jvm(arg.asReal().jvm() * 12.0d * MM_PER_INCH / 1000.0d);
-                                        case MATH_YARD_STRING ->
-                                                arg.jvm(arg.asReal().jvm() * 36.0d * MM_PER_INCH / 1000.0d);
-                                        case MATH_MILE_STRING ->
-                                                arg.jvm(arg.asReal().jvm() * 63360.0d * MM_PER_INCH / 1000.0d);
-                                        default -> arg;
-                                    };
-                                }).create(),
+                                .scale(MATH_LENGTH_TID, 1_000_000.0d)
+                                .create(),
                         KM_TYPE = TypeBuilder.build()
                                 .tid(MATH_METRIC_TID)
                                 .vid(MATH_KM_TID, "a kilometer of distance (1000 meters)")
-                                .constructor(arg -> {
-                                    final String tid = arg.tid().basePath().toString();
-                                    return switch (tid) {
-                                        case MATH_MM_STRING -> arg.jvm(arg.asReal().jvm() / 1000.0d / 1000.0d);
-                                        case MATH_CM_STRING -> arg.jvm(arg.asReal().jvm() / 1000.0d / 100.0d);
-                                        case MATH_DM_STRING -> arg.jvm(arg.asReal().jvm() / 1000.0d / 10.0d);
-                                        case MATH_METER_STRING -> arg.jvm(arg.asReal().jvm() / 1000.0d);
-                                        case MATH_INCH_STRING ->
-                                                arg.jvm(arg.asReal().jvm() * MM_PER_INCH / 1000.0d / 1000.0d);
-                                        case MATH_FOOT_STRING ->
-                                                arg.jvm(arg.asReal().jvm() * 12.0d * MM_PER_INCH / 1000.0d / 1000.0d);
-                                        case MATH_YARD_STRING ->
-                                                arg.jvm(arg.asReal().jvm() * 36.0d * MM_PER_INCH / 1000.0d / 1000.0d);
-                                        case MATH_MILE_STRING ->
-                                                arg.jvm(arg.asReal().jvm() * 63360.0d * MM_PER_INCH / 1000.0d / 1000.0d);
-                                        default -> arg;
-                                    };
-                                }).create(),
+                                .scale(MATH_LENGTH_TID, 1_000_000_000.0d)
+                                .create(),
                         IMPERIAL_TYPE = TypeBuilder.build()
-                                .tid(REAL_TID)
+                                .tid(MATH_LENGTH_TID)
                                 .vid(MATH_IMPERIAL_TID, "the nominal base type of imperial distance")
                                 .create(),
                         INCH_TYPE = TypeBuilder.build()
                                 .tid(MATH_IMPERIAL_TID)
                                 .vid(MATH_INCH_TID, "an inch of distance (25.4 millimeters)")
-                                .constructor(arg -> {
-                                    final String tid = arg.tid().basePath().toString();
-                                    return switch (tid) {
-                                        case MATH_FOOT_STRING -> arg.jvm(arg.asReal().jvm() * 12.0d);
-                                        case MATH_YARD_STRING -> arg.jvm(arg.asReal().jvm() * 36.0d);
-                                        case MATH_MILE_STRING -> arg.jvm(arg.asReal().jvm() * 63360.0d);
-                                        case MATH_CM_STRING -> arg.jvm(arg.asReal().jvm() * 10.0d / MM_PER_INCH);
-                                        case MATH_DM_STRING -> arg.jvm(arg.asReal().jvm() * 100.0d / MM_PER_INCH);
-                                        case MATH_METER_STRING -> arg.jvm(arg.asReal().jvm() * 1000.0d / MM_PER_INCH);
-                                        case MATH_KM_STRING ->
-                                                arg.jvm(arg.asReal().jvm() * 1000.0d * 1000.0d / MM_PER_INCH);
-                                        default -> arg;
-                                    };
-                                }).create(),
+                                .scale(MATH_LENGTH_TID, 25_400.0d)
+                                .create(),
                         FOOT_TYPE = TypeBuilder.build()
                                 .tid(MATH_IMPERIAL_TID)
                                 .vid(MATH_FOOT_TID, "a foot of distance (12 inches)")
-                                .constructor(arg -> {
-                                    final String tid = arg.tid().basePath().toString();
-                                    return switch (tid) {
-                                        case MATH_INCH_STRING -> arg.jvm(arg.asReal().jvm() / 12.0d);
-                                        case MATH_YARD_STRING -> arg.jvm(arg.asReal().jvm() * 3.0d);
-                                        case MATH_MILE_STRING -> arg.jvm(arg.asReal().jvm() * 5280.0d);
-                                        case MATH_CM_STRING ->
-                                                arg.jvm(arg.asReal().jvm() * 10.0d / MM_PER_INCH / 12.0d);
-                                        case MATH_DM_STRING ->
-                                                arg.jvm(arg.asReal().jvm() * 100.0d / MM_PER_INCH / 12.0d);
-                                        case MATH_METER_STRING ->
-                                                arg.jvm(arg.asReal().jvm() * 1000.0d / MM_PER_INCH / 12.0d);
-                                        case MATH_KM_STRING ->
-                                                arg.jvm(arg.asReal().jvm() * 1000.0d * 1000.0d / MM_PER_INCH / 12.0d);
-                                        default -> arg;
-                                    };
-                                }).create(),
+                                .scale(MATH_LENGTH_TID, 304_800.0d)
+                                .create(),
                         YARD_TYPE = TypeBuilder.build()
                                 .tid(MATH_IMPERIAL_TID)
                                 .vid(MATH_YARD_TID, "a yard of distance (3 feet)")
-                                .constructor(arg -> {
-                                    final String tid = arg.tid().basePath().toString();
-                                    return switch (tid) {
-                                        case MATH_INCH_STRING -> arg.jvm(arg.asReal().jvm() / 36.0d);
-                                        case MATH_FOOT_STRING -> arg.jvm(arg.asReal().jvm() / 3.0d);
-                                        case MATH_MILE_STRING -> arg.jvm(arg.asReal().jvm() * 1760.0d);
-                                        case MATH_CM_STRING ->
-                                                arg.jvm(arg.asReal().jvm() * 10.0d / MM_PER_INCH / 36.0d);
-                                        case MATH_DM_STRING ->
-                                                arg.jvm(arg.asReal().jvm() * 100.0d / MM_PER_INCH / 36.0d);
-                                        case MATH_METER_STRING ->
-                                                arg.jvm(arg.asReal().jvm() * 1000.0d / MM_PER_INCH / 36.0d);
-                                        case MATH_KM_STRING ->
-                                                arg.jvm(arg.asReal().jvm() * 1000.0d * 1000.0d / MM_PER_INCH / 36.0d);
-                                        default -> arg;
-                                    };
-                                }).create(),
+                                .scale(MATH_LENGTH_TID, 914_400.0d)
+                                .create(),
                         MILE_TYPE = TypeBuilder.build()
                                 .tid(MATH_IMPERIAL_TID)
                                 .vid(MATH_MILE_TID, "a mile of distance (1760 yards)")
-                                .constructor(arg -> {
-                                    final String tid = arg.tid().basePath().toString();
-                                    return switch (tid) {
-                                        case MATH_INCH_STRING -> arg.jvm(arg.asReal().jvm() / 63360.0d);
-                                        case MATH_FOOT_STRING -> arg.jvm(arg.asReal().jvm() / 5280.0d);
-                                        case MATH_YARD_STRING -> arg.jvm(arg.asReal().jvm() / 1760.0d);
-                                        case MATH_CM_STRING ->
-                                                arg.jvm(arg.asReal().jvm() * 10.0d / MM_PER_INCH / 63360.0d);
-                                        case MATH_DM_STRING ->
-                                                arg.jvm(arg.asReal().jvm() * 100.0d / MM_PER_INCH / 63360.0d);
-                                        case MATH_METER_STRING ->
-                                                arg.jvm(arg.asReal().jvm() * 1000.0d / MM_PER_INCH / 63360.0d);
-                                        case MATH_KM_STRING ->
-                                                arg.jvm(arg.asReal().jvm() * 1000.0d * 1000.0d / MM_PER_INCH / 63360.0d);
-                                        default -> arg;
-                                    };
-                                }).create()),
+                                .scale(MATH_LENGTH_TID, 1_609_344_000.0d)
+                                .create()),
                 uri(INST), lst(
                         docWrap(instC(MATH_DATETIME_NOW_TID.dom(ALL.maybe()).rng(MATH_DATETIME_TID), lst(), (lhs, inst) -> nowDatetime()), "returns the current system datetime as a datetime uri", "datetime_now()   [-- datetime::<//2026.08:9/14/30/52/123?tz=+0000> (the moment you run it) --]"),
-                        // datetime arithmetic: datetime + time -> datetime, datetime - time -> datetime,
-                        // datetime - datetime -> millis::T
-                        docWrap(instC(PLUS_INST_TID.dom(MATH_TIME_TID).rng(MATH_TIME_TID), lst(TIME_TYPE), (lhs, inst) -> {
-                            final fURI normalizedTID = inst.arg(0).tid().basePath().equals(REAL_TID) ? lhs.tid().basePath() : MATH_MILLIS_TID;
-                            return real(lhs.tid(normalizedTID).realValue() +
-                                    inst.arg(0).tid(normalizedTID).realValue(), normalizedTID, lhs.vid()).tid(lhs.tid());
-                        }), "add two durations of the same time unit", "millis::1500.0 + millis::500.0   [-- millis::2000.0 --]"),
-                        docWrap(instC(PLUS_INST_TID.dom(MATH_METRIC_TID).rng(MATH_METRIC_TID), lst(METRIC_TYPE), (lhs, inst) -> {
-                            final fURI normalizedTID = inst.arg(0).tid().basePath().equals(REAL_TID) ? lhs.tid().basePath() : MATH_METER_TID;
-                            return real(lhs.tid(normalizedTID).realValue() +
-                                    inst.arg(0).tid(normalizedTID).realValue(), normalizedTID, lhs.vid()).tid(lhs.tid());
-                        }), "add two distances of the same metric unit", "meter::1500.0 + meter::500.0   [-- meter::2000.0 --]"),
-                        docWrap(instC(PLUS_INST_TID.dom(MATH_IMPERIAL_TID).rng(MATH_IMPERIAL_TID), lst(IMPERIAL_TYPE), (lhs, inst) -> {
-                            final fURI normalizedTID = inst.arg(0).tid().basePath().equals(REAL_TID) ? lhs.tid().basePath() : MATH_FOOT_TID;
-                            return real(lhs.tid(normalizedTID).realValue() +
-                                    inst.arg(0).tid(normalizedTID).realValue(), normalizedTID, lhs.vid()).tid(lhs.tid());
-                        }), "add two distances of the same imperial unit", "foot::12.0 + foot::36.0   [-- foot::48.0 --]"),
-                        docWrap(instC(AS_INST_TID.dom(MATH_TIME_TID).rng(MATH_TIME_TID), lst(TIME_TYPE), (lhs, inst) -> lhs.tid(inst.arg(0).vid())), "convert a duration to another time unit — the total is preserved, only the unit label changes", "millis::1500.0.as(second::T)   [-- second::1.5 --]", "second::90.0.as(minute::T)   [-- minute::1.5 --]"),
                         InstBuilder.build().tid(PLUS_INST_TID, "complex addition: \\((a+bi)+(c+di)=(a+c)+(b+d)i\\)")
                                 .dom(CMPLX_TID, "a complex number \\(z = a + bi\\)")
                                 .rng(CMPLX_TID, "the complex sum \\(z + w\\)")
@@ -1405,12 +944,14 @@ public class mathInstSet extends AbstractInstSet {
                                 Map.of(),
                                 "complex argument (phase): \\(\\arg(a+bi)=\\mathrm{atan2}(b,a)\\)",
                                 "cmplx::[1.0,1.0].arg()   [-- 0.7853981633974483 --]"),
+                        // datetime arithmetic: datetime + time -> datetime, datetime - time -> datetime,
+                        // datetime - datetime -> time::T
                         docWrap(instC(PLUS_INST_TID.dom(MATH_DATETIME_TID).rng(MATH_DATETIME_TID), lst(TIME_TYPE), (lhs, inst) ->
                                 buildDatetimeUri(ZonedDateTime.ofInstant(Instant.ofEpochMilli(datetimeToMillis(lhs.asUri()) + (long) timeToMillis(inst.arg(0))), ZoneOffset.UTC))), "shift a datetime forward by a duration", "datetime::<//2026.08:9/14/30/00/000?tz=+0000> + second::30.0   [-- datetime::<//2026.08:9/14/30/30/000?tz=+0000> --]"),
                         docWrap(instC(MINUS_INST_TID.dom(MATH_DATETIME_TID).rng(MATH_DATETIME_TID), lst(TIME_TYPE), (lhs, inst) ->
                                 buildDatetimeUri(ZonedDateTime.ofInstant(Instant.ofEpochMilli(datetimeToMillis(lhs.asUri()) - (long) timeToMillis(inst.arg(0))), ZoneOffset.UTC))), "shift a datetime backward by a duration", "datetime::<//2026.08:9/14/30/30/000?tz=+0000> - second::30.0   [-- datetime::<//2026.08:9/14/30/00/000?tz=+0000> --]"),
                         docWrap(instC(MINUS_INST_TID.dom(MATH_DATETIME_TID).rng(MATH_TIME_TID), lst(DATETIME_TYPE), (lhs, inst) ->
-                                normalizeTime(real((double) (datetimeToMillis(lhs.asUri()) - datetimeToMillis(inst.arg(0).asUri())), MATH_MILLIS_TID, null))), "the elapsed duration between two datetimes, normalized to a readable time unit", "datetime::<//2026.08:9/14/31/00/000?tz=+0000> - datetime::<//2026.08:9/14/30/00/000?tz=+0000>   [-- second::60.0 --]"),
+                                Scale.normalize(real((double) (datetimeToMillis(lhs.asUri()) - datetimeToMillis(inst.arg(0).asUri())), MATH_MILLIS_TID, null))), "the elapsed duration between two datetimes, normalized to a readable time unit", "datetime::<//2026.08:9/14/31/00/000?tz=+0000> - datetime::<//2026.08:9/14/30/00/000?tz=+0000>   [-- second::60.0 --]"),
                         // uri -> datetime identity cast (predicate validates in Type.apply)
                         docWrap(instC(AS_INST_TID.dom(URI_TID).rng(MATH_DATETIME_TID), lst(URI_TYPE), (lhs, inst) -> lhs.asUri().tid(MATH_DATETIME_TID)), "cast a uri to a datetime — the datetime predicate validates the uri structure first", "<//2026.08:9/14/30/52/123?tz=+0000>.as(datetime::T)   [-- datetime::<//2026.08:9/14/30/52/123?tz=+0000> --]"),
                         docWrap(instC(AS_INST_TID.dom(MATH_DATETIME_TID).rng(INT_TID), lst(INT_TYPE), (lhs, inst) -> jnt(datetimeToMillis(lhs.asUri()))), "a datetime to epoch millis", "datetime::<//2026.08:9/14/30/52/123?tz=+0000>.as(int::T)   [-- 1786285852123 (the epoch millis of that moment) --]"),
@@ -1440,16 +981,13 @@ public class mathInstSet extends AbstractInstSet {
                             formatter.setTimeZone(TimeZone.getTimeZone(ZoneId.systemDefault()));
                             return str(formatter.format(date));
                             }),*/
-                        docWrap(instC(MATH_INST_TID.extend("normalize").dom(MATH_TIME_TID).rng(MATH_TIME_TID), lst(), (lhs, inst) -> normalizeTime(lhs.asReal())), "auto-scale a duration to the most human readable time unit", "millis::2500.0.normalize()   [-- second::2.5 --]"),
-                        docWrap(instC(MATH_INST_TID.extend("normalize").dom(MATH_DATASIZE_TID).rng(MATH_DATASIZE_TID), lst(), (lhs, inst) -> normalizeData(lhs.asReal())), "auto-scale a data size to the most human readable data unit", "bB::2097152.0.normalize()   [-- mB::2.0 --]"),
-                        docWrap(instC(MATH_INST_TID.extend("normalize").dom(MATH_METRIC_TID).rng(MATH_METRIC_TID), lst(), (lhs, inst) -> normalizeMetric(lhs.asReal())), "auto-scale a metric distance to the most human readable metric unit", "mm::2500.0.normalize()   [-- meter::2.5 --]"),
-                        docWrap(instC(MATH_INST_TID.extend("normalize").dom(MATH_IMPERIAL_TID).rng(MATH_IMPERIAL_TID), lst(), (lhs, inst) -> normalizeImperial(lhs.asReal())), "auto-scale an imperial distance to the most human readable imperial unit", "inch::24.0.normalize()   [-- foot::2.0 --]"),
-                        // metric / imperial distance: within-system casts, and the two cross-system
-                        // mappings (metric <-> imperial) bridged through 25.4 mm per inch
-                        docWrap(instC(AS_INST_TID.dom(MATH_METRIC_TID).rng(MATH_METRIC_TID), lst(METRIC_TYPE), (lhs, inst) -> convertTo(lhs, inst.arg(0).vid())), "convert a metric distance to another metric unit", "meter::1500.0.as(km::T)   [-- km::1.5 --]"),
-                        docWrap(instC(AS_INST_TID.dom(MATH_IMPERIAL_TID).rng(MATH_IMPERIAL_TID), lst(IMPERIAL_TYPE), (lhs, inst) -> convertTo(lhs, inst.arg(0).vid())), "convert an imperial distance to another imperial unit", "inch::144.0.as(yard::T)   [-- yard::4.0 --]"),
-                        docWrap(instC(AS_INST_TID.dom(MATH_METRIC_TID).rng(MATH_IMPERIAL_TID), lst(IMPERIAL_TYPE), (lhs, inst) -> convertTo(lhs, inst.arg(0).vid())), "convert a metric distance to an imperial one — bridged through the exact 25.4 millimeters per inch", "meter::1.0.as(inch::T)   [-- inch::39.37007874015748 --]"),
-                        docWrap(instC(AS_INST_TID.dom(MATH_IMPERIAL_TID).rng(MATH_METRIC_TID), lst(METRIC_TYPE), (lhs, inst) -> convertTo(lhs, inst.arg(0).vid())), "convert an imperial distance to a metric one — bridged through the exact 25.4 millimeters per inch", "foot::1.0.as(cm::T)   [-- cm::30.48 --]"),
+                        docWrap(instC(MATH_INST_TID.extend("normalize").dom(REAL_TID).rng(REAL_TID), lst(), (lhs, inst) -> Scale.normalize(lhs)),
+                                "the quantity in the most readable unit of its scale: the largest sibling unit that measures it at 2 or more, else the smallest, so a quantity normalizes to one value whatever unit it is written in. A value in no unit, and a temperature, is as it is",
+                                "millis::2500.0.normalize()   [-- second::2.5 --]",
+                                "hour::1.5.normalize()        [-- minute::90.0 --]",
+                                "bB::2097152.0.normalize()    [-- mB::2.0 --]",
+                                "mm::2500.0.normalize()       [-- meter::2.5 --]",
+                                "inch::24.0.normalize()       [-- foot::2.0 --]"),
                         docWrap(instC(MATH_COS_INST_TID.dom(ALL.maybe()).rng(REAL_TID), lst(as_(REAL_TYPE).tryToInst()), (lhs, inst) -> real(Math.cos(inst.arg(0).realValue()))), "the cosine (radians) of a real", "cos(1.0)   [-- 0.5403023058681398 --]"),
                         docWrap(instC(MATH_SIN_INST_TID.dom(ALL.maybe()).rng(REAL_TID), lst(REAL_TYPE), (lhs, inst) -> real(Math.sin(inst.arg(0).realValue()))), "the sine (radians) of a real", "sin(1.0)   [-- 0.8414709848078965 --]"),
                         docWrap(instC(MATH_TAN_INST_TID.dom(ALL.maybe()).rng(REAL_TID), lst(REAL_TYPE), (lhs, inst) -> real(Math.tan(inst.arg(0).realValue()))), "the tangent (radians) of a real", "tan(1.0)   [-- 1.557407724654902 --]"),

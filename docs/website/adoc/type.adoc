@@ -246,7 +246,7 @@ natc::-2                                              [-- <4> --]
 ==== Normalizing Constructors
 
 Constructor normalizes: value to normal form, normal values untouched.
-Time units refine `time::T` refines `real::T`, converting units.
+A unit does the like by its scale: time units refine `time::T` refines `real::T`, and a cast measures a time in its unit.
 Snowbutt: 26 h; Punky: 1.5 h.
 
 [mtron]
@@ -329,7 +329,7 @@ fuzzy_laid    -> datetime::<//2026.12:2/1/30/00/000?tz=-0700>      [-- <3> --]
 [discrete]
 ==== Algebra Inheritance
 
-Grams/hours/ages compute as refined numbers: declaring nothing inherits first declaration on path to root, unchanged; `obj` names declaring type, at absolute addresses (`/farm/grams`).
+Grams/hours/ages compute as refined numbers: a facet not declared is inherited from the first declaration stating it on the path to root, unchanged; `obj` names the type whose algebra it is, at absolute addresses (`/farm/grams`).
 
 [mtron]
 ----
@@ -337,7 +337,7 @@ real::T@/farm/grams                                        [-- <1> --]
 */farm/grams?decq.eq(*/m/real?decq)                        [-- <2> --]
 {/farm/grams::61.5,/farm/grams::57.25}.order()             [-- <3> --]
 /farm/grams::61.5 + /farm/grams::57.25                     [-- <4> --]
-*/m/math/time/hour?decq.eq(*/m/real?decq)                  [-- <5> --]
+*/m/math/time/hour?decq.>>theory.eq(*/m/real?decq.>>theory) [-- <5> --]
 {hour::27.0,hour::26.0}.order()                            [-- <6> --]
 {hour::26.0,minute::90.0}.order()                          [-- <7> --]
 hour::26.0.gt(minute::90.0)                                [-- <8> --]
@@ -347,7 +347,7 @@ hour::26.0.gt(minute::90.0)                                [-- <8> --]
 <2> `grams` declares nothing, so it reads `real`'s declaration.
 <3> Two eggs compare by `real`'s order, the lighter first...
 <4> ...and weigh together by `real`'s plus.
-<5> `hour` refines `time`, which refines `real`, and neither declares an algebra: the constructor normalizes, it declares nothing.
+<5> `hour` refines `time`, which refines `real`: `hour` declares its scale alone, so it reads `real`'s theory beside it.
 <6> Hours sort as reals do.
 <7> Hours and minutes normalize to one `time` and order: 90 minutes is an hour and a half, before 26 hours...
 <8> ...and compare the same way: 26 hours is more than 90 minutes.

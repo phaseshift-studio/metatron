@@ -38,6 +38,7 @@ import java.util.function.Supplier;
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.algebra.Algebra;
 import studio.phaseshift.metatron.algebra.PendingWrites;
+import studio.phaseshift.metatron.algebra.Scale;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
@@ -61,9 +62,9 @@ import studio.phaseshift.metatron.util.Tuple;
  * }</pre>
  *
  * <p>A TYPE IS A WRITE, NOT A REGISTRATION. Creating one means writing {@code (vid, type)} — plus the declaration
- * that sits beside it, its algebra at {@code vid?decq} and its documentation at {@code vid?docq} — because the
- * instruction set that OWNS the address is what indexes it. That is how mtron creates a type (a write through
- * {@code Machine}), and Java takes the same road here rather than keeping a private registry beside it.
+ * that sits beside it, its algebra and scales at {@code vid?decq} and its documentation at {@code vid?docq} —
+ * because the instruction set that OWNS the address is what indexes it. That is how mtron creates a type (a write
+ * through {@code Machine}), and Java takes the same road here rather than keeping a private registry beside it.
  *
  * <p>AND THE WRITE IS QUEUED. A type is created during its instruction set's static initialization, before a machine
  * exists and before that set's space is mounted, so {@link #create()} composes the value and hands the writes to
@@ -134,6 +135,11 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
      * is what composes one.
      */
     private Algebra algebra;
+
+    /**
+     * The scales the type measures on, by name, each its factor and offset ({@link #scale(fURI, double, double)}).
+     */
+    private final Map<fURI, double[]> scales = new LinkedHashMap<>();
 
     /**
      * The instructions the type declares, in declaration order, each with the documentation it stated.
@@ -404,6 +410,27 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
                 instC(Tokens.INST_CTOR_TID.dom(ALL.maybe()).rng(this.vid), lst(), (lhs, inst) -> supplier.get()));
     }
 
+    // ============================ the scale ============================
+
+    /**
+     * DECLARE the type a UNIT on {@code scale}, one of it holding {@code factor} of the scale's base unit
+     * ({@link Scale}). It is persisted beside the type at {@code vid?decq}, as its {@code scale} facet. A value of
+     * another unit on the scale is measured in this one as it is cast, constructed or retagged to it, and a value of
+     * another scale is refused.
+     */
+    public TypeBuilder scale(final fURI scale, final double factor) {
+        return this.scale(scale, factor, 0.0d);
+    }
+
+    /**
+     * {@link #scale(fURI, double)} for a unit whose zero lies {@code offset} of its own steps above the scale's zero,
+     * as a degree celsius's lies 273.15 degrees above absolute zero: {@code base = (value + offset) * factor}.
+     */
+    public TypeBuilder scale(final fURI scale, final double factor, final double offset) {
+        this.scales.put(scale, new double[]{factor, offset});
+        return this;
+    }
+
     // ============================ the algebra ============================
 
     /**
@@ -627,9 +654,9 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
 
     /**
      * CREATE the type: compose it from everything the chain stated and QUEUE the writes that publish it — the type at
-     * its {@code vid}, its documentation at {@code vid?docq}, its algebra at {@code vid?decq} — plus, for every
-     * instruction the type declared, the instruction itself at its contract address, its claim at {@code ?decq} and
-     * its documentation at {@code ?docq}. Nothing is written through a machine here: the owning instruction set
+     * its {@code vid}, its documentation at {@code vid?docq}, its algebra and scales at {@code vid?decq} — plus, for
+     * every instruction the type declared, the instruction itself at its contract address, its claim at {@code ?decq}
+     * and its documentation at {@code ?docq}. Nothing is written through a machine here: the owning instruction set
      * publishes the queue when its space is mounted.
      *
      * @return the type, exactly the value that will be written to {@link #vid()}
@@ -665,13 +692,20 @@ public final class TypeBuilder extends AbstractObjBuilder<TypeBuilder, Type> {
                     : Algebra.of(this.composedAlgebra())
                             .with(POSET_FORM, rec(mutableMap(uri(Tokens.ORDER), this.order), POSET_THEORY_TID, null));
             final Algebra declared = null == this.algebra ? composed : this.algebra;
-            if (null != declared)
-                PendingWrites.write(
-                        PendingWrites.decq(this.vid),
-                        rec(
-                                mutableMap(uri(Tokens.OBJ), type, uri(Tokens.THEORY), declared),
-                                QCollection.DECS_TID,
-                                null));
+            final Rec scale = this.scales.isEmpty() ? null : Scale.facet(this.scales);
+            if (null != declared || null != scale) {
+                final Map<Obj, Obj> facets = new LinkedHashMap<>();
+                facets.put(uri(Tokens.OBJ), type);
+                if (null != scale)
+                    facets.put(uri(Tokens.SCALE), scale);
+                if (null != declared)
+                    facets.put(uri(Tokens.THEORY), declared);
+                // built as decs::T's constructor builds it: running that constructor through the processor for every
+                // unit an instruction set mounts cost a mount ~35 ms a unit (2026-12-31)
+                PendingWrites.write(PendingWrites.decq(this.vid), new MRec(facets, QCollection.DECS_TID, null));
+            }
+            if (null != scale)
+                Scale.declare(type, scale);
             // ... AND STAGE WHO DECLARED THE INSTRUCTIONS, for the registering set to record in its own `inst` list
             if (!this.insts.isEmpty())
                 INSTS.computeIfAbsent(this.vid.basePath(), _key -> ConcurrentHashMap.newKeySet())

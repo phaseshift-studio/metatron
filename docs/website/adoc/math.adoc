@@ -7,7 +7,8 @@ The `/m/math` instruction set offers a collection of constants, types, and instr
 === Units of Measurement
 
 The subspace of __units of measurement__ offer sets of types that denote different scales of a particular physical metric.
-In particular, there are types for representing and converting between units of time, units of size, units of currency, units of distance, etc.
+In particular, there are types for representing and converting between units of time, units of size, units of currency, units of distance, units of temperature, etc.
+A unit's `?decq` states its scale: the units of one scale convert exactly, and a value of another scale is refused.
 A brief, example driven overview of these subspaces is provided below.
 
 [discrete]
@@ -78,7 +79,7 @@ gB::1.0.lt(kB::12000000.0)
 [discrete]
 ==== Distance
 
-The `/m/math/metric` and `/m/math/imperial` branches provide the following types, refining the nominal base types `metric::T` and `imperial::T`.
+The `/m/math/metric` and `/m/math/imperial` branches provide the following types, refining the nominal base types `metric::T` and `imperial::T`, both lengths (`length::T`).
 Conversions within a system use exact ratios; conversions between systems are bridged through 25.4 millimeters per inch.
 
 [cols="4a,8a",separator=🧱,role="table-bordered small center"]
@@ -86,6 +87,7 @@ Conversions within a system use exact ratios; conversions between systems are br
 🧱
 [mtron]
 ----
+length::T
 metric::T
 mm::T
 cm::T
@@ -110,6 +112,34 @@ yard::1760.0.as(mile::T)
 meter::1.0.as(inch::T)
 inch::1.0.as(mm::T)
 mile::1.0.as(km::T)
+----
+|===
+
+[discrete]
+==== Temperature
+
+The `/m/math/temperature` branch provides kelvin, celsius and fahrenheit, refining the nominal base type `temperature::T`.
+Their zeros differ as well as their sizes, and none is below absolute zero.
+
+[cols="4a,8a",separator=🧱,role="table-bordered small center"]
+|===
+🧱
+[mtron]
+----
+temperature::T
+kelvin::T
+celsius::T
+fahrenheit::T
+----
+
+🧱
+
+[mtron]
+----
+celsius::100.0.as(fahrenheit::T)
+fahrenheit::98.6.as(celsius::T)
+kelvin::0.0.as(celsius::T)
+celsius::37.0.eq(fahrenheit::98.6)
 ----
 |===
 

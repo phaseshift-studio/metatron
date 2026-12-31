@@ -21,10 +21,10 @@ package studio.phaseshift.metatron.isa.m.sys;
 import org.buildobjects.process.ProcBuilder;
 import org.buildobjects.process.ProcResult;
 import studio.phaseshift.metatron.BootLoader;
+import studio.phaseshift.metatron.algebra.Scale;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.math.mathInstSet;
 import studio.phaseshift.metatron.isa.m.sys.space.fsSpace;
 import studio.phaseshift.metatron.isa.m.sys.space.serialSpace;
 import studio.phaseshift.metatron.isa.m.sys.type.ThreadExecutor;
@@ -238,10 +238,10 @@ public class sysInstSet extends AbstractInstSet {
                             final long diskUsed = diskTotal - diskFree;
 
                             return rec(
-                                    uri("total_mem_jvm"), mathInstSet.normalizeData(real((double) totalMemory, MATH_BYTE_TID, null)),
-                                    uri("free_mem_jvm"), mathInstSet.normalizeData(real((double) freeMemory, MATH_BYTE_TID, null)),
-                                    uri("max_mem_mach"), mathInstSet.normalizeData(real((double) maxMemory, MATH_BYTE_TID, null)),
-                                    uri("used_mem_jvm"), mathInstSet.normalizeData(real((double) usedMemory, MATH_BYTE_TID, null)),
+                                    uri("total_mem_jvm"), Scale.normalize(real((double) totalMemory, MATH_BYTE_TID, null)),
+                                    uri("free_mem_jvm"), Scale.normalize(real((double) freeMemory, MATH_BYTE_TID, null)),
+                                    uri("max_mem_mach"), Scale.normalize(real((double) maxMemory, MATH_BYTE_TID, null)),
+                                    uri("used_mem_jvm"), Scale.normalize(real((double) usedMemory, MATH_BYTE_TID, null)),
                                     // THE PLATFORM, so a number can be READ across machines: a timing from a
                                     // different JVM/arch is not comparable to this one, and a collated profile
                                     // report that omitted this would invite exactly that comparison. These are
@@ -261,14 +261,14 @@ public class sysInstSet extends AbstractInstSet {
                                     uri("free_mach"), jnt((long) (100.0d * (1.0d - ((double) usedMemory / (double) maxMemory))), MATH_PERCENT_TID, null),
                                     uri("thread"), ThreadExecutor.instance().summary(),
                                     // physical machine: memory, cpu, and the root filesystem
-                                    uri("total_mem_phys"), mathInstSet.normalizeData(real((double) totalPhys, MATH_BYTE_TID, null)),
-                                    uri("free_mem_phys"), mathInstSet.normalizeData(real((double) freePhys, MATH_BYTE_TID, null)),
-                                    uri("used_mem_phys"), mathInstSet.normalizeData(real((double) usedPhys, MATH_BYTE_TID, null)),
+                                    uri("total_mem_phys"), Scale.normalize(real((double) totalPhys, MATH_BYTE_TID, null)),
+                                    uri("free_mem_phys"), Scale.normalize(real((double) freePhys, MATH_BYTE_TID, null)),
+                                    uri("used_mem_phys"), Scale.normalize(real((double) usedPhys, MATH_BYTE_TID, null)),
                                     uri("cpu_load"), real(cpuLoad * 100.0d),
                                     uri("cpu_model"), str(cpuModelName()),
-                                    uri("disk_total"), mathInstSet.normalizeData(real((double) diskTotal, MATH_BYTE_TID, null)),
-                                    uri("disk_free"), mathInstSet.normalizeData(real((double) diskFree, MATH_BYTE_TID, null)),
-                                    uri("disk_used"), mathInstSet.normalizeData(real((double) diskUsed, MATH_BYTE_TID, null)));
+                                    uri("disk_total"), Scale.normalize(real((double) diskTotal, MATH_BYTE_TID, null)),
+                                    uri("disk_free"), Scale.normalize(real((double) diskFree, MATH_BYTE_TID, null)),
+                                    uri("disk_used"), Scale.normalize(real((double) diskUsed, MATH_BYTE_TID, null)));
                         }), "a summary of jvm + physical machine resources"),
                         docWrap(instC(SYS_INST_TID.extend("find_file").dom(ALL.maybe()).rng(LST_TID), rec(
                                         uri(NAME), STR_TYPE,
@@ -398,7 +398,7 @@ public class sysInstSet extends AbstractInstSet {
                                             if (0 != result.getExitValue())
                                                 throw MTronException.of("bash exited %d after %s: [stderr] %s [stdout] %s",
                                                         result.getExitValue(),
-                                                        mathInstSet.normalizeTime(real((double) result.getExecutionTime(), MATH_MILLIS_TID, null)),
+                                                        Scale.normalize(real((double) result.getExecutionTime(), MATH_MILLIS_TID, null)),
                                                         result.getErrorString(),
                                                         result.getOutputString());
                                             return Arrays.stream(result.getOutputString().split("\n")).map(MStr::str).collect(new CommonUtil.LstCollector());

@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.isa.m.type;
 
 import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.algebra.PendingWrites;
+import studio.phaseshift.metatron.algebra.Scale;
 import studio.phaseshift.metatron.algebra.TheoryHelper;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
@@ -1468,10 +1469,13 @@ public interface Inst extends Call {
          * AN OPERAND IS ALIGNED, NEVER CONSTRUCTED INTO A MEMBER (Marko, 2026-11-23: no type casting by coercion): a cast
          * builds through the type's constructor first ({@link Obj#as(Type)}), which would make an operand a value it is
          * not ({@code -3.eq(pos::3)} true, {@code preal::3.0.plus(-2.0)} {@code preal::5.0}), so only an operand the
-         * type already holds is cast to it: 90 minutes is still an hour and a half.
+         * type already holds is cast to it. A unit measures and coerces nothing: an operand in another unit of its scale
+         * is the same quantity, so it is measured in the unit before the unit type checks it ({@link Scale#convert}).
+         * 90 minutes is still an hour and a half, and -100 degrees celsius is 173.15 kelvin.
          */
         private static Obj aligned(final Obj operand, final Type type) {
-            if (!operand.test(type))
+            final boolean measures = !type.hasConstructor() && null != Scale.unit(type);
+            if (!measures && !operand.test(type))
                 throw MTronException.of("%s is not a %s [%s]", operand, type, type.isNominal() ? "nominal" : "structural");
             return operand.as(type);
         }

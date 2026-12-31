@@ -765,7 +765,7 @@ public class mInstSet extends AbstractInstSet {
                         docWrap(DOCS_TYPE,
                                 "a documentation structure to attach to objs and access via docq query processor"),
                         docWrap(DECS_TYPE,
-                                "an algebraic declaration to attach to objs and access via decq query processor"),
+                                "an algebraic declaration to attach to objs and access via decq query processor: a type's theory and scales, an instruction's laws. A type reads each facet it does not declare from the first declaration on its path that does"),
                         docWrap(DOCQ_TYPE, "documentation qproc",
                                 "*docq?docq [-- this documentation --]",
                                 "*int?docq  [-- documentation for int::T --]"),

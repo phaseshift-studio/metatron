@@ -724,15 +724,15 @@ public class mathInstSetTest extends AbstractInstSetTest {
                     "yard::2200.0.as(mile::T)                                                            % mile::1.25",
                     "mile::1.5.as(inch::T)                                                               % inch::95040.0",
 
-                    // cross-system metric → imperial (bridged through 25.4 mm per inch)
+                    // cross-system metric → imperial (on the length scale, an inch is 25400 micrometers)
                     "meter::1.0.as(inch::T)                                                              % inch::39.37007874015748",
                     "meter::1.0.as(foot::T)                                                              % foot::3.2808398950131235",
                     "meter::1.5.as(foot::T)                                                              % foot::4.921259842519685",
                     "mm::127.0.as(inch::T)                                                               % inch::5.0",
                     "cm::1.0.as(inch::T)                                                                 % inch::0.3937007874015748",
                     "dm::1.0.as(inch::T)                                                                 % inch::3.937007874015748",
-                    "km::1.0.as(mile::T)                                                                 % mile::0.6213711922373341",
-                    "km::1.0.as(foot::T)                                                                 % foot::3280.8398950131236",
+                    "km::1.0.as(mile::T)                                                                 % mile::0.621371192237334",
+                    "km::1.0.as(foot::T)                                                                 % foot::3280.839895013123",
 
                     // cross-system imperial → metric
                     "inch::1.0.as(mm::T)                                                                 % mm::25.4",
@@ -744,7 +744,7 @@ public class mathInstSetTest extends AbstractInstSetTest {
                     "mile::1.0.as(meter::T)                                                              % meter::1609.344",
                     "mile::1.0.as(km::T)                                                                 % km::1.609344",
 
-                    // within-system equality (routes through type constructors, not the as-instruction)
+                    // equality measures the rhs in the lhs's unit, within a system and across one
                     "foot::1.0.eq(inch::12.0)                                                            % true",
                     "yard::1.0.eq(foot::3.0)                                                             % true",
                     "mile::1.0.eq(yard::1760.0)                                                          % true",
@@ -753,6 +753,9 @@ public class mathInstSetTest extends AbstractInstSetTest {
                     "km::1.0.eq(meter::1000.0)                                                           % true",
                     "foot::12.0.eq(yard::1.0)                                                            % false",
                     "mm::5.0.eq(cm::1.0)                                                                 % false",
+                    "foot::1.0.eq(meter::0.3048)                                                         % true",
+                    "inch::1.0.eq(cm::2.54)                                                              % true",
+                    "mile::1.0.eq(km::1.609344)                                                          % true",
 
                     // nominal typing of metric and imperial units
                     "mm::5.0.isa(metric::T).count().gt(0)                                                % true",
@@ -761,6 +764,10 @@ public class mathInstSetTest extends AbstractInstSetTest {
                     "mile::1.0.isa(imperial::T).count().gt(0)                                            % true",
                     "mm::5.0.isa(imperial::T).count().gt(0)                                              % false",
                     "meter::5.0.isa(imperial::T).count().gt(0)                                           % false",
+
+                    // metric and imperial are both lengths
+                    "mm::5.0.isa(length::T).count().gt(0)                                                % true",
+                    "mile::1.0.isa(length::T).count().gt(0)                                              % true",
             },
             delimiter = '%',
             quoteCharacter = '~')
@@ -787,8 +794,8 @@ public class mathInstSetTest extends AbstractInstSetTest {
                     "dm::25.0.normalize()                       % meter::2.5",
                     "meter::2500.0.normalize()                  % km::2.5",
 
-                    // already the largest unit — stays put
-                    "km::1.5.normalize()                        % km::1.5",
+                    // under 2 of the largest unit — one unit down, as normalize reads the quantity, not its unit
+                    "km::1.5.normalize()                        % meter::1500.0",
             },
             delimiter = '%',
             quoteCharacter = '~')
@@ -813,12 +820,50 @@ public class mathInstSetTest extends AbstractInstSetTest {
                     "foot::15.0.normalize()                     % yard::5.0",
                     "yard::7200.0.normalize()                   % mile::4.090909090909091",
 
-                    // already the largest unit — stays put
-                    "mile::1.5.normalize()                      % mile::1.5",
+                    // under 2 of the largest unit — one unit down, as normalize reads the quantity, not its unit
+                    "mile::1.5.normalize()                      % yard::2640.0",
             },
             delimiter = '%',
             quoteCharacter = '~')
     public void testImperialNormalize(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * TEMPERATURE IS AN INTERVAL SCALE (Marko, 2026-12-30): kelvin, celsius and fahrenheit differ in their zeros as well
+     * as their sizes, so a temperature converts by both, exactly in decimals, and none is below absolute zero. Normalize
+     * leaves a temperature as it is, no unit of it being more readable than another.
+     */
+    @Training(
+            instruction = "what does the mtron expression {{{code}}} evaluate to?",
+            input = "{{{code}}}",
+            output = "{{{expected}}}")
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                    "celsius::100.0.as(fahrenheit::T)                       % fahrenheit::212.0",
+                    "fahrenheit::212.0.as(celsius::T)                       % celsius::100.0",
+                    "fahrenheit::98.6.as(celsius::T)                        % celsius::37.0",
+                    "celsius::-40.0.as(fahrenheit::T)                       % fahrenheit::-40.0",
+                    "celsius::0.0.as(kelvin::T)                             % kelvin::273.15",
+                    "kelvin::0.0.as(celsius::T)                             % celsius::-273.15",
+                    "kelvin::0.0.as(fahrenheit::T)                          % fahrenheit::-459.67",
+                    "kelvin::300.0.as(fahrenheit::T)                        % fahrenheit::80.33",
+                    "celsius::37.0.eq(fahrenheit::98.6)                     % true",
+                    "celsius::-100.0.lt(kelvin::200.0)                      % true",
+                    "{kelvin::200.0,celsius::-100.0,fahrenheit::-100.0}.order() % [celsius::-100.0,fahrenheit::-100.0,kelvin::200.0]",
+                    // nothing is colder than absolute zero
+                    "kelvin::-1.0                                           % <ERROR>",
+                    "celsius::-273.16                                       % <ERROR>",
+                    "fahrenheit::-460.0                                     % <ERROR>",
+                    "-1.0.as(kelvin::T)                                     % <ERROR>",
+                    // a temperature is no time, and normalizes to itself
+                    "celsius::25.0.as(second::T)                            % <ERROR>",
+                    "celsius::25.0.normalize()                              % celsius::25.0",
+            },
+            delimiter = '%',
+            quoteCharacter = '~')
+    public void testTemperature(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
@@ -1104,15 +1149,16 @@ public class mathInstSetTest extends AbstractInstSetTest {
 
     /**
      * A TYPE THAT DECLARES NOTHING HAS THE ALGEBRA ON ITS PATH (Marko, 2026-12-02): time refines real and declares
-     * nothing, and second refines time and declares nothing either (its constructor is a normalization), so both read
-     * real's declaration and sort by real's order. nat declares its own, its order among it, and two units meet in one
-     * (Marko, 2026-12-13): three seconds sort before a minute.
+     * nothing, so it reads real's declaration, and second refines time and declares its scale alone (Marko,
+     * 2026-12-30), so it reads real's theory beside it. Both sort by real's order. nat declares its own, its order among
+     * it, and two units meet in one (Marko, 2026-12-13): three seconds sort before a minute.
      */
     @ParameterizedTest
     @CsvSource(
             value = {
                     "*/m/math/time?decq.eq(*/m/real?decq)                  % true",
-                    "*/m/math/time/second?decq.eq(*/m/real?decq)           % true",
+                    "*/m/math/time/second?decq.eq(*/m/real?decq)           % false",
+                    "*/m/math/time/second?decq.>>theory.eq(*/m/real?decq.>>theory) % true",
                     "*/m/math/nat?decq.eq(*/m/int?decq)                    % false",
                     "{nat::3,nat::1,nat::2}.order()                        % [nat::1,nat::2,nat::3]",
                     "{second::3.0,second::1.0,second::2.0}.order()         % [second::1.0,second::2.0,second::3.0]",

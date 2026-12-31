@@ -214,9 +214,11 @@ what `f` computes; compare two computed values with `eq`.
 
 ### casting
 
-`.as(T)` admits, then constructs: the predicate stack type checks the value, and only an admitted value is given
-`T`'s name and run through `T`'s constructor, if it has one. What admits a value depends on the kind of type it is
-cast to.
+`.as(T)` gives a value `T`'s name once `T` admits it. A type with a constructor builds from the value first (see
+*constructors*), and a unit measures a value of another unit of its scale in its own (`hour::1.5.as(minute::T)` is
+`minute::90.0`, see *scales* in the [math instruction set](math-instset-mtron.md)); the predicate stack type checks what
+was built. Any other type type checks the value as it is. What admits a value depends on the kind of type it is cast
+to.
 
 A **structural** type admits by structure, whatever name the value already carries. A hen whose name has two words
 is, by structure, a human:
@@ -557,8 +559,18 @@ int::T[?>=0]@/farm/eggs
 ~::compiler/process/typer/audit(/farm/eggs::T)>>theory       [-- the declaration replaced int's ring --]
 ```
 
-A declaration replaces the inherited one whole; it does not merge with it. Writing back a declaration identical to the
-inherited one stores nothing, and the type keeps following its path.
+A declaration's facets are inherited one by one. A facet the type declares replaces the inherited one whole and does not
+merge with it, and each facet it does not declare is read from the first declaration on its path that states it. The
+`obj` names the type whose algebra the declaration carries. A millisecond declares its scale (see *scales* in the
+[math instruction set](math-instset-mtron.md)) and computes by real's algebra:
+
+```mtron_pre
+*/m/math/time/millis?decq.>>scale                  [-- its own --]
+*/m/math/time/millis?decq.>>obj                    [-- real::T: the theory it reads is real's --]
+```
+
+Writing back what a type reads stores nothing, and the type keeps following its path. A read written back with a facet
+changed stores that facet beside the type's own, never a copy of what the type inherits.
 
 ### ordering a type by a projection
 
@@ -578,13 +590,15 @@ unblocked. A blocked `|>>age` would hand the comparator the code itself, which n
 ### order across types
 
 Two types of one carrier meet in one: hours and minutes both refine `real`, so mtron casts one value into the other's
-type before it compares them, as `gt` and its kin cast their lhs, and a sort keeps the values as written. A pair is
-cast into the type whose path sorts first, and into the other when that type refuses the value (`nat::130` is no age
-under 120). Two carriers share no order:
+type before it compares them, as `gt` and its kin cast their lhs, and a sort keeps the values as written. Hours and
+minutes are units of one scale, so the cast measures 90 minutes as an hour and a half. A pair is cast into the type
+whose path sorts first, and into the other when that type refuses the value (`nat::130` is no age under 120). Units of
+two scales, and two carriers, share no order:
 
 ```mtron_pre
 {hour::26.0,minute::90.0}.order()                   [-- [minute::90.0,hour::26.0]: 90 minutes is an hour and a half --]
 hour::26.0.gt(minute::90.0)                         [-- true: 26 hours is more than 90 minutes --]
+[ERROR] {hour::1.0,meter::1.0}.order()                                    [-- a time and a length share no order --]
 [ERROR] {datetime::<//2026.12:2/8/00/00/000?tz=+0000>,'punky'}.order()   [-- a datetime and a str share no order --]
 ```
 

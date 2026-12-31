@@ -29,6 +29,7 @@ import dev.langchain4j.model.output.Response;
 import dev.langchain4j.service.AiServices;
 import dev.langchain4j.service.tool.ToolErrorHandlerResult;
 import dev.langchain4j.service.tool.ToolExecution;
+import studio.phaseshift.metatron.algebra.Scale;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.ai.llm.LLMFactory;
@@ -732,7 +733,7 @@ public class Agent extends MRec {
             result.put(CHAT, chatObj.apply(this))
                     .put(USER, str(this.userMessage()))
                     .put(TIME, mathInstSet.nowDatetime())
-                    .put(RUNTIME, mathInstSet.normalizeTime(real((double) elapsed, MATH_MILLIS_TID, null)));
+                    .put(RUNTIME, Scale.normalize(real((double) elapsed, MATH_MILLIS_TID, null)));
             if (null != scan && !scan.isEmpty())
                 result.put(WATERMARK, scan.list());
             this.currentResult = result;

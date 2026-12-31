@@ -1586,7 +1586,8 @@ public final class QCollection {
                     uri(CONVERSE).maybe(), ALL_TYPE,
                     uri(DERIVATION).maybe(), ALL_TYPE,
                     uri(FORM).maybe(), ALL_TYPE,
-                    uri(INST).maybe(), ALL_TYPE))
+                    uri(INST).maybe(), ALL_TYPE,
+                    uri(SCALE).maybe(), ALL_TYPE))
             .constructor(input -> new MRec(addressedFields(input, DECQ), DECS_TID, null))
             .create();
     /**
@@ -1599,14 +1600,14 @@ public final class QCollection {
     }
 
     /**
-     * THE DECLARATION A TYPE READS — the {@code decs::T} its {@code ?decq} answers (its own, or the first on its
-     * path: {@link #decQ}), else noobj. A frame's stack reads a relative name in its frames and never runs the q-procs
-     * it hosts, so a one-off type's own {@code ?decq} answers its binding (the type itself), or a declaration its frame
-     * wrote under that key. A one-off type (one a frame binds by a relative name, or one with no name) therefore has its
-     * path traversed here: its own declaration if its frame wrote one, else its parent's (Marko, 2026-12-02: an algebra
-     * worth writing is written at a stable address), up to the first absolute address, whose read traversals the rest
-     * through this same method. The traversal ends at a base type, at the root, and at a parent whose path returns to the
-     * type.
+     * THE DECLARATION A TYPE READS — the {@code decs::T} its {@code ?decq} answers (its own, each facet it does not
+     * declare inherited ({@link #inherited}), or the first on its path: {@link #decQ}), else noobj. A frame's stack
+     * reads a relative name in its frames and never runs the q-procs it hosts, so a one-off type's own {@code ?decq}
+     * answers its binding (the type itself), or a declaration its frame wrote under that key. A one-off type (one a
+     * frame binds by a relative name, or one with no name) therefore has its path traversed here: its own declaration
+     * if its frame wrote one, else its parent's (Marko, 2026-12-02: an algebra worth writing is written at a stable
+     * address), up to the first absolute address, whose read traversals the rest through this same method. The
+     * traversal ends at a base type, at the root, and at a parent whose path returns to the type.
      */
     public static Obj declaration(final Type type) {
         final Obj declared = null == type.vid() || type.isRootType()
@@ -1620,6 +1621,53 @@ public final class QCollection {
                 || parent.pathIncludes(type)
                 ? noobj()
                 : declaration(parent);
+    }
+
+    /**
+     * A TYPE INHERITS EACH FACET IT DOES NOT DECLARE (Marko, 2026-12-30: a unit declares its scale and computes by
+     * real's algebra): the declaration the type at {@code address} wrote, with every facet it lacks read from the first
+     * declaration on its path that states it ({@link #declaration}), as a type that declares nothing reads the first
+     * declaration on its path whole. A declared facet replaces the inherited one whole. The obj names the type whose
+     * algebra the declaration carries, as an inherited theory is stated in its declarer's terms:
+     * {@code *millis?decq} reads {@code decs::[obj=>real::T,scale=>[…],theory=>[…]]}. A declaration about an
+     * instruction is its own, as is a base type's, whose path ends at it.
+     */
+    private static Obj inherited(final Rec own, final fURI address) {
+        final Obj named = own.atDirect(uri(OBJ));
+        if (!named.isType() || named.asType().isBaseType())
+            return own;
+        final Obj declared = Machine.read(address.big());
+        if (!declared.isType())
+            return own;
+        final Type type = declared.asType();
+        final Type parent = type.parentType();
+        if (type.isBaseType() || parent.isRootType() || null == parent.vid() || parent.pathIncludes(type))
+            return own;
+        final Obj above = declaration(parent);
+        if (!above.isRec())
+            return own;
+        final Map<Obj, Obj> facets = new LinkedHashMap<>();
+        final boolean algebra = !own.atDirect(uri(THEORY)).isNoObj() || above.asRec().atDirect(uri(THEORY)).isNoObj();
+        facets.put(uri(OBJ), (algebra ? own : above.asRec()).atDirect(uri(OBJ)));
+        own.jvm().forEach(facets::putIfAbsent);
+        above.asRec().jvm().forEach(facets::putIfAbsent);
+        // built as decs::T's constructor builds it, never through it: this is every read of a unit's ?decq
+        return facets.size() == own.jvm().size() ? own : new MRec(facets, DECS_TID, null);
+    }
+
+    /**
+     * WHAT AN EDITED READ DECLARES: of the facets {@code write} states, those the type declares itself ({@code own})
+     * and those the edit changed from what the type reads ({@code reads}), about the type {@code own} is about. A facet
+     * it reads unchanged from its path stays its ancestor's ({@link #inherited}).
+     */
+    private static Obj edited(final Rec write, final Rec reads, final Rec own) {
+        final Map<Obj, Obj> facets = new LinkedHashMap<>();
+        facets.put(uri(OBJ), own.atDirect(uri(OBJ)));
+        write.jvm().forEach((facet, value) -> {
+            if (!facet.equals(uri(OBJ)) && (!own.atDirect(facet).isNoObj() || !value.equals(reads.atDirect(facet))))
+                facets.put(facet, value);
+        });
+        return new MRec(facets, DECS_TID, null);
     }
 
     /** A space whose collection addresses resolve to schema declarations. */
@@ -1659,32 +1707,40 @@ public final class QCollection {
                     // the
                     // test was most of the cost of every such re-write (measured 2026-11-08, ~270 µs a write)
                     if (obj.equals(declarations.read(address))) return obj;
-                    // A READ WRITTEN BACK DECLARES NOTHING (AGENTS.md §6): a type that declares nothing reads the first
-                    // declaration on its path (preRead), and storing that copy would shadow the ancestor's for good.
-                    // Only
-                    // a declaration whose obj is another type can be one, so only it is read against
+                    // A READ WRITTEN BACK DECLARES NOTHING (AGENTS.md §6): a type reads each facet it does not declare
+                    // from the first declaration on its path that does (preRead), and storing that copy would shadow
+                    // the ancestor's for good. Only a declaration whose obj is another type can be one, so only it is
+                    // read against: what the type reads already is stored as nothing, and a read the writer edited
+                    // keeps, beside the type's own facets, only the facets the edit changed
                     final Obj named = obj.isRec() ? obj.asRec().atDirect(uri(OBJ)) : noobj();
+                    Obj claim = obj;
                     if (named.isType()
                             && null != named.asType().vid()
-                            && declarations.read(address).isNoObj()
-                            && !address.basePath().equals(named.asType().vid().basePath())
-                            && obj.equals(Machine.read(vidBig))) return obj;
+                            && !address.basePath().equals(named.asType().vid().basePath())) {
+                        final Obj reads = Machine.read(vidBig);
+                        if (obj.equals(reads)) return obj;
+                        final Obj own = declarations.read(address);
+                        if (own.isRec() && reads.isRec()) {
+                            claim = edited(obj.asRec(), reads.asRec(), own.asRec());
+                            if (claim.equals(own)) return claim;
+                        }
+                    }
                     // a claim a test VM admitted at this address in an earlier boot passed the tests below then
                     final Map<fURI, Obj> admitted = ADMITTED;
-                    if (null == admitted || obj.isNoObj() || !obj.equals(admitted.get(address))) {
+                    if (null == admitted || claim.isNoObj() || !claim.equals(admitted.get(address))) {
                         // a declaration is about an obj: only a decs::T is stored (noobj, the override, clears it)
-                        if (!obj.isNoObj() && !obj.test(DECS_TYPE))
-                            return fail(MTronException.of("%s is not a decs::T declaration", obj));
-                        // ... and a new claim is stored only when it is sound: a law outside law::T, or an equation that
-                        // cannot
-                        // run both ways, is refused (a claim the store holds was admitted when it was received)
-                        final Obj refused = obj.isNoObj() ? noobj() : VALIDATE.apply(obj.asRec());
+                        if (!claim.isNoObj() && !claim.test(DECS_TYPE))
+                            return fail(MTronException.of("%s is not a decs::T declaration", claim));
+                        // ... and a new claim is stored only when it is sound: a law outside law::T, an equation that
+                        // cannot run both ways, or a scale without a factor, is refused (a claim the store holds was
+                        // admitted when it was received)
+                        final Obj refused = claim.isNoObj() ? noobj() : VALIDATE.apply(claim.asRec());
                         if (refused.isFail()) return refused;
-                        if (null != admitted && !obj.isNoObj()) admitted.put(address, obj);
+                        if (null != admitted && !claim.isNoObj()) admitted.put(address, claim);
                     }
-                    declarations.write(address, obj);
-                    EVICT.accept(address, obj);
-                    return obj;
+                    declarations.write(address, claim);
+                    EVICT.accept(address, claim);
+                    return claim;
                 })
                 .preRead((vid) -> {
                     final fURI bare = vid.removeQ(DECQ);
@@ -1696,6 +1752,8 @@ public final class QCollection {
                     }
                     if (decl.isNoObj()) // a contract-specific fallback
                         decl = declarations.read(bare.big());
+                    if (decl.isRec())
+                        return inherited(decl.asRec(), bare);
                     if (decl.isNoObj() && Machine.current().memory().hasSpaceFor(bare)
                             && Machine.current().memory().getSpaceFor(bare) instanceof SchemaDeclarations schema)
                         decl = schema.labelDeclaration(bare);

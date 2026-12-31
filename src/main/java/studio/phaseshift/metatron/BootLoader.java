@@ -22,6 +22,7 @@ package studio.phaseshift.metatron;
 import org.slf4j.bridge.SLF4JBridgeHandler;
 import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.algebra.PendingWrites;
+import studio.phaseshift.metatron.algebra.Scale;
 import studio.phaseshift.metatron.algebra.TheoryHelper;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
@@ -171,6 +172,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
      * <ul>
      *   <li>{@link Law.Helper#reset()} — the derivations snapshot (the defining equations instructions declare);</li>
      *   <li>{@link TheoryHelper#reset()} — the algebra memo (each type's algebra, as its {@code ?decq} answered);</li>
+     *   <li>{@link Scale#reset()} — the units the boot's {@code ?decq} writes declared (Java's units remain);</li>
      *   <li>{@code QCollection.LAZY_PUBLISH} — the reader hook, reinstalled by {@link PendingWrites#install()}.</li>
      * </ul>
      *
@@ -190,6 +192,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
     public static void resetMemos() {
         Law.Helper.reset();
         TheoryHelper.reset();
+        Scale.reset();
         QCollection.LAZY_PUBLISH = address -> false;
     }
 

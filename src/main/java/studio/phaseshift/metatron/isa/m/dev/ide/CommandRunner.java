@@ -18,8 +18,8 @@
 
 package studio.phaseshift.metatron.isa.m.dev.ide;
 
+import studio.phaseshift.metatron.algebra.Scale;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.math.mathInstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.util.CommonUtil;
@@ -94,7 +94,7 @@ public final class CommandRunner {
         }
         final Map<Obj, Obj> map = new LinkedHashMap<>();
         map.put(uri("status"), uri(exit == 0 && fails.isEmpty() ? SUCCESS : ERROR));
-        map.put(uri("runtime"), mathInstSet.normalizeTime(real((double) (System.currentTimeMillis() - start), MATH_MILLIS_TID, null)));
+        map.put(uri("runtime"), Scale.normalize(real((double) (System.currentTimeMillis() - start), MATH_MILLIS_TID, null)));
         if (!command.isBlank()) map.put(uri("command"), str(command));
         // the output is stored at a minted temp uri and referenced lazily — only >>output (the
         // !* auto_from deref) materializes the str{*} line-stream, keeping the result rec compact

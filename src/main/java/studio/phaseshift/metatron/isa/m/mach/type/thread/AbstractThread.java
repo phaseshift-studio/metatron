@@ -19,6 +19,7 @@
 package studio.phaseshift.metatron.isa.m.mach.type.thread;
 
 import studio.phaseshift.metatron.BootLoader;
+import studio.phaseshift.metatron.algebra.Scale;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.math.mathInstSet;
@@ -451,7 +452,7 @@ public abstract class AbstractThread extends MRec implements mThread, Closeable,
         if (!this.jvm().containsKey(uri(TIME)))
             return real(0.0d, MATH_MILLIS_TID, null);
         final long end = 0L == this.endMillis ? System.currentTimeMillis() : this.endMillis;
-        return mathInstSet.normalizeTime(
+        return Scale.normalize(
                 real((double) end - mathInstSet.datetimeToMillis(this.at(TIME)), MATH_MILLIS_TID, null));
     }
 
