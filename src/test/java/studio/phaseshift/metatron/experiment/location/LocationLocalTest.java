@@ -59,7 +59,8 @@ import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
  * A through D read, parse, split and write respectively. E drains the stored records. F through K compare
  * counting records, mapping to one before counting, two projections, a filter and the map/sum derivation.
  * Use -Dlocations.casts=true to run only A, B, the explicit json-to-rec signature (L) and the same
- * JSON reader called during Java iteration (M). The fixture exercises all stages by default.
+ * JSON reader called during Java iteration (M), then repeat B with the file type declared (N).
+ * The fixture exercises all stages by default.
  */
 @Isolated("Mounts a local file space and memory space")
 public class LocationLocalTest extends Experiment {
@@ -80,7 +81,7 @@ public class LocationLocalTest extends Experiment {
         assertEquals(Files.size(source), offset, "expected LF-terminated JSON records");
         Collections.shuffle(lines, new Random(42));
         InstSet.importInstSet(MATH_ISA_TID);
-        run("fsspace::[pattern=>fs:#,q=>[mimeq::[=>]],route=>[fs:=><.>]]@::mem/space/fs;");
+        run("fsspace::[pattern=>fs:#,q=>[mimeq::[=>],typeq::[=>]],route=>[fs:=><.>]]@::mem/space/fs;");
         Files.writeString(this.results, "rows,stage,start,stop,ms,result\n");
         try (final Recording flight = Boolean.getBoolean("locations.jfr") ? new Recording() : null) {
             if (null != flight) {
@@ -128,6 +129,17 @@ public class LocationLocalTest extends Experiment {
             if (casts || null == System.getProperty("locations.local")) {
                 assertEquals(decoded, this.stage(rows, "L", read + ".as?rec<=json(rec::T)", rows, false));
                 assertEquals(decoded, this.stage(rows, "M", read, rows, false));
+                final String declaration = "<fs:" + file + "?typeq>";
+                run(declaration + " -> json{*}::T");
+                try {
+                    assertEquals(Machine.evaluate("json{*}::T"), Machine.evaluate("*" + declaration));
+                    final String plan = Machine.evaluate(parse + ".explain()>>format").strValue();
+                    assertTrue(plan.lines().anyMatch(line -> line.stripLeading().startsWith("as ")
+                            && line.contains("json::T") && line.contains("rec::T") && line.contains("<j>")), plan);
+                    assertEquals(decoded, this.stage(rows, "N", parse, rows, false));
+                } finally {
+                    run(declaration + " -> noobj");
+                }
                 if (casts) return;
             }
             this.stage(rows, "C", split, rows, false);

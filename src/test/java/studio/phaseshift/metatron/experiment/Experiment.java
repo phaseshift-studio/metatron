@@ -31,14 +31,14 @@ public abstract class Experiment extends AbstractMetatronTest {
 
     protected static void cluster() {
         InstSet.importInstSet(MATH_ISA_TID);
-        run("fsspace::[pattern=>fs:#,q=>[mimeq::[=>]],route=>[fs:=><.>]]@::mem/space/fs;");
+        run("fsspace::[pattern=>fs:#,q=>[mimeq::[=>],typeq::[=>]],route=>[fs:=><.>]]@::mem/space/fs;");
         run("import(/m/strct,strct);");
         run("import(*<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr);");
         run("[//1,//2,//3].harvest(*clstr:topo/clique,*clstr:)");
         run("move(<//{local,1,2,3}>)..@::proc/tracer/timeout >>= [future=>millis::360000.0]");
         run("move(<//{1,2,3}>).import(/m/math,math);");
         run("move(<//{local,1,2,3}>)..memspace::[pattern=>/data/#,route=>[/data/g=>hash(<//{1,2,3}/data/g>)]]@::mem/space/data.apply()");
-        run("move(<//{local,1,2,3}>)..fsspace::[pattern=>fs:#,q=>[partq::[=>],mimeq::[=>]],route=>[fs:=><.>]]@::mem/space/fs;");
+        run("move(<//{local,1,2,3}>)..fsspace::[pattern=>fs:#,q=>[partq::[=>],mimeq::[=>],typeq::[=>]],route=>[fs:=><.>]]@::mem/space/fs;");
     }
 
     protected static void run(final String source) {

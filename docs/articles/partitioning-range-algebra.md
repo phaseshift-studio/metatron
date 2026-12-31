@@ -93,6 +93,7 @@ the 90,078 places. How much work should the machine do on the sixth?
 ```mtron_pre
 [NO_PROMPT][== mount the root directory of the checkout as a space ==]
 fsspace::[pattern=>fs:#, /
+          q=>[typeq::[=>]], /
           route=>[fs:=><.>]]@::mem/space/fs;
 [NO_PROMPT][== show the first five JSON strings ==]
 *<fs:docs/articles/data/locations.jsonld>.take(5)
@@ -331,7 +332,8 @@ move(<//{1,2,3}>)..*::mem/space/data/route
 move(<//{local,1,2,3}>).       /
   .fsspace::[pattern=>fs:#,    /
              q=>[partq::[=>],  /
-                 mimeq::[=>]], /
+                 mimeq::[=>],  /
+                 typeq::[=>]], /
              route=>[fs:=><.>]]@::mem/space/fs;
 ```
 
@@ -422,20 +424,34 @@ The product here sequences actions on the loading machine. The writer finishes o
 and hands the machine to the next reader. Nobody is feeding the address of a house in Poland
 to a parser expecting a line of JSON.
 
-In mtron, give the directory containing the gazetteer the shorter name `sample:`.
+The file space below gives the directory containing the gazetteer the shorter name `sample:`.
 
 ```mtron_pre
 fsspace::[pattern=>sample:#, /
           q=>[mimeq::[=>],   /
-              partq::[=>]],  /
+              partq::[=>],   /
+              typeq::[=>]],  /
           route=>[sample:=><docs/articles/data>]]@::mem/space/sample;
 *<sample:locations.jsonld>.count()
 *<sample:locations.jsonld>.take(1).as(rec::T). /
   >>address>>hamlet
 ```
 
-The parser has done enough work to tell us the name of the hamlet. Did it have to learn
-the name of a single hamlet to answer the first question?
+The first query counts lines. Only the second needs to parse the name of a hamlet.
+The compiler faces a different question. What type does `from()` supply to `as()`?
+
+```mtron_pre
+*<sample:locations.jsonld>.as(rec::T).explain()>>format
+<sample:locations.jsonld?typeq> -> json{*}::T
+*<sample:locations.jsonld?typeq>
+*<sample:locations.jsonld>.as(rec::T).explain()>>format
+```
+
+The expression is identical in both plans. The declaration at `?typeq` gives
+`from()` a range of `json{*}::T`. The compiler can now select the body of
+`as?rec<=json(rec::T)` once. In the `f` column of the second plan, `<j>`
+replaces `<?>`. The schema of a place remains unknown. The type of a line
+suffices to select the parser.
 
 ## One reader, many parsers, many writers
 
