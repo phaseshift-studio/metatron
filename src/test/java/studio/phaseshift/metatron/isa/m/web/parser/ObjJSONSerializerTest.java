@@ -120,12 +120,21 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
             assertEquals(expected, Machine.evaluate(source + "as(rec::T)"));
             assertEquals(expected, Machine.evaluate(source + "as?rec<=json(rec::T)"));
             assertEquals(jnt(1), local.at(CACHE).asRec().at(HITS));
+            final Machine nested = child.push(f("~::nested::"));
+            try {
+                assertEquals(expected, Machine.evaluate(source + "as(rec::T)"));
+                assertEquals(jnt(2), local.at(CACHE).asRec().at(MISSES));
+                assertEquals(ObjJSONSerializer.web().write(expected).toString(),
+                        Machine.evaluate("[name=>'New Mexico'].as(json::T)").strValue());
+            } finally {
+                nested.pop();
+            }
         } finally {
             child.pop();
         }
         assertEquals(expected, Machine.evaluate(source + "as(rec::T)"));
         assertEquals(jnt(1), local.at(CACHE).asRec().at(HITS));
-        assertEquals(jnt(1), local.at(CACHE).asRec().at(MISSES));
+        assertEquals(jnt(2), local.at(CACHE).asRec().at(MISSES));
     }
 
     @Test

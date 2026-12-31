@@ -1333,11 +1333,21 @@ public interface Machine extends Rec, AutoCloseable {
             final List<Obj> contracts = answer.stream().toList();
             if (contracts.stream().anyMatch(contract -> !family.basePath().equals(contract.tid().basePath())))
                 return answer;
-            final Obj visible = machine.instset() instanceof BasicInstSet union ? union.shadow(family, answer) : answer;
-            final List<Inst> declarations = machine.instset().insts(family);
-            final Set<fURI> found = new HashSet<>();
-            contracts.forEach(contract -> found.add(contract.tid()));
-            final List<Inst> missing = declarations.stream().filter(contract -> found.add(contract.tid())).toList();
+            // A library may answer before the instruction set. For an identical signature the nearest
+            // declaration wins, including one inherited from an enclosing machine. Keep the library order.
+            final Map<fURI, Inst> declarations = new LinkedHashMap<>();
+            machine.instset().insts(family).forEach(inst -> declarations.putIfAbsent(inst.tid(), inst));
+            List<Obj> replacements = null;
+            for (int i = 0; i < contracts.size(); i++) {
+                final Inst contract = contracts.get(i).asInst();
+                final Inst nearest = declarations.remove(contract.tid());
+                if (null == nearest || !nearest.hasf() || nearest.f() == contract.f()
+                        || !Inst.Helper.signature(nearest).equals(Inst.Helper.signature(contract))) continue;
+                if (null == replacements) replacements = new ArrayList<>(contracts);
+                replacements.set(i, nearest);
+            }
+            final Obj visible = null == replacements ? answer : objs(replacements);
+            final Collection<Inst> missing = declarations.values();
             if (missing.isEmpty()) return visible;
             final Type dom = family.hasDom() ? T(family.dom()) : null;
             final Type rng = family.hasRng() ? T(family.rng()) : null;
