@@ -17,6 +17,16 @@ If each machine is to read a third of the file, what should the second machine r
 
 ## A file of places
 
+<aside class="margin-footnote">
+
+“[OpenStreetMap®](https://www.openstreetmap.org/about) is built by a community of
+mappers that contribute and maintain data about roads, trails, cafés, railway stations,
+and much more, all over the world. OpenStreetMap emphasizes local knowledge.
+Contributors use aerial imagery, GPS devices, and low-tech field maps to verify that
+OSM is accurate and up to date.”
+
+</aside>
+
 Ronald Bradford's [location extract](https://github.com/ronaldbradford/data/tree/7eaad3049431a38cf3927e3ae9acbc0c8144da05/mysql-data/location)
 contains descriptions of places from OpenStreetMap. Save `location.json` as
 `docs/articles/data/locations.jsonld`. The full file is distributed separately from metatron.
