@@ -12,6 +12,10 @@ MARK commands
 SEND */dev/metatron/command/+.count()
 WAIT_SINCE commands ==>3 10
 SLEEP 1
+MARK unopened
+SEND */dev/metatron/runner/+.count()
+WAIT_SINCE unopened ==>0 10
+SLEEP 1
 MARK status
 SEND /dev/metatron/command/status().dom().count().gt(0).-<[loaded=>_]
 WAIT_SINCE status ==>[loaded=>true] 110
@@ -31,13 +35,14 @@ SEND /dev/metatron/command/status().dom().count().gt(0).-<[refreshed=>_]
 WAIT_SINCE reload ==>[refreshed=>true] 120
 SLEEP 1
 MARK fixture
-SEND '{"one":{"machine":{"cores":4,"line":"first runner"}},"two":{"machine":{"cores":8,"line":"second runner"}}}'./dev/metatron/runners().to(/dev/test/runner).count()
+SEND '{"one":{"machine":{"cores":4,"line":"first runner"}},"two":{"machine":{"cores":8,"line":"second runner"}},"retired":{"recent1":{"line":"old result"}}}'./dev/metatron/runners().to(/dev/test/runner).count()
 WAIT_SINCE fixture ==>1 30
 SLEEP 1
 MARK rows
 SEND */dev/test/runner/+/status/+.>>format
 WAIT_SINCE rows ==>'second runner' 30
 SINCE rows ==>'first runner'
+SINCE rows ==>'old result'
 SLEEP 1
 MARK total
 SEND */dev/test/runner/+/status/machine/cores.sum().-<[cores=>_]

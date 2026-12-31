@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>made</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://metatron.phaseshift.studio/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://metatron.phaseshift.studio/css/metatron.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.5.0/styles/night-owl.min.css">
+  <style>.module-title, .module-reference summary, .module-counts, .module-counts > span, .module-instructions {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+}
+.module-title { flex-wrap: wrap; row-gap: .25rem; margin: 0 0 .65rem; }
+.module-title h1 { margin: 0; overflow-wrap: anywhere; }
+.markdown-body .module-title a.module-home,
+.markdown-body .module-title a.module-home:hover {
+    margin-left: auto;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .25rem;
+    font: 800 1.2rem/1.2 system-ui, sans-serif;
+    letter-spacing: .015em;
+    color: var(--mred);
+    -webkit-text-stroke: 1.25px white;
+    paint-order: stroke fill;
+    text-decoration: none;
+}
+.module-home:focus-visible { outline: 2px solid currentColor; }
+.module-reference {
+    --accent: #df856c;
+    --rule: #d4c6bd30;
+    background: transparent;
+    float: none;
+    display: block;
+    max-width: none;
+    cursor: auto;
+    border: 0;
+    border-block: 1px solid var(--rule);
+    margin: 0 0 1.6rem;
+    padding: 0 1rem;
+}
+.module-reference:hover { background: rgb(255 255 255 / 2%); box-shadow: none; }
+.module-reference summary {
+    cursor: pointer;
+    list-style: none;
+    font-size: 1rem;
+    font-weight: 600;
+    padding-block: .68rem;
+    flex-wrap: wrap;
+}
+.module-title .module-resources {
+    order: 1;
+    flex-basis: 100%;
+    max-width: none;
+    position: relative;
+    float: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    cursor: auto;
+}
+.module-resources > summary, .module-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: .55rem;
+    padding: .32rem .62rem;
+    border: 1px solid #d4c6bd42;
+    border-radius: .35rem;
+    background: #ebded50a;
+    color: #d6cbc6;
+    font: 500 .84rem/1.35 system-ui, sans-serif;
+    cursor: pointer;
+    list-style: none;
+}
+.module-resources > summary {
+    padding: .2rem .1rem;
+    border: 0;
+    background: transparent;
+    color: #c2b5af;
+    font-weight: 400;
+}
+.module-toggle { font-size: .92rem; }
+.module-resources > summary:hover, .module-resources[open] > summary { color: #fff; }
+.module-reference summary:hover .module-toggle, .module-reference[open] .module-toggle {
+    border-color: #d4c6bd75;
+    background: #ebded514;
+    color: #f3ece9;
+}
+.module-resources > summary::-webkit-details-marker, .module-reference summary::-webkit-details-marker { display: none; }
+.module-title .module-resources > summary::before, details.module-reference > summary::before { content: none; }
+.module-resources > summary::after, .module-toggle::before {
+    content: "";
+    width: .44rem;
+    height: .44rem;
+    border: solid #c6a599;
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-.1rem) rotate(45deg);
+}
+.module-resources[open] > summary::after { transform: translateY(.1rem) rotate(225deg); }
+.module-toggle::before { transform: rotate(-45deg); }
+.module-reference[open] .module-toggle::before { transform: translateY(-.1rem) rotate(45deg); }
+.module-resources summary:focus-visible, .module-resources a:focus-visible {
+    outline: 2px solid #df856c;
+    outline-offset: 2px;
+}
+.module-resources > ul {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + .35rem);
+    left: 0;
+    width: max-content;
+    max-width: min(22rem, 85vw);
+    max-height: 65vh;
+    overflow: auto;
+    padding: .45rem;
+    margin: 0;
+    background: #1d1a1a;
+    border: 1px solid #d4c6bd38;
+    border-radius: .5rem;
+    box-shadow: 0 .6rem 1.5rem #0006;
+    font: .84rem/1.55 ui-monospace, monospace;
+    overflow-wrap: anywhere;
+}
+.module-resources li { list-style: none; color: #af9e97; padding: .1rem .35rem; }
+.module-resources li ul { border-left: 1px solid #d4c6bd38; margin: .2rem 0 0 .3rem; padding-left: .65rem; }
+.markdown-body .module-title .module-resources li a {
+    display: block;
+    padding: .12rem .35rem;
+    margin-inline: -.35rem;
+    border-radius: .25rem;
+    color: #ddd6d2;
+    text-decoration: none;
+}
+.markdown-body .module-title .module-resources li a:hover { background: #ffffff0f; color: white; }
+.module-reference[open] summary { margin-bottom: 1rem; border-bottom: 1px solid var(--rule); }
+.module-counts {
+    margin-left: auto;
+    flex-wrap: wrap;
+    color: #c6bfbc;
+    gap: .45rem 1.2rem;
+    font: 400 .87rem/1.5 ui-monospace, monospace;
+}
+.module-counts > span { gap: .3rem; }
+.module-counts svg {
+    width: 1.15em;
+    height: 1.15em;
+    fill: none;
+    stroke: #bf988b;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.module-counts b { font-weight: 700; color: inherit; }
+.module-reference .module-instructions { margin: 1.5rem 0 1rem; flex-wrap: wrap; }
+.module-reference .module-instructions h2 { margin: 0 auto 0 0; border: none; padding: 0; }
+.module-instructions [role=group]:not([hidden]) {
+    display: inline-flex;
+    border: 1px solid var(--rule);
+    border-radius: .55rem;
+    padding: .2rem;
+}
+.module-instructions button {
+    background: transparent;
+    color: inherit;
+    border: none;
+    border-radius: .35rem;
+    padding: .35rem .85rem;
+    cursor: pointer;
+    font: 500 .9rem/1.4 ui-monospace, monospace;
+}
+.module-instructions button:hover { background: #8883; }
+.module-instructions button[aria-pressed=true] { background: #972f28; color: white; }
+.module-instructions button:focus-visible, .module-reference summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+.module-reference .module-groups h3 {
+    font: 600 .92rem/1.5 ui-monospace, monospace;
+    margin: 1.3rem 0 .5rem;
+    padding: 0;
+    border: none;
+    overflow-wrap: anywhere;
+}
+.module-reference .module-groups h3 code { font: inherit; color: var(--accent); background: none; padding: 0; }
+.module-reference pre { overflow-x: auto; }
+@media (max-width: 52rem) {
+    .module-counts { flex-basis: 100%; gap: .45rem .85rem; }
+}
+</style>
+</head>
+<body>
+<main class="container markdown-body py-4">
+<header class="module-title"><h1>mADE — metatron Agent Development Environment</h1><details class="module-resources"><summary>module resources</summary><ul><li><a target="_blank" rel="noopener" href="../README.md">README.md</a></li><li><a target="_blank" rel="noopener" href="../acceptance.steps">acceptance.steps</a></li><li><a target="_blank" rel="noopener" href="../check-commands.sh">check-commands.sh</a></li><li><a target="_blank" rel="noopener" href="../gaps.json">gaps.json</a></li><li><a target="_blank" rel="noopener" href="../made.app.mtron">made.app.mtron</a></li><li><a target="_blank" rel="noopener" href="../made.instset.mtron">made.instset.mtron</a></li><li>doc<ul><li><a target="_blank" rel="noopener" href="made.doc.html">made.doc.html</a></li><li><a target="_blank" rel="noopener" href="made.doc.md">made.doc.md</a></li></ul></li><li>test<ul><li><a target="_blank" rel="noopener" href="../test/made.test.mtron">made.test.mtron</a></li></ul></li></ul></details><a class="module-home" href="http://metatron.phaseshift.studio"><img width="36" height="33" src="https://metatron.phaseshift.studio/images/metatron-character-mini.png" alt="">metatron</a></header>
+<details class="module-reference"><summary><span class="module-toggle">instruction set reference</span><span class="module-counts"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4H3v16h5M16 4h5v16h-5M9 12h6"/></svg>type: <b>9</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9-1h7"/></svg>inst: <b>1</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4q0 7-7 8 7 1 7 8 1-7 8-8-7-1-8-8M19 2v6m-3-3h6"/></svg>sugar: <b>0</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg>rewrite: <b>0</b></span><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3h8m-4 0v11m-5 7 5-7 5 7M4 9h16"/></svg>const: <b>0</b></span></span></summary>
+<p>Instruction set <code>/made</code></p>
+<p>mADE: the metatron Agent Development Environment. Projects, users, workspaces, agents, runners, jobs, recipes, services and messages as metatron objects.</p>
+<p>Prefix <code>made:</code></p>
+<p>Test selector <code>test/#</code></p>
+<h2>Types</h2>
+<pre><code class="language-mtron">rec::T[?[name=&gt;str::T]]@/made/user
+</code></pre>
+<p>A person or agent with a home in the user space.</p>
+<pre><code class="language-mtron">rec::T[?[name=&gt;str::T,root=&gt;uri::T,user=&gt;uri::T]]@/made/project
+</code></pre>
+<p>A project names its root and user space and can supply named commands.</p>
+<pre><code class="language-mtron">rec::T[?[id=&gt;str::T,
+         path=&gt;uri::T,
+         commit=&gt;str::T,
+         scopes=&gt;str{*}::T]]@/made/workspace
+</code></pre>
+<p>A repository or worktree, the commit it is at, and the paths an agent may write.</p>
+<pre><code class="language-mtron">rec::T[?[id=&gt;str::T,
+         harness=&gt;str::T,
+         session=&gt;uri::T,
+         workspace=&gt;/made/workspace]]@/made/agent
+</code></pre>
+<p>A harness session working in a workspace, with an inbox.</p>
+<pre><code class="language-mtron">rec::T[?[host=&gt;uri::T,status=&gt;rec::T]][inst(){
+  choose([
+          isa([uri::T=&gt;rec::T]).split().count().is(eq(1))=&gt;{2}split().split([
+       host=&gt;&lt;//${dom()}&gt;,
+       status=&gt;rng()]),
+          id()=&gt;id()]).rshift() }]@/made/runner
+</code></pre>
+<p>A runner has a host URI and a status record.</p>
+<pre><code class="language-mtron">rec::T[?[id=&gt;str::T,
+         kind=&gt;str::T,
+         workspace=&gt;/made/workspace,
+         owner=&gt;/made/agent,
+         state=&gt;str::T,
+         runner=&gt;/made/runner]]@/made/job
+</code></pre>
+<p>One submitted unit of work: kind, workspace, owner, state, runner and result.</p>
+<pre><code class="language-mtron">rec::T[?[name=&gt;str::T,steps=&gt;str{*}::T]]@/made/recipe
+</code></pre>
+<p>A named sequence of steps a job runs; the metatron profile supplies verify, docs and fmt.</p>
+<pre><code class="language-mtron">rec::T[?[name=&gt;str::T,host=&gt;str::T,port=&gt;int::T]]@/made/service
+</code></pre>
+<p>A long-running thing with an address and a health: a metatron server, a docs preview, an ollama.</p>
+<pre><code class="language-mtron">rec::T[?[from=&gt;str::T,to=&gt;str::T,text=&gt;str::T]]@/made/message
+</code></pre>
+<p>A record from one agent or space to another; subscriptions ride ?subq.</p>
+<div class="module-instructions">
+<h2>Instructions</h2>
+<div role="group" aria-label="Group instructions by" hidden>
+  <button type="button" data-by="name" aria-pressed="false">name</button>
+  <button type="button" data-by="dom" aria-pressed="true">dom</button>
+  <button type="button" data-by="rng" aria-pressed="false">rng</button>
+</div></div>
+<div class="module-groups">
+<h3><code>/m/int</code></h3>
+<div data-name="hello" data-dom="/m/int" data-rng="/m/str">
+<pre><code class="language-mtron">hello?str&lt;=int()
+</code></pre>
+<p>Ping: replies with the application name.</p>
+<p><strong>dom</strong>  Any integer.</p>
+<p><strong>rng</strong>  The string made.</p>
+</div>
+</div>
+</details>
+
+<p>A project is an mtron record. The file <code>.made/metatron.made.mtron</code> describes the
+metatron checkout. Opening it gives the project an address at <code>/dev/metatron</code>.</p>
+<h2>Open a project</h2>
+<p>From the checkout root, start the mADE console.</p>
+<pre><code class="language-bash">bin/metatron -b docs/apps/made/made.app.mtron
+</code></pre>
+<p>The boot profile imports <code>made:</code>, mounts the checkout at <code>fs:</code>, and opens the project
+with this expression.</p>
+<pre><code class="language-mtron">*&lt;fs:.made/metatron.made.mtron&gt;.to(/dev/metatron)
+</code></pre>
+<p>To start a project of your own, create a <code>.made</code> directory in its root. A name, a root
+and the address of the user space are enough. Commands are optional.</p>
+<pre><code class="language-mtron">made:project::[name=&gt;'demo',root=&gt;&lt;fs:.&gt;,user=&gt;/usr]@&lt;fs:.made/demo.made.mtron&gt;
+*&lt;fs:.made/demo.made.mtron&gt;.to(/dev/demo)
+*/dev/demo/user
+</code></pre>
+<h2>Find or create a user</h2>
+<p>Two projects can share <code>/usr</code>. The installation chooses the space backing that address.
+For example, a <code>tblespace::T</code> mount can keep users in MariaDB while the project stays in
+the checkout. The project file carries no database credentials.</p>
+<p>Read the address first. If the user already exists, this returns the existing record.
+Otherwise the second branch creates it.</p>
+<pre><code class="language-mtron">*/usr/marko.else(made:user::[name=&gt;'Marko'].to(/usr/marko))
+</code></pre>
+<h2>Inspect a command, then run it</h2>
+<p>Opening the project runs none of its commands. Read the command record, inspect the
+<code>status</code> instruction, then call it to populate the runner addresses.</p>
+<pre><code class="language-mtron">*/dev/metatron/command
+*/dev/metatron/command/status
+/dev/metatron/command/status().dom()
+</code></pre>
+<table>
+<thead>
+<tr><th>Command</th><th>Runs</th></tr>
+</thead>
+<tbody>
+<tr><td><code>status()</code></td><td><code>bin/metatron-remote status --json</code></td></tr>
+<tr><td><code>verify()</code></td><td><code>bin/verify</code> with <code>METATRON_HARNESS</code> and <code>METATRON_TASK_DESC</code> set before launching the console</td></tr>
+<tr><td><code>site()</code></td><td><code>bin/metatron-site all</code> to rebuild the website</td></tr>
+</tbody>
+</table>
+<h2>Read the runners</h2>
+<p>Each name returned by <code>status().dom()</code> is a key under <code>/dev/metatron/runner</code>.
+Read the formatted rows or work directly with the measurements.</p>
+<pre><code class="language-mtron">*/dev/metatron/runner/+/status/+.&gt;&gt;format
+*/dev/metatron/runner/+/status/machine/building.sum()
+</code></pre>
+<p>A read uses the last snapshot. Call <code>/dev/metatron/command/status()</code> again to refresh it.
+The command sees the hosts available to the process running metatron. An unreachable
+host or one known only from build history has no current build count.</p>
+<p>The runner constructor accepts a host URI and a status record, or a single entry
+keyed by host name. These expressions describe the same runner.</p>
+<pre><code class="language-mtron">made:runner::[host=&gt;//ginger,status=&gt;[machine=&gt;[cores=&gt;24]]]
+made:runner::[ginger=&gt;[machine=&gt;[cores=&gt;24]]]
+[ginger=&gt;[machine=&gt;[cores=&gt;24]]].as(made:runner::T)
+</code></pre>
+<p>For a fleet, split the record before constructing each runner. Keep the original
+keys so each runner has an address in the project.</p>
+<pre><code class="language-mtron">[ginger=&gt;[machine=&gt;[cores=&gt;24]],chibi=&gt;[machine=&gt;[cores=&gt;16]]].-&lt;.-&lt;[dom()=&gt;-&lt;.as(made:runner::T)].sum()
+</code></pre>
+<p>The project helper <code>/dev/metatron/runners()</code> also exposes each shell row's <code>line</code>
+through <code>&gt;&gt;format</code>. See <a href="../gaps.json">gaps.json</a> for the JSON conversion issue.</p>
+<h2>Test the instruction set</h2>
+<p>Run <a href="../test/made.test.mtron">made.test.mtron</a> from the mADE console.</p>
+<pre><code class="language-mtron">mtest::[module=&gt;&lt;fs:docs/apps/made/made.instset.mtron&gt;].run()&gt;&gt;format
+</code></pre>
+<p>The <a href="../acceptance.steps">console checks</a> exercise the project file, snapshot refresh
+and formatted rows. The <a href="../check-commands.sh">command checks</a> use stand-ins in a
+temporary checkout so they can call <code>verify()</code> and <code>site()</code> without starting builds.</p>
+</main>
+<script>(() => {
+    const resources = document.querySelector(".module-resources");
+    document.addEventListener("click", event => {
+        if (!resources.contains(event.target) || event.target.closest("a")) resources.open = false;
+    });
+    resources.addEventListener("keydown", event => {
+        if (event.key === "Escape" && resources.open) {
+            resources.open = false;
+            resources.querySelector("summary").focus();
+        }
+    });
+
+    const reference = document.querySelector("main > details.module-reference");
+    const groups = reference.querySelector(".module-groups");
+    if (!groups) return;
+    const controls = reference.querySelector(".module-instructions [role=group]");
+    const rows = Array.from(groups.querySelectorAll(":scope > [data-name]"));
+    function groupBy(key) {
+        const sections = new Map();
+        for (const row of rows) {
+            const label = row.dataset[key];
+            if (!sections.has(label)) sections.set(label, []);
+            sections.get(label).push(row);
+        }
+        const fragment = document.createDocumentFragment();
+        for (const label of Array.from(sections.keys()).sort()) {
+            const heading = document.createElement("h3");
+            const code = document.createElement("code");
+            code.textContent = label;
+            heading.append(code);
+            fragment.append(heading, ...sections.get(label));
+        }
+        groups.replaceChildren(fragment);
+    }
+    controls.hidden = false;
+    for (const button of controls.querySelectorAll("button")) {
+        button.addEventListener("click", () => {
+            if (button.getAttribute("aria-pressed") === "true") return;
+            groupBy(button.dataset.by);
+            controls.querySelector("[aria-pressed=true]").setAttribute("aria-pressed", "false");
+            button.setAttribute("aria-pressed", "true");
+        });
+    }
+})();
+</script>
+<script src="https://metatron.phaseshift.studio/highlight/highlight.min.js"></script>
+<script src="https://metatron.phaseshift.studio/highlight/languages/mtron.min.js"></script>
+<script>
+  hljs.configure({ ignoreUnescapedHTML: true, languages: ['mtron'] });
+  hljs.highlightAll();
+</script>
+</body>
+</html>

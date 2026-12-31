@@ -17,7 +17,7 @@ import(/m/sys/ui,ui);
 fsspace::[pattern=>app:#,route=>[app:=><docs/apps/made/>]]@::mem/space/app;
 import(*<app:made.instset.mtron>,made);
 import(/m/math,math);
-fsspace::[pattern=>fs:#,route=>[fs: => <>]]@::mem/space/fs;
+fsspace::[pattern=>fs:#,q=>[mimeq::[=>]],route=>[fs: => <>]]@::mem/space/fs;
 *<fs:.made/metatron.made.mtron>.to(/dev/metatron);
 print("Take a snapshot with /dev/metatron/command/status().dom() then read */dev/metatron/runner/+/status/+.>>format\n");
 print("{{g}}made{{X}} ready -- docs/apps/made/made.instset.mtron imported\n");

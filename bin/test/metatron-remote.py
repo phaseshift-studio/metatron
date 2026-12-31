@@ -93,6 +93,7 @@ class StatusTest(unittest.TestCase):
             log.write_text('2026-01-01T12:00:00Z\toffline\tbuild test\t1\t8s\tcodex\tbad "case"\n'
                            '2026-01-01T12:01:00Z\toffline\tbuild docs\t0\t4s\tdsh\tdocs\n')
             with log.open('a') as stream:
+                stream.write('2026-01-01T12:01:30Z\tretired\tbuild docs\t0\t3s\t\tmanual docs\n')
                 stream.write('2026-01-01T12:02:00Z\toffline\tbuild\ttest\t1\t5s\tdsh\tbad task\n')
                 stream.write('2026-01-01T12:03:00Z\toffline\tpartial')
             env = clean_env(HOME=root, METATRON_REMOTE_ENV='', METATRON_MIN_FREE_GB='3',
@@ -122,7 +123,10 @@ class StatusTest(unittest.TestCase):
             self.assertEqual(0, remote['recent1']['exit'])
             self.assertEqual(1, remote['recent2']['exit'])
             self.assertEqual('bad "case"', remote['recent2']['desc'])
-            self.assertEqual(2, local['total']['finished'])
+            self.assertEqual(3, local['total']['finished'])
+            self.assertNotIn('machine', data['retired'])
+            self.assertEqual('-', data['retired']['recent1']['harness'])
+            self.assertEqual('manual docs', data['retired']['recent1']['desc'])
             text = status()
             for row in (local['build1'], local['cap'], local['total'], remote['machine']):
                 self.assertIn(row['line'], text)

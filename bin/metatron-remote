@@ -390,7 +390,8 @@ status() {
         # A partially written line or a legacy command containing a tab must
         # not become an exit code. Apply the same check to the totals below.
         local valid='NF >= 5 && $1 != "" && $2 != "" && $3 != "" && $4 ~ /^[0-9]+$/ && $5 ~ /^[0-9]+s$/'
-        awk -F'\t' "$valid" "$LOG_FILE" | tail -8 | tac | while IFS=$'\t' read -r ts mach args rc dur harness desc; do
+        # Bash read collapses adjacent tabs. Keep a missing harness distinct from the description.
+        awk -F'\t' -v OFS='\t' "$valid"' {if ($6=="") $6="-"; print}' "$LOG_FILE" | tail -8 | tac | while IFS=$'\t' read -r ts mach args rc dur harness desc; do
             harness="${harness:--}"
             if [ "$rc" = "0" ]; then tc="$C_GRN"; tag="[complete]"; out="ok"
             else tc="$C_RED"; tag="[failed]"; out="exit $rc"; fi

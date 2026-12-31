@@ -1,4 +1,16 @@
 [hello=>[
   run=>[start(1)./made/inst/hello()],
   expect=>'made'
- ]]
+ ],
+ named_user=>[run=>"/made/user::[name=>'marko']>>name",expect=>'marko'],
+ missing_name=>[run=>"/made/user::[=>]",expect=>fail::T],
+ invalid_name=>[run=>"/made/user::[name=>42]",expect=>fail::T],
+ project=>[run=>"/made/project::[name=>'demo',root=><fs:.>,user=>/usr]>>user",expect=>/usr],
+ invalid_root=>[run=>"/made/project::[name=>'demo',root=>42,user=>/usr]",expect=>fail::T],
+ invalid_users=>[run=>"/made/project::[name=>'demo',root=><fs:.>,user=>42]",expect=>fail::T],
+ runner=>[run=>"/made/runner::[ginger=>[machine=>[cores=>24]]]>>host",expect=>//ginger],
+ runner_cast=>[run=>"[ginger=>[machine=>[cores=>24]]].as(/made/runner::T)>>status>>machine>>cores",expect=>24],
+ runner_record=>[run=>"[host=>worker,status=>[machine=>[cores=>4]]].as(/made/runner::T)>>host",expect=>worker],
+ history_only=>[run=>"[retired=>[recent1=>[exit=>0]]].as(/made/runner::T)>>status>>recent1>>exit",expect=>0],
+ invalid_runner=>[run=>"[host=>42,status=>[machine=>[cores=>4]]].as(/made/runner::T)",expect=>fail::T]
+]
