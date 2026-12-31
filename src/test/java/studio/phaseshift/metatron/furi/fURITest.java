@@ -463,6 +463,21 @@ public class fURITest extends AbstractMetatronTest {
         assertEquals(f(normal.trim()), folded);
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "/{a,b}/x?q={c,d}    % /(a|b)/x?q={c,d}",
+            "/{a,b}/x[{c,d}]     % /(a|b)/x[{c,d}]",
+            "//east//{1,2}/x     % //east//(1|2)/x",
+            "//h::a::{1,2}::/x   % //h::a::(1|2)::/x",
+            "//h::a:::{1,2}/x    % //h::a:::{1,2}/x",
+            "/a//{1,2}/x         % /a//{1,2}/x"
+    })
+    void foldsOnlyUriAlternatives(final String text, final String expected) {
+        final String folded = fURI.Helper.foldBranches(text, part -> part,
+                terms -> "(" + String.join("|", terms) + ")", factors -> String.join("", factors));
+        assertEquals(expected, folded);
+    }
+
     /**
      * A BRANCH PAST A ROUTE'S FIRST HOST KEEPS THE ROUTE: its terms expand under the uri's own location, so
      * {@code //east//{1,2}/x} is {@code //east//1/x} and {@code //east//2/x}, never {@code //1/x}, which a reader would

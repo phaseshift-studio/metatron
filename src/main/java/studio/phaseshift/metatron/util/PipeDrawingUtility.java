@@ -337,7 +337,16 @@ public final class PipeDrawingUtility {
             for (int r = 0; r < lane.rows().size(); r++) {
                 final String row = lane.rows().get(r);
                 final boolean onRail = r == lane.main();
-                final String label = !uri || row.isEmpty() ? row : onRail ? "── " + row + " ──" : "   " + row;
+                // A nested fork can already supply the rails at either end of the lane.
+                final String label;
+                if (!uri || row.isEmpty()) label = row;
+                else if (!onRail) label = "   " + row;
+                else {
+                    final boolean nested = lane.rows().size() > 1;
+                    final String left = nested && row.startsWith(" ──") ? "────" : "── ";
+                    final String right = nested && row.endsWith("── ") ? "────" : " ──";
+                    label = left + (nested ? row.strip() : row) + right;
+                }
                 rows.add(label + (onRail ? "─" : " ").repeat(width - columns(label)));
             }
             mains.add(rows.size() - lane.rows().size() + lane.main());

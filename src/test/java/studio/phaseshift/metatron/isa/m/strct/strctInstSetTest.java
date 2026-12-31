@@ -164,6 +164,11 @@ class strctInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
             "</a/b/+/d> % /a/b/+/d",
+            "</a/{b/{c,d},e}/z> % ···············╭── c ──╮|" +
+                    "      ╭── b/ ──┤       ├──────╮|" +
+                    "               ╰── d ──╯      │|" +
+                    "/a/ ──┤                       ├── /z|" +
+                    "      ╰── e ──────────────────╯",
             "</a/{,b}/d> % ······╭───────╮|/a/ ──┤       ├── /d|      ╰── b ──╯",
             "</a/{中,x}/d> % ······╭── 中 ──╮|/a/ ──┤        ├── /d|      ╰── x ───╯",
             "<//{1,2,3}/a/{b,c}/+/d> % ·····╭── 1 ──╮         ╭── b ──╮|// ──┼── 2 ──┼── /a/ ──┤       ├── /+/d|     ╰── 3 ──╯         ╰── c ──╯",
@@ -177,14 +182,6 @@ class strctInstSetTest extends AbstractInstSetTest {
         assertEquals(strctInstSet.PIPE_STR_TID, diagram.tid());
         final String drawing = expected.replace('·', ' ').replace('|', '\n');
         assertEquals(drawing.contains("\n") ? "\n" + drawing + "\n" : drawing, diagram.strValue());
-    }
-
-    @Test
-    void keepsNestedUriAlternativesInsideTheirLane() {
-        final String drawing = Machine.evaluate("</a/{b/{c,d},e}/z>.as(/m/strct/pipe_str::T)").strValue();
-        assertEquals(2, drawing.chars().filter(c -> '╭' == c).count());
-        assertEquals(1, drawing.chars().filter(c -> 'b' == c).count());
-        assertEquals(5, drawing.strip().lines().count());
     }
 
     @ParameterizedTest

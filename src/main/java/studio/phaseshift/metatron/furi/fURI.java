@@ -2577,8 +2577,11 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                     final int end = closingBrace(text, i);
                     if (end < 0) break;
                     final String body = text.substring(i + 1, end);
-                    final boolean names = (text.startsWith("//", i - 2) || text.startsWith("::", i - 2))
-                            && (end + 1 == text.length() || "/:?[{".indexOf(text.charAt(end + 1)) >= 0);
+                    // A third colon starts a relative path. Only a route can introduce another host or machine.
+                    final boolean names = (text.startsWith("//", i - 2) ||
+                            (text.startsWith("::", i - 2) && !text.startsWith(":::", i - 3)))
+                            && (end + 1 == text.length() || "/:?[{".indexOf(text.charAt(end + 1)) >= 0)
+                            && Singleton.HOP_RUN_PATTERN.matcher(text).region(0, i).matches();
                     if ((0 == i || '$' != text.charAt(i - 1)) &&
                             (names || !Singleton.COEFFICIENT_BODY_PATTERN.matcher(body).matches())) {
                         final List<String> terms = Singleton.splitBranchElements(body);

@@ -901,7 +901,7 @@ Read the diagram from left to right, choosing one lane at each fork. Three autho
 alternatives give six paths. The drawing keeps the shared segments together and leaves `+` unresolved.
 
 ```mtron_pre
-[HIDDEN] import(/m/strct,strct)
+[NO_OUTPUT] import(/m/strct,strct)
 <//{1,2,3}/a/{b,c}/+/d>.as(pipe_str::T)
 <//{1,2,3}/a/{b,c}/+/d>-<
 ```

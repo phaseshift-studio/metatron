@@ -1697,7 +1697,9 @@ mtron&gt; a/b/c.split(/).merge(/).mult(&lt;.&gt;)  [-- a/b/c  (identity) --]
 <h4>Draw a factored uri</h4>
 <p>Read the diagram from left to right, choosing one lane at each fork. Three authorities and two path
 alternatives give six paths. The drawing keeps the shared segments together and leaves <code>+</code> unresolved.</p>
-<pre><code class="language-mtron">mtron&gt; &lt;//{1,2,3}/a/{b,c}/+/d&gt;.as(pipe_str::T)
+<pre><code class="language-mtron">mtron&gt; import(/m/strct,strct)
+...
+mtron&gt; &lt;//{1,2,3}/a/{b,c}/+/d&gt;.as(pipe_str::T)
 ==&gt;pipe_str::&quot;&quot;&quot;
         ╭── 1 ──╮         ╭── b ──╮
    // ──┼── 2 ──┼── /a/ ──┤       ├── /+/d
