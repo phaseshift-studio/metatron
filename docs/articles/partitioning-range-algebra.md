@@ -91,8 +91,9 @@ fsspace::[pattern=>fs:#,route=>[fs:=><.>]]@::mem/space/fs;
 *<fs:docs/articles/data/locations.jsonld>.take(5)
 [NO_PROMPT][== show the first place as a rec ==]
 *<fs:docs/articles/data/locations.jsonld>.take(1).as(rec::T)
-[NO_PROMPT][== read the five lines as recs and ask each for its place identifier ==]
-*<fs:docs/articles/data/locations.jsonld>.take(5).as(rec::T).rshift(place_id)
+[NO_PROMPT][== project the five place identifiers ==]
+*<fs:docs/articles/data/locations.jsonld>.take(5). /
+  as(rec::T).rshift(place_id)
 ```
 
 The first query returns five JSON strings. The second opens the first one as a rec.
@@ -158,7 +159,8 @@ The fiftieth place has a village named `Gharow;Gharaw (2)`. The JSON document
 quotes the name. What type does the village have after the conversion to a rec?
 
 ```mtron_pre
-*<fs:docs/articles/data/locations.jsonld>.take(50).as(rec::T).skip(49).rshift(address)==[village=>type()]
+*<fs:docs/articles/data/locations.jsonld>.take(50). /
+  as(rec::T).skip(49).rshift(address)==[village=>type()]
 ```
 
 The answer describes the reader's interpretation of a string. A gazetteer has
@@ -171,7 +173,8 @@ omits the county. In mtron, store the addresses once. The first selection observ
 the reader's choices. The second treats county names as strings and country codes as URIs.
 
 ```mtron_pre
-*<fs:docs/articles/data/locations.jsonld>.take(3).as(rec::T).rshift(address).to?<=#{*}(three_addresses);
+*<fs:docs/articles/data/locations.jsonld>.take(3). /
+  as(rec::T).rshift(address).to?<=#{*}(three_addresses);
 *three_addresses==[{county,country_code}=>type()].merge()
 *three_addresses==[county=>as(str::T),country_code=>as(uri::T)]
 ```
@@ -186,15 +189,21 @@ A missing key contributes zero. In mtron, `==[_=>type()]` preserves the keys and
 each key. Here each key has a single observed type.
 
 ```mtron_pre
-*three_addresses==[county=>as(str::T),country_code=>as(uri::T)]==[_=>type()].merge()
-*three_addresses==[county=>as(str::T),country_code=>as(uri::T)].merge()==[_=>count()]
+*three_addresses==[   /
+  county=>as(str::T), /
+  country_code=>as(uri::T)]==[_=>type()].merge()
+*three_addresses==[   /
+  county=>as(str::T), /
+  country_code=>as(uri::T)].merge()==[_=>count()]
 ```
 
 **Transform.** The support $S_D(k)=\{t:H_D(k,t)>0\}$ answers which types occurred.
 In mtron, a final selection drops the frequencies.
 
 ```mtron_pre
-*three_addresses==[county=>as(str::T),country_code=>as(uri::T)]==[_=>type()].merge()==[_=>dedup()]
+*three_addresses==[   /
+  county=>as(str::T), /
+  country_code=>as(uri::T)]==[_=>type()].merge()==[_=>dedup()]
 ```
 
 Both fields now have one observed type. The counts distinguish
@@ -212,9 +221,9 @@ The other two expand their copies with the first `merge()` and gather the
 resulting recs by key with the second. Inspect the type of `county`.
 
 ```mtron_pre
-*three_addresses.>-[,].-<[_,_,_]==[ /
+*three_addresses.>-[,].-<[_,_,_]==[                           /
   >=<(select([county=>as(str::T),country_code=>as(uri::T)])), /
-  merge().merge()==[_=>type().dedup()], /
+  merge().merge()==[_=>type().dedup()],                       /
   merge().merge()==[_=>count()]]
 ```
 
@@ -225,10 +234,12 @@ $[C(D),T(C(D)),S(C(D))]$. In mtron, `|` holds each instruction for the cascade
 instruction to each slot. The identity retains the prepared data.
 
 ```mtron_pre
-*three_addresses.>-[,].-<[_, /
+*three_addresses.>-[,].-<[_,                                   /
   |>=<(select([county=>as(str::T),country_code=>as(uri::T)])), /
-  |split([_,_,_]), /
-  |select([_,merge().merge()==[_=>type().dedup()],merge().merge()==[_=>count()]])].>|
+  |split([_,_,_]),                                             /
+  |select([_,                                                  /
+    merge().merge()==[_=>type().dedup()],                      /
+    merge().merge()==[_=>count()]])].>|
 ```
 
 Now the last two slots describe exactly the records in the first. Slot
@@ -260,7 +271,11 @@ The same method reaches inside the first place without naming a single field. In
 of the bounding box. The expression descends one level, sufficient for this file.
 
 ```mtron_pre
-*<fs:docs/articles/data/locations.jsonld>.take(1).as(rec::T)==[_=>choose([isa(rec::T)=>select([_=>type().dedup()]),isa(lst::T)=> >=<(type()),_=>type()]) >>.dedup()]
+*<fs:docs/articles/data/locations.jsonld>.take(1).as(rec::T)==[ /
+  _=>choose([                                                   /
+    isa(rec::T)=>select([_=>type().dedup()]),                   /
+    isa(lst::T)=> >=<(type()),                                  /
+    _=>type()]) >>.dedup()]
 ```
 
 The result is a rec of observed types. Declaring a type of admissible recs requires
@@ -301,12 +316,13 @@ each a file space equipped to read a part of the file.
 [NO_PROMPT][== a distributed memspace shares a URI pattern ==]
 move(<//{local,1,2,3}>).         /
   .memspace::[pattern=>/data/#,  /
-              route=>[/data/g => hash(<//{1,2,3}/data/g>)]]@::mem/space/data.apply()
+              route=>[/data/g => /
+                hash(<//{1,2,3}/data/g>)]]@::mem/space/data.apply()
 *::mem/space/data/route
 move(<//{1,2,3}>)..*::mem/space/data/route
-[NO_PROMPT][== each machine needs a file space to reach its part on disk ==]
-move(<//{local,1,2,3}>).         /
-  .fsspace::[pattern=>fs:#,      /
+[NO_PROMPT][== mount the file space on each machine ==]
+move(<//{local,1,2,3}>).                   /
+  .fsspace::[pattern=>fs:#,                /
              q=>[partq::[=>],mimeq::[=>]], /
              route=>[fs:=><.>]]@::mem/space/fs;
 ```
@@ -321,8 +337,12 @@ Send the computation to `//2`. Have it read the two records between byte offsets
 Back at the coordinator, ask for the identifier without naming a peer.
 
 ```mtron_pre
-move(//2)..*<fs:docs/articles/data/locations.jsonld?mimeq=application/ld+json&partq=17689586-17691069>.as(rec::T).rshift(place_id)
-move(//2)..*<fs:docs/articles/data/locations.jsonld?mimeq=application/ld+json&partq=17689586-17691069>.take(1).as(rec::T).to(/data/g/17689586);
+move(//2).                                                                                      /
+  .*<fs:docs/articles/data/locations.jsonld?mimeq=application/ld+json&partq=17689586-17691069>. /
+  as(rec::T).rshift(place_id)
+move(//2).                                                                                      /
+  .*<fs:docs/articles/data/locations.jsonld?mimeq=application/ld+json&partq=17689586-17691069>. /
+  take(1).as(rec::T).to(/data/g/17689586);
 */data/g/17689586/place_id
 ```
 
@@ -385,9 +405,12 @@ to a parser expecting a line of JSON.
 In mtron, give the directory containing the gazetteer the shorter name `sample:`.
 
 ```mtron_pre
-fsspace::[pattern=>sample:#,q=>[mimeq::[=>],partq::[=>]],route=>[sample:=><docs/articles/data>]]@::mem/space/sample;
+fsspace::[pattern=>sample:#,            /
+          q=>[mimeq::[=>],partq::[=>]], /
+          route=>[sample:=><docs/articles/data>]]@::mem/space/sample;
 *<sample:locations.jsonld>.count()
-*<sample:locations.jsonld>.take(1).as(rec::T).rshift(address).rshift(hamlet)
+*<sample:locations.jsonld>.take(1).as(rec::T). /
+  rshift(address).rshift(hamlet)
 ```
 
 The parser has done enough work to tell us the name of the hamlet. Did it have to learn
@@ -462,7 +485,8 @@ The first two records match those assigned to the second machine above.
 ```mtron_pre
 *<sample:locations.jsonld?mimeq=application/ld+json&partq=3>
 *<sample:locations.jsonld?mimeq=application/ld+json&partq=3>.>>2
-*<sample:locations.jsonld?mimeq=application/ld+json&partq=3>.>>2.apply().take(2).as(rec::T).rshift(place_id)
+*<sample:locations.jsonld?mimeq=application/ld+json&partq=3>. /
+  >>2.apply().take(2).as(rec::T).rshift(place_id)
 ```
 
 A third of the file falls between bytes 17,689,461 and 17,689,462. The line crossing
@@ -778,7 +802,8 @@ of the greatest bound. For skips we retain ordinary addition on nonnegative inte
 
 ```mtron_pre
 skip_bounds -> monoid_theory::[op=>!*/m/inst/plus,id=>0]
-take_bounds -> monoid_theory::[op=>|inst?int<=int(n=>int::T){is(lte(*n)).else(*n)},id=>6]
+take_bounds -> monoid_theory::[ /
+  op=>|inst?int<=int(n=>int::T){is(lte(*n)).else(*n)},id=>6]
 4.inst?int<=int(n=>2){is(lte(*n)).else(*n)}
 2.inst?int<=int(n=>4){is(lte(*n)).else(*n)}
 ```
@@ -845,7 +870,8 @@ In mtron, ask for the place identifiers. A count would allow the wrong two recor
 our test.
 
 ```mtron_pre
-*<sample:locations.jsonld>.skip(1).take(4).skip(1).take(2).as(rec::T).rshift(place_id)
+*<sample:locations.jsonld>.skip(1).take(4).skip(1).take(2). /
+  as(rec::T).rshift(place_id)
 *<sample:locations.jsonld>.range(2,2).as(rec::T).rshift(place_id)
 ```
 
@@ -1002,7 +1028,8 @@ instructions did each require?
 
 ```mtron_pre
 *<sample:locations.jsonld>.count().profile().to(direct_report);
-*<sample:locations.jsonld?partq=1>.>>1.apply().count().profile().to(index_report);
+*<sample:locations.jsonld?partq=1>.>>1.apply(). /
+  count().profile().to(index_report);
 *direct_report>>rewrite/total
 *index_report>>rewrite/total
 ```
@@ -1013,9 +1040,11 @@ The first row names the columns. In a terminal, `*timings.display()` draws
 the table. Projecting `row` also works on a machine without a terminal.
 
 ```mtron_pre
-1.-<[["read","insts","min (ms)","max (ms)"], /
-     *direct_report.-<["direct",>>insts,>>stage/apply/min,>>stage/apply/max], /
-     *index_report.-<["index",>>insts,>>stage/apply/min,>>stage/apply/max]]. /
+1.-<[["read","insts","min (ms)","max (ms)"],                    /
+     *direct_report.-<["direct",>>insts,                        /
+        >>stage/apply/min,>>stage/apply/max],                   /
+     *index_report.-<["index",>>insts,                          /
+        >>stage/apply/min,>>stage/apply/max]].                  /
   -<[row=>_,style=>style::[border=>"continuous",divider=>"|"]]. /
   as(table_widget::T).to(timings);
 *timings>>row
@@ -1136,9 +1165,11 @@ machine. The two programs below select the same partition of the same file.
 Only the first asks for the fields of every place.
 
 ```mtron
-mtron> *<sample:locations.jsonld?mimeq=application/ld+json&partq=1/1>.as(rec::T).count()
+mtron> *<sample:locations.jsonld?mimeq=application/ld+json&partq=1/1>.
+         as(rec::T).count()
 ==>90078
-mtron> *<sample:locations.jsonld?mimeq=application/ld+json&partq=1/1>.count()
+mtron> *<sample:locations.jsonld?mimeq=application/ld+json&partq=1/1>.
+         count()
 ==>90078
 ```
 
@@ -1219,11 +1250,14 @@ datetime_now().as(int::T)
 *all_places.rshift(address).rshift(country_code).is(eq(gb)).count()
 *all_places.rshift(place_id).is(eq(147633688)).count()
 datetime_now().as(int::T)
-*<sample:locations.jsonld?mimeq=application/ld+json&partq=0-17689586>.as(rec::T).to?<=#{*}(west);
+*<sample:locations.jsonld?mimeq=application/ld+json&partq=0-17689586>.
+  as(rec::T).to?<=#{*}(west);
 datetime_now().as(int::T)
-*<sample:locations.jsonld?mimeq=application/ld+json&partq=17689586-35379223>.as(rec::T).to?<=#{*}(middle);
+*<sample:locations.jsonld?mimeq=application/ld+json&partq=17689586-35379223>.
+  as(rec::T).to?<=#{*}(middle);
 datetime_now().as(int::T)
-*<sample:locations.jsonld?mimeq=application/ld+json&partq=35379223-53068384>.as(rec::T).to?<=#{*}(east);
+*<sample:locations.jsonld?mimeq=application/ld+json&partq=35379223-53068384>.
+  as(rec::T).to?<=#{*}(east);
 datetime_now().as(int::T)
 *west.count()
 *middle.count()
@@ -1352,11 +1386,11 @@ Each round supplied three deferred reads. The first round illustrates the
 entire program. The file names below refer to the temporary preparation.
 
 ```mtron
-[1=>from(<fs:docs/articles/data/owner29-1-00.jsonld>), /
- 2=>from(<fs:docs/articles/data/owner29-2-00.jsonld>), /
- 3=>from(<fs:docs/articles/data/owner29-3-00.jsonld>)].-<. /
-  timeout(second::120.0). /
-  partition(<//${dom()}> => _ => /
+[1=>from(<fs:docs/articles/data/owner29-1-00.jsonld>),
+ 2=>from(<fs:docs/articles/data/owner29-2-00.jsonld>),
+ 3=>from(<fs:docs/articles/data/owner29-3-00.jsonld>)].-<.
+  timeout(second::120.0).
+  partition(<//${dom()}> => _ =>
     rng().apply().as(rec::T).-<.to(<//local/data/g/>);)
 ```
 
@@ -1381,7 +1415,8 @@ counts and the coordinator's unqualified reads.
 ```mtron
 mtron> move(//1)..*<//1/data/g/+>.count()
 ==>29867
-mtron> move(//1)..*<//local/data/g/+/address/country_code>.is(eq(gb)).count()
+mtron> move(//1)..*<//local/data/g/+/address/country_code>.
+         is(eq(gb)).count()
 ==>3394
 mtron> */data/g/133467/place_id
 ==>147633688
