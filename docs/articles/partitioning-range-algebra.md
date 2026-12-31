@@ -79,6 +79,12 @@ report a failed write.
 
 ## One machine
 
+<aside class="margin-footnote experiment">
+
+<span>01 / 04</span> **DATA PARSING**
+
+</aside>
+
 The data preparation instructions in `docs/articles/data/locations-jsonld-README.txt`
 cover a fresh site build. The [full extract](https://raw.githubusercontent.com/ronaldbradford/data/7eaad3049431a38cf3927e3ae9acbc0c8144da05/mysql-data/location/location.json)
 belongs at `docs/articles/data/locations.jsonld` in the checkout. The first query requests five of
@@ -363,6 +369,12 @@ Keep the file, transformation and destination keys fixed. At the end we should b
 retrieve either occurrence of place 147633688, delete one and still retrieve the other.
 
 # Partitioning
+
+<aside class="margin-footnote experiment">
+
+<span>02 / 04</span> **DATA PARTITIONING**
+
+</aside>
 
 <aside class="margin-footnote">
 
@@ -993,7 +1005,7 @@ instruction set? The one that will evaluate expressions over its documents.
 
 Any obj can contribute instructions to a machine. Other objs on that machine
 may depend on them. For example, `mqtt_client::T`, `mcp_client::T` and
-`ws_client::T` can carry objs between machines in a cluster. The client's
+`ws_client::T` can carry objs between machines in a cluster. For a metatron peer the client's
 instruction set supplies `to()` (write), `from()` (read) and `eval()` (execute).
 An `http_client::T` can read from and write to metatron. It cannot execute
 code on the other machine.
@@ -1075,6 +1087,38 @@ There are four familiar names in `inst`. Read the domains of `count()`, `skip()`
 `take()` and `range()`. Here is somebody who knows how to perform the arithmetic of
 streams on a document.
 
+<aside class="deep-dive">
+
+**Whose instruction is it?**
+
+*A constructor binds a type to a value.*<br>
+*A method invocation binds a value to an instruction.*
+
+Two HTTP clients write to the same URI. One sends the header
+`X-Receiver: first`, the other `X-Receiver: second`. Where in `to()` does the
+client go?
+
+Let $X$ be the set of clients of a given protocol, $A$ the set of objs and $U$
+the set of URIs. For a single obj, currying the write operation gives
+
+$$
+\begin{aligned}
+w &: X\times A\times U\longrightarrow A^*,\\
+w_x &: A\times U\longrightarrow A^*,\\
+w_x(a,u)&=w(x,a,u).
+\end{aligned}
+$$
+
+The protocol supplies $w$ once. The client's `inst` rec holds the bound
+instruction $w_x$. The receiver $x$ supplies the headers at execution time.
+The obj remains on the left of `to()` and the URI remains its sole argument.
+
+In metatron's HTTP client test, three writes to the same address, through clients $x,y,x$, give the server the headers
+`first`, `second`, `first`. The two clients share the implementation.
+The receiver determines which header accompanies each write.
+
+</aside>
+
 ## From a theorem to a rewrite
 
 Let $D$ read the document into a stream and $C$ count the occurrences. For a given range
@@ -1151,63 +1195,64 @@ A tempting shortcut is `*direct_report>>stage/apply.rng().mean()`. That
 computes the midpoint of the two extremes. The three observations 1, 2 and
 9 milliseconds have midpoint 5 and mean 4.
 
-The direct program began with two instructions. The asterisk denotes `from()`
-and the second instruction is `count()`. The projection `*direct_report>>format`
-reveals a curious omission. The following excerpts preserve one pair of
-measurements over five timed iterations after warmup.
+The first ten lines of the formatted report give an overview of the direct read.
 
-```text
-per-instruction (per iteration):
-          count
-in.monad  0
-in.coeff  0
-out.monad 1
-out.coeff 1
-time(ms)  333.196
+```mtron_pre
+[MAXOUTPUT 10] *direct_report>>format
+```
+
+The direct program began with two instructions. The asterisk denotes `from()`
+and the second instruction is `count()`. The first entry in `per_inst` reveals
+a curious omission.
+
+```mtron_pre
+*direct_report>>per_inst>>0
 ```
 
 Where did `from()` go?
 
 The rewrite report records two instructions entering the compiler and one
-leaving it. The rule responsible for the contraction is `jsonld_cursor`.
-The serializer's `count()` now opens the file through the space and advances
-the cursor from one line boundary to the next. The zero in `in.monad` counts
-objects arriving from an earlier instruction. The machine can read all
-53,068,384 bytes without receiving a single such object.
+leaving it. The serializer's `jsonld_cursor` rule contracts the pair.
+Its `count()` opens the file through the space and advances the cursor from
+one line boundary to the next. The zero in `monad_in` counts objects arriving
+from an earlier instruction. The machine can read all 53,068,384 bytes without
+receiving a single such object.
 
 Now divide the file into one partition. The file boundaries remain exactly
 where they were. The presence of `partq` puts the read outside the scope of
-the rewrite.
+the rewrite. The report now has four entries, numbered from zero.
 
-The same projection, `*index_report>>format`, now shows all four instructions.
-
-```text
-per-instruction (per iteration):
-          from      rshift    apply     count
-in.monad  0         1         1         1
-in.coeff  0         1         1         90078
-out.monad 1         1         1         1
-out.coeff 1         1         90078     1
-time(ms)  70.319    1.144     1532.469  0.000
+```mtron_pre
+*index_report>>per_inst>>0>>name
+*index_report>>per_inst>>1>>name
+*index_report>>per_inst>>2>>name
+*index_report>>per_inst>>3>>name
 ```
 
-Read across the `out.monad` row. Each instruction emits one monad. The first
-is the partition index, the second is the `from()` instruction stored at key
-`1`, the third is a stream of JSON strings and the fourth is an integer.
-Where are the 90,078 places?
+The third instruction applies the `from()` stored in the partition index.
+How many monads does it emit? How many places do they carry?
 
-One row down.
+```mtron_pre
+*index_report>>per_inst>>2>>monad_out
+*index_report>>per_inst>>2>>c_out
+*index_report>>per_inst>>3>>c_in
+*index_report>>per_inst>>3>>c_out
+```
 
-The output coefficient of `apply()` becomes the input coefficient of
-`count()`. What enters `count()` as the **coefficient** of a stream leaves
-as the **value** of an integer whose coefficient is one. In the first
-program, the same integer emerges without a stream of 90,078 strings ever
-passing between instructions.
+One monad carries all 90,078 places. The output coefficient of `apply()`
+becomes the input coefficient of `count()`. What enters `count()` as the
+**coefficient** of a stream leaves as the **value** of an integer whose
+coefficient is one.
 
-The last row gives the mean time
-attributed to each instruction per iteration. In particular, the 1,532.469 ms
-belongs to the instruction named `apply()`. The stage named `apply` measures
-the execution of all four instructions.
+The name `apply` occurs twice in the report. The first projection below
+measures the mean time attributed to one instruction per iteration. The
+second gives the extremes for the stage that executes all four instructions.
+The full report is available at `*index_report>>format`.
+
+```mtron_pre
+*index_report>>per_inst>>2>>time
+*index_report>>stage>>apply
+```
 
 For a longer view, `*::compiler/analyzer/analysis>>process/rewrite/rules/jsonld_cursor`
 returns the rule's cumulative measurements on the machine. Two snapshots
@@ -1306,6 +1351,12 @@ include console evaluation. Machine load varied between sessions.
 
 ## A load we can read back
 
+<aside class="margin-footnote experiment">
+
+<span>03 / 04</span> **DATA LOADING**
+
+</aside>
+
 In mtron, gather the first five occurrences into a single write to a fresh address. Come back
 through the address for an answer to each question.
 
@@ -1344,7 +1395,7 @@ datetime_now().as(int::T)
 datetime_now().as(int::T)
 *all_places.count()
 datetime_now().as(int::T)
-*all_places>>address>>country_code.is(eq(gb)).count()
+*all_places>>address>>country_code.?=gb.count()
 *all_places>>place_id.is(eq(147633688)).count()
 datetime_now().as(int::T)
 *<sample:locations.jsonld?mimeq=application/ld+json&partq=0-17689586>.
@@ -1436,6 +1487,29 @@ three storage locations together should account for the single write above.
 *<//{1,2,3}/data/g/+?d=p>.count()
 ```
 
+<aside class="margin-footnote">
+
+**Four ways to read one rec**
+
+`*</data/g>`
+
+`*<//{1,2,3}/data/g>`
+
+`*<//+/data/g>`
+
+`*<//1/data/g> +`<br>
+`*<//2/data/g> +`<br>
+`*<//3/data/g>`
+
+The route, the list of locations, the wildcard and the sum agree here.
+The same three stores contribute disjoint keys. Add a fourth peer and
+the wildcard may have more to say.
+
+</aside>
+
+Each of the four reads in the margin returns the place at offset `17689586`.
+The coordinator holds no copy of it.
+
 The full experiment requires the file described in
 `docs/articles/data/locations-jsonld-README.txt`. The first command runs the small
 fixture. The second stages consecutive batches of the full file. The third
@@ -1508,14 +1582,24 @@ No reader has to gather its records into a single rec before writing.
 The coordinator measured **140.799 seconds** across the 31 rounds, about
 640 occurrences per second. The interval includes one count after the first
 round. Cluster startup, file preparation and the final readback fall outside
-it. All four JVMs shared one host. The following queries illustrate the local
-counts and the coordinator's unqualified reads.
+it. All four JVMs shared one host.
+
+### How many places have country code `gb`?
+
+<aside class="margin-footnote experiment">
+
+<span>04 / 04</span> **DATA ANALYSIS**
+
+</aside>
+
+The following queries illustrate the local counts and the coordinator's
+unqualified reads.
 
 ```mtron
 mtron> move(//1)..*<//1/data/g/+>.count()
 ==>29867
 mtron> move(//1)..*<//local/data/g/+/address/country_code>.
-         is(eq(gb)).count()
+         ?=gb.count()
 ==>3394
 mtron> */data/g/133467/place_id
 ==>147633688
