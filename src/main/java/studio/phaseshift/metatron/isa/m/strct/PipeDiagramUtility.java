@@ -19,6 +19,9 @@
 package studio.phaseshift.metatron.isa.m.strct;
 
 import org.jline.utils.WCWidth;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.type.Lst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 
@@ -32,9 +35,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-/** Draw a directed adjacency record without consulting the machine or following its addresses. */
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+
+/** Draw directed adjacency records and topology flows without following their addresses. */
 public final class PipeDiagramUtility {
     private PipeDiagramUtility() {}
 
@@ -159,5 +167,206 @@ public final class PipeDiagramUtility {
             if (vertical[entry] == '│') vertical[entry] = '▼';
         result.append(new String(vertical).stripTrailing()).append('\n');
         return result.append(labels).toString();
+    }
+
+    /**
+     * A LANE'S PLACE, BY THE NAME THE NETWORK CALLS IT (Marko, 2026-11-20): the key's origin resolved against the
+     * network's prefixes, so a peer named ginger reads //ginger, and a peer the network names nothing keeps its
+     * authority. The key is the address the machine that planned the fan wrote: one with no host is that machine,
+     * {@code home}, and a loopback one is on that machine's {@code host} (null for this one), so a peer's localhost is
+     * never read as this machine's.
+     */
+    private static String place(final fURI key, final String home, final String host, final Network names) {
+        final fURI written = key.resolve().qLess();
+        if (!written.hasHost())
+            return home;
+        final fURI place = null != host && written.isLoopbackHost() ? written.host(host) : written;
+        return Network.Helper.placeName(names, place);
+    }
+
+    /**
+     * Draw an {@code explain()>>ext/topology/flow} list of runs, fans and loops. The supplied network names
+     * the outer lanes. Nested flows carry their own prefixes. The result includes a leading and trailing newline.
+     */
+    public static String drawFlow(final Lst flow, final Network names) {
+        return block(flow, "//" + LOCAL, null, names).rows().stream()
+                .map(String::stripTrailing)
+                .collect(Collectors.joining("\n", "\n", "\n"));
+    }
+
+    private record Block(List<String> rows, int main) {
+    }
+
+    /**
+     * A flow as one block: each run and fan drawn around its own main row, laid side by side. A run after a fan starts
+     * where the fan's lanes merge, at {@code home}: //local for the explaining machine, a lane's own place inside it,
+     * whose loopback addresses are on {@code host}. A run is never empty, so an empty segment is a fan of no lanes (a
+     * branch keyed by nothing).
+     */
+    private static Block block(final Lst flow, final String home, final String host, final Network names) {
+        final List<Block> blocks = new ArrayList<>();
+        boolean merged = false;
+        boolean looped = false;
+        for (final Obj segment : flow.<Obj>elements().toList()) {
+            if (segment.isRec() && segment.asRec().at(uri(LOOP)).isLst()) {
+                blocks.add(loop(segment.asRec().at(uri(LOOP)).asLst(), home, host, names));
+                merged = false;
+                looped = true;
+                continue;
+            }
+            final List<Obj> parts = segment.asLst().<Obj>elements().toList();
+            if (parts.isEmpty() || parts.getFirst().isRec()) {
+                blocks.add(fan(parts, home, host, names));
+                merged = true;
+                looped = false;
+            } else {
+                blocks.add(new Block(List.of((merged ? "─►" + home + "─" : looped ? "─" : "")
+                                                     + parts.stream().map(Obj::strValue).collect(Collectors.joining("─"))), 0));
+                merged = false;
+                looped = false;
+            }
+        }
+        final int above = blocks.stream().mapToInt(Block::main).max().orElse(0);
+        final int under = blocks.stream().mapToInt(block -> block.rows().size() - 1 - block.main()).max().orElse(0);
+        final List<StringBuilder> rows = IntStream.rangeClosed(0, above + under)
+                .mapToObj(r -> new StringBuilder()).toList();
+        for (final Block block : blocks) {
+            final int width = block.rows().stream().mapToInt(String::length).max().orElse(0);
+            for (int r = 0; r < rows.size(); r++) {
+                final int row = r - (above - block.main());
+                final String text = 0 <= row && row < block.rows().size() ? block.rows().get(row) : "";
+                rows.get(r).append(text).repeat(" ", width - text.length());
+            }
+        }
+        return new Block(rows.stream().map(StringBuilder::toString).toList(), above);
+    }
+
+    /**
+     * A FAN: its lanes stacked, each joining the fork and the join on its own main row. A plain lane is its stages, the
+     * columns padded to the widest coefficient among the plain lanes; a lane that re-planned at its peer is the peer's
+     * own drawing, its merge at the lane's place, and a lane its machine could not explain carries the message under
+     * its stages. Every lane runs out to the join, and the fan carries a │ between its outer lanes. An odd fan puts its
+     * middle lane on the main line; an even one puts a joint row between its halves, and the main line enters the fork
+     * through two dashes, {11}──┤.
+     */
+    private static Block fan(final List<Obj> lanes, final String home, final String host, final Network names) {
+        if (lanes.isEmpty())
+            return new Block(List.of("──"), 0);
+        // Keep the address for interpreting loopback hosts. A prefix belongs to the parent that supplied the row.
+        final List<Obj> addresses = lanes.stream().map(lane -> (Obj) lane.asRec().at(uri(PLACE))).toList();
+        final List<String> places = lanes.stream().map(lane -> {
+            final Obj prefix = lane.asRec().at(uri(PREFIX));
+            if (prefix.isUri()) return prefix.uriValue().toString();
+            final Obj address = lane.asRec().at(uri(PLACE));
+            return address.isUri() ? place(address.uriValue(), home, host, names) : address.strValue();
+        }).toList();
+        final List<Obj> theirs = lanes.stream().map(lane -> (Obj) lane.asRec().at(uri(TOPOLOGY))).toList();
+        final List<List<String>> stages = lanes.stream()
+                .map(lane -> lane.asRec().at(uri(STAGE)).asLst().<Obj>elements().map(Obj::strValue).toList()).toList();
+        final int placeWidth = places.stream().mapToInt(String::length).max().orElse(0);
+        final int[] widths = new int[stages.stream().mapToInt(List::size).max().orElse(0)];
+        for (int l = 0; l < lanes.size(); l++)
+            for (int j = 0; !theirs.get(l).isRec() && j < stages.get(l).size(); j++)
+                widths[j] = Math.max(widths[j], stages.get(l).get(j).length());
+        final List<Block> blocks = new ArrayList<>();
+        for (int l = 0; l < lanes.size(); l++) {
+            final String entry = "─►" + places.get(l) + "─".repeat(placeWidth - places.get(l).length()) + "─";
+            final String indent = " ".repeat(entry.length());
+            if (theirs.get(l).isRec()) {
+                // the lane's machine planned its subtree, so a loopback address in it is on that machine's host
+                final fURI at = addresses.get(l).isUri() ? addresses.get(l).uriValue().resolve().qLess() : null;
+                final String inner = null == at || !at.hasHost() || at.isLoopbackHost() ? host : at.host();
+                final Block child = block(theirs.get(l).asRec().at(uri(FLOW)).asLst(), places.get(l), inner, null);
+                blocks.add(new Block(IntStream.range(0, child.rows().size())
+                                             .mapToObj(r -> (r == child.main() ? entry : indent) + child.rows().get(r)).toList(),
+                                     child.main()));
+            } else {
+                final StringBuilder body = new StringBuilder(entry);
+                for (int j = 0; j < stages.get(l).size(); j++) {
+                    final String stage = stages.get(l).get(j);
+                    body.append(0 == j ? "" : "─").append(stage).repeat("─", widths[j] - stage.length());
+                }
+                // a lane its machine could not explain carries the message under its stages
+                blocks.add(new Block(Stream.concat(Stream.of(body.toString()), theirs.get(l).isStr()
+                        ? theirs.get(l).strValue().lines().map(line -> indent + line) : Stream.empty()).toList(), 0));
+            }
+        }
+        final int width = blocks.stream().flatMap(block -> block.rows().stream())
+                .mapToInt(String::length).max().orElse(0) + 1;
+        // an even fan's joint row sits between its halves, where the main line meets the fork
+        final int half = blocks.size() / 2;
+        final int joint = 0 == blocks.size() % 2
+                ? blocks.subList(0, half).stream().mapToInt(block -> block.rows().size()).sum()
+                : -1;
+        final List<String> rows = new ArrayList<>();
+        final List<Integer> mains = new ArrayList<>();
+        for (int l = 0; l < blocks.size(); l++) {
+            if (-1 != joint && half == l)
+                rows.add(" ".repeat(width));
+            final Block lane = blocks.get(l);
+            for (int r = 0; r < lane.rows().size(); r++) {
+                final String row = lane.rows().get(r);
+                rows.add(row + (r == lane.main() ? "─" : " ").repeat(width - row.length()));
+            }
+            mains.add(rows.size() - lane.rows().size() + lane.main());
+        }
+        final int main = -1 == joint ? mains.get(half) : joint;
+        final int first = mains.getFirst();
+        final int last = mains.getLast();
+        final List<String> drawn = new ArrayList<>(rows.size());
+        for (int r = 0; r < rows.size(); r++) {
+            final boolean lane = mains.contains(r);
+            drawn.add((main == r ? "──" : "  ") + side(r, first, last, main, lane, "┌├┼└┤")
+                              + rows.get(r) + side(r, first, last, main, lane, "┐┤┼┘├"));
+        }
+        return new Block(drawn, main);
+    }
+
+    /**
+     * A LOOP (Marko, 2026-11-22): its body drawn as any flow, between two gutters. The main line enters the body
+     * through a ┬ and leaves it through another, where it also goes on to whatever follows the repeat. From the right ┬
+     * the back edge runs down (│), back under the body along the bottom rail, and up the left gutter into the entry,
+     * the ▲ just under it marking which way it runs: the frontier a pass leaves is the next pass's.
+     */
+    private static Block loop(final Lst inner, final String home, final String host, final Network names) {
+        final Block drawn = block(inner, home, host, names);
+        // a body that starts with a run joins the entry through a dash, as a fan's own ── does
+        final boolean run = !drawn.rows().get(drawn.main()).startsWith("─");
+        final List<String> lines = new ArrayList<>(IntStream.range(0, drawn.rows().size())
+                                                           .mapToObj(r -> (run ? r == drawn.main() ? "─" : " " : "") + drawn.rows().get(r)).toList());
+        // a one-row body (a fan of one lane, a run) gets a row under its main line, where the ▲ stands
+        if (lines.size() - 1 == drawn.main())
+            lines.add("");
+        final Block body = new Block(lines, drawn.main());
+        final int width = body.rows().stream().mapToInt(String::length).max().orElse(0);
+        final List<String> rows = new ArrayList<>();
+        for (int r = 0; r < body.rows().size(); r++) {
+            final String row = body.rows().get(r);
+            final String padded = row + (r == body.main() ? "─" : " ").repeat(width - row.length());
+            final String left = r < body.main() ? "  " : r == body.main() ? "─┬" : r == body.main() + 1 ? " ▲" : " │";
+            final String right = r < body.main() ? "  " : r == body.main() ? "─┬" : " │";
+            rows.add(left + padded + right);
+        }
+        rows.add(" └" + "─".repeat(width + 1) + "┘");
+        return new Block(rows, body.main());
+    }
+
+    /**
+     * One side of a fan at a row, from its five glyphs (top, lane, main lane, bottom, joint): a lane's own row joins
+     * it, the joint row of an even fan meets the main line, the rows between the outer lanes carry a │, and a fan of
+     * one lane is a straight line.
+     */
+    private static char side(final int row, final int first, final int last, final int main, final boolean lane,
+                             final String glyphs) {
+        if (first == last)
+            return lane ? '─' : ' ';
+        if (lane)
+            return row == first ? glyphs.charAt(0)
+                    : row == last ? glyphs.charAt(3)
+                    : row == main ? glyphs.charAt(2)
+                    : glyphs.charAt(1);
+        if (row == main)
+            return glyphs.charAt(4);
+        return first < row && row < last ? '│' : ' ';
     }
 }
