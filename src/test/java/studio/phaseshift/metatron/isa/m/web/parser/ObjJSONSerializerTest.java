@@ -123,7 +123,7 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
             final Machine nested = child.push(f("~::nested::"));
             try {
                 assertEquals(expected, Machine.evaluate(source + "as(rec::T)"));
-                assertEquals(jnt(2), local.at(CACHE).asRec().at(MISSES));
+                assertEquals(jnt(1), local.at(CACHE).asRec().at(MISSES));
                 assertEquals(ObjJSONSerializer.web().write(expected).toString(),
                         Machine.evaluate("[name=>'New Mexico'].as(json::T)").strValue());
             } finally {
@@ -133,25 +133,24 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
             child.pop();
         }
         assertEquals(expected, Machine.evaluate(source + "as(rec::T)"));
-        assertEquals(jnt(1), local.at(CACHE).asRec().at(HITS));
-        assertEquals(jnt(2), local.at(CACHE).asRec().at(MISSES));
+        assertEquals(jnt(2), local.at(CACHE).asRec().at(HITS));
+        assertEquals(jnt(1), local.at(CACHE).asRec().at(MISSES));
     }
 
     @Test
-    void testCacheAcrossMachines() {
+    void testNewValueUsesFieldType() {
         final ObjJSONSerializer local = ObjJSONSerializer.simple().learning();
         final Inst read = reader(local);
-        final Obj line = str("{\"name\":\"New Mexico\"}", WEB_JSON_TID, null);
-        final Obj expected = read.apply(line);
-        assertEquals(expected, read.apply(line));
+        read.apply(str("{\"name\":\"New Mexico\"}", WEB_JSON_TID, null));
+        final var type = local.instset().types().iterator().next();
+        assertEquals(STR_TYPE, type.isPredicateObj().asRec().jvm().get(uri("name").maybe()));
+        final Obj next = read.apply(str("{\"name\":\"New York\"}", WEB_JSON_TID, null));
+        assertEquals(str("New York"), next.asRec().at("name"));
         assertEquals(jnt(1), local.at(CACHE).asRec().at(HITS));
-        final Machine child = Machine.current().push(f("~::json_cache::"));
-        try {
-            assertEquals(expected, Machine.Helper.evalAt(child, () -> read.apply(line)));
-            assertEquals(jnt(2), local.at(CACHE).asRec().at(MISSES));
-        } finally {
-            child.pop();
-        }
+        assertEquals(jnt(1), local.at(CACHE).asRec().at(MISSES));
+        assertEquals(jnt(42), read.apply(str("{\"name\":\"42\"}", WEB_JSON_TID, null)).asRec().at("name"));
+        assertTrue(local.instset().types().iterator().next().isPredicateObj().asRec().jvm()
+                .get(uri("name").maybe()).asType().isUnionPredicate());
     }
 
     @Test
@@ -174,14 +173,15 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
         final Obj first = read.apply(json);
         assertEquals(jnt(42), first.asRec().at("n"));
         assertEquals(first, read.apply(json));
-        assertEquals(jnt(1), a.at(CACHE).asRec().at(HITS), a.at(CACHE).toString());
+        assertEquals(jnt(2), a.at(CACHE).asRec().at(HITS), a.at(CACHE).toString());
         assertEquals(jnt(0), b.at(CACHE).asRec().at(HITS));
         assertEquals(ObjJSONSerializer.literal().inputBytes(json.strValue()), reader(b).apply(json));
         assertTrue(ObjJSONSerializer.simple().at(CACHE).isNoObj());
         final Obj changed = str("{\"address\":{\"name\":\"Jersey\"}}", WEB_JSON_TID, null);
         assertEquals(uri("Jersey"), read.apply(changed).asRec().at("address").asRec().at("name"));
-        final Rec schema = a.at(CACHE).asRec().at(SCHEMA).asRec();
-        assertEquals(2, schema.at("address").asRec().at(FIELD).asRec().at("name").asRec().at(TYPE).lstValue().size());
+        final Rec schema = a.instset().types().iterator().next().isPredicateObj().asRec();
+        final Rec nested = schema.jvm().get(uri("address").maybe()).asType().isPredicateObj().asRec();
+        assertEquals(2, nested.jvm().get(uri("name").maybe()).asType().getUnionPredicate().size());
         assertEquals(str("42"), reader(a.schema(rec(uri("n"), STR_TYPE)))
                 .apply(json).asRec().at("n"));
     }

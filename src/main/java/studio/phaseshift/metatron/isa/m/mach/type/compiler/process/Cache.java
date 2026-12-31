@@ -17,7 +17,6 @@
  */
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.process;
 
-import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -26,7 +25,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.function.Predicate;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractInstSet;
@@ -404,29 +402,10 @@ public final class Cache extends MRec {
             return rec(read);
         }
 
-        /** A reader may outlive a popped machine. Keep its version counters without retaining the machine or stages. */
-        public Predicate<Version> weakMatch() {
-            final var owner = new WeakReference<>(this.machine);
-            final var parserRef = new WeakReference<>(this.parser);
-            final var rewriterRef = new WeakReference<>(this.rewriter);
-            final var selectorRef = new WeakReference<>(this.selector);
-            final var binderRef = new WeakReference<>(this.binder);
-            final var typerRef = new WeakReference<>(this.typer);
-            final Version counters = new Version(null, null, null, null, null, null, this.checks, this.types,
-                    this.instset, this.memory, this.network, this.compiler);
-            return other -> owner.refersTo(other.machine) && parserRef.refersTo(other.parser)
-                    && rewriterRef.refersTo(other.rewriter) && selectorRef.refersTo(other.selector)
-                    && binderRef.refersTo(other.binder) && typerRef.refersTo(other.typer) && counters.sameCounters(other);
-        }
-
         boolean holds(final Version other) {
             return this.machine == other.machine && this.parser == other.parser && this.rewriter == other.rewriter
                     && this.selector == other.selector && this.binder == other.binder && this.typer == other.typer
-                    && this.sameCounters(other);
-        }
-
-        private boolean sameCounters(final Version other) {
-            return this.checks == other.checks && this.types == other.types && this.instset == other.instset
+                    && this.checks == other.checks && this.types == other.types && this.instset == other.instset
                     && this.memory == other.memory && this.network == other.network && this.compiler == other.compiler;
         }
     }

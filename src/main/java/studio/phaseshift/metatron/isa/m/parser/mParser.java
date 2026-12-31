@@ -155,13 +155,6 @@ public class mParser {
         }
     }
 
-    private static volatile long sugarVersion;
-
-    /** Version of the shared sugar parser, including registrations from other machines. */
-    public static long sugarVersion() {
-        return sugarVersion;
-    }
-
     // THE SUGARS ARE ONE SETTABLE CHOICE that every addSugar re-sets, so a sugar an ISA registers when it is
     // constructed or mounted parses at once. It was a choice built once in the static block, and the grammar captures
     // this parser when it is built, so only mInstSet's and catInstSet's sugars ever parsed. The packrat cache is per
@@ -465,7 +458,6 @@ public class mParser {
             }));
         }
         sugar_parser.set(choice(PARSERS.values().toArray(new Parser[0])));
-        sugarVersion++;
         return Collections.unmodifiableCollection(PARSERS.values());
     }
 

@@ -42,6 +42,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -227,7 +228,7 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
     /** A private reader with a fresh cache. Its as() instructions close over this copy's configuration. */
     public ObjJSONSerializer learning() {
         final ObjJSONSerializer reader = this.copyForRead();
-        reader.jvm().put(CACHE_KEY, new JsonReadCache());
+        reader.jvm().put(CACHE_KEY, new JsonReadCache(reader.instset(), reader.literalStr()));
         return reader;
     }
 
@@ -293,14 +294,60 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
     @Override
     public Obj read(final JsonElement json) {
         final JsonReadCache cache = this.jvm().get(CACHE_KEY) instanceof JsonReadCache c ? c : null;
-        return this.read(json, null, cache, null == cache ? null : cache.root());
+        if (null == cache) return this.read(json, null, null, null);
+        synchronized (cache) {
+            final Obj value = this.read(json, null, cache, cache.root());
+            cache.publish();
+            return value;
+        }
     }
 
     private Obj read(final JsonElement json, final fURI expectedTid, final JsonReadCache cache,
                      final JsonReadCache.Field field) {
+        if (null != field && null == expectedTid && !cache.literal) {
+            final Obj converted = field.convert(json);
+            if (null != converted) return converted;
+        }
         final Obj value = this.decodeValue(json, expectedTid, cache, field);
         if (null != field) field.observe(value);
         return value;
+    }
+
+    /** Select a conversion when a field type is declared. A mismatch returns control to the ordinary reader. */
+    static Function<JsonPrimitive, Obj> conversion(final fURI tid) {
+        if (Tokens.INT_TID.equals(tid)) return value -> {
+            if (value.isNumber() && !value.getAsString().contains(".")) return jnt(value.getAsLong());
+            if (!value.isString()) return null;
+            final String text = value.getAsString();
+            if (text.isEmpty() || text.length() > 18 || text.charAt(0) == '0') return null;
+            for (int i = 0; i < text.length(); i++)
+                if (text.charAt(i) < '0' || text.charAt(i) > '9') return null;
+            return jnt(Long.parseLong(text));
+        };
+        if (Tokens.REAL_TID.equals(tid)) return value -> {
+            if (value.isNumber()) return value.getAsString().contains(".") ? real(value.getAsDouble()) : null;
+            return value.isString() && DECIMAL.matcher(value.getAsString()).matches() ? real(value.getAsDouble()) : null;
+        };
+        if (Tokens.BOOL_TID.equals(tid)) return value -> value.isBoolean() ? bool(value.getAsBoolean()) : null;
+        if (Tokens.URI_TID.equals(tid)) return value -> {
+            if (!value.isString()) return null;
+            final String text = value.getAsString();
+            return WORD.matcher(text).matches() && !"true".equals(text) && !"false".equals(text)
+                    && !"noobj".equals(text) ? uri(text) : null;
+        };
+        if (Tokens.STR_TID.equals(tid)) return value -> {
+            if (!value.isString()) return null;
+            final String text = value.getAsString();
+            final int space = text.indexOf(' ');
+            if (space < 1 || space + 1 == text.length() || !Character.isLetter(text.charAt(0))) return null;
+            for (int i = 1; i < space; i++) {
+                final char c = text.charAt(i);
+                if (c != ',' && c != '-' && c != '.' && !Character.isLetterOrDigit(c)) return null;
+            }
+            final char next = text.charAt(space + 1);
+            return Character.isLetterOrDigit(next) || Character.getType(next) == Character.OTHER_SYMBOL ? str(text) : null;
+        };
+        return null;
     }
 
     private Obj decodeValue(final JsonElement json, final fURI expectedTid, final JsonReadCache cache,
@@ -383,9 +430,8 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
                                     return uri(jpstr);
                             }
                             // the parser reports unparseable source as a fail::T value, not a throw
-                            obj = null == cache || null != tid || null != bid || null != vid
-                                    ? ObjmtronSerializer.parse(jpstr) : cache.parse(jpstr);
-                            if (null == obj || obj.stream().anyMatch(Obj::isFail)) {
+                            obj = ObjmtronSerializer.parse(jpstr);
+                            if (obj.stream().anyMatch(Obj::isFail)) {
                                 // uri-bias only when the schema declared nothing — a declared
                                 // structural type (lst/rec/etc.) means the string is a mismatch
                                 // the tool should handle, not a uri to be mangled by uri-parse

@@ -74,6 +74,7 @@ public class ObjJSONLDSerializer extends AbstractObjSerializer<Stream<JsonObject
         super(webInstSet.OBJ_SERIALIZER_TID, null);
         this.jvm().put(uri(SERIALIZER), reader);
         this.jvm().put(uri(INSTSET), jsonldInstSet.bind(this));
+        ((JsonReadCache) reader.at("cache")).share(this.instset());
     }
 
     @Override
