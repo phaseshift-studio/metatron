@@ -1445,8 +1445,9 @@ public interface Obj
 
         /**
          * Whether {@code obj} is a value {@code type} already built, which a cast does not build again (a count is not a
-         * construction, {@link #objClone}): it carries the type's name, or, for a type held at a name it does not carry
-         * and so named by its base type ({@code natc -> int::T[...]}), its tid names that very type ({@code natc::2}).
+         * construction, {@link #objClone}): it carries the type's name, or, for a type named by its base type (one held
+         * at a name it does not carry, read without that name, as {@code Machine.read(natc)} answers
+         * {@code natc -> int::T[...]}), its tid names that very type ({@code natc::2}).
          */
         static boolean builtBy(final Obj obj, final Type type, final fURI name) {
             final fURI tid = obj.tid().big().one();

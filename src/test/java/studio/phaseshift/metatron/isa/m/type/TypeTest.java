@@ -687,8 +687,8 @@ public class TypeTest extends AbstractMetatronTest {
             "{-5,1,5}.is(gt(pos::3))                                       % 5",
             "preal::3.0.plus(-2.0)                                         % <ERROR>",
             "preal::3.0.plus(2.0)                                          % preal::5.0",
-            // a constructor that builds a value outside its type is refused by a cast, by a construction and by a retag
-            // (flip::T[?>2] has no constructor of its own, so the cast retags to flip, whose constructor builds)
+            // a constructor that builds a value outside its type is refused by a cast and by a construction, and by a
+            // refinement that names no constructor of its own: a reference keeps the constructor of the type it names
             "5.as(flip::T)                                                 % <ERROR>",
             "flip::5                                                       % <ERROR>",
             "5.as(flip::T[?>2])                                            % <ERROR>",
@@ -697,11 +697,14 @@ public class TypeTest extends AbstractMetatronTest {
             "succ::3.as(int::T)                                            % 4",
             "3.as(succ::T).as(int::T)                                      % 4",
             "succ::3.as(succ::T).as(int::T)                                % 4",
-            // a type held at a name it does not carry builds too, keeps its base name, and does not build its own value
-            // again
-            "-2.as(natc::T)                                                % 2",
+            // a type held at a name it does not carry (natc -> int::T[...]) is named by it (Marko, 2026-12-30), builds
+            // as a named one does, and does not build its own value again
+            "natc::-2                                                      % natc::2",
+            "-2.as(natc::T)                                                % natc::2",
+            "2.as(natc::T)                                                 % natc::2",
+            "natc::2.as(natc::T)                                           % natc::2",
             "cn::10.as(int::T)                                             % 11",
-            "cn::10.as(cn::T)                                              % 11",
+            "cn::10.as(cn::T).as(int::T)                                   % 11",
             "[ginger=>[machine=>[cores=>24]]].as(host_status::T)           % host_status::[host=>//ginger,status=>[machine=>[cores=>24]]]",
             "host_status::[ginger=>[machine=>[cores=>24]]]                 % host_status::[host=>//ginger,status=>[machine=>[cores=>24]]]",
             "[host=>//ginger,status=>[machine=>[cores=>24]]].as(host_status::T) % host_status::[host=>//ginger,status=>[machine=>[cores=>24]]]",

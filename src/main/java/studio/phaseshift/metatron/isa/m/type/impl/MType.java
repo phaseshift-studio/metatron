@@ -204,6 +204,14 @@ public class MType extends MObj implements Type {
                 // at that address, each serializer at its own obj_json_<configuration> (2026-12-26)
                 if (obj.isType()) {
                     obj = obj.clone().selfTID(obj.tid().p(checkID.p()).s(checkID.s()));
+                    // A REFINEMENT HELD AT A NAME IT DOES NOT CARRY IS NAMED BY IT (Marko, 2026-12-30: -2.as(natc::T) is
+                    // natc::2): natc -> int::T[...] stores a predicate and a constructor over int that no @name named
+                    // (its vid its tid), so the name it is read at is the only name it has, as the literal natc::-2
+                    // constructs to natc::2. A type that refines nothing held at another name is that type
+                    // (sum_a -> int::T is int, and ab::1 is 1)
+                    final fURI own = Objects.equals(obj.vid().s(null).cLess(), obj.tid().s(null).cLess())
+                            && (obj.asType().hasPredicate() || obj.asType().hasConstructor()) ?
+                            checkID.s(null).cLess().polyLess() : obj.vid();
                     // A change of base type is a redefinition even when neither declaration has a predicate.
                     // The bracket may sit on the TID rather than the vid (rel[int,str]::T@route), and
                     // checkID is the vid (no bracket of its own), so the TID is what the registered form is compared
@@ -221,7 +229,8 @@ public class MType extends MObj implements Type {
                         // takes the registered form untouched and allocates nothing.
                         final Type registered = obj.asType();
                         if (checkID.poly().isEmpty())
-                            return checkPolyPoly(registered);
+                            return checkPolyPoly(own.equals(registered.vid()) ? registered :
+                                                         registered.clone(registered.jvm(), registered.tid(), own));
                         final fURI instVID = Type.Helper.instantiate(registered.vid(), checkID);
                         // a base type's name IS its type, so its tid carries the same arguments; a named
                         // type keeps the base its declaration refined
@@ -255,7 +264,7 @@ public class MType extends MObj implements Type {
                         // register itself after the fact.
                         final boolean useRequested = null != tid && null != vid;
                         final fURI derivedTID = (useRequested ? bigTID : obj.tid()).p(checkID.p());
-                        final fURI derivedVID = useRequested ? bigVID : Type.Helper.instantiate(obj.vid(), checkID);
+                        final fURI derivedVID = useRequested ? bigVID : Type.Helper.instantiate(own, checkID);
                         // A TYPE THAT ARRIVES AS TEXT STILL KEEPS ITS PREDICATE. The rendered form of a declared type
                         // states its predicate as the CONTRACT ADDRESS alone (`uri::T[/m/inst/pred?...]@datetime`), so
                         // a request built by parsing that text -- a type read off the wire with its inst set, a
