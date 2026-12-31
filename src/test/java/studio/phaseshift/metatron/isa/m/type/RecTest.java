@@ -795,6 +795,13 @@ public class RecTest extends AbstractObjTest {
             "[a=>throw('ran')].shuffle([x=>y]).rot(4)          % [x=>y].shuffle([a=>throw('ran')])",
             "[a=>a].shuffle({3}[a=>a])                        % [a=>[a=>[a=>{18}a]]]",
             "[a=>a].shuffle([a=>a]).plus([a=>a].shuffle([a=>{-1}a])) % [=>]",
+            "[a=>{2}plus(1)].rot(1).rot(-1)                   % [a=>{2}plus(1)]",
+            "[a=>{2}plus(1)].shuffle([_=>_])                  % [a=>{2}plus(1)]",
+            "[_=>_].shuffle({[b=>b],[c=>c]})                  % [b=>b,c=>c]",
+            "[a=>a].shuffle({[b=>b],[c=>c]})                  % [a=>a].shuffle([b=>b,c=>c])",
+            "[{_,b}=>_].shuffle([a=>a])                       % [_=>_,b=>_].shuffle([a=>a])",
+            "[a=>a].shuffle([b=>b]).shuffle([c=>c])           % [a=>a].shuffle([b=>b].shuffle([c=>c]))",
+            "[a=>{2}b].rot(-3).rot(3)                         % [a=>{2}b]",
             "[a=>plus(1)].shuffle([_=>_])                     % [a=>plus(1)]",
             "[//1=>//2].shuffle([1=>2])                       % [1=>2].shuffle([//1=>//2])",
             "*rec?decq.>>theory/monoid_action_a.verify(carrier=>[rec::T,int::T],sample=>[[[a=>[b=>c]],[1=>2]],[0,1,-2]]) % true",
@@ -803,6 +810,21 @@ public class RecTest extends AbstractObjTest {
     })
     public void testRotationAndShuffle(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"[[a=>b]=>c].rot(1)", "[(a=>b)=>c].rot(1)"})
+    public void testRotationRefusesToExtendAPath(final String code) {
+        checkCodeRefusal(LOG, code, "rotation would expand a rec or rel key into a path");
+    }
+
+    @Test
+    public void testRotationAndShuffleKeepStoredInstructions() {
+        final Obj code = ObjmtronSerializer.parse("{2}throw('ran')");
+        final Rec input = rec(uri("a"), code);
+        checkEquality(LOG, rec(code, uri("a")), Machine.parse("rot(1)").apply(input), true);
+        final Rec shuffled = Machine.parse("shuffle([x=>y])").apply(input).asRec();
+        checkEquality(LOG, uri("y"), shuffled.atDirect(uri("a")).asRec().atDirect(code).asRec().atDirect(uri("x")), true);
     }
 
     @Test

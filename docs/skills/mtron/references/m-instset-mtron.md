@@ -1002,7 +1002,8 @@ A stream the compiler cannot type, such as a read `*x`, is added one rel at a ti
 ### rot (rotation)
 
 On a rec, `rot(k)` moves the vertices of each path forward by `k` positions modulo its length.
-A negative shift moves them backward. Stored instructions move without running. Wherever converse
+A negative shift moves them backward. Stored instructions move without running. A rec or rel key
+cannot turn into the last vertex, where it would extend the path. Wherever converse
 is defined, `R.rot(k).conv()` equals `R.conv().rot(-k)`. For paths of two vertices, one turn is the converse.
 
 `u.rot(k)` pushes each term's data forward `k` positions, cyclically: the last segment wraps to the front, and a

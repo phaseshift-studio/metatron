@@ -962,31 +962,28 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          * Free algebras on the elements of a rec (Marko, 2026-12-31). A path's vertices are letters, including
          * instructions. Only their point coefficients multiply. The unit [_=>_] writes the empty word.
          */
-        private static Map<List<Obj>, cInt> words(final Rec rec) {
+        private static Map<List<Obj>, cInt> words(final Obj recs) {
             final Map<List<Obj>, cInt> words = new LinkedHashMap<>();
-            rec.p(cInt.ONE()).asRec().elements().forEach(entry -> words(entry, List.of(), rec.tid().p(), words));
+            recs.stream().forEach(rec -> pointCoefficients(rec.asRec()).forEach((path, point) ->
+                    words(path, new ArrayList<>(), point, words)));
             return words;
         }
 
-        private static void words(final Rel entry, final List<Obj> prefix, final cInt point, final Map<List<Obj>, cInt> words) {
-            Rel.Helper.arrows(entry).forEach(edge -> {
-                final cInt copies = point.mult(edge.tid().p());
-                if (prefix.isEmpty() && edge.isOne()) {
-                    words.merge(List.of(), copies, cInt::plus);
-                    return;
-                }
-                final List<Obj> path = new ArrayList<>(prefix);
-                path.add(edge.jvm().get0());
-                final Obj end = edge.jvm().get1();
-                if (holdsTraversals(end))
-                    end.asRec().elements().forEach(next -> words(next, path, copies, words));
-                else if (end.isRel())
-                    words(end.asRel(), path, copies, words);
-                else {
-                    path.add(end);
-                    words.merge(path, copies, cInt::plus);
-                }
-            });
+        // Expand a sum of keys at any depth. Only the point moves to the word, so a stored instruction keeps its span.
+        private static void words(final Obj path, final List<Obj> prefix, final cInt point, final Map<List<Obj>, cInt> words) {
+            if (path instanceof MRecSingle step) {
+                step.key().stream().forEach(key -> {
+                    prefix.add(key.p(cInt.ONE()));
+                    words(step.value(), prefix, point.mult(key.tid().p()), words);
+                    prefix.removeLast();
+                });
+            } else if (prefix.size() == 1 && rel(prefix.getFirst(), path).isOne())
+                words.merge(List.of(), point, cInt::plus);
+            else {
+                final List<Obj> word = new ArrayList<>(prefix);
+                word.add(path);
+                words.merge(word, point, cInt::plus);
+            }
         }
 
         private static Rec factor(final Map<List<Obj>, cInt> words) {
@@ -1007,12 +1004,14 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                 final List<Obj> rotated = new ArrayList<>(word);
                 if (!word.isEmpty())
                     Collections.rotate(rotated, Math.floorMod(k, word.size()));
+                if (!rotated.isEmpty() && (holdsTraversals(rotated.getLast()) || rotated.getLast().isRel()))
+                    throw MTronException.of("rotation would expand a rec or rel key into a path: %s", rotated.getLast());
                 result.put(rotated, point);
             });
             return factor(result);
         }
 
-        public static Rec shuffle(final Rec lhs, final Rec rhs) {
+        public static Rec shuffle(final Rec lhs, final Obj rhs) {
             final Map<List<Obj>, cInt> result = new LinkedHashMap<>();
             final Map<List<Obj>, cInt> right = words(rhs);
             words(lhs).forEach((u, a) -> right.forEach((v, b) -> {

@@ -2268,6 +2268,7 @@ public final class mInsts {
                         .body((lhs, inst) -> Rec.Helper.rot(lhs.asRec(), shift(inst.arg(0))))
                         .desc("rotate each path forward by \\(k\\) positions, wrapping the last vertex to the front. "
                               + "Each path turns by its own length and retains its point coefficient. Stored instructions move without running. "
+                              + "A rec or rel key cannot turn into the last vertex, where it would extend the path. "
                               + "Where converse is defined, \\(\\mathrm{conv}(\\mathrm{rot}_k(R))=\\mathrm{rot}_{-k}(\\mathrm{conv}(R))\\). "
                               + "For paths of two vertices, \\(\\mathrm{conv}(R)=\\mathrm{rot}_1(R)\\).")
                         .example("[a=>[b=>c]].rot(1)", "[c=>[a=>b]]", null)
@@ -2278,7 +2279,7 @@ public final class mInsts {
                         .dom(REC_TID, "the lhs rec")
                         .rng(REC_TID, "the sum of all interleavings")
                         .argLst(T(REC_TID.any()), "the rhs rec")
-                        .body((lhs, inst) -> Rec.Helper.shuffle(lhs.asRec(), inst.arg(0).asRec()))
+                        .body((lhs, inst) -> Rec.Helper.shuffle(lhs.asRec(), inst.arg(0)))
                         .desc("each interleaving preserves the order of both paths. Only the point coefficients multiply. "
                               + "Equal paths add, [=>] absorbs and [_=>_] is the empty word. Stored instructions never run.")
                         .example("[a=>a].shuffle([a=>a])", "[a=>[a=>[a=>{6}a]]]", null)
