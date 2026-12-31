@@ -38,6 +38,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -76,6 +77,19 @@ public class HttpClientTest extends AbstractClientTest {
     }
 
     @Test
+    void identicalConfigurationsStillBindDistinctReceivers() {
+        final HttpClient first = (HttpClient) this.client;
+        final HttpClient second = (HttpClient) this.newClient();
+        final Inst a = Network.Helper.overrideIn(first, TO_INST_TID);
+        final Inst b = Network.Helper.overrideIn(second, TO_INST_TID);
+        assertSame(((Client.Instructions.Bound<?>) a.f().func()).body(), ((Client.Instructions.Bound<?>) b.f().func()).body());
+        assertNotEquals(a.f(), b.f());
+        second.jvm().put(uri(INSTSET), first.instset());
+        Client.installInstSet(second);
+        assertSame(b.f(), second.instset().insts(TO_INST_TID).getFirst().f());
+    }
+
+    @Test
     void oneWriteBodyUsesTheHeadersOfEachReceiver() throws IOException {
         final HttpServer far = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
         final AtomicReference<String> header = new AtomicReference<>();
@@ -87,12 +101,11 @@ public class HttpClientTest extends AbstractClientTest {
         });
         far.start();
         try {
-            final var host = uri("http://localhost:" + far.getAddress().getPort());
+            final var host = uri(f().scheme("http").authority("localhost").port(far.getAddress().getPort()));
             final HttpClient first = new HttpClient(host, rec(str("X-Receiver"), str("first")));
             final HttpClient second = new HttpClient(host, rec(str("X-Receiver"), str("second")));
             final Inst a = Network.Helper.overrideIn(first, TO_INST_TID);
             final Inst b = Network.Helper.overrideIn(second, TO_INST_TID);
-            assertSame(((Client.Instructions.Bound<?>) a.f().func()).body(), ((Client.Instructions.Bound<?>) b.f().func()).body());
             final Inst call = to_(host.uriValue().extend("write")).tryToInst().asInst();
             Network.Helper.dispatch(a, call, jnt(1));
             assertEquals("first", header.getAndSet(null));

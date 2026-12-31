@@ -71,8 +71,23 @@ public interface Client extends InstSetProviderObj {
             if (instruction.isObjInst()) overrides.jvm().put(uri(tid), instruction);
         }
 
-        /** Supply the receiver without adding a positional argument to the native call. */
-        public record Bound<R extends Rec>(R receiver, TriFunction<R, Obj, Inst, Obj> body) implements BiFunction<Obj, Inst, Obj> {
+        /**
+         * A binding has identity. Comparing or hashing functions must never inspect a live connection
+         * (an MCP client can ask its server for the tool list in hashCode).
+         */
+        public static final class Bound<R extends Rec> implements BiFunction<Obj, Inst, Obj> {
+            private final R receiver;
+            private final TriFunction<R, Obj, Inst, Obj> body;
+
+            private Bound(final R receiver, final TriFunction<R, Obj, Inst, Obj> body) {
+                this.receiver = receiver;
+                this.body = body;
+            }
+
+            public TriFunction<R, Obj, Inst, Obj> body() {
+                return this.body;
+            }
+
             @Override
             public Obj apply(final Obj lhs, final Inst inst) {
                 return this.body.apply(this.receiver, lhs, inst);
@@ -80,10 +95,11 @@ public interface Client extends InstSetProviderObj {
         }
     }
 
-    /** Index the existing network overrides when the client installs them. */
+    /** Derive the local index from this connection's overrides, even if the config carried another index. */
     static void installInstSet(final Rec client) {
         final Obj overrides = client.atDirect(uri(INST));
-        if (overrides.isRec() && !client.jvm().containsKey(uri(INSTSET))) {
+        client.jvm().remove(uri(INSTSET));
+        if (overrides.isRec()) {
             final InstSet isa = InstSet.of(overrides.asRec().jvm().values().stream().filter(Obj::isObjInst).map(Obj::asInst).toList());
             if (!isa.isNoObj()) client.jvm().put(uri(INSTSET), isa);
         }

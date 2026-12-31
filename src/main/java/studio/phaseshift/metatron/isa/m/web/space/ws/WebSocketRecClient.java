@@ -42,6 +42,7 @@ import java.nio.ByteBuffer;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.*;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
@@ -92,7 +93,7 @@ public class WebSocketRecClient extends WebSocketClient implements Rec, Closeabl
     /** Index the socket's local overrides only when requested. Connecting a peer must not ship native bodies. */
     @Override
     public InstSet instset() {
-        Client.installInstSet(this.wsclient);
+        if (!this.wsclient.jvm().containsKey(uri(INSTSET))) Client.installInstSet(this.wsclient);
         return Client.super.instset();
     }
 
@@ -100,6 +101,7 @@ public class WebSocketRecClient extends WebSocketClient implements Rec, Closeabl
         super(java.net.URI.create(wsclient.at(HOST).uriValue().toString()), new Draft_6455(), null, Machine.current().processor().tracer().configuredFutureTimeoutMillis());
         // The socket library reuses its TCP timeout on reconnect. Each handshake below has its own request deadline.
         this.wsclient = wsclient;
+        this.wsclient.jvm().remove(uri(INSTSET));
         // decided before the connect: the first frame can arrive as soon as the connection opens
         this.answersRequests = wsServer.wearsMtronHat(wsclient);
         this.wsclient.socket = this;

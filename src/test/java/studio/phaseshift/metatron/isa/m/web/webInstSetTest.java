@@ -244,6 +244,10 @@ class webInstSetTest extends AbstractMetatronTest {
             "/m/web/serializer/obj_json_web     % desc    % for plain web json",
             "/m/web/serializer/obj_markdown  % desc       % markdown serializer",
             "/m/web/serializer/obj_text      % desc       % plain text serializer",
+            "/m/web/http/http_client         % instset    % the instruction set of the operations this connection supplies",
+            "/m/web/ws/ws_client             % instset    % the instruction set of the operations this connection supplies",
+            "/m/web/mcp/mcp_client           % instset    % the instruction set of the operations this connection supplies",
+            "/m/iot/mqtt/mqtt_client         % instset    % the instruction set of the operations this connection supplies",
             "/m/web/http/http_client         % desc       % an http client: a peer the network reads through",
             "/m/web/ws/ws_client             % desc       % a websocket client: a peer the network reaches",
             "/m/iot/mqtt/mqtt_client         % desc       % an mqtt client: a peer the network reaches through its broker",
@@ -273,6 +277,10 @@ class webInstSetTest extends AbstractMetatronTest {
      */
     @ParameterizedTest
     @CsvSource(quoteCharacter = '"', delimiter = '%', value = {
+            "/m/web/http/http_client % [host=><http://localhost>,instset=>42] % false",
+            "/m/web/ws/ws_client     % [host=><ws://localhost>,instset=>42] % false",
+            "/m/web/mcp/mcp_client   % [host=><ws://localhost/mcp>,instset=>42] % false",
+            "/m/iot/mqtt/mqtt_client % [host=><mqtt://localhost>,instset=>42] % false",
             "/m/web/http/http_client % [host=><http://#>]                                                         % true",
             "/m/web/http/http_client % [host=><https://api.github.com>,header=>['Accept'=>'application/json']]    % true",
             "/m/web/http/http_client % [header=>['Accept'=>'application/json']]                                   % false",
