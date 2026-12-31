@@ -108,7 +108,13 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
         // or lst stored at an address ({2}[b=>1,d=>[x=>1]] and {2}[1,2] listed, + or #, there) (open, as the
         // space-level sum of a store's terms and views; still failing on every store, measured 2026-12-08)
         @SkipRegexTest.Skip(method = "testReadsAreInvariantUnderFactorization",
-                params = {"^(B3/beside|C[34]/entry|Q[12]/entry)$"})
+                params = {"^(B3/beside|C[34]/entry|Q[12]/entry)$"}),
+        // A TABLE'S TYPE IS ITS CATALOG'S (Marko, 2026-12-31: "Database catalog as instset backend"), no row read: a
+        // column is required where it is NOT NULL, and typed by its SQL type and the type its writes recorded, so the
+        // contract's rows that infer a type from the records skip, as a graph's, a document store's and a vector
+        // store's do, and the catalog's own rows are testATableIsTypedByItsCatalog's
+        @SkipRegexTest.Skip(method = "testSchemaInference",
+                params = {"^(kennel|aviary|stable|burrow|hive|apiary|roost|warren|coop)$"})
 })
 @Isolated
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
@@ -2256,6 +2262,74 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
         assertEquals(REC_TID, planned.tid().basePath(), "a plan's row of an inferred table is a rec: " + planned);
         assertTrue(Machine.read(users.extend("1")).test(Type.Helper.unit(row).as()), "a stored row is its table's type");
         assertFalse(Machine.read(users).isType(), "a table reads as data, never as its type");
+    }
+
+    /**
+     * A TABLE IS TYPED BY ITS CATALOG (Marko, 2026-12-31: "Database catalog as instset backend"): a space that names no
+     * schema names its database's catalog, an instruction set at /tble/&lt;its head&gt; its schema route reads
+     * ({@code db:schema/cat_pet}). A table made outside the space is typed by its DDL, no row read: a NOT NULL column is a
+     * required field and a nullable one {@code {?}}, though every row holds it, a foreign key the type of the table it
+     * points at, by name; the table's rows are its type, and its {@code ?typeq} holds the type as a description under the
+     * table's address. The catalog changes as the table does, by the space's sql, a write that adds a column and another
+     * client's DDL, which the next read of the schema states; a table with a key into a changed one is read again. The
+     * schema takes no write.
+     */
+    @Test
+    public void testATableIsTypedByItsCatalog() throws Exception {
+        final tbleSpace space = (tbleSpace) this.incrQSpace();
+        final String db = space.pattern().scheme();
+        final String pet = db + ":schema/cat_pet";
+        final String type = "/tble/" + db + "/cat_pet::T";
+        space.sql("DROP TABLE IF EXISTS cat_pet; DROP TABLE IF EXISTS cat_owner");
+        try (final Connection conn = staticDbConfig.getConnection();
+             final Statement stmt = conn.createStatement()) {
+            stmt.execute("CREATE TABLE cat_owner (id INTEGER PRIMARY KEY, name VARCHAR(50) NOT NULL)");
+            stmt.execute("CREATE TABLE cat_pet (id INTEGER PRIMARY KEY, name VARCHAR(50) NOT NULL, age INTEGER, owner INTEGER, "
+                    + "FOREIGN KEY (owner) REFERENCES cat_owner(id))");
+            stmt.execute("INSERT INTO cat_owner (id, name) VALUES (1, 'marko')");
+            stmt.execute("INSERT INTO cat_pet (id, name, age, owner) VALUES (1, 'rex', 3, 1), (2, 'fido', 5, 1)");
+        }
+        try {
+            for (final String row : new String[]{
+                    "*" + pet + ".vid()                                               % /tble/" + db + "/cat_pet",
+                    // name is NOT NULL, age nullable though every row holds one: no row was read
+                    "{[name=>'kit'],[age=>3],[name=>'tom',age=>'old']}.isa(" + type + ").count()   % 1",
+                    "{[name=>'kit'],[age=>3]}.isa(<" + pet + ">::T).count()             % 1",
+                    "*" + db + ":cat_pet/+.isa(" + type + ").count()                  % 2",
+                    // the owner is a cat_owner, whose name is NOT NULL
+                    "[name=>'kit',owner=>[name=>'bob']].isa(" + type + ").count()     % 1",
+                    "[name=>'kit',owner=>[age=>2]].isa(" + type + ").count()          % 0",
+                    "*" + db + ":cat_pet/1/owner/name                                  % 'marko'",
+                    "[name=>'kit',color=>3].isa(" + type + ").count()                  % 1",
+            }) {
+                final String[] parts = row.split("%");
+                checkCodeParseApply(LOG, parts[0].trim(), parts[1].trim());
+            }
+            final Obj described = Machine.read(f(db + ":cat_pet").addQ(QCollection.TYPEQ));
+            assertEquals(f(db + ":cat_pet"), described.vid(), "the table's ?typeq describes it under its address: " + described);
+            // a column the space's sql adds, and one a table the key points at gains
+            space.sql("ALTER TABLE cat_pet ADD COLUMN color VARCHAR(20)");
+            checkCodeParseApply(LOG, "[name=>'kit',color=>3].isa(" + type + ").count()", "0");
+            space.sql("ALTER TABLE cat_owner ADD COLUMN email VARCHAR(50) NOT NULL DEFAULT ''");
+            checkCodeParseApply(LOG, "[name=>'kit',owner=>[name=>'bob']].isa(" + type + ").count()", "0");
+            checkCodeParseApply(LOG, "[name=>'kit',owner=>[name=>'bob',email=>'b@c']].isa(" + type + ").count()", "1");
+            // a write that holds a field the table has no column for adds one
+            ObjmtronSerializer.parse(db + ":cat_pet/9 -> [name=>'zed',size=>4]").apply();
+            checkCodeParseApply(LOG, "[name=>'kit',size=>'big'].isa(" + type + ").count()", "0");
+            // a column another client's DDL adds is the type the next read of the schema states
+            try (final Connection conn = staticDbConfig.getConnection();
+                 final Statement stmt = conn.createStatement()) {
+                stmt.execute("ALTER TABLE cat_pet ADD COLUMN weight INTEGER");
+            }
+            checkCodeParseApply(LOG, "*" + pet + ".vid()", "/tble/" + db + "/cat_pet");
+            checkCodeParseApply(LOG, "[name=>'kit',weight=>'heavy'].isa(" + type + ").count()", "0");
+            // the schema is written neither through the space's route nor at its own address
+            checkCodeRefusal(LOG, "<" + pet + "> -> rec::T", "is the schema of");
+            checkCodeRefusal(LOG, "</tble/" + db + "/cat_pet> -> rec::T", "takes no write");
+        } finally {
+            space.sql("DROP TABLE IF EXISTS cat_pet; DROP TABLE IF EXISTS cat_owner; "
+                    + "DELETE FROM _mtron_meta WHERE table_name IN ('cat_pet', 'cat_owner')");
+        }
     }
 
     /**

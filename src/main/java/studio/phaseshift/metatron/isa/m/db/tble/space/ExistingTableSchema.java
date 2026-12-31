@@ -51,9 +51,8 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.LST_TYPE;
 import static studio.phaseshift.metatron.isa.m.mInstSet.REAL_TYPE;
 import static studio.phaseshift.metatron.isa.m.mInstSet.REC_TYPE;
 import static studio.phaseshift.metatron.isa.m.mInstSet.STR_TYPE;
+import static studio.phaseshift.metatron.isa.m.mInstSet.URI_TYPE;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.id_;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.isa_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -110,6 +109,18 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
      * pointer itself.
      */
     private final Map<String, String> foreignKeys = new LinkedHashMap<>();
+
+    /**
+     * THE TID A TABLE'S ROWS WERE MADE WITH, as the catalog records it: the {@code $table} row of
+     * {@link #MTRON_META_TABLE}, written when a typed record made the table ({@code beaver::[...]} rows a beaver table).
+     */
+    private final Map<String, fURI> rowTids = new LinkedHashMap<>();
+
+    /**
+     * THE TABLES A WRITE CHANGED THE CATALOG OF since the space last asked ({@link #altered()}): one a record made, one
+     * given a column, and one a column of which a write recorded a logical type anew.
+     */
+    private final Set<String> altered = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     private final String excludeTableName;
 
@@ -408,8 +419,11 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
     private void processMetaRow(final String tbl, final String col,
                                 final String objTidStr, final String ref) {
         // $table sentinel — the table-level TID; a table's type takes its tid from its rows' own
-        if ("$table".equalsIgnoreCase(col))
+        if ("$table".equalsIgnoreCase(col)) {
+            if (null != objTidStr && !objTidStr.isBlank())
+                this.rowTids.put(tbl.toLowerCase(), f(objTidStr));
             return;
+        }
 
         // FK registration — skip rows where column, table, and ref are all
         // identical (e.g. concept.concept→concept — a naming collision, not
@@ -554,8 +568,7 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
         if (rowId.startsWith("/") || rowId.indexOf(':') >= 0) {
             return f(rowId);
         }
-        final int sepIdx = targetPath.indexOf("/+");
-        final String refTable = sepIdx > 0 ? targetPath.substring(0, sepIdx) : targetPath;
+        final String refTable = referencedTable(targetPath);
         return refTable.startsWith("/") || refTable.indexOf(':') >= 0
                 ? f(refTable).extend(rowId)
                 : Space.Helper.routeToSpace(this.space, f(refTable).extend(rowId));
@@ -719,9 +732,9 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
         final String tbl = metadata.tableName.toLowerCase();
         final String col = columnName.toLowerCase();
         final fURI tid = value.tid();
-        this.logicalTypes
-                .computeIfAbsent(tbl, k -> new LinkedHashMap<>())
-                .put(col, tid);
+        // a column's logical type is part of its table's catalog type (columnType): recorded anew, the catalog changed
+        if (!tid.equals(this.logicalTypes.computeIfAbsent(tbl, k -> new LinkedHashMap<>()).put(col, tid)))
+            this.altered.add(tbl);
         persistColumnType(conn, tbl, col, baseVidForValue(value), tid.toString(), null);
     }
 
@@ -1173,6 +1186,8 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
         final String ddl = String.format("ALTER TABLE %s ADD COLUMN %s %s",
                 q(metadata.tableName), q(columnName), sqlType);
         this.space.logger().debug("adding column on the fly: %s", ddl);
+        // the table's catalog changes, by this write or by the writer it raced
+        this.altered.add(metadata.tableName.toLowerCase());
         try (final Statement stmt = conn.createStatement()) {
             stmt.executeUpdate(ddl);
         } catch (final SQLException e) {
@@ -1714,6 +1729,7 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
         }
 
         registerTable(conn, tableName);
+        this.altered.add(tbl);
     }
 
     public boolean isTablePath(final fURI furi) {
@@ -1736,56 +1752,79 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
     }
 
     /**
-     * A TABLE'S ROWS, FOLDED ({@link SchemaSpace.Helper#fields}): every row as a read answers it. A foreign-key column
-     * is the pointer its key declares; any other column is the LCD of its values' types and the type its writes recorded
-     * (a read can hand a value back narrower than it was written: a uri that passes datetime::T comes back a datetime). A
-     * column no row holds a value in is typed by its column alone, and is required only of a table with no rows (every
-     * one of none holds it).
+     * A TABLE'S TYPE, AS ITS CATALOG STATES IT, NO ROW READ (Marko, 2026-12-31: "Database catalog as instset backend";
+     * 2026-12-26: "In no universe is it okay to do a linear scan of the database to derive types"): each column a field,
+     * required where the column is NOT NULL and {@code {?}} where it is nullable, typed by the logical type its writes
+     * recorded where that refines its SQL type, else by its SQL type ({@link #columnType}), and a foreign-key column by
+     * the type of the table it points at ({@link #referenceType}); the key and the {@code _tid} column are no field. The
+     * catalog is read afresh ({@link #registerTable}), so a column another client added is a field the next read states.
+     * The rec's tid is the one the table's rows were made with, as the catalog records it ({@link #rowTids}), else rec. A
+     * type description, its tid given with selfTID, as SchemaSpace.Helper.fields gives one: constructed with the tid, it
+     * was tested as an instance.
      */
     public Rec fields(final Connection conn, final String tableName) throws SQLException {
-        if (!this.tableSchemas.containsKey(tableName.toLowerCase()))
-            this.registerTable(conn, tableName);
+        // by the name the catalog reported: a lowercased name reads no column of a case-sensitive catalog's table
+        final TableMetadata known = this.tableSchemas.get(tableName.toLowerCase());
+        this.registerTable(conn, null == known ? tableName : known.tableName());
         final TableMetadata metadata = this.tableSchemas.get(tableName.toLowerCase());
-        final long[] rows = {0L};
-        final Rec folded;
-        try (final Statement statement = conn.createStatement();
-             final ResultSet rs = statement.executeQuery("SELECT * FROM " + this.q(metadata.tableName))) {
-            folded = SchemaSpace.Helper.fields(IteratorUtil.stream(new Iterator<Rec>() {
-                private boolean ahead = MTronException.wrap(rs::next);
-
-                @Override
-                public boolean hasNext() {
-                    return this.ahead;
-                }
-
-                @Override
-                public Rec next() {
-                    rows[0]++;
-                    final Rec row = MTronException.wrap(() -> readRow(rs, metadata.tableName));
-                    this.ahead = MTronException.wrap(rs::next);
-                    return row;
-                }
-            }));
-        }
-        final Map<Obj, Obj> fields = new LinkedHashMap<>(folded.jvm());
+        final Map<Obj, Obj> fields = new LinkedHashMap<>();
         for (final ColumnMetadata column : metadata.columns) {
             if (TID_COLUMN.equalsIgnoreCase(column.name) || metadata.primaryKeys.contains(column.name))
                 continue;
-            final Obj required = uri(column.name);
-            final Obj key = fields.containsKey(required) ? required
-                    : fields.containsKey(required.maybe()) ? required.maybe()
-                    : 0 == rows[0] ? required : required.maybe();
             final String foreignKey = this.getFKTarget(tableName, column.name);
-            if (null != foreignKey) {
-                fields.remove(required);
-                fields.remove(required.maybe());
-                fields.put(key, isa_(uri(foreignKey)).auto_from_(id_()).tryToInst());
-            } else
-                fields.put(key, fields.containsKey(key)
-                        ? Type.Helper.findLCD(List.of(fields.get(key).asType(), this.columnType(tableName, column)))
-                        : this.columnType(tableName, column));
+            fields.put(column.nullable ? uri(column.name).maybe() : uri(column.name),
+                    null != foreignKey ? this.referenceType(foreignKey) : this.columnType(tableName, column));
         }
-        return rec(fields, folded.tid(), null);
+        final fURI rows = this.rowTids.get(tableName.toLowerCase());
+        return rec(fields, REC_TID, null).selfTID(null == rows ? REC_TID : rows).asRec();
+    }
+
+    /**
+     * A KEY IS TYPED BY THE TABLE IT POINTS AT (Marko, 2026-12-30: link to the table's type "by reference ... no cloning,
+     * no copying"): the type the space's schema states for that table, named, so a row read through the key is checked
+     * by what the schema states for it (tbleCatalog reads a table again when a table it points at changes). A key into a
+     * table outside the space names its row by address, a uri.
+     */
+    private Type referenceType(final String foreignKey) {
+        final String table = referencedTable(foreignKey);
+        final fURI schema = SchemaSpace.Helper.schema(this.space);
+        return null == schema || table.startsWith("/") || table.indexOf(':') >= 0 ?
+                URI_TYPE :
+                MType.T(schema.extend(table.toLowerCase()));
+    }
+
+    /**
+     * The table a foreign key points into, its path before the key's {@code /+}: {@code office} of
+     * {@code office/+/officeCode}.
+     */
+    private static String referencedTable(final String foreignKey) {
+        final int sep = foreignKey.indexOf("/+");
+        return sep > 0 ? foreignKey.substring(0, sep) : foreignKey;
+    }
+
+    /**
+     * THE TABLES WITH A KEY INTO A TABLE, by the foreign keys the schema registered: their types name its type
+     * ({@link #referenceType}).
+     */
+    public Set<String> referencing(final String table) {
+        final Set<String> tables = new LinkedHashSet<>();
+        this.foreignKeys.forEach((column, target) -> {
+            if (table.equalsIgnoreCase(referencedTable(target)))
+                tables.add(column.substring(0, column.lastIndexOf('.')));
+        });
+        return tables;
+    }
+
+    /**
+     * THE TABLES A WRITE CHANGED THE CATALOG OF since the last ask, each once: the space declares their types again.
+     */
+    public Set<String> altered() {
+        final Set<String> tables = new LinkedHashSet<>();
+        for (final String table : List.copyOf(this.altered)) {
+            if (this.altered.remove(table))
+                tables.add(table);
+        }
+        return tables;
     }
 
     /**

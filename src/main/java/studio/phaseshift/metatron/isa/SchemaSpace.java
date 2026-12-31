@@ -189,6 +189,12 @@ public interface SchemaSpace extends Space {
          * collection and nothing has asked for its type yet); null when the space knows no such collection.
          */
         public static Type type(final SchemaSpace space, final String collection) {
+            // A SCHEMA THAT DESCRIBES A COLLECTION (a table space's catalog) yields to a type of the user's own declared at
+            // the collection's ?typeq, which constrains it; it describes the rest
+            if (space.describes(collection)) {
+                final Type own = declared(space, collection);
+                if (null != own) return own;
+            }
             final Type schemaType = schemaType(space, collection);
             if (null != schemaType) return schemaType;
             final Type held = held(space, collection);
@@ -203,7 +209,9 @@ public interface SchemaSpace extends Space {
          * when the collection's type is inferred. It infers nothing.
          */
         public static Type declared(final SchemaSpace space, final String collection) {
-            final Type schemaType = schemaType(space, collection);
+            // a schema that describes the collection declares nothing of it: a type of the user's own declared at its
+            // ?typeq is its declaration, and a row a plan reads is the row a read with no plan reads
+            final Type schemaType = space.describes(collection) ? null : schemaType(space, collection);
             if (null != schemaType) return schemaType;
             final Type held = held(space, collection);
             return null == held || isInferred(space, collection, held) ? null : held;
@@ -378,7 +386,7 @@ public interface SchemaSpace extends Space {
          * does. It is read as the space's typeq stores it (QCollection.held), so a union is one term, the type a record
          * is judged by, where a read of the {@code ?typeq} returns its members.
          */
-        private static Type held(final SchemaSpace space, final String collection) {
+        public static Type held(final SchemaSpace space, final String collection) {
             return TypeHelper.below(QCollection.held(space, address(space, collection)), 1)
                     .stream()
                     .filter(term ->
