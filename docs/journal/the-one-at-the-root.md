@@ -71,7 +71,7 @@ The drawing tells me 3 has one child. Which one? I have to go back to the record
 That missing left child accounts for the three grandchildren. None of the four paths ends at 1.
 
 The part I had skipped over was `>>val`. I was asking a record for a key. In a **fibered record**
-the enclosing record (the *bundle*) answers that question with its own fields and those of its
+the read returns the fields of the enclosing record (the *bundle*) and those of its
 fibers. The bracket in my expression picks out the grandchildren as fibers. The bundle has a
 perfectly good `val` of its own.
 

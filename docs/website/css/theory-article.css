@@ -158,6 +158,43 @@ strong {
     margin-bottom: 0.2em;
 }
 
+.article-body aside.margin-footnote {
+    margin: 1.6rem 0;
+    scroll-margin-top: 65px;
+    border: 0;
+    border-left: 2px solid var(--mmagenta, #9f4040);
+    border-radius: 0;
+    padding: .25rem 1rem;
+    background: transparent;
+    font: 1rem/1.55 "IBM Plex Sans", sans-serif;
+    overflow-wrap: anywhere;
+}
+
+.article-body aside.margin-footnote > p:first-child:hover .heading-anchor { opacity: 1; }
+.article-body aside.margin-footnote p { margin: 0 0 .45rem; }
+.article-body aside.margin-footnote p:last-child { margin-bottom: 0; }
+
+@media screen and (min-width: 88rem) {
+    .article-body aside.margin-footnote:not(:has(pre, table, img)) {
+        float: right;
+        clear: right;
+        --note-width: min(16rem, calc((100vw - 100%) / 2 - 3.5rem));
+        width: var(--note-width);
+        margin: .35rem calc(-2rem - var(--note-width)) 1.5rem 0;
+        padding-right: 0;
+        font-size: .94rem;
+    }
+    /* Leave the contents on its chosen side and put notes in the free margin. */
+    .article-body:has(nav.legend-right) aside.margin-footnote:not(:has(pre, table, img)) {
+        float: left;
+        clear: left;
+        margin: .35rem 0 1.5rem calc(-2rem - var(--note-width));
+        padding-right: 1rem;
+    }
+
+    .article-body:has(aside.margin-footnote) { display: flow-root; }
+}
+
 .article-body code,
 .article-body pre {
     font-family: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
