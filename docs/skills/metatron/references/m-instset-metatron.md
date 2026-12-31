@@ -13,6 +13,10 @@ modules](../../mtron/references/m-instset-mtron.md).
 serializer for signatures. Reading the declaration lists includes instructions the module contributes at another
 instruction set's address.
 
+For the website, `InstSetDocGenerator` also passes the documented types to `TheoryDocGenerator`. It follows the
+refinements under `/m/theory` and uses `TheoryHelper.instances` to link each type and form to its role bindings.
+The reference in `docs/website/theory/` has separate indexes for theories, laws, and types.
+
 Set `icon => <mtrx.svg>` in the module header to display an icon beside the title. Use the name of an SVG
 in the same directory as the module source. MDoc embeds it in the standalone HTML. Open the instruction set
 reference below the title to group instructions by name, domain (`dom`), or range (`rng`).

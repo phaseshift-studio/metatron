@@ -39,9 +39,9 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 class TheoryDocGeneratorTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(value = {
-            "add_monoid | monoid.html?type=%2Fm%2Fint&amp;form=add_monoid#instances",
-            "mul_monoid | monoid.html?type=%2Fm%2Fint&amp;form=mul_monoid#instances"
-    }, delimiter = '|')
+            "add_monoid % 'monoid.html?type=%2Fm%2Fint&amp;form=add_monoid#instances'",
+            "mul_monoid % 'monoid.html?type=%2Fm%2Fint&amp;form=mul_monoid#instances'"
+    }, delimiter = '%')
     void instanceLink(final String form, final String expected) {
         assertEquals(expected, TheoryDocGenerator.instanceHref(f("/m/theory/monoid_theory"), f("/m/int"), form));
     }
@@ -66,6 +66,8 @@ class TheoryDocGeneratorTest extends AbstractMetatronTest {
             for (final String text : List.of("id=\"magmadic\"", "Inherited from <a href=\"magma.html\"", "id=\"unit\"",
                     "op(id)", "verify() → true", "verify() → false", "../theory/index.html", "data-form=\"mul_monoid\""))
                 assertNotEquals(-1, monoid.indexOf(text), text);
+            final String action = Files.readString(output.resolve("right_monoid_action.html"));
+            assertNotEquals(-1, action.indexOf("x · e = x, where e is the scalar identity."));
             final String graph = Files.readString(output.resolve("directed_graph.html"));
             for (final String text : List.of("id=\"incidence\"", "id=\"directed_incidence\"", "Sorts and sample variables", "$outV"))
                 assertNotEquals(-1, graph.indexOf(text), text);

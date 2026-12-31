@@ -257,11 +257,11 @@ final class TheoryDocGenerator {
             });
         }
         html.append("<section><h2>Laws and rules</h2><p>Each equation uses the roles of its own theory. "
-                + "A law can have additional rules in a refinement.</p>");
+                + "A refinement can add rules. The preview substitutes declared roles and leaves unbound variables in mtron notation.</p>");
         this.laws.forEach((law, ids) -> {
             if (!ids.contains(id)) return;
             html.append("<article class=\"law\" id=\"").append(law).append("\"><h3>").append(link("laws.html#" + law, law))
-                    .append("</h3>").append(TheoryExamples.law(law));
+                    .append("</h3>").append(TheoryExamples.law(law, name(id)));
             for (final fURI ancestor : path) {
                 final Obj rule = TheoryHelper.stated(ancestor, RULE);
                 final Obj motifs = rule.isRec() ? rule.asRec().atDirect(law) : null;
@@ -300,8 +300,16 @@ final class TheoryDocGenerator {
         final List<Instance> list = this.instances.getOrDefault(id, List.of()).stream()
                 .sorted(Comparator.comparing(Instance::inherited)).toList();
         html.append("<section id=\"instances\"><h2>Modeled by</h2>");
-        if (list.isEmpty()) html.append("<p>No instance declared in the documented types.</p>");
-        else {
+        if (list.isEmpty()) {
+            html.append("<p>No instance declares this theory directly.</p>");
+            this.instances.forEach((child, models) -> {
+                if (!chain(child).contains(id)) return;
+                html.append("<div class=\"links\">Through ").append(theory(child));
+                for (final Instance model : models)
+                    if (!model.inherited()) html.append(link(model.href(), model.label()));
+                html.append("</div>");
+            });
+        } else {
             final long inherited = list.stream().filter(Instance::inherited).count();
             html.append("<label hidden>Type and form <select>");
             for (final Instance instance : list)
@@ -316,7 +324,8 @@ final class TheoryDocGenerator {
                         .append("<dl>");
                 instance.roles().jvm().forEach((key, value) -> html.append("<dt>").append(esc(key.uriValue().name()))
                         .append("</dt><dd data-binding=\"")
-                        .append(esc(roleValue(value))).append("\">").append(roleValueHtml(value, this.built, "../instset/"))
+                        .append(esc(roleValue(value))).append("\" data-value=\"")
+                        .append(esc(this.serializer.write(value.dereference()))).append("\">").append(roleValueHtml(value, this.built, "../instset/"))
                         .append("</dd>"));
                 html.append("</dl>").append(TheoryExamples.check(instance.carrier().toString(), instance.form())).append("</article>");
             }

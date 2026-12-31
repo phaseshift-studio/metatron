@@ -1,12 +1,12 @@
 <!--
   ~ Metatron: A Distributed Computing Language and Virtual Machine
   ~  Copyright (C) 2025- PhaseShift Studio, LLC
-  ~  
+  ~
   ~ This program is free software: you can redistribute it and/or modify
   ~ it under the terms of the GNU Affero General Public License as published by
   ~ the Free Software Foundation, either version 3 of the License, or
   ~ (at your option) any later version.
-  ~  
+  ~
   ~ This program is distributed in the hope that it will be useful,
   ~ but WITHOUT ANY WARRANTY; without even the implied warranty of
   ~ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
@@ -370,6 +370,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 <div class="skill-resource-group">assets</div>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/assets/dsh_memory_loader.py">dsh_memory_loader.py</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.jsonl">mtron_training_dataset.jsonl</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.manifest.json">mtron_training_dataset.manifest.json</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.split.manifest.json">mtron_training_dataset.split.manifest.json</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.verification.txt">mtron_training_dataset.verification.txt</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.verified.dev.jsonl">mtron_training_dataset.verified.dev.jsonl</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.verified.jsonl">mtron_training_dataset.verified.jsonl</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.verified.manifest.json">mtron_training_dataset.verified.manifest.json</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.verified.train.jsonl">mtron_training_dataset.verified.train.jsonl</a>
                             </div>
                         </div>
                     </li>
@@ -612,7 +619,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         });
     })();
 </script>
-<main class="container my-4 flex-grow-1"><div class="theory-doc"><nav aria-label="Algebraic theories"><code>/m/theory</code><a href="index.html">Theories</a><a href="laws.html">Laws</a><a href="types.html">Types</a></nav><div class="lineage"><a href="index.html#near_ring">theory</a> › near_ring</div><h1>near_ring_theory::T</h1><p>Distribute on the left. The right side needs a separate argument.</p><p class="definition">the theory of near-rings \(\langle N, +, \cdot, 0 \rangle\): \(+\) a group, \(\cdot\) a semigroup, one-sided distributivity, no multiplicative \(1\) (reserved for barrier types)</p><div class="links"><a href="../instset/m.html#__m__theory__near_ring_theory">/m/theory/near_ring_theory</a></div><section class="example" data-example="near_ring" hidden><h2>What happens when a factor is distributed?</h2><div class="controls"></div><div class="figure-area" aria-live="polite"></div></section><section id="instances"><h2>Modeled by</h2><p>No instance declared in the documented types.</p></section><section><h2>Roles</h2><table><thead><tr><th>Role</th><th>Type</th><th>Introduced by</th></tr></thead><tbody><tr><th>add</th><td>inst::T</td><td><a href="near_ring.html">near_ring</a></td></tr><tr><th>mul</th><td>inst::T</td><td><a href="near_ring.html">near_ring</a></td></tr><tr><th>zero</th><td>&lt;#&gt;::T</td><td><a href="near_ring.html">near_ring</a></td></tr></tbody></table></section><section><h2>Laws and rules</h2><p>Each equation uses the roles of its own theory. A law can have additional rules in a refinement.</p><article class="law" id="left_distributive"><h3><a href="laws.html#left_distributive">left_distributive</a></h3><p>Apply a common left factor to each summand.</p><div class="equation">distributes over \(+\) on the left — \(a(b+c) = ab + ac\)</div><div>Declared here</div></article><article class="law" id="monoidic"><h3><a href="laws.html#monoidic">monoidic</a></h3><p>Regroup a reduction without reordering its inputs.</p><div class="equation">(a · b) · c = a · (b · c)</div><div>Declared here</div></article></section><details><summary>Complete mtron definition</summary><pre><code class="language-mtron">theory::T[?[add=&gt;inst::T,
+<main class="container my-4 flex-grow-1"><div class="theory-doc"><nav aria-label="Algebraic theories"><code>/m/theory</code><a href="index.html">Theories</a><a href="laws.html">Laws</a><a href="types.html">Types</a></nav><div class="lineage"><a href="index.html#near_ring">theory</a> › near_ring</div><h1>near_ring_theory::T</h1><p>Distribute on the left. The right side needs a separate argument.</p><p class="definition">the theory of near-rings \(\langle N, +, \cdot, 0 \rangle\): \(+\) a group, \(\cdot\) a semigroup, one-sided distributivity, no multiplicative \(1\) (reserved for barrier types)</p><div class="links"><a href="../instset/m.html#__m__theory__near_ring_theory">/m/theory/near_ring_theory</a></div><section class="example" data-example="near_ring" hidden><h2>What happens when a factor is distributed?</h2><div class="controls"></div><div class="figure-area" aria-live="polite"></div></section><section id="instances"><h2>Modeled by</h2><p>No instance declares this theory directly.</p></section><section><h2>Roles</h2><table><thead><tr><th>Role</th><th>Type</th><th>Introduced by</th></tr></thead><tbody><tr><th>add</th><td>inst::T</td><td><a href="near_ring.html">near_ring</a></td></tr><tr><th>mul</th><td>inst::T</td><td><a href="near_ring.html">near_ring</a></td></tr><tr><th>zero</th><td>&lt;#&gt;::T</td><td><a href="near_ring.html">near_ring</a></td></tr></tbody></table></section><section><h2>Laws and rules</h2><p>Each equation uses the roles of its own theory. A refinement can add rules. The preview substitutes declared roles and leaves unbound variables in mtron notation.</p><article class="law" id="left_distributive"><h3><a href="laws.html#left_distributive">left_distributive</a></h3><p>Apply a common left factor to each summand.</p><div class="equation">distributes over \(+\) on the left — \(a(b+c) = ab + ac\)</div><div>Declared here</div></article><article class="law" id="monoidic"><h3><a href="laws.html#monoidic">monoidic</a></h3><p>Regroup a reduction without reordering its inputs.</p><div class="equation">(a · b) · c = a · (b · c)</div><div>Declared here</div></article></section><details><summary>Complete mtron definition</summary><pre><code class="language-mtron">theory::T[?[add=&gt;inst::T,
             mul=&gt;inst::T,
             zero=&gt;#::T,
             {?}law=&gt;[monoidic,left_distributive]]]@/m/theory/near_ring_theory</code></pre></details><section class="links"><a href="../tractatus/type.html#sec-algebras">Algebras in the Tractatus</a><a href="../articles/parametric-identities-in-ring-theory.html">parametric identities in ring theory</a></section></div></main>

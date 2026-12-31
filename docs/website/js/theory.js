@@ -47,10 +47,9 @@
         check.querySelector('pre').before(copy);
     }
     const example = root.querySelector('[data-example]');
-    if (!example) return;
-    const name = example.dataset.example;
-    const controls = example.querySelector('.controls');
-    const figure = example.querySelector('.figure-area');
+    const name = example?.dataset.example || '';
+    const controls = example?.querySelector('.controls');
+    const figure = example?.querySelector('.figure-area');
     const choices = {};
     function choice(label, key, options) {
         const wrapper = document.createElement('label');
@@ -94,7 +93,7 @@
     } else if (name.endsWith('action')) {
         choice('First scalar', 'first', ['2', '3', '1']);
         choice('Second scalar', 'second', ['3', '2', '1']);
-    } else {
+    } else if (example) {
         choice('Factor', 'factor', name === 'polynomial' ? ['x', '2x', '3x'] : ['2', '3', '0']);
         choice('Expression', 'expression', ['Expanded', 'Factored']);
     }
@@ -175,6 +174,7 @@
     }
 
     function draw() {
+        if (!example) return;
         figure.replaceChildren();
         if (graph) drawGraph();
         else if (choices.op) {
@@ -218,6 +218,11 @@
             line('(S · T)ᵀ = Tᵀ · Sᵀ', 'math');
         } else if (choices.first) {
             const s = Number(choices.first.value), t = Number(choices.second.value);
+            if (name === 'right_monoid_action') {
+                line('4 → ' + (4 + s) + ' → ' + (4 + s + t), 'math');
+                line('(4 + ' + s + ') + ' + t + ' = 4 + ' + (s + t) + '. The additive identity 0 leaves 4 unchanged.');
+                return;
+            }
             line('4 → ' + 4*s + ' → ' + 4*s*t, 'math');
             line('(4 × ' + s + ') × ' + t + ' = 4 × ' + (s*t) + '. Here the scalars act by multiplication.');
         } else {
@@ -236,10 +241,16 @@
         picker.selectedIndex = index;
         models.forEach(model => model.hidden = model !== selected);
         const {carrier, form} = selected.dataset;
-        const roles = new Map([...selected.querySelectorAll('dt')].map(term =>
-            [term.textContent, term.nextElementSibling.dataset.binding]));
+        const roles = new Map([...selected.querySelectorAll('dt')].map(term => {
+            const {binding, value} = term.nextElementSibling.dataset;
+            // A Java instruction serializes as its full contract. Use the invocation in a value position.
+            return [term.textContent, {binding, value: value.endsWith('{<j>}') ? binding + '()' : value}];
+        }));
         for (const {rule, preview} of bindings) {
-            const bound = rule.replace(/(\*?)\$(\w+)/g, (token, star, role) => roles.get(role) ?? token);
+            const bound = rule.replace(/(\*?)\$(\w+)/g, (token, star, role) => {
+                const entry = roles.get(role);
+                return entry ? (star ? entry.value : entry.binding) : token;
+            });
             preview.hidden = bound === rule;
             preview.textContent = 'With ' + carrier + ' · ' + form + '     ' + bound;
         }
@@ -251,7 +262,7 @@
                 result.className = 'interpretation';
                 rewrite.append(result);
             }
-            result.textContent = carrier + ' · ' + form + '     ' + roles.get('op') + '(' + roles.get('id') + ') ⇝ id()';
+            result.textContent = carrier + ' · ' + form + '     ' + roles.get('op').binding + '(' + roles.get('id').value + ') ⇝ id()';
         }
         const sample = forms.indexOf(carrier + '/' + form);
         if (name === 'monoid') {
@@ -291,8 +302,8 @@
         if (name === 'monoid') choices.op.addEventListener('change', () =>
             selectInstance(models.findIndex(m => m.dataset.carrier + '/' + m.dataset.form === forms[choices.op.selectedIndex]), true));
     }
-    if (name === 'commutative_monoid' && /^[012]$/.test(url.searchParams.get('example')))
-        choices.op.selectedIndex = Number(url.searchParams.get('example'));
-    example.hidden = false;
+    if (name === 'commutative_monoid')
+        choices.op.selectedIndex = /^[012]$/.test(url.searchParams.get('example')) ? Number(url.searchParams.get('example')) : 1;
+    if (example) example.hidden = false;
     draw();
 })();

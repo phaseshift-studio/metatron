@@ -51,8 +51,18 @@ checks = {
         if (include.checked || !select.querySelector('option[hidden]')) throw Error('inherited forms');
         include.click();
         if (select.querySelector('option[hidden]')) throw Error('inherited forms unavailable');
+        select.value = '/m/code · add_monoid';
+        select.dispatchEvent(new Event('change'));
+        if (!document.querySelector('#unit .interpretation').textContent.includes('branch(end())')) throw Error('instruction identity');
+    """,
+    "poset": """
+        if (!document.querySelector('#poset .interpretation').textContent.includes('id().apply(')) throw Error('instruction value');
+    """,
+    "right_monoid_action": """
+        if (document.querySelector('.figure-area .math').textContent !== '4 → 6 → 9') throw Error('additive action');
     """,
     "directed_graph": """
+        if (!document.querySelector('#instances a[href*="directed_labeled_graph.html?type="]')) throw Error('model through refinement');
         const [edges, start, step] = document.querySelectorAll('.controls select');
         const output = () => document.querySelector('.figure-area .math').textContent;
         if (output() !== 'out(A) = B, B') throw Error(output());

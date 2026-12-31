@@ -60,6 +60,10 @@ final class TheoryExamples {
     }
 
     static String law(final String name) {
+        return law(name, "");
+    }
+
+    static String law(final String name, final String theory) {
         final String consequence = switch (name) {
             case "monoidic" -> "Regroup a reduction without reordering its inputs.";
             case "magmadic" -> "Use a result as the next operand.";
@@ -88,6 +92,7 @@ final class TheoryExamples {
             case "monoidic" -> "(a · b) · c = a · (b · c)";
             case "idempotent" -> "a · a = a";
             case "action" -> "(x · s) · t = x · (s ∘ t)";
+            case "unit" -> theory.endsWith("action") ? "x · e = x, where e is the scalar identity." : InstSetDocGenerator.lawDoc(Law.unit);
             default -> InstSetDocGenerator.lawDoc(Law.valueOf(name));
         };
         return "<p>" + esc(consequence) + "</p><div class=\"equation\">" + esc(equation) + "</div>";
@@ -103,8 +108,10 @@ final class TheoryExamples {
             case "action", "right_monoid_action", "monoid_action" -> "How do successive actions combine?";
             case "tensor" -> "What happens when a path is reversed?";
             case "polynomial" -> "How does a product expand into monomials?";
-            default -> "What happens when a factor is distributed?";
+            case "rig", "ring", "near_ring", "field" -> "What happens when a factor is distributed?";
+            default -> "";
         };
+        if (question.isEmpty()) return "";
         final String counterexample = name.equals("monoid") || name.equals("commutative_monoid")
                 ? "<details><summary>Counterexample · string concatenation</summary>"
                 + "<p>Concatenation preserves order. Reversing ‘a’ and ‘b’ gives ‘ba’ instead of ‘ab’. "
