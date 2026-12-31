@@ -23,7 +23,7 @@ contains descriptions of places from OpenStreetMap. Save `location.json` as
 Here are three lines from it. I have taken the liberty of leaving out the 29,968 lines between
 the first and second and the 31,501 lines between the second and third.
 
-```jsonl
+```json
 {"place_id":112226120,"licence":"Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright","osm_type":"way","osm_id":28468772,"lat":"36.730237029134294","lon":"68.85690874499235","display_name":"Chahil Dukhtaran, Kunduz, Kunduz District, Kunduz Province, Afghanistan","address":{"hamlet":"Chahil Dukhtaran","city":"Kunduz","county":"Kunduz District","state":"Kunduz Province","ISO3166-2-lvl4":"AF-KDZ","country":"Afghanistan","country_code":"af"},"boundingbox":["36.7259653","36.7311868","68.853961","68.8605004"]}
 {"place_id":268832237,"licence":"Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright","osm_type":"way","osm_id":847058172,"lat":"43.11480730325182","lon":"5.856718921473626","display_name":"Chemin de la Seyne sur Mer à Ollioules, ZAC des Playes, La Seyne-sur-Mer, Toulon, Var, Provence-Alpes-Côte d'Azur, Metropolitan France, 83500, France","address":{"road":"Chemin de la Seyne sur Mer à Ollioules","retail":"ZAC des Playes","town":"La Seyne-sur-Mer","municipality":"Toulon","county":"Var","ISO3166-2-lvl6":"FR-83","state":"Provence-Alpes-Côte d'Azur","ISO3166-2-lvl4":"FR-PAC","region":"Metropolitan France","postcode":"83500","country":"France","country_code":"fr"},"boundingbox":["43.1143889","43.1157669","5.8561237","5.8569087"]}
 {"place_id":202728966,"licence":"Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright","osm_type":"way","osm_id":427555081,"lat":"50.3097756","lon":"17.522509347453433","display_name":"74, Nad Złotym Potokiem, Łąka Prudnicka, gmina Prudnik, Prudnik County, Opole Voivodeship, 48-200, Poland","address":{"house_number":"74","road":"Nad Złotym Potokiem","village":"Łąka Prudnicka","municipality":"gmina Prudnik","county":"Prudnik County","state":"Opole Voivodeship","ISO3166-2-lvl4":"PL-16","postcode":"48-200","country":"Poland","country_code":"pl"},"boundingbox":["50.3097205","50.3098314","17.5224237","17.5225927"]}
@@ -1158,7 +1158,7 @@ conversion and gathered write. Readback is timed separately where indicated.
 Here is the optional full-file run, using the directory mounted above. We leave it out
 of automatic evaluation to keep the timed writes separate from the examples.
 
-```text
+```mtron
 datetime_now().as(int::T)
 *<sample:locations.jsonld>.as(rec::T).to?<=#{*}(all_places);
 datetime_now().as(int::T)
@@ -1285,9 +1285,15 @@ intervals, the members of $P_j$ can lie anywhere in the file.
 
 For this experiment a Python pass over the original bytes reproduced the
 equal-weight `hash()` calculation for the three host names. Each line acquired
-one outer key, its original offset. For example, the first line began with
-`{"0":{"place_id":112226120,...}}`. Each owner's file was divided into 31
-batches. A second preparation took 0.224 seconds on the same host. A separate
+one outer key, its original offset. The first line illustrates the wrapping.
+Only the place identifier and the hamlet are shown here.
+
+```json
+{"0":{"place_id":112226120,"address":{"hamlet":"Chahil Dukhtaran"}}}
+```
+
+Each owner's file was divided into 31 batches.
+A second preparation took 0.224 seconds on the same host. A separate
 check recovered every original line from the staged files at its stated offset.
 
 Each round supplied three deferred reads. The first round illustrates the
