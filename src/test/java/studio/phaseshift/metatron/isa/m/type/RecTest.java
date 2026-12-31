@@ -51,6 +51,8 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.MULT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.REC_TYPE;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.update_;
+import static studio.phaseshift.metatron.isa.m.strct.strctInstSet.STRCT_ISA_TID;
+import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.Poly.IMMUTABLE;
 import static studio.phaseshift.metatron.isa.m.type.Poly.MUTABLE;
@@ -737,6 +739,16 @@ public class RecTest extends AbstractObjTest {
             "[a=>{b,c}].conv().conv()                           % [a=>{b,c}]",
             "[a=>{b,c},b=>c].conv()                                 % [b=>a,c=>{a,b}]",
             "[plus=></m/inst/plus>].conv()                          % [</m/inst/plus>=>plus]",
+            "[//a=>b].conv()                                         % [b=>//a]",
+            "[a=>//b].conv()                                         % [//b=>a]",
+            "[//6=>7].conv()                                         % [7=>//6]",
+            "[7=>//6].conv()                                         % [//6=>7]",
+            "[e=>[//f=>g]].conv()                                    % [g=>[//f=>e]]",
+            "[e=>[f=>g]].conv()                                      % [g=>[f=>e]]",
+            "[//6=>//7,//7=>//8].conv()                              % [//7=>//6,//8=>//7]",
+            "[//6=>{//7,//7}].conv()                                 % [//7=>{2}//6]",
+            "[//6=>{//7,//7}].conv().conv()                          % [//6=>{2}//7]",
+            "[a=><//h:8777>].conv()                                  % [<//h:8777>=>a]",
             "[a=>b/c].conv()                                        % <ERROR>",
             "[a=>[b=>1]] * [_=>_]                                       % [a=>[b=>1]]",
             "[a=>b] * [_=>_,_=>c]                                       % [a=>{b,[b=>c]}]",
@@ -755,6 +767,18 @@ public class RecTest extends AbstractObjTest {
     })
     public void testTheTraversalJoin(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    @Test
+    public void testTopologyConverse() {
+        InstSet.importInstSet(STRCT_ISA_TID);
+        InstSet.importInstSet(WEB_ISA_TID);
+        Machine.evaluate("fsspace::[pattern=>modules:#,q=>[mimeq::[=>]],route=>[modules:=><lib/phaseshift/clstr>]]@::mem/space/modules");
+        Machine.evaluate("import(<modules:clstr.instset.mtron>,clstr)");
+        Machine.evaluate("[//1,//2,//3,//4].clstr:topo/tree() +([//4,//5,//6].clstr:topo/clique()) +([//6,//7,//8,//9].clstr:topo/line()).to(x)");
+        checkCodeParseApply(LOG, "*x.conv()", "[//2=>//1,//3=>//1,//4=>{//2,//5,//6},//5=>{//4,//6},//6=>{//4,//5},//7=>//6,//8=>//7,//9=>//8]");
+        checkEquality(LOG, Machine.evaluate("*x.-<.as(rel::T).conv().sum()"), Machine.evaluate("*x.conv().-<.as(rel::T).sum()"), true);
+        checkEquality(LOG, Machine.evaluate("*x.-<.as(rel::T)"), Machine.evaluate("*x.conv().conv().-<.as(rel::T)"), true);
     }
 
     /**
@@ -968,7 +992,7 @@ public class RecTest extends AbstractObjTest {
      * a branch, a scheme before a path of two segments, or a relative path of two segments.
      */
     @ParameterizedTest
-    @CsvSource(value = {"<>", "<//h/m/x>", "</m/x?a=1>", "</m/./x>", "</m/+>", "</m/x/>", "<http://h/m/x>", "<test:a/b>", "<a/b>"})
+    @CsvSource(value = {"<>", "<//+>", "<//#>", "<//h/m/x>", "</m/x?a=1>", "</m/./x>", "</m/+>", "</m/x/>", "<http://h/m/x>", "<test:a/b>", "<a/b>"})
     public void testTheConverseRefusesATraversalThroughNoLetter(final String writtenForm) {
         final Obj path = ObjmtronSerializer.parse(writtenForm);
         final MTronException refusal = assertThrows(MTronException.class, () -> Rec.Helper.conv(rec(uri("a"), path)));

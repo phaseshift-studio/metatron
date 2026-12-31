@@ -908,14 +908,19 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          * of them has no converse a rec can list: the law (r·s)^-1 = s^-1·r^-1 and flat, path-keyed and nested layouts
          * would disagree. An absolute path is one letter however many segments it has (Marko, 2026-12-15), since the
          * join meets it only where the two bimatch ({@link #isAbsolutePath}), and so is one relative segment whatever
-         * its scheme: {@code uri:c}, the name of {@code /m/inst/uri:c}, is one step, as {@code field:A} is to a read
+         * its scheme: {@code uri:c}, the name of {@code /m/inst/uri:c}, is one step, as {@code field:A} is to a read.
+         * A bare authority such as {@code //6} names one vertex. It has no path to traverse.
          */
         private static Obj letter(final Obj obj) {
             if (obj.isObjCall() || obj.isType() || obj.isPoly())
                 throw MTronException.of("a traversal through code, a type or a poly has no converse a rec can list: %s", obj);
-            if (obj.isUri() && !isAbsolutePath(obj) && (1 != obj.uriValue().segmentLength() || !obj.uriValue().isRelative()
-                    || obj.uriValue().isBranch() || obj.uriValue().hasPattern() || obj.uriValue().hasAuthority()))
-                throw MTronException.of("a traversal through a path or a pattern has no converse a rec can list: %s", obj);
+            if (obj.isUri() && !isAbsolutePath(obj)) {
+                final fURI path = obj.uriValue();
+                if (path.hasHost() && !path.hasPattern() && path.toString().equals("//" + path.authority()))
+                    return obj;
+                if (1 != path.segmentLength() || !path.isRelative() || path.isBranch() || path.hasPattern() || path.hasAuthority())
+                    throw MTronException.of("a traversal through a path or a pattern has no converse a rec can list: %s", obj);
+            }
             return obj;
         }
 
