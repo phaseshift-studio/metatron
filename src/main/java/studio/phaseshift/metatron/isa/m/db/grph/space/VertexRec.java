@@ -48,8 +48,9 @@ public class VertexRec extends ElementRec<Vertex> {
 
     /**
      * A KEY AT OUT, IN OR BOTH IS A TRAVERSAL BELOW THE VERTEX, through the vertex ({@link grphSpace#traverse}): its
-     * edges, the segment after the direction naming their label ({@code v/OUT/knows/IN}) unless it is a wildcard, a
-     * direction or a label with a namespace prefix ({@code te:hot}). Any other key is the record's.
+     * edges, the segment after the direction naming their label ({@code v/OUT/knows/IN}) unless it is a wildcard or a
+     * direction, and a label the graph routes away read in its store ({@link grphSpace#labelRoute}). Any other key is
+     * the record's.
      */
     @Override
     public Obj at(final Obj key) {

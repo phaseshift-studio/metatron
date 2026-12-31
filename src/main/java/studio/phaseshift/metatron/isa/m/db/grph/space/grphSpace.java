@@ -281,9 +281,11 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
       * A LABEL'S TID IS READ ONCE A READ (2026-12-24): a read of this space binds its labels' tids ({@link #read}), so the
       * declared type of each is read once (a q-proc read of its {@code ?typeq}, a read of the schema route), not once an
       * element: 8049 edges made 8062 {@code ?typeq} reads. A read declares no type, so a label's tid holds for the read.
-      * The space is in the binding, as a read of another graph may run within this one's.
+      * The space is in the binding, as a read of another graph may run within this one's. A label's route
+      * ({@link #labelRoute}) is read once a read too, as a traversal asks it once a vertex, its null held as a label the
+      * graph keeps.
       */
-     private record Tids(grphSpace space, Map<String, fURI> tids) {
+     private record Tids(grphSpace space, Map<String, fURI> tids, Map<String, fURI> routes) {
      }
 
      private static final ScopedValue<Tids> TIDS = ScopedValue.newInstance();
@@ -461,9 +463,31 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          if (null == direction)
              return cascade(new VertexRec(vertex, this), segments.subList(at, segments.size()));
          final String label = rest.isEmpty() ? null : rest.getFirst();
-         final boolean labeled = null != label && !"+".equals(label) && !"#".equals(label) && null == direction(label) && !isExternal(label);
+         final fURI store = this.labelRoute(label);
+         if (null != store)
+             return this.routedEdges(store, vertex, direction, rest.subList(1, rest.size())).map(IdObj::obj);
+         final boolean labeled = null != label && !"+".equals(label) && !"#".equals(label) && null == direction(label);
          return this.edges(vertex, direction, labeled ? new String[]{label} : new String[0])
                  .flatMap(edge -> this.traverse(edge, labeled ? rest.subList(1, rest.size()) : rest));
+     }
+
+     /**
+      * A VERTEX'S EDGES OF A LABEL ITS GRAPH ROUTES AWAY ({@link #labelRoute}), each at its address in the store: what the
+      * store keeps below the vertex's id ({@code /te/hot/1/a}, the cells of the row {@code acme:consulted/4}), at the key
+      * the first segment below the label names, every key where it names none ({@code +}, {@code #}), and what the
+      * segments after it reach below each ({@link #cascade}), a foreign key into another table, a pointer back into the
+      * graph. An external edge from a vertex is an out-edge (Marko, 2026-12-23: "an external edge from a vertex would be
+      * an outedge. when a rdbms links to a vertex, its a inedge"): the store keys it by the vertex, so IN reads none.
+      */
+     private Stream<IdObj> routedEdges(final fURI store, final Vertex vertex, final Direction direction, final List<String> below) {
+         if (Direction.IN == direction)
+             return Stream.empty();
+         final String first = below.isEmpty() ? "#" : below.getFirst();
+         final boolean every = "+".equals(first) || "#".equals(first);
+         final List<String> rest = "#".equals(first) ? List.of() : below.subList(1, below.size());
+         final fURI read = store.extend(String.valueOf(vertex.id())).extend(every ? "+" : first);
+         return Machine.read(read).stream()
+                 .flatMap(edge -> cascade(edge, rest).map(reached -> IdObj.of(null == edge.vid() ? read : edge.vid(), reached)));
      }
 
      /** A traversal past the graph: each segment read below what the last reached, a {@code +} skipped, a {@code #} its end. */
@@ -650,11 +674,62 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
      }
 
      /**
-      * Whether a label names another space ({@code te:hot}): its text has a namespace prefix. A step's routed address
-      * keeps such a label whole ({@code <vertex>/OUT/te:hot}), and the vertex's edges in that space are read by it.
+      * WHERE THE GRAPH KEEPS A LABEL'S EDGES WHEN IT ROUTES THEM AWAY (Marko, 2026-12-30: "route => [grph => rdbms]"):
+      * the label's address in the graph ({@code g:hot}) as the graph's own routes send it, where the route leaves the
+      * graph ({@code g:hot => /te/hot}, {@code g:consulted => acme:consulted}). A vertex's edges of that label are kept
+      * there below the vertex's id ({@code /te/hot/1/a}, the row {@code acme:consulted/1}), each an out-edge (Marko,
+      * 2026-12-23: "an external edge from a vertex would be an outedge"), and a traversal goes on through what it
+      * reaches there, a foreign key into another table, a pointer back into the graph. Null for a label the graph keeps,
+      * for a segment that names no label (a direction, a pattern), and for the schema, which its schema route reads
+      * (SchemaSpace.Helper.inSchema). It replaced a label's namespace prefix ({@code te:hot}), which is a namespace's, as
+      * in every other uri. A route is a prefix route (Space.Helper.routeFromSpace) to a scheme or an absolute path: a
+      * call or a copy route ({@code hash(...)}) places what it covers and routes no label away, and a relative target
+      * ({@code ~/}, a machine-relative path) is a name in the graph's own store. Read once a read ({@link Tids}).
       */
-     public static boolean isExternal(final String label) {
-         return label.indexOf(':') > 0;
+     public fURI labelRoute(final String label) {
+         if (null == label || label.isEmpty())
+             return null;
+         // a label is read by its name: a namespace prefix names its type (modern:knows), as Gremlin reads the name alone
+         final List<String> segments = f(label).segments();
+         final String name = segments.isEmpty() ? label : segments.getFirst();
+         if ("+".equals(name) || "#".equals(name) || null != direction(name))
+             return null;
+         if (TIDS.isBound() && this == TIDS.get().space()) {
+             final Map<String, fURI> routes = TIDS.get().routes();
+             if (!routes.containsKey(name))
+                 routes.put(name, this.routeOf(name));
+             return routes.get(name);
+         }
+         return this.routeOf(name);
+     }
+
+     /** The store a label's address is routed to out of the graph, else null ({@link #labelRoute}). */
+     private fURI routeOf(final String name) {
+         final fURI address = SchemaSpace.Helper.address(this, name);
+         if (SchemaSpace.Helper.inSchema(this, address))
+             return null;
+         final fURI routed = Space.Helper.routeFromSpace(address, this.routes());
+         return (routed.hasScheme() || routed.isAbsolute()) && !routed.test(this.pattern()) ? routed : null;
+     }
+
+     /**
+      * Where a route of the graph puts an address at or below a label it routes away ({@code g:hot/1/a} is
+      * {@code /te/hot/1/a}), else null: a route key that is a label's address (SchemaSpace.Helper.address) and routes it
+      * away, wherever the label sits below the graph's pattern. Only a label's: the graph's own routes send its root and
+      * its collections to the store's names ({@code g: => <>} reads the root at {@code /}). An open span is null here:
+      * AbstractSpace expands it first, a write into its arms, each written here, and a read into its arms, each read
+      * through the direct reader, which lists the store's own entries below a label routed away ({@link #routedDirect}).
+      */
+     private fURI routedAway(final fURI vid) {
+         if (Space.Helper.hasOpenSpan(vid))
+             return null;
+         for (final Uri key : this.routes().keySet()) {
+             final fURI label = key.uriValue();
+             if (label.segmentLength() > 0 && vid.hasPrefix(label)
+                     && SchemaSpace.Helper.address(this, label.name()).equals(label) && null != this.labelRoute(label.name()))
+                 return Space.Helper.routeFromSpace(vid, this.routes());
+         }
+         return null;
      }
 
      private Iterator<IdObj> readVertexTraversal(final DataPath dp) {
@@ -669,44 +744,13 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          final String firstExt = dp.extension() != null && dp.extension().segmentLength() > 0
                  ? dp.extension().segments().getFirst() : null;
          final boolean firstExtIsDirection = "IN".equalsIgnoreCase(firstExt) || "OUT".equalsIgnoreCase(firstExt);
-         final boolean external = firstExt != null && isExternal(firstExt);
-         final boolean hasLabel = firstExt != null && !firstExt.equals("+") && !firstExt.equals("#") && !firstExtIsDirection && !external;
+         final fURI store = firstExtIsDirection ? null : this.labelRoute(firstExt);
+         final boolean hasLabel = firstExt != null && !firstExt.equals("+") && !firstExt.equals("#") && !firstExtIsDirection
+                 && null == store;
 
-         // ── external space traversal: a label with a namespace prefix → Router ──
-         if (external) {
-             // AN EXTERNAL EDGE FROM A VERTEX IS AN OUT-EDGE (Marko, 2026-12-23: "an external edge from a vertex would be an
-             // outedge. when a rdbms links to a vertex, its a inedge"): the space keys it by the vertex, so IN reads none of
-             // them. A record of another space that links to the vertex is an in-edge, which no read finds yet
-             if (Direction.IN == dir)
-                 return Stream.empty();
-             final fURI externalBase = f(firstExt.indexOf("://") > 0 ? firstExt : "/" + firstExt.replace(':', '/'))
-                     .extend(String.valueOf(dp.entry()));
-             final List<String> remainder = dp.extension().segmentLength() > 1
-                     ? dp.extension().segments().subList(1, dp.extension().segmentLength())
-                     : List.of();
-             // first remainder segment is the child key (if not a wildcard), skip in cascade
-             final String childKey = remainder.isEmpty() || "+".equals(remainder.get(0)) || "#".equals(remainder.get(0))
-                     ? "+" : remainder.get(0);
-             final List<String> cascadeSegs = remainder.size() <= 1 || "+".equals(remainder.get(0)) || "#".equals(remainder.get(0))
-                     ? List.of() : remainder.subList(1, remainder.size());
-             final fURI exactPattern = externalBase.extend(childKey);
-             final Obj readResult = Machine.read(exactPattern);
-             final List<IdObj> readResults = readResult.isObjs()
-                     ? IteratorUtil.stream(readResult.objsValue().iterator())
-                     .map(o -> IdObj.of(o.vid() != null ? o.vid() : exactPattern, o)).toList()
-                     : readResult.isNoObj() ? List.of()
-                     : List.of(IdObj.of(exactPattern, readResult));
-             return readResults.stream()
-                     .flatMap(kv -> {
-                         Obj result = kv.obj();
-                         for (final String seg : cascadeSegs) {
-                             if ("+".equals(seg)) continue;
-                             if ("#".equals(seg)) break;
-                             result = result.asRec().at(uri(seg));
-                         }
-                         return result.stream().map(o -> IdObj.of(kv.furi(), o));
-                     });
-         }
+         // ── a label the graph routes away: its edges are read in its store, below the vertex's id ──
+         if (null != store)
+             return this.routedEdges(store, v, dir, dp.extension().segments().subList(1, dp.extension().segmentLength()));
 
          // ── remote traversal ── (Vertex.edges() returns empty on DetachedVertex)
          final Iterator<Edge> edges;
@@ -723,6 +767,21 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                  ? dp.extension().segments().subList(hasLabel ? 1 : 0, dp.extension().segmentLength())
                  : List.of();
          return IteratorUtil.stream(edges).flatMap(e -> this.traverse(e, cascade).map(o -> IdObj.of(this.elementVID(e), o)));
+     }
+
+     /**
+      * WHAT A ROUTE OUT OF THE GRAPH LISTS AT AN ADDRESS ({@code g:hot/1/+} is {@code /te/hot/1/+}): the entries the store
+      * keeps there, its direct reader's, each at its address routed back into the graph, as a space's direct reader returns
+      * only what is stored (Space.Helper.resolveRead). The whole value read at the routed address held every value below
+      * it, which a listing met again as the slots of the node held above them, so an open span below a routed label read
+      * each value twice. A route to no mounted space lists nothing.
+      */
+     private Iterator<IdObj> routedDirect(final fURI routed) {
+         final Space store = Machine.current().memory().getSpaceFor(routed);
+         return null == store || this == store ? IteratorUtil.of()
+                 : IteratorUtil.stream(store.directReader().apply(routed))
+                         .map(id -> IdObj.of(Space.Helper.routeToSpace(id.furi(), this.routes()), id.obj()))
+                         .iterator();
      }
 
      /** An edge's end at its OUT or IN, the vertex the edge's address names, and the traversal below it. */
@@ -853,7 +912,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 
                  LOG.debug("reading tp3 vid: %s => %s", pattern, routed);
                  if (routed.hasScheme() && !routed.test(this.pattern())) {
-                     return new IdObj(routed, Machine.current().memory().read(routed)).iterator();
+                     return this.routedDirect(routed);
                  }
                  if (this.readsFlat(routed))
                      return this.readFlat(this.relative(routed), pattern);
@@ -906,7 +965,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                  LOG.debug("unknown tp3 vid: %s", pattern);
                  final fURI full = Space.Helper.routeFromSpace(pattern, this.routes());
                  if (full.equals(pattern)) return readCollection(dp);
-                 return IdObj.of(full, Machine.current().memory().read(full)).iterator();
+                 return this.routedDirect(full);
              }
          };
      }
@@ -918,8 +977,16 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
       */
      @Override
      public Obj read(final fURI vid) {
-         return ScopedValue.where(TIDS, new Tids(this, new HashMap<>())).call(() -> {
-             if (!vid.hasQ() && !vid.isBranch()
+         // AN ADDRESS THE GRAPH ROUTES AWAY IS READ WHERE ITS ROUTE PUTS IT, as a schema space's schema is (AbstractSpace.read):
+         // the store returns it whole. The graph's listing of it met each value twice, as the store keeps it and as a slot of
+         // the node the store holds above it (Space.Helper.children), so *g:hot/1/+ returned each value {2}
+         final fURI away = this.routedAway(vid);
+         if (null != away)
+             return Machine.read(away);
+         return ScopedValue.where(TIDS, new Tids(this, new HashMap<>(), new HashMap<>())).call(() -> {
+             // a pattern is never the root: an open span below a routed label (g:hot/+{*}/item) is no address a route
+             // strips, as its remainder (+{*}/item) parses as none
+             if (!vid.hasQ() && !vid.isBranch() && !vid.hasPattern()
                      && 0 == this.relative(Space.Helper.routeFromSpace(vid, this.routes())).segmentLength()) {
                  // THE GRAPH'S ROOT IS THE GRAPH (Marko, 2026-12-24: "make *g yield [V=>rec::T, E=>rec::T]"), a pgrph: its
                  // vertices at V and its edges at E, each an auto instruction that reads them when it is accessed (Marko,
@@ -951,6 +1018,16 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
              }
              return super.read(vid);
          });
+     }
+
+     /**
+      * ... and an address the graph routes away is written there: a label's edges routed to a table are its rows, so
+      * {@code g:consulted/4} writes the row {@code acme:consulted/4} that {@code g:V/4/OUT/consulted} reads.
+      */
+     @Override
+     public Obj write(final fURI vid, final Obj obj) {
+         final fURI away = this.routedAway(vid);
+         return null == away ? super.write(vid, obj) : Machine.write(away, obj);
      }
 
      @Override

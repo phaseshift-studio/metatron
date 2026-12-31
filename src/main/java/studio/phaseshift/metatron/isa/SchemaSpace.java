@@ -168,7 +168,7 @@ public interface SchemaSpace extends Space {
          * THE ADDRESS A COLLECTION'S TYPE IS DECLARED AT: the collection's own, where the space's reads put it
          * ({@link Space.Helper#routeToSpace(Space, fURI)}), so a table of a space mounted at {@code /{bodies,laplace}/#} routed
          * {@code [/ => <>]} has its type at {@code /laplace?typeq}, not at a branch below the pattern's head. The name is one
-         * segment, as the store names it: read as a uri, a namespaced label ({@code te:hot}) was a scheme and a path.
+         * segment, as the store names it: read as a uri, a namespaced label ({@code modern:knows}) was a scheme and a path.
          */
         public static fURI address(final SchemaSpace space, final String collection) {
             return Space.Helper.routeToSpace(space, f().extend(collection));

@@ -49,6 +49,7 @@ import studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace;
 import studio.phaseshift.metatron.isa.m.db.grph.space.schema.GremlinRewriteUtils;
 import studio.phaseshift.metatron.algebra.PendingWrites;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Memory;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
 import studio.phaseshift.metatron.util.IteratorUtil;
@@ -162,6 +163,10 @@ public class grphInstSet extends AbstractInstSet {
         final GraphTraversalSource g = tail.space().sjvm();
         final fURI edgeLabel = inst.arg(0).uriValue().big();
         final String label = edgeLabel.small().toString();
+        // a label the graph routes away keeps its edges where the route puts them, and none of the graph's is read there
+        final fURI routed = tail.space().labelRoute(label);
+        if (null != routed)
+            throw MTronException.of("addE of %s, which the graph routes to %s: write its edges there", label, routed);
         final Map<String, Object> properties = new LinkedHashMap<>();
         if (inst.arg(2).isRec())
             inst.arg(2).asRec().jvm().forEach((key, value) -> properties.put(
@@ -212,12 +217,32 @@ public class grphInstSet extends AbstractInstSet {
     }
 
     /**
-     * A label naming another space ({@code te:hot}) is routed by the space's own depth traversal
-     * ({@code grphSpace.traverseVertex}), not by Gremlin: such a hop keeps the address traversal and declines fusion.
+     * WHETHER A STEP NAMES A LABEL ITS GRAPH ROUTES AWAY ({@link grphSpace#labelRoute}, Marko, 2026-12-30: "route =>
+     * [grph => rdbms]"): such a hop reads the label's store through the space's own traversal, not through Gremlin, so it
+     * keeps the address traversal and declines fusion. A label is an argument's first segment ({@code hot/a} is the hot
+     * label's edge a). Where the graph is not known (a mapped run as it compiles), every graph mounted at any level of
+     * the frame's memory is asked.
      */
-    private static boolean isExternalLabel(final Inst inst) {
-        return inst.args().orElse(lst()).values().flatMap(Obj::stream)
-                .anyMatch(arg -> !arg.isType() && arg.isUri() && isExternal(arg.uriValue().toString()));
+    private static boolean routesALabel(final grphSpace space, final Inst inst) {
+        final List<fURI> labels = inst.args().orElse(lst()).values().flatMap(Obj::stream)
+                .filter(arg -> !arg.isType() && arg.isUri())
+                .map(Obj::uriValue)
+                .toList();
+        return !labels.isEmpty() && graphs(space).anyMatch(graph -> labels.stream().anyMatch(label -> isRouted(graph, label)));
+    }
+
+    /**
+     * The graph a step reads, else every graph mounted at any level of the frame's memory: a level lists only its own
+     * spaces (Memory#previous), so a frame pushed below a graph's mount found no graph and fused a routed label's step.
+     */
+    private static Stream<grphSpace> graphs(final grphSpace space) {
+        if (null != space)
+            return Stream.of(space);
+        final List<grphSpace> graphs = new ArrayList<>();
+        for (Memory memory = Machine.current().memory(); null != memory; memory = memory.previous())
+            Memory.spaces(memory.spaces()).stream().filter(grphSpace.class::isInstance).map(grphSpace.class::cast)
+                    .forEach(graphs::add);
+        return graphs.stream().distinct();
     }
 
     /**
@@ -231,11 +256,11 @@ public class grphInstSet extends AbstractInstSet {
      * Adjacent vertices (out/in/both) on the LIVE element: one vertex→edge→vertex traversal in the graph, with
      * every endpoint keeping the {@code !route} auto-resolution {@link grphSpace#vertex(Edge, Direction)} performs.
      * A value with no live element — data that crossed the wire, or a plain rec carrying only a vid —
-     * falls back to the routed address, as a label naming another space does.
+     * falls back to the routed address, as a label the graph routes away does.
      */
     private static Obj vertexTraversal(final Obj lhs, final Inst inst, final Direction direction) {
         final List<VertexRec> vertices = vertexRecs(lhs);
-        if (vertices.isEmpty() || isExternalLabel(inst))
+        if (vertices.isEmpty() || vertices.stream().map(VertexRec::space).distinct().anyMatch(space -> routesALabel(space, inst)))
             return routeTraversal(lhs, inst, direction, true);
         final String[] labels = edgeLabels(inst);
         return objs(switch (direction) {
@@ -258,7 +283,7 @@ public class grphInstSet extends AbstractInstSet {
      */
     private static Obj edgeTraversal(final Obj lhs, final Inst inst, final Direction direction) {
         final List<VertexRec> vertices = vertexRecs(lhs);
-        if (vertices.isEmpty() || isExternalLabel(inst))
+        if (vertices.isEmpty() || vertices.stream().map(VertexRec::space).distinct().anyMatch(space -> routesALabel(space, inst)))
             return routeTraversal(lhs, inst, direction, false);
         final String[] labels = edgeLabels(inst);
         return objs(switch (direction) {
@@ -348,22 +373,21 @@ public class grphInstSet extends AbstractInstSet {
         return inst.arg(0).isNoObj() ? properties.at(uri("+")) : objs(inst.args().valueElements().map(key -> properties.at(key)));
     }
 
-    // ── the address fallback: a value with only a vid, or a label naming another space, reads the routed address ──
+    // ── the address fallback: a value with only a vid, or a label its graph routes away, reads the routed address ──
 
     /**
      * The labels of an adjacency step as its routed address names them. A label of this graph is its name, as
-     * {@link #edgeLabels} reads it, and a label naming another space keeps its namespace prefix and path, a pattern
-     * included ({@code te:hot/a}, {@code te:hot/+}): grphSpace reads that space's edges by it. None when a pattern is
-     * among this graph's labels ({@code out(+)}): the direction's segment itself reads every label's edges.
+     * {@link #edgeLabels} reads it, and a label kept whole ({@link #keptWhole}) keeps the path after it, a pattern
+     * included ({@code hot/a}, {@code hot/+}): the graph reads its store's edges by it. None when a pattern is among this
+     * graph's labels ({@code out(+)}): the direction's segment itself reads every label's edges.
      */
-    private static List<String> routedLabels(final Inst inst) {
+    private static List<String> routedLabels(final grphSpace space, final Inst inst) {
         final List<String> labels = new ArrayList<>();
         for (final Obj arg : inst.args().orElse(lst()).values().flatMap(Obj::stream).toList()) {
             if (arg.isType() || !arg.isUri())
                 continue;
-            final String label = arg.uriValue().toString();
-            if (isExternal(label))
-                labels.add(label);
+            if (keptWhole(space, arg.uriValue()))
+                labels.add(arg.uriValue().toString());
             else if (arg.uriValue().hasPattern())
                 return List.of();
             else
@@ -372,18 +396,33 @@ public class grphInstSet extends AbstractInstSet {
         return labels;
     }
 
+    /** Whether a step's label argument names a label its graph routes away: its first segment ({@code hot/a}). */
+    private static boolean isRouted(final grphSpace space, final fURI label) {
+        return null != space && !label.segments().isEmpty() && null != space.labelRoute(label.segments().getFirst());
+    }
+
+    /**
+     * Whether a step's label argument is kept whole in its routed address: a label its graph routes away, and, where
+     * no mounted graph owns the vertex's address, a label with a path below it ({@code hot/a}), which the graph that owns
+     * the address reads by its own routes. Read as a name, it read every edge at {@code <vertex>/OUT/a}.
+     */
+    private static boolean keptWhole(final grphSpace space, final fURI label) {
+        return isRouted(space, label) || (null == space && label.segmentLength() > 1);
+    }
+
     /**
      * An adjacency step read through the routed address. A vertex's edges are at its {@code OUT} and {@code IN}
      * segments, one address per label the call names ({@code <vertex>/OUT/knows}, {@link #routedLabels}) and the segment
      * itself when it names none. A vertex step reads on to each edge's other end ({@code <vertex>/OUT/knows/IN}), and
-     * {@code both} reads both directions. A label naming another space ({@code <vertex>/OUT/te:hot/a}) responds with
-     * that space's edges as {@code *} reads them, without their addresses ({@link Space.Helper#detach}), as a
+     * {@code both} reads both directions. A label the graph routes away ({@code <vertex>/OUT/hot/a}) responds with its
+     * store's edges as {@code *} reads them, without their addresses ({@link Space.Helper#detach}), as a
      * {@code !route} endpoint responds with what it points to. The reads are summed, and a failed read is the response.
      */
     private static Obj routeTraversal(final Obj lhs, final Inst inst, final Direction direction, final boolean otherEnd) {
         final fURI base = resolveVid(lhs);
         if (base == null) return noobj();
-        final List<String> labels = routedLabels(inst);
+        final grphSpace space = Machine.current().memory().getSpaceFor(base) instanceof grphSpace graph ? graph : null;
+        final List<String> labels = routedLabels(space, inst);
         final List<Obj> reads = new ArrayList<>();
         for (final Direction way : direction == Direction.BOTH ? List.of(Direction.OUT, Direction.IN) : List.of(direction)) {
             final fURI edges = base.extend(way.name());
@@ -392,7 +431,7 @@ public class grphInstSet extends AbstractInstSet {
                 reads.add(Machine.read(otherEnd ? edges.extend(end) : edges));
             for (final String label : labels) {
                 final Obj read = Machine.read(otherEnd ? edges.extend(label).extend(end) : edges.extend(label));
-                reads.add(isExternal(label) ? Space.Helper.detach(read) : read);
+                reads.add(keptWhole(space, f(label)) ? Space.Helper.detach(read) : read);
             }
         }
         return reads.stream().filter(Obj::isFail).findFirst().orElseGet(() -> objs(reads.stream().flatMap(Obj::stream)));
@@ -631,8 +670,8 @@ public class grphInstSet extends AbstractInstSet {
      * A concrete ELEMENT seed ({@code from(g:V/1)}) is folded in with the run: the call then STARTS the chain
      * ({@link Tokens#NOOBJ_TID} dom, an initial instruction), and the address rides as its first argument so the
      * space is resolved at apply time. A run without a foldable seed applies to the element lhs it arrives with —
-     * and stops before a {@link #BARRIER_STEPS barrier}, which mtron then evaluates over the union. External
-     * ({@code te:hot}) labels are left alone: the space routes those, not Gremlin.
+     * and stops before a {@link #BARRIER_STEPS barrier}, which mtron then evaluates over the union. A label the graph
+     * routes away ({@link #routesALabel}) is left alone: the space reads its store, not Gremlin.
      */
     private static Code fuseGremlinRuns(final Code code) {
         // A STEP IS THE INSTRUCTION IT NAMES, BY ITS TID, NEVER ITS NAME (Marko, 2026-12-23): an instruction of another
@@ -678,7 +717,8 @@ public class grphInstSet extends AbstractInstSet {
                 final Obj row = gremlinStep(inst);
                 // AN ARGUMENT COMPUTED AS THE STEP RUNS IS NO GREMLIN LITERAL: quotedArguments writes literal labels and
                 // keys only, so a fused outE(*l) traversed every edge, its label left out
-                if (row.isNoObj() || isExternalLabel(inst) || inst.args().orElse(lst()).values().anyMatch(Obj::isCall)) break;
+                if (row.isNoObj() || routesALabel(space, inst) || inst.args().orElse(lst()).values().anyMatch(Obj::isCall))
+                    break;
                 if (end == start && !ADJACENCY_STEPS.contains(inst.tid().basePath())) break;
                 final String template = row.strValue();
                 final String last = lastStep(template);
@@ -1165,7 +1205,7 @@ public class grphInstSet extends AbstractInstSet {
                                 "returns the values of the lhs vertex's or edge's arg-keyed properties, all of them when no key is named: an edge's, below it at its prop, as its >> reads them"),
                         InstBuilder.build()
                                 .tid(INV_INST_TID)
-                                .dom(ALL, "an edge: its relation, or the record a label naming another space reads")
+                                .dom(ALL, "an edge: its relation, or the record a label its graph routes away reads")
                                 .rng(REC_TID.maybe(), "the incoming vertex, or nothing when the edge's label is not among the arg labels")
                                 .argLst(T(URI_TID.maybeSome()), "zero or more edge labels: the endpoint only of an edge whose label is among them")
                                 .desc("returns the lhs edge head vertex, if the edge's label is among the arg labels")
@@ -1175,7 +1215,7 @@ public class grphInstSet extends AbstractInstSet {
                                 .create(),
                         InstBuilder.build()
                                 .tid(OUTV_INST_TID)
-                                .dom(ALL, "an edge: its relation, or the record a label naming another space reads")
+                                .dom(ALL, "an edge: its relation, or the record a label its graph routes away reads")
                                 .rng(REC_TID.maybe(), "the outgoing vertex, or nothing when the edge's label is not among the arg labels")
                                 .argLst(T(URI_TID.maybeSome()), "zero or more edge labels: the endpoint only of an edge whose label is among them")
                                 .desc("returns the lhs edge tail vertex, if the edge's label is among the arg labels")
@@ -1185,7 +1225,7 @@ public class grphInstSet extends AbstractInstSet {
                                 .create(),
                         InstBuilder.build()
                                 .tid(BOTHV_INST_TID)
-                                .dom(ALL, "an edge: its relation, or the record a label naming another space reads")
+                                .dom(ALL, "an edge: its relation, or the record a label its graph routes away reads")
                                 // rec{*}, as out/in/both state theirs: a declared rec{2} failed the range check on the first
                                 // answer (a stream of two distinct recs), order-dependently (2026-11-22)
                                 .rng(REC_TID.maybeSome(), "both vertices: the edge's head and tail")

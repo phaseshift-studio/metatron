@@ -41,6 +41,7 @@ import studio.phaseshift.metatron.isa.SweepTest;
 import studio.phaseshift.metatron.isa.m.db.grph.io.ObjTP3Serializer;
 import studio.phaseshift.metatron.isa.m.db.grph.space.GraphLoader;
 import studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace;
+import studio.phaseshift.metatron.isa.m.db.tble.tbleSpace;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Cache;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
@@ -144,10 +145,13 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                 uri(PATTERN), uri("/g/#"),
                 uri(QPROC), lst(QCollection.incrQ()),
                 uri(SCHEMA), uri(MODERN_SCHEMA),
+                // the hot and cold labels' edges are kept in other spaces (testDistributedEdges)
                 uri(ROUTE),
                 rec(
                         uri("/g/V"), uri("V"),
-                        uri("/g/E"), uri("E")));
+                        uri("/g/E"), uri("E"),
+                        uri("/g/hot"), uri("/te/hot"),
+                        uri("/g/cold"), uri("/te/cold")));
 
         // ── rewrite test space config (pattern /grt/#) ──
         rewriteTestConfigRec = rec(
@@ -205,32 +209,108 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
     }
 
     /**
-     * AN EXTERNAL LABEL BELOW A ROOT ROUTE, as grph.adoc reads its distributed edges. Its graph is mounted at
-     * {@code g:#} with {@code g: => <>}, so {@code *g:V/1.outE(te:hot)} reads {@code g:V/1/OUT/te:hot}, whose route
-     * leaves {@code V/1/OUT/te:hot} for the space's own traversal, where the label's namespace prefix reads the hot
-     * edges. The writes and the rows are the page's.
+     * A LABEL ROUTED AWAY BELOW A ROOT ROUTE (Marko, 2026-12-30: "route => [grph => rdbms]"), as grph.adoc reads its
+     * distributed edges. Its graph is mounted at {@code g:#} with {@code g: => <>} and routes its hot label's address
+     * {@code g:hot} to {@code /te/hot}, so {@code *g:V/1.outE(hot)} reads {@code g:V/1/OUT/hot}, which the space's own
+     * traversal reads in the hot store below the vertex's id, and a traversal below a vertex's record goes there too
+     * ({@code >>OUT/hot/a/item}). The edges are the vertex's out-edges, so IN reads none, and a label the graph keeps
+     * reads the graph's. The routed label's address is read and written in the hot store: a read returns each value
+     * once ({@code *g:hot/1/+} was each value {2}), an open span below it too, and an edge written there is one more of
+     * the vertex's. A label that only begins as hot does is the graph's, a route to no mounted space reads nothing, and
+     * a frame pushed below the graph's mount still reads the hot edges in their store (a compile there asks every
+     * level's graphs whether a label is routed away). The writes are the page's.
      */
     @Test
     public void testAnExternalLabelBelowARootRoute() {
-        final grphSpace graph = grphSpace.of(rec(uri(PATTERN), uri("g:#"), uri(ROUTE), rec(uri("g:"), uri(""))),
-                f("/sys/space/grph/rooted"));
+        final grphSpace graph = grphSpace.of(rec(uri(PATTERN), uri("g:#"), uri(ROUTE), rec(uri("g:"), uri(""),
+                uri("g:hot"), uri("/te/hot"), uri("g:warm"), uri("/te/warm"))), f("/sys/space/grph/rooted"));
         final memSpace hot = memSpace.of(f("/te/hot/#"), f("/sys/space/dist/rooted_hot_" + System.nanoTime()));
         try {
             GraphLoader.get(GraphLoader.MODERN).accept(graph);
             ObjmtronSerializer.parse("/te/hot/1/a -> [item=>'laptop',total=>1200.0,owner=>!*g:V/2]").apply();
             ObjmtronSerializer.parse("/te/hot/1/b -> [item=>'mouse',total=>25.0]").apply();
             for (final String row : new String[]{
-                    "*g:V/1/OUT/te:hot/+.count()          % 2",
-                    "*g:V/1.outE(te:hot).count()          % 2",
-                    "*g:V/1.outE(te:hot/a)>>item          % 'laptop'",
-                    "*g:V/1.outE(te:hot/a)>>owner>>name   % 'vadas'",
+                    "*g:V/1/OUT/hot/+.count()             % 2",
+                    "*g:V/1/OUT/hot/a/item                % 'laptop'",
+                    "*g:V/1>>OUT/hot/a/item               % 'laptop'",
+                    "*g:V/1>>OUT/hot/#.count()            % 2",
+                    "*g:V/1>>IN/hot.count()               % 0",
+                    "*g:V/1.outE(hot).count()             % 2",
+                    "*g:V/1.outE(hot/a)>>item             % 'laptop'",
+                    "*g:V/1.outE(hot/a)>>owner>>name      % 'vadas'",
+                    "*g:hot/1/a/item                      % 'laptop'",
+                    "*g:hot/1/+.count()                   % 2",
+                    "*g:hot/+{*}/item.count()             % 2",
+                    "*g:hot/1/+{*}/total.sum()            % 1225.0",
+                    "*g:V/1.inE(hot).count()              % 0",
+                    "*g:V/1.outE(knows).count()           % 2",
+                    "*g:V/1.outE(hotter).count()          % 0",
+                    "*g:V/1.outE(warm).count()            % 0",
+                    "*g:warm/1/+.count()                  % 0",
+                    "g:warm/1/a -> [item=>'lamp']         % [item=>'lamp']",
+                    "*g:V/1/OUT/warm/a/item               % 'lamp'",
+                    "g:hot/1/c -> [item=>'pen']           % [item=>'pen']",
+                    "*/te/hot/1/c/item                    % 'pen'",
+                    "*g:V/1.outE(hot).count()             % 3",
             }) {
                 final String[] parts = row.split("%");
                 AbstractMetatronTest.checkCodeParseApply(LOG, parts[0].trim(), parts[1].trim());
             }
+            // a frame pushed below the graph's mount lists only its own spaces: its compile asks every level's graphs
+            final Machine frame = Machine.current().push(f("~::routed::"));
+            try {
+                AbstractMetatronTest.checkCodeParseApply(LOG, "*g:V/+.?[name=>'marko'].outE(hot).count()", "3");
+            } finally {
+                frame.pop();
+            }
         } finally {
+            ObjmtronSerializer.parse("/te/warm/1/a -> noobj").apply();
             Machine.current().memory().removeSpace(graph.vid());
             Machine.current().memory().removeSpace(f(hot.vid().toString()));
+        }
+    }
+
+    /**
+     * A LABEL ROUTED TO A TABLE (Marko, 2026-12-30: "route => [grph => rdbms]"), an edge table the graph keeps in a
+     * relational database ("We can create an edge table, as that doesn't mutate the sql databases' native encoding"):
+     * the graph routes {@code g:consulted} to the table {@code acme:consulted}, so a vertex's consulted edges are the row
+     * keyed by its id, and the row's {@code !*} cell, the table's foreign key, carries the traversal on into the
+     * customers table and from there back into the graph. The label's address is the table's: a row written there is a
+     * vertex's consulted edges, and the label's rows are listed once each. No edge of the graph is read for the label,
+     * so addE of it is refused.
+     */
+    @Test
+    public void testALabelRoutedToATableTraversesItsForeignKeys() {
+        new java.io.File("target/test-label-route.db").delete();
+        final tbleSpace acme = tbleSpace.of(rec(uri(PATTERN), uri("acme:#"), uri(HOST), uri("sqlite:target/test-label-route.db"),
+                uri(DRIVER), uri("org.sqlite.JDBC"), uri(ROUTE), rec(uri("acme:"), uri(""))).jvm(), f("/sys/space/tble/routed_acme"));
+        final grphSpace graph = grphSpace.of(rec(uri(PATTERN), uri("g:#"),
+                uri(ROUTE), rec(uri("g:"), uri(""), uri("g:consulted"), uri("acme:consulted"))), f("/sys/space/grph/consulting"));
+        try {
+            GraphLoader.get(GraphLoader.MODERN).accept(graph);
+            ObjmtronSerializer.parse("acme:customers/357 -> [name=>'Odds & Ends Antiques',contact_first=>'dr.',"
+                    + "contact_last=>'stynx',city=>'santa fe',state=>NM,appraiser=>!*g:V/6]").apply();
+            ObjmtronSerializer.parse("acme:consulted/4 -> [customer=>!*acme:customers/357,since=>2024,rate=>120.0]").apply();
+            for (final String row : new String[]{
+                    "*g:V/4/OUT/consulted/customer/name                        % 'Odds & Ends Antiques'",
+                    "*g:V/4/OUT/consulted/rate                                 % 120.0",
+                    "*g:V/1/OUT/knows/IN/OUT/consulted/customer/contact_last   % 'stynx'",
+                    "*g:V/1.out(knows).outE(consulted/customer)>>contact_last  % 'stynx'",
+                    "*g:V/4/OUT/consulted/customer/appraiser/name              % 'peter'",
+                    "*g:V/4.inE(consulted).count()                             % 0",
+                    "g:consulted/2 -> [customer=>!*acme:customers/357,rate=>95.0] % [customer=>!*acme:customers/357,rate=>95.0]",
+                    "*acme:consulted/2/rate                                    % 95.0",
+                    "*g:V/1/OUT/knows/IN/OUT/consulted/rate.sum()              % 215.0",
+                    "*g:consulted/+.count()                                    % 2",
+            }) {
+                final String[] parts = row.split("%");
+                AbstractMetatronTest.checkCodeParseApply(LOG, parts[0].trim(), parts[1].trim());
+            }
+            AbstractMetatronTest.checkCodeRefusal(LOG, "<g:V/4>.addE(consulted,<g:V/2>)", "acme:consulted");
+        } finally {
+            Machine.current().memory().removeSpace(graph.vid());
+            Machine.current().memory().removeSpace(acme.vid());
+            acme.close();
         }
     }
 

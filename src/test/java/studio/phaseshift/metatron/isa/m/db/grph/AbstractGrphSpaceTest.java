@@ -1217,7 +1217,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
                          collection + "'s declaration is named by its address");
         }
         // a label's name is one segment of its address, so a namespaced label is no scheme and path
-        assertEquals(f("/g").extend("te:hot"), SchemaSpace.Helper.address(gs, "te:hot"), "te:hot is one segment below /g");
+        assertEquals(f("/g").extend("modern:knows"), SchemaSpace.Helper.address(gs, "modern:knows"), "modern:knows is one segment below /g");
     }
 
     /** each label's type {@code depth} levels below the label, as an address there reads it */
@@ -1328,11 +1328,12 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
      * Distributed edges: vertex lives in grphSpace, edges live in separate memSpaces.
      * Uses the for-loop + String[] pattern to avoid CSV quoting and lifecycle issues.
      * <p>
-     * A label naming another space ({@code te:hot}) is read at the vertex's routed address with the label whole,
-     * {@code <vertex>/OUT/te:hot}, which grphSpace reads at {@code /te/hot/<id>}: a step responds as that address
-     * does. An external edge from a vertex is an out-edge, so IN reads none of them (Marko, 2026-12-23). Element ids
-     * are the backend's (TinkerGraph: 1-6, JanusGraph: its own longs), so the external edges are keyed by the ids of
-     * the vertices.
+     * A LABEL THE GRAPH ROUTES AWAY IS ITS STORE'S EDGE SET (Marko, 2026-12-30: "route => [grph => rdbms]"): the graph
+     * routes /g/hot to /te/hot and /g/cold to /te/cold, so a step's label hot is read at the vertex's routed address,
+     * {@code <vertex>/OUT/hot}, which grphSpace reads at {@code /te/hot/<id>}: a step responds as that address does. An
+     * external edge from a vertex is an out-edge, so IN reads none of them (Marko, 2026-12-23). Element ids are the
+     * backend's (TinkerGraph: 1-6, JanusGraph: its own longs), so the external edges are keyed by the ids of the
+     * vertices.
      */
     @Test
     public void testDistributedEdges() {
@@ -1359,45 +1360,49 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             assertEquals(1, hot.read(f("/te/hot").extend(josh.name()).extend("+/")).stream().map(Obj::asRel).count(),
                          "memSpace should have 1 hot edge for josh");
             final String[] tests = {
-                    // ── hot edges: marko → OUT via te:hot, a label naming another space ──
-                    "*/g/V/+.?[name=>'marko'].outE(te:hot).count()                                               % 2",
-                    "*/g/V/+.?[name=>'marko'].outE(te:hot/a)>>item                                                    % \"laptop\"",
-                    "*/g/V/+.?[name=>'marko'].outE(te:hot/a)>>total                                                   % 1200.0",
-                    "*/g/V/+.?[name=>'marko'].outE(te:hot/b)>>item                                                    % \"mouse\"",
-                    "*/g/V/+.?[name=>'marko'].outE(te:hot/b)>>total                                                   % 25.0",
+                    // ── hot edges: marko → OUT via hot, a label the graph routes to /te/hot ──
+                    "*/g/V/+.?[name=>'marko'].outE(hot).count()                                               % 2",
+                    "*/g/V/+.?[name=>'marko'].outE(hot/a)>>item                                                    % \"laptop\"",
+                    "*/g/V/+.?[name=>'marko'].outE(hot/a)>>total                                                   % 1200.0",
+                    "*/g/V/+.?[name=>'marko'].outE(hot/b)>>item                                                    % \"mouse\"",
+                    "*/g/V/+.?[name=>'marko'].outE(hot/b)>>total                                                   % 25.0",
                     // ── cold edges ──
-                    "*/g/V/+.?[name=>'marko'].outE(te:cold).count()                                               % 1",
-                    "*/g/V/+.?[name=>'marko'].outE(te:cold/x)>>item                                                    % \"book\"",
-                    "*/g/V/+.?[name=>'marko'].outE(te:cold/x)>>total                                                   % 15.0",
+                    "*/g/V/+.?[name=>'marko'].outE(cold).count()                                               % 1",
+                    "*/g/V/+.?[name=>'marko'].outE(cold/x)>>item                                                    % \"book\"",
+                    "*/g/V/+.?[name=>'marko'].outE(cold/x)>>total                                                   % 15.0",
                     // ── passthrough: grphSpace → external → back to grphSpace ──
-                    "*/g/V/+.?[name=>'marko'].outE(te:hot/a)>>owner>>name                                             % \"vadas\"",
-                    "*/g/V/+.?[name=>'marko'].outE(te:cold/x)>>seller>>name                                            % \"josh\"",
+                    "*/g/V/+.?[name=>'marko'].outE(hot/a)>>owner>>name                                             % \"vadas\"",
+                    "*/g/V/+.?[name=>'marko'].outE(cold/x)>>seller>>name                                            % \"josh\"",
                     // ── local edges still coexist ──
                     "*/g/V/+.?[name=>'marko'].outE(knows).count()                                                   % 2",
                     "*/g/V/+.?[name=>'marko'].out(created)>>name                                                  % \"lop\"",
                     // ── multi-vertex: josh has both local and external hot edges ──
-                    "*/g/V/+.?[name=>'josh'].outE(te:hot).count()                                                % 1",
-                    "*/g/V/+.?[name=>'josh'].outE(te:hot/c)>>item                                                     % \"monitor\"",
-                    "*/g/V/+.?[name=>'josh'].outE(te:hot/c)>>total                                                    % 300.0",
+                    "*/g/V/+.?[name=>'josh'].outE(hot).count()                                                % 1",
+                    "*/g/V/+.?[name=>'josh'].outE(hot/c)>>item                                                     % \"monitor\"",
+                    "*/g/V/+.?[name=>'josh'].outE(hot/c)>>total                                                    % 300.0",
                     // ── a single address, the call grph.adoc evaluates: the step finds the vertex's address through its element ──
-                    "*" + marko + ".outE(te:hot).count()                                       % 2",
-                    "*" + marko + ".outE(te:hot/a)>>item                                       % \"laptop\"",
-                    "*" + marko + ".outE(te:hot/a)>>owner>>name                                % \"vadas\"",
+                    "*" + marko + ".outE(hot).count()                                       % 2",
+                    "*" + marko + ".outE(hot/a)>>item                                       % \"laptop\"",
+                    "*" + marko + ".outE(hot/a)>>owner>>name                                % \"vadas\"",
+                    // ── a path through the vertex's record reads the store too (grphSpace.traverse) ──
+                    "*" + marko + ">>OUT/hot/a/item                                         % \"laptop\"",
+                    "*" + marko + ">>OUT/hot/+.count()                                      % 2",
+                    "*" + marko + ">>IN/hot.count()                                         % 0",
                     // ── a step responds as its routed address does ──
-                    "*/g/V/+.?[name=>'marko'].outE(te:hot)                                % *" + marko + "/OUT/te:hot",
-                    "*/g/V/+.?[name=>'marko'].outE(te:hot/a)                              % *" + marko + "/OUT/te:hot/a",
-                    "*/g/V/+.?[name=>'marko'].outE(te:hot/+)                              % *" + marko + "/OUT/te:hot/+",
-                    "*/g/V/+.?[name=>'marko'].inE(te:hot)                                 % *" + marko + "/IN/te:hot",
+                    "*/g/V/+.?[name=>'marko'].outE(hot)                                % *" + marko + "/OUT/hot",
+                    "*/g/V/+.?[name=>'marko'].outE(hot/a)                              % *" + marko + "/OUT/hot/a",
+                    "*/g/V/+.?[name=>'marko'].outE(hot/+)                              % *" + marko + "/OUT/hot/+",
+                    "*/g/V/+.?[name=>'marko'].inE(hot)                                 % *" + marko + "/IN/hot",
                     // ── an external edge from a vertex is an out-edge: IN reads none of them ──
-                    "*/g/V/+.?[name=>'marko'].inE(te:hot).count()                         % 0",
-                    "*/g/V/+.?[name=>'marko'].bothE(te:hot).count()                       % 2",
-                    "*/g/V/+.?[name=>'josh'].in(knows,te:hot)>>name                       % \"marko\"",
-                    "*/g/V/+.?[name=>'marko'].both(knows,te:hot)>>name                    % {'vadas','josh'}",
+                    "*/g/V/+.?[name=>'marko'].inE(hot).count()                         % 0",
+                    "*/g/V/+.?[name=>'marko'].bothE(hot).count()                       % 2",
+                    "*/g/V/+.?[name=>'josh'].in(knows,hot)>>name                       % \"marko\"",
+                    "*/g/V/+.?[name=>'marko'].both(knows,hot)>>name                    % {'vadas','josh'}",
                     // ── an external label's pattern, several labels, a vertex with no external edges ──
-                    "*/g/V/+.?[name=>'marko'].outE(te:hot/+).count()                                             % 2",
-                    "*/g/V/+.?[name=>'marko'].outE(te:hot,te:cold).count()                                       % 3",
-                    "*/g/V/+.?[name=>'marko'].outE(knows,te:hot).count()                                         % 4",
-                    "*/g/V/+.?[name=>'vadas'].outE(te:hot).count()                                               % 0",
+                    "*/g/V/+.?[name=>'marko'].outE(hot/+).count()                                             % 2",
+                    "*/g/V/+.?[name=>'marko'].outE(hot,cold).count()                                       % 3",
+                    "*/g/V/+.?[name=>'marko'].outE(knows,hot).count()                                         % 4",
+                    "*/g/V/+.?[name=>'vadas'].outE(hot).count()                                               % 0",
             };
             for (final String expression : tests) {
                 final String[] parts = expression.split("%");
@@ -1918,6 +1923,20 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         } finally {
             graph.sjvm().V(vadas).properties(grphInstSet.AUTO_ROUTE_STRING).drop().toList();
         }
+    }
+
+    /**
+     * THE SCHEMA IS NO LABEL ROUTED AWAY: the graph routes its schema's address to the schema it names (/g/schema =>
+     * /tp3/modern), as it routes a label to another space, but a read there reads the schema, and a write there is
+     * refused (AbstractSpace.write) rather than written to the schema every graph naming it shares.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "*/g/schema/person.vid()        % /tp3/modern/person",
+            "</g/schema/person> -> noobj    % <ERROR>",
+    })
+    void testTheSchemaRouteIsNoLabelRoute(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
     /**

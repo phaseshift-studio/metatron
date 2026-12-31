@@ -86,9 +86,12 @@ public class JanusGrphSpaceTest extends AbstractGrphSpaceTest {
                 uri(QPROC), lst(QCollection.incrQ()),
                 uri(HOST), uri(f(hostPort)),
                 uri(SCHEMA), uri(MODERN_SCHEMA),
+                // the hot and cold labels' edges are kept in other spaces (testDistributedEdges)
                 uri(ROUTE), rec(
                         uri("/g/V"), uri("V"),
-                        uri("/g/E"), uri("E")),
+                        uri("/g/E"), uri("E"),
+                        uri("/g/hot"), uri("/te/hot"),
+                        uri("/g/cold"), uri("/te/cold")),
                 uri(CONFIG), rec(
                         uri("serializer.className"), uri("org.apache.tinkerpop.gremlin.util.ser.GraphBinaryMessageSerializerV1"),
                         uri("serializer.config.ioRegistries"), uri("org.janusgraph.graphdb.tinkerpop.JanusGraphIoRegistry"),
