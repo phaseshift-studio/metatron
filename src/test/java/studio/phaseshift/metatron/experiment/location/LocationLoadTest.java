@@ -40,7 +40,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class LocationLoadTest extends Experiment {
 
     /**
-     * Select one full run with -Dlocations.full=true and -Dlocations.plan=rel, page, sum, owned or routed.
+     * Select one full run with -Dlocations.full=true and -Dlocations.plan=rel, page, sum, owned, owned_typed or routed.
      * Set -Dlocations.batch=90078 for one round with the entire locations file.
      */
     static Plan[] modes() {
@@ -97,7 +97,7 @@ public class LocationLoadTest extends Experiment {
             }
             report.append("total,").append(total).append(',').append(gb).append(',')
                     .append(source).append(',').append(Files.size(source)).append(',').append(batches.programs().size())
-                    .append(',').append(plan == Plan.OWNED).append(',').append((staged - start) / 1000000)
+                    .append(',').append(plan.owned()).append(',').append((staged - start) / 1000000)
                     .append(',').append((loaded - staged) / 1000000).append(',').append((System.nanoTime() - loaded) / 1000000).append('\n');
             final String mode = plan.name().toLowerCase(Locale.ROOT);
             Files.writeString(Path.of("target/location-" + (full ? "full-" : "sample-") + mode + ".csv"), report);

@@ -1,0 +1,14 @@
+location -> rec::T[?[
+  place_id=>int::T,
+  licence=>str::T,
+  osm_type=>uri::T,
+  osm_id=>int::T,
+  lat=></m/{int,real}>::T,
+  lon=></m/{int,real}>::T,
+  display_name=></m/{str,uri}>::T,
+  address=>rec::T,
+  boundingbox=>lst::T[?[
+    </m/{int,real}>::T,
+    </m/{int,real}>::T,
+    </m/{int,real}>::T,
+    </m/{int,real,uri}>::T]]]]@location
