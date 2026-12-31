@@ -33,6 +33,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.FLOW;
+import static studio.phaseshift.metatron.Tokens.FORMAT;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -92,15 +93,14 @@ public class TopologyTest extends AbstractMetatronTest {
     @Training.SkipTraining(reason = "an explanation drawn by a prefix the test registers after it is made")
     @Test
     public void testAPlaceIsNamedWhereTheDrawingIsMade() {
-        final String explanation = "branch?<={0}(<ws://localhost:1111> => start(1).plus(1),"
-                + " <ws://localhost:1112> => start(1).plus(1)).explain()>>ext/topology/";
-        final Obj flow = ObjmtronSerializer.eval(explanation + "flow");
+        final var topology = ObjmtronSerializer.eval("branch?<={0}(<ws://localhost:1111> => start(1).plus(1),"
+                + " <ws://localhost:1112> => start(1).plus(1)).explain()>>ext/topology").asRec();
         final Network network = Machine.current().network();
         network.registerPrefix(f("zero"), f("ws://localhost:1111"));
         try {
-            final String drawing = PipeDiagramUtility.drawFlow(flow.asLst(), network);
+            final String drawing = PipeDiagramUtility.drawFlow(topology.at(uri(FLOW)).asLst(), network);
             assertEquals("//zero {1} {1} {1} //local {2} //localhost:1112 {1} {1}", tokens(drawing));
-            assertEquals(drawing, ObjmtronSerializer.eval(explanation + "format").strValue());
+            assertEquals(drawing, topology.at(uri(FORMAT)).strValue());
         } finally {
             network.unregisterPrefix(f("zero"));
         }
