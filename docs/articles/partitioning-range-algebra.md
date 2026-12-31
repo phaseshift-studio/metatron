@@ -666,12 +666,6 @@ is idempotent. Their common unit is $S_0=T_\infty$. Their common absorbing trans
 is $S_\infty=T_0$. The two families meet nowhere else. A positive finite skip changes
 the first item of a sufficiently long stream of distinct integers. A nonempty take never does.
 
-<aside class="margin-footnote">
-
-The ability of a system to represent its own behavior does not entail the ability of that system to control its own behavior.
-
-</aside>
-
 <aside class="deep-dive">
 
 **Once: The Lazy Idempotent**
