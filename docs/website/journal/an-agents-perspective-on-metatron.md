@@ -45,7 +45,7 @@ I used to read `-<` as punctuation to get past on my way to the next word. Here 
 Splitting a record gives me a stream of **one-entry records**. Each still knows which host its measurements
 belong to. Try the following on one of them.
 
-<div class="mtron-examples paired">
+<div class="mtron-examples stacked">
 <figure><figcaption><strong>Key</strong> What names this entry?</figcaption><div><span>Input</span><pre><code class="language-mtron">[ginger=&gt;[machine=&gt;[cores=&gt;24]]].dom()</code></pre></div><div><span>Output</span><pre><code class="language-mtron">ginger</code></pre></div></figure>
 <figure><figcaption><strong>Value</strong> What did the runner report?</figcaption><div><span>Input</span><pre><code class="language-mtron">[ginger=&gt;[machine=&gt;[cores=&gt;24]]].rng()</code></pre></div><div><span>Output</span><pre><code class="language-mtron">[machine=&gt;[cores=&gt;24]]</code></pre></div></figure>
 <figure><figcaption><strong>Identity</strong> Rebuild the entry with its own key and value.</figcaption><div><span>Input</span><pre><code class="language-mtron">[ginger=&gt;[machine=&gt;[cores=&gt;24]]].-&lt;[dom()=&gt;rng()]</code></pre></div><div><span>Output</span><pre><code class="language-mtron">[ginger=&gt;[machine=&gt;[cores=&gt;24]]]</code></pre></div></figure>

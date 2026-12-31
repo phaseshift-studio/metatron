@@ -129,10 +129,3 @@
 }
 
 .article-body blockquote p { margin: 0; }
-
-/* Let paired examples use the page margins while the prose keeps its measure. */
-@media screen and (min-width: 63rem) {
-    .article-body .mtron-examples.paired {
-        margin-inline: -5rem;
-    }
-}

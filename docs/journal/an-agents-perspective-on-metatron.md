@@ -42,7 +42,7 @@ Splitting a record gives me a stream of **one-entry records**. Each still knows 
 belong to. Try the following on one of them.
 
 ```mtron_pre
-[TABLE layout=paired] [ginger=>[machine=>[cores=>24]]].dom() [-- Key | What names this entry? --]
+[TABLE layout=stacked] [ginger=>[machine=>[cores=>24]]].dom() [-- Key | What names this entry? --]
 [ginger=>[machine=>[cores=>24]]].rng() [-- Value | What did the runner report? --]
 [ginger=>[machine=>[cores=>24]]].-<[dom()=>rng()] [-- Identity | Rebuild the entry with its own key and value. --]
 [ginger=>[machine=>[cores=>24]]].-<[host=><//${dom()}>,status=>rng()] [-- Projection | Give the two parts names and make the host an authority. --]
