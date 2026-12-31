@@ -928,6 +928,89 @@ All five places are in Afghanistan. Suppose the next five are too. Adding the nu
 of distinct countries in each batch gives two. To answer that question for the file
 we can union the sets of country codes before counting.
 
+<aside class="deep-dive">
+
+**Schema deduction — A village in Afghanistan is syntactically valid mtron**
+
+The fiftieth place has a village named `Gharow;Gharaw (2)`. The JSON document
+quotes the name. What type does the village have after the conversion to a rec?
+
+```mtron_pre
+*<sample:locations.jsonld>.take(50).as(rec::T).skip(49).rshift(address)==[village=>type()]
+```
+
+The answer describes the reader's interpretation of a string. A gazetteer has
+little use for an executable village. Three operations separate the interpretation
+of the data from the claims made about it.
+
+**Prepare.** Let $P$ select and transform each record independently. In the first
+three addresses, `Kunduz District` and `Kohsan` name counties. The middle address
+omits the county. In mtron, the first expression observes the reader's choices.
+The second treats county names as strings and country codes as URIs.
+
+```mtron_pre
+*<sample:locations.jsonld>.take(3).as(rec::T).rshift(address)==[{county,country_code}=>type()].merge()
+*<sample:locations.jsonld>.take(3).as(rec::T).rshift(address)==[county=>as(str::T),country_code=>as(uri::T)]
+```
+
+A cast can change a value's representation. If parsing has already lost the original
+spelling, only the source can supply it.
+
+**Deduce.** For a batch $D$ of records with at most one value per selected key,
+let $H_D(k,t)$ count the records in which $P$ supplies a value of type $t$ at $k$.
+A missing key contributes zero. In mtron, `==[_=>type()]` preserves the keys and
+`merge()` adds the observations. The coefficient counts occurrences across records.
+
+```mtron_pre
+*<sample:locations.jsonld>.take(3).as(rec::T).rshift(address)==[county=>as(str::T),country_code=>as(uri::T)]==[_=>type()].merge()
+```
+
+**Transform.** The support $S_D(k)=\{t:H_D(k,t)>0\}$ answers which types occurred.
+In mtron, a final selection drops the frequencies.
+
+```mtron_pre
+*<sample:locations.jsonld>.take(3).as(rec::T).rshift(address)==[county=>as(str::T),country_code=>as(uri::T)]==[_=>type()].merge()==[_=>dedup()]
+```
+
+Both fields now have one observed type. Only the preceding result distinguishes
+two occurrences from three. In particular, three country codes hardly establish
+a requirement. The Gulf of Thailand, at byte 43,535,952, has no country code.
+
+**Proposition.** The pair $(|D|,H_D)$ suffices for every inference determined by
+field presence and the frequencies of individual field types. It can be computed
+independently on any partition of the records.
+
+**Proof.** A record contributes one to the population and one unit at each
+observed $(k,t)$. For disjoint batches $A$ and $B$ of occurrences,
+
+$$
+(|A+B|,H_{A+B})=(|A|,H_A)+(|B|,H_B).
+$$
+
+Componentwise addition is associative and commutative. Thus every partition gives
+the same sum. The number of absences at $k$ is $|D|-\sum_t H_D(k,t)$.
+Consequently any two batches with the same pair agree on all the stated observations,
+so every such inference factors through the pair. $\square$
+
+The restriction matters. Exchanging the counties of two places preserves every
+frequency above. No function of the pair can say which county belongs to which
+place. An enumeration likewise requires retaining the observed values before
+`type()` discards them.
+
+The same method reaches inside a place without naming a single field. In mtron,
+`select()` preserves the keys of the address and `>=<` preserves the four positions
+of the bounding box. The expression descends one level, sufficient for this file.
+
+```mtron_pre
+*<sample:locations.jsonld>.take(3).as(rec::T).merge()==[_=>choose([isa(rec::T)=>select([_=>type().dedup()]),isa(lst::T)=> >=<(type()),_=>type()]) >>.dedup()]
+```
+
+The result is a rec of observed types. Declaring a type of admissible recs requires
+a further decision. Four real numbers are visible in the data. Their interpretation
+as south, north, west and east belongs to geography.
+
+</aside>
+
 ## One machine, two ways to load 90,078 places
 
 The following earlier measurements used the original reader, which parsed each line.
