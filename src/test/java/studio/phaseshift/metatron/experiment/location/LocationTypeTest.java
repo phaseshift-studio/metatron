@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.experiment.location;
 
+import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.experiment.Experiment;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -32,6 +33,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.fail;
 
 /** Check the article's declaration against the simple JSON reader and count the types observed at each path. */
@@ -46,6 +48,15 @@ public class LocationTypeTest extends Experiment {
         int rows = 0;
         try (final BufferedReader lines = Files.newBufferedReader(data.resolve(full ? "locations.jsonld" : "places.jsonld"))) {
             for (String line; (line = lines.readLine()) != null;) {
+                if (rows == 0) {
+                    final var invalid = JsonParser.parseString(line).getAsJsonObject();
+                    final var id = invalid.get("place_id");
+                    invalid.addProperty("place_id", "invalid identifier");
+                    assertFalse(ObjJSONSerializer.simple().read(invalid).test(type), "a place identifier must be an integer");
+                    invalid.add("place_id", id);
+                    invalid.getAsJsonArray("boundingbox").remove(3);
+                    assertFalse(ObjJSONSerializer.simple().read(invalid).test(type), "a bounding box requires four limits");
+                }
                 final Obj row = ObjJSONSerializer.simple().inputBytes(line);
                 if (!row.test(type)) fail("line " + (rows + 1) + " does not match " + type + ": " + row);
                 row.recValue().forEach((key, value) -> {

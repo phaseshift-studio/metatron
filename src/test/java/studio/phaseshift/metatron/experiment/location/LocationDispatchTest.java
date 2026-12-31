@@ -30,6 +30,7 @@ import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 
 /** Compare dispatch to nine locations with dispatch to three peers that each select three child machines. */
@@ -44,7 +45,7 @@ public class LocationDispatchTest extends Experiment {
     }
 
     private static long wire(final String key) {
-        return Machine.read(f("::net/analyzer/analysis/wire/" + key)).intValue();
+        return Machine.read(f("::net/analyzer/analysis/wire").extend(key)).intValue();
     }
 
     @Test
@@ -79,6 +80,9 @@ public class LocationDispatchTest extends Experiment {
     private static void measure(final String plan, final int limit, final int expected, final StringBuilder report) {
         final String code = "1.timeout(" + plan + ".from?json{*}<=(*~/sys/input).take(" + limit
                 + ").as?rec<=json(rec::T).count().to(~/sys/rows),second::180.0).sum()";
+        final long[] hits = new long[ROWS.length];
+        for (int i = 0; i < ROWS.length; i++)
+            hits[i] = number(child(i) + "*reader/cache>>hits");
         final long sent = wire("message/sent");
         final long recv = wire("message/recv");
         final long monads = wire("monad/recv");
@@ -98,7 +102,9 @@ public class LocationDispatchTest extends Experiment {
         report.append(factored ? "factored" : "expanded").append(',').append(limit).append(',').append(count)
                 .append(',').append(elapsed / 1e6).append(',').append(requests).append(',').append(replies).append(',').append(results)
                 .append(',').append(wire("byte/sent") - out).append(',').append(wire("byte/recv") - in).append('\n');
-        for (int i = 0; i < ROWS.length; i++)
+        for (int i = 0; i < ROWS.length; i++) {
             assertEquals(expected == 9 ? 1 : Math.min(limit, ROWS[i]), number(child(i) + "*~/sys/rows"), child(i));
+            assertTrue(number(child(i) + "*reader/cache>>hits") > hits[i], child(i) + " must use its JSON reader");
+        }
     }
 }

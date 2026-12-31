@@ -300,9 +300,12 @@ latitudes and five longitudes are integers. Sixteen display names are URIs.
 The fourth position of the bounding box has two particularly instructive
 values. The reader interprets the strings `8.93e-05` and `-7.36e-05` as URIs.
 
-The following declaration describes the reader's output. The bounding box
+The declaration in `docs/articles/data/location.type.mtron` describes the reader's output. The bounding box
 lists the southern, northern, western and eastern limits in that order.
 The address remains open so that a query can select the fields it needs.
+`LocationTypeTest` checks the declaration on the six bundled records
+by default. With `-Dlocations.full=true` it checks all 90,078 records and
+writes the field counts to `.docker-target/location-types.txt`.
 
 ```mtron_pre
 location -> rec::T[?[                       /
@@ -1798,9 +1801,9 @@ $$
 =\sum_{i\in A}\left(\sum_{j\in M}n_{ij}\right).
 $$
 
-In mtron, the two programs differ in the placement of a single `move()`.
-The first names all nine locations at the coordinator. The second sends each
-peer the instruction to select its three local machines.
+In mtron, one `move()` names all nine locations at the coordinator. With two
+successive calls, the first selects the peers and the second selects three
+machines within each peer.
 
 ```mtron
 move(<//{1,2,3}::{m1,m2,m3}::>)
@@ -1830,7 +1833,7 @@ The upper bound of 12,000 exceeds the largest partition in this file. It is a
 property of this experiment. A larger file could silently lose rows under the
 same bound. The test checks each of the nine counts and the sum independently.
 
-The coordinator sampled `*::net/analyzer/analysis` immediately before and
+On `ginger`, a coordinator and three peer JVMs shared one host. The coordinator sampled `*::net/analyzer/analysis` immediately before and
 after each program. The measurements exclude the later checks of individual
 children. Each program first parsed up to 500 lines per reader. Four measured
 pairs followed, alternating which program ran first. The interval covers
@@ -1864,18 +1867,18 @@ bin/metatron-docker --harness codex --desc "Nine readers" build test \
 The first record describes Chahil Dukhtaran. Longitude and latitude occupy
 two fields. A GeoJSON point puts longitude first. The source bounding box
 needs a permutation as well. In positions numbered from zero, the order
-$2,0,3,1$ gives west, south, east and north. A type conversion alone would
+$2,0,3,1$ gives west, south, east and north. Keeping the original order would
 put the hamlet thousands of kilometers from its own box.
 
 ```mtron_pre
 import(*<fs:lib/phaseshift/geo/geo.instset.mtron>,geo);
 *<sample:locations.jsonld>.take(1).as(rec::T).                  /
-  split([id=>rshift(place_id),                                 /
-         name=>rshift(address).rshift(hamlet),                  /
-         geo:location=>split([rshift(lon),rshift(lat)]).       /
+  split([id=> >>place_id,                                 /
+         name=> >>address>>hamlet,                  /
+         geo:location=>split([>>lon,>>lat]).       /
            as(geo:point::T),                                   /
-         bbox=>rshift(boundingbox).                            /
-           split([rshift(2),rshift(0),rshift(3),rshift(1)]).   /
+         bbox=> >>boundingbox.                            /
+           split([>>2,>>0,>>3,>>1]).   /
            as(geo:bbox2d::T)]).to(hamlet_feature);
 *hamlet_feature
 *hamlet_feature.geo:inside(*hamlet_feature/bbox).count()
@@ -1884,8 +1887,32 @@ import(*<fs:lib/phaseshift/geo/geo.instset.mtron>,geo);
 
 The containment test asks whether the point lies in its own bounding box.
 The last expression returns a GeoJSON Feature with the place identifier as
-its `id`. A file of such features can retain both occurrences of a repeated
-identifier by writing each occurrence on its own line.
+its `id`. For the return trip, take the first five places in the file. Gather five features into a single write. Read the file back through
+the JSON line reader and project the identifiers.
+
+```mtron_pre
+*<sample:locations.jsonld>.take(5).as(rec::T).              /
+  split([id=> >>place_id,                                   /
+         name=> >>display_name,                             /
+         geo:location=>split([>>lon,>>lat]).as(geo:point::T), /
+         bbox=> >>boundingbox.split([>>2,>>0,>>3,>>1]).     /
+           as(geo:bbox2d::T)]).geo:geojson().               /
+  to?<=#{*}(<fs:target/location-features.jsonld>);
+*<fs:target/location-features.jsonld>.as(rec::T)>>id
+```
+
+Only one of the five points lies inside the original hamlet’s bounding box.
+Recover the geometry from the file, apply the spatial filter and print the
+surviving point as well-known text.
+
+```mtron_pre
+*<fs:target/location-features.jsonld>.geo:read_geojson(). /
+  geo:inside(*hamlet_feature/bbox).geo:wkt()
+```
+
+The extension selects metatron's line reader. Each line contains a GeoJSON
+Feature. A repeated identifier can occupy two lines, just as it did in the
+input file.
 
 # Conclusion
 
