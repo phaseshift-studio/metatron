@@ -895,6 +895,17 @@ a/b/c.split(/).merge(/)            [-- a/b/c --]
 a/b/c.split(/).merge(/).mult(<.>)  [-- a/b/c  (identity) --]
 ```
 
+### Draw a factored uri
+
+Read the diagram from left to right, choosing one lane at each fork. Three authorities and two path
+alternatives give six paths. The drawing keeps the shared segments together and leaves `+` unresolved.
+
+```mtron_pre
+[HIDDEN] import(/m/strct,strct)
+<//{1,2,3}/a/{b,c}/+/d>.as(pipe_str::T)
+<//{1,2,3}/a/{b,c}/+/d>-<
+```
+
 ### link
 
 `a/b ~* b/c` spells `a/b.link(b/c)`. Each uri reads the last component it defines: its `/data`, else the

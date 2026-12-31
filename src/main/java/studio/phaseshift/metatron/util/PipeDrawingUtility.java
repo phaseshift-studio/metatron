@@ -42,7 +42,7 @@ import java.util.stream.Stream;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
-/** Draw directed adjacency records and topology flows without following their addresses. */
+/** Draw directed adjacency records, factored uris and topology flows without following their addresses. */
 public final class PipeDrawingUtility {
     private PipeDrawingUtility() {}
 
@@ -87,13 +87,29 @@ public final class PipeDrawingUtility {
         }
         final String drawing = String.join("\n\n", components);
         // As in explain(), keep the multiline string delimiters outside the diagram.
+        return framed(drawing);
+    }
+
+    private static String framed(final String drawing) {
         return drawing.contains("\n") ? "\n" + drawing + "\n" : drawing;
+    }
+
+    /** Read a path across the diagram by choosing one lane at each fork. */
+    public static String draw(final fURI value) {
+        final String text = value.valueString();
+        if (!value.hasBranches()) return escape(text);
+        final Block drawing = fURI.Helper.foldBranches(text, part -> new Block(List.of(escape(part)), 0),
+                lanes -> stack(lanes, true), PipeDrawingUtility::sequence);
+        return framed(drawing.rows().stream().map(String::stripTrailing).collect(Collectors.joining("\n")));
     }
 
     /** Keep a vertex on one line in both pipe diagrams and adjacency matrices. */
     public static String label(final Obj value) {
-        return (value.isUri() ? value.uriValue().toString() : value.toString())
-                .replace("\r", "\\r").replace("\n", "\\n").replace("\t", "\\t").replace("\u001b", "\\e");
+        return escape(value.isUri() ? value.uriValue().toString() : value.toString());
+    }
+
+    private static String escape(final String text) {
+        return text.replace("\r", "\\r").replace("\n", "\\n").replace("\t", "\\t").replace("\u001b", "\\e");
     }
 
     private record Branch(Obj vertex, String indent, String joint) {}
@@ -126,7 +142,7 @@ public final class PipeDrawingUtility {
             vertex = outgoing.get(vertex).iterator().next();
         } while (!vertex.equals(first));
         path.append("─┐");
-        final int width = path.codePoints().map(c -> Math.max(0, WCWidth.wcwidth(c))).sum();
+        final int width = columns(path.toString());
         return path + "\n└" + "─".repeat(width - 2) + "┘";
     }
 
@@ -143,7 +159,7 @@ public final class PipeDrawingUtility {
             ports.put(vertex, width);
             final String name = label(vertex);
             labels.append('[').append(name).append(']');
-            width += 2 + name.codePoints().map(c -> Math.max(0, WCWidth.wcwidth(c))).sum();
+            width += 2 + columns(name);
         }
         final char[] vertical = new char[width];
         Arrays.fill(vertical, ' ');
@@ -227,16 +243,24 @@ public final class PipeDrawingUtility {
                 looped = false;
             }
         }
+        return sequence(blocks);
+    }
+
+    private static int columns(final String text) {
+        return text.codePoints().map(c -> Math.max(0, WCWidth.wcwidth(c))).sum();
+    }
+
+    private static Block sequence(final List<Block> blocks) {
         final int above = blocks.stream().mapToInt(Block::main).max().orElse(0);
         final int under = blocks.stream().mapToInt(block -> block.rows().size() - 1 - block.main()).max().orElse(0);
         final List<StringBuilder> rows = IntStream.rangeClosed(0, above + under)
                 .mapToObj(r -> new StringBuilder()).toList();
         for (final Block block : blocks) {
-            final int width = block.rows().stream().mapToInt(String::length).max().orElse(0);
+            final int width = block.rows().stream().mapToInt(PipeDrawingUtility::columns).max().orElse(0);
             for (int r = 0; r < rows.size(); r++) {
                 final int row = r - (above - block.main());
                 final String text = 0 <= row && row < block.rows().size() ? block.rows().get(row) : "";
-                rows.get(r).append(text).repeat(" ", width - text.length());
+                rows.get(r).append(text).repeat(" ", width - columns(text));
             }
         }
         return new Block(rows.stream().map(StringBuilder::toString).toList(), above);
@@ -292,8 +316,13 @@ public final class PipeDrawingUtility {
                         ? theirs.get(l).strValue().lines().map(line -> indent + line) : Stream.empty()).toList(), 0));
             }
         }
+        return stack(blocks, false);
+    }
+
+    /** URI alternatives have rounded corners and rails on both sides. Flow lanes supply their own arrows. */
+    private static Block stack(final List<Block> blocks, final boolean uri) {
         final int width = blocks.stream().flatMap(block -> block.rows().stream())
-                .mapToInt(String::length).max().orElse(0) + 1;
+                .mapToInt(PipeDrawingUtility::columns).max().orElse(0) + (uri ? 6 : 1);
         // an even fan's joint row sits between its halves, where the main line meets the fork
         final int half = blocks.size() / 2;
         final int joint = 0 == blocks.size() % 2
@@ -307,7 +336,9 @@ public final class PipeDrawingUtility {
             final Block lane = blocks.get(l);
             for (int r = 0; r < lane.rows().size(); r++) {
                 final String row = lane.rows().get(r);
-                rows.add(row + (r == lane.main() ? "─" : " ").repeat(width - row.length()));
+                final boolean onRail = r == lane.main();
+                final String label = !uri || row.isEmpty() ? row : onRail ? "── " + row + " ──" : "   " + row;
+                rows.add(label + (onRail ? "─" : " ").repeat(width - columns(label)));
             }
             mains.add(rows.size() - lane.rows().size() + lane.main());
         }
@@ -317,8 +348,11 @@ public final class PipeDrawingUtility {
         final List<String> drawn = new ArrayList<>(rows.size());
         for (int r = 0; r < rows.size(); r++) {
             final boolean lane = mains.contains(r);
-            drawn.add((main == r ? "──" : "  ") + side(r, first, last, main, lane, "┌├┼└┤")
-                              + rows.get(r) + side(r, first, last, main, lane, "┐┤┼┘├"));
+            final char left = side(r, first, last, main, lane, uri ? "╭├┼╰┤" : "┌├┼└┤");
+            final char right = side(r, first, last, main, lane, uri ? "╮┤┼╯├" : "┐┤┼┘├");
+            if (uri)
+                drawn.add((main == r ? " ──" : "   ") + left + rows.get(r) + right + (main == r ? "── " : "   "));
+            else drawn.add((main == r ? "──" : "  ") + left + rows.get(r) + right);
         }
         return new Block(drawn, main);
     }
@@ -339,11 +373,11 @@ public final class PipeDrawingUtility {
         if (lines.size() - 1 == drawn.main())
             lines.add("");
         final Block body = new Block(lines, drawn.main());
-        final int width = body.rows().stream().mapToInt(String::length).max().orElse(0);
+        final int width = body.rows().stream().mapToInt(PipeDrawingUtility::columns).max().orElse(0);
         final List<String> rows = new ArrayList<>();
         for (int r = 0; r < body.rows().size(); r++) {
             final String row = body.rows().get(r);
-            final String padded = row + (r == body.main() ? "─" : " ").repeat(width - row.length());
+            final String padded = row + (r == body.main() ? "─" : " ").repeat(width - columns(row));
             final String left = r < body.main() ? "  " : r == body.main() ? "─┬" : r == body.main() + 1 ? " ▲" : " │";
             final String right = r < body.main() ? "  " : r == body.main() ? "─┬" : " │";
             rows.add(left + padded + right);

@@ -2559,6 +2559,44 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         }
 
         /**
+         * Fold the written factors of a uri without enumerating their product. A query and bracketed data stay
+         * literal. A numeric pair names alternatives in a host or machine label but can be a coefficient in a path.
+         */
+        public static <T> T foldBranches(final String text, final Function<String, T> literal,
+                                         final Function<List<T>, T> sum, final Function<List<T>, T> product) {
+            final List<T> factors = new ArrayList<>();
+            int start = 0;
+            int square = 0;
+            for (int i = 0; i < text.length(); i++) {
+                final char ch = text.charAt(i);
+                if ('[' == ch) square++;
+                else if (']' == ch) square--;
+                else if (0 != square) continue;
+                else if ('?' == ch) break;
+                else if ('{' == ch) {
+                    final int end = closingBrace(text, i);
+                    if (end < 0) break;
+                    final String body = text.substring(i + 1, end);
+                    final boolean names = (text.startsWith("//", i - 2) || text.startsWith("::", i - 2))
+                            && (end + 1 == text.length() || "/:?[{".indexOf(text.charAt(end + 1)) >= 0);
+                    if ((0 == i || '$' != text.charAt(i - 1)) &&
+                            (names || !Singleton.COEFFICIENT_BODY_PATTERN.matcher(body).matches())) {
+                        final List<String> terms = Singleton.splitBranchElements(body);
+                        if (terms.size() > 1) {
+                            if (start < i) factors.add(literal.apply(text.substring(start, i)));
+                            factors.add(sum.apply(terms.stream().map(term -> foldBranches(term, literal, sum, product)).toList()));
+                            start = end + 1;
+                        }
+                    }
+                    i = end;
+                }
+            }
+            if (factors.isEmpty()) return literal.apply(text);
+            if (start < text.length()) factors.add(literal.apply(text.substring(start)));
+            return product.apply(factors);
+        }
+
+        /**
          * Expands the first branch of a text, and recursively the rest, into every text it writes with that text's
          * point: the text before the branch, then each element, then each expansion of the text after it. A poly and
          * a query are literal. {@code hops} says the text opens in a route's later hops (a path that starts with

@@ -38,7 +38,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 /**
  * The serializer of the strct str types, one configuration per type ({@link #of}). An {@code adj_rec} is written as
  * the {@code mtrx_str} or the {@code pipe_str} asked for, and a {@code mtrx_str} is read back into an {@code adj_rec}.
- * A {@code pipe_str} is not read back: the pipe drawing drops the edge coefficients.
+ * A uri keeps its branches in {@code pipe_str}. Pipe drawings are display only.
  */
 public class ObjStrctSerializer extends AbstractObjSerializer<String> {
 
@@ -71,10 +71,9 @@ public class ObjStrctSerializer extends AbstractObjSerializer<String> {
     }
 
     @Override
-    public String write(final Obj graph) {
-        return MTRX_STR_TID.equals(this.strType())
-                ? AdjacencyMatrix.draw(graph.asRec())
-                : PipeDrawingUtility.draw(graph.asRec());
+    public String write(final Obj value) {
+        if (MTRX_STR_TID.equals(this.strType())) return AdjacencyMatrix.draw(value.asRec());
+        return value.isUri() ? PipeDrawingUtility.draw(value.uriValue()) : PipeDrawingUtility.draw(value.asRec());
     }
 
     @Override

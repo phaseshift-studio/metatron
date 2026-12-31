@@ -70,7 +70,7 @@ public class strctInstSet extends AbstractInstSet {
                 uri(PATTERN), uri(STRCT_ISA_TID.extend(ALL)),
                 uri(TYPE), lst(
                         TypeBuilder.build().tid(STR_TID).vid(MTRX_STR_TID, "an adjacency matrix rendered as a string").create(),
-                        TypeBuilder.build().tid(STR_TID).vid(PIPE_STR_TID, "a directed graph drawn with Unicode pipes").create(),
+                        TypeBuilder.build().tid(STR_TID).vid(PIPE_STR_TID, "a directed graph or a factored uri drawn with Unicode pipes").create(),
                         TypeBuilder.build()
                                 .tid(REC_TID)
                                 .vid(ADJ_REC_TID, "a record of outgoing neighbors keyed by source")
@@ -96,13 +96,21 @@ public class strctInstSet extends AbstractInstSet {
                                 .create()
                 ),
                 uri(INST), lst(InstBuilder.build()
-                        .tid(AS_INST_TID, "draw the directed edges of an adjacency record")
-                        .dom(ADJ_REC_TID, "the outgoing neighbors of each vertex")
-                        .rng(PIPE_STR_TID, "the directed graph as a pipe diagram")
+                        .tid(AS_INST_TID, "draw the branches of a uri without expanding or dereferencing it")
+                        .dom(URI_TID, "a uri with literal runs and alternatives")
+                        .rng(PIPE_STR_TID, "a pipe diagram with one lane per alternative")
                         .argLst(T(PIPE_STR_TID))
                         .body((lhs, inst) -> str(ObjStrctSerializer.of(PIPE_STR_TID).write(lhs),
                                 inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), lhs.vid()))
                         .create(),
+                        InstBuilder.build()
+                                .tid(AS_INST_TID, "draw the directed edges of an adjacency record")
+                                .dom(ADJ_REC_TID, "the outgoing neighbors of each vertex")
+                                .rng(PIPE_STR_TID, "the directed graph as a pipe diagram")
+                                .argLst(T(PIPE_STR_TID))
+                                .body((lhs, inst) -> str(ObjStrctSerializer.of(PIPE_STR_TID).write(lhs),
+                                        inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), lhs.vid()))
+                                .create(),
                         InstBuilder.build()
                                 .tid(AS_INST_TID, "display edge coefficients with sources in rows and destinations in columns")
                                 .dom(ADJ_REC_TID, "a record of outgoing neighbors keyed by source")
