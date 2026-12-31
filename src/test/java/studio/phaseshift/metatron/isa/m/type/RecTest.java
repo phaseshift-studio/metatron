@@ -771,14 +771,20 @@ public class RecTest extends AbstractObjTest {
 
     @Test
     public void testTopologyConverse() {
-        InstSet.importInstSet(STRCT_ISA_TID);
-        InstSet.importInstSet(WEB_ISA_TID);
-        Machine.evaluate("fsspace::[pattern=>modules:#,q=>[mimeq::[=>]],route=>[modules:=><lib/phaseshift/clstr>]]@::mem/space/modules");
-        Machine.evaluate("import(<modules:clstr.instset.mtron>,clstr)");
-        Machine.evaluate("[//1,//2,//3,//4].clstr:topo/tree() +([//4,//5,//6].clstr:topo/clique()) +([//6,//7,//8,//9].clstr:topo/line()).to(x)");
-        checkCodeParseApply(LOG, "*x.conv()", "[//2=>//1,//3=>//1,//4=>{//2,//5,//6},//5=>{//4,//6},//6=>{//4,//5},//7=>//6,//8=>//7,//9=>//8]");
-        checkEquality(LOG, Machine.evaluate("*x.-<.as(rel::T).conv().sum()"), Machine.evaluate("*x.conv().-<.as(rel::T).sum()"), true);
-        checkEquality(LOG, Machine.evaluate("*x.-<.as(rel::T)"), Machine.evaluate("*x.conv().conv().-<.as(rel::T)"), true);
+        final Machine child = Machine.current().push();
+        try {
+            InstSet.importInstSet(STRCT_ISA_TID);
+            InstSet.importInstSet(WEB_ISA_TID);
+            Machine.evaluate("fsspace::[pattern=>modules:#,q=>[mimeq::[=>]],route=>[modules:=><lib/phaseshift/clstr>]]@~::mem/space/modules");
+            Machine.evaluate("import(<modules:clstr.instset.mtron>,clstr)");
+            Machine.evaluate("[//1,//2,//3,//4].clstr:topo/tree() +([//4,//5,//6].clstr:topo/clique()) +([//6,//7,//8,//9].clstr:topo/line()).to(x)");
+            checkCodeParseApply(LOG, "*x.conv()", "[//2=>//1,//3=>//1,//4=>{//2,//5,//6},//5=>{//4,//6},//6=>{//4,//5},//7=>//6,//8=>//7,//9=>//8]");
+            checkCodeParseApply(LOG, "*x.-<.as(rel::T).count()", "12");
+            checkEquality(LOG, Machine.evaluate("*x.-<.as(rel::T).conv().sum()"), Machine.evaluate("*x.conv().-<.as(rel::T).sum()"), true);
+            checkEquality(LOG, Machine.evaluate("*x.-<.as(rel::T)"), Machine.evaluate("*x.conv().conv().-<.as(rel::T)"), true);
+        } finally {
+            Machine.current(child).pop();
+        }
     }
 
     /**
@@ -992,7 +998,8 @@ public class RecTest extends AbstractObjTest {
      * a branch, a scheme before a path of two segments, or a relative path of two segments.
      */
     @ParameterizedTest
-    @CsvSource(value = {"<>", "<//+>", "<//#>", "<//h/m/x>", "</m/x?a=1>", "</m/./x>", "</m/+>", "</m/x/>", "<http://h/m/x>", "<test:a/b>", "<a/b>"})
+    @CsvSource(value = {"<>", "<//+>", "<//#>", "<//h?x=1>", "<http://h>", "<//h/m/x>",
+            "</m/x?a=1>", "</m/./x>", "</m/+>", "</m/x/>", "<http://h/m/x>", "<test:a/b>", "<a/b>"})
     public void testTheConverseRefusesATraversalThroughNoLetter(final String writtenForm) {
         final Obj path = ObjmtronSerializer.parse(writtenForm);
         final MTronException refusal = assertThrows(MTronException.class, () -> Rec.Helper.conv(rec(uri("a"), path)));

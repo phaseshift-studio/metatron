@@ -916,7 +916,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                 throw MTronException.of("a traversal through code, a type or a poly has no converse a rec can list: %s", obj);
             if (obj.isUri() && !isAbsolutePath(obj)) {
                 final fURI path = obj.uriValue();
-                if (path.hasHost() && !path.hasPattern() && path.toString().equals("//" + path.authority()))
+                if (path.hasHost() && !path.hasScheme() && !path.hasPattern() && path.toString().equals(path.origin().toString()))
                     return obj;
                 if (1 != path.segmentLength() || !path.isRelative() || path.isBranch() || path.hasPattern() || path.hasAuthority())
                     throw MTronException.of("a traversal through a path or a pattern has no converse a rec can list: %s", obj);
