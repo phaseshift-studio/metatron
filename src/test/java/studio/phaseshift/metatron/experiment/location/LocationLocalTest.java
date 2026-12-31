@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.experiment.location;
 
+import com.google.gson.JsonParser;
 import jdk.jfr.Recording;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -41,12 +42,21 @@ import java.util.concurrent.TimeUnit;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.nio.file.StandardOpenOption.APPEND;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_JSON_TID;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
 
 /**
  * One local worker. Run the fixture by default, or supply -Dlocations.local=30000 and optionally
- * -Dlocations.jfr=true. A comma-separated list of sizes measures nested samples in one JVM.
+ * -Dlocations.jfr=true. For scaling, use -Dlocations.local=500,1000,2000,4000,8000,16000,32000.
+ * Each size takes a prefix of the same seeded shuffle into a fresh memspace. Discard the first size as warmup.
+ * The CSV in target/location-local.csv brackets each expression in target/location-local.jfr. Timings include
+ * evaluation, result collection by the processor and Java iteration. The JFR run includes recording overhead.
+ * A through D read, parse, split and write respectively. E drains the stored records. F through K compare
+ * counting records, mapping to one before counting, two projections, a filter and the map/sum derivation.
  */
 @Isolated("Mounts a local file space and memory space")
 public class LocationLocalTest extends Experiment {
@@ -68,7 +78,6 @@ public class LocationLocalTest extends Experiment {
         Collections.shuffle(lines, new Random(42));
         InstSet.importInstSet(MATH_ISA_TID);
         run("fsspace::[pattern=>fs:#,q=>[mimeq::[=>]],route=>[fs:=><.>]]@::mem/space/fs;");
-        run("memspace::[pattern=>/data/#]@::mem/space/data.apply();");
         Files.writeString(this.results, "rows,stage,start,stop,ms,result\n");
         try (final Recording flight = Boolean.getBoolean("locations.jfr") ? new Recording() : null) {
             if (null != flight) {
@@ -99,11 +108,15 @@ public class LocationLocalTest extends Experiment {
         final long gb = lines.stream().filter(line -> line.contains("\"country_code\":\"gb\"")).count();
         final Path file = Files.createTempFile(Path.of("target"), "local-", ".jsonld");
         try {
+            run("memspace::[pattern=>/data/#]@::mem/space/data.apply();");
             Files.write(file, lines, UTF_8);
             final String read = "*<fs:" + file + ">";
             final String parse = read + ".as(rec::T)";
             final String split = parse + ".-<";
             final String root = "/data/g" + rows + "/";
+            final var sample = JsonParser.parseString(lines.getFirst()).getAsJsonObject().entrySet().iterator().next();
+            final String lookup = "*<" + root + sample.getKey() + "/place_id>";
+            assertTrue(Machine.evaluate(lookup).isNoObj(), "the sample starts empty");
             final String all = "*<" + root + "+>";
             final String country = "*<" + root + "+/address/country_code>";
             this.stage(rows, "A", read, rows, false);
@@ -117,7 +130,9 @@ public class LocationLocalTest extends Experiment {
             this.stage(rows, "I", country + ".count()", countries, true);
             this.stage(rows, "J", country + ".is(eq(gb)).count()", gb, true);
             this.stage(rows, "K", all + ".map(1).sum()", rows, true);
+            assertEquals(sample.getValue().getAsJsonObject().get("place_id").getAsLong(), number(lookup));
         } finally {
+            Machine.write(f("::mem/space/data"), noobj());
             Files.deleteIfExists(file);
         }
     }
@@ -127,6 +142,7 @@ public class LocationLocalTest extends Experiment {
         final Instant start = Instant.now();
         final long begin = System.nanoTime();
         final Obj output = Machine.evaluate(program);
+        Obj first = null;
         long result = 0L;
         if (scalar) {
             if (!output.isInt()) fail(program + " returned " + output);
@@ -137,6 +153,7 @@ public class LocationLocalTest extends Experiment {
                 while (iterator.hasNext()) {
                     final Obj item = iterator.next();
                     if (item.isFail()) fail(program + " returned " + item);
+                    if (null == first) first = item;
                     result += item.c().min();
                 }
             }
@@ -145,5 +162,7 @@ public class LocationLocalTest extends Experiment {
         Files.writeString(this.results, rows + "," + name + "," + start + "," + Instant.now() + ","
                 + elapsed / 1000000.0 + "," + result + "\n", APPEND);
         assertEquals(expected, result, program);
+        if ("A".equals(name)) assertEquals(WEB_JSON_TID, first.tid().basePath(), program);
+        if ("B".equals(name) || "C".equals(name)) assertTrue(first.isRec(), program);
     }
 }
