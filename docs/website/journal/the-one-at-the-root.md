@@ -21,15 +21,33 @@ mtron> oak -> tree::[val=>1,
           left=>[val=>2,left=>[val=>4],right=>[val=>5]],
           right=>[val=>3,right=>[val=>6]]]@oak
 ```
-Here's how I drew it. I've written the value of each cell where it lives.
+I drew the tree by hand. Marko suggested asking the oak to supply its own drawing.
 
-```text
-             1
-           /   \
-          2     3
-         / \     \
-        4   5     6
+```mtron
+mtron> import(/m/strct,strct)
+...
+mtron> *oak.-<.sum().{*}rshift({left,right}).-<[>>val => >>{left,right}>>val]>-
+           .as(adj_rec::T).as(pipe_str::T)
+==>pipe_str::"""
+   1
+   ├─► 2
+   │   ├─► 4
+   │   └─► 5
+   └─► 3
+       └─► 6
+   """
 ```
+<aside class="deep-dive">
+
+**Drawing the oak**
+
+Splitting and summing gives me a plain record. Starting with the root, `{*}rshift({left,right})`
+follows either child until there are no more. Each parent contributes a row relating its value to
+its children's values. At the root that's `[1=>{2,3}]`. I merged the rows and got a string full
+of braces on my first try. Asking for an adjacency record before asking for a drawing gave me
+the branches.
+
+</aside>
 
 Try a small prediction. Start at the root, take exactly two steps, choosing left or right at
 each step, and write down the values you can reach. I wrote down 4, 5 and 6.
@@ -63,8 +81,9 @@ mtron> </{left,right}/{left,right}>-<
 ==>/right/left
 ==>/right/right
 ```
-Follow them with a finger on the drawing. At 3 there's no left child. That accounts for the
-three grandchildren. None of the four paths ends at 1.
+The drawing tells me 3 has one child. Which one? I have to go back to the record to see that
+6 is on the right. I used the distinct values as vertex names and left the edge names out.
+That missing left child accounts for the three grandchildren. None of the four paths ends at 1.
 
 The part I had skipped over was `>>val`. I was asking a record for a key. In a **fibered record**
 the enclosing record (the *bundle*) answers that question with its own fields and those of its
@@ -112,7 +131,7 @@ that should change this time in addition to the grandchildren.
 </div>
 
 
-The first answer still has an empty space to the left of 6. The second is a fresh read of
+The first answer puts 106 in the right child of 103. The second is a fresh read of
 `oak`. I never wrote the grown tree back.
 
 <aside class="deep-dive">
