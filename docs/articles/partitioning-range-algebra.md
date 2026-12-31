@@ -364,9 +364,16 @@ retrieve either occurrence of place 147633688, delete one and still retrieve the
 
 # Partitioning
 
-Let $F$ be a file of $B$ bytes. Let $0=b_0<b_1<\cdots<b_N=B$ be the starts of its lines
-with the end of the file appended. A line is $\ell_i=F[b_i,b_{i+1})$. Partition the
-*indices* of the lines.
+<aside class="margin-footnote">
+
+In a file $F$ of $B$ bytes, $b_i$ is the byte offset at which line $i$ begins.
+With $b_0=0$ and $b_N=B$, the bytes of line $i$ are
+$\ell_i=F[b_i,b_{i+1})$.
+
+</aside>
+
+Two identical lines can belong to different readers. Each has its own position in the
+file. To divide $N$ lines among $k$ readers, assign each line index to exactly one reader.
 
 $$
 I=\{0,\ldots,N-1\}=\bigsqcup_{j=0}^{k-1} I_j,\qquad
@@ -380,8 +387,7 @@ impeccable. A census can be accurate to the last digit and wrong about two peopl
 
 </aside>
 
-Equal lines present no difficulty. Their indices differ. For an ordered partition into
-intervals, concatenating the parts in order reconstructs $F$. For any partition,
+Concatenating consecutive intervals in file order reconstructs $F$. For any partition,
 $N=\sum_j |I_j|$. One of these assertions is considerably easier to check than the other.
 
 ## One reader, one parser, one writer
