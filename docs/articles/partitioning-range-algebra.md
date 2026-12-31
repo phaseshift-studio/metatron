@@ -681,6 +681,17 @@ parsed them.
 In mtron, how do we get our little list maker to stop after the first page?
 Leave its domain alone. Leave its body alone. Give it a law.
 
+<aside class="margin-footnote">
+
+**A law is an argument to the machine.**
+
+The instruction has the same body, domain and range in the first two expressions.
+Adding `&law=[once]` changes three firings into one.
+
+At what point does a description of a program become a program?
+
+</aside>
+
 ```mtron_pre
 {1,2,3,4,5,6}.inst?lst<=int{2}(){>-[,]}
 {1,2,3,4,5,6}.inst?lst<=int{2}&law=[once](){>-[,]}
