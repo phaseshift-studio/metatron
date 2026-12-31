@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.parallel.Isolated;
 import studio.phaseshift.metatron.experiment.Experiment;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.parser.ObjJSONSerializer;
@@ -46,7 +47,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mInstSet.AS_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_JSON_TID;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
 
@@ -64,6 +67,42 @@ import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
  */
 @Isolated("Mounts a local file space and memory space")
 public class LocationLocalTest extends Experiment {
+    /** Compare the same resolved as() on identical lines. Set -Dlocations.memo=30000 for the full-size sample. */
+    @Test
+    void memo() throws IOException {
+        final String size = System.getProperty("locations.memo");
+        final Path path = Path.of(null == size ? "src/test/resources/experiment/location/sample.jsonld"
+                : "docs/articles/data/locations.jsonld");
+        final List<String> lines = new ArrayList<>(Files.readAllLines(path, UTF_8));
+        lines.removeIf(String::isBlank);
+        Collections.shuffle(lines, new Random(42));
+        final List<Obj> input = lines.stream().limit(null == size ? lines.size() : Integer.parseInt(size))
+                .map(line -> (Obj) str(line, WEB_JSON_TID, null)).toList();
+        assertTrue(!input.isEmpty());
+        final ObjJSONSerializer ordinary = ObjJSONSerializer.simple();
+        final ObjJSONSerializer learning = ordinary.learning();
+        final Inst baseline = reader(ordinary);
+        final Inst bound = reader(learning);
+        for (final Obj line : input.subList(0, Math.min(500, input.size()))) {
+            assertEquals(baseline.apply(line), bound.apply(line));
+        }
+        final long start = System.nanoTime();
+        final List<Obj> expected = input.stream().map(line -> baseline.apply(line)).toList();
+        final long middle = System.nanoTime();
+        final List<Obj> actual = input.stream().map(line -> bound.apply(line)).toList();
+        final long end = System.nanoTime();
+        for (int i = 0; i < input.size(); i++) assertEquals(expected.get(i), actual.get(i), "row " + i);
+        final var cache = learning.at("cache").asRec();
+        Files.writeString(Path.of("target/location-memo.csv"), "rows,ordinary_ns,learning_ns,hits,misses\n"
+                + input.size() + "," + (middle - start) + "," + (end - middle) + "," + cache.at("hits")
+                + "," + cache.at("misses") + "\n");
+    }
+
+    private static Inst reader(final ObjJSONSerializer serializer) {
+        return serializer.instset().insts(AS_INST_TID).stream()
+                .filter(cast -> WEB_JSON_TID.equals(cast.tid().dom().basePath())).findFirst().orElseThrow();
+    }
+
     private final Path results = Path.of("target/location-local.csv");
 
     @Test

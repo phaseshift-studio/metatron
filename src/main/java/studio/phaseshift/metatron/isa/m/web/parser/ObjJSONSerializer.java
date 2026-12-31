@@ -118,7 +118,8 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
     private static final fURI KEY_BIAS_URI = fURI.Singleton.f("bias_towards_uri");
     private static final fURI KEY_LITERAL_STR = fURI.Singleton.f("literal_str");
     private static final fURI KEY_BIAS_OBJS = fURI.Singleton.f("bias_towards_objs");
-    private static final fURI KEY_SCHEMA = fURI.Singleton.f("schema");
+    private static final fURI KEY_SCHEMA = fURI.Singleton.f(Tokens.SCHEMA);
+    private static final Uri CACHE_KEY = uri(Tokens.CACHE);
 
     private static final InstSet CONVERSIONS = new jsonInstSet();
     private static final ObjJSONSerializer INSTANCE = new ObjJSONSerializer();
@@ -218,10 +219,24 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
      * address: a schema never edits a configuration the factories share, and the copy writes nothing.
      */
     public ObjJSONSerializer schema(final Rec schema) {
-        final ObjJSONSerializer parameterized = new ObjJSONSerializer((fURI) null);
-        parameterized.jvm().putAll(this.jvm());
+        final ObjJSONSerializer parameterized = this.copyForRead();
         parameterized.at(KEY_SCHEMA, schema, Poly.MUTABLE);
         return parameterized;
+    }
+
+    /** A private reader with a fresh cache. Its as() instructions close over this copy's configuration. */
+    public ObjJSONSerializer learning() {
+        final ObjJSONSerializer reader = this.copyForRead();
+        reader.jvm().put(CACHE_KEY, new JsonReadCache());
+        return reader;
+    }
+
+    private ObjJSONSerializer copyForRead() {
+        final ObjJSONSerializer copy = new ObjJSONSerializer((fURI) null);
+        copy.jvm().putAll(this.jvm());
+        copy.jvm().remove(CACHE_KEY);
+        copy.jvm().put(uri(Tokens.INSTSET), jsonInstSet.bind(copy));
+        return copy;
     }
 
     /**
@@ -277,10 +292,19 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
 
     @Override
     public Obj read(final JsonElement json) {
-        return lossless(json) ? this.decode(json) : this.read(json, null);
+        final JsonReadCache cache = this.jvm().get(CACHE_KEY) instanceof JsonReadCache c ? c : null;
+        return this.read(json, null, cache, null == cache ? null : cache.root());
     }
 
-    private Obj read(final JsonElement json, final fURI expectedTid) {
+    private Obj read(final JsonElement json, final fURI expectedTid, final JsonReadCache cache,
+                     final JsonReadCache.Field field) {
+        final Obj value = this.decodeValue(json, expectedTid, cache, field);
+        if (null != field) field.observe(value);
+        return value;
+    }
+
+    private Obj decodeValue(final JsonElement json, final fURI expectedTid, final JsonReadCache cache,
+                            final JsonReadCache.Field field) {
         if (json.isJsonNull()) return noobj();
         // a lossless node inside a plain document (a tool argument carrying one) reads as the form it is
         if (lossless(json)) return this.decode(json);
@@ -359,8 +383,9 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
                                     return uri(jpstr);
                             }
                             // the parser reports unparseable source as a fail::T value, not a throw
-                            obj = ObjmtronSerializer.parse(jpstr);
-                            if (obj.stream().anyMatch(Obj::isFail)) {
+                            obj = null == cache || null != tid || null != bid || null != vid
+                                    ? ObjmtronSerializer.parse(jpstr) : cache.parse(jpstr);
+                            if (null == obj || obj.stream().anyMatch(Obj::isFail)) {
                                 // uri-bias only when the schema declared nothing — a declared
                                 // structural type (lst/rec/etc.) means the string is a mismatch
                                 // the tool should handle, not a uri to be mangled by uri-parse
@@ -379,14 +404,15 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
             final JsonArray ja = (JsonArray) value;
             if (bid != null && T(bid).isRefinementOf(REC_TYPE) &&
                     !ja.isEmpty() && ja.asList().stream().allMatch(e -> e.isJsonArray() && e.getAsJsonArray().size() == 2)) {
-                obj = ja.asList().stream().map(e -> rel(read(e.getAsJsonArray().get(0), null), read(e.getAsJsonArray().get(1), null))).collect(new CommonUtil.RecCollector(bid, vid));
+                obj = ja.asList().stream().map(e -> rel(this.read(e.getAsJsonArray().get(0), null, null, null),
+                        this.read(e.getAsJsonArray().get(1), null, null, null))).collect(new CommonUtil.RecCollector(bid, vid));
             } else if (ja.size() == 2 && bid != null && Tokens.TYPE_TID.equals(bid.basePath())) {
                 final fURI typeName = null != rawTid ? rawTid : tid;
                 final Obj parsed = ObjmtronSerializer.parse(ObjmtronSerializer.typeName(typeName) + "::T");
                 obj = parsed.isObjCall() ? ((Call) parsed).tryToInst() : parsed;
             } else {
                 List<Obj> list = new ArrayList<>();
-                for (var j : ja) list.add(read(j, null));
+                for (final JsonElement j : ja) list.add(this.read(j, null, cache, null == field ? null : field.child(list.size())));
                 final boolean isLst = (bid != null && Tokens.LST_TID.equals(bid.basePath()))
                         || (bid == null && tid != null && Tokens.LST_TID.equals(tid.basePath()));
                 if (isLst) {
@@ -401,7 +427,9 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
             final JsonObject jo = (JsonObject) value;
             Map<Obj, Obj> map = new LinkedHashMap<>();
             for (var entry : jo.entrySet()) {
-                map.put(uri(f(entry.getKey())), this.read(entry.getValue(), this.schemaTid(entry.getKey())));
+                final JsonReadCache.Field child = null == field ? null : field.child(entry.getKey());
+                final Uri key = uri(null == child ? f(entry.getKey()) : child.name);
+                map.put(key, this.read(entry.getValue(), this.schemaTid(entry.getKey()), cache, child));
             }
             obj = rec(map, tid == null ? Tokens.REC_TID : tid, null);
         }

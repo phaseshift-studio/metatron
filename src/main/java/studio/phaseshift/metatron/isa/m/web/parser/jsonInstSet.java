@@ -57,6 +57,15 @@ public final class jsonInstSet extends AbstractInstSet {
         conversions.forEach(this::addInstruction);
     }
 
+    /** Reuse the signatures without editing the shared instruction set or registering the receiver globally. */
+    static InstSet bind(final ObjJSONSerializer receiver) {
+        return InstSet.of(receiver.instset().insts(AS_INST_TID).stream().map(cast ->
+                cast.f(WEB_JSON_TID.equals(cast.tid().dom().basePath())
+                        ? Inst.f.of(lhs -> receiver.inputBytes(lhs.strValue()))
+                        : Inst.f.of(lhs -> str(StandardCharsets.UTF_8.decode(receiver.outputBytes(lhs)).toString(),
+                                WEB_JSON_TID, null)))).toList());
+    }
+
     @Override
     public void setup() {
         super.setup(true);

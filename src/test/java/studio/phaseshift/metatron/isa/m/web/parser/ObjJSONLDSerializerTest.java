@@ -77,6 +77,21 @@ public class ObjJSONLDSerializerTest extends AbstractMetatronTest {
     }
 
     @Test
+    void testLearningDocument() {
+        final ObjJSONLDSerializer reader = ObjJSONLDSerializer.learning();
+        final Rec cache = reader.at("serializer").asRec().at("cache").asRec();
+        final String text = "{\"name\":\"New Mexico\"}\n{\"name\":\"New Mexico\"}";
+        assertEquals(2, reader.inputBytes(text).stream().count());
+        assertEquals(jnt(0), cache.at("misses"));
+        final var read = reader.instset().insts(AS_INST_TID).stream()
+                .filter(cast -> WEB_JSONLD_TID.equals(cast.tid().dom().basePath())).findFirst().orElseThrow();
+        final Obj rows = read.apply(str(text, WEB_JSONLD_TID, null));
+        assertEquals(ObjJSONLDSerializer.single().records(text).stream().toList(), rows.stream().toList());
+        assertEquals(jnt(1), cache.at("hits"));
+        assertEquals(1, reader.instset().rewrites().size());
+    }
+
+    @Test
     void testCursorInstructions() {
         final InstSetProviderObj provider = ObjJSONLDSerializer.single();
         final InstSet isa = provider.instset();

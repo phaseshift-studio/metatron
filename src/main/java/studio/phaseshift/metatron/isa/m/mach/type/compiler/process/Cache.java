@@ -402,7 +402,8 @@ public final class Cache extends MRec {
             return rec(read);
         }
 
-        boolean holds(final Version other) {
+        /** Whether both snapshots describe the same machine, compiler components and version counters. */
+        public boolean holds(final Version other) {
             return this.machine == other.machine && this.parser == other.parser && this.rewriter == other.rewriter
                     && this.selector == other.selector && this.binder == other.binder && this.typer == other.typer
                     && this.checks == other.checks && this.types == other.types && this.instset == other.instset

@@ -66,11 +66,20 @@ public interface InstSet extends Space, Component.Prefix {
 
     /** Index the provider's instructions locally. Mounting them would expose one client's bodies to every peer. */
     static InstSet of(final List<Inst> instructions) {
-        if (instructions.isEmpty()) return instset_noobj();
+        return of(instructions, List.of());
+    }
+
+    /** Retain the provider's rewrites when binding instructions to a local receiver. */
+    static InstSet of(final List<Inst> instructions, final List<Inst> rewrites) {
+        if (instructions.isEmpty() && rewrites.isEmpty()) return instset_noobj();
         return new AbstractInstSet(INSTSET_TID, null) {
             {
                 this.jvm().put(uri(INST), lst(List.copyOf(instructions)));
                 instructions.forEach(this::addInstruction);
+                if (!rewrites.isEmpty()) {
+                    this.jvm().put(uri(REWRITE), lst(List.copyOf(rewrites)));
+                    rewrites.forEach(rule -> this.REWRITE_TABLE.put(rule.tid(), rule));
+                }
             }
         };
     }

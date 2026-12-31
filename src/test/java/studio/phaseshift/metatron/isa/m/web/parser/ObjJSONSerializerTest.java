@@ -67,6 +67,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.AS_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.INT_TYPE;
 import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.STR_TYPE;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.gt_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.is_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -101,6 +102,48 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
                 assertEquals(record, cast.apply(str("{\"n\":\"42\"}", WEB_JSON_TID, null)));
             else assertEquals(json, cast.apply(record));
         }
+    }
+
+    private static Inst reader(final ObjJSONSerializer serializer) {
+        return serializer.instset().insts(AS_INST_TID).stream()
+                .filter(cast -> WEB_JSON_TID.equals(cast.tid().dom().basePath())).findFirst().orElseThrow();
+    }
+
+    @Test
+    void testBoundConversionOnMachine() {
+        final ObjJSONSerializer local = ObjJSONSerializer.simple().learning();
+        final Machine child = Machine.current().push(f("~::json_reader::"));
+        try {
+            child.instset().write(AS_INST_TID, reader(local));
+            final String expression = "json::'{\"name\":\"New Mexico\"}'.as?rec<=json(rec::T)";
+            final Obj expected = rec(uri("name"), str("New Mexico"));
+            assertEquals(expected, Machine.evaluate(expression));
+            assertEquals(expected, Machine.evaluate(expression));
+            assertEquals(jnt(1), local.at(CACHE).asRec().at(HITS));
+        } finally {
+            child.pop();
+        }
+    }
+
+    @Test
+    void testBoundRead() {
+        final ObjJSONSerializer a = ObjJSONSerializer.simple().learning();
+        final ObjJSONSerializer b = ObjJSONSerializer.literal().learning();
+        final Inst read = reader(a);
+        final Obj json = str("{\"n\":\"42\",\"address\":{\"name\":\"New Mexico\"}}", WEB_JSON_TID, null);
+        final Obj first = read.apply(json);
+        assertEquals(jnt(42), first.asRec().at("n"));
+        assertEquals(first, read.apply(json));
+        assertEquals(jnt(1), a.at(CACHE).asRec().at(HITS), a.at(CACHE).toString());
+        assertEquals(jnt(0), b.at(CACHE).asRec().at(HITS));
+        assertEquals(ObjJSONSerializer.literal().inputBytes(json.strValue()), reader(b).apply(json));
+        assertTrue(ObjJSONSerializer.simple().at(CACHE).isNoObj());
+        final Obj changed = str("{\"address\":{\"name\":\"Jersey\"}}", WEB_JSON_TID, null);
+        assertEquals(uri("Jersey"), read.apply(changed).asRec().at("address").asRec().at("name"));
+        final Rec schema = a.at(CACHE).asRec().at(SCHEMA).asRec();
+        assertEquals(2, schema.at("address").asRec().at(FIELD).asRec().at("name").asRec().at(TYPE).lstValue().size());
+        assertEquals(str("42"), reader(a.schema(rec(uri("n"), STR_TYPE)))
+                .apply(json).asRec().at("n"));
     }
 
     public ObjJSONSerializerTest() {

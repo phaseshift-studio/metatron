@@ -37,6 +37,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.INSTSET;
+import static studio.phaseshift.metatron.Tokens.SERIALIZER;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.LazyObjs.lazyObjs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
@@ -64,15 +65,28 @@ public class ObjJSONLDSerializer extends AbstractObjSerializer<Stream<JsonObject
         this.jvm().put(uri(INSTSET), new jsonldInstSet());
     }
 
+    /** Bind the document conversions to a private line reader. Raw lines remain lazy JSON strings. */
+    public static ObjJSONLDSerializer learning() {
+        return new ObjJSONLDSerializer(ObjJSONSerializer.single().learning());
+    }
+
+    private ObjJSONLDSerializer(final ObjJSONSerializer reader) {
+        super(webInstSet.OBJ_SERIALIZER_TID, null);
+        this.jvm().put(uri(SERIALIZER), reader);
+        this.jvm().put(uri(INSTSET), jsonldInstSet.bind(this));
+    }
+
     @Override
     public fURI vid() {
-        return OBJ_JSONLD_SERIALIZER_TID;
+        return this == INSTANCE ? OBJ_JSONLD_SERIALIZER_TID : super.vid();
     }
 
     @Override
     public Obj read(final Stream<JsonObject> jsonObjects) throws MTronException {
         if (null == jsonObjects) return noobj();
-        final Iterator<Obj> records = jsonObjects.sequential().map(ObjJSONLDSerializer::readOne).iterator();
+        final ObjJSONSerializer reader = this.jvm().get(uri(SERIALIZER)) instanceof ObjJSONSerializer json
+                ? json : ObjJSONSerializer.single();
+        final Iterator<Obj> records = jsonObjects.sequential().map(json -> readOne(reader, json)).iterator();
         // Validate the first record here. Once the stream is handed off, LazyObjs reports failures as members.
         try {
             records.hasNext();
@@ -83,9 +97,9 @@ public class ObjJSONLDSerializer extends AbstractObjSerializer<Stream<JsonObject
         return lazyObjs(records, jsonObjects);
     }
 
-    private static Obj readOne(final JsonObject jsonObject) {
+    private static Obj readOne(final ObjJSONSerializer reader, final JsonObject jsonObject) {
         if (null == jsonObject) throw MTronException.of("not a valid json+ld object: null");
-        final Obj obj = ObjJSONSerializer.single().read(jsonObject);
+        final Obj obj = reader.read(jsonObject);
         if (!obj.isRec()) throw MTronException.of("not a valid json+ld object: %s", obj);
         return obj;
     }

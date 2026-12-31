@@ -99,6 +99,19 @@ public final class jsonldInstSet extends AbstractInstSet {
         this.REWRITE_TABLE.put(rule.tid(), rule);
     }
 
+    /** Keep the cursor rule and signatures, replacing only the two conversions on this receiver. */
+    static InstSet bind(final ObjJSONLDSerializer receiver) {
+        final InstSet source = ObjJSONLDSerializer.single().instset();
+        final List<Inst> instructions = source.insts().stream().map(inst -> {
+            if (!AS_INST_TID.equals(inst.tid().basePath())) return inst;
+            return inst.f(WEB_JSONLD_TID.equals(inst.tid().dom().basePath())
+                    ? Inst.f.of(lhs -> receiver.records(lhs.strValue()))
+                    : Inst.f.of(lhs -> str(StandardCharsets.UTF_8.decode(receiver.outputBytes(lhs)).toString(),
+                            WEB_JSONLD_TID, null)));
+        }).toList();
+        return InstSet.of(instructions, List.copyOf(source.rewrites()));
+    }
+
     @Override
     public void setup() {
         // An explicit import keeps the /m/inst overloads on this set.
