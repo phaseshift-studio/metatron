@@ -630,6 +630,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <li class="legend-lvl-2"><a href="#sec-problem-statement">Problem Statement</a></li>
 <li class="legend-lvl-3"><a href="#sec-a-file-of-places">A file of places</a></li>
 <li class="legend-lvl-3"><a href="#sec-one-machine">One machine</a></li>
+<li class="legend-lvl-4"><a href="#sec-a-type-for-the-file">A type for the file</a></li>
 <li class="legend-lvl-3"><a href="#sec-three-more-machines">Three more machines</a></li>
 <li class="legend-lvl-3"><a href="#sec-a-distributed-memspace">A distributed memspace</a></li>
 <li class="legend-lvl-3"><a href="#sec-three-ways-of-going-about-it">Three ways of going about it</a></li>
@@ -653,7 +654,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <li class="legend-lvl-4"><a href="#sec-the-nave-implementation">The naïve implementation</a></li>
 <li class="legend-lvl-4"><a href="#sec-what-is-a-line">What is a line?</a></li>
 <li class="legend-lvl-4"><a href="#sec-what-does-the-partition-cost">What does the partition cost?</a></li>
-<li class="legend-lvl-3"><a href="#sec-a-load-we-can-read-back">A load we can read back</a></li>
+<li class="legend-lvl-3"><a href="#sec-reading-back-a-load">Reading back a load</a></li>
 <li class="legend-lvl-3"><a href="#sec-one-machine-two-ways-to-load-90078-places">One machine, two ways to load 90,078 places</a></li>
 <li class="legend-lvl-3"><a href="#sec-the-distributed-experiment">The distributed experiment</a></li>
 <li class="legend-lvl-4"><a href="#sec-where-does-a-write-go">Where does a write go?</a></li>
@@ -661,7 +662,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <li class="legend-lvl-4"><a href="#sec-moving-the-choice-of-owner-ahead-of-the-parse">Moving the choice of owner ahead of the parse</a></li>
 <li class="legend-lvl-4"><a href="#sec-how-many-places-have-country-code-gb">How many places have country code <code>gb</code>?</a></li>
 <li class="legend-lvl-4"><a href="#sec-when-does-a-record-cross-the-network">When does a record cross the network?</a></li>
-<li class="legend-lvl-4"><a href="#sec-what-remains-to-compare">What remains to compare</a></li>
+<li class="legend-lvl-4"><a href="#sec-does-the-type-of-the-conversion-matter">Does the type of the conversion matter?</a></li>
+<li class="legend-lvl-4"><a href="#sec-nine-readers-three-messages">Nine readers, three messages</a></li>
+<li class="legend-lvl-4"><a href="#sec-back-to-the-hamlet">Back to the hamlet</a></li>
 <li class="legend-lvl-2"><a href="#sec-conclusion">Conclusion</a></li>
 <li class="legend-lvl-2"><a href="#sec-references">References</a></li>
 </ul>
@@ -682,14 +685,14 @@ OSM is accurate and up to date.”</p>
 <p>Ronald Bradford's <a href="https://github.com/ronaldbradford/data/tree/7eaad3049431a38cf3927e3ae9acbc0c8144da05/mysql-data/location">location extract</a>
 contains descriptions of places from OpenStreetMap. Save <code>location.json</code> as
 <code>docs/articles/data/locations.jsonld</code>. The full file is distributed separately from metatron.
-Here are three lines from it. I have taken the liberty of leaving out the 29,968 lines between
-the first and second and the 31,501 lines between the second and third.</p>
+The following three lines begin the three byte partitions. Between the first two lie
+29,968 other lines. Between the last two lie 31,501.</p>
 <pre><code class="language-json">{&quot;place_id&quot;:112226120,&quot;licence&quot;:&quot;Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright&quot;,&quot;osm_type&quot;:&quot;way&quot;,&quot;osm_id&quot;:28468772,&quot;lat&quot;:&quot;36.730237029134294&quot;,&quot;lon&quot;:&quot;68.85690874499235&quot;,&quot;display_name&quot;:&quot;Chahil Dukhtaran, Kunduz, Kunduz District, Kunduz Province, Afghanistan&quot;,&quot;address&quot;:{&quot;hamlet&quot;:&quot;Chahil Dukhtaran&quot;,&quot;city&quot;:&quot;Kunduz&quot;,&quot;county&quot;:&quot;Kunduz District&quot;,&quot;state&quot;:&quot;Kunduz Province&quot;,&quot;ISO3166-2-lvl4&quot;:&quot;AF-KDZ&quot;,&quot;country&quot;:&quot;Afghanistan&quot;,&quot;country_code&quot;:&quot;af&quot;},&quot;boundingbox&quot;:[&quot;36.7259653&quot;,&quot;36.7311868&quot;,&quot;68.853961&quot;,&quot;68.8605004&quot;]}
 {&quot;place_id&quot;:268832237,&quot;licence&quot;:&quot;Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright&quot;,&quot;osm_type&quot;:&quot;way&quot;,&quot;osm_id&quot;:847058172,&quot;lat&quot;:&quot;43.11480730325182&quot;,&quot;lon&quot;:&quot;5.856718921473626&quot;,&quot;display_name&quot;:&quot;Chemin de la Seyne sur Mer à Ollioules, ZAC des Playes, La Seyne-sur-Mer, Toulon, Var, Provence-Alpes-Côte d'Azur, Metropolitan France, 83500, France&quot;,&quot;address&quot;:{&quot;road&quot;:&quot;Chemin de la Seyne sur Mer à Ollioules&quot;,&quot;retail&quot;:&quot;ZAC des Playes&quot;,&quot;town&quot;:&quot;La Seyne-sur-Mer&quot;,&quot;municipality&quot;:&quot;Toulon&quot;,&quot;county&quot;:&quot;Var&quot;,&quot;ISO3166-2-lvl6&quot;:&quot;FR-83&quot;,&quot;state&quot;:&quot;Provence-Alpes-Côte d'Azur&quot;,&quot;ISO3166-2-lvl4&quot;:&quot;FR-PAC&quot;,&quot;region&quot;:&quot;Metropolitan France&quot;,&quot;postcode&quot;:&quot;83500&quot;,&quot;country&quot;:&quot;France&quot;,&quot;country_code&quot;:&quot;fr&quot;},&quot;boundingbox&quot;:[&quot;43.1143889&quot;,&quot;43.1157669&quot;,&quot;5.8561237&quot;,&quot;5.8569087&quot;]}
 {&quot;place_id&quot;:202728966,&quot;licence&quot;:&quot;Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright&quot;,&quot;osm_type&quot;:&quot;way&quot;,&quot;osm_id&quot;:427555081,&quot;lat&quot;:&quot;50.3097756&quot;,&quot;lon&quot;:&quot;17.522509347453433&quot;,&quot;display_name&quot;:&quot;74, Nad Złotym Potokiem, Łąka Prudnicka, gmina Prudnik, Prudnik County, Opole Voivodeship, 48-200, Poland&quot;,&quot;address&quot;:{&quot;house_number&quot;:&quot;74&quot;,&quot;road&quot;:&quot;Nad Złotym Potokiem&quot;,&quot;village&quot;:&quot;Łąka Prudnicka&quot;,&quot;municipality&quot;:&quot;gmina Prudnik&quot;,&quot;county&quot;:&quot;Prudnik County&quot;,&quot;state&quot;:&quot;Opole Voivodeship&quot;,&quot;ISO3166-2-lvl4&quot;:&quot;PL-16&quot;,&quot;postcode&quot;:&quot;48-200&quot;,&quot;country&quot;:&quot;Poland&quot;,&quot;country_code&quot;:&quot;pl&quot;},&quot;boundingbox&quot;:[&quot;50.3097205&quot;,&quot;50.3098314&quot;,&quot;17.5224237&quot;,&quot;17.5225927&quot;]}
 </code></pre>
 <p>Data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL 1.0.</p>
-<p>We have gone from a hamlet in Afghanistan to a road in France to a house in Poland. Give each machine the same number of bytes. Will they finish at the same time?</p>
+<p>The three readers start at a hamlet in Afghanistan, a road in France and a house in Poland. Give each machine the same number of bytes. Will they finish at the same time?</p>
 <table>
 <thead>
 <tr><th>Property of <code>locations.jsonld</code></th><th align="right">Measurement</th></tr>
@@ -714,7 +717,7 @@ counting is deciding what counts as the same thing.</p>
 complete JSON object. There is no surrounding array. An escaped newline in a string occupies
 two characters, <code>\n</code>. The byte separating two objects is <code>0A</code>. Nothing in what follows requires
 a JSON-LD context or a linked data processor.</p>
-<p>We will load one rec per <em>occurrence</em> into a distributed metatron space. Give the file a stable
+<p>The distributed metatron space holds one rec per <em>occurrence</em>. Give the file a stable
 name and use the starting byte of a line within that version of the file as its key.
 Hash each key to one of the three storage peers. For instance, the three lines above
 belong at offsets 0, 17,689,586 and 35,379,223.</p>
@@ -1001,23 +1004,79 @@ of the bounding box. The expression descends one level, sufficient for this file
 a further decision. Four real numbers are visible in the data. Their interpretation
 as south, north, west and east belongs to geography.</p>
 </aside>
+<h4 id="sec-a-type-for-the-file">A type for the file</h4>
+<p>The first record suggests that all coordinates are real. The last 90,077
+records have a vote. With the same JSON reader used by <code>as(rec::T)</code>, five
+latitudes and five longitudes are integers. Sixteen display names are URIs.
+The fourth position of the bounding box has two particularly instructive
+values. The reader interprets the strings <code>8.93e-05</code> and <code>-7.36e-05</code> as URIs.</p>
+<p>The declaration in <code>docs/articles/data/location.type.mtron</code> describes the reader's output. The bounding box
+lists the southern, northern, western and eastern limits in that order.
+The address remains open so that a query can select the fields it needs.
+<code>LocationTypeTest</code> checks the declaration on the six bundled records
+by default. With <code>-Dlocations.full=true</code> it checks all 90,078 records and
+writes the field counts to <code>.docker-target/location-types.txt</code>.</p>
+<pre><code class="language-mtron">mtron&gt; location -&gt; rec::T[?[
+         place_id=&gt;int::T,
+         licence=&gt;str::T,
+         osm_type=&gt;uri::T,
+         osm_id=&gt;int::T,
+         lat=&gt;&lt;/m/{int,real}&gt;::T,
+         lon=&gt;&lt;/m/{int,real}&gt;::T,
+         display_name=&gt;&lt;/m/{str,uri}&gt;::T,
+         address=&gt;rec::T,
+         boundingbox=&gt;lst::T[?[
+           &lt;/m/{int,real}&gt;::T,
+           &lt;/m/{int,real}&gt;::T,
+           &lt;/m/{int,real}&gt;::T,
+           &lt;/m/{int,real,uri}&gt;::T]]]]@location
+==&gt;rec::T[?[place_id=&gt;int::T,
+            licence=&gt;str::T,
+            osm_type=&gt;uri::T,
+            osm_id=&gt;int::T,
+            lat=&gt;/m/{int,real}::T,
+            lon=&gt;/m/{int,real}::T,
+            display_name=&gt;/m/{str,uri}::T,
+            address=&gt;rec::T,
+            boundingbox=&gt;lst::T[?[
+             &lt;/m/{int,real}&gt;::T,
+             &lt;/m/{int,real}&gt;::T,
+             &lt;/m/{int,real}&gt;::T,
+             &lt;/m/{int,real,uri}&gt;::T]]]]@location
+mtron&gt; *&lt;fs:docs/articles/data/locations.jsonld&gt;.take(1).as(rec::T).isa(location::T).count()
+==&gt;1
+</code></pre>
+<table>
+<thead>
+<tr><th>Address field</th><th align="right">Records containing the field</th><th align="right">Records without it</th></tr>
+</thead>
+<tbody>
+<tr><td><code>country_code</code></td><td align="right">90,077</td><td align="right">1</td></tr>
+<tr><td><code>road</code></td><td align="right">52,676</td><td align="right">37,402</td></tr>
+<tr><td><code>city</code></td><td align="right">31,690</td><td align="right">58,388</td></tr>
+<tr><td><code>hamlet</code></td><td align="right">9,825</td><td align="right">80,253</td></tr>
+</tbody>
+</table>
+<p>Every observed country code is a URI. The same shortcut fails for city names.
+For example, a query that groups cities by the type of the parsed name
+measures a property of the parser as well as a property of the source.</p>
 <h3 id="sec-three-more-machines">Three more machines</h3>
 <p>Import the cluster instruction set and harvest three peers. Give the children one another's
 addresses by asking for a clique. The second argument supplies the cluster instruction set
 to the children when they boot.</p>
 <pre><code class="language-mtron">mtron&gt; import(*&lt;fs:lib/phaseshift/clstr/clstr.instset.mtron&gt;,clstr);
 mtron&gt; [//1,//2,//3].harvest(*clstr:topo/clique,*clstr:)
-==&gt;[//1=&gt;ws://localhost:42449/mtron,
-    //2=&gt;ws://localhost:40793/mtron,
-    //3=&gt;ws://localhost:39013/mtron]
+==&gt;[//1=&gt;ws://localhost:39557/mtron,
+    //2=&gt;ws://localhost:43105/mtron,
+    //3=&gt;ws://localhost:43109/mtron]
 </code></pre>
 <aside class="margin-footnote">
 <p>The word <code>here</code> has the same spelling on all four machines. So does <code>//local</code>. Sending
 an expression containing either one is a small experiment in the philosophy of language.</p>
 </aside>
 <p>The three listener ports are allocated at startup. The names <code>//1</code>, <code>//2</code> and <code>//3</code>
-will do for the rest of the experiment. We now have four metatron machines on one host.
-From the machine on which we started, <code>//local</code> names the coordinator. All four can
+will do for the rest of the experiment. Four metatron machines share one host.
+At the initiating machine, <code>//local</code> names the coordinator. All four can
 reach the same checkout on disk.</p>
 <h3 id="sec-a-distributed-memspace">A distributed memspace</h3>
 <p>Give all four machines the same pattern and the same rule for placing a write. Then give
@@ -1057,8 +1116,8 @@ mtron&gt; move(//2).
 mtron&gt; */data/g/17689586/place_id
 ==&gt;268832237
 </code></pre>
-<p>The first identifier, <code>268832237</code>, made the trip. We named the reader explicitly and
-left the choice of writer to the route. We will derive those two byte offsets shortly.</p>
+<p>The first identifier, <code>268832237</code>, made the trip. The address names the reader explicitly.
+The route chooses the writer. The next section derives the two byte offsets.</p>
 <h3 id="sec-three-ways-of-going-about-it">Three ways of going about it</h3>
 <table>
 <thead>
@@ -1070,8 +1129,8 @@ left the choice of writer to the route. We will derive those two byte offsets sh
 <tr><td>Many readers</td><td>Many parsers</td><td>Many writers</td><td>References to parts, followed by whatever reads their resolution requires</td></tr>
 </tbody>
 </table>
-<p>Keep the file, transformation and destination keys fixed. At the end we should be able to
-retrieve either occurrence of place 147633688, delete one and still retrieve the other.</p>
+<p>Keep the file, transformation and destination keys fixed. The test is simple. Retrieve both
+occurrences of place 147633688, delete one and retrieve the other.</p>
 <h2 id="sec-partitioning">Partitioning</h2>
 <aside class="margin-footnote experiment">
 <p><span>02 / 04</span> <strong>DATA PARTITIONING</strong></p>
@@ -1179,7 +1238,7 @@ distinct key, the serial load and the following parallel load have the same fina
 <p><em>Proof.</em> Inspect any output key. Exactly one summand supplies its value. In the serial
 program precisely the same action supplies it, and no subsequent action changes it.
 Apply the argument to every key. \(\square\)</p>
-<p>We have compared final contents after successful completion. We have made no assertion
+<p>The equality concerns final contents after successful completion. It says nothing
 about the order in which a concurrent reader sees the writes. With one reader the \(r_i\)
 still pass through a single file cursor. That poor fellow is now responsible for keeping
 all the parsers busy.</p>
@@ -1222,7 +1281,7 @@ boundary for the end of one part and the beginning of the next.</p>
 </table>
 <p>The addresses came from metatron. The line counts and country counts came from an independent
 scan of the source. The largest and smallest parts differ by 476 bytes and 2,895 records.
-A partition of the work depends on what we consider work.</p>
+A partition of the work depends on the unit of work.</p>
 <h3 id="sec-the-alignment-of-bytes-and-objects">The alignment of bytes and objects</h3>
 <p>Which byte begins the 29,970th object? For this file the answer is 17,689,586.
 The first row of the table supplies a change of coordinates. Its right endpoint
@@ -1258,7 +1317,7 @@ economy depends rather heavily on the recipient owning a copy.</p>
 A remote reference is useful only if the recipient can resolve it against the same file.
 The <code>sample:</code> route in these examples is local to the documentation machine. On another
 machine it needs a route to the same bytes or an address qualified by the serving machine.</p>
-<p>If we are going to load every line, why on earth would we want to skip any? Give the
+<p>If every line must be loaded, why skip any? Give the
 second reader a checkpoint after 12,000 successful writes. Have it resume with a batch of
 500. The reader owns 31,502 lines. It should skip 12,000 <em>within its part</em>, take 500 and
 leave 19,002 for subsequent batches. The first and third readers need do nothing.</p>
@@ -1270,15 +1329,15 @@ happens when the computation assigning a batch to a machine is itself assigned a
 <p>Let \(X\) be a finite ordered stream. Two programs are equivalent here if on every such
 \(X\) they return the same ordered stream, multiplicities included. Restrict the programs
 to pure forward skips and takes with literal, nonnegative bounds. Identify equivalent
-programs. Our carrier consists of these equivalence classes of code. Its multiplication
+programs. The carrier consists of these equivalence classes of code. Its multiplication
 is composition in reading order, \(X(AB)=(XA)B\).</p>
-<p>In mtron, the declaration of <code>code::T</code> already tells us what to use for multiplication
+<p>In mtron, the declaration of <code>code::T</code> already specifies multiplication
 and its unit.</p>
 <pre><code class="language-mtron">mtron&gt; *code?decq&gt;&gt;theory&gt;&gt;mul_monoid
 ==&gt;monoid_theory::[op=&gt;!*&lt;/m/inst/compose?rng=/m/code&amp;dom=/m/code&gt;,
                    id=&gt;!*&lt;/m/inst/id?rng=/m/code&amp;dom=/m/code&gt;]
 </code></pre>
-<p>We may restrict the carrier without inventing another instruction for composition.</p>
+<p>One can restrict the carrier without inventing another instruction for composition.</p>
 <h3 id="sec-two-commutative-submonoids">Two commutative submonoids</h3>
 <p><strong>Definition 1.</strong> For \(i,n\in\mathbb N_0\), let \(S_i\) discard the first \(i\) occurrences and
 \(T_n\) retain the first \(n\), stopping at the end of the stream in either case. Adjoin
@@ -1287,8 +1346,7 @@ and its unit.</p>
 <p><em>Proof.</em> An occurrence in position \(k\) survives the two skips just when \(k\ge i+j\).
 It survives the two takes just when \(k&lt;m\) and \(k&lt;n\). Both operations preserve the
 relative order of the survivors. \(\square\)</p>
-<p>In mtron, put the positions themselves on the stream. That way we can see which positions
-survive.</p>
+<p>In mtron, put the positions themselves on the stream. Which positions survive?</p>
 <pre><code class="language-mtron">mtron&gt; {0,1,2,3,4,5}.skip(1).skip(2)
 ==&gt;3
 ==&gt;4
@@ -1310,13 +1368,11 @@ is \(S_\infty=T_0\). The two families meet nowhere else. A positive finite skip 
 the first item of a sufficiently long stream of distinct integers. A nonempty take never does.</p>
 <aside class="deep-dive">
 <p><strong>Once: The Lazy Idempotent</strong></p>
-<p>How many times did we take two in order to prove that taking two twice is the same
-as taking two once? Twice, of course. There are two takes in \(T_2 * T_2\). Each one
+<p>How often does the left side of \(T_2 * T_2 = T_2\) take two? Twice, of course. There are two takes in \(T_2 * T_2\). Each one
 gets to fire once.</p>
-<p>Suppose we have six places. Paging by twos gives us three pages. Take two and we
-have one page. What happened to the other two pages? With any luck, nobody ever
+<p>Paging six places by twos gives three pages. Taking two gives one page. What happened to the other two pages? With any luck, nobody ever
 parsed them.</p>
-<p>In mtron, how do we get our little list maker to stop after the first page?
+<p>In mtron, what makes the list maker stop after the first page?
 Leave its domain alone. Leave its body alone. Give it a law.</p>
 <aside class="margin-footnote">
 <p><strong>A law is an argument to the machine.</strong></p>
@@ -1338,13 +1394,13 @@ mtron&gt; */m/inst/take?decq&gt;&gt;law
 mtron&gt; */m/inst/start?decq&gt;&gt;law
 ==&gt;[pure,once]
 </code></pre>
-<p>Our list maker emits one list. The take emits the two places in it. Both fire
-once. The domain coefficient tells us how many objs go into a firing. The law
-<code>once</code> tells us that, having fired, this occurrence of the instruction is through.
+<p>The list maker emits one list. The take emits the two places in it. Both fire
+once. The domain coefficient specifies how many objs go into a firing. The law
+<code>once</code> states that, having fired, this occurrence of the instruction is through.
 <code>start()</code> is a particularly frugal example. It needs zero objs from the left to
-emit as many objs as we please to the right.</p>
+emit any number of objs to the right.</p>
 <p>Consider an existence test. One place suffices to establish that there are places.
-How many places must we examine to establish that there are <em>no</em> places satisfying
+How many places must a reader examine to establish that there are <em>no</em> places satisfying
 a predicate? In the worst case, all of them. A first match settles a search and a
 first counterexample settles a universal claim. Each can give its answer once.
 The interesting question for the machine is <em>when</em>.</p>
@@ -1359,10 +1415,10 @@ L_f(1,x,y)=(1,x,y),
 Then \(L_f * L_f=L_f\).</p>
 <p><em>Proof.</em> Both clauses land in \(\{1\}\times A\times B^*\). Every point in that
 set is a fixed point of \(L_f\). \(\square\)</p>
-<p>We never once applied \(f\) to \(f(x)\). For that matter, \(f\) needn't even accept
+<p>The proof never applies \(f\) to \(f(x)\). For that matter, \(f\) needn't even accept
 its own answer as input. Let \(f\) increment an integer. Incrementing twice adds
 two. Asking the same completed computation to increment again adds nothing to
-the output. Observe just the successive contributions to the stream and we get</p>
+the output. The successive contributions to the stream are</p>
 <p>\[
 [f(x)],\quad \epsilon,\quad \epsilon,\quad \ldots
 \]</p>
@@ -1382,18 +1438,18 @@ collect the outputs of the arms with multiplicity. For \(|X|\geq 2\),</p>
 |X(T_2 * T_2)|=2,\qquad |X(T_2+T_2)|=4.
 \]</p>
 <p>In the product the second take receives the first take's two places. In the sum
-each take receives the file. We get the same two places twice. And if one arm
+each take receives the file. The same two places appear twice. And if one arm
 takes two and the other takes five, how far must a shared reader read?</p>
 <p>\[
 X(T_m+T_n)=(XT_{\max(m,n)})(T_m+T_n).
 \]</p>
 <p>Apply Lemma 1 to each arm. Both survive the extra take unchanged. On a long
-enough file any smaller bound starves the longer arm. <strong>We take the minimum
-in series and need the maximum in parallel.</strong> The first arm can retire after
+enough file any smaller bound starves the longer arm. <strong>The required prefix is the minimum
+in series and the maximum in parallel.</strong> The first arm can retire after
 two places. The reader still owes the second arm three.</p>
 </aside>
 <h3 id="sec-one-multiplication-two-arithmetics">One multiplication, two arithmetics</h3>
-<p>Can we make a ring of the two operations on bounds? Try addition for addition and minimum
+<p>Do the two operations on bounds form a ring? Try addition for addition and minimum
 for multiplication. Distributivity fails on three small integers.</p>
 <p>\[
 \min(5,3+4)=5\ne 7=\min(5,3)+\min(5,4).
@@ -1406,20 +1462,20 @@ Adding \(\infty\) absorbs every bound. Translation preserves order, hence</p>
 <p>\[
 a+\min(b,c)=\min(a+b,a+c).
 \]</p>
-<p>Commutativity supplies the other distributive law. Finally \(\min(a,a)=a\). If we could
+<p>Commutativity supplies the other distributive law. Finally \(\min(a,a)=a\). If one could
 cancel \(a\) from \(a\oplus a=a\oplus\infty\), every bound would equal \(\infty\). \(\square\)</p>
 <aside class="margin-footnote">
 <p>Along a route the distances add. Across alternative routes the shorter distance wins.
 The arithmetic of a road map has turned up in a file reader.</p>
 </aside>
 <p>This is the <a href="https://en.wikipedia.org/wiki/Tropical_semiring">min-plus tropical semiring</a>. Its zero is infinity and its one is zero.
-At the level of code we have performed the same multiplication twice.</p>
+Both cases use the same multiplication on code.</p>
 <p>\[
 S_a S_b=S_{a\otimes b},\qquad T_a T_b=T_{a\oplus b}.
 \]</p>
-<p>In mtron we can write down the two operation and identity pairs. For takes on a stream of six
-integers we restrict the bounds to \(\{0,\ldots,6\}\), so 6 plays the role
-of the greatest bound. For skips we retain ordinary addition on nonnegative integers.</p>
+<p>In mtron, each operation pairs with its identity. For takes on a stream of six
+integers, restrict the bounds to \(\{0,\ldots,6\}\), so 6 plays the role
+of the greatest bound. For skips, retain ordinary addition on nonnegative integers.</p>
 <aside class="margin-footnote">
 <p><strong>Expression grouping</strong></p>
 <p>An instruction chain runs from left to right. The parentheses of an instruction
@@ -1483,7 +1539,7 @@ lengths, including a finite length from an unrestricted one. \(\square\)</p>
 <p><strong>Corollary 2.</strong> The ranges form a noncommutative monoid with zero \(R_{0,0}\) and unit
 \(R_{0,\infty}\). Associativity is inherited from composition. The occurrence of 2 in only the first of the two streams above witnesses the failure of commutativity.</p>
 <p>In mtron, ask for the place identifiers. A count would allow the wrong two records to pass
-our test.</p>
+the test.</p>
 <pre><code class="language-mtron">mtron&gt; *&lt;sample:locations.jsonld&gt;.skip(1).take(4).skip(1).take(2).
          as(rec::T)&gt;&gt;place_id
 ==&gt;112865265
@@ -1509,8 +1565,8 @@ R_{29969,31502}R_{12000,500}\\
 \]</p>
 <h3 id="sec-a-ring-of-partitions-and-a-module-of-records">A ring of partitions and a module of records</h3>
 <p>There is a trap in the word <em>position</em>. Take the first record of each of two nonempty
-parts and we have two records. Take the first record of their concatenation and we have
-one. A relative take does not distribute over concatenation. Can we retain the positions?</p>
+parts. The result contains two records. The first record of their concatenation
+is a single record. A relative take does not distribute over concatenation. What changes if each record retains its position?</p>
 <p>Fix \(I=\{0,\ldots,N-1\}\) once and for all. Work in the ring \(A=\mathbb Z^I\) with
 pointwise addition and multiplication. Let \(V\) be the free abelian group on record values.
 A file with its positions intact is an element \(x\) of the \(A\)-module \(V^I\), with action</p>
@@ -1535,8 +1591,8 @@ Otherwise send that reader</p>
 <p>\[
 R_{\max(a,p)-p,\ \min(b,q)-\max(a,p)}.
 \]</p>
-<p>For example, request <code>range(29968,2)</code>. The first reader owes us its last line, the
-second owes us its first and the third owes us nothing. Recover the requested stream
+<p>For example, request <code>range(29968,2)</code>. The first reader contributes its last line, the
+second contributes its first and the third contributes nothing. Recover the requested stream
 by emitting the selected occurrences in increasing global position.</p>
 <aside class="margin-footnote">
 <p>Keep the original page numbers when photocopying chapters and two editors can mark their
@@ -1547,8 +1603,8 @@ editors work suddenly matters.</p>
 A relative range numbers its answer from zero again. Forgetting the coordinates between
 two selections is enough to change the algebra.</p>
 <h2 id="sec-instruction-sets">Instruction Sets</h2>
-<p>We started with a reader that knew where to find a line. We now have a compiler that
-could tell the reader which lines matter. How do the two get acquainted?</p>
+<p>The reader knows where each line begins. The compiler can tell the reader which
+lines matter. How do the two get acquainted?</p>
 <h3 id="sec-a-machines-instruction-set">A machine's instruction set</h3>
 <p>A single metatron server can host several machines. Each machine has its own
 instruction set and compiler. Which machine should import a serializer's
@@ -1653,7 +1709,7 @@ The receiver determines which header accompanies each write.</p>
 </aside>
 <h3 id="sec-from-a-theorem-to-a-rewrite">From a theorem to a rewrite</h3>
 <p>Let \(D\) read the document into a stream and \(C\) count the occurrences. For a given range
-we seek an implementation \(K\) satisfying</p>
+the desired implementation \(K\) satisfies</p>
 <p>\[
 D\cdot R_{i,n}\cdot C\equiv K_{i,n},\qquad
 K_{i,n}(F)=\min(n,\max(0,N-i))
@@ -1692,9 +1748,9 @@ instructions did each require?</p>
 mtron&gt; *&lt;sample:locations.jsonld?partq=1&gt;.&gt;&gt;1.apply().
          count().profile().to(index_report);
 mtron&gt; *direct_report&gt;&gt;rewrite/total
-==&gt;[in=&gt;2,out=&gt;1,time=&gt;millis::12.0426]
+==&gt;[in=&gt;2,out=&gt;1,time=&gt;millis::12.6345]
 mtron&gt; *index_report&gt;&gt;rewrite/total
-==&gt;[in=&gt;4,out=&gt;4,time=&gt;millis::124.6499]
+==&gt;[in=&gt;4,out=&gt;4,time=&gt;millis::122.1861]
 </code></pre>
 <p>Each report contains the shortest and longest observed execution times for
 the <code>apply</code> stage. The following program turns the two reports into a table.
@@ -1712,13 +1768,13 @@ mtron&gt; *timings&gt;&gt;row
     [
      'direct',
      1,
-     millis::124.4490,
-     millis::132.4035],
+     millis::128.5519,
+     millis::137.5090],
     [
      'index',
      4,
-     millis::1685.4834,
-     millis::1745.3305]]
+     millis::1287.3038,
+     millis::1511.2379]]
 </code></pre>
 <p>A tempting shortcut is <code>*direct_report&gt;&gt;stage/apply.rng().mean()</code>. That
 computes the midpoint of the two extremes. The three observations 1, 2 and
@@ -1727,14 +1783,14 @@ computes the midpoint of the two extremes. The three observations 1, 2 and
 <pre><code class="language-mtron">mtron&gt; *direct_report&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
      stage     min (ms)   max (ms)
-     rewrite      2.432      2.957
-     resolve      0.009      0.038
-     apply      124.449    132.404
+     rewrite      2.454      3.522
+     resolve      0.011      0.034
+     apply      128.552    137.509
      insts     1
      resolve sub-stages (avg ms):
-       inst-resolve         0.016    4.0%
-       generic-binding      0.216   55.7%
-       inst-composition     0.157   40.3%
+       inst-resolve         0.021    6.2%
+       generic-binding      0.177   53.6%
+       inst-composition     0.133   40.1%
    ...
 </code></pre>
 <p>The direct program began with two instructions. The asterisk denotes <code>from()</code>
@@ -1746,7 +1802,7 @@ a curious omission.</p>
     c_in=&gt;0,
     monad_out=&gt;1,
     c_out=&gt;1,
-    time=&gt;millis::125.8274]
+    time=&gt;millis::128.8368]
 </code></pre>
 <p>Where did <code>from()</code> go?</p>
 <p>The rewrite report records two instructions entering the compiler and one
@@ -1787,10 +1843,10 @@ measures the mean time attributed to one instruction per iteration. The
 second gives the extremes for the stage that executes all four instructions.
 The full report is available at <code>*index_report&gt;&gt;format</code>.</p>
 <pre><code class="language-mtron">mtron&gt; *index_report&gt;&gt;per_inst&gt;&gt;2&gt;&gt;time
-==&gt;millis::1456.2104
+==&gt;millis::1218.9324
 mtron&gt; *index_report&gt;&gt;stage&gt;&gt;apply
-==&gt;[min=&gt;millis::1685.4834,
-    max=&gt;millis::1745.3305]
+==&gt;[min=&gt;millis::1287.3038,
+    max=&gt;millis::1511.2379]
 </code></pre>
 <p>For a longer view, <code>*::compiler/analyzer/analysis&gt;&gt;process/rewrite/rules/jsonld_cursor</code>
 returns the rule's cumulative measurements on the machine. Two snapshots
@@ -1874,7 +1930,7 @@ The second obtains a rec, projects one instruction and applies it. Omitting
 <p>Each time is a single wall-clock observation bracketed by calls to
 <code>datetime_now().as(int::T)</code> in the same metatron session. The measurements
 include console evaluation. Machine load varied between sessions.</p>
-<h3 id="sec-a-load-we-can-read-back">A load we can read back</h3>
+<h3 id="sec-reading-back-a-load">Reading back a load</h3>
 <aside class="margin-footnote experiment">
 <p><span>03 / 04</span> <strong>DATA LOADING</strong></p>
 </aside>
@@ -1890,7 +1946,7 @@ mtron&gt; *places&gt;&gt;address&gt;&gt;country_code.dedup()
 </code></pre>
 <p>All five places are in Afghanistan. Suppose the next five are too. Adding the number
 of distinct countries in each batch gives two. To answer that question for the file
-we can union the sets of country codes before counting.</p>
+take the union of the sets of country codes before counting.</p>
 <h3 id="sec-one-machine-two-ways-to-load-90078-places">One machine, two ways to load 90,078 places</h3>
 <p>The following earlier measurements used the original reader, which parsed each line.
 A single machine wrote the full file in one batch to <code>all_places</code>, read it back,
@@ -1908,8 +1964,7 @@ conversion and gathered write. Readback is timed separately where indicated.</p>
 <tr><td>Three parts in succession</td><td>Three addresses</td><td align="right">90,078</td><td align="right">86.553 s</td></tr>
 </tbody>
 </table>
-<p>Here is the optional full-file run, using the directory mounted above. We leave it out
-of automatic evaluation to keep the timed writes separate from the examples.</p>
+<p>Here is the optional full-file run, using the directory mounted above. Manual execution keeps the timed writes separate from the examples.</p>
 <pre><code class="language-mtron">datetime_now().as(int::T)
 *&lt;sample:locations.jsonld&gt;.as(rec::T).to?&lt;=#{*}(all_places);
 datetime_now().as(int::T)
@@ -1938,10 +1993,9 @@ found both occurrences of place 147633688.</p>
 <p>A stopwatch is an excellent instrument for finding out which program finished first. Its
 opinions on causality deserve considerably less attention.</p>
 </aside>
-<p>The last three writes ran one after another. We saved 47.373 seconds in this run before
-putting a second machine to work. Which part of the saving belongs to the smaller batches?
-The file was already read once, the JVM had more practice, the address changed and we
-invoked different query processors. One observation in this order cannot separate them.
+<p>The last three writes ran one after another. The elapsed time fell by 47.373 seconds on a single machine. Which part of the saving belongs to the smaller batches?
+The file was already read once, the JVM had more practice, the address changed and the
+query processors differed. One observation in this order cannot separate them.
 The smallest batch by record count took the longest.</p>
 <p>These measurements use one gathered stream per address in temporary memory. They establish
 a local baseline for storing and retrieving occurrences. The distributed design additionally
@@ -2130,38 +2184,214 @@ including the 10,193 occurrences of <code>gb</code>. The load intervals differed
 factor of 3.40 with either owner-first measurement. The two programs
 also differ in how they prepare and read the batches. The ratio measures the complete change
 of plan. The cost of a remote write alone remains undetermined.</p>
-<h4 id="sec-what-remains-to-compare">What remains to compare</h4>
-<p>The next comparison holds the assignment fixed and varies the cursor rewrite.
-Each trial starts with an empty space. Elapsed time at the coordinator
-includes the overlap between workers.</p>
+<h4 id="sec-does-the-type-of-the-conversion-matter">Does the type of the conversion matter?</h4>
+<p>The cursor rule requires a literal file read followed by a supported cursor
+operation. In the distributed load the input arrives as a deferred read.
+The next operation converts a JSON string into a rec. There is no range or
+count for the rule to replace. Enabling the rule in this experiment would
+leave the relevant instructions unchanged.</p>
+<p>A different comparison is possible. The owner already knows the type of
+each incoming line. What happens if the program supplies that information
+at the conversion? The two paths below begin at the same deferred read.</p>
+<pre><code class="language-mtron">rng().apply().as(rec::T).-&lt;.to(&lt;//local/data/g/&gt;)
+rng().apply().as?rec&lt;=json(rec::T).-&lt;.to(&lt;//local/data/g/&gt;)
+</code></pre>
+<p>Two fresh clusters on <code>ginger</code> ran the same 31 rounds with a limit of 3,000
+records per round across all peers. The table reports one run per program.</p>
 <table>
 <thead>
-<tr><th>Load into the distributed space</th><th align="right">Cursor rule disabled</th><th align="right">Cursor rule enabled</th></tr>
+<tr><th>Conversion</th><th align="right">Preparation</th><th align="right">Load</th><th align="right">Readback</th></tr>
 </thead>
 <tbody>
-<tr><td>One reader, one parser, one writer</td><td align="right">pending</td><td align="right">pending</td></tr>
-<tr><td>One reader, three parsers, three writers</td><td align="right">pending</td><td align="right">pending</td></tr>
-<tr><td>Three readers, three parsers, three writers</td><td align="right">pending</td><td align="right">pending</td></tr>
+<tr><td><code>as(rec::T)</code></td><td align="right">0.288 s</td><td align="right">92.875 s</td><td align="right">26.884 s</td></tr>
+<tr><td><code>as?rec&lt;=json(rec::T)</code></td><td align="right">0.338 s</td><td align="right">91.132 s</td><td align="right">25.871 s</td></tr>
 </tbody>
 </table>
-<p>For each row inspect the compiled code before timing. Mark identical plans as such.
-Repeat the runs in alternating order after warm-up. Report the median and spread for
-the full load and separately for the 500-record restart. A complete load has to parse
-all 90,078 records. The restart gives the machine permission to leave 89,578 alone.</p>
-<p>The first test of the winning program is a read of the resulting space. Check every
-offset against its source record. Count the 10,193 occurrences with country code <code>gb</code>.
-Read both copies of place 147633688. A fast program that has misplaced a village is
-of limited interest to the inhabitants of the village.</p>
+<p>The 1.743-second difference in load time is smaller than the variation between
+the two series of measurements for the original program. These observations
+do not establish a speedup. Both runs recovered the three physical counts,
+the three counts for <code>gb</code> and the four sampled place identifiers. Two of the
+four reads retrieved the same place from different offsets.</p>
+<pre><code class="language-bash">bin/metatron-docker --harness codex --desc &quot;Owner load&quot; build test \
+  -Dtest=LocationLoadTest -Dlocations.full=true -Dlocations.plan=owned
+bin/metatron-docker --harness codex --desc &quot;Typed owner load&quot; build test \
+  -Dtest=LocationLoadTest -Dlocations.full=true -Dlocations.plan=owned_typed
+</code></pre>
+<h4 id="sec-nine-readers-three-messages">Nine readers, three messages</h4>
+<p>A peer can host several machines. A location names both the peer and the machine.
+The file remains on the same disk. How many messages does it take to ask nine
+machines to read it?</p>
+<pre><code class="language-mtron">mtron&gt; import(/m/strct,strct);
+mtron&gt; &lt;//{1,2,3}::{m1,m2,m3}::&gt;.as(pipe_str::T)
+==&gt;pipe_str::&quot;&quot;&quot;
+        ╭── 1 ──╮        ╭── m1 ──╮
+   // ──┼── 2 ──┼── :: ──┼── m2 ──┼── ::
+        ╰── 3 ──╯        ╰── m3 ──╯
+   &quot;&quot;&quot;
+mtron&gt; &lt;//{1,2,3}::{m1,m2,m3}::&gt;-&lt;
+==&gt;//1::m1::
+==&gt;//1::m2::
+==&gt;//1::m3::
+==&gt;//2::m1::
+==&gt;//2::m2::
+==&gt;//2::m3::
+==&gt;//3::m1::
+==&gt;//3::m2::
+==&gt;//3::m3::
+</code></pre>
+<p>Each path through the two sets of alternatives names one reader. The dispatch
+tree shows where the second choice can be made. The edges here describe one
+computation. The three peers still form a clique.</p>
+<pre><code class="language-mtron">mtron&gt; adj_rec::[//local=&gt;{//1,//2,//3},
+                 //1=&gt;{//1::m1::,//1::m2::,//1::m3::},
+                 //2=&gt;{//2::m1::,//2::m2::,//2::m3::},
+                 //3=&gt;{//3::m1::,//3::m2::,//3::m3::}].as(pipe_str::T)
+==&gt;pipe_str::&quot;&quot;&quot;
+   //local
+   ├─► //1
+   │   ├─► //1::m1::
+   │   ├─► //1::m2::
+   │   └─► //1::m3::
+   ├─► //2
+   │   ├─► //2::m1::
+   │   ├─► //2::m2::
+   │   └─► //2::m3::
+   └─► //3
+       ├─► //3::m1::
+       ├─► //3::m2::
+       └─► //3::m3::
+   &quot;&quot;&quot;
+</code></pre>
+<p>Let \(A\) be the three authorities and \(M\) the three machine names. If \(n_{ij}\)
+counts the records read at \((i,j)\), the coordinator can obtain the same sum
+by either traversal of \(A\times M\).</p>
+<p>\[
+\sum_{(i,j)\in A\times M}n_{ij}
+=\sum_{i\in A}\left(\sum_{j\in M}n_{ij}\right).
+\]</p>
+<p>In mtron, one <code>move()</code> names all nine locations at the coordinator. With two
+successive calls, the first selects the peers and the second selects three
+machines within each peer.</p>
+<pre><code class="language-mtron">move(&lt;//{1,2,3}::{m1,m2,m3}::&gt;)
+move(&lt;//{1,2,3}&gt;).move(&lt;~::{m1,m2,m3}::&gt;)
+</code></pre>
+<p>Every child has a file space, a JSON reader and an input address at <code>~/sys/input</code>.
+For example, <code>//2::m3::</code> reads the third part of the second part of the file.
+The common suffix of the two programs never mentions a particular peer.</p>
+<pre><code class="language-mtron">1.timeout(                                     /
+  move(&lt;//{1,2,3}&gt;).move(&lt;~::{m1,m2,m3}::&gt;).  /
+  from?json{*}&lt;=(*~/sys/input).take(12000).    /
+  as?rec&lt;=json(rec::T).count().to(~/sys/rows), /
+  second::180.0).sum()
+</code></pre>
+<table>
+<thead>
+<tr><th>Peer</th><th align="right"><code>::m1::</code></th><th align="right"><code>::m2::</code></th><th align="right"><code>::m3::</code></th><th align="right">Rows</th></tr>
+</thead>
+<tbody>
+<tr><td><code>//1</code></td><td align="right">9,697</td><td align="right">10,222</td><td align="right">10,050</td><td align="right">29,969</td></tr>
+<tr><td><code>//2</code></td><td align="right">10,324</td><td align="right">10,751</td><td align="right">10,427</td><td align="right">31,502</td></tr>
+<tr><td><code>//3</code></td><td align="right">9,346</td><td align="right">9,932</td><td align="right">9,329</td><td align="right">28,607</td></tr>
+<tr><td>Total</td><td align="right">29,367</td><td align="right">30,905</td><td align="right">29,806</td><td align="right">90,078</td></tr>
+</tbody>
+</table>
+<p>The upper bound of 12,000 exceeds the largest partition in this file. It is a
+property of this experiment. A larger file could silently lose rows under the
+same bound. The test checks each of the nine counts and the sum independently.</p>
+<p>On <code>ginger</code>, a coordinator and three peer JVMs shared one host. The coordinator sampled <code>*::net/analyzer/analysis</code> immediately before and
+after each program. The measurements exclude the later checks of individual
+children. Each program first parsed up to 500 lines per reader. Four measured
+pairs followed, alternating which program ran first. The interval covers
+dispatch, reading, conversion, counting and the return of the counts.
+Only counts are stored. The load experiment above writes every place.</p>
+<table>
+<thead>
+<tr><th>Dispatch</th><th align="right">Requests</th><th align="right">Replies</th><th align="right">Returned monads</th><th align="right">Bytes sent / received</th><th align="right">Median</th><th align="right">Min–max</th></tr>
+</thead>
+<tbody>
+<tr><td>Expanded</td><td align="right">9</td><td align="right">9</td><td align="right">9</td><td align="right">2,313 / 158</td><td align="right">5.037 s</td><td align="right">4.934–5.394 s</td></tr>
+<tr><td>Factored</td><td align="right">3</td><td align="right">3</td><td align="right">9</td><td align="right">870 / 170</td><td align="right">4.893 s</td><td align="right">4.641–5.338 s</td></tr>
+</tbody>
+</table>
+<p>The elapsed intervals overlap. The message counts tell a sharper story.
+Each peer returned three counts in one reply. The inner sum in the equation
+describes a grouping of terms. The nine returned monads show that the peers
+left the arithmetic to the coordinator.</p>
+<aside class="margin-footnote">
+<p>An envelope containing three numbers can save two stamps without saving
+a single addition.</p>
+</aside>
+<pre><code class="language-bash">bin/metatron-docker --harness codex --desc &quot;Nine readers&quot; build test \
+  -Dtest=LocationDispatchTest -Dlocations.full=true
+</code></pre>
+<h4 id="sec-back-to-the-hamlet">Back to the hamlet</h4>
+<p>The first record describes Chahil Dukhtaran. Longitude and latitude occupy
+two fields. A GeoJSON point puts longitude first. The source bounding box
+needs a permutation as well. In positions numbered from zero, the order
+\(2,0,3,1\) gives west, south, east and north. Keeping the original order would
+put the hamlet thousands of kilometers from its own box.</p>
+<pre><code class="language-mtron">mtron&gt; import(*&lt;fs:lib/phaseshift/geo/geo.instset.mtron&gt;,geo);
+mtron&gt; *&lt;sample:locations.jsonld&gt;.take(1).as(rec::T).
+         split([id=&gt; &gt;&gt;place_id,
+                name=&gt; &gt;&gt;address&gt;&gt;hamlet,
+                geo:location=&gt;split([&gt;&gt;lon,&gt;&gt;lat]).
+                  as(geo:point::T),
+                bbox=&gt; &gt;&gt;boundingbox.
+                  split([&gt;&gt;2,&gt;&gt;0,&gt;&gt;3,&gt;&gt;1]).
+                  as(geo:bbox2d::T)]).to(hamlet_feature);
+mtron&gt; *hamlet_feature
+==&gt;[id=&gt;112226120,
+    name=&gt;'Chahil Dukhtaran',
+    geo:location=&gt;point::[
+     68.8569,
+     36.7302],
+    bbox=&gt;bbox2d::[
+     68.8539,
+     36.7259,
+     68.8605,
+     36.7311]]
+mtron&gt; *hamlet_feature.geo:inside(*hamlet_feature/bbox).count()
+==&gt;1
+mtron&gt; *hamlet_feature.geo:geojson()
+==&gt;
+   json::'{&quot;type&quot;:&quot;Feature&quot;,&quot;geometry&quot;:{&quot;type&quot;:&quot;Point&quot;,&quot;coordinates&quot;:[68.85690874499235,36.730237029134294]},&quot;properties&quot;:{&quot;name&quot;:&quot;Chahil Dukhtaran&quot;},&quot;id&quot;:112226120,&quot;bbox&quot;:[68.853961,36.7259653,68.8605004,36.7311868]}'
+</code></pre>
+<p>The containment test asks whether the point lies in its own bounding box.
+The last expression returns a GeoJSON Feature with the place identifier as
+its <code>id</code>. For the return trip, take the first five places in the file. Gather five features into a single write. Read the file back through
+the JSON line reader and project the identifiers.</p>
+<pre><code class="language-mtron">mtron&gt; *&lt;sample:locations.jsonld&gt;.take(5).as(rec::T).
+         split([id=&gt; &gt;&gt;place_id,
+                name=&gt; &gt;&gt;display_name,
+                geo:location=&gt;split([&gt;&gt;lon,&gt;&gt;lat]).as(geo:point::T),
+                bbox=&gt; &gt;&gt;boundingbox.split([&gt;&gt;2,&gt;&gt;0,&gt;&gt;3,&gt;&gt;1]).
+                  as(geo:bbox2d::T)]).geo:geojson().
+         to?&lt;=#{*}(&lt;fs:target/location-features.jsonld&gt;);
+mtron&gt; *&lt;fs:target/location-features.jsonld&gt;.as(rec::T)&gt;&gt;id
+==&gt;112226120
+==&gt;112544136
+==&gt;112865265
+==&gt;123347553
+==&gt;1233723
+</code></pre>
+<p>Only one of the five points lies inside the original hamlet’s bounding box.
+Recover the geometry from the file, apply the spatial filter and print the
+surviving point as well-known text.</p>
+<pre><code class="language-mtron">mtron&gt; *&lt;fs:target/location-features.jsonld&gt;.geo:read_geojson().
+         geo:inside(*hamlet_feature/bbox).geo:wkt()
+==&gt;'POINT (68.85690874499235 36.730237029134294)'
+</code></pre>
+<p>The extension selects metatron's line reader. Each line contains a GeoJSON
+Feature. A repeated identifier can occupy two lines, just as it did in the
+input file.</p>
 <h2 id="sec-conclusion">Conclusion</h2>
 <p>A road in France begins at byte 17,689,586. It also begins at position 29,969 in a
-stream of places and at position zero in the second reader's stream. Walk down the road
-and ask somebody where it begins. I suspect you will be given a fourth answer.</p>
+stream of places and at position zero in the second reader's stream. A resident of the road might supply a fourth answer.</p>
 <aside class="margin-footnote">
 <p>A milepost is a rather curious object. It stands in one place and says how far away
 another place is.</p>
 </aside>
-<p>The little arithmetic we have developed concerns what becomes of a position when we
-change where we begin counting. A bookmark, a milepost and the first page of the second
+<p>The range algebra describes what becomes of a position when the origin changes. A bookmark, a milepost and the first page of the second
 volume each have something to say on the matter.</p>
 <p><strong>NOTES</strong></p>
 <ul>
