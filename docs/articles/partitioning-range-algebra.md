@@ -803,7 +803,7 @@ The arithmetic of a road map has turned up in a file reader.
 
 </aside>
 
-This is the min-plus tropical semiring. Its zero is infinity and its one is zero.
+This is the <a href="https://en.wikipedia.org/wiki/Tropical_semiring">min-plus tropical semiring</a>. Its zero is infinity and its one is zero.
 At the level of code we have performed the same multiplication twice.
 
 $$
