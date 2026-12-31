@@ -8,6 +8,17 @@
 [mtron]
 ----
 import(/m/db/grph)
+[HIDDEN] tblespace::[pattern=>acme:#,host=><sqlite::memory:>,driver=><org.sqlite.JDBC>,route=>[acme:=><>]]@/sys/space/acme
+[HIDDEN] */sys/space/acme.sql("""                                                                         /
+  CREATE TABLE employees (id int PRIMARY KEY, firstName varchar(50), lastName varchar(50),                 /
+    jobTitle varchar(50), email varchar(100), reportsTo int REFERENCES employees(id));                     /
+  CREATE TABLE customers (id int PRIMARY KEY, name varchar(50), contact_first varchar(50),                 /
+    contact_last varchar(50), city varchar(50), state varchar(50),                                         /
+    salesRepEmployeeNumber int REFERENCES employees(id));                                                  /
+  INSERT INTO employees VALUES (1002,'Ada','Brandt','President','abrandt@acme.com',NULL),                  /
+    (1056,'Max','Okafor','VP Sales','mokafor@acme.com',1002),                                              /
+    (1166,'Lena','Ruiz','Sales Rep','lruiz@acme.com',1056);                                                /
+  INSERT INTO customers VALUES (357,'Odds & Ends Antiques','dr.','stynx','santa fe','NM',1166)""")
 ----
 ====
 
@@ -54,7 +65,9 @@ import(*<fs:boot/space/grph/modern.instset.mtron>)                              
 grphspace::[                                                                               / 
   pattern  => g:#,                                                                         /
   schema   => /tp3/modern,                                                                 /
-  route    => [g: => <>],                                                                  /
+  route    => [g:     => <>,                                                               /
+               g:hot  => /te/hot,                                                          /
+               g:cold => /te/cold],                                                        /
   config   => [                                                                            /
     dataset         => <org.apache.tinkerpop.gremlin.LoadGraphWith.GraphData.MODERN>,      /
     <gremlin.graph> => <org.apache.tinkerpop.gremlin.tinkergraph.structure.TinkerGraph>]   /
@@ -65,7 +78,7 @@ grphspace::[                                                                    
 ----
 
 <1> the modern graph's schema, an instruction set of the types of its labels (`person` and `software` vertices, uri types refining `V` whose properties are typed by their `prop` types, `person/prop` and `software/prop`, and `knows` and `created` edges, relations from a person to a person or to a software whose properties are typed by `knows/prop` and `created/prop`; `V/prop` is the sum of the vertices' prop types and `E` the sum of the edges' types) at `/tp3/modern`, read from disk.
-<2> spawning a `grphspace` backed by a locally embedded TinkerGraph, its schema the one at `/tp3/modern`.
+<2> spawning a `grphspace` backed by a locally embedded TinkerGraph, its schema the one at `/tp3/modern`, and two of its labels routed to other spaces: `hot` and `cold`, to an in-memory and a disk-backed space (__sympathetic partitions__).
 <3> the graph's collections: `V`, its vertices, and `E`, its edges.
 <4> a vertex reads as its properties, and the refinement poset is `rec::T > person/prop::T`.
 <5> graph element labels form the metatron data path collections.
@@ -248,11 +261,13 @@ The following itemization summarizes some of the more consequential realizations
 Neither does an operation on the `poly` imply a particular physical layout of underlying data.
 In this way, mtron conveniently supports space agnostic retrieval of data across different physical layouts.
 
-[mtron]
+The examples read toy company data that this page loads into an in-memory relational database when it imports `/m/db/grph`, so they run on any machine.
+
+[source,mtron]
 ----
-tblespace::[pattern => acme:#,                             /
-            host    => <sqlite:target/test>,               /
-            driver  => <org.sqlite.JDBC>,                  /
+tblespace::[pattern => acme:#,
+            host    => <sqlite::memory:>,
+            driver  => <org.sqlite.JDBC>,
             route   => [acme:=><>]]@/sys/space/acme
 ----
 
@@ -323,8 +338,8 @@ The schemas for the respective data stores are provided in the expandable accord
 .interspace traversals
 =====
 
-The bootloader used for this documentation exposes a number of data sources.
-For the following example, a tp3 (graph database) and mariadb (relational database) storing social data and movie data, respectively.
+The examples of this page use a number of data sources.
+For the following example, a tp3 (graph database) and a relational database storing social data and company data, respectively.
 
 The schemas for the respective data stores are provided in the expandable accordions below.
 
@@ -337,7 +352,9 @@ The schemas for the respective data stores are provided in the expandable accord
 grphspace::
  [pattern => g:#,
   schema  => /tp3/modern,
-  route   => [g: => <>],
+  route   => [g:     => <>,
+              g:hot  => /te/hot,
+              g:cold => /te/cold],
   config  => [dataset => <..GraphData.MODERN>,
               <gremlin.graph> =>
                 <..TinkerGraph>]]@/sys/space/grph/modern
@@ -347,10 +364,28 @@ grphspace::
 ----
 tblespace::
  [pattern => acme:#,
-  host    => <mariadb://localhost:3306/acme>,
+  host    => <sqlite::memory:>,
   route   => [acme: => <>],
-  table   => [,],
-  driver  => <org.mariadb.jdbc.Driver>]
+  driver  => <org.sqlite.JDBC>]@/sys/space/acme
+----
+[source,sql]
+----
+CREATE TABLE employees (
+  id int PRIMARY KEY,
+  firstName varchar(50),
+  lastName varchar(50),
+  jobTitle varchar(50),
+  email varchar(100),
+  reportsTo int REFERENCES employees(id));
+CREATE TABLE customers (
+  id int PRIMARY KEY,
+  name varchar(50),
+  contact_first varchar(50),
+  contact_last varchar(50),
+  city varchar(50),
+  state varchar(50),
+  salesRepEmployeeNumber int
+    REFERENCES employees(id));
 ----
 |===
 
@@ -368,30 +403,19 @@ To unify these two contrasting perspectives, metatron capitalizes on each's most
 🧱
 [mtron]
 ----
-[HIDDEN] *::mem/space/acme.sql("""          /
-CREATE TABLE customers (                    /
-  id int,                                   /
-  name varchar(50) NOT NULL,                /
-  contact_last varchar(50) NOT NULL,        /
-  contact_first varchar(50) NOT NULL,       /
-  city varchar(50) NOT NULL,                /
-  state varchar(50) DEFAULT NULL,           /
-  PRIMARY KEY (id),                         /
-  FOREIGN KEY (salesRepEmployeeNumber) REFERENCES employees (employeeNumber) /
-);                                          /
-""")
-[HIDDEN] acme:customers/357 -> [id=>357,name=>"fhatpig",contact_last=>"stynx",contact_first=>"dr.",city=>"nowhere",state=>ND]
 *g:V/1                                                           [-- <1> --]
 *acme:customers/357                                              [-- <2> --]
 @g:V/1.addE(consulted,|*acme:customers/357)                      [-- <3> --]
 *g:V/1/OUT/consulted/IN                                          [-- <4> --]
 *g:V/1/OUT/consulted/IN.test(rec::T)                             [-- <5> --]
+*g:V/1/OUT/consulted/IN/salesRepEmployeeNumber/lastName          [-- <6> --]
 ----
 <1> vertex `v[1]` in a graph database.
 <2> row `357` in a relational database.
 <3> an edge is created in the graph linking vertex `v[1]` to a reference vertex pointing to row `357`.
 <4> traverses the edge to the reference vertex carrying the relational pointer.
 <5> a row _is a_ `rec::T` according to metatron's structural type system.
+<6> the drawing's hops as one path: through the reference vertex to row `357`, and through its foreign key to its sales rep in the `employees` table.
 
 The `addE` instruction creates a native TinkerPop edge in the graph that links
 vertex `v[1]` to a newly created reference vertex. The reference vertex carries
@@ -400,6 +424,9 @@ instruction. The `out(consulted)` instruction traverses the edge to the referenc
 vertex — the structural type system recognizes the reference vertex as a `rec::T`.
 The `!route` pointer is resolved transparently when the vertex is accessed,
 bridging the two data sources.
+
+The link is the graph's: it adds no table or column to the relational database, whose schema stays as its own.
+Its own foreign keys carry a traversal on, as a `REFERENCES` column reads as a `!*` pointer: `salesRepEmployeeNumber` into the `employees` table, and `reportsTo` within it.
 
 Some more expressions are provided below that extend what has been constructed thus far.
 These expressions highlight the nested structural pattern matching and data manipulation capabilities of mtron.
@@ -481,7 +508,7 @@ nested structures existing across heterogeneous data sources.
  ┌───┐   ┌───┐┌──►├─┼─├─┼┼┼─┤ ├▼┼─┼─┼─┤
  │   │──►│   ├┘   ├─┼─┼─┼─┼─┤ ├─┼─┼─┼─┤
  └───┘   └───┘    └─┴─┴─┴─┴─┘ └─┴─┴─┴─┘
-                                                             
+ v[1]    ref      customers   employees
                                                          
 
 
@@ -510,9 +537,9 @@ g:V/1?sub -> |process_message?#{*}<=#(msg=>_) { print(*msg/trgt, "received messa
 
 A vertex's edges can span multiple storage backends.
 Hot edges (frequently traversed) live in an in-memory space; cold edges (archival) live in a disk-backed space.
-The vertex does not know the difference — `*/g/V/1/OUT/+` returns all edges regardless of where they reside.
+The vertex does not know the difference — the same path syntax reads a `hot` edge and a `knows` edge.
 
-The following example configures the modern TinkerGraph dataset with two additional edge stores: `hot:` for in-memory edges and `cold:` for disk-backed edges.
+The following example configures the two edge stores the modern graph's routes name (`g:hot => /te/hot` and `g:cold => /te/cold`): an in-memory space for its `hot` edges and a disk-backed space for its `cold` edges.
 
 .hot and cold edge storage spaces
 [mtron]
@@ -539,7 +566,7 @@ Edge data is written into each space keyed by the vertex identifier.
 ----
 
 Once seeded, the edges are accessible through the same `OUT` traversal used for native graph edges.
-The namespace prefix in the label (`te:hot`, `te:cold`) instructs the engine to route the read to the respective space.
+The graph's routes send the read of a `hot` or a `cold` edge to the respective space.
 
 [cols="6a,6a",separator=🧱,role="table-bordered small center"]
 |===
@@ -548,10 +575,10 @@ The namespace prefix in the label (`te:hot`, `te:cold`) instructs the engine to 
 .traversing a distributed edge set (path syntax)
 [mtron]
 ----
-*g:V/1/OUT/te:hot/+.count()            [-- <1> --]
-*g:V/1/OUT/te:hot/a/item               [-- <2> --]
-*g:V/1/OUT/te:hot/a/owner/name         [-- <3> --]
-*g:V/1/OUT/te:cold/x/total             [-- <4> --]
+*g:V/1/OUT/hot/+.count()               [-- <1> --]
+*g:V/1/OUT/hot/a/item                  [-- <2> --]
+*g:V/1/OUT/hot/a/owner/name            [-- <3> --]
+*g:V/1/OUT/cold/x/total                [-- <4> --]
 *g:V/1/OUT/knows.count()               [-- <5> --]
 ----
 
@@ -560,10 +587,10 @@ The namespace prefix in the label (`te:hot`, `te:cold`) instructs the engine to 
 .traversing a distributed edge set (instruction-call syntax)
 [mtron]
 ----
-*g:V/1.outE(te:hot).count()            [-- <1> --]
-*g:V/1.outE(te:hot/a)>>item            [-- <2> --]
-*g:V/1.outE(te:hot/a)>>owner>>name     [-- <3> --]
-*g:V/1.outE(te:cold/x)>>total          [-- <4> --]
+*g:V/1.outE(hot).count()               [-- <1> --]
+*g:V/1.outE(hot/a)>>item               [-- <2> --]
+*g:V/1.outE(hot/a)>>owner>>name        [-- <3> --]
+*g:V/1.outE(cold/x)>>total             [-- <4> --]
 *g:V/1.outE(knows).count()             [-- <5> --]
 ----
 
@@ -579,10 +606,10 @@ The reference `!*g:V/2` in the hot edge's `owner` field creates an `auto_from` p
 When accessed via `/owner/name`, the pointer resolves to vertex `2` in the graph, and its `name` property returns `"vadas"`.
 The traversal path `graph → external edge → graph` is transparent to the user.
 
-The two syntactic forms — `*/g/V/1/OUT/te:hot/a/item` and `*g:V/1.outE(te:hot/a)>>item` — are dual representations of the same underlying identifier resolution.
-The __path form__ decomposes into `g:V` (collection), `1` (entry), `OUT` (direction), `te:hot` (external-space label), `a` (edge key), and `item` (field).
-The __instruction form__ wraps the same decomposition: `outE(te:hot/a)` encodes direction + label + key, and `>>item` projects the field.
-Both route through the graph engine's `readVertexTraversal`, where the namespace prefix `te:` triggers a read from the external `memspace`.
+The two syntactic forms — `*g:V/1/OUT/hot/a/item` and `*g:V/1.outE(hot/a)>>item` — are dual representations of the same underlying identifier resolution.
+The __path form__ decomposes into `g:V` (collection), `1` (entry), `OUT` (direction), `hot` (a label the graph routes to another space), `a` (edge key), and `item` (field).
+The __instruction form__ wraps the same decomposition: `outE(hot/a)` encodes direction + label + key, and `>>item` projects the field.
+Both route through the graph engine's `readVertexTraversal`, where the label's route sends the read to the `memspace`.
 Whether expressed as uri-path segments or instruction calls, the traversal graph `⎡vertex⎦ -> ⎡external edge⎦ -> ⎡property⎦` is identical — the instructions are simply an alternate notation for the same underlying path resolution.
 
 =====
