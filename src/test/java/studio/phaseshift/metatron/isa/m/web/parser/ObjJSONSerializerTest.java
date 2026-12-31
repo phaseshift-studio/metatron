@@ -112,17 +112,48 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
     @Test
     void testBoundConversionOnMachine() {
         final ObjJSONSerializer local = ObjJSONSerializer.simple().learning();
+        final String source = "json::'{\"name\":\"New Mexico\"}'.";
+        final Obj expected = rec(uri("name"), str("New Mexico"));
         final Machine child = Machine.current().push(f("~::json_reader::"));
         try {
             child.instset().write(AS_INST_TID, reader(local));
-            final String expression = "json::'{\"name\":\"New Mexico\"}'.as?rec<=json(rec::T)";
-            final Obj expected = rec(uri("name"), str("New Mexico"));
-            assertEquals(expected, Machine.evaluate(expression));
-            assertEquals(expected, Machine.evaluate(expression));
+            assertEquals(expected, Machine.evaluate(source + "as(rec::T)"));
+            assertEquals(expected, Machine.evaluate(source + "as?rec<=json(rec::T)"));
             assertEquals(jnt(1), local.at(CACHE).asRec().at(HITS));
         } finally {
             child.pop();
         }
+        assertEquals(expected, Machine.evaluate(source + "as(rec::T)"));
+        assertEquals(jnt(1), local.at(CACHE).asRec().at(HITS));
+        assertEquals(jnt(1), local.at(CACHE).asRec().at(MISSES));
+    }
+
+    @Test
+    void testCacheAcrossMachines() {
+        final ObjJSONSerializer local = ObjJSONSerializer.simple().learning();
+        final Inst read = reader(local);
+        final Obj line = str("{\"name\":\"New Mexico\"}", WEB_JSON_TID, null);
+        final Obj expected = read.apply(line);
+        assertEquals(expected, read.apply(line));
+        assertEquals(jnt(1), local.at(CACHE).asRec().at(HITS));
+        final Machine child = Machine.current().push(f("~::json_cache::"));
+        try {
+            assertEquals(expected, Machine.Helper.evalAt(child, () -> read.apply(line)));
+            assertEquals(jnt(2), local.at(CACHE).asRec().at(MISSES));
+        } finally {
+            child.pop();
+        }
+    }
+
+    @Test
+    void testBoundWrite() {
+        final ObjJSONSerializer local = ObjJSONSerializer.simple().learning();
+        final Inst write = local.instset().insts(AS_INST_TID).stream()
+                .filter(cast -> WEB_JSON_TID.equals(cast.tid().rng().basePath())).findFirst().orElseThrow();
+        final Obj row = rec(uri("name"), uri("Jersey"));
+        final String json = write.apply(row).strValue();
+        assertEquals(local.write(row).toString(), json);
+        assertNotEquals(ObjJSONSerializer.web().write(row).toString(), json);
     }
 
     @Test

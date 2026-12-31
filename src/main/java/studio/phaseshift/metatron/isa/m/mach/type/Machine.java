@@ -1333,15 +1333,16 @@ public interface Machine extends Rec, AutoCloseable {
             final List<Obj> contracts = answer.stream().toList();
             if (contracts.stream().anyMatch(contract -> !family.basePath().equals(contract.tid().basePath())))
                 return answer;
+            final Obj visible = machine.instset() instanceof BasicInstSet union ? union.shadow(family, answer) : answer;
             final List<Inst> declarations = machine.instset().insts(family);
             final Set<fURI> found = new HashSet<>();
             contracts.forEach(contract -> found.add(contract.tid()));
             final List<Inst> missing = declarations.stream().filter(contract -> found.add(contract.tid())).toList();
-            if (missing.isEmpty()) return answer;
+            if (missing.isEmpty()) return visible;
             final Type dom = family.hasDom() ? T(family.dom()) : null;
             final Type rng = family.hasRng() ? T(family.rng()) : null;
             final List<Inst> additional = Typer.Helper.admitted(missing.stream(), family, dom, rng, true).toList();
-            return additional.isEmpty() ? answer : objs(Stream.concat(contracts.stream(), additional.stream()));
+            return additional.isEmpty() ? visible : objs(Stream.concat(visible.stream(), additional.stream()));
         }
 
         private static final ThreadLocal<Boolean> READING_INSTRUCTION_MEMORY = ThreadLocal.withInitial(() -> false);

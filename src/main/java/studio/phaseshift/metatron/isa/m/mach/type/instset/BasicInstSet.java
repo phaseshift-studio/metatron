@@ -609,6 +609,16 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
         return version;
     }
 
+    /** A local instruction shadows the library body of the same signature, leaving its siblings intact. */
+    public Obj shadow(final fURI family, final Obj answer) {
+        final Set<Inst> local = this.INST_TABLE.get(family.basePath());
+        if (null == local || local.isEmpty()) return answer;
+        final Map<fURI, Inst> bySignature = new LinkedHashMap<>();
+        local.forEach(inst -> bySignature.put(Inst.Helper.signature(inst), inst));
+        return objs(answer.stream().map(Obj::asInst)
+                .map(inst -> bySignature.getOrDefault(Inst.Helper.signature(inst), inst)));
+    }
+
     @Override
     public Set<Inst> insts() {
         final long version = isaVersion();

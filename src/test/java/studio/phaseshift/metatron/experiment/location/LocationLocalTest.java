@@ -86,16 +86,18 @@ public class LocationLocalTest extends Experiment {
         for (final Obj line : input.subList(0, Math.min(500, input.size()))) {
             assertEquals(baseline.apply(line), bound.apply(line));
         }
+        final var cache = learning.at("cache").asRec();
+        final long hits = cache.at("hits").intValue();
+        final long misses = cache.at("misses").intValue();
         final long start = System.nanoTime();
         final List<Obj> expected = input.stream().map(line -> baseline.apply(line)).toList();
         final long middle = System.nanoTime();
         final List<Obj> actual = input.stream().map(line -> bound.apply(line)).toList();
         final long end = System.nanoTime();
         for (int i = 0; i < input.size(); i++) assertEquals(expected.get(i), actual.get(i), "row " + i);
-        final var cache = learning.at("cache").asRec();
         Files.writeString(Path.of("target/location-memo.csv"), "rows,ordinary_ns,learning_ns,hits,misses\n"
-                + input.size() + "," + (middle - start) + "," + (end - middle) + "," + cache.at("hits")
-                + "," + cache.at("misses") + "\n");
+                + input.size() + "," + (middle - start) + "," + (end - middle) + "," + (cache.at("hits").intValue() - hits)
+                + "," + (cache.at("misses").intValue() - misses) + "\n");
     }
 
     private static Inst reader(final ObjJSONSerializer serializer) {

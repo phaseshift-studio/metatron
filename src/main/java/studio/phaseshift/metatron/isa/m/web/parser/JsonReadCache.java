@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.isa.m.web.parser;
 
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Cache;
 import studio.phaseshift.metatron.isa.m.parser.mParser;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -32,6 +33,7 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Predicate;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -52,7 +54,7 @@ final class JsonReadCache extends MRec {
     private int fields;
     private long hits;
     private long misses;
-    private Cache.Version version;
+    private Predicate<Cache.Version> version;
     private long sugarVersion;
 
     JsonReadCache() {
@@ -101,14 +103,14 @@ final class JsonReadCache extends MRec {
 
     /** A null result signals the reader to apply its normal string or URI fallback. */
     Obj parse(final String text) {
-        if (text.length() > MAX_LENGTH || Cache.TOUCHED.isBound()) return ObjmtronSerializer.parse(text);
+        if (!Machine.loaded() || text.length() > MAX_LENGTH || Cache.TOUCHED.isBound()) return ObjmtronSerializer.parse(text);
         final long sugar = mParser.sugarVersion();
         final Cache.Version current = Cache.Version.of(Compiler.current().process());
         synchronized (this) {
-            if (this.sugarVersion != sugar || null == this.version || !this.version.holds(current)) {
+            if (this.sugarVersion != sugar || null == this.version || !this.version.test(current)) {
                 this.sugarVersion = sugar;
                 this.failures.clear();
-                this.version = current;
+                this.version = current.weakMatch();
             }
             if (this.failures.contains(text)) {
                 this.hits++;
@@ -120,7 +122,7 @@ final class JsonReadCache extends MRec {
         final Obj parsed = ScopedValue.where(Cache.TOUCHED, touched).call(() -> ObjmtronSerializer.parse(text));
         if (!touched.get() && null != mParser.faultOf(parsed)) {
             synchronized (this) {
-                if (this.sugarVersion == sugar && this.version.holds(current)) {
+                if (this.sugarVersion == sugar && this.version.test(current)) {
                     if (this.failures.size() == LIMIT) this.failures.removeFirst();
                     this.failures.add(text);
                 }
