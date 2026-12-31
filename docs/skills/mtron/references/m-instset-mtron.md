@@ -408,6 +408,16 @@ prefixes acts from left to right.
 (p=>q=>r=>s).deriv([(p=>q),(q=>r)])       [-- r=>s --]
 ```
 
+On a rec, `deriv` compares the stored vertices of each path with each prefix. Instructions stay
+unevaluated. The last matched vertex starts the residual path. A complete match contributes
+`[_=>_]` and a miss contributes `[=>]`. The point coefficients multiply and equal residual paths add.
+
+```mtron_pre
+[a=>[b=>{c,d}]].deriv([a=>b])         [-- both paths continue from b --]
+[a=>b].deriv([a=>b])                  [-- the empty path --]
+[a=>[b=>[c=>d]]].deriv([[a=>b],[b=>c]])  [-- consume two prefixes in order --]
+```
+
 On `lst::T`, the same action consumes leading letters under list concatenation.
 For relative data words made of ordinary segments, differentiation commutes with conversion. Differentiating `a/b/c` by
 `a/b`

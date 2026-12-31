@@ -29,6 +29,8 @@ import studio.phaseshift.metatron.Training;
 import studio.phaseshift.metatron.isa.AbstractObjTest;
 import studio.phaseshift.metatron.algebra.AlgebraTool;
 import studio.phaseshift.metatron.algebra.Law;
+import studio.phaseshift.metatron.algebra.TheoryHelper;
+import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.parser.mParser;
@@ -42,12 +44,15 @@ import java.util.Map;
 
 import static java.util.Map.entry;
 import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.Tokens.ACTION;
 import static studio.phaseshift.metatron.Tokens.GOT;
 import static studio.phaseshift.metatron.Tokens.LHS;
 import static studio.phaseshift.metatron.Tokens.REASON;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.NOOBJ;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mInstSet.MONOID_ACTION_FORM_B;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MULT_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.REC_PREFIX_STEPS_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.REC_TYPE;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.update_;
@@ -826,6 +831,51 @@ public class RecTest extends AbstractObjTest {
         checkEquality(LOG, rec(code, uri("a")), Machine.parse("rot(1)").apply(input), true);
         final Rec shuffled = Machine.parse("shuffle([x=>y])").apply(input).asRec();
         checkEquality(LOG, uri("y"), shuffled.atDirect(uri("a")).asRec().atDirect(code).asRec().atDirect(uri("x")), true);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "[a=>[b=>c]].deriv([a=>b])                           % [b=>c]",
+            "[a=>[b=>{c,d},e=>f]].deriv([a=>b])                  % [b=>{c,d}]",
+            "[a=>[b=>[c=>d]]].deriv([a=>[b=>c]])                 % [c=>d]",
+            "[a=>b].deriv([a=>b])                                % [_=>_]",
+            "[a=>b].deriv([x=>b])                                % [=>]",
+            "[a=>b].deriv([a=>[b=>c]])                           % [=>]",
+            "[a=>b].deriv([=>])                                  % [=>]",
+            "[=>].deriv([a=>b])                                  % [=>]",
+            "[_=>_].deriv([_=>_])                                % [_=>_]",
+            "[a=>b].deriv([_=>_])                                % [a=>b]",
+            "[a=>{b,[b=>c]}].deriv([a=>b])                       % [_=>_,b=>c]",
+            "[a=>[b=>c],x=>[b=>d]].deriv([a=>b,x=>b])            % [b=>{c,d}]",
+            "[a=>[b=>c],x=>[b=>c]].deriv({[a=>b],[x=>b]})        % [b=>{2}c]",
+            "[a=>[b=>{2}c]].deriv([a=>{-3}b])                    % [b=>{-6}c]",
+            "[a=>[b=>c],x=>[b=>c]].deriv([a=>b,x=>{-1}b])        % [=>]",
+            "[//1=>[//2=>//3]].deriv([//1=>//2])                 % [//2=>//3]",
+            "[a=>[b=>c]].deriv([a=><+>])                         % [=>]",
+            "[a=>[b=>c]].deriv([a=>throw('ran')])                % [=>]",
+            "[a=>[b=>throw('ran')]].deriv([a=>b])                % [b=>throw('ran')]",
+            "[a=>[b=>[c=>d]]].deriv([[a=>b],[b=>c]])             % [c=>d]",
+            "[a=>[b=>c]].deriv([[a=>b],[b=>c]])                  % [_=>_]",
+            "[a=>[b=>c]].deriv([[b=>c],[a=>b]])                  % [=>]",
+            "[a=>b].deriv([[a=>b],[b=>c]])                       % [=>]",
+            "[a=>[b=>c]].deriv([,])                              % [a=>[b=>c]]",
+            "[a=>[b=>[c=>d]]].deriv([[a=>{2}b],[b=>{3}c]])       % [c=>{6}d]",
+            "*rec?decq.>>theory/monoid_action_b.verify(carrier=>[rec::T,lst::T],sample=>[[[a=>[b=>[c=>d]]],[a=>[b=>c]]],[[[a=>b]],[[b=>c]]]]) % true",
+    })
+    public void testRecDerivative(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
+    @Test
+    public void testRecDerivativeAction() {
+        final fURI address = TheoryHelper.roleAddress(TheoryHelper.instance(REC_TYPE, MONOID_ACTION_FORM_B), ACTION);
+        assertEquals(List.of(REC_PREFIX_STEPS_TID), address.args());
+        AlgebraTool.registerSample(REC_TYPE.tid(), ObjmtronSerializer.parse("[a=>[1=>[a=>b]]]"), rec(uri("x"), uri("y")));
+        final AlgebraTool.Report report = AlgebraTool.analyzeTypeInst(REC_TYPE, instB(address, lst()), List.of(Law.action));
+        assertEquals(1, report.holds().lstValue().size(), () -> report.toRec().toString());
+        final Rec verdict = report.holds().lstValue().getFirst().asRec();
+        final Rec residual = rec(uri("a"), uri("b"));
+        assertEquals(List.of(residual, residual), verdict.atDirect(uri(GOT)).lstValue());
     }
 
     @Test

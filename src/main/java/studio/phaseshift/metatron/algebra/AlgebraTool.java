@@ -175,6 +175,7 @@ public final class AlgebraTool {
      * ({@link #probe}).
      */
     private static final Map<Pair<fURI, fURI>, Pair<Obj, Obj>> SCALARS = Map.of(
+            Pair.with(REC_TID.basePath(), mInstSet.DERIV_INST_TID), Pair.with(lst(MRec.rec(uri("a"), jnt(1))), lst(MRec.rec(jnt(1), uri("a")))),
             Pair.with(REL_TID.basePath(), mInstSet.DERIV_INST_TID), Pair.with(lst(rel(uri("a"), jnt(1))), lst(rel(jnt(1), uri("a")))),
             Pair.with(LST_TID.basePath(), mInstSet.DERIV_INST_TID), Pair.with(lst(jnt(1)), lst(jnt(2))),
             Pair.with(URI_TID.basePath(), mInstSet.DERIV_INST_TID), Pair.with(lst(uri("a")), lst(uri("b"))),

@@ -998,6 +998,37 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
             }).reduce(rec0(), Rec::plus);
         }
 
+        /** Ordered prefixes act on the residual words. Only the final sum needs factoring. */
+        public static Rec derivative(final Rec rec, final Obj prefix) {
+            final Map<List<Obj>, cInt> paths = words(rec);
+            if (!prefix.isLst())
+                return factor(consume(paths, prefix));
+            final Map<List<Obj>, cInt> result = new LinkedHashMap<>();
+            Lst.Helper.words(prefix.lstValue(), prefix.tid().p()).forEach((steps, weight) -> {
+                Map<List<Obj>, cInt> residual = paths;
+                for (final Obj step : steps) {
+                    if (!step.isRec())
+                        throw MTronException.of("rec deriv expects a rec prefix, got %s", step);
+                    residual = consume(residual, step);
+                }
+                residual.forEach((word, point) -> result.merge(word, point.mult(weight), cInt::plus));
+            });
+            return factor(result);
+        }
+
+        private static Map<List<Obj>, cInt> consume(final Map<List<Obj>, cInt> paths, final Obj prefixes) {
+            final Map<List<Obj>, cInt> result = new LinkedHashMap<>();
+            words(prefixes).forEach((prefix, weight) -> paths.forEach((path, point) -> {
+                if (prefix.size() > path.size() || !path.subList(0, prefix.size()).equals(prefix))
+                    return;
+                // Retain the vertex at the join. A complete match leaves the empty word.
+                final List<Obj> suffix = prefix.isEmpty() ? path : prefix.size() == path.size() ? List.of()
+                        : path.subList(prefix.size() - 1, path.size());
+                result.merge(suffix, point.mult(weight), cInt::plus);
+            }));
+            return result;
+        }
+
         public static Rec rot(final Rec rec, final long k) {
             final Map<List<Obj>, cInt> result = new LinkedHashMap<>();
             words(rec).forEach((word, point) -> {

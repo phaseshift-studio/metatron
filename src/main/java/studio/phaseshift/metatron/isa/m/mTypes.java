@@ -568,6 +568,14 @@ public final class mTypes {
                                                      uri(Tokens.ONE), id_().tryToInst(),
                                                      uri(MONOID), uri(ADD_MONOID_FORM)),
                                              MONOID_ACTION_THEORY_TID, null),
+                uri(MONOID_ACTION_FORM_B), rec(mutableMap(
+                                                     uri(ACTION), auto_from_(DERIV_INST_TID.dom(REC_TID).rng(REC_TID)
+                                                                                       .args(REC_PREFIX_STEPS_TID)).tryToInst(),
+                                                     uri(ADD), auto_from_(PLUS_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
+                                                     uri(Tokens.ZERO), rec(),
+                                                     uri(Tokens.ONE), id_().tryToInst(),
+                                                     uri(MONOID), uri(MUL_MONOID_FORM)),
+                                             MONOID_ACTION_THEORY_TID, null),
                 // THE HADAMARD RING (Marko, 2026-12-24): a second product over the deep merge, hmult (=o=), rel's over a
                 // rec's entries: each entry meets each entry key with key and value with value, a nested rec entry by
                 // entry. Its one is [_=>_], the traversal join's one, read entry by entry: every entry, where the join reads it

@@ -2261,6 +2261,28 @@ public final class mInsts {
                         .form(Inst.Form.mapper)
                         .create(),
                 InstBuilder.build()
+                        .tid(DERIV_INST_TID, "consume matching prefixes of the paths in a rec")
+                        .dom(REC_TID, "a rec")
+                        .rng(REC_TID, "the sum of the residual paths")
+                        .argLst(T(REC_TID.any()), "the sum of path prefixes")
+                        .body((lhs, inst) -> Rec.Helper.derivative(lhs.asRec(), inst.arg(0)))
+                        .desc("compare stored vertices without running them. The last vertex of the prefix starts the residual path. "
+                              + "A complete match contributes [_=>_], a miss contributes [=>] and the point coefficients multiply.")
+                        .example("[a=>[b=>{c,d}]].deriv([a=>b])", "[b=>{c,d}]", null)
+                        .law(Law.pure, Law.left_distributive, Law.right_distributive)
+                        .create(),
+                InstBuilder.build()
+                        .tid(DERIV_INST_TID, "consume a list of rec prefixes from left to right")
+                        .dom(REC_TID, "a rec")
+                        .rng(REC_TID, "the sum of the residual paths")
+                        .argLst(T(REC_PREFIX_STEPS_TID), "the ordered path prefixes")
+                        .body((lhs, inst) -> Rec.Helper.derivative(lhs.asRec(), inst.arg(0)))
+                        .desc("the empty list leaves the rec unchanged. Concatenating lists composes their actions, "
+                              + "\\(D_{S\\cdot T}(R)=D_T(D_S(R))\\).")
+                        .example("[a=>[b=>[c=>d]]].deriv([[a=>b],[b=>c]])", "[c=>d]", null)
+                        .law(Law.pure, Law.action, Law.unit, Law.absorbing, Law.right_distributive)
+                        .create(),
+                InstBuilder.build()
                         .tid(ROT_INST_TID, "rotate the vertices of each path in the lhs rec")
                         .dom(REC_TID, "a rec")
                         .rng(REC_TID, "the sum of the rotated paths")
