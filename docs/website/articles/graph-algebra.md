@@ -1,6 +1,6 @@
 ---
 name: Graph Algebra
-description: An algebraic approach to modern graph computing. A review of binary graph theory, labeled binary graph theory, tensor theory and how they relate and can be leveraged by graph database systems.
+description: An algebraic approach to modern graph computing. A review of graph theory, directed labeled graph theory, tensor theory and how they relate and can be leveraged by graph database systems.
 author: |
   Dr. Marko A. Rodriguez
   Dr. Stynx
@@ -85,19 +85,51 @@ it is about, the operations and constants its rules name, such as `op` and `id` 
 [To be written: one theory refines another by adding roles and laws. Figure 1 shows the refinement hierarchy of the
 theories in metatron today, and the expression after it reads the same hierarchy from the machine as a sum of arrows.]
 
-![The refinement hierarchy of the theories in metatron, read left to right. theory is refined by magma, near_ring, rig, graph, poset, lattice, boolean, action and monoid_action. magma is refined by monoid and semilattice, monoid by group and commutative_monoid, and group by commutative_group. rig is refined by ring and tensor, and ring by field. graph is refined by binary_graph, and binary_graph by labeled_binary_graph and boolean_graph. lattice is refined by bounded_lattice.](images/graph-algebra/fig-01.svg)
+![The refinement hierarchy of the theories in metatron, read left to right. theory is refined by magma, near_ring, rig, graph, poset, lattice, boolean, action and monoid_action. magma is refined by monoid and semilattice, monoid by group and commutative_monoid, and group by commutative_group. rig is refined by ring and tensor, and ring by field. graph is refined by directed_graph, and directed_graph by directed_labeled_graph and boolean_graph. lattice is refined by bounded_lattice.](images/graph-algebra/fig-01.svg)
 
 ```mtron
 mtron> */m/theory/+.-<[tid().name() => vid().name()].sum()
 ==>[rig_theory=>{ring_theory,tensor_theory},
     monoid_theory=>{group_theory,commutative_monoid_theory},
-    theory=>{magma_theory,rig_theory,boolean_theory,lattice_theory,near_ring_theory,poset_theory,graph_theory,action_theory,monoid_action_theory},
+    theory=>{magma_theory,rig_theory,boolean_theory,lattice_theory,near_ring_theory,poset_theory,graph_theory,action_theory,right_monoid_action_theory},
     magma_theory=>{monoid_theory,semilattice_theory},
     group_theory=>commutative_group_theory,
     ring_theory=>{field_theory,polynomial_theory},
     lattice_theory=>bounded_lattice_theory,
-    graph_theory=>binary_graph_theory,
-    binary_graph_theory=>{labeled_binary_graph_theory,boolean_graph_theory}]
+    graph_theory=>directed_graph_theory,
+    directed_graph_theory=>{directed_labeled_graph_theory,boolean_graph_theory},
+    right_monoid_action_theory=>monoid_action_theory]
+```
+```mtron
+mtron> import(/m/strct,strct)
+...
+mtron> */m/theory/+.-<[tid().name() => vid().name()].sum().as(strct:adj_rec::T).as(strct:pipe_str::T)
+==>pipe_str::"""
+   theory
+   ├─► magma_theory
+   │   ├─► monoid_theory
+   │   │   ├─► group_theory
+   │   │   │   └─► commutative_group_theory
+   │   │   └─► commutative_monoid_theory
+   │   └─► semilattice_theory
+   ├─► rig_theory
+   │   ├─► ring_theory
+   │   │   ├─► field_theory
+   │   │   └─► polynomial_theory
+   │   └─► tensor_theory
+   ├─► boolean_theory
+   ├─► lattice_theory
+   │   └─► bounded_lattice_theory
+   ├─► near_ring_theory
+   ├─► poset_theory
+   ├─► graph_theory
+   │   └─► directed_graph_theory
+   │       ├─► directed_labeled_graph_theory
+   │       └─► boolean_graph_theory
+   ├─► action_theory
+   └─► right_monoid_action_theory
+       └─► monoid_action_theory
+   """
 ```
 ## A Simple Theory
 
@@ -216,6 +248,9 @@ mtron> *int?decq
            mul_monoid=>monoid_theory::[
             op=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,
             id=>1],
+           right_monoid_action=>right_monoid_action_theory::[
+            action=>!*</m/inst/plus?rng=/m/int&dom=/m/int&args=[/m/int]>,
+            monoid=>add_monoid],
            poset=>poset_theory::[order=>id()]]]
 ```
 The ring binds its `add` to int's `plus` and its `mul` to int's `mult`. The next three declarations see the same two
@@ -491,48 +526,43 @@ be stored; a record's graph is a value. It is the distinction between a map and 
 
 ```mtron
 mtron> *graph_theory
-==>theory::T[?[outI=>inst::T,
-               inI=>inst::T,
-               outA=>inst::T,
-               inA=>inst::T,
+==>theory::T[?[adjV=>inst::T,
+               incE=>inst::T,
+               incV=>inst::T,
                {?}law=>[incidence],
-               {?}rule=>[incidence=>[*$a.$outI().is(eq(*$b)).count().eq(*$b.$outI().is(eq(*$a)).count()),
-                                     *$a.$inI().is(eq(*$b)).count().eq(*$b.$inI().is(eq(*$a)).count()),
-                                     *$a.$outA().is(eq(*$b)).count().eq(*$b.$inA().is(eq(*$a)).count()),
-                                     *$a.$inA().is(eq(*$b)).count().eq(*$b.$outA().is(eq(*$a)).count())]]]]@/m/theory/graph_theory
+               {?}sort=>[[V,va,vb],[E,ea]],
+               {?}rule=>[incidence=>[*$ea.$incV().count().eq(2),
+                                     *$va.$incE().is(eq(*$ea)).is(vid().else(0).eq(*$ea.vid().else(0))).count().eq(*$ea.$incV().is(eq(*$va)).is(vid().else(0).eq(*$va.vid().else(0))).count()),
+                                     *$va.$adjV().is(eq(*$vb)).is(vid().else(0).eq(*$vb.vid().else(0))).count().eq(*$va.$incE().$incV().is(eq(*$vb)).is(vid().else(0).eq(*$vb.vid().else(0))).count().minus(*$va.is(eq(*$vb)).is(vid().else(0).eq(*$vb.vid().else(0))).count().mult(*$va.$incE().count()))),
+                                     *$va.$incE().test(*$E).is(eq(true)).count().eq(*$va.$incE().count()),
+                                     *$ea.$incV().test(*$V).is(eq(true)).count().eq(*$ea.$incV().count()),
+                                     *$va.$adjV().test(*$V).is(eq(true)).count().eq(*$va.$adjV().count())]]]]@/m/theory/graph_theory
 ```
 ```mtron
-mtron> *binary_graph_theory
-==>graph_theory::T[?[outI=>inst::T,
-                     inI=>inst::T,
-                     outA=>inst::T,
-                     inA=>inst::T,
-                     {?}law=>[binary_incidence],
-                     isa_edge=>inst::T,
-                     {?}rule=>[binary_incidence=>[
-                      *$va.$isa_edge().eq(false),
-                      *$ea.$isa_edge(),
-                      *$va.$outI().is(eq(*$ea)).count().eq(*$ea.$outI().is(eq(*$va)).count()),
-                      *$vb.$inI().is(eq(*$ea)).count().eq(*$ea.$inI().is(eq(*$vb)).count()),
-                      *$ea.$outA().is(eq(*$eb)).count().eq(*$eb.$inA().is(eq(*$ea)).count()),
-                      *$ea.$outI().count().eq(1),
-                      *$ea.$inI().count().eq(1),
-                      *$va.$outI().is($isa_edge()).count().eq(*$va.$outI().count()),
-                      *$va.$inI().is($isa_edge()).count().eq(*$va.$inI().count()),
-                      *$va.$outA().is($isa_edge().eq(false)).count().eq(*$va.$outA().count()),
-                      ...(9 more)]]]]@/m/theory/binary_graph_theory
+mtron> *directed_graph_theory
+==>graph_theory::T[?[adjV=>inst::T,
+                     incE=>inst::T,
+                     incV=>inst::T,
+                     outE=>inst::T,
+                     inE=>inst::T,
+                     outV=>inst::T,
+                     inV=>inst::T,
+                     out=>inst::T,
+                     in=>inst::T,
+                     {?}law=>[directed_incidence],
+                     ...(1 more)]]@/m/theory/directed_graph_theory
 ```
 ```mtron
-mtron> *labeled_binary_graph_theory
-==>binary_graph_theory::T[?[outI=>inst::T,
-                            inI=>inst::T,
-                            outA=>inst::T,
-                            inA=>inst::T,
-                            {?}law=>[labeled_incidence],
-                            isa_edge=>inst::T,
-                            outIL=>inst::T,
-                            inIL=>inst::T,
-                            outAL=>inst::T,
-                            inAL=>inst::T,
-                            ...(2 more)]]@/m/theory/labeled_binary_graph_theory
+mtron> *directed_labeled_graph_theory
+==>directed_graph_theory::T[?[adjV=>inst::T,
+                              incE=>inst::T,
+                              incV=>inst::T,
+                              outE=>inst::T,
+                              inE=>inst::T,
+                              outV=>inst::T,
+                              inV=>inst::T,
+                              out=>inst::T,
+                              in=>inst::T,
+                              label=>inst::T,
+                              ...(3 more)]]@/m/theory/directed_labeled_graph_theory
 ```

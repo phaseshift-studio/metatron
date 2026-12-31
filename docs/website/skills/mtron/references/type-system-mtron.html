@@ -130,6 +130,10 @@
         <a href="../../../index.html" title="metatron"><img src="../../../images/favicon-32x32.png" alt="PhaseShift Studio"></a>
         <a href="http://phaseshift.studio">PhaseShift Studio</a>
     </h2>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse"
+            aria-controls="navbarCollapse" aria-expanded="false" aria-label="Navigation">
+        <span class="navbar-toggler-icon"></span>
+    </button>
     <div class="collapse navbar-collapse" id="navbarCollapse">
         <div class="navbar-nav ms-auto p-4 p-lg-0">
             <!----------------------------------------------------------------------------------------------------------
@@ -266,6 +270,10 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/geo/geo.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/geo/test/geo.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/geo/doc/geo.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/geo/doc/geo.doc.md">md</a></span>
                     </li>
                     <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/location/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>location</a>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/location/location.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/location/test/location.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/location/doc/location.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/location/doc/location.doc.md">md</a></span>
+                    </li>
+                    <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
                         <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/mtrx/mtrx.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/mtrx/test/mtrx.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a></span>
                     </li>
@@ -275,6 +283,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
             <!----------------------------------------------------------------------------------------------------------
              ----------------------------------- TRACTATUS LINK --------------------------------------------------------
              ---------------------------------------------------------------------------------------------------------->
+            <li class="nav-item library" hidden>
+                <button class="nav-link dropdown-toggle" type="button" aria-expanded="false"
+                        aria-controls="library-browser">Library</button>
+                <div id="library-browser" hidden>
+                    <span class="library-label">Collections</span>
+                </div>
+            </li>
             <li class="nav-item">
                 <a class="nav-link" href="../../../tractatus/index.html">the
                     tractatus</a>
@@ -458,6 +473,32 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 </ul>
             </li>
             <!-- ARTICLES-MENU:END -->
+            <!-- JOURNAL-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="journal-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">journal</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="journal-dropdown">
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../journal/an-agents-perspective-on-metatron.html"><i
+                                class="bi bi-journal-text icon-color me-2 isa-row"></i>An agent&#39;s perspective on metatron</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../journal/an-agents-perspective-on-metatron.html">html</a>
+                            <a class="article-format" href="../../../journal/an-agents-perspective-on-metatron.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../journal/the-one-at-the-root.html"><i
+                                class="bi bi-journal-text icon-color me-2 isa-row"></i>The one at the root</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../journal/the-one-at-the-root.html">html</a>
+                            <a class="article-format" href="../../../journal/the-one-at-the-root.md">md</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!-- JOURNAL-MENU:END -->
             <!----------------------------------------------------------------------------------------------------------
             ----------------------------------- APPS DROPDOWN ----------------------------------------------------------
             ----------------------------------------------------------------------------------------------------------->
@@ -483,6 +524,14 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 class="bi bi-git icon-color me-2 isa-row"></i>git-graph</a>
                         <span class="article-formats">
                             <a class="article-format" href="../../../apps/git-graph/git-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../apps/location.html"><i
+                                class="bi bi-geo-alt icon-color me-2 isa-row"></i>location</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../apps/location/location.app.mtron">mtron</a>
                         </span>
                     </li>
                 </ul>
@@ -643,10 +692,11 @@ signature lookup. An instruction declared separately in the set's <code>inst</co
 <p>The type refers to itself: <code>friend=&gt;human{*}::T</code> admits zero or more values of the type being defined. Read back in a
 console, <code>*human</code> prints the definition with every instruction resolved to its address (<code>has</code> becomes <code>/m/inst/has</code>),
 which is the quickest check that a predicate means what you meant.</p>
-<p><strong>Redefinition is monotonic.</strong> A second definition at a name that already holds a type is refused with a warning,
+<p><strong>Redefinition.</strong> By default a different definition at a name that already holds a type is refused with a warning,
 <code>unable to redefine human without first performing human -&gt; noobj</code>, and the first definition stays, because the
 values built under it must remain its members. To replace a type, clear its name and define it again, as the
-filtering examples below do.</p>
+filtering examples below do. Repeating the same declaration is silent. To permit replacement without a warning in
+the current machine, use <code>~::compiler/process/typer/refuse_redefinition -&gt; false</code>. Set it to <code>true</code> to restore the rule.</p>
 <h3>how a value meets a type</h3>
 <p>Three operations put a value through a type. They differ in whether the constructor runs and in what a refusal looks
 like:</p>
@@ -655,8 +705,8 @@ like:</p>
 <tr><th>operation</th><th>spelling</th><th>the constructor</th><th>a refusal</th></tr>
 </thead>
 <tbody>
-<tr><td>construction</td><td><code>human::[...]</code></td><td>runs first; the predicate stack judges what it built</td><td>a <code>fail::</code> saying what failed, a rec field by field</td></tr>
-<tr><td>cast</td><td><code>x.as(human::T)</code></td><td>runs only on a value the predicate stack admitted</td><td>a <code>fail::</code></td></tr>
+<tr><td>construction</td><td><code>human::[...]</code></td><td>runs first; the predicate stack type checks what it built</td><td>a <code>fail::</code> saying what failed, a rec field by field</td></tr>
+<tr><td>cast</td><td><code>x.as(human::T)</code></td><td>runs first; the predicate stack type checks what it built</td><td>a <code>fail::</code></td></tr>
 <tr><td>filter</td><td><code>x?human::T</code>, <code>x.isa(human::T)</code></td><td>never runs</td><td>nothing: the value is dropped</td></tr>
 </tbody>
 </table>
@@ -777,24 +827,27 @@ mtron&gt; [a=&gt;1,b=&gt;2].?([c=&gt;int::T])  [-- nothing: there is no c --]
 <p>So a computed argument is never an equality test. <code>x.?(f)</code> asks whether <code>f</code> answers on <code>x</code>, not whether <code>x</code> equals
 what <code>f</code> computes; compare two computed values with <code>eq</code>.</p>
 <h4>casting</h4>
-<p><code>.as(T)</code> admits, then constructs: the predicate stack judges the value, and only an admitted value is stamped with
+<p><code>.as(T)</code> admits, then constructs: the predicate stack type checks the value, and only an admitted value is given
 <code>T</code>'s name and run through <code>T</code>'s constructor, if it has one. What admits a value depends on the kind of type it is
 cast to.</p>
 <p>A <strong>structural</strong> type admits by structure, whatever name the value already carries. A hen whose name has two words
 is, by structure, a human:</p>
 <pre><code class="language-mtron">mtron&gt; rec::T[?[name=&gt;str::T,age=&gt;int::T]]@/farm/hen
-mtron&gt; /farm/hen::[name=&gt;'fuzzy feet',age=&gt;2].as(human::T)          [-- restamped: the hen fits human's predicate --]
+mtron&gt; /farm/hen::[name=&gt;'fuzzy feet',age=&gt;2].as(human::T)          [-- renamed: the hen fits human's predicate --]
 ==&gt;human::[name=&gt;'fuzzy feet',age=&gt;2]
 mtron&gt; /farm/hen::[name=&gt;'snowbutt',age=&gt;7].as(human::T)    [-- refused: a one-word name --]
 ==&gt;fail::[inst apply failure: /farm/hen::[name=&gt;'snowbutt',age=&gt;7] is not a rec::T[?[age=&gt;int::T[/m/inst/is(/m/inst/gte(0))]@nat,name=&gt;str::T[/m/inst/has('[a-z]+\s[a-z]+')],friend=&gt;human{*}::T]]@human [structural] (at /m/inst/as@1)]
 </code></pre>
-<p>A <strong>nominal</strong> type admits by name. An unnamed value of its base is stamped, and a value named by a type off its path
-is refused, however well its structure fits:</p>
+<p>A <strong>nominal</strong> type admits by name, and by the predicates on its path: a chicken is still a being. An unnamed value of
+its base is named when it passes them, and a value named by a type off its path is refused, however well its structure
+fits:</p>
 <pre><code class="language-mtron">mtron&gt; rec::T[?[name=&gt;str::T,age=&gt;int::T]]@being
 mtron&gt; being::T@farmer
 mtron&gt; being::T@chicken
-mtron&gt; [name=&gt;'punky',age=&gt;3].as(chicken::T)                        [-- stamped: an unnamed rec of the base --]
+mtron&gt; [name=&gt;'punky',age=&gt;3].as(chicken::T)                        [-- named: an unnamed rec of the base --]
 ==&gt;chicken::[name=&gt;'punky',age=&gt;3]
+mtron&gt; [name=&gt;'punky',age=&gt;'three'].as(chicken::T)          [-- refused: no being, so no chicken --]
+==&gt;fail::[inst apply failure: [name=&gt;'punky',age=&gt;'three'] is not a being::T@chicken [nominal] (at /m/inst/as@1)]
 mtron&gt; farmer::[name=&gt;'marko',age=&gt;29].as(chicken::T)       [-- refused: farmer and chicken are siblings --]
 ==&gt;fail::[inst apply failure: farmer::[name=&gt;'marko',age=&gt;29] is not a being::T@chicken [nominal] (at /m/inst/as@1)]
 </code></pre>
@@ -892,38 +945,48 @@ mtron&gt; lcd(posint::T,hundreds::T).vid()    [-- posint: the most specific type
 </code></pre>
 <p>A refinement is <strong>structural</strong> when it has a predicate, and <strong>nominal</strong> when it has neither a predicate nor a
 constructor. A type with a constructor and no predicate is neither: it normalizes the values it is given. The kinds
-admit differently, at a cast and at an instruction's dom alike:</p>
+admit differently, at a cast and at an instruction's dom alike, save that a cast to a type with a constructor builds
+first and admits what was built (see constructors):</p>
 <table>
 <thead>
 <tr><th>the type is</th><th>it admits</th></tr>
 </thead>
 <tbody>
 <tr><td>structural</td><td>every value its predicate stack admits, whatever name the value carries</td></tr>
-<tr><td>nominal</td><td>a value whose type is on its path, and an unnamed value of its base</td></tr>
+<tr><td>nominal</td><td>a value whose type is on its path, or an unnamed value of its base, that passes the predicates above it</td></tr>
 <tr><td>base</td><td>the values of that base</td></tr>
 </tbody>
 </table>
 <h3>constructors</h3>
-<p>A constructor is an instruction the type runs on a value to build a member. Construction runs it first and then
-judges what it built; a cast judges first and runs it only on what it admitted.</p>
-<pre><code class="language-mtron">construction runs the constructor; a cast gates before it
+<p>A constructor is an instruction the type runs on a value to build a member. Construction and a cast both run it
+first and then type check what it built; a filter never runs it, so a filter before a cast casts only what already
+is one. A value the type already built is not built again, and an operand of a comparison or of arithmetic is cast
+only when it already is one.</p>
+<pre><code class="language-mtron">construction and a cast run the constructor; a filter never does
 mtron&gt; int::T[?&gt;0][-&lt;|[is(lt(0)) =&gt; * -1,_ =&gt; _]&gt;&gt;]@natc
 mtron&gt; natc::-2                            [-- natc::2: built into a member on the way in --]
 ==&gt;natc::2
 mtron&gt; 2.as(natc::T)                       [-- natc::2 --]
 ==&gt;natc::2
-mtron&gt; -2.as(natc::T)              [-- refused: the predicate gates before the constructor runs --]
-==&gt;fail::[inst apply failure: -2 is not a int::T[/m/inst/is(/m/inst/gt(0))][/m/inst/choose([/m/inst/is(/m/inst/lt(0))=&gt;/m/inst/mult(-1),/m/inst/id()=&gt;/m/inst/id()])./m/inst/rshift()]@natc [structural] (at /m/inst/as@1)]
+mtron&gt; -2.as(natc::T)                      [-- natc::2: the cast builds first too --]
+==&gt;natc::2
 mtron&gt; -2.isa(natc::T)                     [-- nothing: a filter never constructs --]
+mtron&gt; {-2,2}.isa(natc::T).as(natc::T)     [-- natc::2: only the value that already is one --]
+==&gt;natc::2
+mtron&gt; -2.eq(natc::2)                      [-- false: an operand is cast only when it already is one --]
+==&gt;false
 </code></pre>
 <p>The predicate judges the value the constructor built, never the input, so a constructor cannot build a value out of
-its own type. Under <code>?&gt;10</code> with a successor constructor, 10 is kept (it builds 11) and 2 is refused (it builds 3):</p>
+its own type. Under <code>?&gt;10</code> with a successor constructor, 10 is kept (it builds 11) and 2 is refused (it builds 3),
+whether it is constructed or cast:</p>
 <pre><code class="language-mtron">mtron&gt; int::T[?&gt;10][plus(1)]@cnat
 mtron&gt; cnat::10                            [-- cnat::11 --]
 ==&gt;cnat::11
 mtron&gt; cnat::2                     [-- refused: 2 builds 3, and 3 is not ?&gt;10 --]
 ==&gt;fail::[error at line 1, col 1: 3 is not a int::T[/m/inst/is(/m/inst/gt(10))][/m/inst/plus(1)]@cnat
    	while constructing: cnat::2]
+mtron&gt; 2.as(cnat::T)               [-- refused: the cast builds 3 as well --]
+==&gt;fail::[inst apply failure: cnat::3 is not a int::T[/m/inst/is(/m/inst/gt(10))][/m/inst/plus(1)]@cnat [structural], built from 2 (at /m/inst/as@1)]
 </code></pre>
 <p>A constructor is a <strong>normalization</strong> when it maps every value to a normal form and leaves a normal form as it is. The
 units of time are the stock case: each unit's constructor turns a value of any other unit into its own.</p>
@@ -949,22 +1012,35 @@ count with it.</p>
 <code>?&lt;={2,3}</code> takes two or three, and <code>{0}</code> is the zero type, so <code>?{0}&lt;=str</code> is a terminal and <code>?int{*}&lt;={0}</code> an
 initial. With no <code>&lt;=</code>, a coefficient alone is the dom, so <code>inst?{*}(…)</code> is a barrier and nothing more:</p>
 <pre><code class="language-mtron">mtron&gt; {1,2,3}.inst(){ count() }            [-- {3}1  (an unstated dom meets each member) --]
-==&gt;fail::[unable to determine inst function:
-   	1           =&gt; /m/inst()@&lt;1&gt;   | [inst]
-   	int::T      =&gt; &lt;#&gt;::T   |  \_dom
-   	int::T     ==&gt; [,]   |  \_args]
-==&gt;fail::[unable to determine inst function:
-   	2           =&gt; /m/inst()@&lt;1&gt;   | [inst]
-   	int::T      =&gt; &lt;#&gt;::T   |  \_dom
-   	int::T     ==&gt; [,]   |  \_args]
-==&gt;fail::[unable to determine inst function:
-   	3           =&gt; /m/inst()@&lt;1&gt;   | [inst]
-   	int::T      =&gt; &lt;#&gt;::T   |  \_dom
-   	int::T     ==&gt; [,]   |  \_args]
+==&gt;fail::[1 is not a bool{?}::T (native)]
+==&gt;fail::[2 is not a bool{?}::T (native)]
+==&gt;fail::[3 is not a bool{?}::T (native)]
 mtron&gt; {1,2,3}.inst?&lt;={*}(){ count() }      [-- 3     (a barrier: the body meets the whole stream) --]
 ==&gt;3
 mtron&gt; {1,2,3}.inst?{*}(){ count() }        [-- 3     (a coefficient alone is the dom) --]
 ==&gt;3
+</code></pre>
+<p>A range may also be <strong>computed</strong>: a <code>${...}</code> template written where the range is, or where an argument's type is, is
+evaluated as the call binds. It reads the call as written, with the names the instruction's body reads it by, <code>*0</code>
+the first argument, <code>*args</code> all of them, <code>*lhs</code> what it takes, so an argument that is itself a call is not run, and
+names no type. Its value names the range's type: a type, a name declared as a type in a namespace that encloses the
+lhs's type (the deepest one: <code>str</code> at an <code>int</code> is <code>/m/str</code>), or several, their sum. A template that reads anything but
+its call, calls an instruction that is not pure, or names no declared type, types <code>#</code>. The range it computes is the
+call's, as a stated one is, and the typer's range check, where it is on, holds the call to it. A graph's <code>outE</code> is
+<code>outE?${*args}{*}&lt;=rec(uri{*}::T)</code>, so the compiler knows <code>outE(knows)</code> hands on the <code>knows</code> edges the vertex's schema
+declares:</p>
+<pre><code class="language-mtron">mtron&gt; named -&gt; |inst?${*0}&lt;=int(uri::T){ plus(0) }
+==&gt;inst?${*0}&lt;=int(uri::T){plus(0)}
+mtron&gt; 5.named(int)                         [-- 5 --]
+==&gt;5
+mtron&gt; 5.named(int).explain()&gt;&gt;format       [-- named's rng is int, the type its argument names --]
+==&gt;&quot;&quot;&quot;
+    op     dom          rng     args   f    desc     c_dom  c_rng  c_out 
+    start  noobj{0}::T  int::T  [5]    &lt;j&gt;  initial  {0}    {1}    {1}   
+    inst   int::T       int::T  [int]  &lt;m&gt;  mapper   {1}    {1}    {1}   
+   
+    5.named(int) = 5.inst(int)
+   &quot;&quot;&quot;
 </code></pre>
 <p>An instruction you declare on your own type dispatches by that type's admission rule. <code>elder</code> is declared on
 <code>/farm/hen</code>, which is structural, so any rec that fits a hen runs it, a human included. <code>heavy</code> is declared on
@@ -1021,21 +1097,23 @@ element (<code>zero=&gt;0</code>), and the <code>poset</code> role <code>order</
 itself).</p>
 <p>The theories are mtron's own types under <code>/m/theory</code>: <code>ring_theory</code>, <code>field_theory</code>, <code>rig_theory</code>, <code>group_theory</code>,
 <code>monoid_theory</code>, <code>commutative_monoid_theory</code>, <code>boolean_theory</code>, <code>lattice_theory</code>, <code>semilattice_theory</code>,
-<code>near_ring_theory</code>, <code>poset_theory</code>, the graph theories
-<code>graph_theory</code> with its incidence and adjacency roles, <code>binary_graph_theory</code> (<code>isa_edge</code> classifies objects, with one
-tail and head per edge),
+<code>near_ring_theory</code>, <code>poset_theory</code>, the graph theories over two sorts, vertices and edges,
+<code>graph_theory</code> with its incidence and adjacency roles, every edge joining two vertices, <code>directed_graph_theory</code> (one
+tail and one head per edge), <code>directed_labeled_graph_theory</code> (one label per edge, of a third sort)
 and <code>boolean_graph_theory</code> (at most one edge per ordered vertex pair), <code>tensor_theory</code> (a refinement of <code>rig_theory</code>
 whose walks keep their paths),
 <code>polynomial_theory</code> (a refinement of <code>ring_theory</code> whose summands are orthogonal: <code>expand</code> multiplies a polynomial out
 into its monomials and <code>factor</code>, its inverse, gathers them back, the <code>split</code> and <code>merge</code> instructions, for uri, rel and
 rec), <code>action_theory</code>
 (two-sorted: scalars with a sum of their own acting on a carrier, as a semiring acts on a semimodule, uri's masks on
-its data), and <code>monoid_action_theory</code> (a monoid acting, with no sum of scalars: the integers rotating uri's data).
+its data), <code>right_monoid_action_theory</code> (a monoid acting on a set by successive applications),
+and its refinement <code>monoid_action_theory</code> (a monoid acting by additive maps, as integers rotate uri data).
 Their roles and laws are tabled in the <a href="cat-instset-mtron.html">category graph</a> (<em>the algebraic theories</em>). A theory with
 several operations is keyed by its own name (<code>ring</code>), a theory with one by the family its operation binds (<code>add_monoid</code>
 for <code>plus</code>, <code>mul_group</code> for <code>mult</code>), a graph theory by <code>graph</code>, the tensor theory by <code>tensor</code>, the polynomial theory by
 <code>polynomial</code>, the action theory by
-<code>action</code>, uri rotation and derivative by <code>monoid_action_a</code> and <code>monoid_action_b</code>, uri concatenation and link by
+<code>action</code>, a right monoid action by <code>right_monoid_action</code> (carrier and scalar, respectively <code>int::T</code> and <code>int::T</code> for
+translation, <code>int{*}::T</code> and <code>nat::T</code> for forward skips on integer streams), uri rotation and derivative by <code>monoid_action_a</code> and <code>monoid_action_b</code>, uri concatenation and link by
 <code>ring_theory_a</code> and <code>ring_theory_b</code>, and a second structure over one sum by its operation's family and
 its theory's name (<code>shuffle_ring</code>, <code>shuffle_commutative_monoid</code>), but the Hadamard product of lsts, rels, uris and recs
 (<code>hmult</code>, <code>=o=</code>) by the product's name (<code>hadamard_ring</code>, <code>hadamard_commutative_monoid</code>). A declaration keyed by anything
@@ -1054,7 +1132,8 @@ The magma closure rule gathers the operation's whole result and tests it against
 For <code>int::T</code> that requires one integer. For <code>rel{*}::T</code> the empty bag and a bag containing multiple arrows both satisfy
 closure.</p>
 <p>A counterexample returns <code>false</code>. A sample outside the carrier, a missing witness, or a theory without
-stored rules returns <code>fail::</code>. Binary graph samples are classified by the instance's <code>isa_edge</code> instruction.</p>
+stored rules returns <code>fail::</code>. A graph theory's sorts are its carriers, <code>sort=&gt;[[V,va,vb],[E,ea]]</code>, its vertices and its
+edges, and a labeled graph's labels a third, <code>[L,l]</code>, so each sort has its own sample pool.</p>
 <p>A declaration is not documentation, and mtron acts on it:</p>
 <table>
 <thead>
@@ -1073,7 +1152,7 @@ root, unchanged, so the declaration's <code>obj</code> names the type that made 
 <pre><code class="language-mtron">mtron&gt; */farm/grams?decq.eq(*/m/real?decq)                 [-- true: grams declares nothing --]
 ==&gt;true
 mtron&gt; {/farm/grams::61.5,/farm/grams::57.25}.order()      [-- by real's order, the lighter egg first --]
-==&gt;fail::[inst apply failure: /farm/grams::T declares no order (at /m/inst/order@1)]@::proc/fail/21
+==&gt;fail::[inst apply failure: /farm/grams::T declares no order (at /m/inst/order@1)]@::proc/fail/24
 mtron&gt; /farm/grams::61.5 + /farm/grams::57.25              [-- by real's plus --]
 ==&gt;/farm/grams::118.75
 mtron&gt; /farm/grams::57.25.zero()                           [-- real's additive identity --]
@@ -1093,7 +1172,7 @@ the refinement does:</p>
 </table>
 <p>An age is a <code>nat</code> under 120. It sorts by nat's order, and its <code>plus</code> can leave it:</p>
 <pre><code class="language-mtron">mtron&gt; {/farm/age::29,/farm/age::7}.order()                [-- by nat's order --]
-==&gt;fail::[inst apply failure: /farm/age::T declares no order (at /m/inst/order@1)]@::proc/fail/24
+==&gt;fail::[inst apply failure: /farm/age::T declares no order (at /m/inst/order@1)]@::proc/fail/27
 mtron&gt; /farm/age::100 + 30                         [-- 130 is no age: the result is judged against the type --]
 ==&gt;fail::[inst apply failure: 130 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
 </code></pre>
@@ -1130,12 +1209,12 @@ inherited one stores nothing, and the type keeps following its path.</p>
 <p>A rec type has no order until it declares one, and the <code>poset</code>'s projection says what to compare. Hens compare by
 age:</p>
 <pre><code class="language-mtron">mtron&gt; {/farm/hen::[name=&gt;'punky',age=&gt;3],/farm/hen::[name=&gt;'snowbutt',age=&gt;7]}.order()   [-- a hen declares no order --]
-==&gt;fail::[inst apply failure: /farm/hen::T declares no order (at /m/inst/order@1)]@::proc/fail/27
+==&gt;fail::[inst apply failure: /farm/hen::T declares no order (at /m/inst/order@1)]@::proc/fail/30
 mtron&gt; /farm/hen?decq -&gt; decs::[obj=&gt;/farm/hen::T,theory=&gt;[poset=&gt;poset_theory::[order=&gt;&gt;&gt;age]]]
 ==&gt;decs::[obj=&gt;/farm/hen::T,
           theory=&gt;[poset=&gt;poset_theory::[order=&gt;rshift(age)]]]
 mtron&gt; {/farm/hen::[name=&gt;'punky',age=&gt;3],/farm/hen::[name=&gt;'snowbutt',age=&gt;7],/farm/hen::[name=&gt;'fuzzy feet',age=&gt;2]}.order()
-==&gt;fail::[inst apply failure: /farm/hen::T declares no order (at /m/inst/order@1)]@::proc/fail/30
+==&gt;fail::[inst apply failure: /farm/hen::T declares no order (at /m/inst/order@1)]@::proc/fail/33
 mtron&gt; /farm/hen::[name=&gt;'punky',age=&gt;3].lt(/farm/hen::[name=&gt;'snowbutt',age=&gt;7])      [-- true --]
 ==&gt;true
 </code></pre>
@@ -1151,7 +1230,7 @@ under 120). Two carriers share no order:</p>
 mtron&gt; hour::26.0.gt(minute::90.0)                         [-- true: 26 hours is more than 90 minutes --]
 ==&gt;true
 mtron&gt; {datetime::&lt;//2026.12:2/8/00/00/000?tz=+0000&gt;,'punky'}.order()   [-- a datetime and a str share no order --]
-==&gt;fail::[inst apply failure: str::T and uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@datetime share no order (at /m/inst/order@1)]@::proc/fail/33
+==&gt;fail::[inst apply failure: str::T and uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@datetime share no order (at /m/inst/order@1)]@::proc/fail/36
 </code></pre>
 <p>Which casts exist between two types, and the families they form, is read from the as-graph in the
 <a href="cat-instset-mtron.html">category graph</a>.</p>
@@ -1461,6 +1540,9 @@ mtron&gt; tree -&gt; rec[{left,right}{+}]::T@tree
 ==&gt;rec[{left,right}{+}]::T@/phaseshift/clstr/topo/tree
 mtron&gt; tree::[val=&gt;1,left=&gt;[val=&gt;2],right=&gt;[val=&gt;3,left=&gt;[val=&gt;4]]]&gt;&gt;val             [-- every node of a binary tree --]
 ==&gt;1
+==&gt;2
+==&gt;3
+==&gt;4
 mtron&gt; knight -&gt; rec::T@knight
 ==&gt;rec::T@knight
 mtron&gt; steed -&gt; rec[mount{-1}]::T@steed
@@ -1612,7 +1694,7 @@ mtron&gt; *skald.isa(falconer::T)
 this bundle declares <code>name</code>, <code>age</code>, <code>role</code> and <code>position</code>, not a position's <code>title</code>/<code>rank</code>:</p>
 <pre><code class="language-mtron">a fibered type: the declaration names and types the slots, the value names its fibers
 mtron&gt; ninja -&gt; rec::T@ninja
-==&gt;rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja
+==&gt;rec::T@ninja
 mtron&gt; position -&gt; rec::T@position
 ==&gt;rec::T@position
 mtron&gt; person -&gt; rec[role,position]::T[?[name=&gt;str::T,age=&gt;nat::T,role=&gt;ninja::T,position=&gt;position::T]]@person
@@ -1621,18 +1703,17 @@ mtron&gt; person -&gt; rec[role,position]::T[?[name=&gt;str::T,age=&gt;nat::T,ro
                            role=&gt;ninja::T,
                            position=&gt;position::T]]@person
 mtron&gt; marko -&gt; person[role,position]::[name=&gt;'marko',age=&gt;29,role=&gt;ninja::[name=&gt;'dark_assassin'],position=&gt;position::[title=&gt;'sniper',rank=&gt;5]]@marko
-==&gt;fail::[error at line 1, col 62: obj does not match ninja::T
-     [[name=&gt;'dark_assassin']
-         X=&gt;
-     rec::T[?[hp=&gt;int::T,weapon=&gt;uri::T]]@ninja
-     ────────────────────────────────────────────
-     [[noobj=&gt;[X=&gt;hp]]=&gt;[noobj=&gt;[X=&gt;int::T]],
-      [noobj=&gt;[X=&gt;weapon]]=&gt;[noobj=&gt;[X=&gt;uri::T]]]]
-     predicate apply failed on execution
-   	while constructing: ninja::[name=&gt;'dark_assassin']]
+==&gt;person[role,position]::[name=&gt;'marko',
+                           age=&gt;29,
+                           role=&gt;ninja::[name=&gt;'dark_assassin'],
+                           position=&gt;position::[title=&gt;'sniper',rank=&gt;5]]@marko
 mtron&gt; *marko&gt;&gt;name
+==&gt;'marko'
+==&gt;'dark_assassin'
 mtron&gt; *marko&gt;&gt;title
+==&gt;'sniper'
 mtron&gt; *marko&gt;&gt;age
+==&gt;29
 </code></pre>
 <p>The fibers a value names are carried by its own type, so <code>*marko.type()</code> reports the DECLARATION with the value's
 bracket — <code>rec[role,position]::T[?[…]]@person[role,position]</code> — while <code>*marko</code> still prints the value under that
@@ -1645,8 +1726,11 @@ mtron&gt; aim -&gt; |inst?&lt;=position(){ &gt;&gt;title }
 mtron&gt; shadow -&gt; |inst?&lt;=ninja(){ &gt;&gt;name }
 ==&gt;inst?&lt;=ninja(){rshift(name)}
 mtron&gt; *marko.aim()                    [-- dom=position: the position fiber's title --]
+==&gt;'sniper'
 mtron&gt; *marko.aim?&lt;=position()         [-- the same call with its type named at the call site --]
+==&gt;'sniper'
 mtron&gt; *marko.shadow()                 [-- dom=ninja: the role fiber's own name, never the position's title --]
+==&gt;'dark_assassin'
 </code></pre>
 <p>An untyped call is about every subject, so an instruction both fibers declare answers twice; <code>?&lt;=T</code> narrows it, and
 a typer stays on the bundle alone:</p>
@@ -1656,8 +1740,15 @@ mtron&gt; describe?dom=ninja -&gt; |inst?&lt;=ninja(){ 'a shadow' }
 mtron&gt; describe?dom=position -&gt; |inst?&lt;=position(){ 'sniper report' }
 ==&gt;inst?&lt;=position(){'sniper report'}
 mtron&gt; *marko.describe()               [-- both fibers declare a body: an unordered multiplicity --]
+==&gt;'a shadow'
+==&gt;'sniper report'
 mtron&gt; *marko.describe?&lt;=position()    [-- one fiber, one answer --]
+==&gt;'sniper report'
 mtron&gt; *marko.as(person[role]::T)      [-- a typer retypes the bundle alone: now only the role is a fiber --]
+==&gt;person[role]::[name=&gt;'marko',
+                  age=&gt;29,
+                  role=&gt;ninja::[name=&gt;'dark_assassin'],
+                  position=&gt;position::[title=&gt;'sniper',rank=&gt;5]]
 </code></pre>
 <h3>working rules</h3>
 <ul>
@@ -1668,7 +1759,9 @@ before you redefine it.</li>
 <li>A filter that refuses prints nothing; it does not answer <code>false</code>. Use what the filter passes, or <code>count()</code> it.</li>
 <li>Filter a mono literal with a dot: <code>5.?int::T</code>.</li>
 <li>A structural type admits by structure at a cast and at dispatch, whatever the value is named; a nominal type admits
-by name. Give a type a predicate when its values can be told apart by what they hold, and a name when they cannot.</li>
+by name, and by the predicates of the types above it. A cast to a type with a constructor admits what the
+constructor built from the value. Give a type a predicate when its values can be told apart by what they hold, and a
+name when they cannot.</li>
 <li>Name types and variables in lowercase: a relative uri in capitals is a generic.</li>
 <li>Declare algebras at absolute addresses; a relative name's <code>?decq</code> answers its binding.</li>
 <li>Compare values of different types only after casting them into one type with <code>as()</code>.</li>

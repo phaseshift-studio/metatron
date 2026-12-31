@@ -130,6 +130,10 @@
         <a href="../../../index.html" title="metatron"><img src="../../../images/favicon-32x32.png" alt="PhaseShift Studio"></a>
         <a href="http://phaseshift.studio">PhaseShift Studio</a>
     </h2>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse"
+            aria-controls="navbarCollapse" aria-expanded="false" aria-label="Navigation">
+        <span class="navbar-toggler-icon"></span>
+    </button>
     <div class="collapse navbar-collapse" id="navbarCollapse">
         <div class="navbar-nav ms-auto p-4 p-lg-0">
             <!----------------------------------------------------------------------------------------------------------
@@ -266,6 +270,10 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/geo/geo.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/geo/test/geo.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/geo/doc/geo.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/geo/doc/geo.doc.md">md</a></span>
                     </li>
                     <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/location/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>location</a>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/location/location.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/location/test/location.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/location/doc/location.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/location/doc/location.doc.md">md</a></span>
+                    </li>
+                    <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
                         <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/mtrx/mtrx.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/mtrx/test/mtrx.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a></span>
                     </li>
@@ -275,6 +283,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
             <!----------------------------------------------------------------------------------------------------------
              ----------------------------------- TRACTATUS LINK --------------------------------------------------------
              ---------------------------------------------------------------------------------------------------------->
+            <li class="nav-item library" hidden>
+                <button class="nav-link dropdown-toggle" type="button" aria-expanded="false"
+                        aria-controls="library-browser">Library</button>
+                <div id="library-browser" hidden>
+                    <span class="library-label">Collections</span>
+                </div>
+            </li>
             <li class="nav-item">
                 <a class="nav-link" href="../../../tractatus/index.html">the
                     tractatus</a>
@@ -458,6 +473,32 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 </ul>
             </li>
             <!-- ARTICLES-MENU:END -->
+            <!-- JOURNAL-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="journal-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">journal</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="journal-dropdown">
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../journal/an-agents-perspective-on-metatron.html"><i
+                                class="bi bi-journal-text icon-color me-2 isa-row"></i>An agent&#39;s perspective on metatron</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../journal/an-agents-perspective-on-metatron.html">html</a>
+                            <a class="article-format" href="../../../journal/an-agents-perspective-on-metatron.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../journal/the-one-at-the-root.html"><i
+                                class="bi bi-journal-text icon-color me-2 isa-row"></i>The one at the root</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../journal/the-one-at-the-root.html">html</a>
+                            <a class="article-format" href="../../../journal/the-one-at-the-root.md">md</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!-- JOURNAL-MENU:END -->
             <!----------------------------------------------------------------------------------------------------------
             ----------------------------------- APPS DROPDOWN ----------------------------------------------------------
             ----------------------------------------------------------------------------------------------------------->
@@ -483,6 +524,14 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 class="bi bi-git icon-color me-2 isa-row"></i>git-graph</a>
                         <span class="article-formats">
                             <a class="article-format" href="../../../apps/git-graph/git-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../apps/location.html"><i
+                                class="bi bi-geo-alt icon-color me-2 isa-row"></i>location</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../apps/location/location.app.mtron">mtron</a>
                         </span>
                     </li>
                 </ul>
@@ -874,6 +923,17 @@ compile-time typing only), a gather or barrier, an initial instruction seeding t
 range to the named type. An instruction that cannot be resolved stays for run-time resolution: the code is
 semi-resolved, not failed.</p>
 <h4>type</h4>
+<p><code>~::compiler/process/typer/refuse_redefinition</code> defaults to <code>true</code>. When a new declaration changes an existing type,
+the typer warns and keeps the original. Clear the name with <code>human -&gt; noobj</code> before defining it again.
+A boot header can set <code>typer =&gt; [refuse_redefinition =&gt; false]</code> to allow silent replacement. A pushed frame inherits
+the setting and can change it independently.</p>
+<pre><code class="language-mtron">mtron&gt; push(~::type_policy::)
+mtron&gt; ~::compiler/process/typer/refuse_redefinition -&gt; false
+==&gt;false
+mtron&gt; *~::compiler/process/typer/refuse_redefinition
+==&gt;false
+mtron&gt; pop()
+</code></pre>
 <p><code>typer::T</code> holds the frame's check points at <code>~::compiler/process/typer/check</code>, one <code>bool::T</code> each: <code>code_resolve</code>,
 <code>inst_rng</code>,
 <code>inst_dom</code>, <code>type_pred</code>, <code>obj_write</code>. The boot default enables every point except <code>code_resolve</code>; a boot profile
@@ -912,10 +972,10 @@ copies of a lst's own letters it holds that the words a sum or <code>as(uri::T)<
 together (<code>[{a,b}]{1,6}</code>), and <code>rec</code> for the powers a rec's span joins and the copies of its walks
 a power, or a range's sum, holds (<code>[a=&gt;b]{n}</code>, each power of a range, the closure <code>{+}</code>, which stops at the first power
 that holds no
-walk). A span past its bound fails, so a cycle's closure does, and a boot profile overrides a bound with
+traversal), and <code>str</code> for the copies of a str the str sum lays end to end (<code>{n}'a'.sum()</code>). A span past its bound fails, so a cycle's closure does, and a boot profile overrides a bound with
 <code>typer/unfold =&gt; [uri =&gt; 1000]</code>:</p>
 <pre><code class="language-mtron">mtron&gt; *~::compiler/process/typer/unfold
-==&gt;[uri=&gt;100,lst=&gt;100,rec=&gt;100]
+==&gt;[uri=&gt;100,lst=&gt;100,rec=&gt;100,str=&gt;100]
 mtron&gt; &lt;a/b&gt;{2}
 ==&gt;a/b/a/b
 mtron&gt; [5{3}]
@@ -1055,11 +1115,11 @@ analysis, pulled on demand (the mtron form of a recording rule):</p>
 <pre><code class="language-mtron">mtron&gt; */m/mach/thread?docq
 ==&gt;docs::[obj=&gt;/m/mach/thread::T,
           args=&gt;[
-           {?}loop=&gt;'delay to repeat code evaluation (default is evaluate once)',
-           {?}time=&gt;'the datetime::T when the thread was started',
            code=&gt;&quot;the thread's executing code&quot;,
            {?}rhs=&gt;'the right-hand side: the last result the thread produced, p...',
-           {?}source=&gt;'what spawned the thread, pointed to by its vid: the thread ...'],
+           {?}source=&gt;'what spawned the thread, pointed to by its vid: the thread ...',
+           {?}loop=&gt;'delay to repeat code evaluation (default is evaluate once)',
+           {?}time=&gt;'the datetime::T when the thread was started'],
           desc=&gt;'the thread base type']
 </code></pre>
 <table>
@@ -1284,10 +1344,10 @@ while its dispatch answers a ping, a server while its socket is bound. <code>*~:
 <pre><code class="language-mtron">mtron&gt; */m/mach/network_supervisor?docq
 ==&gt;docs::[obj=&gt;network_supervisor::T,
           args=&gt;[
-           status=&gt;&quot;the supervisor thread's state: run, pause, or stop&quot;,
            retry=&gt;'maximum consecutive failed reconnects per peer (default 5, ...',
            last=&gt;'check: time the latest check began; failure: peer and time ...',
-           {?}retrying=&gt;'active reconnects by peer key: failures completed, status w...'],
+           {?}retrying=&gt;'active reconnects by peer key: failures completed, status w...',
+           status=&gt;&quot;the supervisor thread's state: run, pause, or stop&quot;],
           desc=&gt;&quot;the per-level reconciler that keeps a network's index true:...&quot;,
           example=&gt;['network_supervisor::[=&gt;] [-- start supervising the current ...']]
 </code></pre>

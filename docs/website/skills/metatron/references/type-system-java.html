@@ -130,6 +130,10 @@
         <a href="../../../index.html" title="metatron"><img src="../../../images/favicon-32x32.png" alt="PhaseShift Studio"></a>
         <a href="http://phaseshift.studio">PhaseShift Studio</a>
     </h2>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse"
+            aria-controls="navbarCollapse" aria-expanded="false" aria-label="Navigation">
+        <span class="navbar-toggler-icon"></span>
+    </button>
     <div class="collapse navbar-collapse" id="navbarCollapse">
         <div class="navbar-nav ms-auto p-4 p-lg-0">
             <!----------------------------------------------------------------------------------------------------------
@@ -266,6 +270,10 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/geo/geo.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/geo/test/geo.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/geo/doc/geo.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/geo/doc/geo.doc.md">md</a></span>
                     </li>
                     <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/location/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>location</a>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/location/location.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/location/test/location.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/location/doc/location.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/location/doc/location.doc.md">md</a></span>
+                    </li>
+                    <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
                         <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/mtrx/mtrx.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/mtrx/test/mtrx.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a></span>
                     </li>
@@ -275,6 +283,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
             <!----------------------------------------------------------------------------------------------------------
              ----------------------------------- TRACTATUS LINK --------------------------------------------------------
              ---------------------------------------------------------------------------------------------------------->
+            <li class="nav-item library" hidden>
+                <button class="nav-link dropdown-toggle" type="button" aria-expanded="false"
+                        aria-controls="library-browser">Library</button>
+                <div id="library-browser" hidden>
+                    <span class="library-label">Collections</span>
+                </div>
+            </li>
             <li class="nav-item">
                 <a class="nav-link" href="../../../tractatus/index.html">the
                     tractatus</a>
@@ -458,6 +473,32 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 </ul>
             </li>
             <!-- ARTICLES-MENU:END -->
+            <!-- JOURNAL-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="journal-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">journal</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="journal-dropdown">
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../journal/an-agents-perspective-on-metatron.html"><i
+                                class="bi bi-journal-text icon-color me-2 isa-row"></i>An agent&#39;s perspective on metatron</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../journal/an-agents-perspective-on-metatron.html">html</a>
+                            <a class="article-format" href="../../../journal/an-agents-perspective-on-metatron.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../journal/the-one-at-the-root.html"><i
+                                class="bi bi-journal-text icon-color me-2 isa-row"></i>The one at the root</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../journal/the-one-at-the-root.html">html</a>
+                            <a class="article-format" href="../../../journal/the-one-at-the-root.md">md</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!-- JOURNAL-MENU:END -->
             <!----------------------------------------------------------------------------------------------------------
             ----------------------------------- APPS DROPDOWN ----------------------------------------------------------
             ----------------------------------------------------------------------------------------------------------->
@@ -483,6 +524,14 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 class="bi bi-git icon-color me-2 isa-row"></i>git-graph</a>
                         <span class="article-formats">
                             <a class="article-format" href="../../../apps/git-graph/git-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../apps/location.html"><i
+                                class="bi bi-geo-alt icon-color me-2 isa-row"></i>location</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../apps/location/location.app.mtron">mtron</a>
                         </span>
                     </li>
                 </ul>
@@ -602,8 +651,10 @@ Type natType = T(f(&quot;/m/int&quot;), f(&quot;nat&quot;),
     isa_(rec(uri(&quot;gt&quot;), jnt(0))).tryToInst(),   // predicate Call
     null);                                        // no constructor
 </code></pre>
-<p>The <code>T()</code> factory caches by VID in the Router — subsequent calls with the same VID return the cached type. <strong>Clear the cache</strong> if you need to redefine a type:</p>
-<pre><code class="language-java">Router.writeToSpace(myVID, noobj());   // clear existing
+<p><code>MType.T()</code> consults <code>Typer.Helper.refuseRedefinition()</code> when a definition differs from the registered type.
+The default is to warn and retain the original. Setting <code>typer/refuse_redefinition</code> to <code>false</code> permits silent
+replacement. With the default policy, clear the name before declaring the new type.</p>
+<pre><code class="language-java">Machine.write(myVID, noobj());   // clear existing
 T(..., myVID, ...);                    // create fresh
 </code></pre>
 <h4>The <code>TypeBuilder</code> API</h4>
@@ -693,8 +744,8 @@ Call predicate = jvm.get0();   // tests values (null or noobj if none)
 Call constructor = jvm.get1(); // transforms values (null or noobj if none)
 </code></pre>
 <ul>
-<li><strong>Predicate</strong> (<code>jvm.get0()</code>): Tests whether a value qualifies as this type. Applied by <code>test()</code> and the first stage of <code>as()</code>.</li>
-<li><strong>Constructor</strong> (<code>jvm.get1()</code>): Transforms a value to fit the type. Applied by <code>as()</code> when the predicate fails. If absent, <code>as()</code> is a pure test (fails on non-members), save under a sum: where <code>type_pred</code> type checks construction, <code>as()</code> of a sum re-tags the value with the one term that holds it, as construction does (<code>1.as(ab::T)</code> is <code>1</code> under <code>&lt;/m/{int,str}&gt;::T@ab</code>), and refuses a value two terms hold (ambiguous).</li>
+<li><strong>Predicate</strong> (<code>jvm.get0()</code>): Tests whether a value qualifies as this type. Applied by <code>test()</code>, and to what the constructor built by <code>as()</code>, <code>::</code> and a retag.</li>
+<li><strong>Constructor</strong> (<code>jvm.get1()</code>): Transforms a value to fit the type. Every construction runs it in <code>Obj.Helper.construct(obj, type, name, cast)</code>: a literal's (<code>::</code>), a cast's (<code>as()</code>, unless the value already carries the type's name) and a retag's (<code>objClone</code>, when the new tid names a type with a constructor). That step names what was built (a copy, or in place for an obj of a class of its own), type checks it (always for a cast, through <code>objTypeCheck</code> where <code>type_pred</code> is on otherwise) and closes what the check refuses. Operand alignment (<code>Inst.Helper.alignLHSType</code>/<code>alignRHSType</code>) casts only a member, so a comparison never builds one. If absent, <code>as()</code> is a pure test (fails on non-members), save under a sum: where <code>type_pred</code> type checks construction, <code>as()</code> of a sum re-tags the value with the one term that holds it, as construction does (<code>1.as(ab::T)</code> is <code>1</code> under <code>&lt;/m/{int,str}&gt;::T@ab</code>), and refuses a value two terms hold (ambiguous).</li>
 </ul>
 <p>A structural type has a predicate; a nominal type does not. Either can have a constructor.</p>
 <h4>Predicate stack</h4>
@@ -796,6 +847,8 @@ c.contains(other)   // this is broader than or equal to other
 c.plus(other)       // ring addition (sums mins and maxes)
 c.mult(other)       // interval product (every pairwise product, min to max)
 c.span(other)       // narrowest interval containing both (NEW)
+c.bound()           // the upper bound as a long, for a reducer weighing copies; an open one refuses
+                    //   (&quot;stream runs to infinity and does not converge&quot;), a named one is not stated
 c.isZero()          // [0,0]
 c.isMaybe()         // [0,1]
 c.isSome()          // [1,∞)
@@ -812,6 +865,9 @@ cInt.of(null,5).span(cInt.of(2,7))    // (-∞,7]
 <h4><code>findLCD(List&lt;Type&gt;)</code> — original, nominal-only</h4>
 <ul>
 <li>Finds the most specific nominal ancestor via <code>isRefinementOf</code> walk</li>
+<li>A parameterized ancestor is common by its base alone where the types' own parameters differ: <code>knows</code>
+(<code>rel[person,person]</code>) and <code>created</code> (<code>rel[person,software]</code>) meet at <code>rel</code>, and two <code>rel[int,int]</code> types keep
+<code>rel[int,int]</code></li>
 <li>Does NOT merge predicates (loses all structural info)</li>
 <li>Uses <code>cInt::plus</code> for coefficient (bug: should use <code>span</code>)</li>
 <li>Preserved for backward compatibility</li>
@@ -875,8 +931,9 @@ if (predObj.isRec()) {
 <p>There is no global registry: the type-check state is the <code>typer::T</code> stage's own rec, at <code>::compiler/process/typer/check</code>. It is
 one <code>bool::T</code> per check point, grouped under <code>check</code> so the typer can grow other features beside them (and so a point
 can later become a finer realization than true/false):</p>
-<pre><code>typer::[check=&gt;[code_resolve=&gt;false, inst_rng=&gt;true, inst_dom=&gt;true, type_pred=&gt;true, obj_write=&gt;true],
-        unfold=&gt;[uri=&gt;100, lst=&gt;100, rec=&gt;100], verify=&gt;…, audit=&gt;…, analyzer=&gt;…]
+<pre><code>typer::[refuse_redefinition=&gt;true,
+        check=&gt;[code_resolve=&gt;false, inst_rng=&gt;true, inst_dom=&gt;true, type_pred=&gt;true, obj_write=&gt;true],
+        unfold=&gt;[uri=&gt;100, lst=&gt;100, rec=&gt;100, str=&gt;100], verify=&gt;…, audit=&gt;…, analyzer=&gt;…]
 </code></pre>
 <p>The boot default is every point on except <code>code_resolve</code>; a boot profile names only the points it overrides
 (<code>typer/check =&gt; [code_resolve =&gt; true]</code>).</p>
@@ -933,7 +990,8 @@ Machine.current().compiler().typer().at(&quot;check/inst_dom&quot;, BOOL_TRUE, P
 <p>Enforcement sites ask the gateway (<code>Typer.Helper</code>), never a static set: the processor before invoking, the space
 before a write, the obj before a type-predicate test, the selector before a dynamic resolution.</p>
 <p>Beside <code>check</code>, the typer's <code>unfold</code> field bounds how many copies a span may unfold into, one <code>int::T</code> per carrier
-(<code>unfold=&gt;[uri=&gt;100, lst=&gt;100, rec=&gt;100]</code> by default; a boot profile overrides with <code>typer/unfold =&gt; [uri =&gt; 1000]</code>).
+(<code>unfold=&gt;[uri=&gt;100, lst=&gt;100, rec=&gt;100, str=&gt;100]</code> by default; a boot profile overrides with
+<code>typer/unfold =&gt; [uri =&gt; 1000]</code>).
 The sites that unfold a span ask <code>Typer.Helper.unfolds</code>, which answers the span or throws past the bound. Three are a
 uri's path: <code>mParser.m_uri</code> for <code>&lt;w&gt;{n}</code>, <code>MUri.clone</code> for a span a uri takes from its lhs, and <code>pow(n)</code>. Three are a
 lst's: <code>Lst.Helper.laid</code> for the copies laid along a lst axis (<code>[3{2}]</code>); <code>Lst.Helper.power</code> and its <code>copies</code> for a
@@ -943,10 +1001,11 @@ built, and its sum by its powers' copies together, as a rec's range is by its po
 the words a sum or <code>as(uri::T)</code> expands a lst into, measured before any is built and bounded, as a rec's powers are, by
 the copies of the lst's own letters it holds, each sub-word its copies share held once and each brace they share read
 once, so nested spans of sub-words cannot hide their words.
-The last is <code>Rec.Helper.power</code>, which the rec parser calls for
+Then <code>Rec.Helper.power</code>, which the rec parser calls for
 <code>[…]{n}</code>: a finite span is bounded by its largest power, an open one (<code>{+}</code>, <code>{*}</code>) by each power that holds a walk,
 and every power past the first, and the sum a range builds, by the copies of the rec's walks it holds, since a cycle
-with a branch doubles them at every power.
+with a branch doubles them at every power. And the str sum (<code>mInsts.repeated</code>) asks <code>Typer.Helper.unfolds</code> for the
+copies of each str it lays end to end (<code>{n}'a'.sum()</code>, <code>Typer.UNFOLD_STR</code>).
 A span of one copy (the unit, the obj, its converse) reads no state:</p>
 <pre><code class="language-java">fURI.Helper.power(path, Typer.Helper.unfolds(Typer.UNFOLD_URI, n));   // &lt;w&gt;{n}: |n| copies of the path, or a fail
 Rec.Helper.power(rec, cInt.of(2L));                                     // [a=&gt;b,b=&gt;c]{2}: the join's square, [a=&gt;[b=&gt;c]]

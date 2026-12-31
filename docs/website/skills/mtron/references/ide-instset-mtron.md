@@ -138,6 +138,10 @@ mtron> @/dev/scratch >>= +[command => [mvn_build => !ide:command('mvn -f src/tes
 mtron> */dev/scratch/command/mvn_clean
 ==>/m/dev/ide/inst/command/runner?result<=(to=>#?dom=str::T){<j>}
 mtron> */dev/scratch/command/mvn_build>>output
+==>fail::[unable to determine inst function:
+   	[[to=><#?dom=str>::T], <j>, noobj]  => /m/inst/rshift?<=/m/dev/ide/inst/command/runner?rng=/m/dev/ide/result&dom=#{?}&args=[#?dom=/m/str](output)@<1>   | [inst]
+   	</m/dev/ide/inst/command/runner?rng=result&dom=#{?}&args=[#?dom=/m/str]>::T  => </m/dev/ide/inst/command/runner?rng=result&dom=#{?}&args=[#?dom=/m/str]>::T   |  \_dom
+   	</m/dev/ide/inst/command/runner?rng=result&dom=#{?}&args=[#?dom=/m/str]>::T ==> [output]   |  \_args]
 ```
 The project's uri subgraph (tree) can be displayed using the `tree_widget::T` widget.
 

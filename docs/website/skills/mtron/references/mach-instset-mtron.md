@@ -338,6 +338,19 @@ semi-resolved, not failed.
 
 ### type
 
+`~::compiler/process/typer/refuse_redefinition` defaults to `true`. When a new declaration changes an existing type,
+the typer warns and keeps the original. Clear the name with `human -> noobj` before defining it again.
+A boot header can set `typer => [refuse_redefinition => false]` to allow silent replacement. A pushed frame inherits
+the setting and can change it independently.
+
+```mtron
+mtron> push(~::type_policy::)
+mtron> ~::compiler/process/typer/refuse_redefinition -> false
+==>false
+mtron> *~::compiler/process/typer/refuse_redefinition
+==>false
+mtron> pop()
+```
 `typer::T` holds the frame's check points at `~::compiler/process/typer/check`, one `bool::T` each: `code_resolve`,
 `inst_rng`,
 `inst_dom`, `type_pred`, `obj_write`. The boot default enables every point except `code_resolve`; a boot profile
@@ -380,12 +393,12 @@ copies of a lst's own letters it holds that the words a sum or `as(uri::T)` expa
 together (`[{a,b}]{1,6}`), and `rec` for the powers a rec's span joins and the copies of its walks
 a power, or a range's sum, holds (`[a=>b]{n}`, each power of a range, the closure `{+}`, which stops at the first power
 that holds no
-walk). A span past its bound fails, so a cycle's closure does, and a boot profile overrides a bound with
+traversal), and `str` for the copies of a str the str sum lays end to end (`{n}'a'.sum()`). A span past its bound fails, so a cycle's closure does, and a boot profile overrides a bound with
 `typer/unfold => [uri => 1000]`:
 
 ```mtron
 mtron> *~::compiler/process/typer/unfold
-==>[uri=>100,lst=>100,rec=>100]
+==>[uri=>100,lst=>100,rec=>100,str=>100]
 mtron> <a/b>{2}
 ==>a/b/a/b
 mtron> [5{3}]
@@ -543,11 +556,11 @@ mtron> ~::net/analyzer/total -> !*~::net/analyzer/analysis/wire/sent.plus(*~::ne
 mtron> */m/mach/thread?docq
 ==>docs::[obj=>/m/mach/thread::T,
           args=>[
-           {?}loop=>'delay to repeat code evaluation (default is evaluate once)',
-           {?}time=>'the datetime::T when the thread was started',
            code=>"the thread's executing code",
            {?}rhs=>'the right-hand side: the last result the thread produced, p...',
-           {?}source=>'what spawned the thread, pointed to by its vid: the thread ...'],
+           {?}source=>'what spawned the thread, pointed to by its vid: the thread ...',
+           {?}loop=>'delay to repeat code evaluation (default is evaluate once)',
+           {?}time=>'the datetime::T when the thread was started'],
           desc=>'the thread base type']
 ```
 | key    | value                                                            |
@@ -776,10 +789,10 @@ while its dispatch answers a ping, a server while its socket is bound. `*~::net/
 mtron> */m/mach/network_supervisor?docq
 ==>docs::[obj=>network_supervisor::T,
           args=>[
-           status=>"the supervisor thread's state: run, pause, or stop",
            retry=>'maximum consecutive failed reconnects per peer (default 5, ...',
            last=>'check: time the latest check began; failure: peer and time ...',
-           {?}retrying=>'active reconnects by peer key: failures completed, status w...'],
+           {?}retrying=>'active reconnects by peer key: failures completed, status w...',
+           status=>"the supervisor thread's state: run, pause, or stop"],
           desc=>"the per-level reconciler that keeps a network's index true:...",
           example=>['network_supervisor::[=>] [-- start supervising the current ...']]
 ```

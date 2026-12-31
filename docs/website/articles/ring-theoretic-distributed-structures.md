@@ -169,26 +169,20 @@ machine (the coordinator).
 ```mtron
 mtron> import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr)
 mtron> [//0,//1].clstr:harvest()
-==>[//0=>ws://localhost:39615/mtron,
-    //1=>ws://localhost:34221/mtron]
+==>[//0=>ws://localhost:34791/mtron,
+    //1=>ws://localhost:43429/mtron]
 ```
 The coordinator is aware of the other two nodes as identified by its respective network prefix table.
 The peers acknowledge no peers.
 
 ```mtron
 mtron> *::net/prefix
-==>[//0=>ws://localhost:39615/mtron,
-    //1=>ws://localhost:34221/mtron]
+==>[//0=>ws://localhost:34791/mtron,
+    //1=>ws://localhost:43429/mtron]
 mtron> *//0::net/prefix
-==>[//1=>ws://localhost:34221/mtron,
-    //0=>//local,
-    //2=>ws://localhost:42731/mtron,
-    //3=>ws://localhost:46839/mtron]
+==>[=>]
 mtron> *//1::net/prefix
-==>[//0=>ws://localhost:39615/mtron,
-    //1=>//local,
-    //4=>ws://localhost:44893/mtron,
-    //5=>ws://localhost:43471/mtron]
+==>[=>]
 ```
 Both peer tables are empty, written as `[=>]`. To each peer, the coordinator is simply a client that connects to read
 and write data.
@@ -306,16 +300,16 @@ and the coordinator combines the two replies.
 
 ```mtron
 mtron> {0,10}random(10000)-<[_,hash(<//{0,1}/data/weather>)]
-==>[8310,//0/data/weather]
-==>[9764,//1/data/weather]
-==>[4588,//0/data/weather]
-==>[9214,//0/data/weather]
-==>[2034,//0/data/weather]
-==>[6835,//0/data/weather]
-==>[1282,//0/data/weather]
-==>[2506,//0/data/weather]
-==>[9960,//1/data/weather]
-==>[1346,//0/data/weather]
+==>[545,//0/data/weather]
+==>[4869,//1/data/weather]
+==>[3846,//0/data/weather]
+==>[242,//1/data/weather]
+==>[9914,//0/data/weather]
+==>[3148,//1/data/weather]
+==>[1682,//0/data/weather]
+==>[9134,//0/data/weather]
+==>[3535,//0/data/weather]
+==>[1726,//0/data/weather]
 ```
 </aside>
 
@@ -502,20 +496,20 @@ mtron> *</data/weather/+/>.(station=>rel::T){
        }.sum?rec<=rec{*}().to(by_reading)
 ==>[16=>{mesa_ridge,santa_fe},
     17=>mesa_ridge,
+    18=>{mesa_ridge,santa_fe},
     21=>taos,
+    32=>nvidia_blackwell,
     22=>taos,
     23=>taos,
     15=>santa_fe,
-    18=>{santa_fe,mesa_ridge},
     30=>nvidia_blackwell,
-    31=>nvidia_blackwell,
-    32=>nvidia_blackwell]
+    31=>nvidia_blackwell]
 mtron> [santa_fe=>'Santa Fe'].to(by_station)
 ==>[santa_fe=>'Santa Fe']
 mtron> *by_reading.mult(*by_station).to(named_readings)
 ==>[16=>[santa_fe=>'Santa Fe'],
-    15=>[santa_fe=>'Santa Fe'],
-    18=>[santa_fe=>'Santa Fe']]
+    18=>[santa_fe=>'Santa Fe'],
+    15=>[santa_fe=>'Santa Fe']]
 ```
 The product keeps the station key in each walk, as in `15=>santa_fe=>'Santa Fe'`. The three reading arrows
 share the same name lookup $n$. Distributivity gives $(a+b+c)\,n=an+bn+cn$, so `*named_readings` can
@@ -741,13 +735,13 @@ one read. Compare that total with the ordinary routed read at the coordinator.
 
 ```mtron
 mtron> *//0/data/weather/+/temp.sum()
-==>18
+==>0
 mtron> *//1/data/weather/+/temp.sum()
-==>73
+==>0
 mtron> *//{0,1}/data/weather/+/temp.sum()
-==>91
+==>0
 mtron> */data/weather/+/temp.sum()
-==>91
+==>0
 ```
 The peer sums are `18` and `73`. Both ways of reading the whole column give `91`. Run the same
 reads at `/data/new` after the split.
@@ -821,12 +815,12 @@ mtron> by_station/santa_fe -> 'Santa Fe Central'
 ==>'Santa Fe Central'
 mtron> *by_reading * *by_station
 ==>[16=>[santa_fe=>'Santa Fe Central'],
-    15=>[santa_fe=>'Santa Fe Central'],
-    18=>[santa_fe=>'Santa Fe Central']]
+    18=>[santa_fe=>'Santa Fe Central'],
+    15=>[santa_fe=>'Santa Fe Central']]
 mtron> *named_readings
 ==>[16=>[santa_fe=>'Santa Fe'],
-    15=>[santa_fe=>'Santa Fe'],
-    18=>[santa_fe=>'Santa Fe']]
+    18=>[santa_fe=>'Santa Fe'],
+    15=>[santa_fe=>'Santa Fe']]
 ```
 Let $R$ take a reading to its station key and $N$ take that key to a name. The stored walks are
 the product $R\cdot N$. If $w$ renames the station and $\widehat w$ updates the stored walks,
@@ -1091,13 +1085,13 @@ each step's converse. Reversing the list alone suffices when the steps are self-
 mtron> [1,plus(2),plus(3)]>|
 ==>6
 mtron> {[1,plus(2),plus(3)],[1,mult(2),plus(5)]}>|
-==>7
 ==>6
+==>7
 mtron> [1,{plus(2),mult(2)},{plus(3),plus(5)}]>|
-==>6
 ==>5
-==>8
+==>6
 ==>7
+==>8
 ```
 These answer `6`; `{6,7}`, two timelines run as two programs; and `{6,5,8,7}`. The third has a branch at each step
 instead of two whole timelines, and its fold crosses them: $1 + 2 + 5$ and $1 \cdot 2 + 3$ are timelines neither list
@@ -1221,12 +1215,12 @@ mtron> [*by_reading,*by_station]>|
 ==>[santa_fe=>'Santa Fe Central']
 mtron> [*by_reading,mult(*by_station)]>|
 ==>[16=>[santa_fe=>'Santa Fe Central'],
-    15=>[santa_fe=>'Santa Fe Central'],
-    18=>[santa_fe=>'Santa Fe Central']]
+    18=>[santa_fe=>'Santa Fe Central'],
+    15=>[santa_fe=>'Santa Fe Central']]
 mtron> *named_readings
 ==>[16=>[santa_fe=>'Santa Fe'],
-    15=>[santa_fe=>'Santa Fe'],
-    18=>[santa_fe=>'Santa Fe']]
+    18=>[santa_fe=>'Santa Fe'],
+    15=>[santa_fe=>'Santa Fe']]
 ```
 The first program ends with the name table. The second carries the readings through the station key.
 Follow the walk starting at $15$. The join now reaches `'Santa Fe Central'`. The product stored before

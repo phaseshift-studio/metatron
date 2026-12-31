@@ -130,6 +130,10 @@
         <a href="../../index.html" title="metatron"><img src="../../images/favicon-32x32.png" alt="PhaseShift Studio"></a>
         <a href="http://phaseshift.studio">PhaseShift Studio</a>
     </h2>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse"
+            aria-controls="navbarCollapse" aria-expanded="false" aria-label="Navigation">
+        <span class="navbar-toggler-icon"></span>
+    </button>
     <div class="collapse navbar-collapse" id="navbarCollapse">
         <div class="navbar-nav ms-auto p-4 p-lg-0">
             <!----------------------------------------------------------------------------------------------------------
@@ -266,6 +270,10 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         <span class="article-formats"><a class="article-format" href="../../lib/phaseshift/geo/geo.instset.mtron">isa</a><a class="article-format" href="../../lib/phaseshift/geo/test/geo.test.mtron">test</a><a class="article-format" href="../../lib/phaseshift/geo/doc/geo.doc.html">html</a><a class="article-format" href="../../lib/phaseshift/geo/doc/geo.doc.md">md</a></span>
                     </li>
                     <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../lib/phaseshift/location/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>location</a>
+                        <span class="article-formats"><a class="article-format" href="../../lib/phaseshift/location/location.instset.mtron">isa</a><a class="article-format" href="../../lib/phaseshift/location/test/location.test.mtron">test</a><a class="article-format" href="../../lib/phaseshift/location/doc/location.doc.html">html</a><a class="article-format" href="../../lib/phaseshift/location/doc/location.doc.md">md</a></span>
+                    </li>
+                    <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
                         <span class="article-formats"><a class="article-format" href="../../lib/phaseshift/mtrx/mtrx.instset.mtron">isa</a><a class="article-format" href="../../lib/phaseshift/mtrx/test/mtrx.test.mtron">test</a><a class="article-format" href="../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a><a class="article-format" href="../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a></span>
                     </li>
@@ -275,6 +283,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
             <!----------------------------------------------------------------------------------------------------------
              ----------------------------------- TRACTATUS LINK --------------------------------------------------------
              ---------------------------------------------------------------------------------------------------------->
+            <li class="nav-item library" hidden>
+                <button class="nav-link dropdown-toggle" type="button" aria-expanded="false"
+                        aria-controls="library-browser">Library</button>
+                <div id="library-browser" hidden>
+                    <span class="library-label">Collections</span>
+                </div>
+            </li>
             <li class="nav-item">
                 <a class="nav-link" href="../../tractatus/index.html">the
                     tractatus</a>
@@ -458,6 +473,32 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 </ul>
             </li>
             <!-- ARTICLES-MENU:END -->
+            <!-- JOURNAL-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="journal-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">journal</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="journal-dropdown">
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../journal/an-agents-perspective-on-metatron.html"><i
+                                class="bi bi-journal-text icon-color me-2 isa-row"></i>An agent&#39;s perspective on metatron</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../journal/an-agents-perspective-on-metatron.html">html</a>
+                            <a class="article-format" href="../../journal/an-agents-perspective-on-metatron.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../journal/the-one-at-the-root.html"><i
+                                class="bi bi-journal-text icon-color me-2 isa-row"></i>The one at the root</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../journal/the-one-at-the-root.html">html</a>
+                            <a class="article-format" href="../../journal/the-one-at-the-root.md">md</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!-- JOURNAL-MENU:END -->
             <!----------------------------------------------------------------------------------------------------------
             ----------------------------------- APPS DROPDOWN ----------------------------------------------------------
             ----------------------------------------------------------------------------------------------------------->
@@ -483,6 +524,14 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 class="bi bi-git icon-color me-2 isa-row"></i>git-graph</a>
                         <span class="article-formats">
                             <a class="article-format" href="../../apps/git-graph/git-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../apps/location.html"><i
+                                class="bi bi-geo-alt icon-color me-2 isa-row"></i>location</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../apps/location/location.app.mtron">mtron</a>
                         </span>
                     </li>
                 </ul>
@@ -817,19 +866,19 @@ instruction calls. Append <code>.explain()</code> to any expression to get its s
 and the unsugar'd text table is the lazy <code>&gt;&gt;format</code> inst (materialized in the interactive console):</p>
 <pre><code class="language-mtron">mtron&gt; start(/a).rshift().rshift().rshift().explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-    op      dom          rng      args     f    desc     c_dom  c_rng  c_out 
-    start   noobj{0}::T  uri::T   [/a]     &lt;j&gt;  initial  {0}    {1}    {1}   
-    rshift  uri::T       #{*}::T  [noobj]  &lt;j&gt;  scatter  {1}    {*}    {*}   
-    rshift  A::T         B{*}::T           &lt;j&gt;  scatter  {1}    {*}    {*}   
-    rshift  A::T         B{*}::T           &lt;j&gt;  scatter  {1}    {*}    {*}   
+    op      dom          rng        args     f    desc     c_dom  c_rng  c_out 
+    start   noobj{0}::T  uri::T     [/a]     &lt;j&gt;  initial  {0}    {1}    {1}   
+    rshift  uri::T       uri{*}::T  [noobj]  &lt;j&gt;  scatter  {1}    {*}    {*}   
+    rshift  uri::T       uri{*}::T  [noobj]  &lt;j&gt;  scatter  {1}    {*}    {*}   
+    rshift  uri::T       uri{*}::T  [noobj]  &lt;j&gt;  scatter  {1}    {*}    {*}   
    &quot;&quot;&quot;
 mtron&gt; /a.&gt;&gt;.&gt;&gt;.&gt;&gt;.explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-    op      dom          rng      args     f    desc     c_dom  c_rng  c_out 
-    start   noobj{0}::T  uri::T   [/a]     &lt;j&gt;  initial  {0}    {1}    {1}   
-    rshift  uri::T       #{*}::T  [noobj]  &lt;j&gt;  scatter  {1}    {*}    {*}   
-    rshift  A::T         B{*}::T           &lt;j&gt;  scatter  {1}    {*}    {*}   
-    rshift  A::T         B{*}::T           &lt;j&gt;  scatter  {1}    {*}    {*}   
+    op      dom          rng        args     f    desc     c_dom  c_rng  c_out 
+    start   noobj{0}::T  uri::T     [/a]     &lt;j&gt;  initial  {0}    {1}    {1}   
+    rshift  uri::T       uri{*}::T  [noobj]  &lt;j&gt;  scatter  {1}    {*}    {*}   
+    rshift  uri::T       uri{*}::T  [noobj]  &lt;j&gt;  scatter  {1}    {*}    {*}   
+    rshift  uri::T       uri{*}::T  [noobj]  &lt;j&gt;  scatter  {1}    {*}    {*}   
    &quot;&quot;&quot;
 </code></pre>
 <p>Traversing the graph non-sugar'd vs sugar'd (<code>&gt;&gt;</code> = <code>rshift</code>):</p>
@@ -896,12 +945,15 @@ mtron&gt; {1,1,1,2,2,3}.plus(2).sum()
 <tr><td><code>plus(1){+7}</code></td><td>after the arguments: the instruction's body, not a coefficient</td></tr>
 <tr><td><code>{1,2}?&gt;5</code></td><td>glued to a prefix sugar: that sugar's leading brace, so this is <code>{1,2}is(gt(5))</code> with no lhs</td></tr>
 <tr><td><code>{1,2}.?&gt;5</code></td><td>after a dot: the literal <code>{1,2}</code>, filtered</td></tr>
+<tr><td><code>3{1,2}?&gt;5</code></td><td>after a value: the value's span, a range too, so this is <code>3{1,2}.is(gt(5))</code></td></tr>
 <tr><td><code>?hop={0}3</code></td><td>in a query value, <code>{x}y</code> reads before a bare <code>{0}</code>: the value is <code>{0}3</code>, and <code>{0}</code> alone is noobj</td></tr>
 <tr><td><code>{2}a=&gt;b</code></td><td>before a bare relation: its domain's count, as a type before it is its domain's, so <code>({2}a)=&gt;b</code></td></tr>
 <tr><td><code>{2}(a=&gt;b)</code></td><td>before a relation's parentheses: the relation's own point, as <code>created::(a=&gt;b)</code> is its type</td></tr>
 </tbody>
 </table>
-<p>The stream sugars <code>-&lt;</code>, <code>&gt;-</code> and <code>-&lt;|</code> are the exception to the glued rule: they read a glued brace as their lhs.</p>
+<p>The stream sugars <code>-&lt;</code>, <code>&gt;-</code> and <code>-&lt;|</code> are the exception to the glued rule: they read a glued brace as their lhs.
+<code>;</code> takes no glued brace at all: the brace before it is its statement's own, so <code>x -&gt; {1,2}; *x</code> writes the stream
+<code>{1,2}</code> and reads it back, while <code>x -&gt; 3{1,2}; *x</code> writes <code>3{1,2}</code>, the int 3 with the span range <code>{1,2}</code>.</p>
 <pre><code class="language-mtron">mtron&gt; 1.plus(1){7}       [-- 7: the body answers 7 --]
 ==&gt;7
 mtron&gt; 1.plus(1){+7}      [-- 8: the body +7 applies to the lhs; the (1) goes unused --]

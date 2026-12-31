@@ -130,6 +130,10 @@
         <a href="../../../index.html" title="metatron"><img src="../../../images/favicon-32x32.png" alt="PhaseShift Studio"></a>
         <a href="http://phaseshift.studio">PhaseShift Studio</a>
     </h2>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse"
+            aria-controls="navbarCollapse" aria-expanded="false" aria-label="Navigation">
+        <span class="navbar-toggler-icon"></span>
+    </button>
     <div class="collapse navbar-collapse" id="navbarCollapse">
         <div class="navbar-nav ms-auto p-4 p-lg-0">
             <!----------------------------------------------------------------------------------------------------------
@@ -266,6 +270,10 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/geo/geo.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/geo/test/geo.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/geo/doc/geo.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/geo/doc/geo.doc.md">md</a></span>
                     </li>
                     <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/location/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>location</a>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/location/location.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/location/test/location.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/location/doc/location.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/location/doc/location.doc.md">md</a></span>
+                    </li>
+                    <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
                         <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/mtrx/mtrx.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/mtrx/test/mtrx.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a></span>
                     </li>
@@ -275,6 +283,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
             <!----------------------------------------------------------------------------------------------------------
              ----------------------------------- TRACTATUS LINK --------------------------------------------------------
              ---------------------------------------------------------------------------------------------------------->
+            <li class="nav-item library" hidden>
+                <button class="nav-link dropdown-toggle" type="button" aria-expanded="false"
+                        aria-controls="library-browser">Library</button>
+                <div id="library-browser" hidden>
+                    <span class="library-label">Collections</span>
+                </div>
+            </li>
             <li class="nav-item">
                 <a class="nav-link" href="../../../tractatus/index.html">the
                     tractatus</a>
@@ -458,6 +473,32 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 </ul>
             </li>
             <!-- ARTICLES-MENU:END -->
+            <!-- JOURNAL-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="journal-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">journal</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="journal-dropdown">
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../journal/an-agents-perspective-on-metatron.html"><i
+                                class="bi bi-journal-text icon-color me-2 isa-row"></i>An agent&#39;s perspective on metatron</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../journal/an-agents-perspective-on-metatron.html">html</a>
+                            <a class="article-format" href="../../../journal/an-agents-perspective-on-metatron.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../journal/the-one-at-the-root.html"><i
+                                class="bi bi-journal-text icon-color me-2 isa-row"></i>The one at the root</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../journal/the-one-at-the-root.html">html</a>
+                            <a class="article-format" href="../../../journal/the-one-at-the-root.md">md</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!-- JOURNAL-MENU:END -->
             <!----------------------------------------------------------------------------------------------------------
             ----------------------------------- APPS DROPDOWN ----------------------------------------------------------
             ----------------------------------------------------------------------------------------------------------->
@@ -483,6 +524,14 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 class="bi bi-git icon-color me-2 isa-row"></i>git-graph</a>
                         <span class="article-formats">
                             <a class="article-format" href="../../../apps/git-graph/git-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../apps/location.html"><i
+                                class="bi bi-geo-alt icon-color me-2 isa-row"></i>location</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../apps/location/location.app.mtron">mtron</a>
                         </span>
                     </li>
                 </ul>
@@ -603,6 +652,9 @@ rules a vertex may take are read from exactly these declarations (see <em>the de
                   mul_monoid=&gt;monoid_theory::[
                    op=&gt;!*&lt;/m/inst/mult?rng=/m/int&amp;dom=/m/int&gt;,
                    id=&gt;1],
+                  right_monoid_action=&gt;right_monoid_action_theory::[
+                   action=&gt;!*&lt;/m/inst/plus?rng=/m/int&amp;dom=/m/int&amp;args=[/m/int]&gt;,
+                   monoid=&gt;add_monoid],
                   poset=&gt;poset_theory::[order=&gt;id()]],
                  morphed_to=&gt;!λ(){&lt;j&gt;},
                  morphed_from=&gt;!λ(){&lt;j&gt;}]
@@ -678,13 +730,14 @@ instance carries: the roles are its fields, the rules what to do with them. The 
 <tr><td><code>semilattice_theory</code></td><td><code>op</code>, optional <code>id</code></td><td>An associative, commutative, idempotent magma. A supplied identity also realizes a monoid.</td></tr>
 <tr><td><code>near_ring_theory</code></td><td><code>add</code>, <code>mul</code>, <code>zero</code></td><td>\(\langle N, +, \cdot, 0 \rangle\): \(+\) a group, \(\cdot\) a semigroup, one-sided distributivity, no multiplicative \(1\)</td></tr>
 <tr><td><code>poset_theory</code></td><td><code>leq</code>, <code>geq</code>, <code>order</code></td><td>Bind a binary partial-order predicate in either direction. With both, \(a \leq b \iff b \geq a\). A unary <code>order</code> projection supplies a comparator key.</td></tr>
-<tr><td><code>graph_theory</code></td><td><code>outI</code>, <code>inI</code>, <code>outA</code>, <code>inA</code></td><td>Each incidence is its own converse. Outgoing and incoming adjacency are converses with multiplicity.</td></tr>
-<tr><td><code>binary_graph_theory</code></td><td>the four graph roles and <code>isa_edge</code></td><td>Refines <code>graph_theory</code>. The predicate <code>isa_edge</code> returns one Boolean for each object, true for an edge and false for a vertex. Each edge has one tail and one head. On a vertex, outgoing adjacency composes <code>outI</code> then <code>inI</code>. On an edge, it composes <code>inI</code> then <code>outI</code>. Incoming adjacency reverses each order.</td></tr>
-<tr><td><code>labeled_binary_graph_theory</code></td><td>the binary graph roles plus <code>outIL</code>, <code>inIL</code>, <code>outAL</code>, and <code>inAL</code></td><td>Each added role takes an edge label. Vertex adjacency follows matching edges. From an edge, labeled incidence selects its endpoint when its label matches, and adjacency filters the next edge. Verification takes an element carrier and a label carrier, each with its own sample list.</td></tr>
-<tr><td><code>boolean_graph_theory</code></td><td>the five binary graph roles</td><td>Refines <code>binary_graph_theory</code>. Each ordered pair of vertices has at most one edge.</td></tr>
+<tr><td><code>graph_theory</code></td><td><code>adjV</code>, <code>incE</code>, <code>incV</code></td><td>Two sorts, vertices and edges, every edge joining two vertices in no stated direction, a loop its one vertex twice: <code>adjV</code> returns a vertex's adjacent vertices, <code>incE</code> its incident edges and <code>incV</code> an edge's incident vertices. <code>incE</code> and <code>incV</code> are converses, counting multiplicity, so a loop is incident twice. A vertex's adjacent vertices are its incident edges' incident vertices, the vertex itself once less for each incident edge. Each step returns elements of its sort. Verification takes a vertex carrier and an edge carrier, each with its own sample list.</td></tr>
+<tr><td><code>directed_graph_theory</code></td><td>the graph roles plus <code>outE</code>, <code>inE</code>, <code>outV</code>, <code>inV</code>, <code>out</code>, and <code>in</code></td><td>Refines <code>graph_theory</code>. Every edge has one tail and one head. The root's steps are the sums of their two directions, as bags: <code>incE</code> is <code>outE</code> + <code>inE</code>, <code>incV</code> is <code>outV</code> + <code>inV</code>, and <code>adjV</code> is <code>out</code> + <code>in</code>. <code>outE</code> and <code>outV</code>, and <code>inE</code> and <code>inV</code>, are converses. <code>out</code> composes <code>outE</code> then <code>inV</code>, and <code>in</code> composes <code>inE</code> then <code>outV</code>.</td></tr>
+<tr><td><code>directed_labeled_graph_theory</code></td><td>the directed graph roles plus <code>label</code></td><td>Refines <code>directed_graph_theory</code>. Each edge has exactly one label, of a third sort. Every step takes zero or more labels, none meaning every edge: an edge step keeps the edges that carry one of them, an edge's end steps return its ends only when it carries one, and <code>out</code>, <code>in</code>, and <code>adjV</code> follow the matching edges. Verification takes a label carrier and its samples as well.</td></tr>
+<tr><td><code>boolean_graph_theory</code></td><td>the directed graph roles</td><td>Refines <code>directed_graph_theory</code>. Each ordered pair of vertices has at most one edge.</td></tr>
 <tr><td><code>tensor_theory</code></td><td><code>add</code>, <code>mul</code>, <code>zero</code>, <code>one</code>, <code>converse</code></td><td>refines <code>rig_theory</code>: walks that keep the vertices they compose, \([a \Rightarrow b] \cdot [b \Rightarrow c] = [a \Rightarrow b \Rightarrow c]\), where a relation's product keeps only a walk's ends, under the laws of an involutive rig: its converse is an involution, \(T^{\top\top} = T\), that reverses a product, \((S \cdot T)^{\top} = T^{\top} \cdot S^{\top}\). rec declares it under <code>tensor</code></td></tr>
 <tr><td><code>polynomial_theory</code></td><td><code>add</code>, <code>mul</code>, <code>zero</code>, <code>one</code>, <code>expand</code>, <code>factor</code></td><td>refines <code>ring_theory</code>: a ring whose summands are orthogonal. Its laws beyond the ring's are <code>injective</code>, \(\mathrm{factor}(\mathrm{expand}(p)) = p\), and <code>orthogonal</code>, a monomial its own one summand and the summands of \(p + q\) those of \(p\) and of \(q\), like terms adding, each in its own carrier and judged by the theory's own rules. <code>expand</code> is the <code>split</code> instruction (<code>-&lt;</code>), which multiplies a polynomial out into its monomials, and <code>factor</code>, its inverse, is the <code>merge</code> instruction (<code>&gt;-</code>), which gathers them into one polynomial, common factors pulled out (<code>{&lt;x/a&gt;,&lt;x/b&gt;}&gt;-</code> is <code>&lt;x/{a,b}&gt;</code>) and like terms added. uri declares it (<code>&lt;x/{a,b}&gt;-&lt;</code> is <code>{&lt;x/a&gt;,&lt;x/b&gt;}</code>), rel over <code>rel{*}</code> (a rel into its arrows, collected into rel's sum, one rel per head) and rec (a rec into recs of one arrow)</td></tr>
 <tr><td><code>action_theory</code></td><td><code>action</code>, <code>add</code>, <code>zero</code>, <code>one</code></td><td>two-sorted, \(\langle X, S, \cdot, +, 0, 1 \rangle\): scalars \(S\), a monoid with a sum of its own, acting on \(X\) by additive maps (a semimodule), \(x \cdot 1 = x\), \((x \cdot s) \cdot t = x \cdot (st)\), \((x + y) \cdot s = x \cdot s + y \cdot s\), \(x \cdot (s + t) = x \cdot s + x \cdot t\) and \(0 \cdot s = 0\). uri declares it under <code>action</code>: its masks act on its data (<code>a/b/c ==[_,&lt;&gt;,_]</code> is <code>a/c</code>), <code>+</code> its sum, <code>&lt;noobj&gt;</code> its zero and <code>[{*}_]</code> the one</td></tr>
+<tr><td><code>right_monoid_action_theory</code></td><td><code>action</code>, <code>monoid</code></td><td>A monoid \((S,\circ,1)\) acts on a set \(X\) with \(x\cdot 1=x\) and \((x\cdot s)\cdot t=x\cdot(s\circ t)\). The named scalar monoid supplies <code>op</code> and <code>id</code>. The declaration at <code>*/m/inst/skip?decq.&gt;&gt;theory/right_monoid_action</code> describes forward skips on ordered streams under the <code>add_monoid</code> of natural numbers. No addition on \(X\) is required.</td></tr>
 <tr><td><code>monoid_action_theory</code></td><td><code>action</code>, <code>add</code>, <code>zero</code>, <code>one</code>, <code>monoid</code></td><td>two-sorted, \(\langle X, S, \cdot, +, \circ, 0, 1 \rangle\) with no sum of scalars: a monoid \((S, \circ, 1)\) acting on \(X\) by additive maps, \(x \cdot 1 = x\), \((x \cdot s) \cdot t = x \cdot (s \circ t)\), \((x + y) \cdot s = x \cdot s + y \cdot s\) and \(0 \cdot s = 0\). The <code>monoid</code> role names the acting monoid by its form, and \(\circ\) is that monoid's <code>op</code>, read from the scalars' own algebra. uri declares rotation under <code>monoid_action_a</code>: the integers rotate its data through their <code>add_monoid</code> (<code>&lt;a/b/c&gt;.rot(1)</code> is <code>&lt;c/a/b&gt;</code>), <code>+</code> its sum, <code>&lt;noobj&gt;</code> its zero, and its one the identity function <code>id()</code>, a role of the carrier: the identity shift, <code>0</code>, is the named monoid's own <code>id</code>, and the unit law reads \(x \cdot 0 = \mathrm{id}(x)\)</td></tr>
 </tbody>
 </table>
@@ -867,7 +920,7 @@ process laws):</p>
 <tr><td><code>orthogonal</code></td><td>the summands are orthogonal — \(\pi_j(\iota_k(x)) = \delta_{jk}\,x\): a monomial is its own one summand, and the summands of a sum are its parts' summands</td></tr>
 <tr><td><code>floatable</code></td><td>the coefficient commutes through the stream ring's parallel/serial structure</td></tr>
 <tr><td><code>blocked</code></td><td>cannot float past a barrier — a reduce anchors the coefficient</td></tr>
-<tr><td><code>pure</code></td><td>no effect: the result depends on the lhs and args alone (never inferred)</td></tr>
+<tr><td><code>pure</code></td><td>reads and writes no state outside the stream: no read of the machine it runs in (<code>from()</code>, a uri's <code>&gt;&gt;</code>), no write, no print, no spawn (never inferred)</td></tr>
 <tr><td><code>nomadic</code></td><td>changes the current machine (<code>move</code>, <code>push</code>, <code>pop</code>, <code>cut</code>): the rest of the chain is compiled where it lands, never here</td></tr>
 <tr><td><code>partial</code></td><td>pass-through-or-drop \(\{0,1\}\) — the optional (maybe) lift of a value</td></tr>
 <tr><td><code>poset</code></td><td>the carrier is partially ordered — these insts are its comparisons</td></tr>
@@ -904,8 +957,8 @@ code <em>in place</em>: the local laws below (\(\mathrm{op} (\mathrm{id}) \leads
 <tr><td><code>branch_collapse</code> (/m)</td><td>the additive op of the code ring's theory (<code>branch</code>)</td><td>\(\mathrm{S}(x, \ldots, x) \leadsto \mathrm{S}(x\{n\})\) — equal terms collapse, summing the coefficients</td></tr>
 <tr><td><code>branch_inline</code> (/m)</td><td>the additive op of the code ring's theory, with a single member that is one lane running here: a lane keyed to another place, a member that changes machines (a move, cut, push or pop to another machine anywhere in it; a stay, to <code>&lt;~&gt;</code>, inlines), a positional <code>?split</code> and a designator key (<code>&lt;peer&gt;</code>, <code>&lt;#&gt;</code>) stay branches</td><td>\(a \cdot \mathrm{S}(b) \cdot c \leadsto a \cdot b \cdot c\), \(\mathrm{S}_{\{c\}}(b) \leadsto b\{c\}\), \(\mathrm{S}(x) \leadsto \mathrm{map}(x)\)</td></tr>
 <tr><td><code>map_float</code> (/m)</td><td>a value or a type argument whose point is exact</td><td>\(\mathrm{map}(x\{c\}) \leadsto \mathrm{map}\{c\}(x)\) — the point floats off the argument, so <code>branch(int::T,int::T)</code> compiles to <code>map{2}(int::T)</code></td></tr>
-<tr><td><code>law_shard</code> (/m)</td><td><code>form = reducer</code> with a <code>combiner</code> declaring <code>monoidic</code>, <code>commutative</code> + a dialed peer</td><td>the seed partitions, each peer folds its shard, and the master recombines the partials through the <code>combiner</code> (Thm 19) — <code>sum</code>, <code>prod</code>, <code>count</code>, <code>order</code>, rec <code>sum</code> (distributed rec merging), and a keyed <code>group</code> pointwise (see <em>the deep merge</em>)</td></tr>
-<tr><td><code>law_bsp</code> (/m)</td><td>a whole-frontier <code>repeat?&lt;=A{*}</code> whose code is pure and floatable, + a dialed peer</td><td>each pass deals the frontier over the dialed peers and merges home (entry N's superstep)</td></tr>
+<tr><td><code>law_shard</code> (/m)</td><td><code>form = reducer</code> with a <code>combiner</code> declaring <code>monoidic</code>, <code>commutative</code> + a connected peer</td><td>the seed partitions, each peer folds its shard, and the master recombines the partials through the <code>combiner</code> (Thm 19) — <code>sum</code>, <code>prod</code>, <code>count</code>, <code>order</code>, rec <code>sum</code> (distributed rec merging), and a keyed <code>group</code> pointwise (see <em>the deep merge</em>); no run starts past a statement's <code>explain()</code> or <code>profile()</code>, and a run before them stops there</td></tr>
+<tr><td><code>law_bsp</code> (/m)</td><td>a whole-frontier <code>repeat?&lt;=A{*}</code> whose code is pure and floatable, + a connected peer</td><td>each pass deals the frontier over the connected peers and merges home (entry N's superstep); a repeat past its statement's <code>explain()</code> or <code>profile()</code> stays home</td></tr>
 </tbody>
 </table>
 <p><strong>Most declared laws carry no rule.</strong> Six of them back a rule directly — <code>involution</code>, <code>idempotent</code>, <code>absorbing</code>,
@@ -1281,7 +1334,7 @@ dialed at it self-registers a <code>peer::T</code> into the network; that regist
 A dial back to this machine's own listener registers a <code>peer::T</code> too, but a machine is never its own peer, so that one
 turns nothing live:</p>
 <pre><code class="language-mtron">mtron&gt; 0.spawn(&lt;//localhost/peer&gt;,&lt;//peer&gt;).-&lt;[host=&gt;_].as(ws_client::T)&gt;&gt;host
-==&gt;ws://localhost:33603/mtron
+==&gt;ws://localhost:37499/mtron
 mtron&gt; *::net
 ==&gt;network::[pattern=&gt;::net/#,
              analyzer=&gt;analyzer::[
@@ -1326,16 +1379,16 @@ partials recombine at home through the reducer's combiner (Thm 19). A peer hande
 again over its own peers, so the shards
 form a tree. Every rewrite of the machine's pool is an edge, so the rewrite table is the category itself.</p>
 <pre><code class="language-mtron">mtron&gt; [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]==[&gt;&gt;law_shard&gt;&gt;result]
-==&gt;[path::[obj=&gt;branch?int{*}&lt;={0}(cut(&lt;ws://localhost:33603?hop=0&gt;,
+==&gt;[path::[obj=&gt;branch?int{*}&lt;={0}(cut(&lt;ws://localhost:37499?hop=0&gt;,
                           start({1,2,3,4,5}).plus?int&lt;=int(10).sum?int&lt;=int{*}())).sum(),
-           where=&gt;[[span=&gt;at]=&gt;[//localhost:33603=&gt;1]]]]
+           where=&gt;[[span=&gt;at]=&gt;[//localhost:37499=&gt;1]]]]
 </code></pre>
 <p>A keyed fold distributes the same way, its master recombining pointwise: the <code>sum()</code> after the branch deep-merges the
 partial recs and <code>select([_=&gt;sum()])</code> folds each key (see <em>the deep merge</em>).</p>
 <pre><code class="language-mtron">mtron&gt; [start({1,2,3,4,5,6}).group([mod(3)=&gt;sum()])]==[as(cat:path::T)]==[&gt;&gt;law_shard&gt;&gt;result]
-==&gt;[path::[obj=&gt;branch?rec{*}&lt;={0}(cut(&lt;ws://localhost:33603?hop=0&gt;,
+==&gt;[path::[obj=&gt;branch?rec{*}&lt;={0}(cut(&lt;ws://localhost:37499?hop=0&gt;,
                           start({1,2,3,4,5,6}).group?rec&lt;=int{*}([mod(3)=&gt;sum()]))).sum?rec&lt;=rec{*}().select([id()=&gt;sum()]),
-           where=&gt;[[span=&gt;at]=&gt;[//localhost:33603=&gt;1]]]]
+           where=&gt;[[span=&gt;at]=&gt;[//localhost:37499=&gt;1]]]]
 </code></pre>
 <h4>may / must — the fiber modality</h4>
 <p>An abstraction stands for its <strong>fiber</strong> — every concrete chain that lifts to it — so the moves a <code>path::T</code> exposes,
@@ -1369,7 +1422,7 @@ abstraction. The replayed route <em>is</em> the derivation witness.</p>
 map</strong> (who is dialed) — and is not a rewrite projection at all: a place is a machine, a <code>path::T</code> is code.</p>
 <pre><code class="language-mtron">mtron&gt; &lt;//localhost&gt;.as(place::T)
 ==&gt;place::[obj=&gt;//localhost,
-           authority=&gt;[ws://localhost:33603],
+           authority=&gt;[ws://localhost:37499],
            linked_to=&gt;!λ(){&lt;j&gt;},
            linked_from=&gt;!λ(){&lt;j&gt;},
            status=&gt;!λ(){&lt;j&gt;}]

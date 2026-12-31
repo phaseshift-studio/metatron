@@ -266,6 +266,10 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         <span class="article-formats"><a class="article-format" href="../lib/phaseshift/geo/geo.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/geo/test/geo.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/geo/doc/geo.doc.html">html</a><a class="article-format" href="../lib/phaseshift/geo/doc/geo.doc.md">md</a></span>
                     </li>
                     <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/location/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>location</a>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/location/location.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/location/test/location.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/location/doc/location.doc.html">html</a><a class="article-format" href="../lib/phaseshift/location/doc/location.doc.md">md</a></span>
+                    </li>
+                    <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
                         <span class="article-formats"><a class="article-format" href="../lib/phaseshift/mtrx/mtrx.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/mtrx/test/mtrx.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a></span>
                     </li>
@@ -458,6 +462,32 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 </ul>
             </li>
             <!-- ARTICLES-MENU:END -->
+            <!-- JOURNAL-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="journal-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">journal</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="journal-dropdown">
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../journal/an-agents-perspective-on-metatron.html"><i
+                                class="bi bi-journal-text icon-color me-2 isa-row"></i>An agent&#39;s perspective on metatron</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../journal/an-agents-perspective-on-metatron.html">html</a>
+                            <a class="article-format" href="../journal/an-agents-perspective-on-metatron.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../journal/the-one-at-the-root.html"><i
+                                class="bi bi-journal-text icon-color me-2 isa-row"></i>The one at the root</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../journal/the-one-at-the-root.html">html</a>
+                            <a class="article-format" href="../journal/the-one-at-the-root.md">md</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!-- JOURNAL-MENU:END -->
             <!----------------------------------------------------------------------------------------------------------
             ----------------------------------- APPS DROPDOWN ----------------------------------------------------------
             ----------------------------------------------------------------------------------------------------------->
@@ -483,6 +513,14 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 class="bi bi-git icon-color me-2 isa-row"></i>git-graph</a>
                         <span class="article-formats">
                             <a class="article-format" href="../apps/git-graph/git-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../apps/location.html"><i
+                                class="bi bi-geo-alt icon-color me-2 isa-row"></i>location</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../apps/location/location.app.mtron">mtron</a>
                         </span>
                     </li>
                 </ul>
@@ -569,7 +607,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">7</span><span class="instset-stat-l">types</span></div><div class="instset-stat"><span class="instset-stat-n">2</span><span class="instset-stat-l">insts</span></div><div class="instset-stat"><span class="instset-stat-n">5</span><span class="instset-stat-l">defined elsewhere</span></div></div>
         <div class="instset-meta-foot">
             <div class="instset-formats"><span class="instset-formats-label">skill:</span><a class="article-format" href="../skills/mtron/references/cat-instset-mtron.html">html</a><a class="article-format" href="../skills/mtron/references/cat-instset-mtron.md">md</a></div>
-            <span class="instset-built">built December 28, 2026</span>
+            <span class="instset-built">built December 30, 2026</span>
         </div>
     </div>
 </header><div class="instset-subnav" id="instset-subnav">
@@ -603,6 +641,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 pre_read=&gt;inst(uri::T){&lt;j&gt;},
                 pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
                 obj=&gt;/m/instset::[q=&gt;[,]]]],
+              inst=&gt;[
+               lower?path&lt;=path(plan::T){&lt;j&gt;},
+               bind?path&lt;=path(plan::T){&lt;j&gt;},
+               as?morphism&lt;=#(morphism::T){&lt;j&gt;},
+               as?object&lt;=#(object::T){&lt;j&gt;},
+               as?path&lt;=#(path::T){&lt;j&gt;},
+               as?abstraction&lt;=#(abstraction::T){&lt;j&gt;},
+               as?place&lt;=#(place::T){&lt;j&gt;}],
+              rewrite=&gt;[,],
               type=&gt;[
                rec[obj]::T[?[
                 obj=&gt;#::T,
@@ -611,19 +658,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                rec::T[?union(endo,auto,iso,mono,epi,section,retraction)]@/m/math/cat/class,
                category::T[?[
                 obj=&gt;inst::T,
-                form=&gt;union(initial,
-                            terminal,
-                            fork,
-                            join,
-                            reducer,
-                            gather,
-                            scatter,
-                            catcher,
-                            filter,
-                            mapper,
-                            flatmapper,
-                            typer,
-                            standard),
+                form=&gt;form::T,
                 {?}src=&gt;!*/m/math/cat/category/object,
                 {?}trgt=&gt;!*/m/math/cat/category/object,
                 {?}analysis=&gt;[
@@ -633,14 +668,14 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                  {?}family=&gt;lst::T,
                  {?}inverse=&gt;uri::T,
                  {?}combiner=&gt;uri::T],
-                {?}law=&gt;[uri{+}::T[/m/inst/union(absorbing,absorption,partial,floatable,blocked,pure,nomadic,action,incidence,binary_incidence,labeled_incidence,boolean_adjacency,left_distributive,right_distributive,anti_distributive,modular,semi_right_distributive,magmadic,monoidic,commutative,causal,injective,poset,unit,inverse,involution,complement,orthogonal,idempotent)]@/m/law],
+                {?}law=&gt;[uri{+}::T[?&lt;{absorbing,absorption,action,anti_distributive,blocked,boolean_adjacency,causal,commutative,complement,directed_incidence,floatable,idempotent,incidence,injective,inverse,involution,labeled_incidence,left_distributive,magmadic,modular,monoidic,nomadic,once,orthogonal,partial,poset,pure,right_distributive,semi_right_distributive,unit,window}&gt;]@/m/law],
                 {?}class=&gt;[rec{+}::T[?union(endo,auto,iso,mono,epi,section,retraction)]@/m/math/cat/class],
                 {?}derivation=&gt;[lhs=&gt;code::T,rhs=&gt;code::T]]][ctor?morphism&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/cat/category/morphism,
                category::T[?[
                 obj=&gt;T::T,
                 {?}morphed_to=&gt;[!*/m/math/cat/category/morphism],
                 {?}morphed_from=&gt;[!*/m/math/cat/category/morphism],
-                {?}theory=&gt;[uri::T[/m/inst/union(ring,ring_a,ring_b,field,rig,boolean,lattice,near_ring,poset,add_group,mul_group,add_monoid,mul_monoid,add_commutative_monoid,mul_commutative_monoid,add_semilattice,mul_semilattice,free_groupoid,graph,tensor,polynomial,action,monoid_action,monoid_action_a,monoid_action_b,shuffle_rig,shuffle_ring,shuffle_monoid,shuffle_commutative_monoid,hadamard_ring,hadamard_commutative_monoid)]@/m/theory_form=&gt;theory::T]]][ctor?object&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/cat/category/object,
+                {?}theory=&gt;[uri::T[/m/inst/union(ring,ring_a,ring_b,field,rig,boolean,lattice,near_ring,poset,add_group,mul_group,add_monoid,mul_monoid,add_commutative_monoid,mul_commutative_monoid,add_semilattice,mul_semilattice,free_groupoid,graph,tensor,polynomial,action,right_monoid_action,monoid_action,monoid_action_a,monoid_action_b,shuffle_rig,shuffle_ring,shuffle_monoid,shuffle_commutative_monoid,hadamard_ring,hadamard_commutative_monoid)]@/m/theory_form=&gt;theory::T]]][ctor?object&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/cat/category/object,
                category::T[?[
                 obj=&gt;code::T,
                 {?}origin=&gt;place::T,
@@ -660,16 +695,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 {?}source=&gt;uri::T,
                 {?}linked_to=&gt;[rec::T],
                 {?}linked_from=&gt;[rec::T],
-                {?}status=&gt;uri::T]][ctor?place&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/cat/category/place],
-              rewrite=&gt;[,],
-              inst=&gt;[
-               lower?path&lt;=path(plan::T){&lt;j&gt;},
-               bind?path&lt;=path(plan::T){&lt;j&gt;},
-               as?morphism&lt;=#(morphism::T){&lt;j&gt;},
-               as?object&lt;=#(object::T){&lt;j&gt;},
-               as?path&lt;=#(path::T){&lt;j&gt;},
-               as?abstraction&lt;=#(abstraction::T){&lt;j&gt;},
-               as?place&lt;=#(place::T){&lt;j&gt;}]]@/m/math/cat</code></pre>
+                {?}status=&gt;uri::T]][ctor?place&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/cat/category/place]]@/m/math/cat</code></pre>
                     </div>
                 </div>
             </div>
@@ -986,19 +1012,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <small class="text-muted code">/m/math/cat/category/morphism</small>
     </div>
     <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">category::T[?[obj=&gt;inst::T,
-              form=&gt;union(initial,
-                          terminal,
-                          fork,
-                          join,
-                          reducer,
-                          gather,
-                          scatter,
-                          catcher,
-                          filter,
-                          mapper,
-                          flatmapper,
-                          typer,
-                          standard),
+              form=&gt;form::T,
               {?}src=&gt;!*/m/math/cat/category/object,
               {?}trgt=&gt;!*/m/math/cat/category/object,
               {?}analysis=&gt;[
@@ -1008,7 +1022,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                {?}family=&gt;lst::T,
                {?}inverse=&gt;uri::T,
                {?}combiner=&gt;uri::T],
-              {?}law=&gt;[uri{+}::T[/m/inst/union(absorbing,absorption,partial,floatable,blocked,pure,nomadic,action,incidence,binary_incidence,labeled_incidence,boolean_adjacency,left_distributive,right_distributive,anti_distributive,modular,semi_right_distributive,magmadic,monoidic,commutative,causal,injective,poset,unit,inverse,involution,complement,orthogonal,idempotent)]@/m/law],
+              {?}law=&gt;[uri{+}::T[?&lt;{absorbing,absorption,action,anti_distributive,blocked,boolean_adjacency,causal,commutative,complement,directed_incidence,floatable,idempotent,incidence,injective,inverse,involution,labeled_incidence,left_distributive,magmadic,modular,monoidic,nomadic,once,orthogonal,partial,poset,pure,right_distributive,semi_right_distributive,unit,window}&gt;]@/m/law],
               {?}class=&gt;[rec{+}::T[?union(endo,auto,iso,mono,epi,section,retraction)]@/m/math/cat/class],
               {?}derivation=&gt;[lhs=&gt;code::T,rhs=&gt;code::T]]][ctor?morphism&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/cat/category/morphism</code></pre></div>
     <div class="card-body py-2">
@@ -1113,7 +1127,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">category::T[?[obj=&gt;T::T,
               {?}morphed_to=&gt;[!*/m/math/cat/category/morphism],
               {?}morphed_from=&gt;[!*/m/math/cat/category/morphism],
-              {?}theory=&gt;[uri::T[/m/inst/union(ring,ring_a,ring_b,field,rig,boolean,lattice,near_ring,poset,add_group,mul_group,add_monoid,mul_monoid,add_commutative_monoid,mul_commutative_monoid,add_semilattice,mul_semilattice,free_groupoid,graph,tensor,polynomial,action,monoid_action,monoid_action_a,monoid_action_b,shuffle_rig,shuffle_ring,shuffle_monoid,shuffle_commutative_monoid,hadamard_ring,hadamard_commutative_monoid)]@/m/theory_form=&gt;theory::T]]][ctor?object&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/cat/category/object</code></pre></div>
+              {?}theory=&gt;[uri::T[/m/inst/union(ring,ring_a,ring_b,field,rig,boolean,lattice,near_ring,poset,add_group,mul_group,add_monoid,mul_monoid,add_commutative_monoid,mul_commutative_monoid,add_semilattice,mul_semilattice,free_groupoid,graph,tensor,polynomial,action,right_monoid_action,monoid_action,monoid_action_a,monoid_action_b,shuffle_rig,shuffle_ring,shuffle_monoid,shuffle_commutative_monoid,hadamard_ring,hadamard_commutative_monoid)]@/m/theory_form=&gt;theory::T]]][ctor?object&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/cat/category/object</code></pre></div>
     <div class="card-body py-2">
     <button type="button" class="law-chip theory-chip algebra-open" onclick="document.getElementById('algebra-__m__math__cat__category__object').showModal();" title="show the whole algebra">algebra</button>
 </div>
@@ -1190,10 +1204,10 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     <p class="mb-0 text-light"> a type as a categorical object incident to targeting morphisms and sourcing morphisms</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright mathjax_process" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}morphed_from" class="text-light">{?}morphed_from</a> <span class="text-light">=&gt;</span> <a href="#'the morphisms targeted at this object (in-edges): \(\mathrm{morphed\_from}(A) = {f : \mathrm{trgt}(f) = A}\)'" class="text-info">&#39;the morphisms targeted at this object (in-edges): \(\mathrm{morphed\_from}(A) = {f : \mathrm{trgt}(f) = A}\)&#39;</a>
-  <a href="#{?}morphed_to" class="text-light">{?}morphed_to</a> <span class="text-light">=&gt;</span> <a href="#'the morphisms sourced from this object (out-edges): \(\mathrm{morphed\_to}(A) = {f : \mathrm{src}(f) = A}\)'" class="text-info">&#39;the morphisms sourced from this object (out-edges): \(\mathrm{morphed\_to}(A) = {f : \mathrm{src}(f) = A}\)&#39;</a>
+    <pre class="mb-0 text-bright mathjax_process" style="font-family:monospace;font-size:0.8em;">  <a href="#obj" class="text-light">obj</a> <span class="text-light">=&gt;</span> <a href="#'the type \(A\) lifted to a vertex: \(\mathrm{obj} = A\)'" class="text-info">&#39;the type \(A\) lifted to a vertex: \(\mathrm{obj} = A\)&#39;</a>
   <a href="#{?}theory" class="text-light">{?}theory</a> <span class="text-light">=&gt;</span> <a href="#'the structural theories \(\mathcal{T}\) the object models'" class="text-info">&#39;the structural theories \(\mathcal{T}\) the object models&#39;</a>
-  <a href="#obj" class="text-light">obj</a> <span class="text-light">=&gt;</span> <a href="#'the type \(A\) lifted to a vertex: \(\mathrm{obj} = A\)'" class="text-info">&#39;the type \(A\) lifted to a vertex: \(\mathrm{obj} = A\)&#39;</a>
+  <a href="#{?}morphed_to" class="text-light">{?}morphed_to</a> <span class="text-light">=&gt;</span> <a href="#'the morphisms sourced from this object (out-edges): \(\mathrm{morphed\_to}(A) = {f : \mathrm{src}(f) = A}\)'" class="text-info">&#39;the morphisms sourced from this object (out-edges): \(\mathrm{morphed\_to}(A) = {f : \mathrm{src}(f) = A}\)&#39;</a>
+  <a href="#{?}morphed_from" class="text-light">{?}morphed_from</a> <span class="text-light">=&gt;</span> <a href="#'the morphisms targeted at this object (in-edges): \(\mathrm{morphed\_from}(A) = {f : \mathrm{trgt}(f) = A}\)'" class="text-info">&#39;the morphisms targeted at this object (in-edges): \(\mathrm{morphed\_from}(A) = {f : \mathrm{trgt}(f) = A}\)&#39;</a>
 </pre>
 </div>
 </div><div class="card mb-3" id="__m__math__cat__category__path">
@@ -1285,13 +1299,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     <p class="mb-0 text-light"> code as a categorical path incident to iso-semantic rewritten forms</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright mathjax_process" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}origin" class="text-light">{?}origin</a> <span class="text-light">=&gt;</span> <a href="#"where the code starts — the machine's own place, attached on lift; absent means not placeable (bind requires it)"" class="text-info">&quot;where the code starts — the machine&#39;s own place, attached on lift; absent means not placeable (bind requires it)&quot;</a>
-  <a href="#{?}where" class="text-light">{?}where</a> <span class="text-light">=&gt;</span> <a href="#'the realized placement — span → place, written by the pass that applied a distribution rule'" class="text-info">&#39;the realized placement — span → place, written by the pass that applied a distribution rule&#39;</a>
+    <pre class="mb-0 text-bright mathjax_process" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}where" class="text-light">{?}where</a> <span class="text-light">=&gt;</span> <a href="#'the realized placement — span → place, written by the pass that applied a distribution rule'" class="text-info">&#39;the realized placement — span → place, written by the pass that applied a distribution rule&#39;</a>
+  <a href="#{?}origin" class="text-light">{?}origin</a> <span class="text-light">=&gt;</span> <a href="#"where the code starts — the machine's own place, attached on lift; absent means not placeable (bind requires it)"" class="text-info">&quot;where the code starts — the machine&#39;s own place, attached on lift; absent means not placeable (bind requires it)&quot;</a>
+  <a href="#obj" class="text-light">obj</a> <span class="text-light">=&gt;</span> <a href="#'the code \(p\) itself — the vertex'" class="text-info">&#39;the code \(p\) itself — the vertex&#39;</a>
+  <a href="#{?}peer" class="text-light">{?}peer</a> <span class="text-light">=&gt;</span> <a href="#'the peer recs the deployment used'" class="text-info">&#39;the peer recs the deployment used&#39;</a>
   <a href="#uri{?}::T" class="text-light">uri{?}::T</a> <span class="text-light">=&gt;</span> <a href="#"one out-edge per live rewrite \(r\) of the machine's rewrite pool, keyed by the rule's name and holding its \(\mathrm{name}\) and its \(\mathrm{result}\), the vertex \(r(p)\); a rule is live on \(p\) iff \(r(p) 
 eq p\), so a normal form has no edge"" class="text-info">&quot;one out-edge per live rewrite \(r\) of the machine&#39;s rewrite pool, keyed by the rule&#39;s name and holding its \(\mathrm{name}\) and its \(\mathrm{result}\), the vertex \(r(p)\); a rule is live on \(p\) iff \(r(p) 
 eq p\), so a normal form has no edge&quot;</a>
-  <a href="#{?}peer" class="text-light">{?}peer</a> <span class="text-light">=&gt;</span> <a href="#'the peer recs the deployment used'" class="text-info">&#39;the peer recs the deployment used&#39;</a>
-  <a href="#obj" class="text-light">obj</a> <span class="text-light">=&gt;</span> <a href="#'the code \(p\) itself — the vertex'" class="text-info">&#39;the code \(p\) itself — the vertex&#39;</a>
 </pre>
 </div>
 </div><div class="card mb-3" id="__m__math__cat__category__place">

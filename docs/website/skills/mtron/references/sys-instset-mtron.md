@@ -76,17 +76,35 @@ mtron> bash('ls')
 mtron> bash(cmd=>'whoami')
 ==>['killswitch']
 mtron> bash('df -h')
-==>['Filesystem             Size  Used Avail Use% Mounted on',
-    'tmpfs                  6.1G  6.7M  6.1G   1% /run',
-    'efivarfs               128K   42K   82K  34% /sys/firmware/...',
-    '/dev/nvme1n1p2         916G  683G  187G  79% /',
-    'tmpfs                   31G  300M   31G   1% /dev/shm',
-    'tmpfs                  5.0M   20K  5.0M   1% /run/lock',
-    'tmpfs                   31G     0   31G   0% /run/qemu',
-    '/dev/nvme1n1p1         511M  6.2M  505M   2% /boot/efi',
-    'tmpfs                  6.1G  324K  6.1G   1% /run/user/1000',
-    '/dev/nvme0n1p2         932G  240G  692G  26% /media/hdd0',
-    ...(1 more)]
+==>fail::[inst apply failure: External process `bash` terminated with unexpected exit status 1 after 6ms:
+     $ bash -c 'df -h'
+     STDERR: df: /run/user/1000/gvfs: Transport endpoint is not connected
+     STDOUT: Filesystem             Size  Used Avail Use% Mounted on
+     STDOUT: tmpfs                  6.1G  7.0M  6.1G   1% /run
+     STDOUT: efivarfs               128K   42K   82K  34% /sys/firmware/efi/efivars
+     STDOUT: /dev/nvme1n1p2         916G  696G  174G  81% /
+     STDOUT: tmpfs                   31G  237M   31G   1% /dev/shm
+     STDOUT: tmpfs                  5.0M   20K  5.0M   1% /run/lock
+     STDOUT: tmpfs                   31G     0   31G   0% /run/qemu
+     STDOUT: /dev/nvme1n1p1         511M  6.2M  505M   2% /boot/efi
+     STDOUT: tmpfs                  6.1G  328K  6.1G   1% /run/user/1000
+     STDOUT: /dev/nvme0n1p2         932G  240G  692G  26% /media/hdd0
+     STDOUT: //192.168.1.72/beast1  1.8T  1.5T  308G  84% /srv/beast/hdd1
+    (at /m/sys/inst/bash) [ProcBuilder<228>]][External process `bash` terminated with unexpected exit status 1 after 6ms:
+     $ bash -c 'df -h'
+     STDERR: df: /run/user/1000/gvfs: Transport endpoint is not connected
+     STDOUT: Filesystem             Size  Used Avail Use% Mounted on
+     STDOUT: tmpfs                  6.1G  7.0M  6.1G   1% /run
+     STDOUT: efivarfs               128K   42K   82K  34% /sys/firmware/efi/efivars
+     STDOUT: /dev/nvme1n1p2         916G  696G  174G  81% /
+     STDOUT: tmpfs                   31G  237M   31G   1% /dev/shm
+     STDOUT: tmpfs                  5.0M   20K  5.0M   1% /run/lock
+     STDOUT: tmpfs                   31G     0   31G   0% /run/qemu
+     STDOUT: /dev/nvme1n1p1         511M  6.2M  505M   2% /boot/efi
+     STDOUT: tmpfs                  6.1G  328K  6.1G   1% /run/user/1000
+     STDOUT: /dev/nvme0n1p2         932G  240G  692G  26% /media/hdd0
+     STDOUT: //192.168.1.72/beast1  1.8T  1.5T  308G  84% /srv/beast/hdd1
+    [ProcBuilder<228>]]
 ```
 A timeout and a failed exit are both fails, and both are inspectable:
 
@@ -182,7 +200,7 @@ mtron> bash('ls').>>.bash("stat ${_}")    [-- drain: the full stat per entry --]
     '  Size: 2932      	Blocks: 8          IO Block: 4096   regu...',
     'Device: 259,5	Inode: 22892128    Links: 1',
     'Access: (0664/-rw-rw-r--)  Uid: ( 1000/killswitch)   Gid: (...',
-    'Access: 2026-12-28 05:00:31.278923315 -0700',
+    'Access: 2026-12-30 13:02:54.534127516 -0700',
    ...
 ```
 ### a shape of its own
@@ -279,17 +297,17 @@ One read each: the environment, the thread count, and the executor's own summary
 mtron> */sys/env/HOME
 ==>'/home/killswitch'
 mtron> */sys/thread/+.count()
-==>267
+==>264
 mtron> sys_stat()
-==>[total_mem_jvm=>mB::272.0,
-    free_mem_jvm=>mB::197.9710,
+==>[total_mem_jvm=>mB::320.0,
+    free_mem_jvm=>mB::172.2805,
     max_mem_mach=>gB::15.1562,
-    used_mem_jvm=>mB::74.0289,
+    used_mem_jvm=>mB::147.7194,
     jvm=>'Java HotSpot(TM) 64-Bit Server VM 25.0.4.1.1',
     os=>'Linux 7.0.0-44-generic',
     arch=>'amd64',
     processor=>16,
-    free_jvm=>percent::72,
+    free_jvm=>percent::53,
     free_mach=>percent::99,
     ...(9 more)]
 ```

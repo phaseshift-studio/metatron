@@ -1432,20 +1432,19 @@ mtron> {1,2}.isa?int{*}<=int{*}(int{2}::T)
 ==>1
 ==>2
 mtron> {1,2,3}.isa?int{*}<=int{*}(int{2}::T)
-==>1
-==>2
 mtron> {1,2,3}.isa?int{*}<=int{*}(int{2,5}::T)
 ==>1
 ==>2
+==>3
 mtron> {1,2,3,4}.isa?int{*}<=int{*}(int{2,5}::T)
+==>1
+==>2
 ==>3
 ==>4
-==>1
-==>2
 mtron> {1,2,3}.isa?int{*}<=int{*}(int{1,5}::T)
-==>3
 ==>1
 ==>2
+==>3
 ```
 `isa` reads one object at a time unless a barrier, `{*}` on the dom, says the stream is one object:
 `{1,2}.isa?int{*}<=int{*}(int{2}::T)` tests the stream's mass, so the dom coefficient is what a type measures — a stream

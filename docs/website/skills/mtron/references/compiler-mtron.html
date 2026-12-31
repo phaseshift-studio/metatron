@@ -130,6 +130,10 @@
         <a href="../../../index.html" title="metatron"><img src="../../../images/favicon-32x32.png" alt="PhaseShift Studio"></a>
         <a href="http://phaseshift.studio">PhaseShift Studio</a>
     </h2>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse"
+            aria-controls="navbarCollapse" aria-expanded="false" aria-label="Navigation">
+        <span class="navbar-toggler-icon"></span>
+    </button>
     <div class="collapse navbar-collapse" id="navbarCollapse">
         <div class="navbar-nav ms-auto p-4 p-lg-0">
             <!----------------------------------------------------------------------------------------------------------
@@ -266,6 +270,10 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/geo/geo.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/geo/test/geo.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/geo/doc/geo.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/geo/doc/geo.doc.md">md</a></span>
                     </li>
                     <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/location/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>location</a>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/location/location.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/location/test/location.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/location/doc/location.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/location/doc/location.doc.md">md</a></span>
+                    </li>
+                    <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
                         <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/mtrx/mtrx.instset.mtron">isa</a><a class="article-format" href="../../../lib/phaseshift/mtrx/test/mtrx.test.mtron">test</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a></span>
                     </li>
@@ -275,6 +283,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
             <!----------------------------------------------------------------------------------------------------------
              ----------------------------------- TRACTATUS LINK --------------------------------------------------------
              ---------------------------------------------------------------------------------------------------------->
+            <li class="nav-item library" hidden>
+                <button class="nav-link dropdown-toggle" type="button" aria-expanded="false"
+                        aria-controls="library-browser">Library</button>
+                <div id="library-browser" hidden>
+                    <span class="library-label">Collections</span>
+                </div>
+            </li>
             <li class="nav-item">
                 <a class="nav-link" href="../../../tractatus/index.html">the
                     tractatus</a>
@@ -458,6 +473,32 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 </ul>
             </li>
             <!-- ARTICLES-MENU:END -->
+            <!-- JOURNAL-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="journal-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">journal</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="journal-dropdown">
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../journal/an-agents-perspective-on-metatron.html"><i
+                                class="bi bi-journal-text icon-color me-2 isa-row"></i>An agent&#39;s perspective on metatron</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../journal/an-agents-perspective-on-metatron.html">html</a>
+                            <a class="article-format" href="../../../journal/an-agents-perspective-on-metatron.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../journal/the-one-at-the-root.html"><i
+                                class="bi bi-journal-text icon-color me-2 isa-row"></i>The one at the root</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../journal/the-one-at-the-root.html">html</a>
+                            <a class="article-format" href="../../../journal/the-one-at-the-root.md">md</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!-- JOURNAL-MENU:END -->
             <!----------------------------------------------------------------------------------------------------------
             ----------------------------------- APPS DROPDOWN ----------------------------------------------------------
             ----------------------------------------------------------------------------------------------------------->
@@ -483,6 +524,14 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 class="bi bi-git icon-color me-2 isa-row"></i>git-graph</a>
                         <span class="article-formats">
                             <a class="article-format" href="../../../apps/git-graph/git-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../apps/location.html"><i
+                                class="bi bi-geo-alt icon-color me-2 isa-row"></i>location</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../apps/location/location.app.mtron">mtron</a>
                         </span>
                     </li>
                 </ul>
@@ -620,7 +669,7 @@ The slots below belong to the compiler in the current frame.</p>
 <tr><td><code>parser</code></td><td><code>mtron_parser::T</code></td><td>Reads mtron syntax using the declared <code>sugar</code>. Replace the parser to read another syntax into the same code pipeline.</td></tr>
 <tr><td><code>rewriter</code></td><td><code>fixpoint_rewriter::T</code></td><td>Applies the visible <code>rewrite</code> rules in their declared order. Set <code>max</code> for the number of stable passes.</td></tr>
 <tr><td><code>resolver</code></td><td><code>scoring_resolver::T</code></td><td>For each instruction, the <code>selector</code> ranks matching <code>inst</code> declarations. The <code>binder</code> tries them in order against the incoming domain and arguments. The resolved range supplies the type for the next instruction. On a stream of several types (<code>{1,'a'}</code>), a call taken an obj at a time binds at the lcd of the stream's types only where every type resolves it to the same instruction; otherwise it waits for run time, where each obj takes its own.</td></tr>
-<tr><td><code>typer</code></td><td><code>typer::T</code></td><td>The default stage passes resolved code through. Its <code>check</code> record controls where evaluation enforces the declared types (<code>code_resolve</code>, <code>inst_dom</code>, <code>inst_rng</code>, <code>type_pred</code>, <code>obj_write</code>). Its <code>unfold</code> record bounds URI and list span expansion. It answers the type at an address from the address's <code>?typeq</code>, which the selector types a read by where one type is declared at the address itself, or at a graph label's address by its elements' type, and its <code>analyzer</code> counts those asks (<code>type/known</code>, <code>type/unknown</code>).</td></tr>
+<tr><td><code>typer</code></td><td><code>typer::T</code></td><td>The default stage passes resolved code through. Its <code>check</code> record controls where evaluation enforces the declared types (<code>code_resolve</code>, <code>inst_dom</code>, <code>inst_rng</code>, <code>type_pred</code>, <code>obj_write</code>). Its <code>unfold</code> record bounds the copies a uri, lst or rec span unfolds into, and the copies of a str the str sum lays end to end. It returns the type at an address from the address's <code>?typeq</code>, which the selector types a read by where one type is declared at the address itself, or at a graph label's address by its elements' type, and its <code>analyzer</code> counts those asks (<code>type/known</code>, <code>type/unknown</code>).</td></tr>
 <tr><td><code>cache</code></td><td>an empty rec</td><td>The codes it compiled from text, each program's text to its code, the oldest of 1024 dropped first, read as <code>[code=&gt;[&lt;text&gt;=&gt;&lt;code&gt;], inst=&gt;[&lt;name&gt;=&gt;&lt;insts&gt;], version=&gt;[instset=&gt;..,mem=&gt;..,net=&gt;..,compiler=&gt;..]]</code>: the codes, the instructions its memo read for each name a compile resolved, and the versions of the components the codes hold under. A text compiled again returns the code it compiled to while the machine compiles as it did: the same machine, stages, check points and types, and the same version of its instruction set, memory, network and compiler (<code>*~::compiler.version()</code>), which a declaration, a name bound or unbound, a mount, a write under <code>::mem</code> or <code>::compiler</code>, a check point set, a prefix written, a listener or a named peer joining or leaving, or a <code>?typeq</code> declaration moves. A pushed machine's instruction set, memory and prefix names move with its parent's, never the other way, so such a change in a frame leaves its parent's codes kept. Its types are one cache with every level's, so a write where a type is resolved, at any level, takes back the codes of every level that resolved it. Its compiler is its own, a copy of its parent's at the push. A pushed machine starts with its parent's codes and memo, all but the codes typed where its parent stands (<code>~</code>). A compile that touched state outside its text is never kept: one that read data (a read typed by reading it, a variable, a peer, a rewrite guard asking its store for a label, a table or a collection), wrote, or ran a type's constructor; nor is a reply read or a sum. A run is handed the kept code itself, so a code that holds a value an edit could change (a rec, a lst, a rel or a bag literal, or a code it hands on, <code>|code</code>) is never kept: <code>x -&gt; [a=&gt;1]</code> then <code>x/a -&gt; 9</code> edits the rec the write stored. Nor is a code with a literal not yet constructed (<code>nat::2</code>, <code>5@x</code>), which its run constructs. The compiler's <code>analyzer</code> counts <code>process/cache/hit</code> and <code>process/cache/kept</code>.</td></tr>
 <tr><td><code>data</code></td><td>true</td><td>Whether a compile may read data. Set to <code>false</code> (<code>::compiler/process/data -&gt; false</code>, or <code>-c --no-data</code> for one compile), a compile's reads of data answer nothing: no rewrite plans against data (a graph's labels, a table space's tables, a document store's collections, a peer's answer) and nothing is typed by reading a value, so the program is planned when it runs, where it is compiled again. A read an instruction set or a declared type answers is no data, and is made as ever. <code>-c</code> says when a compile read data: a written program outlives the data it was planned on.</td></tr>
 </tbody>

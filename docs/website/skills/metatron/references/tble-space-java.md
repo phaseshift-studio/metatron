@@ -1,6 +1,6 @@
 ---
 name: tble-space-java
-description: Java-side tbleSpace architecture — relational-database space, dual-path reads (table-mapped + KV store), ExistingTableSchema lifecycle, SQL rewrite pushdown, a table's type via SchemaSpace.Helper, dialect handling, VID stamping
+description: Java-side tbleSpace architecture — relational-database space, dual-path reads (table-mapped + KV store), ExistingTableSchema lifecycle, SQL rewrite pushdown, a table's type via SchemaSpace.Helper, dialect handling, VID anchoring
 ---
 
 # tbleSpace (Java)
@@ -91,7 +91,7 @@ read(pattern)
     ├─ URI matches a known table?  ──→  TableSchema.read()
     │   (collection name in existingTableSchema.getTableNames())
     │   • Column-level type coercion via ExistingTableSchema
-    │   • VID stamping from primary key columns
+    │   • VID anchoring from primary key columns
     │   • Poly unrolling for wildcard patterns
     │
     └─ URI doesn't match any table?  ──→  TypedKeyValueSchema.read()
@@ -251,15 +251,15 @@ instruction. The `OrderRewriteBuilder` and `DedupRewriteBuilder` unwrap the wrap
 Single-column `dedup(select(name))` returns scalar values (strings or numbers). Multi-column
 `dedup(select([name=>_, value=>_]))` returns `Rec` objects with column-name keys.
 
-### VID stamping
+### VID anchoring
 
-Every row-returning SQL rewrite stamps routable VIDs so the Router can locate the space for subsequent operations, and
-keys each row as a read of its table does: `ExistingTableSchema.rowId(rs, tableName)` is the one rule both use (the
-schema's key columns read off the result set, a composite key joined by `_`, a NULL key as `null`).
+Every row-returning SQL rewrite anchors its rows at routable VIDs so the Router can locate the space for subsequent
+operations, and keys each row as a read of its table does: `ExistingTableSchema.rowId(rs, tableName)` is the one rule
+both use (the schema's key columns read off the result set, a composite key joined by `_`, a NULL key as `null`).
 The row's body holds no key column (readRow leaves them out; the key lives in the vid), so a key read from the body was
 `noobj`. A keyless row has no key: it is numbered by its place in its result set, a read's and a plan's alike, so the
 two numbers agree only by chance. `sql_distinct` and `sql_select` are the exceptions: they return
-scalar values or projected recs, not full database rows, and stamp no VID.
+scalar values or projected recs, not full database rows, and are anchored at no VID.
 
 ```java
 final Objs rows = objs0();
@@ -283,7 +283,7 @@ is it okay to do a linear scan of the database to derive types. The user creates
   the table, any number of them: `*db:<table>?typeq` reads `{2}T{*}`, `*db:<table>/<id>?typeq` a row's type, and the
   inferred type is named by the table's address (`db:<table>`, no query in it, Marko 2026-12-25). The name reads as the
   table's rows, never as its type, so the type is reached at the table's `?typeq` (`<db:<table>?typeq>::T`), and no row
-  carries it as its tid: the SQL plans stamp a row with its table's DECLARED type alone (`SchemaSpace.Helper.declared`,
+  carries it as its tid: the SQL plans name a row by its table's DECLARED type alone (`SchemaSpace.Helper.declared`,
   which infers nothing), so a row copied into another table never names this one. `*db:<table>` reads the table as
   data. The first read of a
   table's `?typeq` infers it (tbleSpace.read). A branch read of the space's `?typeq` (`*db:+/?typeq`, or

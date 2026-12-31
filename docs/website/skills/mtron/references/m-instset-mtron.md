@@ -368,6 +368,26 @@ mtron> int{50}::10.mult(10)          [-- int{50}::100 (coefficient account for) 
 ==>{50}100
 mtron> {int{2}::1,int{3}::2}.sum()   [-- int::8 (coefficients account for) --]
 ==>8
+mtron> {3}'a'.sum()                  [-- 'aaa' (each copy is summed) --]
+==>'aaa'
+```
+An open upper bound (`{*}`, `{+}`, `{n,}`) has no last copy. An open span stops where its step changes nothing, and
+what it stopped on repeats without end, `{+}`. A reducer over an endless member refuses ("stream runs to infinity and
+does not converge"), unless that member changes nothing: a zero in a sum, a one in a product. A mean tends to its
+endless members, which weigh alike.
+
+```mtron
+mtron> {1,2,3}.{*}sum()              [-- {1,2,3,{+}6}: 6 repeats without end --]
+==>1
+==>2
+==>3
+==>{+}6
+mtron> {*}0.sum()                    [-- 0: a zero adds nothing, however many copies --]
+==>0
+mtron> {+}1.prod()                   [-- 1: a one multiplies nothing --]
+==>1
+mtron> {1,2,35,{*}10}.mean()         [-- 10.0: the endless member outweighs the rest --]
+==>fail::[inst apply failure: stream runs to infinity and does not converge (at /m/inst/count)]
 ```
 ---
 
@@ -465,13 +485,13 @@ mtron> (x=>int::T){ *x + 2 }@bump; 10.bump(5)                  [-- 7 --]
 mtron> (x=>int::T){ *x + 2 }@bump; 10.bump()                   [-- 12       (an empty slot is the lhs) --]
 ==>12
 mtron> (x=>int::T){ *x + 2 }@bump; 10.bump('five')     [-- a type error: 'five' is not an int --]
-==>fail::['five' is not a int::T (x)]@::proc/fail/1
+==>fail::['five' is not a int::T (x)]@::proc/fail/4
 mtron> (x=>?int::T){ *args }@bump; 10.bump('five')             [-- [=>]     (?int::T filters to nothing) --]
 ==>[=>]
 mtron> inst({0,2}int::T){ *args }@pair; 5.pair(1)              [-- [1] --]
 ==>[1]
 mtron> inst({0,2}int::T){ *args }@pair; 5.pair(1,2,3)  [-- an arity error: at most two --]
-==>fail::[pair takes at most 2 args, given 3]@::proc/fail/6
+==>fail::[pair takes at most 2 args, given 3]@::proc/fail/9
 ```
 An instruction made of instructions is pure when they all are, so its purity is deduced, never declared. The laws its
 code cannot state are written on its tid, `inst?law=[involution](…){…}`.
@@ -631,8 +651,8 @@ mtron> 'abbc'>>=['a'=>'A','b{2}'=>'X']=='[A-Z]{2,3}' [-- ['AX'] (update and sele
 `*` dereferences a uri to its referent in space:
 `@` anchors a uri to its referent in space
 
-A stored obj carries no vid: a write strips it, and a read answers a copy stamped with the address it was read at.
-`*` drops that stamp, so the copy is a value; `@` keeps it, so a mutation of the copy writes back to the address.
+A stored obj carries no vid: a write strips it, and a read returns a copy anchored at the address it was read at.
+`*` drops that anchor, so the copy is a value; `@` keeps it, so a mutation of the copy writes back to the address.
 A walk keeps the anchor: each step `>>` takes into an anchored read is anchored at its own address, so `@x>>a` is
 `@x/a`, while `*x>>a` steps into a value.
 
@@ -977,7 +997,10 @@ mtron> {1,2}-<|[?>1 => +100, _=> +2]>>    [-- 1=>3, 2=>102  (each member takes i
 
 ## 11. right-shift / left-shift (`>>`, `<<`)
 
-On a poly, `>>` selects by index from a `lst`, by key from a `rec`, or follows a `rel` to its second. On a
+On a poly, `>>` selects by index from a `lst`, by key from a `rec`, or follows a `rel` to its second. A `rel` at an
+address goes first to the `>>` its type declares: an edge of a graph (`pgrph:E`, a relation at the graph's `E/<id>`)
+reads its properties, so `@g:E/7>>weight` is the edge's weight, and a relation whose type declares none follows the
+`rel` as above. On a
 `rec`, `<<` selects by value through the converse. On a uri, it drops trailing segments. On an anchored read (`@`), each
 step by key or index carries its own address, so `@x>>a` is `@x/a`
 and a mutation through the step writes back. Pattern matches, branches (`<{a,b}>`), relation reads with a
@@ -1070,6 +1093,31 @@ mtron> {1,2,3,4}.skip(2)        [-- {3,4} --]
 mtron> {1,2,3,4,5}.skip(2).take(2)   [-- {3,4} --]
 ==>3
 ==>4
+```
+`take(n)` fires once for nonnegative `n`. A pure open span hands its runs to a forward window as it makes them.
+Demand travels backward through adjacent windows. A `take` caps demand and a `skip` adds its offset to positive
+demand. A zero-length window needs no input. Both of the last two expressions below need the first ten copies.
+A negative bound counts from the end and requires the end of the stream.
+
+```mtron
+mtron> 0.{*}plus(1).take(5)             [-- {0,1,2,3,4} --]
+==>0
+==>1
+==>2
+==>3
+==>4
+mtron> 0.{*}plus(1).skip(5).take(5)     [-- {5,6,7,8,9} --]
+==>5
+==>6
+==>7
+==>8
+==>9
+mtron> 0.{*}plus(1).range(5,5)          [-- {5,6,7,8,9} --]
+==>5
+==>6
+==>7
+==>8
+==>9
 ```
 ---
 
@@ -1665,7 +1713,9 @@ mtron> 3.? ?hop=0(int::T)        [-- 3 --]
 ```
 A brace glued to a prefix sugar is that sugar's leading brace, as `{2}` is in `{2}plus(1)`: `{1,2}?>5` is
 `{1,2}is(gt(5))` with no lhs, while `{1,2}.?>5` filters the literal `{1,2}`. The stream sugars `-<`, `>-` and `-<|`
-are the exception: they read a glued brace as their lhs.
+are the exception: they read a glued brace as their lhs. `;` takes no glued brace at all: the brace before it is its
+statement's own, so `x -> {1,2}; *x` writes the stream `{1,2}` and reads it back, while `x -> 3{1,2}; *x` writes
+`3{1,2}`, the int 3 with the span range `{1,2}`.
 
 A program with zero instructions is the identity, written `id()`, and its coefficient is its point. A program with
 point zero is `noobj`.
@@ -1724,10 +1774,10 @@ mtron> {1,2,3,4}-<[plus(1), plus(10)]>-    [-- 2, 11, 3, 12, 4, 13, 5, 14  (dist
 ==>11
 ==>3
 ==>12
-==>5
-==>14
 ==>4
 ==>13
+==>5
+==>14
 mtron> {1,2,3,4}.skip(1).take(2)           [-- {2,3}  (window: drop the first, keep two) --]
 ==>2
 ==>3

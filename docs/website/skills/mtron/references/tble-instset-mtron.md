@@ -480,9 +480,9 @@ processor (`q => [incrq::[=>]]`, in the setup block above), and the write must a
 
 ```mtron
 mtron> tbledoc:note/_?incrq -> [body=>'a note with a database-assigned key']
-==>[body=>'a note with a database-assigned key']@tbledoc:note/23
+==>[body=>'a note with a database-assigned key']@tbledoc:note/31
 mtron> tbledoc:note/_?incrq -> [body=>'another one']
-==>[body=>'another one']@tbledoc:note/24
+==>[body=>'another one']@tbledoc:note/32
 mtron> *tbledoc:note/+/id                                    [-- the keys the backend picked --]
 ==>1
 ==>2
@@ -508,6 +508,14 @@ mtron> *tbledoc:note/+/id                                    [-- the keys the ba
 ==>22
 ==>23
 ==>24
+==>25
+==>26
+==>27
+==>28
+==>29
+==>30
+==>31
+==>32
 ```
 ## taking the space down
 
@@ -535,7 +543,7 @@ pattern, and reads of an unmounted scheme fall through to the router's catch-all
 ## see also
 
 * [tbleSpace (Java)](../metatron/references/tble-space-java.md) — the same space from the inside: dual-path reads, VID
-  stamping, `ExistingTableSchema`, schema generation, dialect handling.
+  anchoring, `ExistingTableSchema`, schema generation, dialect handling.
 * [Connecting Data Sources](connecting-datasources.md) — the pattern + route model every space shares, and `!*`.
 * [dckrSpace](dckrspace-mtron.md) — an end-to-end SQLite container + tbleSpace walkthrough.
 * the design records at `docs/design/tbleSpace-update-design.md` and `docs/design/sql_mqtt_schema_design.md`.

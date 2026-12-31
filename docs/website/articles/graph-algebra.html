@@ -130,6 +130,10 @@
         <a href="../index.html" title="metatron"><img src="../images/favicon-32x32.png" alt="PhaseShift Studio"></a>
         <a href="http://phaseshift.studio">PhaseShift Studio</a>
     </h2>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse"
+            aria-controls="navbarCollapse" aria-expanded="false" aria-label="Navigation">
+        <span class="navbar-toggler-icon"></span>
+    </button>
     <div class="collapse navbar-collapse" id="navbarCollapse">
         <div class="navbar-nav ms-auto p-4 p-lg-0">
             <!----------------------------------------------------------------------------------------------------------
@@ -266,6 +270,10 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         <span class="article-formats"><a class="article-format" href="../lib/phaseshift/geo/geo.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/geo/test/geo.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/geo/doc/geo.doc.html">html</a><a class="article-format" href="../lib/phaseshift/geo/doc/geo.doc.md">md</a></span>
                     </li>
                     <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/location/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>location</a>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/location/location.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/location/test/location.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/location/doc/location.doc.html">html</a><a class="article-format" href="../lib/phaseshift/location/doc/location.doc.md">md</a></span>
+                    </li>
+                    <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
                         <span class="article-formats"><a class="article-format" href="../lib/phaseshift/mtrx/mtrx.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/mtrx/test/mtrx.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a></span>
                     </li>
@@ -275,6 +283,13 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
             <!----------------------------------------------------------------------------------------------------------
              ----------------------------------- TRACTATUS LINK --------------------------------------------------------
              ---------------------------------------------------------------------------------------------------------->
+            <li class="nav-item library" hidden>
+                <button class="nav-link dropdown-toggle" type="button" aria-expanded="false"
+                        aria-controls="library-browser">Library</button>
+                <div id="library-browser" hidden>
+                    <span class="library-label">Collections</span>
+                </div>
+            </li>
             <li class="nav-item">
                 <a class="nav-link" href="../tractatus/index.html">the
                     tractatus</a>
@@ -458,6 +473,32 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 </ul>
             </li>
             <!-- ARTICLES-MENU:END -->
+            <!-- JOURNAL-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="journal-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">journal</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="journal-dropdown">
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../journal/an-agents-perspective-on-metatron.html"><i
+                                class="bi bi-journal-text icon-color me-2 isa-row"></i>An agent&#39;s perspective on metatron</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../journal/an-agents-perspective-on-metatron.html">html</a>
+                            <a class="article-format" href="../journal/an-agents-perspective-on-metatron.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../journal/the-one-at-the-root.html"><i
+                                class="bi bi-journal-text icon-color me-2 isa-row"></i>The one at the root</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../journal/the-one-at-the-root.html">html</a>
+                            <a class="article-format" href="../journal/the-one-at-the-root.md">md</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!-- JOURNAL-MENU:END -->
             <!----------------------------------------------------------------------------------------------------------
             ----------------------------------- APPS DROPDOWN ----------------------------------------------------------
             ----------------------------------------------------------------------------------------------------------->
@@ -483,6 +524,14 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 class="bi bi-git icon-color me-2 isa-row"></i>git-graph</a>
                         <span class="article-formats">
                             <a class="article-format" href="../apps/git-graph/git-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../apps/location.html"><i
+                                class="bi bi-geo-alt icon-color me-2 isa-row"></i>location</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../apps/location/location.app.mtron">mtron</a>
                         </span>
                     </li>
                 </ul>
@@ -561,7 +610,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </script>
 <main class="container my-4 flex-grow-1">    <div class="article-doc">
         <h1 class="article-title mb-1">Graph Algebra</h1>
-        <small class="article-subtitle">An algebraic approach to modern graph computing. A review of binary graph theory, labeled binary graph theory, tensor theory and how they relate and can be leveraged by graph database systems. <a href="graph-algebra.md">[markdown]</a></small>
+        <small class="article-subtitle">An algebraic approach to modern graph computing. A review of graph theory, directed labeled graph theory, tensor theory and how they relate and can be leveraged by graph database systems. <a href="graph-algebra.md">[markdown]</a></small>
         <div class="article-author">Dr. Marko A. Rodriguez<br>Dr. Stynx</div>
     </div>
     <div class="article-body">
@@ -649,17 +698,48 @@ it is about, the operations and constants its rules name, such as <code>op</code
 <h3 id="sec-the-theory-hierarchy">The Theory Hierarchy</h3>
 <p>[To be written: one theory refines another by adding roles and laws. Figure 1 shows the refinement hierarchy of the
 theories in metatron today, and the expression after it reads the same hierarchy from the machine as a sum of arrows.]</p>
-<p><img src="images/graph-algebra/fig-01.svg" alt="The refinement hierarchy of the theories in metatron, read left to right. theory is refined by magma, near_ring, rig, graph, poset, lattice, boolean, action and monoid_action. magma is refined by monoid and semilattice, monoid by group and commutative_monoid, and group by commutative_group. rig is refined by ring and tensor, and ring by field. graph is refined by binary_graph, and binary_graph by labeled_binary_graph and boolean_graph. lattice is refined by bounded_lattice." /></p>
+<p><img src="images/graph-algebra/fig-01.svg" alt="The refinement hierarchy of the theories in metatron, read left to right. theory is refined by magma, near_ring, rig, graph, poset, lattice, boolean, action and monoid_action. magma is refined by monoid and semilattice, monoid by group and commutative_monoid, and group by commutative_group. rig is refined by ring and tensor, and ring by field. graph is refined by directed_graph, and directed_graph by directed_labeled_graph and boolean_graph. lattice is refined by bounded_lattice." /></p>
 <pre><code class="language-mtron">mtron&gt; */m/theory/+.-&lt;[tid().name() =&gt; vid().name()].sum()
 ==&gt;[rig_theory=&gt;{ring_theory,tensor_theory},
     monoid_theory=&gt;{group_theory,commutative_monoid_theory},
-    theory=&gt;{magma_theory,rig_theory,boolean_theory,lattice_theory,near_ring_theory,poset_theory,graph_theory,action_theory,monoid_action_theory},
+    theory=&gt;{magma_theory,rig_theory,boolean_theory,lattice_theory,near_ring_theory,poset_theory,graph_theory,action_theory,right_monoid_action_theory},
     magma_theory=&gt;{monoid_theory,semilattice_theory},
     group_theory=&gt;commutative_group_theory,
     ring_theory=&gt;{field_theory,polynomial_theory},
     lattice_theory=&gt;bounded_lattice_theory,
-    graph_theory=&gt;binary_graph_theory,
-    binary_graph_theory=&gt;{labeled_binary_graph_theory,boolean_graph_theory}]
+    graph_theory=&gt;directed_graph_theory,
+    directed_graph_theory=&gt;{directed_labeled_graph_theory,boolean_graph_theory},
+    right_monoid_action_theory=&gt;monoid_action_theory]
+</code></pre>
+<pre><code class="language-mtron">mtron&gt; import(/m/strct,strct)
+...
+mtron&gt; */m/theory/+.-&lt;[tid().name() =&gt; vid().name()].sum().as(strct:adj_rec::T).as(strct:pipe_str::T)
+==&gt;pipe_str::&quot;&quot;&quot;
+   theory
+   ├─► magma_theory
+   │   ├─► monoid_theory
+   │   │   ├─► group_theory
+   │   │   │   └─► commutative_group_theory
+   │   │   └─► commutative_monoid_theory
+   │   └─► semilattice_theory
+   ├─► rig_theory
+   │   ├─► ring_theory
+   │   │   ├─► field_theory
+   │   │   └─► polynomial_theory
+   │   └─► tensor_theory
+   ├─► boolean_theory
+   ├─► lattice_theory
+   │   └─► bounded_lattice_theory
+   ├─► near_ring_theory
+   ├─► poset_theory
+   ├─► graph_theory
+   │   └─► directed_graph_theory
+   │       ├─► directed_labeled_graph_theory
+   │       └─► boolean_graph_theory
+   ├─► action_theory
+   └─► right_monoid_action_theory
+       └─► monoid_action_theory
+   &quot;&quot;&quot;
 </code></pre>
 <h3 id="sec-a-simple-theory">A Simple Theory</h3>
 <p>[To be written: monoid_theory. The roles op and id, the laws monoidic and unit, each stated as a rule in mtron, and the
@@ -763,6 +843,9 @@ state these facts about themselves:</p>
            mul_monoid=&gt;monoid_theory::[
             op=&gt;!*&lt;/m/inst/mult?rng=/m/int&amp;dom=/m/int&gt;,
             id=&gt;1],
+           right_monoid_action=&gt;right_monoid_action_theory::[
+            action=&gt;!*&lt;/m/inst/plus?rng=/m/int&amp;dom=/m/int&amp;args=[/m/int]&gt;,
+            monoid=&gt;add_monoid],
            poset=&gt;poset_theory::[order=&gt;id()]]]
 </code></pre>
 <p>The ring binds its <code>add</code> to int's <code>plus</code> and its <code>mul</code> to int's <code>mult</code>. The next three declarations see the same two
@@ -987,48 +1070,43 @@ be stored; a record's graph is a value. It is the distinction between a map and 
 </aside>
 <h3 id="sec-incidence-and-adjacency">Incidence and Adjacency</h3>
 <pre><code class="language-mtron">mtron&gt; *graph_theory
-==&gt;theory::T[?[outI=&gt;inst::T,
-               inI=&gt;inst::T,
-               outA=&gt;inst::T,
-               inA=&gt;inst::T,
+==&gt;theory::T[?[adjV=&gt;inst::T,
+               incE=&gt;inst::T,
+               incV=&gt;inst::T,
                {?}law=&gt;[incidence],
-               {?}rule=&gt;[incidence=&gt;[*$a.$outI().is(eq(*$b)).count().eq(*$b.$outI().is(eq(*$a)).count()),
-                                     *$a.$inI().is(eq(*$b)).count().eq(*$b.$inI().is(eq(*$a)).count()),
-                                     *$a.$outA().is(eq(*$b)).count().eq(*$b.$inA().is(eq(*$a)).count()),
-                                     *$a.$inA().is(eq(*$b)).count().eq(*$b.$outA().is(eq(*$a)).count())]]]]@/m/theory/graph_theory
+               {?}sort=&gt;[[V,va,vb],[E,ea]],
+               {?}rule=&gt;[incidence=&gt;[*$ea.$incV().count().eq(2),
+                                     *$va.$incE().is(eq(*$ea)).is(vid().else(0).eq(*$ea.vid().else(0))).count().eq(*$ea.$incV().is(eq(*$va)).is(vid().else(0).eq(*$va.vid().else(0))).count()),
+                                     *$va.$adjV().is(eq(*$vb)).is(vid().else(0).eq(*$vb.vid().else(0))).count().eq(*$va.$incE().$incV().is(eq(*$vb)).is(vid().else(0).eq(*$vb.vid().else(0))).count().minus(*$va.is(eq(*$vb)).is(vid().else(0).eq(*$vb.vid().else(0))).count().mult(*$va.$incE().count()))),
+                                     *$va.$incE().test(*$E).is(eq(true)).count().eq(*$va.$incE().count()),
+                                     *$ea.$incV().test(*$V).is(eq(true)).count().eq(*$ea.$incV().count()),
+                                     *$va.$adjV().test(*$V).is(eq(true)).count().eq(*$va.$adjV().count())]]]]@/m/theory/graph_theory
 </code></pre>
-<pre><code class="language-mtron">mtron&gt; *binary_graph_theory
-==&gt;graph_theory::T[?[outI=&gt;inst::T,
-                     inI=&gt;inst::T,
-                     outA=&gt;inst::T,
-                     inA=&gt;inst::T,
-                     {?}law=&gt;[binary_incidence],
-                     isa_edge=&gt;inst::T,
-                     {?}rule=&gt;[binary_incidence=&gt;[
-                      *$va.$isa_edge().eq(false),
-                      *$ea.$isa_edge(),
-                      *$va.$outI().is(eq(*$ea)).count().eq(*$ea.$outI().is(eq(*$va)).count()),
-                      *$vb.$inI().is(eq(*$ea)).count().eq(*$ea.$inI().is(eq(*$vb)).count()),
-                      *$ea.$outA().is(eq(*$eb)).count().eq(*$eb.$inA().is(eq(*$ea)).count()),
-                      *$ea.$outI().count().eq(1),
-                      *$ea.$inI().count().eq(1),
-                      *$va.$outI().is($isa_edge()).count().eq(*$va.$outI().count()),
-                      *$va.$inI().is($isa_edge()).count().eq(*$va.$inI().count()),
-                      *$va.$outA().is($isa_edge().eq(false)).count().eq(*$va.$outA().count()),
-                      ...(9 more)]]]]@/m/theory/binary_graph_theory
+<pre><code class="language-mtron">mtron&gt; *directed_graph_theory
+==&gt;graph_theory::T[?[adjV=&gt;inst::T,
+                     incE=&gt;inst::T,
+                     incV=&gt;inst::T,
+                     outE=&gt;inst::T,
+                     inE=&gt;inst::T,
+                     outV=&gt;inst::T,
+                     inV=&gt;inst::T,
+                     out=&gt;inst::T,
+                     in=&gt;inst::T,
+                     {?}law=&gt;[directed_incidence],
+                     ...(1 more)]]@/m/theory/directed_graph_theory
 </code></pre>
-<pre><code class="language-mtron">mtron&gt; *labeled_binary_graph_theory
-==&gt;binary_graph_theory::T[?[outI=&gt;inst::T,
-                            inI=&gt;inst::T,
-                            outA=&gt;inst::T,
-                            inA=&gt;inst::T,
-                            {?}law=&gt;[labeled_incidence],
-                            isa_edge=&gt;inst::T,
-                            outIL=&gt;inst::T,
-                            inIL=&gt;inst::T,
-                            outAL=&gt;inst::T,
-                            inAL=&gt;inst::T,
-                            ...(2 more)]]@/m/theory/labeled_binary_graph_theory
+<pre><code class="language-mtron">mtron&gt; *directed_labeled_graph_theory
+==&gt;directed_graph_theory::T[?[adjV=&gt;inst::T,
+                              incE=&gt;inst::T,
+                              incV=&gt;inst::T,
+                              outE=&gt;inst::T,
+                              inE=&gt;inst::T,
+                              outV=&gt;inst::T,
+                              inV=&gt;inst::T,
+                              out=&gt;inst::T,
+                              in=&gt;inst::T,
+                              label=&gt;inst::T,
+                              ...(3 more)]]@/m/theory/directed_labeled_graph_theory
 </code></pre>
 
     </div>

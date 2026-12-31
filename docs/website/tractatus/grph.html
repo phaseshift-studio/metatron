@@ -266,6 +266,10 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         <span class="article-formats"><a class="article-format" href="../lib/phaseshift/geo/geo.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/geo/test/geo.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/geo/doc/geo.doc.html">html</a><a class="article-format" href="../lib/phaseshift/geo/doc/geo.doc.md">md</a></span>
                     </li>
                     <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/location/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>location</a>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/location/location.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/location/test/location.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/location/doc/location.doc.html">html</a><a class="article-format" href="../lib/phaseshift/location/doc/location.doc.md">md</a></span>
+                    </li>
+                    <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
                         <span class="article-formats"><a class="article-format" href="../lib/phaseshift/mtrx/mtrx.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/mtrx/test/mtrx.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a></span>
                     </li>
@@ -458,6 +462,32 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 </ul>
             </li>
             <!-- ARTICLES-MENU:END -->
+            <!-- JOURNAL-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="journal-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">journal</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="journal-dropdown">
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../journal/an-agents-perspective-on-metatron.html"><i
+                                class="bi bi-journal-text icon-color me-2 isa-row"></i>An agent&#39;s perspective on metatron</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../journal/an-agents-perspective-on-metatron.html">html</a>
+                            <a class="article-format" href="../journal/an-agents-perspective-on-metatron.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../journal/the-one-at-the-root.html"><i
+                                class="bi bi-journal-text icon-color me-2 isa-row"></i>The one at the root</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../journal/the-one-at-the-root.html">html</a>
+                            <a class="article-format" href="../journal/the-one-at-the-root.md">md</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!-- JOURNAL-MENU:END -->
             <!----------------------------------------------------------------------------------------------------------
             ----------------------------------- APPS DROPDOWN ----------------------------------------------------------
             ----------------------------------------------------------------------------------------------------------->
@@ -483,6 +513,14 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 class="bi bi-git icon-color me-2 isa-row"></i>git-graph</a>
                         <span class="article-formats">
                             <a class="article-format" href="../apps/git-graph/git-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../apps/location.html"><i
+                                class="bi bi-geo-alt icon-color me-2 isa-row"></i>location</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../apps/location/location.app.mtron">mtron</a>
                         </span>
                     </li>
                 </ul>
@@ -825,7 +863,7 @@ mtron&gt; *g:V/1.out(knows).count()     ​6​
 ==&gt;2
 mtron&gt; *g:E/7.inV()&gt;&gt;name     ​7​
 ==&gt;'vadas'
-mtron&gt; *g:V/1.outE(knows).prop()&gt;&gt;weight     ​8​
+mtron&gt; *g:V/1.outE(knows)&gt;&gt;weight     ​8​
 ==&gt;0.5
 ==&gt;1.0</code></pre>
 </div>
@@ -865,7 +903,7 @@ mtron&gt; *g:V/1.outE(knows).prop()&gt;&gt;weight     ​8​
 </tr>
 <tr>
 <td><i class="conum" data-value="8"></i><b>8</b></td>
-<td>The weights of vertex <code>1&#8217;s `knows</code> edges. An edge is its relation, its tail&#8217;s id to its head&#8217;s, typed by its label (<code>knows::(person::g:V/1&#8658;person::g:V/2)</code>), and its properties are below it, at its <code>prop</code>.</td>
+<td>The weights of vertex <code>1&#8217;s `knows</code> edges. An edge is its relation, its tail&#8217;s id to its head&#8217;s, typed by its label (<code>knows::(person::g:V/1&#8658;person::g:V/2)</code>), and its properties are below it, at its <code>prop</code>, where its <code>&gt;&gt;</code> reads them.</td>
 </tr>
 </table>
 </div>
@@ -944,21 +982,21 @@ These navigation primitives hide the graph encoding specifics, enabling the same
 </tr>
 <tr>
 <td class="tableblock halign-left valign-middle"><div class="content"><div class="paragraph">
-<p><code>outE?#{*}&lt;=rec(uri{*}::T)</code></p>
+<p><code>outE?${*args}{*}&lt;=rec(uri{*}::T)</code></p>
 </div></div></td>
-<td class="tableblock halign-left valign-middle"><p class="tableblock">traverse to the outgoing incident edges of the lhs vertex, each its relation</p></td>
+<td class="tableblock halign-left valign-middle"><p class="tableblock">traverse to the outgoing incident edges of the lhs vertex, each its relation, typed by the types its labels name</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-middle"><div class="content"><div class="paragraph">
-<p><code>inE?#{*}&lt;=rec(uri{*}::T)</code></p>
+<p><code>inE?${*args}{*}&lt;=rec(uri{*}::T)</code></p>
 </div></div></td>
-<td class="tableblock halign-left valign-middle"><p class="tableblock">traverse to the incoming incident edges of the lhs vertex, each its relation</p></td>
+<td class="tableblock halign-left valign-middle"><p class="tableblock">traverse to the incoming incident edges of the lhs vertex, each its relation, typed by the types its labels name</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-middle"><div class="content"><div class="paragraph">
-<p><code>bothE?#{*}&lt;=rec(uri{*}::T)</code></p>
+<p><code>bothE?${*args}{*}&lt;=rec(uri{*}::T)</code></p>
 </div></div></td>
-<td class="tableblock halign-left valign-middle"><p class="tableblock">traverse to both the incoming and outgoing incident edges of the lhs vertex, each its relation</p></td>
+<td class="tableblock halign-left valign-middle"><p class="tableblock">traverse to both the incoming and outgoing incident edges of the lhs vertex, each its relation, typed by the types its labels name</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-middle"><div class="content"><div class="paragraph">
@@ -977,12 +1015,6 @@ These navigation primitives hide the graph encoding specifics, enabling the same
 <p><code>bothV?rec{*}&lt;=#(uri{*}::T)</code></p>
 </div></div></td>
 <td class="tableblock halign-left valign-middle"><p class="tableblock">traverse to both the incoming and outgoing incident vertex of the lhs edge</p></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-middle"><div class="content"><div class="paragraph">
-<p><code>prop?rec{?}&lt;=#()</code></p>
-</div></div></td>
-<td class="tableblock halign-left valign-middle"><p class="tableblock">return the lhs element&#8217;s properties: an edge&#8217;s, below it at its <code>prop</code>, and a vertex&#8217;s, its record; an edge read with <code>*</code> is a value at no address, and has none</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-middle"><div class="content"><div class="paragraph">

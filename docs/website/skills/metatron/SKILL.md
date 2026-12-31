@@ -39,7 +39,7 @@ feature=>[
   (), and concrete examples from all instset spaces.
 * **tbleSpace (Java)**: `references/tble-space-java.md` — Relational-database space architecture, dual-path reads
   (table-mapped + KV store), ExistingTableSchema lifecycle, SQL rewrite pushdown (count, sum, limit, offset, where,
-  select, KV), dialect handling, VID stamping, schema generation.
+  select, KV), dialect handling, VID anchoring, schema generation.
 * **Machine Architecture (Java)**: `references/machine-architecture-java.md` — Machine and its five components (Memory,
   Network, InstSet, Compiler, Processor), the frame/ComponentUnion nesting model, push/pop/move, the
   compile→run pipeline, threads/monads, and the read-path invariants + migration state.

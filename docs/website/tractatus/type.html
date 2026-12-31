@@ -266,6 +266,10 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         <span class="article-formats"><a class="article-format" href="../lib/phaseshift/geo/geo.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/geo/test/geo.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/geo/doc/geo.doc.html">html</a><a class="article-format" href="../lib/phaseshift/geo/doc/geo.doc.md">md</a></span>
                     </li>
                     <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/location/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>location</a>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/location/location.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/location/test/location.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/location/doc/location.doc.html">html</a><a class="article-format" href="../lib/phaseshift/location/doc/location.doc.md">md</a></span>
+                    </li>
+                    <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
                         <span class="article-formats"><a class="article-format" href="../lib/phaseshift/mtrx/mtrx.instset.mtron">isa</a><a class="article-format" href="../lib/phaseshift/mtrx/test/mtrx.test.mtron">test</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a></span>
                     </li>
@@ -458,6 +462,32 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 </ul>
             </li>
             <!-- ARTICLES-MENU:END -->
+            <!-- JOURNAL-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="journal-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">journal</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="journal-dropdown">
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../journal/an-agents-perspective-on-metatron.html"><i
+                                class="bi bi-journal-text icon-color me-2 isa-row"></i>An agent&#39;s perspective on metatron</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../journal/an-agents-perspective-on-metatron.html">html</a>
+                            <a class="article-format" href="../journal/an-agents-perspective-on-metatron.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../journal/the-one-at-the-root.html"><i
+                                class="bi bi-journal-text icon-color me-2 isa-row"></i>The one at the root</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../journal/the-one-at-the-root.html">html</a>
+                            <a class="article-format" href="../journal/the-one-at-the-root.md">md</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!-- JOURNAL-MENU:END -->
             <!----------------------------------------------------------------------------------------------------------
             ----------------------------------- APPS DROPDOWN ----------------------------------------------------------
             ----------------------------------------------------------------------------------------------------------->
@@ -483,6 +513,14 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 class="bi bi-git icon-color me-2 isa-row"></i>git-graph</a>
                         <span class="article-formats">
                             <a class="article-format" href="../apps/git-graph/git-graph.app.mtron">mtron</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../apps/location.html"><i
+                                class="bi bi-geo-alt icon-color me-2 isa-row"></i>location</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../apps/location/location.app.mtron">mtron</a>
                         </span>
                     </li>
                 </ul>
@@ -589,7 +627,9 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; import(/m/math)
-mtron&gt; int::T[?&gt;0]@nat</code></pre>
+mtron&gt; int::T[?&gt;=0]@nat
+[== clear any earlier chicken: a type is not redefined unless ~::compiler/process/typer/refuse_redefinition is false ==]
+mtron&gt; chicken -&gt; noobj</code></pre>
 </div>
 </div>
 </div>
@@ -603,9 +643,9 @@ Defined as:</p>
 <div class="listingblock center">
 <div class="title">a structural type</div>
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">          int::T[?&gt;0]@nat
-          │    │ │    │
-          │    │ │    └──────────── type vid (type being defined)
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">          int::T[?&gt;=0]@nat
+          │    │ │     │
+          │    │ │     └─────────── type vid (type being defined)
           │    │ └───────────────── predicate inst pred?int{?}&lt;=int(int::T)
           │    └─────────────────── type token
           └──────────────────────── type tid (type being refined)</code></pre>
@@ -730,7 +770,7 @@ mtron&gt; nat::4     ​2​
 mtron&gt; int::-4     ​3​
 ==&gt;-4
 mtron&gt; nat::-4     ​4​
-==&gt;fail::[error at line 1, col 1: -4 is not a int::T[/m/inst/is(/m/inst/gt(0))]@nat
+==&gt;fail::[error at line 1, col 1: -4 is not a int::T[/m/inst/is(/m/inst/gte(0))]@nat
    	while constructing: nat::-4]
 mtron&gt; rec::T[?[name=&gt;str::T,age=&gt;int::T]]@chicken     ​5​
 mtron&gt; chicken::[name=&gt;'snowbutt',age=&gt;7]     ​6​
@@ -785,7 +825,7 @@ mtron&gt; chicken::[name=&gt;'punky',age=&gt;'four']     ​7​
 An example is the concept of age.
 No human being in modern recorded history has been reported to be over the age of 120 years old, and no age is negative.
 Together, an age is a natural number less than 120.
-A value is an <code>age</code> when it passes the whole predicate stack on its path: its own <code>?&lt;120</code>, and nat&#8217;s <code>?&gt;0</code> beneath it.</p>
+A value is an <code>age</code> when it passes the whole predicate stack on its path: its own <code>?&lt;120</code>, and nat&#8217;s <code>?&gt;=0</code> beneath it.</p>
 </div>
 <div class="admonitionblock note">
 <table>
@@ -815,18 +855,19 @@ The <code>as()</code> instruction also handles type constructors, and this aspec
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; int::T[?&gt;0]@nat     ​1​
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; int::T[?&gt;=0]@nat     ​1​
 mtron&gt; nat::T[?&lt;120]@age     ​2​
 mtron&gt; 21.as(int::T).as(nat::T).as(age::T)     ​3​
 ==&gt;age::21
 mtron&gt; -21.as(int::T).as(nat::T).as(age::T)     ​4​
-==&gt;fail::[inst apply failure: -21 is not a int::T[/m/inst/is(/m/inst/gt(0))]@nat [structural] (at /m/inst/as@2)]
+==&gt;fail::[inst apply failure: -21 is not a int::T[/m/inst/is(/m/inst/gte(0))]@nat [structural] (at /m/inst/as@2)]
 mtron&gt; 121.as(int::T).as(nat::T).as(age::T)     ​5​
 ==&gt;fail::[inst apply failure: nat::121 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@age [structural] (at /m/inst/as@3)]
-mtron&gt; rec::T[?[name=&gt;str::T,age=&gt;age::T]]@chicken     ​6​
-mtron&gt; chicken::[name=&gt;'snowbutt',age=&gt;7]     ​7​
+mtron&gt; chicken -&gt; noobj     ​6​
+mtron&gt; rec::T[?[name=&gt;str::T,age=&gt;age::T]]@chicken     ​7​
+mtron&gt; chicken::[name=&gt;'snowbutt',age=&gt;7]     ​8​
 ==&gt;chicken::[name=&gt;'snowbutt',age=&gt;7]
-mtron&gt; chicken::[name=&gt;'punky',age=&gt;444]     ​8​
+mtron&gt; chicken::[name=&gt;'punky',age=&gt;444]     ​9​
 ==&gt;fail::[error at line 1, col 1: obj does not match chicken::T
      [[name=&gt;'punky',age=&gt;444]
          X=&gt;
@@ -843,7 +884,7 @@ mtron&gt; chicken::[name=&gt;'punky',age=&gt;444]     ​8​
 <table>
 <tr>
 <td><i class="conum" data-value="1"></i><b>1</b></td>
-<td>A natural number is any integer greater than 0.</td>
+<td>A natural number is any integer of 0 or more.</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="2"></i><b>2</b></td>
@@ -863,15 +904,32 @@ mtron&gt; chicken::[name=&gt;'punky',age=&gt;444]     ​8​
 </tr>
 <tr>
 <td><i class="conum" data-value="6"></i><b>6</b></td>
-<td>A chicken&#8217;s age has been redefined to be an <code>age::T</code>.</td>
+<td>The old definition of a chicken is cleared from space before it is redefined.</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="7"></i><b>7</b></td>
-<td>Snowbutt is still, according to the new definition, a chicken.</td>
+<td>A chicken&#8217;s age has been redefined to be an <code>age::T</code>.</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="8"></i><b>8</b></td>
+<td>Snowbutt is still, according to the new definition, a chicken.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="9"></i><b>9</b></td>
 <td>Punky&#8217;s specified age places him outside the definition of a chicken.</td>
+</tr>
+</table>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+By default, a name that holds a type is not redefined: a different definition is refused with a warning, so <code>chicken -&gt; noobj</code> clears the old chicken first.
+This is configurable per machine at <code>~::compiler/process/typer/refuse_redefinition</code>, where <code>false</code> permits replacement without a warning.
+</td>
 </tr>
 </table>
 </div>
@@ -943,15 +1001,18 @@ When no usable quality discriminates a value, use a type label.</p>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; rec::T[?[name=&gt;str::T,age=&gt;age::T]]@being     ​1​
 mtron&gt; being::T@human     ​2​
-mtron&gt; being::T@chicken     ​3​
-mtron&gt; human::[name=&gt;'marko',age=&gt;29].as(chicken::T)     ​4​
-==&gt;chicken::[name=&gt;'marko',age=&gt;29]
-mtron&gt; chicken::[name=&gt;'snowbutt',age=&gt;7].as(human::T)     ​5​
+mtron&gt; chicken -&gt; noobj     ​3​
+mtron&gt; being::T@chicken     ​4​
+mtron&gt; human::[name=&gt;'marko',age=&gt;29].as(chicken::T)     ​5​
+==&gt;fail::[inst apply failure: human::[name=&gt;'marko',age=&gt;29] is not a being::T@chicken [nominal] (at /m/inst/as@1)]
+mtron&gt; chicken::[name=&gt;'snowbutt',age=&gt;7].as(human::T)     ​6​
 ==&gt;fail::[inst apply failure: chicken::[name=&gt;'snowbutt',age=&gt;7] is not a being::T@human [nominal] (at /m/inst/as@1)]
-mtron&gt; [name=&gt;'fuzzy feet',age=&gt;2].as(chicken::T)     ​6​
+mtron&gt; [name=&gt;'fuzzy feet',age=&gt;2].as(chicken::T)     ​7​
 ==&gt;chicken::[name=&gt;'fuzzy feet',age=&gt;2]
-mtron&gt; chicken::'punky'     ​7​
-==&gt;fail::[error at line 1, col 1: chicken::'punky' [string] is not a being::T[?[name=&gt;str::T,age=&gt;nat::T[/m/inst/is(/m/inst/lt(120))]@age]]@chicken
+mtron&gt; [name=&gt;'old timer',age=&gt;200].as(chicken::T)     ​8​
+==&gt;fail::[inst apply failure: [name=&gt;'old timer',age=&gt;200] is not a being::T@chicken [nominal] (at /m/inst/as@1)]
+mtron&gt; chicken::'punky'     ​9​
+==&gt;fail::[error at line 1, col 1: chicken::'punky' [string] is not a being::T@chicken
    	while constructing: chicken::'punky']</code></pre>
 </div>
 </div>
@@ -967,23 +1028,31 @@ mtron&gt; chicken::'punky'     ​7​
 </tr>
 <tr>
 <td><i class="conum" data-value="3"></i><b>3</b></td>
-<td>A chicken is a type of being.</td>
+<td>The structural chicken is cleared from space, as a type is not redefined unless <code>~::compiler/process/typer/refuse_redefinition</code> is <code>false</code>.</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="4"></i><b>4</b></td>
-<td>The human named marko is not a chicken.</td>
+<td>A chicken is a type of being.</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="5"></i><b>5</b></td>
-<td>The chicken named snowbutt is not a human.</td>
+<td>The human named marko is not a chicken.</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="6"></i><b>6</b></td>
-<td>A base type value can be nominalized&#8230;&#8203;</td>
+<td>The chicken named snowbutt is not a human.</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="7"></i><b>7</b></td>
-<td>&#8230;&#8203;as long as the base type of the nominal type matches.</td>
+<td>A base type value can be nominalized&#8230;&#8203;</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="8"></i><b>8</b></td>
+<td>&#8230;&#8203;as long as it passes the predicates of the types above the nominal type (no being is 200 years old, so no chicken is either)&#8230;&#8203;</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="9"></i><b>9</b></td>
+<td>&#8230;&#8203;and the base type of the nominal type matches.</td>
 </tr>
 </table>
 </div>
@@ -1065,11 +1134,11 @@ mtron&gt; natc::2     ​3​
 mtron&gt; natc::-2     ​4​
 ==&gt;natc::2
 mtron&gt; 2.as(natc::T)     ​5​
-==&gt;2
+==&gt;natc::2
 mtron&gt; -2.as(natc::T)     ​6​
-==&gt;fail::[inst apply failure: -2 is not a int::T[/m/inst/is(/m/inst/gt(0))][/m/inst/choose([/m/inst/is(/m/inst/lt(0))=&gt;/m/inst/mult(-1),/m/inst/id()=&gt;/m/inst/id()])./m/inst/rshift()] [structural] (at /m/inst/as@1)]
+==&gt;natc::2
 mtron&gt; natc::2 * -1     ​7​
-==&gt;fail::[inst apply failure: -2 is not a int::T[/m/inst/is(/m/inst/gt(0))][/m/inst/choose([/m/inst/is(/m/inst/lt(0))=&gt;/m/inst/mult(-1),/m/inst/id()=&gt;/m/inst/id()])./m/inst/rshift()] (at /m/inst/mult@1)]</code></pre>
+==&gt;fail::[inst apply failure: -2 is not a int::T[/m/inst/is(/m/inst/gt(0))][/m/inst/choose([/m/inst/is(/m/inst/lt(0))=&gt;/m/inst/mult(-1),/m/inst/id()=&gt;/m/inst/id()])./m/inst/rshift()]@natc (at /m/inst/mult@1)]</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -1092,11 +1161,11 @@ mtron&gt; natc::2 * -1     ​7​
 </tr>
 <tr>
 <td><i class="conum" data-value="5"></i><b>5</b></td>
-<td>2 satisfies the <code>natc</code> predicate.</td>
+<td>2 satisfies the <code>natc</code> predicate, and the cast names it a <code>natc</code>: the type is named by the name it is held at.</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="6"></i><b>6</b></td>
-<td>-2 fails the <code>natc</code> predicate.</td>
+<td>A cast runs the constructor first too: -2 is built into the <code>natc</code> 2, as in &lt;4&gt;.</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="7"></i><b>7</b></td>
@@ -1189,6 +1258,81 @@ mtron&gt; minute::1.0.as(second::T)     ​3​
 <p>Each entry is a <strong>theory instance</strong>: theory + roles.
 Operation roles: live instructions (e.g. <code>add=&gt;!*&lt;/m/inst/plus?rng=/m/real&amp;dom=/m/real&gt;</code>); element roles: elements (<code>zero=&gt;0.0</code>); <code>order</code>: projection <code>id()</code>.
 Theories (mtron types): <code>ring_theory</code>, <code>field_theory</code>, <code>rig_theory</code> (ring, no additive inverses), <code>group_theory</code>, <code>monoid_theory</code>, <code>commutative_monoid_theory</code>, <code>boolean_theory</code>, <code>lattice_theory</code>, <code>semilattice_theory</code>, <code>near_ring_theory</code>, <code>poset_theory</code>; roles and required laws per theory.</p>
+</div>
+<div class="paragraph">
+<p>Theories <strong>refine</strong> theories. The machine draws its own hierarchy.</p>
+</div>
+<details>
+<summary class="title">/m/strct instset import</summary>
+<div class="content">
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; import(/m/strct,strct)
+==&gt;/m/instset::[pattern=&gt;/m/strct/#,
+                q=&gt;[
+                 docq::[
+                  pattern=&gt;docq,
+                  pre_read=&gt;inst(uri::T){&lt;j&gt;},
+                  pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                  obj=&gt;memspace::[pattern=&gt;&lt;#&gt;,q=&gt;[,]],
+                  inst=&gt;/m/instset::[q=&gt;[,]]],
+                 decq::[
+                  pattern=&gt;decq,
+                  pre_read=&gt;inst(uri::T){&lt;j&gt;},
+                  pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
+                  obj=&gt;/m/instset::[q=&gt;[,]]]],
+                type=&gt;[
+                 str::T@/m/strct/mtrx_str,
+                 str::T@/m/strct/pipe_str,
+                 rec::T[?[&lt;#{*}&gt;::T=&gt;#{+}::T]][ctor?adj_rec&lt;=(#{*}::T){&lt;j&gt;}]@/m/strct/adj_rec,
+                 rec[{*}#]::T[?[&lt;#{*}&gt;::T=&gt;tree_rec::T]][ctor?tree_rec&lt;=(#{*}::T){&lt;j&gt;}]@/m/strct/tree_rec,
+                 rec[{*}#]::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)][ctor?binary_rec&lt;=(#{*}::T){&lt;j&gt;}]@/m/strct/binary_rec],
+                inst=&gt;[
+                 as?pipe_str&lt;=adj_rec(pipe_str::T){&lt;j&gt;},
+                 as?mtrx_str&lt;=adj_rec(mtrx_str::T){&lt;j&gt;},
+                 as?adj_rec&lt;=mtrx_str(adj_rec::T){&lt;j&gt;}]]@/m/strct</code></pre>
+</div>
+</div>
+</div>
+</details>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; */m/theory/+.-&lt;[tid().name() =&gt; vid().name()].sum().as(strct:adj_rec::T).as(strct:pipe_str::T)     ​1​
+==&gt;pipe_str::"""
+   theory
+   ├─► magma_theory
+   │   ├─► monoid_theory
+   │   │   ├─► group_theory
+   │   │   │   └─► commutative_group_theory
+   │   │   └─► commutative_monoid_theory
+   │   └─► semilattice_theory
+   ├─► rig_theory
+   │   ├─► ring_theory
+   │   │   ├─► field_theory
+   │   │   └─► polynomial_theory
+   │   └─► tensor_theory
+   ├─► boolean_theory
+   ├─► lattice_theory
+   │   └─► bounded_lattice_theory
+   ├─► near_ring_theory
+   ├─► poset_theory
+   ├─► graph_theory
+   │   └─► directed_graph_theory
+   │       ├─► directed_labeled_graph_theory
+   │       └─► boolean_graph_theory
+   ├─► action_theory
+   └─► right_monoid_action_theory
+       └─► monoid_action_theory
+   """</code></pre>
+</div>
+</div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>Every theory and the theories that refine it, as a tree: the structure instruction set (<code>strct</code>) draws a graph as a pipe diagram.</td>
+</tr>
+</table>
 </div>
 <div class="paragraph">
 <p>Acted on:</p>

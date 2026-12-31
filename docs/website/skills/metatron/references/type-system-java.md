@@ -48,10 +48,12 @@ Type natType = T(f("/m/int"), f("nat"),
     null);                                        // no constructor
 ```
 
-The `T()` factory caches by VID in the Router — subsequent calls with the same VID return the cached type. **Clear the cache** if you need to redefine a type:
+`MType.T()` consults `Typer.Helper.refuseRedefinition()` when a definition differs from the registered type.
+The default is to warn and retain the original. Setting `typer/refuse_redefinition` to `false` permits silent
+replacement. With the default policy, clear the name before declaring the new type.
 
 ```java
-Router.writeToSpace(myVID, noobj());   // clear existing
+Machine.write(myVID, noobj());   // clear existing
 T(..., myVID, ...);                    // create fresh
 ```
 
@@ -149,8 +151,8 @@ Call predicate = jvm.get0();   // tests values (null or noobj if none)
 Call constructor = jvm.get1(); // transforms values (null or noobj if none)
 ```
 
-- **Predicate** (`jvm.get0()`): Tests whether a value qualifies as this type. Applied by `test()` and the first stage of `as()`.
-- **Constructor** (`jvm.get1()`): Transforms a value to fit the type. Applied by `as()` when the predicate fails. If absent, `as()` is a pure test (fails on non-members), save under a sum: where `type_pred` type checks construction, `as()` of a sum re-tags the value with the one term that holds it, as construction does (`1.as(ab::T)` is `1` under `</m/{int,str}>::T@ab`), and refuses a value two terms hold (ambiguous).
+- **Predicate** (`jvm.get0()`): Tests whether a value qualifies as this type. Applied by `test()`, and to what the constructor built by `as()`, `::` and a retag.
+- **Constructor** (`jvm.get1()`): Transforms a value to fit the type. Every construction runs it in `Obj.Helper.construct(obj, type, name, cast)`: a literal's (`::`), a cast's (`as()`, unless the value already carries the type's name) and a retag's (`objClone`, when the new tid names a type with a constructor). That step names what was built (a copy, or in place for an obj of a class of its own), type checks it (always for a cast, through `objTypeCheck` where `type_pred` is on otherwise) and closes what the check refuses. Operand alignment (`Inst.Helper.alignLHSType`/`alignRHSType`) casts only a member, so a comparison never builds one. If absent, `as()` is a pure test (fails on non-members), save under a sum: where `type_pred` type checks construction, `as()` of a sum re-tags the value with the one term that holds it, as construction does (`1.as(ab::T)` is `1` under `</m/{int,str}>::T@ab`), and refuses a value two terms hold (ambiguous).
 
 A structural type has a predicate; a nominal type does not. Either can have a constructor.
 
@@ -287,6 +289,8 @@ c.contains(other)   // this is broader than or equal to other
 c.plus(other)       // ring addition (sums mins and maxes)
 c.mult(other)       // interval product (every pairwise product, min to max)
 c.span(other)       // narrowest interval containing both (NEW)
+c.bound()           // the upper bound as a long, for a reducer weighing copies; an open one refuses
+                    //   ("stream runs to infinity and does not converge"), a named one is not stated
 c.isZero()          // [0,0]
 c.isMaybe()         // [0,1]
 c.isSome()          // [1,∞)
@@ -309,6 +313,9 @@ cInt.of(null,5).span(cInt.of(2,7))    // (-∞,7]
 ### `findLCD(List<Type>)` — original, nominal-only
 
 - Finds the most specific nominal ancestor via `isRefinementOf` walk
+- A parameterized ancestor is common by its base alone where the types' own parameters differ: `knows`
+  (`rel[person,person]`) and `created` (`rel[person,software]`) meet at `rel`, and two `rel[int,int]` types keep
+  `rel[int,int]`
 - Does NOT merge predicates (loses all structural info)
 - Uses `cInt::plus` for coefficient (bug: should use `span`)
 - Preserved for backward compatibility
@@ -387,8 +394,9 @@ one `bool::T` per check point, grouped under `check` so the typer can grow other
 can later become a finer realization than true/false):
 
 ```
-typer::[check=>[code_resolve=>false, inst_rng=>true, inst_dom=>true, type_pred=>true, obj_write=>true],
-        unfold=>[uri=>100, lst=>100, rec=>100], verify=>…, audit=>…, analyzer=>…]
+typer::[refuse_redefinition=>true,
+        check=>[code_resolve=>false, inst_rng=>true, inst_dom=>true, type_pred=>true, obj_write=>true],
+        unfold=>[uri=>100, lst=>100, rec=>100, str=>100], verify=>…, audit=>…, analyzer=>…]
 ```
 
 The boot default is every point on except `code_resolve`; a boot profile names only the points it overrides
@@ -451,7 +459,8 @@ Enforcement sites ask the gateway (`Typer.Helper`), never a static set: the proc
 before a write, the obj before a type-predicate test, the selector before a dynamic resolution.
 
 Beside `check`, the typer's `unfold` field bounds how many copies a span may unfold into, one `int::T` per carrier
-(`unfold=>[uri=>100, lst=>100, rec=>100]` by default; a boot profile overrides with `typer/unfold => [uri => 1000]`).
+(`unfold=>[uri=>100, lst=>100, rec=>100, str=>100]` by default; a boot profile overrides with
+`typer/unfold => [uri => 1000]`).
 The sites that unfold a span ask `Typer.Helper.unfolds`, which answers the span or throws past the bound. Three are a
 uri's path: `mParser.m_uri` for `<w>{n}`, `MUri.clone` for a span a uri takes from its lhs, and `pow(n)`. Three are a
 lst's: `Lst.Helper.laid` for the copies laid along a lst axis (`[3{2}]`); `Lst.Helper.power` and its `copies` for a
@@ -461,10 +470,11 @@ built, and its sum by its powers' copies together, as a rec's range is by its po
 the words a sum or `as(uri::T)` expands a lst into, measured before any is built and bounded, as a rec's powers are, by
 the copies of the lst's own letters it holds, each sub-word its copies share held once and each brace they share read
 once, so nested spans of sub-words cannot hide their words.
-The last is `Rec.Helper.power`, which the rec parser calls for
+Then `Rec.Helper.power`, which the rec parser calls for
 `[…]{n}`: a finite span is bounded by its largest power, an open one (`{+}`, `{*}`) by each power that holds a walk,
 and every power past the first, and the sum a range builds, by the copies of the rec's walks it holds, since a cycle
-with a branch doubles them at every power.
+with a branch doubles them at every power. And the str sum (`mInsts.repeated`) asks `Typer.Helper.unfolds` for the
+copies of each str it lays end to end (`{n}'a'.sum()`, `Typer.UNFOLD_STR`).
 A span of one copy (the unit, the obj, its converse) reads no state:
 
 ```java

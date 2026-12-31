@@ -282,19 +282,19 @@ and the unsugar'd text table is the lazy `>>format` inst (materialized in the in
 ```mtron
 mtron> start(/a).rshift().rshift().rshift().explain()>>format
 ==>"""
-    op      dom          rng      args     f    desc     c_dom  c_rng  c_out 
-    start   noobj{0}::T  uri::T   [/a]     <j>  initial  {0}    {1}    {1}   
-    rshift  uri::T       #{*}::T  [noobj]  <j>  scatter  {1}    {*}    {*}   
-    rshift  A::T         B{*}::T           <j>  scatter  {1}    {*}    {*}   
-    rshift  A::T         B{*}::T           <j>  scatter  {1}    {*}    {*}   
+    op      dom          rng        args     f    desc     c_dom  c_rng  c_out 
+    start   noobj{0}::T  uri::T     [/a]     <j>  initial  {0}    {1}    {1}   
+    rshift  uri::T       uri{*}::T  [noobj]  <j>  scatter  {1}    {*}    {*}   
+    rshift  uri::T       uri{*}::T  [noobj]  <j>  scatter  {1}    {*}    {*}   
+    rshift  uri::T       uri{*}::T  [noobj]  <j>  scatter  {1}    {*}    {*}   
    """
 mtron> /a.>>.>>.>>.explain()>>format
 ==>"""
-    op      dom          rng      args     f    desc     c_dom  c_rng  c_out 
-    start   noobj{0}::T  uri::T   [/a]     <j>  initial  {0}    {1}    {1}   
-    rshift  uri::T       #{*}::T  [noobj]  <j>  scatter  {1}    {*}    {*}   
-    rshift  A::T         B{*}::T           <j>  scatter  {1}    {*}    {*}   
-    rshift  A::T         B{*}::T           <j>  scatter  {1}    {*}    {*}   
+    op      dom          rng        args     f    desc     c_dom  c_rng  c_out 
+    start   noobj{0}::T  uri::T     [/a]     <j>  initial  {0}    {1}    {1}   
+    rshift  uri::T       uri{*}::T  [noobj]  <j>  scatter  {1}    {*}    {*}   
+    rshift  uri::T       uri{*}::T  [noobj]  <j>  scatter  {1}    {*}    {*}   
+    rshift  uri::T       uri{*}::T  [noobj]  <j>  scatter  {1}    {*}    {*}   
    """
 ```
 Traversing the graph non-sugar'd vs sugar'd (`>>` = `rshift`):
@@ -367,11 +367,14 @@ Where a brace stands decides what it means:
 | `plus(1){+7}` | after the arguments: the instruction's body, not a coefficient                                |
 | `{1,2}?>5`    | glued to a prefix sugar: that sugar's leading brace, so this is `{1,2}is(gt(5))` with no lhs  |
 | `{1,2}.?>5`   | after a dot: the literal `{1,2}`, filtered                                                    |
+| `3{1,2}?>5`   | after a value: the value's span, a range too, so this is `3{1,2}.is(gt(5))`                   |
 | `?hop={0}3`   | in a query value, `{x}y` reads before a bare `{0}`: the value is `{0}3`, and `{0}` alone is noobj |
 | `{2}a=>b`     | before a bare relation: its domain's count, as a type before it is its domain's, so `({2}a)=>b` |
 | `{2}(a=>b)`   | before a relation's parentheses: the relation's own point, as `created::(a=>b)` is its type    |
 
 The stream sugars `-<`, `>-` and `-<|` are the exception to the glued rule: they read a glued brace as their lhs.
+`;` takes no glued brace at all: the brace before it is its statement's own, so `x -> {1,2}; *x` writes the stream
+`{1,2}` and reads it back, while `x -> 3{1,2}; *x` writes `3{1,2}`, the int 3 with the span range `{1,2}`.
 
 ```mtron
 mtron> 1.plus(1){7}       [-- 7: the body answers 7 --]
