@@ -232,6 +232,8 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
         final Obj schema = options.at(Tokens.SCHEMA);
         if (!learn.isBool() || !schema.isNoObj() && !schema.isRec())
             throw MTronException.of("obj_json expects learn as bool and schema as rec");
+        if (schema.isRec() && !schema.asRec().jvm().values().stream().allMatch(Obj::isType))
+            throw MTronException.of("obj_json schema values must be types");
         final ObjJSONSerializer reader = SIMPLE.copyForRead(options.vid());
         reader.jvm().put(uri(LEARN), learn);
         if (schema.isRec()) reader.jvm().put(uri(KEY_SCHEMA), schema);
@@ -412,10 +414,10 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
                 else obj = jnt(jp.getAsLong(), tid, null);
             } else if (jp.isString()) {
                 final String jpstr = jp.getAsString();
-                if (HEX_PATTERN.matcher(jpstr).matches()) {
-                    obj = bytes(ByteBuffer.wrap(HexFormat.of().parseHex(jpstr.substring(2))), tid, null);
-                } else if (tid != null && T(tid).isRefinementOf(STR_TYPE)) {
+                if (tid != null && T(tid).isRefinementOf(STR_TYPE)) {
                     obj = str(jpstr, tid, null);
+                } else if (HEX_PATTERN.matcher(jpstr).matches()) {
+                    obj = bytes(ByteBuffer.wrap(HexFormat.of().parseHex(jpstr.substring(2))), tid, null);
                 } else if (tid != null && T(tid).isRefinementOf(URI_TYPE)) {
                     obj = uri(fURI.Singleton.valueOf(jpstr), tid, null);
                 } else if (tid != null && T(tid).isRefinementOf(CODE_TYPE)) {

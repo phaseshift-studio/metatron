@@ -146,7 +146,10 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
                 assertEquals(rec(uri("n"), str("42"), uri("place"), uri(word)),
                         Machine.evaluate("json::'{\"n\":\"42\",\"place\":\"" + word + "\"}'.as(rec::T)"));
             assertEquals(jnt(1), Machine.evaluate("*seeded_reader/cache/hits"));
+            for (final String hex : List.of("0xA", "0xAB"))
+                assertEquals(rec(uri("n"), str(hex)), Machine.evaluate("json::'{\"n\":\"" + hex + "\"}'.as(rec::T)"));
             assertTrue(Machine.evaluate("obj_json::[learn=>'no']").isFail());
+            assertTrue(Machine.evaluate("obj_json::[schema=>[n=>'abc']]").isFail());
         } finally {
             child.pop();
         }
