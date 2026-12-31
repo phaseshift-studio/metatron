@@ -340,10 +340,14 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
             final String text = value.getAsString();
             final int space = text.indexOf(' ');
             if (space < 1 || space + 1 == text.length() || !Character.isLetter(text.charAt(0))) return null;
-            for (int i = 1; i < space; i++) {
+            // A dot may be followed by whitespace and a call. Leave mtron syntax to the parser.
+            for (int i = 1; i < text.length(); i++) {
                 final char c = text.charAt(i);
-                if (c != ',' && c != '-' && c != '.' && !Character.isLetterOrDigit(c)) return null;
+                if (c != ' ' && c != ',' && c != '-' && c != '.' && c != '/' && c != ':' &&
+                        !Character.isLetterOrDigit(c) && Character.getType(c) != Character.OTHER_SYMBOL) return null;
             }
+            if (text.charAt(space - 1) == '.' || text.contains("::") || text.startsWith("http:")
+                    || text.startsWith("https:") || text.endsWith(" ")) return null;
             final char next = text.charAt(space + 1);
             return Character.isLetterOrDigit(next) || Character.getType(next) == Character.OTHER_SYMBOL ? str(text) : null;
         };

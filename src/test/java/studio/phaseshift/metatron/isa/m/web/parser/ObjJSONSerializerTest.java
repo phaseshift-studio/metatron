@@ -154,6 +154,27 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
     }
 
     @Test
+    void testLearnedTextStillRecognizesCode() {
+        for (final String text : List.of("true. id()", "a. plus(1)", "a id()", "uri::address")) {
+            final ObjJSONSerializer local = ObjJSONSerializer.simple().learning();
+            local.inputBytes("{\"v\":\"New Mexico\"}");
+            final String json = "{\"v\":\"" + text + "\"}";
+            assertEquals(ObjJSONSerializer.simple().inputBytes(json), local.inputBytes(json), text);
+        }
+    }
+
+    @Test
+    void testLearnedListLength() {
+        final List<String> lists = List.of("[1,2]", "[3]", "[]");
+        for (final List<String> order : List.of(lists, lists.reversed())) {
+            final ObjJSONSerializer local = ObjJSONSerializer.simple().learning();
+            final List<Obj> rows = order.stream().map(list -> local.inputBytes("{\"v\":" + list + "}")).toList();
+            final var schema = local.instset().types().iterator().next();
+            for (final Obj row : rows) assertTrue(row.test(schema), row + " against " + schema);
+        }
+    }
+
+    @Test
     void testBoundWrite() {
         final ObjJSONSerializer local = ObjJSONSerializer.simple().learning();
         final Inst write = local.instset().insts(AS_INST_TID).stream()

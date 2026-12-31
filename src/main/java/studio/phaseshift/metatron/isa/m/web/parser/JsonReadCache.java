@@ -62,6 +62,8 @@ final class JsonReadCache extends MRec {
     final class Field {
         private final Map<Object, Field> children = new LinkedHashMap<>();
         private final Set<fURI> types = new LinkedHashSet<>();
+        private int length = -1;
+        private boolean variable;
         final fURI name;
         private final List<Function<JsonPrimitive, Obj>> conversions = new ArrayList<>();
 
@@ -79,7 +81,16 @@ final class JsonReadCache extends MRec {
         }
 
         void observe(final Obj value) {
-            if (!value.isNoObj() && this.types.size() < 16 && this.types.add(value.tid().basePath())) changed = true;
+            if (value.isNoObj()) return;
+            if (value.isLst() && !this.variable) {
+                final int size = value.lstValue().size();
+                if (this.length < 0) this.length = size;
+                else if (this.length != size) {
+                    this.variable = true;
+                    changed = true;
+                }
+            }
+            if (this.types.size() < 16 && this.types.add(value.tid().basePath())) changed = true;
         }
 
         Obj convert(final JsonElement json) {
@@ -109,7 +120,8 @@ final class JsonReadCache extends MRec {
                     this.children.forEach((key, field) -> {
                         if (key instanceof Integer) entries.add(field.declare());
                     });
-                    members.add(T(LST_TID).predicate(isa_(lst(entries)).tryToInst()));
+                    members.add(this.variable || entries.size() != this.length ? T(LST_TID)
+                            : T(LST_TID).predicate(isa_(lst(entries)).tryToInst()));
                 } else members.add(T(tid));
             }
             final Type learned = members.isEmpty() ? T(ALL) : members.size() == 1 ? members.getFirst().asType()
