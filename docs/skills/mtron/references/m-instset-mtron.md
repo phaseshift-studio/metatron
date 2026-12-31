@@ -408,7 +408,8 @@ prefixes acts from left to right.
 (p=>q=>r=>s).deriv([(p=>q),(q=>r)])       [-- r=>s --]
 ```
 
-On a rec, `deriv` compares the stored vertices of each path with each prefix. Instructions stay
+On a rec, `deriv` compares the stored vertices of each path with each prefix. A nested record in a value
+continues the path. A record key stays a single vertex. Instructions stay
 unevaluated. The last matched vertex starts the residual path. A complete match contributes
 `[_=>_]` and a miss contributes `[=>]`. The point coefficients multiply and equal residual paths add.
 

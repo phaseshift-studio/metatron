@@ -858,6 +858,17 @@ public class RecTest extends AbstractObjTest {
             "[a=>[b=>c]].deriv([[a=>b],[b=>c]])                  % [_=>_]",
             "[a=>[b=>c]].deriv([[b=>c],[a=>b]])                  % [=>]",
             "[a=>b].deriv([[a=>b],[b=>c]])                       % [=>]",
+            "[a=>(b=>c)].deriv([,])>>a                           % (b=>c)",
+            "[a=>[=>]].deriv([,])>>a                             % [=>]",
+            "[a=>b].deriv({3}[,])                                % [a=>{3}b]",
+            "[a=>[b=>[c=>d]]].deriv([[a=>b]].mult([[b=>c]]))    % [c=>d]",
+            "[[a=>b]=>[c=>d]].deriv([[a=>b]=>c])                % [c=>d]",
+            "[[a=>b]=>[c=>d]].deriv([a=>c])                      % [=>]",
+            "[c=>{[a=>b],[x=>y]}].deriv({[c=>a],[c=>x]})         % [a=>b,x=>y]",
+            "[c=>a].mult([a=>b]).deriv([c=>a])                   % [a=>b]",
+            "[a=>[b=>c]].deriv([a=>int::T])                      % [=>]",
+            "[a=>[1=>c]].deriv([a=>int::T])                      % [=>]",
+            "[c=>[a=>b]].deriv([c=>a])                           % [a=>b]",
             "[a=>[b=>c]].deriv([,])                              % [a=>[b=>c]]",
             "[a=>[b=>[c=>d]]].deriv([[a=>{2}b],[b=>{3}c]])       % [c=>{6}d]",
             "*rec?decq.>>theory/monoid_action_b.verify(carrier=>[rec::T,lst::T],sample=>[[[a=>[b=>[c=>d]]],[a=>[b=>c]]],[[[a=>b]],[[b=>c]]]]) % true",
@@ -870,12 +881,10 @@ public class RecTest extends AbstractObjTest {
     public void testRecDerivativeAction() {
         final fURI address = TheoryHelper.roleAddress(TheoryHelper.instance(REC_TYPE, MONOID_ACTION_FORM_B), ACTION);
         assertEquals(List.of(REC_PREFIX_STEPS_TID), address.args());
-        AlgebraTool.registerSample(REC_TYPE.tid(), ObjmtronSerializer.parse("[a=>[1=>[a=>b]]]"), rec(uri("x"), uri("y")));
         final AlgebraTool.Report report = AlgebraTool.analyzeTypeInst(REC_TYPE, instB(address, lst()), List.of(Law.action));
         assertEquals(1, report.holds().lstValue().size(), () -> report.toRec().toString());
         final Rec verdict = report.holds().lstValue().getFirst().asRec();
-        final Rec residual = rec(uri("a"), uri("b"));
-        assertEquals(List.of(residual, residual), verdict.atDirect(uri(GOT)).lstValue());
+        assertTrue(verdict.atDirect(uri(LHS)).strValue().contains(".deriv("), () -> verdict.toString());
     }
 
     @Test

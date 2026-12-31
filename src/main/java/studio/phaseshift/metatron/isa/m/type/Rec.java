@@ -1000,6 +1000,9 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
 
         /** Ordered prefixes act on the residual words. Only the final sum needs factoring. */
         public static Rec derivative(final Rec rec, final Obj prefix) {
+            // The empty list acts before factoring, preserving even a rel value or an empty nested rec.
+            if (prefix.isLst() && prefix.lstValue().isEmpty() && prefix.tid().p().isOne())
+                return rec;
             final Map<List<Obj>, cInt> paths = words(rec);
             if (!prefix.isLst())
                 return factor(consume(paths, prefix));
