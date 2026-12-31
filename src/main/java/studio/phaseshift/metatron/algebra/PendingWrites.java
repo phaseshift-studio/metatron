@@ -165,13 +165,13 @@ public final class PendingWrites {
     public static Write write(final fURI address, final Obj value) {
         if (null == address || null == value)
             return null;
+        if (address.hasQ(QCollection.DECQ)) Law.Helper.noteOnce(address, value);
         final Write write = new Write(address, value);
         // the FIRST arrival is the one that adds the position; every later write to this address only replaces the
         // value. put answers the replaced write, and it answers null exactly once per pending address
         if (null == WRITES.put(address, write))
             ORDER.add(address);
         INDEX.put(address.toString(), write);
-        if (address.hasQ(QCollection.DECQ)) Law.Helper.noteOnce(address, value);
         REVISION.incrementAndGet();
         return write;
     }

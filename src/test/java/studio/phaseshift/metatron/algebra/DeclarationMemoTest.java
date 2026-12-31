@@ -108,6 +108,25 @@ public class DeclarationMemoTest extends AbstractMetatronTest {
     }
 
     @Test
+    public void aDirectDeclarationCanIntroduceOnce() {
+        final fURI address = Inst.Helper.operationTid(MOD_INST_TID.dom(INT_TID).rng(INT_TID)).addQ(DECQ);
+        final Rec original = Machine.read(address).asRec();
+        final Inst mod = original.atDirect(uri(OBJ)).asInst();
+        final Map<Obj, Obj> claim = mutableMap(original.jvm());
+        claim.put(uri(LAW), ObjmtronSerializer.parse("[pure,once]"));
+        assertFalse(Law.Helper.firesOnce(mod));
+        try {
+            Machine.write(address, noobj());
+            assertFalse(Machine.write(address, rec(claim, DECS_TID, null)).isFail());
+            assertTrue(Law.Helper.firesOnce(mod));
+        } finally {
+            Machine.write(address, noobj());
+            Machine.write(address, original);
+        }
+        assertFalse(Law.Helper.firesOnce(mod));
+    }
+
+    @Test
     public void aClaimABuilderStagesIsReadByTheNextSnapshot() {
         // a builder stages its claim and writes nothing to ?decq, so only the staging revision tells the snapshot, and the
         // claim is received when the traversal reads it again. The instruction is one the store answers without a claim, under a
@@ -120,14 +139,24 @@ public class DeclarationMemoTest extends AbstractMetatronTest {
                 .findFirst().orElseThrow();
         final fURI address = Inst.Helper.operationTid(bare.tid()).addQ(DECQ);
         final List<Inst> idempotents = Law.Helper.claimants(Law.idempotent);
+        final Inst skip = ObjmtronSerializer.parse("skip(1)").asInst();
+        final var publish = QCollection.LAZY_PUBLISH;
+        final AtomicReference<fURI> requested = new AtomicReference<>();
         try {
             assertFalse(Law.Helper.firesOnce(bare));
             PendingWrites.write(address, rec(mutableMap(uri(LAW), ObjmtronSerializer.parse("[pure,idempotent,once]"), uri(OBJ), bare), DECS_TID, null));
+            QCollection.LAZY_PUBLISH = key -> {
+                if (address.equals(key)) requested.set(key);
+                return publish.test(key);
+            };
+            assertFalse(Law.Helper.firesOnce(skip));
+            assertNull(requested.get(), "checking skip must leave an unrelated staged declaration unread");
             assertTrue(Law.Helper.firesOnce(bare), "a staged once claim is visible before any other algebra query");
             final List<Inst> declared = Law.Helper.claimants(Law.idempotent);
             assertTrue(declared.stream().anyMatch(term -> term.tid().basePath().equals(bare.tid().basePath())),
                     "the staged claim of " + bare.tid() + " makes it a claimant, got " + declared);
         } finally {
+            QCollection.LAZY_PUBLISH = publish;
             // the log keeps every write it staged, so the claim is withdrawn by staging noobj in its place, and noobj
             // written to ?decq clears the claim the read published
             PendingWrites.write(address, noobj());

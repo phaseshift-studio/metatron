@@ -65,6 +65,15 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 @Isolated("Temporarily changes the process-wide staged writes")
 public class PendingWritesTest extends AbstractMetatronTest {
 
+    @Test
+    public void stagingLeavesMalformedLawsForDeclarationValidation() {
+        final fURI address = f("/pendingwrites/malformed?decq");
+        final Obj malformed = rec(mutableMap(uri(LAW), lst(jnt(1))));
+        final PendingWrites.Write staged = PendingWrites.write(address, malformed);
+        assertTrue(PendingWrites.writes().contains(staged));
+        assertTrue(Law.Helper.validate(malformed.asRec()).isFail());
+    }
+
     /**
      * The address the scratch space is indexed at. It is a vid rather than a data path: it names the space itself, and
      * nothing in the tree mounts under it.

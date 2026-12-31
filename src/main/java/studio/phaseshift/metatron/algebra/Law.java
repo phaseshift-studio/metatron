@@ -586,7 +586,7 @@ public enum Law {
         // contract and its current declaration still decide every positive answer.
         private static final Set<fURI> ONCE_CANDIDATES = ConcurrentHashMap.newKeySet();
 
-        /** Record families that may fire once, including declarations admitting the entire law vocabulary. */
+        /** Record families that may fire once, including law::T, which admits every law. */
         static void noteOnce(final fURI address, final Obj declaration) {
             if (!declaration.isRec()) return;
             final Rec row = declaration.asRec();
@@ -1496,7 +1496,7 @@ public enum Law {
          */
         public static boolean declares(final Rec declared, final Law law) {
             final Obj laws = declared.atDirect(uri(LAW));
-            return laws.isLst() && laws.asLst().lstValue().stream().anyMatch(l -> l.uriValue().name().equals(law.name()));
+            return laws.isLst() && laws.asLst().lstValue().stream().anyMatch(l -> l.isUri() && l.uriValue().name().equals(law.name()));
         }
 
         /**
