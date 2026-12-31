@@ -784,12 +784,19 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                          .iterator();
      }
 
-     /** An edge's end at its OUT or IN, the vertex the edge's address names, and the traversal below it. */
+     /**
+      * An edge's end at its OUT or IN, the vertex the edge's address names, and the traversal below it. A pointer vertex
+      * ({@code !route}) is what it points at, as a step through the edge reads it ({@link #traverse}):
+      * {@code g:V/1/out/knows/+/in} reads each edge's end at {@code g:E/<id>/in}, which returned the pointer vertex where
+      * {@code g:V/1/OUT/knows/IN} returned its obj.
+      */
      private Iterator<IdObj> readEdgeTraversal(final DataPath dp) {
          final Edge e = IteratorUtil.stream(this.edges(dp.entry())).findFirst().orElse(null);
          if (e == null) return IteratorUtil.of();
          final Vertex target = this.end(e, direction(dp.field()));
-         return this.traverse(target, dp.hasExtension() ? dp.extension().segments() : List.of())
+         final List<String> below = dp.hasExtension() ? dp.extension().segments() : List.of();
+         final Obj routed = routedOf(this, target);
+         return (routed.isNoObj() ? this.traverse(target, below) : cascade(routed, below))
                  .map(o -> IdObj.of(this.elementVID(target), o)).iterator();
      }
 

@@ -1940,6 +1940,28 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     /**
+     * A POINTER IS WHAT IT POINTS AT, AT ITS EDGE'S ADDRESS TOO (Marko, 2026-12-30: "*g:V/1/out/knows/+/in"): with
+     * vadas a pointer to josh, marko's knows edges end at josh twice, whether the hop is written through the vertex
+     * ({@code OUT/knows/IN}) or through each edge's address ({@code out/knows/+/in} reads {@code g:E/<id>/in}), which
+     * returned vadas.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "OUT/knows/IN/name    % {2}'josh'",
+            "out/knows/+/in/name  % {2}'josh'",
+    })
+    void testAnEdgeAddressEndsWhereAPointerPoints(final String path, final String expected) {
+        final grphSpace graph = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
+        final Object vadas = graph.sjvm().V().has("name", "vadas").id().next();
+        graph.sjvm().V(vadas).property(grphInstSet.AUTO_ROUTE_STRING, "@" + vertexVid("josh")).toList();
+        try {
+            AbstractMetatronTest.checkCodeParseApply(LOG, "*" + vertexVid("marko") + "/" + path, expected);
+        } finally {
+            graph.sjvm().V(vadas).properties(grphInstSet.AUTO_ROUTE_STRING).drop().toList();
+        }
+    }
+
+    /**
      * A PGRPH HOLDS NO ELEMENT (Marko, 2026-12-24: "they shouldn't contain the data, they should maintain a !vertices()
      * auto-instruction that when accessed generate the stream of vertices"): a graph's root holds V and E as auto
      * instructions, and each reads the graph when it is accessed, so a vertex added after the root was read is among
