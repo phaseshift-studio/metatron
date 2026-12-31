@@ -1830,6 +1830,7 @@ public final class AlgebraTool {
             case blocked -> "a declared barrier, not an equation";
             case poset ->
                     "an order is the type's, judged over its declared order by analyzeType, not over one instruction";
+            case align -> "a declared binding of an operand into the lhs's type, not an equation";
             case action -> "an action needs a monoid acting on the carrier, which no role declares";
             case causal -> "a prefix property over every truncation length, not a finite operand test";
             case partial -> "the zeroable lift of a value, not an equation";

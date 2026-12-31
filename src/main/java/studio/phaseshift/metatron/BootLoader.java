@@ -173,6 +173,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
      *   <li>{@link Law.Helper#reset()} — the derivations snapshot (the defining equations instructions declare);</li>
      *   <li>{@link TheoryHelper#reset()} — the algebra memo (each type's algebra, as its {@code ?decq} answered);</li>
      *   <li>{@link Scale#reset()} — the units the boot's {@code ?decq} writes declared (Java's units remain);</li>
+     *   <li>{@code Inst.Helper.resetMeetings()} — how two operands' types meet, decided once per pair of tids;</li>
      *   <li>{@code QCollection.LAZY_PUBLISH} — the reader hook, reinstalled by {@link PendingWrites#install()}.</li>
      * </ul>
      *
@@ -193,6 +194,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
         Law.Helper.reset();
         TheoryHelper.reset();
         Scale.reset();
+        Inst.Helper.resetMeetings();
         QCollection.LAZY_PUBLISH = address -> false;
     }
 

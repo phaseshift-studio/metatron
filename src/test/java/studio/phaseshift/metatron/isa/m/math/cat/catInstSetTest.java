@@ -171,7 +171,7 @@ public class catInstSetTest extends AbstractInstSetTest {
         checkCodeParseApply(
                 LOG, "*/m/inst/sum?int<=int{*}&decq>>law", "[monoidic,commutative,semi_right_distributive,pure]");
         checkCodeParseApply(LOG, "*/m/inst/gt?bool<=int&decq>>form", "mapper");
-        checkCodeParseApply(LOG, "*/m/inst/gt?bool<=int&decq>>law", "[poset,pure]"); // right_distributive undeclared
+        checkCodeParseApply(LOG, "*/m/inst/gt?bool<=int&decq>>law", "[align,poset,pure]"); // right_distributive undeclared
         // checkCodeParseApply(LOG, "*/m/inst/minus?int<=int&decq>>analysis>>inverse",
         // "/m/inst/plus?rng=/m/int&dom=/m/int");
         checkCodeParseApply(LOG, "*/m/inst/neg?int<=int&decq>>law", "[involution,pure,injective]");
@@ -1092,7 +1092,7 @@ public class catInstSetTest extends AbstractInstSetTest {
                     "|minus?int<=int(int::T).as(morphism::T)>>law    % [action,pure,injective]",
                     // right_distributive on a filter is TRUE in the stream ring (a filter applies pointwise) but is
                     // not declared, pending a theory that licenses it -- so the served list lacks it
-                    "|gt?bool<=int(int::T).as(morphism::T)>>law      % [poset,pure]",
+                    "|gt?bool<=int(int::T).as(morphism::T)>>law      % [align,poset,pure]",
                     "|div?int<=int(int::T).as(morphism::T)>>law      % [partial,pure]",
                     "|sum?int<=int{*}().as(morphism::T)>>law         % [monoidic,commutative,semi_right_distributive,pure]",
                     "|prod?int<=int{*}().as(morphism::T)>>law        % [monoidic,commutative,semi_right_distributive,pure]",

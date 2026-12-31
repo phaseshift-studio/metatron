@@ -117,19 +117,34 @@ public final class mInsts {
     private static final BiFunction<Obj, Inst, Obj> NEQ_PREDICATE = (lhs, inst) -> MBool.bool(!equal(lhs, inst.arg(0)));
 
     /**
-     * eq's equality: the lhs aligned to the rhs's type and compared, and the middle true (Marko, 2026-12-18): two
-     * renderings of one polynomial, factored, expanded or mixed, are equal, as values compare by their facts
+     * eq's equality: the rhs in the lhs's type ({@link Law#align}) compared, and the middle true (Marko, 2026-12-18):
+     * two renderings of one polynomial, factored, expanded or mixed, are equal, as values compare by their facts
      * ({@link Poly.Helper#normalForm}). nothing equal as written is unequal, and only a rec or a rel, or a bag of one
      * of them, and a lst (Marko, 2026-12-23) are read for their facts. a lst's words are read only against a lst, as
      * equality stays within one carrier, so a lst against anything else builds no word.
      */
     private static boolean equal(final Obj lhs, final Obj rhs) {
-        if (Inst.Helper.alignLHSType(lhs, rhs).map(l -> Objects.equals(l, rhs)).orElse(false))
+        final Obj typed = typed(lhs, rhs);
+        if (Objects.equals(lhs, typed))
             return true;
-        if (lhs.isLst() != rhs.isLst())
+        if (lhs.isLst() != typed.isLst())
             return false;
         final Obj left = Poly.Helper.normalForm(lhs);
-        return !left.isNoObj() && left.equals(Poly.Helper.normalForm(rhs));
+        return !left.isNoObj() && left.equals(Poly.Helper.normalForm(typed));
+    }
+
+    /**
+     * THE RHS IN THE LHS'S TYPE, else as written. Binding took it there for eq and neq over one obj
+     * ({@link Law#align}), where it is itself; the overloads over a stream of rels take their lhs whole and declare no
+     * alignment, so it is taken into the type the stream's rels share ({@code {knows::(a=>b)}.eq((a=>b))} is true).
+     */
+    private static Obj typed(final Obj lhs, final Obj rhs) {
+        final Obj one = lhs.isObjs() ? lhs.stream().findFirst().orElse(noobj()) : lhs;
+        final fURI type = one.isNoObj() ? null : one.tid().basePath();
+        if (null == type || (lhs.isObjs() && lhs.stream().anyMatch(member -> !type.equals(member.tid().basePath()))))
+            return rhs;
+        final Obj met = Inst.Helper.align(one, rhs, false);
+        return met.isFail() ? rhs : met;
     }
 
     /**
@@ -233,32 +248,32 @@ public final class mInsts {
                         .dom(INT_TID, "the lhs int")
                         .rng(BOOL_TID, "whether the lhs is greater than the rhs")
                         .argLst(INT_TYPE, "the int to compare against the lhs")
-                        .body((lhs, inst) -> bool(Inst.Helper.alignLHSType(lhs, inst.arg(0)).filter(l -> l.intValue() > inst.arg(0).intValue()).isPresent()))
-                        .law(Law.poset, Law.pure)
+                        .body((lhs, inst) -> bool(lhs.intValue() > inst.arg(0).intValue()))
+                        .law(Law.align, Law.poset, Law.pure)
                         .create(),
                 InstBuilder.build()
                         .tid(GTE_INST_TID, "check whether the lhs int is greater than or equal to the argument int")
                         .dom(INT_TID, "the lhs int")
                         .rng(BOOL_TID, "whether the lhs is at least the rhs")
                         .argLst(INT_TYPE, "the int to compare against the lhs")
-                        .body((lhs, inst) -> bool(Inst.Helper.alignLHSType(lhs, inst.arg(0)).filter(l -> l.intValue() >= inst.arg(0).intValue()).isPresent()))
-                        .law(Law.poset, Law.pure)
+                        .body((lhs, inst) -> bool(lhs.intValue() >= inst.arg(0).intValue()))
+                        .law(Law.align, Law.poset, Law.pure)
                         .create(),
                 InstBuilder.build()
                         .tid(LT_INST_TID, "check whether the lhs int is less than the argument int")
                         .dom(INT_TID, "the lhs int")
                         .rng(BOOL_TID, "whether the lhs is less than the rhs")
                         .argLst(INT_TYPE, "the int to compare against the lhs")
-                        .body((lhs, inst) -> bool(Inst.Helper.alignLHSType(lhs, inst.arg(0)).filter(l -> l.intValue() < inst.arg(0).intValue()).isPresent()))
-                        .law(Law.poset, Law.pure)
+                        .body((lhs, inst) -> bool(lhs.intValue() < inst.arg(0).intValue()))
+                        .law(Law.align, Law.poset, Law.pure)
                         .create(),
                 InstBuilder.build()
                         .tid(LTE_INST_TID, "check whether the lhs int is less than or equal to the argument int")
                         .dom(INT_TID, "the lhs int")
                         .rng(BOOL_TID, "whether the lhs is at most the rhs")
                         .argLst(INT_TYPE, "the int to compare against the lhs")
-                        .body((lhs, inst) -> bool(Inst.Helper.alignLHSType(lhs, inst.arg(0)).filter(l -> l.intValue() <= inst.arg(0).intValue()).isPresent()))
-                        .law(Law.poset, Law.pure)
+                        .body((lhs, inst) -> bool(lhs.intValue() <= inst.arg(0).intValue()))
+                        .law(Law.align, Law.poset, Law.pure)
                         .create(),
                 InstBuilder.build()
                         .tid(PROD_INST_TID, "multiply the lhs int stream into a single int")
@@ -384,32 +399,32 @@ public final class mInsts {
                         .dom(REAL_TID, "a real")
                         .rng(BOOL_TID, "true if the lhs real is greater than the arg real")
                         .argLst(T(REAL_TID), "the rhs real")
-                        .body((lhs, inst) -> bool(Inst.Helper.alignLHSType(lhs, inst.arg(0)).filter(l -> l.realValue() > inst.arg(0).realValue()).isPresent()))
-                        .law(Law.poset, Law.pure)
+                        .body((lhs, inst) -> bool(lhs.realValue() > inst.arg(0).realValue()))
+                        .law(Law.align, Law.poset, Law.pure)
                         .create(),
                 InstBuilder.build()
                         .tid(GTE_INST_TID, "check whether the lhs real is greater than or equal to the argument real")
                         .dom(REAL_TID, "a real")
                         .rng(BOOL_TID, "true if the lhs real is greater than or equal to the arg real")
                         .argLst(T(REAL_TID), "the rhs real")
-                        .body((lhs, inst) -> bool(Inst.Helper.alignLHSType(lhs, inst.arg(0)).filter(l -> l.realValue() >= inst.arg(0).realValue()).isPresent()))
-                        .law(Law.poset, Law.pure)
+                        .body((lhs, inst) -> bool(lhs.realValue() >= inst.arg(0).realValue()))
+                        .law(Law.align, Law.poset, Law.pure)
                         .create(),
                 InstBuilder.build()
                         .tid(LT_INST_TID, "check whether the lhs real is less than the argument real")
                         .dom(REAL_TID, "a real")
                         .rng(BOOL_TID, "true if the lhs real is less than the arg real")
                         .argLst(T(REAL_TID), "the rhs real")
-                        .body((lhs, inst) -> bool(Inst.Helper.alignLHSType(lhs, inst.arg(0)).filter(l -> l.realValue() < inst.arg(0).realValue()).isPresent()))
-                        .law(Law.poset, Law.pure)
+                        .body((lhs, inst) -> bool(lhs.realValue() < inst.arg(0).realValue()))
+                        .law(Law.align, Law.poset, Law.pure)
                         .create(),
                 InstBuilder.build()
                         .tid(LTE_INST_TID, "check whether the lhs real is less than or equal to the argument real")
                         .dom(REAL_TID, "a real")
                         .rng(BOOL_TID, "true if the lhs real is less than or equal to the arg real")
                         .argLst(T(REAL_TID), "the rhs real")
-                        .body((lhs, inst) -> bool(Inst.Helper.alignLHSType(lhs, inst.arg(0)).filter(l -> l.realValue() <= inst.arg(0).realValue()).isPresent()))
-                        .law(Law.poset, Law.pure)
+                        .body((lhs, inst) -> bool(lhs.realValue() <= inst.arg(0).realValue()))
+                        .law(Law.align, Law.poset, Law.pure)
                         .create(),
                 InstBuilder.build()
                         .tid(NEG_INST_TID, "a negation function \\(f(x) \\mapsto -x\\): the additive inverse of the lhs real")
@@ -425,18 +440,18 @@ public final class mInsts {
                         .dom(REAL_TID, "a real")
                         .rng(REAL_TID, "the sum")
                         .argLst(T(REAL_TID), "the rhs real")
-                        .body((lhs, inst) -> lhs.asReal().plus(Inst.Helper.alignRHSType(lhs, inst.arg(0)).asReal()))
+                        .body((lhs, inst) -> lhs.asReal().plus(inst.arg(0).asReal()))
                         .converse(MINUS_INST_TID.dom(REAL_TID).rng(REAL_TID).args(REAL_TID))
-                        .law(Law.commutative, Law.right_distributive, Law.action, Law.pure)
+                        .law(Law.align, Law.commutative, Law.right_distributive, Law.action, Law.pure)
                         .create(),
                 InstBuilder.build()
                         .tid(MULT_INST_TID, "a product function \\(f(x, y) \\mapsto xy\\): multiplies the lhs real by the rhs real")
                         .dom(REAL_TID, "a real")
                         .rng(REAL_TID, "the product")
                         .argLst(T(REAL_TID), "the rhs real")
-                        .body((lhs, inst) -> lhs.asReal().mult(Inst.Helper.alignRHSType(lhs, inst.arg(0)).asReal()))
+                        .body((lhs, inst) -> lhs.asReal().mult(inst.arg(0).asReal()))
                         .converse(DIV_INST_TID.dom(REAL_TID).rng(REAL_TID).args(REAL_TID))
-                        .law(Law.commutative, Law.absorbing, Law.right_distributive, Law.action, Law.pure)
+                        .law(Law.align, Law.commutative, Law.absorbing, Law.right_distributive, Law.action, Law.pure)
                         .create(),
                 InstBuilder.build()
                         .tid(ZERO_INST_TID, "a zero function: the real zero (0.0)")
@@ -509,24 +524,24 @@ public final class mInsts {
                         .dom(REAL_TID, "a real")
                         .rng(REAL_TID, "the quotient")
                         .argLst(T(REAL_TID), "the rhs real")
-                        .body((lhs, inst) -> lhs.asReal().div(Inst.Helper.alignRHSType(lhs, inst.arg(0)).asReal()))
+                        .body((lhs, inst) -> lhs.asReal().div(inst.arg(0).asReal()))
                         .converse(MULT_INST_TID.dom(REAL_TID).rng(REAL_TID).args(REAL_TID))
                         .derivation(
                                 div_(T(ALL, f("b"), null, null)),
                                 mult_(map_(T(ALL, f("b"), null, null)).inv_()))
-                        .law(Law.right_distributive, Law.action, Law.pure)
+                        .law(Law.align, Law.right_distributive, Law.action, Law.pure)
                         .create(),
                 InstBuilder.build()
                         .tid(MINUS_INST_TID, "a difference function \\(f(x, y) \\mapsto x - y\\): the rhs real subtracted from the lhs real")
                         .dom(REAL_TID, "a real")
                         .rng(REAL_TID, "the difference")
                         .argLst(T(REAL_TID), "the rhs real")
-                        .body((lhs, inst) -> lhs.asReal().minus(Inst.Helper.alignRHSType(lhs, inst.arg(0)).asReal()))
+                        .body((lhs, inst) -> lhs.asReal().minus(inst.arg(0).asReal()))
                         .converse(PLUS_INST_TID.dom(REAL_TID).rng(REAL_TID).args(REAL_TID))
                         .derivation(
                                 minus_(T(ALL, f("b"), null, null)),
                                 plus_(map_(T(ALL, f("b"), null, null)).neg_()))
-                        .law(Law.action, Law.pure)
+                        .law(Law.align, Law.action, Law.pure)
                         .create(),
                 // real->str is sound (the printed decimal reads back to the same double), so it declares the
                 // opposing edge; str->real is lossy (real's printing is not injective over every str it accepts,
@@ -805,32 +820,32 @@ public final class mInsts {
                         .dom(STR_TID, "the lhs str")
                         .rng(BOOL_TID, "whether the lhs sorts after the rhs")
                         .argLst(T(STR_TID), "the str to compare against the lhs")
-                        .body((lhs, inst) -> bool(Inst.Helper.alignLHSType(lhs, inst.arg(0)).filter(l -> l.strValue().compareTo(inst.arg(0).strValue()) > 0).isPresent()))
-                        .law(Law.poset, Law.pure)
+                        .body((lhs, inst) -> bool(lhs.strValue().compareTo(inst.arg(0).strValue()) > 0))
+                        .law(Law.align, Law.poset, Law.pure)
                         .create(),
                 InstBuilder.build()
                         .tid(GTE_INST_TID, "check whether the lhs str sorts at or after the argument str")
                         .dom(STR_TID, "the lhs str")
                         .rng(BOOL_TID, "whether the lhs sorts at or after the rhs")
                         .argLst(T(STR_TID), "the str to compare against the lhs")
-                        .body((lhs, inst) -> bool(Inst.Helper.alignLHSType(lhs, inst.arg(0)).filter(l -> l.strValue().compareTo(inst.arg(0).strValue()) >= 0).isPresent()))
-                        .law(Law.poset, Law.pure)
+                        .body((lhs, inst) -> bool(lhs.strValue().compareTo(inst.arg(0).strValue()) >= 0))
+                        .law(Law.align, Law.poset, Law.pure)
                         .create(),
                 InstBuilder.build()
                         .tid(LT_INST_TID, "check whether the lhs str sorts before the argument str")
                         .dom(STR_TID, "the lhs str")
                         .rng(BOOL_TID, "whether the lhs sorts before the rhs")
                         .argLst(T(STR_TID), "the str to compare against the lhs")
-                        .body((lhs, inst) -> bool(Inst.Helper.alignLHSType(lhs, inst.arg(0)).filter(l -> l.strValue().compareTo(inst.arg(0).strValue()) < 0).isPresent()))
-                        .law(Law.poset, Law.pure)
+                        .body((lhs, inst) -> bool(lhs.strValue().compareTo(inst.arg(0).strValue()) < 0))
+                        .law(Law.align, Law.poset, Law.pure)
                         .create(),
                 InstBuilder.build()
                         .tid(LTE_INST_TID, "check whether the lhs str sorts at or before the argument str")
                         .dom(STR_TID, "the lhs str")
                         .rng(BOOL_TID, "whether the lhs sorts at or before the rhs")
                         .argLst(T(STR_TID), "the str to compare against the lhs")
-                        .body((lhs, inst) -> bool(Inst.Helper.alignLHSType(lhs, inst.arg(0)).filter(l -> l.strValue().compareTo(inst.arg(0).strValue()) <= 0).isPresent()))
-                        .law(Law.poset, Law.pure)
+                        .body((lhs, inst) -> bool(lhs.strValue().compareTo(inst.arg(0).strValue()) <= 0))
+                        .law(Law.align, Law.poset, Law.pure)
                         .create(),
                 InstBuilder.build()
                         .tid(PLUS_INST_TID, "concatenate two str::T values together")
@@ -3105,7 +3120,7 @@ public final class mInsts {
                                         .argLst(T(A), "the rhs obj")
                                         .desc("an equality function \\(f(x) \\mapsto x = \\mathtt{arg}_0\\): true when the lhs equals the arg, false otherwise")
                                         .body(EQ_PREDICATE)
-                                        .law(Law.pure)
+                                        .law(Law.align, Law.pure)
                                         .form(Inst.Form.mapper)
                                         .create(),
                                 InstBuilder.build()
@@ -3115,7 +3130,7 @@ public final class mInsts {
                                         .argLst(T(A), "the rhs obj")
                                         .desc("an inequality function \\(f(x) \\mapsto x \\neq \\mathtt{arg}_0\\): true when the lhs does not equal the arg, false otherwise")
                                         .body(NEQ_PREDICATE)
-                                        .law(Law.pure)
+                                        .law(Law.align, Law.pure)
                                         .form(Inst.Form.mapper)
                                         .create(),
                                 // equality is polynomial equality (Marko, 2026-12-18: "that's the middle value true
@@ -3545,21 +3560,13 @@ public final class mInsts {
                                         // {1,2,3}.mult(0), sort as one
                                         // entry, not three), and equals share one index even where a projection's ties
                                         // would sort them apart
-                                        .body((lhs, inst) -> {
-                                            // a declared order may tie two objs (two zones' written forms of one instant),
-                                            // and a tie must not
-                                            // fall to whichever came first: a bag has no first, and kmerge, the sharded
-                                            // sort's combiner,
-                                            // declares commutative. its ties go by written form, as sup's and inf's do
-                                            final Comparator<Obj> cmp =
-                                                    inst.arg(0).isNoObj()
-                                                            ? CommonUtil.ObjComparator.single()
-                                                            .thenComparing(Obj::toString)
-                                                            : CommonUtil.ObjProjectionComparator.of(inst.arg(0));
-                                            return lst(objs(lhs.stream()).stream()
-                                                               .sorted(cmp)
-                                                               .toList());
-                                        })
+                                        // a declared order may tie two objs (two zones' written forms of one instant),
+                                        // and a tie must not fall to whichever came first: a bag has no first, and
+                                        // kmerge, the sharded sort's combiner, declares commutative. its ties go by
+                                        // written form, as sup's and inf's do. each obj is projected, met and read once
+                                        // (ObjComparator.sorted), never once a comparison
+                                        .body((lhs, inst) -> lst(CommonUtil.ObjComparator.sorted(objs(lhs.stream()).stream().toList(),
+                                                                                                inst.arg(0))))
                                         .example("{3,1,2}.order()", "[1,2,3]", null)
                                         .example("{3,1,2}.order(neg())", "[3,2,1]", null)
                                         .example("{1,1,1,2,3,3}.order(cc())", "[2,{2}3,{3}1]", "by point coefficient, each value's whole point coefficient")

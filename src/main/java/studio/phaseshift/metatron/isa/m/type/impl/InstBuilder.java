@@ -443,8 +443,13 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
         // the declared ARGUMENT types complete the contract (A x B -> C) in the tid's `args` component — a no-op
         // unless MInst.ARGS_IN_TID says a tid is where the contract is carried
         final fURI keyed = MInst.keyed(composed, this.args);
-        final Triplet<Poly, Inst.f, Obj> value = Triplet.with(this.args, Inst.f.of(this.body, this.appliesArgumentElements, this.appliedCodes),
-                null == this.seed ? noobj() : this.seed);
+        // A DECLARED ALIGN IS THE BINDER'S (Law.align): the contract's operands are taken into the lhs's type as they
+        // are bound, so the body computes on them as they come
+        final Inst.Alignment alignment = this.laws.contains(Law.align) ?
+                Inst.Alignment.of(this.dom, this.rng, this.args, this.laws.contains(Law.poset)) : null;
+        final Triplet<Poly, Inst.f, Obj> value = Triplet.with(this.args,
+                                                              Inst.f.of(this.body, this.appliesArgumentElements, this.appliedCodes, alignment),
+                                                              null == this.seed ? noobj() : this.seed);
         final Inst inst = null == this.constructor ? new MInst(value, keyed, null) : this.constructor.apply(value, keyed, null);
         PendingWrites.write(inst.tid(), inst);
         final Rec doc = this.docRec(inst);

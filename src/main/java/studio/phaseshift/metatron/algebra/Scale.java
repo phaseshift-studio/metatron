@@ -23,6 +23,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Type;
+import studio.phaseshift.metatron.isa.m.type.TypeGraph;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.math.BigDecimal;
@@ -270,6 +271,23 @@ public final class Scale {
         MEASURES.clear();
     }
 
+    /**
+     * the count of unit declarations received: what a unit measures in may have changed since it last moved
+     */
+    public static long declarations() {
+        return DECLARATIONS.get();
+    }
+
+    /**
+     * whether two units measure on one scale, so a value of one converts into the other
+     */
+    public static boolean shareScale(final Unit one, final Unit other) {
+        for (final fURI scale : one.steps().keySet())
+            if (other.steps().containsKey(scale))
+                return true;
+        return false;
+    }
+
     // ============================ the units ============================
 
     private static Unit registered(final fURI vid) {
@@ -302,8 +320,9 @@ public final class Scale {
         final long declarations = DECLARATIONS.get();
         final Unit found = refined(type.parentType(), 0);
         // a relative vid names a machine's own type, so only an absolute one is memoized, and a traversal a declaration
-        // overlapped is not, or it could restore what that declaration cleared
-        if (vid.isAbsolute() && declarations == DECLARATIONS.get()) {
+        // overlapped is not, or it could restore what that declaration cleared; nor is one while the type graph records
+        // no generation (TypeGraph.memoizes)
+        if (vid.isAbsolute() && TypeGraph.memoizes() && declarations == DECLARATIONS.get()) {
             final Measure memo = new Measure(found, generation);
             MEASURES.put(vid, memo);
             if (declarations != DECLARATIONS.get())

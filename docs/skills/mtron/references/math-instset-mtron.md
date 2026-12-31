@@ -78,10 +78,11 @@ celsius::100.0.as(fahrenheit::T)
 foot::1.0.as(meter::T)
 ```
 
-A cast, a construction and a retag measure a value of another unit of the scale in the target's unit. Operands are
-measured alike, so `eq`, `gt` and their kin, `plus`, `minus` and `order()` meet in one unit (on an interval scale,
-arithmetic does not mix two units: see *temperature::T*). A value in no unit is labeled, and a value of another scale
-is refused; an operand of a type that is no unit (a currency) is refused too:
+A cast, a construction and a retag measure a value of another unit of the scale in the target's unit. An operand is
+measured alike, in the lhs's unit, so `eq`, `gt` and their kin, `plus` and `minus` meet in one unit, as the values of
+`order()` do (on an interval scale, arithmetic does not mix two units: see *temperature::T*). A bare real is labeled,
+and a value of another scale is refused, and so is a value of a type that is no unit, a currency or a time in no unit,
+whichever side it is on:
 
 ```mtron_pre
 hour::1.5.as(minute::T)

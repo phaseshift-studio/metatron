@@ -125,7 +125,7 @@ public final class TypeGraph {
      */
     public Type memo(final Key key, final Supplier<Type> resolve) {
         this.rebind();
-        if (BootLoader.BOOTING || (null == key.tid() && null == key.vid()) || !CACHE_ENABLED)
+        if (!memoizes() || (null == key.tid() && null == key.vid()))
             return resolve.get();
         final Analyzer profile = Analyzer.PROFILE.get();
         final Entry hit = this.resolved.get(key);
@@ -220,6 +220,15 @@ public final class TypeGraph {
 
     public int size() {
         return this.resolved.size();
+    }
+
+    /**
+     * WHETHER A GENERATION RECORDS THE TYPES WRITTEN: a type written while a boot runs moves none, and none moves one
+     * that no memo watches, as nothing is watched while the cache is off ({@link #memo}). A memo recorded with a
+     * generation holds only while this holds.
+     */
+    public static boolean memoizes() {
+        return !BootLoader.BOOTING && CACHE_ENABLED;
     }
 
     /**

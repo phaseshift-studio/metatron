@@ -49,6 +49,7 @@ import studio.phaseshift.metatron.util.Tuple;
 
 import com.google.common.collect.Iterators;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiFunction;
@@ -1452,62 +1453,146 @@ public interface Inst extends Call {
             return lhs.c().within(rhs.c()) && lhs.baseTypeID().equals(rhs.baseTypeID());
         }
 
-        public static <O extends Obj> Optional<O> alignLHSType(final Obj lhs, final O rhs) {
-            if (!lhs.c().within(rhs.c())) return Optional.empty();
-            if (lhs.type().equals(rhs.type())) return Optional.of((O) lhs);
-            else {
-                if (!lhs.baseTypeID().equals(rhs.baseTypeID())) return Optional.empty();
-                try {
-                    return Optional.of((O) aligned(lhs, rhs.type()));
-                } catch (final Exception e) {
-                    return Optional.empty();
+        /**
+         * HOW TWO OPERANDS MEET, as {@link #align} decides it: the operand relabeled into the lhs's type, measured in
+         * the lhs's unit, taken in where one value is the other's type's member, or apart, and why.
+         */
+        private enum Meeting {
+            RELABEL, CONVERT, MEMBER, SCALES, MIXED, NO_UNIT
+        }
+
+        /**
+         * a meeting, and the generation of the type graph and the count of unit declarations it was recorded with: a
+         * type or a unit declared since decides it again
+         */
+        private record Met(Meeting meeting, long types, long units) {
+        }
+
+        /**
+         * THE MEETINGS DECIDED, a relation's and an operation's, by the lhs's tid and then the operand's: what two
+         * operands meet as is a function of their types alone, so it is decided once per pair ({@link #meeting}).
+         */
+        private static final Map<fURI, Map<fURI, Met>> RELATIONS = new ConcurrentHashMap<>();
+        private static final Map<fURI, Map<fURI, Met>> OPERATIONS = new ConcurrentHashMap<>();
+
+        /**
+         * A BOOT IS A FRESH WORLD ({@code BootLoader.resetMemos}): the meetings its types decided are forgotten.
+         */
+        public static void resetMeetings() {
+            RELATIONS.clear();
+            OPERATIONS.clear();
+        }
+
+        /**
+         * THE OPERAND IN THE LHS'S TYPE (Marko, 2026-12-31: the lhs has precedence on the type, {@link Law#align}):
+         * what an aligned instruction's body is handed. An operand with the lhs's tid is itself (the fast path). Two
+         * types one of which lies on the other's path share one representation, so the operand is relabeled into the
+         * lhs's type, no constructor run and no membership asked: the result is type checked, as an anchored
+         * {@code nat::33@x} plus -456 fails at -423. Two units of one scale meet in the lhs's unit
+         * ({@link Scale#convert}), and any two other types of one carrier meet where one value is a member of the
+         * other's type, as a sum's value is its term's. Otherwise the two are apart, and the fail says why: two
+         * carriers, two scales, a unit and a value in no unit, two types neither of which holds the other's value, or,
+         * for an operation, two units of an interval scale counting from different zeros ({@link Scale#mixesUnits}).
+         */
+        public static Obj align(final Obj lhs, final Obj operand, final boolean arithmetic) {
+            final fURI lt = lhs.tid();
+            final fURI ot = operand.tid();
+            if (lt == ot || null == lt || null == ot || lt.equals(ot) || lhs.isObjs() || operand.isObjs())
+                return operand;
+            // THE CARRIER IS THE VALUE'S, as a value of a sum is the term that holds it (sum_ab::1 is an int), so it is
+            // asked of the two values, never of their tids
+            if (!lhs.baseTypeID().basePath().equals(operand.baseTypeID().basePath()))
+                return apart(arithmetic, Obj.xxxValue, operand.toCleanString(), T(ot), T(lhs.baseTypeID()));
+            return switch (meeting(lhs, operand, arithmetic)) {
+                case RELABEL -> named(operand, lt);
+                case CONVERT -> {
+                    final Obj measured = Scale.convert(operand, lhs.type());
+                    yield measured.isFail() ? measured : named(measured, lt);
                 }
-            }
+                // membership is a value's, so it is asked of the two values each time
+                case MEMBER -> operand.test(lhs.type()) || lhs.test(operand.type()) ? named(operand, lt) :
+                        apart(arithmetic, "%s and %s never meet: neither type holds the other's value", lhs, operand);
+                case SCALES -> apart(arithmetic, "%s and %s never meet: they share no scale", lhs, operand);
+                case MIXED -> apart(true, "%s and %s are two units of an interval scale, which arithmetic does not "
+                                            + "mix: state both in one unit", lhs, operand);
+                case NO_UNIT -> apart(arithmetic, "%s and %s never meet: only one measures in a unit", lhs, operand);
+            };
         }
 
         /**
-         * AN OPERAND IS ALIGNED, NEVER CONSTRUCTED INTO A MEMBER (Marko, 2026-11-23: no type casting by coercion): a cast
-         * builds through the type's constructor first ({@link Obj#as(Type)}), which would make an operand a value it is
-         * not ({@code -3.eq(pos::3)} true, {@code preal::3.0.plus(-2.0)} {@code preal::5.0}), so only an operand the
-         * type already holds is cast to it. A unit measures: an operand in another unit of its scale is the same
-         * quantity, so it is measured in the unit before the unit type checks it ({@link Scale#convert}), and a bare
-         * real is labeled by it. 90 minutes is still an hour and a half, and -100 degrees celsius is 173.15 kelvin. Any
-         * other operand measures nothing the unit can, so a currency is no hour.
+         * TWO OPERANDS APART, as a fail that is minted and never filed. An operation's call fails with the reason, and
+         * reports it where it is shown ({@link MFail#reported}). A relation reads its operands as false, or compares
+         * them as written, so it is told no more: one fail serves every relation, and no reason is written.
          */
-        private static Obj aligned(final Obj operand, final Type type) {
-            if (operand.isReal() && !type.hasConstructor() && null != Scale.unit(type)) {
-                if (!REAL_TID.basePath().equals(operand.tid().basePath()) && null == Scale.unit(operand.tid()))
-                    throw MTronException.of("%s is no %s: it measures in no unit", operand, type);
-                return operand.as(type);
-            }
-            if (!operand.test(type))
-                throw MTronException.of("%s is not a %s [%s]", operand, type, type.isNominal() ? "nominal" : "structural");
-            return operand.as(type);
+        private static Fail apart(final boolean operation, final String reason, final Object... args) {
+            return operation ? MFail.transientFail(MTronException.of(reason, args)) : NoMeeting.FAIL;
         }
 
         /**
-         * THE RHS AT THE LHS'S TYPE, ONE OBJ OF IT, NEVER COERCED ACROSS CARRIERS (Marko, 2026-11-23: no type casting
-         * by coercion). The stream has the coefficient, and an operand is one obj pulled from it (Marko, 2026-12-26:
-         * {@code 2.5.plus({2}1.5)} is 4.0, as {@code {2}1.5.plus(2.5)} is {@code {2}4.0}). An rhs of the lhs's carrier
-         * is cast to the lhs's type (90 minutes to an hour and a half), and an rhs of another carrier is refused by
-         * name, as an accessor refuses it ({@code 2.5.plus(1)}: {@code 1 [int::T] unable to convert real::T}). Answered
-         * as noobj, it reached a real body as a real with no value, and the body threw a null pointer (2026-12-26), as
-         * a real with a coefficient did, whose base type was read with its coefficient. Two units of an interval scale
-         * are refused ({@link Scale#mixesUnits}): {@code celsius::20.0 + kelvin::10.0} has no one sum.
+         * the fail of two operands of a relation apart ({@link #apart}), held so it is minted when two operands first
+         * fail to meet, never while the classes load
          */
-        public static <O extends Obj> O alignRHSType(final O lhs, final Obj rhs) {
-            if (rhs.isFail() || rhs.isCaughtFail()) throw rhs.asFail().asException();
-            final Obj one = rhs.c().isOne() ? rhs : rhs.c(cInt.ONE());
-            if (lhs.type().equals(one.type())) return (O) one;
-            final fURI carrier = lhs.baseTypeID().basePath();
-            if (carrier.equals(one.baseTypeID().basePath())) {
-                // NO MIXED UNITS ON AN INTERVAL SCALE (Marko, 2026-12-31): 20 °C plus 10 K has no one sum
-                if (Scale.mixesUnits(one, lhs.type()))
-                    throw MTronException.of("%s and %s are two units of an interval scale, which arithmetic does not "
-                                                    + "mix: state both in one unit", lhs, one);
-                return (O) aligned(one, lhs.type());
+        private static final class NoMeeting {
+            private static final Fail FAIL = MFail.transientFail(MTronException.of("the operands never meet"));
+        }
+
+        /**
+         * what two operands meet as, decided once per pair of absolute types and recorded with the generations it was
+         * decided at. A relative name is a machine's own, so the meetings of its types are decided each time ({@link
+         * Scale#unit} memoizes the same way), and so are those decided while the type graph records no generation.
+         */
+        private static Meeting meeting(final Obj lhs, final Obj operand, final boolean arithmetic) {
+            final fURI lt = plain(lhs.tid());
+            final fURI ot = plain(operand.tid());
+            if (!lt.isAbsolute() || !ot.isAbsolute() || !TypeGraph.memoizes())
+                return decide(lhs, operand, arithmetic);
+            final long types = Machine.loaded() ? Machine.current().memory().typeGraph().generation() : 0L;
+            final long units = Scale.declarations();
+            final Map<fURI, Met> decided =
+                    (arithmetic ? OPERATIONS : RELATIONS).computeIfAbsent(lt, t -> new ConcurrentHashMap<>());
+            final Met known = decided.get(ot);
+            if (null != known && types == known.types() && units == known.units())
+                return known.meeting();
+            final Meeting meeting = decide(lhs, operand, arithmetic);
+            decided.put(ot, new Met(meeting, types, units));
+            return meeting;
+        }
+
+        /**
+         * what two operands meet as, by their types alone ({@link #align})
+         */
+        private static Meeting decide(final Obj lhs, final Obj operand, final boolean arithmetic) {
+            final Type lt = lhs.type();
+            final Type ot = operand.type();
+            final Scale.Unit lu = lhs.isReal() ? Scale.unit(lt) : null;
+            final Scale.Unit ou = operand.isReal() ? Scale.unit(ot) : null;
+            if (null != lu && null != ou && !lu.vid().equals(ou.vid())) {
+                if (!Scale.shareScale(lu, ou))
+                    return Meeting.SCALES;
+                return arithmetic && Scale.mixesUnits(operand, lt) ? Meeting.MIXED : Meeting.CONVERT;
             }
-            throw MTronException.of(Obj.xxxValue, rhs.toCleanString(), T(rhs.tid()), T(carrier));
+            // a unit meets a bare value of its carrier, which it labels, and nothing else that measures in no unit,
+            // whichever side either is on: a currency is no hour, and no time in no unit is one
+            final Obj unitless = null == lu ? lhs : operand;
+            if ((null == lu) != (null == ou) && !REAL_TID.basePath().equals(unitless.tid().basePath()))
+                return Meeting.NO_UNIT;
+            // two refinements of one unit meet as any two types of one carrier do
+            return lt.equals(ot) || lt.pathIncludes(ot) || ot.pathIncludes(lt) ? Meeting.RELABEL : Meeting.MEMBER;
+        }
+
+        /**
+         * a tid without its coefficients: two operands meet as their types do, whatever each counts, so the meetings
+         * decided are as many as the pairs of types
+         */
+        private static fURI plain(final fURI tid) {
+            return tid.p().isOne() && tid.s().isOne() ? tid : tid.cLess().s(null);
+        }
+
+        /**
+         * {@code operand} labeled by the lhs's tid {@code type}, with its own count
+         */
+        private static Obj named(final Obj operand, final fURI type) {
+            return operand.clone().self(operand.jvm(), type.s(operand.tid().s()).p(operand.tid().p()), operand.vid());
         }
 
         /**
@@ -2396,19 +2481,98 @@ public interface Inst extends Call {
         }
     }
 
+    /**
+     * HOW AN ALIGNED INSTRUCTION MEETS ITS OPERANDS ({@link Law#align}, Marko, 2026-12-31): the argument positions
+     * declared with its domain, each taken into the lhs's type as it is bound ({@link Helper#align}), and what a call
+     * returns when an operand there never meets the lhs. An order relation returns false, a relation that orders
+     * nothing (equality) is handed the operand as it is, and an operation fails.
+     */
+    record Alignment(int operands, Apart apart) {
+
+        public enum Apart {
+            FALSE, AS_IS, FAIL
+        }
+
+        /**
+         * the alignment of a contract declared over {@code dom} to {@code rng} with {@code args}, ordering when it is
+         * one of its carrier's comparisons ({@link Law#poset}); null when no argument is declared with the domain
+         */
+        public static Alignment of(final fURI dom, final fURI rng, final Poly<?, ?> args, final boolean orders) {
+            if (null == dom || null == args || !args.isLst())
+                return null;
+            final List<Obj> declared = args.lstValue();
+            int operands = 0;
+            for (int i = 0; i < declared.size() && i < Integer.SIZE; i++) {
+                final Obj arg = declared.get(i);
+                final fURI type = arg.isType() ? arg.asType().vidOrTid() : Obj.Helper.specificTypeId(arg);
+                if (null != type && type.basePath().equals(dom.basePath()))
+                    operands |= 1 << i;
+            }
+            if (0 == operands)
+                return null;
+            return new Alignment(operands, orders ? Apart.FALSE :
+                    null != rng && BOOL_TID.basePath().equals(rng.basePath()) ? Apart.AS_IS : Apart.FAIL);
+        }
+
+        /**
+         * whether the argument at {@code position} is declared with the domain
+         */
+        public boolean aligns(final int position) {
+            return position < Integer.SIZE && 0 != (this.operands & 1 << position);
+        }
+
+        /**
+         * the operand bound at an aligned position, in the lhs's type: an operation's operand is one obj, as the stream
+         * has the count (Marko, 2026-12-26: {@code 2.5.plus({2}1.5)} is 4.0), and a relation's lhs counts within its
+         * operand's count, as {@link Helper#comparable} asks. A type, a call or a caught fail handed as an argument is
+         * no value of the carrier, so it is apart. Null when the call returns false; an apart operation's operand fails
+         * it.
+         */
+        public Obj align(final Obj lhs, final Obj operand) {
+            // an uncaught fail fails the call as it is (Processor.failedArg)
+            if (operand.isFail() || lhs.isFail())
+                return operand;
+            final boolean operation = Apart.FAIL == this.apart;
+            final Obj met;
+            if (operand.isType() || operand.isObjCall() || operand.isCaughtFail())
+                met = Helper.apart(operation, "%s is no value to meet %s", operand, lhs);
+            else if (operation)
+                met = Helper.align(lhs, operand.c().isOne() ? operand : operand.c(cInt.ONE()), true);
+            else
+                met = lhs.c().within(operand.c()) ? Helper.align(lhs, operand, false) : Helper.apart(false, null);
+            if (!met.isFail())
+                return met;
+            return switch (this.apart) {
+                case FALSE -> null;
+                case AS_IS -> operand;
+                case FAIL -> throw met.asFail().asException();
+            };
+        }
+    }
+
     final class f implements BiFunction<Obj, Inst, Obj> {
         public static f UNKNOWN = null;
         final Object func;
         private final boolean bi;
         private final boolean appliesArgumentElements;
         private final Function<Inst, List<Obj>> appliedCodes;
+        private final Alignment alignment;
 
         private f(final BiFunction<Obj, Inst, Obj> func, final boolean appliesArgumentElements,
-                  final Function<Inst, List<Obj>> appliedCodes) {
+                  final Function<Inst, List<Obj>> appliedCodes, final Alignment alignment) {
             this.bi = true;
             this.func = func;
             this.appliesArgumentElements = appliesArgumentElements;
             this.appliedCodes = appliedCodes;
+            this.alignment = alignment;
+        }
+
+        /**
+         * How the body's operands are taken into the lhs's type as they are bound, or null when they are not
+         * ({@link Law#align}).
+         */
+        public Alignment alignment() {
+            return this.alignment;
         }
 
         /**
@@ -2435,6 +2599,7 @@ public interface Inst extends Call {
             this.func = func;
             this.appliesArgumentElements = false;
             this.appliedCodes = null;
+            this.alignment = null;
         }
 
         private f(final String func) {
@@ -2442,15 +2607,16 @@ public interface Inst extends Call {
             this.func = ObjmtronSerializer.parse(func);
             this.appliesArgumentElements = false;
             this.appliedCodes = null;
+            this.alignment = null;
         }
 
         public static f of(final BiFunction<Obj, Inst, Obj> func) {
-            return of(func, false, null);
+            return of(func, false, null, null);
         }
 
         public static f of(final BiFunction<Obj, Inst, Obj> func, final boolean appliesArgumentElements,
-                           final Function<Inst, List<Obj>> appliedCodes) {
-            return null == func ? null : new f(func, appliesArgumentElements, appliedCodes);
+                           final Function<Inst, List<Obj>> appliedCodes, final Alignment alignment) {
+            return null == func ? null : new f(func, appliesArgumentElements, appliedCodes, alignment);
         }
 
         public static f of(final String func) {

@@ -1205,10 +1205,10 @@ public class mathInstSetTest extends AbstractInstSetTest {
     }
 
     /**
-     * TWO UNITS MEET IN ONE TIME (Marko, 2026-12-13: an hour and a minute normalize to one time and order): each pair is
-     * compared once one side is cast into the other's type, so a sort keeps the values as written and orders them as
-     * durations. The bounds read the same order, a tie goes by written form, and a refinement meets its carrier: nat::3
-     * is the int 3.
+     * TWO UNITS MEET IN ONE TIME (Marko, 2026-12-13: an hour and a minute normalize to one time and order): each pair
+     * is compared once one side is taken into the other's type, so a sort keeps the values as written and orders them
+     * as durations. The bounds read the same order, a tie goes by written form, and a refinement meets its carrier:
+     * nat::3 is the int 3.
      */
     @ParameterizedTest
     @CsvSource(
@@ -1219,6 +1219,7 @@ public class mathInstSetTest extends AbstractInstSetTest {
                     "{hour::26.0,minute::90.0}.sup()                  % hour::26.0",
                     "{hour::26.0,minute::90.0}.inf()                  % minute::90.0",
                     "{nat::3,-2}.order()                              % [-2,nat::3]",
+                    "{nat::3,3}.order()                               % [3,nat::3]",
             },
             delimiter = '%')
     public void testTwoUnitsMeetInOneTime(final String code, final String expected) {
@@ -1226,24 +1227,24 @@ public class mathInstSetTest extends AbstractInstSetTest {
     }
 
     /**
-     * A REFINEMENT THAT REFUSES THE CAST IS MET IN THE OTHER TYPE: a pair is cast into the type whose path sorts first,
-     * and nat::130 is no /farm/age (an age is under 120), so the age is cast into nat instead. Two carriers still share
-     * no order.
+     * A PAIR MEETS IN THE TYPE WHOSE PATH SORTS FIRST, the other value taken in as it is ({@code Inst.Helper.align}):
+     * nat::130 is no /farm/age (an age is under 120), yet it is read as one, since no predicate is asked of a value
+     * taken into a type on its path. Two carriers still share no order.
      */
     @Test
-    public void testARefusedCastIsMetInTheOtherType() {
+    public void testAValueIsTakenIntoTheMeetingTypeAsItIs() {
         ObjmtronSerializer.parse("/m/math/nat::T[?<120]@/farm/age").apply();
         AbstractMetatronTest.checkCodeParseApply(LOG, "{nat::130,/farm/age::100}.order()", "[/farm/age::100,nat::130]");
         AbstractMetatronTest.checkCodeParseApply(LOG, "{datetime::<//2026.12:2/8/00/00/000?tz=+0000>,'punky'}.order()", "<ERROR>");
     }
 
     /**
-     * ONE COPY AT NO ADDRESS: the comparator casts a unit copy that holds no vid. A member's point coefficient is no part of its order,
-     * so three seconds of point coefficient two are still before a minute, and a cast builds its copy at the vid the obj carries, so
-     * the minute at /abc/laid is still 90 minutes once the comparator has cast it into an hour.
+     * ONE COPY AT NO ADDRESS: the comparator reads a unit copy that holds no vid. A member's point coefficient is no part of its
+     * order, so three seconds of point coefficient two are still before a minute, and the minute at /abc/laid is still 90
+     * minutes once the comparator has measured it in hours.
      */
     @Test
-    public void testAComparisonCastsAUnitCopyAtNoAddress() {
+    public void testAComparisonReadsAUnitCopyAtNoAddress() {
         ObjmtronSerializer.parse("/abc/laid -> minute::90.0").apply();
         final Obj laid = ObjmtronSerializer.parse("minute::90.0").apply().selfVID(f("/abc/laid"));
         final Obj seconds = ObjmtronSerializer.parse("second::3.0").apply().c(2L);

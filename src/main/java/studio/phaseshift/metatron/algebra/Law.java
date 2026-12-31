@@ -219,6 +219,13 @@ public enum Law {
      */
     poset,
     /**
+     * an instruction over its carrier (Marko, 2026-12-31): an operand declared with the instruction's domain is taken
+     * into the lhs's type before the instruction runs, as the lhs's type has precedence. A refinement is relabeled, a
+     * unit is converted, and operands that never meet are apart: eq and neq compare them as written, an order relation
+     * returns false, and an operation fails. It is read where Java builds the instruction ({@code InstBuilder})
+     */
+    align,
+    /**
      * the identity element — {@code e·x = x·e = x}
      */
     unit,
@@ -424,6 +431,10 @@ public enum Law {
                     + "prefix in every lane of a cut whose combiner is causal: the first k of the merge need only the "
                     + "first k of each part (top-k)";
             case poset -> "the carrier is partially ordered, and these insts are its comparisons";
+            case align -> "an instruction over its carrier: an operand declared with the instruction's domain is taken "
+                    + "into the lhs's type before the instruction runs, as the lhs's type has precedence. A refinement is "
+                    + "relabeled, a unit is converted, and operands that never meet are apart: eq and neq compare them "
+                    + "as written, an order relation returns false, and an operation fails";
             case unit -> "the identity element — e·x = x·e = x";
             case inverse -> "the inverse element — a·a⁻¹ = a⁻¹·a = e";
             case involution -> "self-inverse — f(f(x)) = x (period two)";
@@ -484,6 +495,8 @@ public enum Law {
             case absorbing, idempotent, involution, unit -> List.of(ENDO);
             // the comparisons of a partially ordered carrier (A × A → bool)
             case poset -> List.of(RELATION);
+            // an operand of the carrier, a relation's or an operation's (A × A → bool, A × A → A)
+            case align -> List.of(RELATION, BINARY_ENDO);
             // a graph's steps over its two sorts, vertices V and edges E, and a labeled step's zero or more labels L
             case incidence, directed_incidence -> GRAPH_STEPS;
             case labeled_incidence -> List.of(f("inst?dom=V&rng=V{*}&args=[L{*}]"), f("inst?dom=V&rng=E{*}&args=[L{*}]"),

@@ -348,8 +348,8 @@ first and admits what was built (see constructors):
 
 A constructor is an instruction the type runs on a value to build a member. Construction and a cast both run it
 first and then type check what it built; a filter never runs it, so a filter before a cast casts only what already
-is one. A value the type already built is not built again, and an operand of a comparison or of arithmetic is cast
-only when it already is one.
+is one. A value the type already built is not built again, and an operand of a comparison or of arithmetic is never
+built: it is taken into the lhs's type as it is ([operands](#operands)).
 
 ```mtron_pre
 [HEADER] construction and a cast run the constructor; a filter never does
@@ -359,7 +359,7 @@ natc::-2                            [-- natc::2: built into a member on the way 
 -2.as(natc::T)                      [-- natc::2: the cast builds first too --]
 -2.isa(natc::T)                     [-- nothing: a filter never constructs --]
 {-2,2}.isa(natc::T).as(natc::T)     [-- natc::2: only the value that already is one --]
--2.eq(natc::2)                      [-- false: an operand is cast only when it already is one --]
+natc::2.gt(-2)                      [-- true: -2 is taken into natc as it is, never built into natc::2 --]
 ```
 
 The predicate judges the value the constructor built, never the input, so a constructor cannot build a value out of
@@ -449,6 +449,33 @@ The compiler types each step of a chain from the step before. A read of an addre
 as a peer's or a space's wildcard, answers `#{*}`, and the step after it may then bind the wrong overload. State the
 types where that information is lost (`*//0/data/+.sum?rec<=rec{*}()`), and every step after it binds the rec
 overloads.
+
+### operands
+
+The comparisons, `eq` and `neq`, and `gt`, `gte`, `lt` and `lte` on int, real and str, and real's `plus`, `minus`,
+`mult` and `div` declare the `align` law: an argument declared with the instruction's domain is taken into the lhs's
+type as the call binds it. The lhs has precedence on the type, as an expression is written from its lhs: a stream of
+grams plus `2.0` adds two grams, and nobody writes `plus(/farm/grams::2.0)`. So a relation and a mutation are the lhs's.
+An operand whose type refines the lhs's or is refined by it, or a bare value of the lhs's base, is taken in as it is: no
+constructor runs and no predicate is asked, and an operation's result is type checked, as any result is. An operand in
+another unit of the lhs's scale is measured in the lhs's unit, and two other types of one carrier meet where one value
+is a member of the other's type. Operands that do not meet are apart: `eq` and `neq` compare them as written, an order
+relation returns false, and an operation fails. The law is read where Java builds an instruction; an instruction
+declared with an mtron body is handed its arguments as written.
+
+```mtron_pre
+[HEADER] an operand is taken into the lhs's type: the lhs has precedence
+-2.lt(natc::2)                       [-- true: natc::2 is taken into int --]
+/farm/grams::61.5 + 2.0              [-- /farm/grams::63.5 --]
+real::T[?>0.0]@/farm/kg
+/farm/kg::3.0 + -2.0                 [-- /farm/kg::1.0: -2.0 is taken in as it is --]
+[ERROR] /farm/kg::3.0 + -5.0         [-- -2.0 is no kg: the result is type checked --]
+hour::1.0 + minute::30.0             [-- hour::1.5: the minutes are measured in hours --]
+minute::30.0 + hour::1.0             [-- minute::90.0 --]
+hour::1.0.gt(meter::1.0)             [-- false: a time and a length are apart --]
+hour::1.0.neq(meter::1.0)            [-- true --]
+[ERROR] hour::1.0 + meter::1.0       [-- an operation on apart operands fails --]
+```
 
 ## algebras
 
@@ -593,11 +620,11 @@ unblocked. A blocked `|>>age` would hand the comparator the code itself, which n
 
 ### order across types
 
-Two types of one carrier meet in one: hours and minutes both refine `real`, so mtron casts one value into the other's
-type before it compares them, as `gt` and its kin cast their lhs, and a sort keeps the values as written. Hours and
-minutes are units of one scale, so the cast measures 90 minutes as an hour and a half. A pair is cast into the type
-whose path sorts first, and into the other when that type refuses the value (`nat::130` is no age under 120). Units of
-two scales, and two carriers, share no order:
+Two types of one carrier meet in one: hours and minutes both refine `real`, so a sort takes one value of a pair into the
+other's type before it compares them, as `gt` and its kin take their operand into the lhs's type
+([operands](#operands)), and keeps the values as written. Hours and minutes are units of one scale, so 90 minutes is
+measured as an hour and a half. A pair meets in the type whose path sorts first, else in the other's. Units of two
+scales, and two carriers, share no order:
 
 ```mtron_pre
 {hour::26.0,minute::90.0}.order()                   [-- [minute::90.0,hour::26.0]: 90 minutes is an hour and a half --]

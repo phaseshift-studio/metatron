@@ -84,9 +84,12 @@ public class ScaleTest extends AbstractMetatronTest {
                     "hour::1.0.eq(meter::1.0)                                 % false",
                     "hour::1.0.plus(meter::1.0)                               % <ERROR>",
                     "{hour::1.0,meter::1.0}.order()                           % <ERROR>",
-                    // and so is a value in no unit that another type names: a currency is no hour
+                    // and so is a value in no unit that another type names, on either side: a currency is no hour,
+                    // and no time in no unit is one
                     "hour::1.0.plus(usd::5.0)                                 % <ERROR>",
                     "usd::5.0.eq(hour::5.0)                                   % false",
+                    "/m/math/time::5.0.gt(hour::1.0)                          % false",
+                    "hour::1.0.lt(/m/math/time::5.0)                          % false",
                     // normalize: the largest sibling that measures the quantity at 2 or more, else the smallest
                     "hour::0.0244.normalize()                                 % second::87.84",
                     "millis::87840.0.normalize()                              % second::87.84",
@@ -170,7 +173,8 @@ public class ScaleTest extends AbstractMetatronTest {
     /**
      * A UNIT DECLARED IN MTRON MEASURES AS JAVA'S DO: a week declared on the time scale converts, compares and normalizes
      * among the time units. A factor that is not positive is refused, a unit of ints is refused (a unit measures reals,
-     * and an int would be labeled where it must be measured), and a clear withdraws the unit.
+     * and an int would be labeled where it must be measured), and a clear withdraws the unit. How two operands meet is
+     * decided once per pair of types and decided again when a unit is declared or withdrawn.
      */
     @Test
     @TestData(value = {"import(/m/math)"})
@@ -178,6 +182,8 @@ public class ScaleTest extends AbstractMetatronTest {
         ObjmtronSerializer.parse("/m/math/time::T@/scales/week").apply();
         ObjmtronSerializer.parse("int::T@/scales/cents").apply();
         final fURI week = f("/scales/week").addQ(DECQ);
+        // a time in no unit is no hour: the two never meet
+        AbstractMetatronTest.checkCodeParseApply(LOG, "/scales/week::1.0.eq(hour::168.0)", "false");
         try {
             ObjmtronSerializer.parse(
                     "/scales/week?decq -> decs::[obj=>/scales/week::T,scale=>[/m/math/time=>[factor=>604800000000000.0]]]").apply();
@@ -192,13 +198,15 @@ public class ScaleTest extends AbstractMetatronTest {
         } finally {
             Machine.write(week, noobj());
         }
-        // withdrawn, the week is no sibling of a day
+        // withdrawn, the week is no sibling of a day, and the operands decided while it was a unit meet no more
         AbstractMetatronTest.checkCodeParseApply(LOG, "day::21.0.normalize()", "day::21.0");
+        AbstractMetatronTest.checkCodeParseApply(LOG, "/scales/week::1.0.eq(hour::168.0)", "false");
     }
 
     /**
      * A REFINEMENT MEASURES IN THE UNIT IT REFINES, named absolutely or relatively, and a type redefined measures in the
-     * unit its new definition refines, not in the one it was read to measure in before.
+     * unit its new definition refines, not in the one it was read to measure in before: an operand of it meets an hour
+     * once it refines one. Two refinements of one unit meet where one value is the other's member.
      */
     @Test
     @TestData(value = {"import(/m/math)"})
@@ -211,9 +219,16 @@ public class ScaleTest extends AbstractMetatronTest {
         AbstractMetatronTest.checkCodeParseApply(LOG, "minute::90.0.as(lap::T)", "lap::1.5");
         ObjmtronSerializer.parse("real::T@/scales/span").apply();
         AbstractMetatronTest.checkCodeParseApply(LOG, "5.0.as(/scales/span::T)", "/scales/span::5.0");
+        AbstractMetatronTest.checkCodeParseApply(LOG, "/scales/span::5.0.eq(hour::5.0)", "false");
         ObjmtronSerializer.parse("/scales/span -> noobj").apply();
         ObjmtronSerializer.parse("/m/math/time/hour::T@/scales/span").apply();
         AbstractMetatronTest.checkCodeParseApply(LOG, "minute::90.0.as(/scales/span::T)", "/scales/span::1.5");
+        // the meeting decided while the span measured in no unit is decided again for the type redefined
+        AbstractMetatronTest.checkCodeParseApply(LOG, "/scales/span::5.0.eq(hour::5.0)", "true");
+        // two refinements of one unit meet as two types of one carrier do: where one value is the other's member
+        ObjmtronSerializer.parse("/m/math/time/hour::T[?<0.0]@/scales/debt").apply();
+        AbstractMetatronTest.checkCodeParseApply(LOG, "/scales/shift::1.0.gt(/scales/span::0.5)", "true");
+        AbstractMetatronTest.checkCodeParseApply(LOG, "/scales/shift::1.0.gt(/scales/debt::-1.0)", "false");
     }
 
     /**

@@ -641,7 +641,7 @@ public class TypeTest extends AbstractMetatronTest {
      * so a raw value never reached the constructor ({@code -3.as(pos::T)} was refused while {@code pos::-3} was
      * {@code pos::3}), and nothing type checked what the constructor built ({@code 5.as(flip::T)} returned
      * {@code flip::-5}). A filter never constructs, a value the type already built is not built again, and an operand of
-     * a comparison or of arithmetic is cast only when it already is a member.
+     * a comparison or of arithmetic is never built: it is taken into the lhs's type as it is bound ({@code Law.align}).
      */
     @Training(
             instruction = "given the definitions in the test data, what does {{{code}}} evaluate to?",
@@ -679,13 +679,16 @@ public class TypeTest extends AbstractMetatronTest {
             "3.-<[as(pos::T),_]>-                                          % {pos::3,3}",
             "-3.isa(pos::T)                                                % noobj",
             "{-3,3}.isa(pos::T).as(pos::T)                                 % pos::3",
-            // an operand is cast only when it already is a member, so a comparison or a sum builds nothing
+            // an operand is taken into the lhs's type as it is bound (Law.align: the lhs has precedence on the type),
+            // never built into a member, so a comparison or a sum constructs nothing and its result is type checked
             "-3.eq(pos::3)                                                 % false",
             "pos::3.eq(-3)                                                 % false",
             "3.eq(pos::3)                                                  % true",
             "-5.gt(pos::3)                                                 % false",
+            "-3.lt(pos::3)                                                 % true",
             "{-5,1,5}.is(gt(pos::3))                                       % 5",
-            "preal::3.0.plus(-2.0)                                         % <ERROR>",
+            "preal::3.0.plus(-2.0)                                         % preal::1.0",
+            "preal::3.0.plus(-5.0)                                         % <ERROR>",
             "preal::3.0.plus(2.0)                                          % preal::5.0",
             // a constructor that builds a value outside its type is refused by a cast and by a construction, and by a
             // refinement that names no constructor of its own: a reference keeps the constructor of the type it names

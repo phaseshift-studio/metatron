@@ -72,7 +72,7 @@ public class NoObjTest extends AbstractMetatronTest {
         assertTrue(uri("none").isNone());
     }
 
-    @Training.SkipTraining(reason = "asserts symmetry and hash-consistency of Obj.equals on parsed objects; mtron eq() aligns the lhs type before comparing, so it is not this predicate")
+    @Training.SkipTraining(reason = "asserts symmetry and hash-consistency of Obj.equals on parsed objects; mtron eq() takes the rhs into the lhs's type before comparing, so it is not this predicate")
     @ParameterizedTest
     @CsvSource(value = {
             "noobj               | noobj                 |true",

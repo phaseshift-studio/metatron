@@ -80,6 +80,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.transientFail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
@@ -373,6 +374,9 @@ public interface Processor extends Component {
             // A BARE TYPE IN A SIGNATURE WRITTEN IN MTRON IS A CONTRACT (Marko, 2026-12-03): applied to an lhs it does not
             // hold, it is a type error, where ?T filters to nothing (Inst.Helper.contract fills an empty slot with it)
             final boolean contract = inst.hasf() && !inst.f().isLambda();
+            // AN ALIGNED CONTRACT'S OPERANDS ARE TAKEN INTO THE LHS'S TYPE AS THEY ARE BOUND (Law.align, Marko,
+            // 2026-12-31), so its body computes on them as they come
+            final Inst.Alignment alignment = blocking || !inst.hasf() ? null : inst.f().alignment();
             final Poly<?, ?> args = inst.args();
             final Poly<?, ?> computedArgs;
             if (args.isLst()) {
@@ -381,12 +385,21 @@ public interface Processor extends Component {
                 if (plain && supplied.isEmpty()) return inst;
                 if (plain && supplied.size() == 1) {
                     final Obj arg = FutureObj.resolveFuture(supplied.getFirst());
-                    final Obj value = blocking ? arg : computeListArg(lhs, inst, arg, contract);
+                    final Obj computed = blocking ? arg : computeListArg(lhs, inst, arg, contract);
+                    final Obj value = null == alignment || !alignment.aligns(0) ? computed : alignment.align(lhs, computed);
+                    // an order relation of operands that never meet returns false
+                    if (null == value) return inst.f(APART);
                     if (java.util.Objects.equals(supplied.getFirst(), value)) return inst;
                     computedArgs = lst(Collections.singletonList(value));
                 } else {
-                    final List<Obj> values = supplied.stream().map(FutureObj::<Obj>resolveFuture)
-                            .map(arg -> blocking ? arg : computeListArg(lhs, inst, arg, contract)).toList();
+                    final List<Obj> values = new ArrayList<>(supplied.size());
+                    for (int i = 0; i < supplied.size(); i++) {
+                        final Obj arg = FutureObj.resolveFuture(supplied.get(i));
+                        final Obj computed = blocking ? arg : computeListArg(lhs, inst, arg, contract);
+                        final Obj value = null == alignment || !alignment.aligns(i) ? computed : alignment.align(lhs, computed);
+                        if (null == value) return inst.f(APART);
+                        values.add(value);
+                    }
                     if (plain && supplied.equals(values)) return inst;
                     computedArgs = lst(values);
                 }
@@ -409,6 +422,12 @@ public interface Processor extends Component {
             Obj.Helper.objTypeCheck(bound);
             return bound;
         }
+
+        /**
+         * THE RESULT OF AN ORDER RELATION WHOSE OPERANDS NEVER MEET ({@link Inst.Alignment.Apart#FALSE}): an hour is
+         * neither more nor less than a meter.
+         */
+        private static final Inst.f APART = Inst.f.of((lhs, inst) -> bool(false));
 
         private static Obj computeListArg(final Obj lhs, final Inst inst, final Obj arg, final boolean contract) {
             final Obj r = Objs.trySingleton(applyArg(lhs, inst, arg));

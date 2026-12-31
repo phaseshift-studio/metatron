@@ -1055,18 +1055,87 @@ public final class CommonUtil {
             if (ownOrder(o1, t1, o2, t2) || ownOrder(o2, t2, o1, t1))
                 throw MTronException.of("%s and %s share no order", T(t1), T(t2));
             // ...BUT TWO TYPES OF ONE CARRIER MEET IN ONE (Marko, 2026-12-13: an hour and a minute normalize to one time
-            // and order): one side is cast into the other's type (Inst.Helper.alignLHSType), here, where gt and its kin
-            // hand both sides, so 90 minutes is an hour and a half, before 26 hours. A pair is cast the same
-            // way whichever end hands it in, into the type whose path sorts first, else into the other, so a sort reads
-            // one order, and a refinement that refuses the cast (nat::130 is no /farm/age) is met in the other
+            // and order): one side is taken into the other's type (Inst.Helper.align), so 90 minutes is an hour and a
+            // half, before 26 hours. A pair meets the same way whichever end hands it in, in the type whose path sorts
+            // first, else in the other, so a sort reads one order
             final boolean flip = t1.toString().compareTo(t2.toString()) > 0;
             final Obj first = loose(flip ? o2 : o1);
             final Obj second = loose(flip ? o1 : o2);
-            final Obj[] met = Inst.Helper.alignLHSType(second, first).map(s -> new Obj[]{first, s})
-                    .or(() -> Inst.Helper.alignLHSType(first, second).map(f -> new Obj[]{f, second}))
-                    .orElseThrow(() -> MTronException.of("%s and %s share no order", T(t1), T(t2)));
+            final Obj[] met = met(first, second, t1, t2);
             final int order = compare(declared(met[1].tid().basePath()), met[0], met[1]);
             return flip ? -order : order;
+        }
+
+        /**
+         * TWO VALUES IN ONE TYPE ({@link Inst.Helper#align}): the second taken into the first's type, else the first
+         * into the second's, else the two share no order
+         */
+        private static Obj[] met(final Obj first, final Obj second, final fURI t1, final fURI t2) {
+            final Obj into = Inst.Helper.align(first, second, false);
+            if (!into.isFail())
+                return new Obj[]{first, into};
+            final Obj back = Inst.Helper.align(second, first, false);
+            if (!back.isFail())
+                return new Obj[]{back, second};
+            throw MTronException.of("%s and %s share no order", T(t1), T(t2));
+        }
+
+        /**
+         * THE VALUES IN ORDER, EACH READ ONCE (2026-12-31): a sort of n values compares some n log n pairs, and a pair
+         * of one type compares what its type's order reads each value as. So a sort reads each value once, and compares
+         * the readings, and a pair of two types meets as the comparator meets it ({@link #compare}): the order is the
+         * comparator's, as kmerge, sup and inf read it. Ties go by written form, as a bag has no first, save values
+         * sorted by a projection, which is applied once to each, and which keep their order on a tie.
+         */
+        public static List<Obj> sorted(final List<Obj> values, final Obj projection) {
+            if (values.size() < 2)
+                return values;
+            final boolean projected = !projection.isNoObj();
+            final Readings readings = new Readings(projected ? values.stream().map(projection::apply).toList() : values);
+            final Integer[] positions = new Integer[values.size()];
+            for (int i = 0; i < positions.length; i++)
+                positions[i] = i;
+            Arrays.sort(positions, (a, b) -> {
+                final int order = readings.compare(a, b);
+                return 0 != order || projected ? order : values.get(a).toString().compareTo(values.get(b).toString());
+            });
+            final List<Obj> sorted = new ArrayList<>(positions.length);
+            for (final Integer position : positions)
+                sorted.add(values.get(position));
+            return sorted;
+        }
+
+        /**
+         * the values of a sort, each read once under its own type's order, read when a pair of its type is first
+         * compared
+         */
+        private static final class Readings {
+
+            private final List<Obj> values;
+            private final fURI[] types;
+            private final Comparable<Object>[] read;
+            private final Map<fURI, Inst> orders = new HashMap<>();
+
+            private Readings(final List<Obj> values) {
+                this.values = values;
+                this.types = new fURI[values.size()];
+                this.read = new Comparable[values.size()];
+                for (int i = 0; i < this.types.length; i++)
+                    this.types[i] = values.get(i).tid().basePath();
+            }
+
+            private int compare(final int a, final int b) {
+                return this.types[a].equals(this.types[b]) ? this.reading(a).compareTo(this.reading(b)) :
+                        INSTANCE.compare(this.values.get(a), this.values.get(b));
+            }
+
+            private Comparable<Object> reading(final int position) {
+                if (null == this.read[position]) {
+                    final Inst order = this.orders.computeIfAbsent(this.types[position], ObjComparator::declared);
+                    this.read[position] = ObjComparator.reading(order, loose(this.values.get(position)));
+                }
+                return this.read[position];
+            }
         }
 
         /** Whether the carrier's value meets a refinement of that carrier which declares an order other than the carrier's. */
@@ -1085,10 +1154,11 @@ public final class CommonUtil {
         }
 
         /**
-         * ONE COPY AT NO ADDRESS, what a member is cast through to meet another. Its point coefficient is no part of its order
-         * ({@code second{2}::3.0} is three seconds), and a cast runs its type's constructor, which builds its copy at the
-         * vid the obj carries and so writes it there ({@link Obj.Helper#objCheckAndSave(Obj)}), where a comparison writes
-         * nothing. A unit obj with no vid is cast as it is.
+         * ONE COPY AT NO ADDRESS, what a member is read through. Its point coefficient is no part of its order
+         * ({@code second{2}::3.0} is three seconds), and an order that casts (a datetime's {@code as(int::T)}) runs its
+         * type's constructor, which builds its copy at the vid the obj carries and so writes it there
+         * ({@link Obj.Helper#objCheckAndSave(Obj)}), where a comparison writes nothing. A unit obj with no vid is read as
+         * it is.
          */
         private static Obj loose(final Obj obj) {
             return null == obj.vid() && obj.c().isOne() ? obj : obj.clone().self(obj.jvm(), obj.tid().one(), null);
@@ -1101,14 +1171,17 @@ public final class CommonUtil {
          * int refinement's tid), which a second reading would turn back.
          */
         public static int compare(final Inst order, final Obj o1, final Obj o2) {
-            final boolean id = ID_INST_TID.equals(order.tid().basePath());
-            final Object v1 = (id ? o1 : order.apply(o1)).jvm();
-            final Object v2 = (id ? o2 : order.apply(o2)).jvm();
-            if (!(v1 instanceof Comparable))
-                throw MTronException.of("%s is not comparable", v1);
-            if (!(v2 instanceof Comparable))
-                throw MTronException.of("%s is not comparable", v2);
-            return ((Comparable) v1).compareTo(v2);
+            return reading(order, o1).compareTo(reading(order, o2));
+        }
+
+        /**
+         * what {@code order} reads {@code obj} as: the jvm value it projects, the obj's own under {@code id()}
+         */
+        private static Comparable<Object> reading(final Inst order, final Obj obj) {
+            final Object value = (ID_INST_TID.equals(order.tid().basePath()) ? obj : order.apply(obj)).jvm();
+            if (!(value instanceof Comparable))
+                throw MTronException.of("%s is not comparable", value);
+            return (Comparable<Object>) value;
         }
     }
 }

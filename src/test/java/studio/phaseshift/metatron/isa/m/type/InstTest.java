@@ -25,6 +25,7 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.Training;
+import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
@@ -52,6 +53,7 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.RSHIFT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.URI_TYPE;
 import static studio.phaseshift.metatron.isa.m.mInstSet.rec;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.*;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -1366,5 +1368,100 @@ public class InstTest extends AbstractObjTest {
                 .map(Obj::tid).toList().indexOf(definition.tid()))).toList();
         assertEquals(Arrays.stream(answering.trim().split(",")).map(String::trim).toList(), answered,
                      () -> overloads + " over " + lhs + " with " + arg);
+    }
+
+    /**
+     * AN OPERAND IS TAKEN INTO THE LHS'S TYPE ({@code Law.align}, Marko, 2026-12-31: the lhs has precedence on the type):
+     * the comparisons and real's arithmetic bind an argument declared with their domain into the lhs's type. A refinement
+     * and a bare value of the lhs's base are taken in as they are, no constructor run and no predicate asked, so
+     * {@code posint::3.gt(-3)} compares 3 with -3, and what an operation returns is type checked. Operands that do not
+     * meet are apart: eq returns false and neq true, an order relation returns false, and an operation fails.
+     */
+    @Training(
+            instruction = "given the definitions in the test data, what does {{{code}}} evaluate to?",
+            input = "{{{@TestData}}}; {{{code}}}",
+            output = "{{{expected}}}")
+    @ParameterizedTest
+    @TestData(value = {"int::T[?>0]@posint", "int::T[?<10]@small", "real::T[?>0.0]@posreal", "str::T@word"})
+    @CsvSource(delimiter = '%', quoteCharacter = '~', value = {
+            "-3.lt(posint::3)                    % true",
+            "posint::3.gt(-3)                    % true",
+            "posint::3.eq(3)                     % true",
+            "3.neq(posint::3)                    % false",
+            "word::'b'.gt('a')                   % true",
+            "'a'.lt(word::'b')                   % true",
+            "posreal::3.0.minus(2.0)             % posreal::1.0",
+            "1.5.plus(posreal::1.0)              % 2.5",
+            "posreal::3.0.mult(-1.0)             % <ERROR>",
+            // two types neither of which refines the other meet where one value is the other's type's member, and the
+            // converse relation reads the same pair
+            "posint::3.gt(small::1)              % true",
+            "posint::3.gt(small::-3)             % true",
+            "small::-3.lt(posint::3)             % true",
+            "posint::30.gt(small::-3)            % false",
+            "small::-3.lt(posint::30)            % false",
+            // an operation's operand is one obj, and a relation's counts no less than its lhs
+            "2.5.plus({2}1.5)                    % 4.0",
+            "{2}5.gt(3)                          % {2}true",
+            "5.gt({2}3)                          % false",
+            // two carriers never meet
+            "1.eq('a')                           % false",
+            "1.neq('a')                          % true",
+            "'a'.gt(2)                           % false",
+            "{1,'a',3}.is(gt(2))                 % 3",
+            // a type or a call handed as an argument is no value of the carrier
+            "5.gt(str::T)                        % false",
+            "5.gt(|plus(1))                      % false",
+    })
+    public void testAnOperandIsTakenIntoTheLhssType(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * ONLY AN INSTRUCTION THAT DECLARES {@code align} BINDS ITS OPERANDS INTO THE LHS'S TYPE: one built with the law is
+     * handed each argument declared with its domain in the lhs's type, and one built without it is handed the argument
+     * as written. Each body returns whether the operands it was handed carry the lhs's type, save an order relation's,
+     * which returns true, so a false says its body never ran: an operand that never meets the lhs makes it false.
+     */
+    @ParameterizedTest
+    @TestData(value = {"int::T[?>0]@posint", "int::T[?<10]@small"})
+    @CsvSource(delimiter = '%', quoteCharacter = '~', value = {
+            "-3.aligned_operand(posint::3)               % true",
+            "posint::3.aligned_operand(-3)               % true",
+            "3.aligned_operand(3)                        % true",
+            "-3.written_operand(posint::3)               % false",
+            "posint::3.written_operand(-3)               % false",
+            "3.written_operand(3)                        % true",
+            "-3.aligned_operands(posint::3,posint::4)    % true",
+            "posint::30.ordered_operands(small::3,1)     % true",
+            "posint::30.ordered_operands(small::-3,1)    % false",
+    })
+    public void testOnlyAnInstructionThatDeclaresAlignBindsItsOperandsIntoTheLhssType(final String code, final String expected) {
+        final InstBuilder aligned = InstBuilder.build()
+                .tid(Tokens.INST_TID.extend("aligned_operand"), "whether the operand carries the lhs's type")
+                .argLst(T(Tokens.INT_TID), "an int")
+                .body((lhs, inst) -> bool(lhs.tid().equals(inst.arg(0).tid())))
+                .law(Law.align);
+        final InstBuilder written = InstBuilder.build()
+                .tid(Tokens.INST_TID.extend("written_operand"), "whether the operand carries the lhs's type")
+                .argLst(T(Tokens.INT_TID), "an int")
+                .body((lhs, inst) -> bool(lhs.tid().equals(inst.arg(0).tid())));
+        final InstBuilder pair = InstBuilder.build()
+                .tid(Tokens.INST_TID.extend("aligned_operands"), "whether both operands carry the lhs's type")
+                .argLst(T(Tokens.INT_TID), "an int", T(Tokens.INT_TID), "another int")
+                .body((lhs, inst) -> bool(lhs.tid().equals(inst.arg(0).tid()) && lhs.tid().equals(inst.arg(1).tid())))
+                .law(Law.align);
+        final InstBuilder ordered = InstBuilder.build()
+                .tid(Tokens.INST_TID.extend("ordered_operands"), "true once its operands meet the lhs")
+                .argLst(T(Tokens.INT_TID), "an int", T(Tokens.INT_TID), "another int")
+                .body((lhs, inst) -> bool(true))
+                .law(Law.align, Law.poset);
+        for (final InstBuilder builder : List.of(aligned, written, pair, ordered)) {
+            final Inst instruction = builder.dom(Tokens.INT_TID, "the lhs")
+                    .rng(Tokens.BOOL_TID, "what the operands carry")
+                    .create();
+            Machine.write(instruction.tid(), instruction);
+        }
+        checkCodeParseApply(LOG, code, expected);
     }
 }
