@@ -23,39 +23,49 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.util.MTronException;
 
+import java.util.Locale;
+import java.util.regex.Pattern;
+
 import static studio.phaseshift.metatron.docs.DocsUtil.esc;
 
 /** Reading notes and small examples. Signatures, inheritance and rules come from the registered types. */
 final class TheoryExamples {
+    // Keep mathematical symbols and mixed-case roles such as outE intact in shared descriptions.
+    private static final Pattern CAPITALIZED_WORD = Pattern.compile("\\b[A-Z][a-z]+\\b");
+
     private TheoryExamples() {
+    }
+
+    static String prose(final String description) {
+        return CAPITALIZED_WORD.matcher(description).replaceAll(word -> word.group().toLowerCase(Locale.ROOT));
     }
 
     static String introduction(final String name) {
         return switch (name) {
-            case "magma" -> "Combine two elements and stay in the same carrier.";
-            case "monoid" -> "Regroup an ordered reduction. An empty part contributes the identity.";
-            case "commutative_monoid" -> "Combine partial results in the order they arrive.";
-            case "group" -> "Undo a contribution by applying its inverse on the appropriate side.";
-            case "commutative_group" -> "Reorder contributions and retract any one of them.";
-            case "rig" -> "Add alternatives and multiply choices across independent stages.";
-            case "ring" -> "Add negative contributions to cancel earlier ones.";
-            case "field" -> "Divide by any nonzero element. Multiplication commutes.";
-            case "polynomial" -> "Expand a sum into independent monomials and factor it back.";
-            case "tensor" -> "Reverse a product by taking the converse of its factors in reverse order.";
-            case "near_ring" -> "Distribute on the left. The right side needs a separate argument.";
-            case "poset" -> "Compare elements without requiring every pair to be comparable.";
-            case "semilattice" -> "Merge unordered contributions without counting duplicates.";
-            case "lattice" -> "Combine two elements by their greatest lower bound or least upper bound.";
-            case "bounded_lattice" -> "Supply a greatest and a least element for empty meets and joins.";
-            case "boolean" -> "Complement a value and combine alternatives with AND and OR.";
-            case "graph" -> "Follow incidence between vertices and edges, counting both ends of a loop.";
-            case "directed_graph" -> "Distinguish the tail and head of every edge.";
-            case "directed_labeled_graph" -> "Select edges by their labels before following them.";
-            case "boolean_graph" -> "Allow at most one edge for each ordered pair of vertices.";
-            case "action" -> "Combine scalars by addition or multiplication and apply them to a carrier.";
-            case "right_monoid_action" -> "Apply two successive actions as one, in execution order.";
-            case "monoid_action" -> "Apply the same action before or after adding values.";
-            default -> "Inspect the roles and laws declared by this theory.";
+            case "magma" -> "combine two elements and stay in the same carrier";
+            case "monoid" -> "regroup an ordered reduction. an empty part contributes the identity";
+            case "commutative_monoid" -> "combine partial results in the order they arrive";
+            case "group" -> "undo a contribution by applying its inverse on the appropriate side";
+            case "commutative_group" -> "reorder contributions and retract any one of them";
+            case "rig" -> "add alternatives and multiply choices across independent stages";
+            case "ring" -> "add negative contributions to cancel earlier ones";
+            case "field" -> "divide by any nonzero element. multiplication commutes";
+            case "polynomial" -> "expand a sum into independent monomials and factor it back";
+            case "tensor" -> "reverse a product by taking the converse of its factors in reverse order";
+            case "near_ring" -> "distribute on the left. the right side needs a separate argument";
+            case "poset" -> "compare elements without requiring every pair to be comparable";
+            case "semilattice" -> "merge unordered contributions without counting duplicates";
+            case "lattice" -> "combine two elements by their greatest lower bound or least upper bound";
+            case "bounded_lattice" -> "supply a greatest and a least element for empty meets and joins";
+            case "boolean" -> "complement a value and combine alternatives with conjunction and disjunction";
+            case "graph" -> "follow incidence between vertices and edges, counting both ends of a loop";
+            case "directed_graph" -> "distinguish the tail and head of every edge";
+            case "directed_labeled_graph" -> "select edges by their labels before following them";
+            case "boolean_graph" -> "allow at most one edge for each ordered pair of vertices";
+            case "action" -> "combine scalars by addition or multiplication and apply them to a carrier";
+            case "right_monoid_action" -> "apply two successive actions as one, in execution order";
+            case "monoid_action" -> "apply the same action before or after adding values";
+            default -> "inspect the roles and laws declared by this theory";
         };
     }
 
@@ -65,57 +75,57 @@ final class TheoryExamples {
 
     static String law(final String name, final String theory) {
         final String consequence = switch (name) {
-            case "monoidic" -> "Regroup a reduction without reordering its inputs.";
-            case "magmadic" -> "Use a result as the next operand.";
-            case "unit" -> "Identify a value that leaves an input unchanged.";
-            case "inverse" -> "Cancel a value against its inverse.";
-            case "commutative" -> "Exchange the operands of the specified operation.";
-            case "absorbing" -> "A known absorbing value can determine the result.";
-            case "left_distributive" -> "Apply a common left factor to each summand.";
-            case "right_distributive" -> "Apply a common right factor to each summand.";
-            case "idempotent" -> "Merging a value with itself leaves it unchanged.";
-            case "absorption" -> "Remove a redundant meet inside a join, or the dual expression.";
-            case "involution" -> "Two successive applications cancel.";
-            case "complement" -> "Combine a value and its complement to reach a bound.";
-            case "poset" -> "Use the declared comparison to identify bounds.";
-            case "incidence" -> "Count incident edges from either end.";
-            case "directed_incidence" -> "Replace one adjacency step with two incidence steps.";
-            case "labeled_incidence" -> "Restrict a traversal to matching labels.";
-            case "boolean_adjacency" -> "Represent each adjacency count by a single bit.";
-            case "action" -> "Compose successive actions in scalar order.";
-            case "injective" -> "Recover equality of inputs from equality of outputs.";
-            case "orthogonal" -> "Inspect one summand without interference from another.";
-            case "anti_distributive" -> "Reverse a path by reversing its steps and their order.";
+            case "monoidic" -> "regroup a reduction without reordering its inputs";
+            case "magmadic" -> "use a result as the next operand";
+            case "unit" -> "identify a value that leaves an input unchanged";
+            case "inverse" -> "cancel a value against its inverse";
+            case "commutative" -> "exchange the operands of the specified operation";
+            case "absorbing" -> "a known absorbing value can determine the result";
+            case "left_distributive" -> "apply a common left factor to each summand";
+            case "right_distributive" -> "apply a common right factor to each summand";
+            case "idempotent" -> "merging a value with itself leaves it unchanged";
+            case "absorption" -> "remove a redundant meet inside a join, or the dual expression";
+            case "involution" -> "two successive applications cancel";
+            case "complement" -> "combine a value and its complement to reach a bound";
+            case "poset" -> "use the declared comparison to identify bounds";
+            case "incidence" -> "count incident edges from either end";
+            case "directed_incidence" -> "replace one adjacency step with two incidence steps";
+            case "labeled_incidence" -> "restrict a traversal to matching labels";
+            case "boolean_adjacency" -> "represent each adjacency count by a single bit";
+            case "action" -> "compose successive actions in scalar order";
+            case "injective" -> "recover equality of inputs from equality of outputs";
+            case "orthogonal" -> "inspect one summand without interference from another";
+            case "anti_distributive" -> "reverse a path by reversing its steps and their order";
             default -> "";
         };
         final String equation = switch (name) {
             case "monoidic" -> "(a · b) · c = a · (b · c)";
             case "idempotent" -> "a · a = a";
             case "action" -> "(x · s) · t = x · (s ∘ t)";
-            case "unit" -> theory.endsWith("action") ? "x · e = x, where e is the scalar identity." : InstSetDocGenerator.lawDoc(Law.unit);
+            case "unit" -> theory.endsWith("action") ? "x · e = x, where e is the scalar identity" : InstSetDocGenerator.lawDoc(Law.unit);
             default -> InstSetDocGenerator.lawDoc(Law.valueOf(name));
         };
-        return "<p>" + esc(consequence) + "</p><div class=\"equation\">" + esc(equation) + "</div>";
+        return "<p>" + esc(consequence) + "</p><div class=\"equation\">" + esc(prose(equation)) + "</div>";
     }
 
     static String illustration(final String name) {
         final String question = switch (name) {
-            case "magma", "monoid", "commutative_monoid" -> "What changes when operands are regrouped or reversed?";
-            case "group", "commutative_group" -> "How does an inverse cancel a contribution?";
-            case "graph", "directed_graph", "directed_labeled_graph", "boolean_graph" -> "How many times does a traversal reach the same vertex?";
-            case "poset", "semilattice", "lattice", "bounded_lattice" -> "Where do two subsets meet and join?";
-            case "boolean" -> "What happens when a value is complemented?";
-            case "action", "right_monoid_action", "monoid_action" -> "How do successive actions combine?";
-            case "tensor" -> "What happens when a path is reversed?";
-            case "polynomial" -> "How does a product expand into monomials?";
-            case "rig", "ring", "near_ring", "field" -> "What happens when a factor is distributed?";
+            case "magma", "monoid", "commutative_monoid" -> "what changes when operands are regrouped or reversed?";
+            case "group", "commutative_group" -> "how does an inverse cancel a contribution?";
+            case "graph", "directed_graph", "directed_labeled_graph", "boolean_graph" -> "how many times does a traversal reach the same vertex?";
+            case "poset", "semilattice", "lattice", "bounded_lattice" -> "where do two subsets meet and join?";
+            case "boolean" -> "what happens when a value is complemented?";
+            case "action", "right_monoid_action", "monoid_action" -> "how do successive actions combine?";
+            case "tensor" -> "what happens when a path is reversed?";
+            case "polynomial" -> "how does a product expand into monomials?";
+            case "rig", "ring", "near_ring", "field" -> "what happens when a factor is distributed?";
             default -> "";
         };
         if (question.isEmpty()) return "";
         final String counterexample = name.equals("monoid") || name.equals("commutative_monoid")
-                ? "<details><summary>Counterexample · string concatenation</summary>"
-                + "<p>Concatenation preserves order. Reversing ‘a’ and ‘b’ gives ‘ba’ instead of ‘ab’. "
-                + "The stronger commutative monoid claim fails.</p>"
+                ? "<details><summary>counterexample · string concatenation</summary>"
+                + "<p>concatenation preserves order. reversing ‘a’ and ‘b’ gives ‘ba’ instead of ‘ab’. "
+                + "the stronger commutative monoid claim fails</p>"
                 + evaluate("commutative_monoid_theory::[op=>!*</m/inst/plus?rng=/m/str&dom=/m/str>,id=>''].verify(carrier=>[str::T],sample=>[['a','b']])", false)
                 + "</details>" : "";
         final String sample = switch (name) {
@@ -127,7 +137,7 @@ final class TheoryExamples {
         };
         return "<section class=\"example\" data-example=\"" + esc(name) + "\" hidden><h2>" + question
                 + "</h2><div class=\"controls\"></div><div class=\"figure-area\" aria-live=\"polite\"></div></section>" + counterexample
-                + (sample.isEmpty() ? "" : "<details><summary>Check an example instance</summary>" + evaluate(sample, true) + "</details>");
+                + (sample.isEmpty() ? "" : "<details><summary>check an example instance</summary>" + evaluate(sample, true) + "</details>");
     }
 
     static String check(final String address, final String form) {
@@ -145,7 +155,7 @@ final class TheoryExamples {
             default -> "";
         };
         final String query = "*" + address + "?decq.>>theory/" + form;
-        return args.isEmpty() ? "<details><summary>Inspect this declaration</summary><pre><code class=\"language-mtron\">"
+        return args.isEmpty() ? "<details><summary>inspect this declaration</summary><pre><code class=\"language-mtron\">"
                 + esc(query) + "</code></pre></details>" : evaluate(query + ".verify(carrier=>" + args + ")", true);
     }
 
@@ -165,7 +175,7 @@ final class TheoryExamples {
             case "ring", "field", "rig", "near_ring" -> "parametric-identities-in-ring-theory";
             default -> "stream-ring-theory";
         };
-        return "<section class=\"links\"><a href=\"../tractatus/type.html#sec-algebras\">Algebras in the Tractatus</a>"
+        return "<section class=\"links\"><a href=\"../tractatus/type.html#sec-algebras\">algebras in the tractatus</a>"
                 + "<a href=\"../articles/" + article + ".html\">" + article.replace('-', ' ') + "</a></section>";
     }
 }

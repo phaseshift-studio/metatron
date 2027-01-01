@@ -1,10 +1,9 @@
-/* Algebraic theories use the instruction reference's amber theories and cyan laws. */
 .theory-doc {
-    --theory: #edb872;
-    --law: #87d6dc;
+    --theory: color-mix(in srgb, var(--mred) 48%, white);
+    --law: #e6c8c0;
     --muted: #b1abc2;
-    --line: #363440;
-    --panel: #15171f;
+    --line: #422724;
+    --panel: color-mix(in srgb, var(--mred) 12%, #0b090a);
     --mono: 'JetBrains Mono', 'Fira Mono', monospace;
     max-width: 1024px;
     margin: 1rem auto 6rem;
@@ -43,11 +42,11 @@
 .theory-doc .links {margin: .8rem 0}
 .theory-doc .links a {
     display: inline-block;
-    padding: .23rem .65rem;
+    padding: .12rem .45rem;
     font: .85rem/1.5 var(--mono);
-    border: 1px solid #674a31;
-    border-radius: 1.1rem;
-    background: #1b1716;
+    border: 1px solid var(--mred);
+    border-radius: 2px;
+    background: var(--panel);
 }
 .theory-doc .lineage, .theory-doc small, .theory-doc .definition, .theory-doc label {color: var(--muted)}
 .theory-doc .lineage {font: .9rem var(--mono)}
@@ -67,6 +66,10 @@
 .theory-doc details:hover {background: transparent; box-shadow: none}
 .theory-doc details summary::before {color: var(--law)}
 .theory-doc summary {color: var(--law); padding: .45rem 0; cursor: pointer}
+.theory-doc .theory-definition {margin: 0 0 0 auto; min-width: 0}
+.theory-doc .theory-definition[open] {flex-basis: 100%}
+.theory-doc .theory-definition summary {width: fit-content; margin-left: auto; padding: .18rem 0}
+.theory-doc .theory-definition summary::before {color: var(--theory)}
 .theory-doc pre {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -91,51 +94,95 @@
 .theory-doc dd .hljs-copy-button {display: none}
 .theory-doc .check {margin: .9rem 0}
 .theory-doc .check > button {margin-left: .65rem}
-.theory-doc label {display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; max-width: 100%}
-.theory-doc .filter {margin-top: 1.5rem}
+.theory-doc label {display: flex; flex-wrap: wrap; align-items: center; gap: .38rem; max-width: 100%}
+.theory-doc .filter {margin-top: .8rem}
 .theory-doc :is(select, input, button) {
     min-width: 0;
     max-width: 100%;
-    padding: .48rem .65rem;
-    color: #f1edf6;
-    background: #1c1e27;
-    border: 1px solid #646071;
-    border-radius: .32rem;
-    font: .92rem/1.45 var(--mono);
+    padding: .18rem .42rem;
+    color: #f1eded;
+    background: #100e0e;
+    border: 1px solid #68433e;
+    border-radius: 2px;
+    font: .875rem/1.35 var(--mono);
+    color-scheme: dark;
 }
+.theory-doc :is(input, select, button):hover {border-color: var(--theory)}
 .theory-doc select, .theory-doc button {cursor: pointer}
 .theory-doc #instances select {width: min(37rem, 100%)}
 .theory-doc #instances article {padding-bottom: 0; border: 0}
-.theory-doc .refinements {margin: 1rem 0; padding: 0; list-style: none}
-.theory-doc .refinements ul {margin: 0 0 0 1rem; padding-left: 1.55rem; border-left: 1px solid #654d36}
-.theory-doc .refinements li {list-style: none; margin: 0; padding: 0}
-.theory-doc .refinements li > div {position: relative; padding: .65rem 0; display: flex; flex-wrap: wrap; gap: .18rem 1rem; align-items: baseline}
-.theory-doc .refinements li > div:hover {background: #19191e}
-.theory-doc .refinements ul li > div::before {content: ''; position: absolute; top: 1.45rem; left: -1.55rem; width: 1.1rem; border-top: 1px solid #856746}
-.theory-doc .refinements a {font: 500 1rem/1.5 var(--mono)}
-.theory-doc .refinements span {color: var(--muted); font-size: .95rem}
-.theory-doc .example {background: var(--panel); border: 1px solid var(--line); border-top: 2px solid var(--mred); padding: clamp(.8rem,3vw,1.6rem); border-radius: .5rem}
-.theory-doc .controls {margin: 1rem 0}
-.theory-doc .figure-area {text-align: center; padding: .75rem 0 0}
-.theory-doc .figure-area p {margin: .5rem auto}
-.theory-doc .math {font: 1.08rem/1.6 var(--mono); white-space: pre-wrap; color: var(--theory)}
-.theory-doc svg {display: block; width: min(26rem, 100%); margin: auto; color: var(--muted)}
+.theory-doc .refinements {margin: .75rem 0; padding: 0; list-style: none}
+.theory-doc .refinements ul {margin: 0 0 0 .55rem; padding-left: 1.2rem; border-left: 1px solid var(--mred)}
+.theory-doc .refinements li {list-style: none; margin: 0; padding: 0; scroll-margin-top: 6rem}
+.theory-doc .refinements li > div {
+    position: relative;
+    padding: .17rem 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 .8rem;
+    align-items: baseline;
+}
+.theory-doc .refinements li > div:hover, .theory-doc .refinements li:target > div {background: var(--panel)}
+.theory-doc .refinements li:target > div {box-shadow: inset 0 -1px var(--mred)}
+.theory-doc .refinements ul li > div::before {
+    content: '';
+    position: absolute;
+    top: .86rem;
+    left: -1.2rem;
+    width: .9rem;
+    border-top: 1px solid var(--mred);
+}
+.theory-doc .refinements a {
+    color: var(--mred);
+    /* Brighten lettering against black while keeping the branch strokes dark. */
+    filter: brightness(2.05) saturate(.75);
+    font: 600 .96rem/1.4 var(--mono);
+}
+.theory-doc .refinements span {color: var(--muted); font-size: .91rem; line-height: 1.4}
+.theory-doc .example {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-top: 2px solid var(--mred);
+    margin-top: .5rem;
+    padding: .75rem 1rem;
+}
+.theory-doc .example h2 {font-size: 1.1rem; margin: 0}
+.theory-doc .controls {margin: .55rem 0; gap: .45rem 1rem; font-size: .9rem}
+.theory-doc .figure-area {
+    text-align: center;
+    font-size: .92rem;
+    border-top: 1px solid var(--line);
+    padding-top: .5rem;
+}
+.theory-doc .figure-area p {margin: .18rem auto}
+.theory-doc .math {font: .97rem/1.45 var(--mono); white-space: pre-wrap; color: var(--theory)}
+.theory-doc .figure-area svg {display: block; width: min(21rem, 100%); margin: auto; color: #b7a09d}
 .theory-doc svg .edge, .theory-doc svg circle {stroke: currentColor; stroke-width: 2; fill: none}
-.theory-doc svg circle {fill: #121319}
-.theory-doc svg text {fill: currentColor; font: 14px var(--mono); text-anchor: middle}
-.theory-doc svg .chosen {color: var(--law)}
-.theory-doc svg .chosen .edge {stroke-width: 3}
+.theory-doc svg circle {fill: #100a09}
+.theory-doc svg text {fill: currentColor; font: 15px var(--mono); text-anchor: middle}
+.theory-doc svg .chosen {color: var(--theory)}
+.theory-doc svg .chosen circle {fill: var(--mred)}
+.theory-doc svg .chosen text {fill: #ffe7e1}
+.theory-doc svg .chosen .edge {stroke: #cc5541; stroke-width: 3}
+@media (min-width: 760px) {
+    .theory-doc .figure-area:has(svg) {
+        display: grid;
+        grid-template-columns: 37% minmax(0, 1fr);
+        column-gap: 1rem;
+        align-items: center;
+    }
+    .theory-doc .figure-area svg {grid-row: 1 / 4}
+    .theory-doc .figure-area:has(svg) p {grid-column: 2; margin: .15rem 0; text-align: left}
+}
 @media (max-width: 560px) {
     .theory-doc nav {gap: .75rem}
     .theory-doc nav code {width: 100%}
     .theory-doc .refinements ul {margin-left: .25rem; padding-left: .85rem}
     .theory-doc .refinements ul li > div::before {left: -.85rem; width: .6rem}
-    .theory-doc :is(select, input, button, summary) {min-height: 44px; font-size: 1rem}
+    .theory-doc :is(select, input, button, summary) {min-height: 36px; font-size: 1rem}
     .theory-doc .links {gap: .4rem}
 }
 .theory-doc #instances label + label {margin-top: .7rem}
 .theory-doc input[type=checkbox] {accent-color: var(--theory); width: 1.1rem; height: 1.1rem; min-height: 0}
 .theory-doc .interpretation {font: .88rem/1.55 var(--mono); color: var(--law); padding: .5rem 0 .75rem; white-space: pre-wrap}
-.theory-doc .refinements li:target > div {background: #30241f; box-shadow: inset 0 -2px var(--theory)}
-.theory-doc .refinements li {scroll-margin-top: 6rem}
 .theory-doc .check .hljs-copy-button {display: none}

@@ -16,6 +16,13 @@ assert len(pages) >= 26, "missing theory pages"
 targets = defaultdict(set)
 for name, html in pages.items():
     assert "fail::" not in html and not re.search(r"\b(Can I|What can I|How do I)\b", html), name
+    if name == "index.html":
+        descriptions = re.findall(r'<li data-entry[^>]*><div><a[^>]*>[^<]+</a><span>([^<]+)</span>', html)
+        assert descriptions and all(d[0].islower() and not d.endswith('.') for d in descriptions)
+    if 'data-example=' in html:
+        assert html.index('complete mtron definition') < html.index('data-example='), name
+        question = re.search(r'data-example="[^"]+" hidden><h2>([^<]+)', html)[1]
+        assert question[0].islower() and question.endswith('?'), name
     for link in re.findall(r'href="([^"]+)"', html):
         url = urlsplit(unescape(link))
         target = (THEORY / url.path).resolve()
@@ -66,7 +73,7 @@ checks = {
         const [edges, start, step] = document.querySelectorAll('.controls select');
         const output = () => document.querySelector('.figure-area .math').textContent;
         if (output() !== 'out(A) = B, B') throw Error(output());
-        edges.value = 'Loop';
+        edges.value = 'loop';
         step.value = 'incE';
         step.dispatchEvent(new Event('change'));
         if (output() !== 'incE(A) = e₁, e₁') throw Error(output());

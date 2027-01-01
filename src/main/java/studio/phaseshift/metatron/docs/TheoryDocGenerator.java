@@ -148,9 +148,9 @@ final class TheoryDocGenerator {
     void write(final Path directory, final String depth) throws IOException {
         if (this.definitions.isEmpty()) throw MTronException.of("no algebraic theories found");
         Files.createDirectories(directory);
-        page(directory, depth, "index.html", "Algebraic theories", hierarchy(THEORY_TID), null);
-        page(directory, depth, "laws.html", "Laws of computation", lawIndex(), null);
-        page(directory, depth, "types.html", "Types and their theories", typeIndex(), null);
+        page(directory, depth, "index.html", "algebraic theories", hierarchy(THEORY_TID), null);
+        page(directory, depth, "laws.html", "laws of computation", lawIndex(), null);
+        page(directory, depth, "types.html", "types and their theories", typeIndex(), null);
         for (final fURI id : this.definitions.keySet())
             page(directory, depth, file(id), name(id).replace('_', ' '), detail(id), id);
     }
@@ -160,20 +160,20 @@ final class TheoryDocGenerator {
         final StringBuilder html = new StringBuilder(SiteChrome.header(depth, esc(title) + " · metatron",
                 "<link rel=\"stylesheet\" href=\"" + depth + "/css/theory.css\">"
                         + "<script defer src=\"" + depth + "/js/theory.js\"></script>"));
-        html.append("<div class=\"theory-doc\"><nav aria-label=\"Algebraic theories\"><code>/m/theory</code>");
+        html.append("<div class=\"theory-doc\"><nav aria-label=\"algebraic theories\"><code>/m/theory</code>");
         for (final String item : List.of("index", "laws", "types")) {
             final String path = item + ".html";
             html.append("<a href=\"").append(path).append("\"")
                     .append(filename.equals(path) ? " aria-current=\"page\"" : "").append(">")
-                    .append(item.equals("index") ? "Theories" : item.equals("laws") ? "Laws" : "Types").append("</a>");
+                    .append(item.equals("index") ? "theories" : item.equals("laws") ? "laws" : "types").append("</a>");
         }
         html.append("</nav>");
         if (id == null) {
             html.append("<h1>").append(title).append("</h1>");
             if (filename.equals("index.html"))
-                html.append("<p>Each branch adds structure to its parent. Follow a refinement, compare the types that model it, or start with a law.</p>");
-            html.append("<label class=\"filter\" hidden>Find <input type=\"search\" placeholder=\"Filter this page\"></label>")
-                    .append("<p hidden role=\"status\">No matches.</p>");
+                html.append("<p>each branch adds structure to its parent. follow a refinement, compare the types that model it, or start with a law</p>");
+            html.append("<label class=\"filter\" hidden>find <input type=\"search\" placeholder=\"filter this page\"></label>")
+                    .append("<p hidden role=\"status\">no matches</p>");
         }
         Files.writeString(directory.resolve(filename), html.append(body).append("</div>").append(SiteChrome.footer(depth)));
     }
@@ -191,7 +191,7 @@ final class TheoryDocGenerator {
     }
 
     private String typeIndex() {
-        final StringBuilder html = new StringBuilder("<p>Each form selects a particular interpretation. Inherited declarations identify their source.</p>");
+        final StringBuilder html = new StringBuilder("<p>each form selects a particular interpretation. inherited declarations identify their source</p>");
         this.carriers.forEach((address, list) -> {
             final Instance first = list.getFirst();
             html.append("<section data-entry><h2>").append(typeLink(first.carrier())).append("</h2>")
@@ -205,11 +205,11 @@ final class TheoryDocGenerator {
 
     private static String origin(final Instance instance) {
         return !instance.inherited() ? ""
-                : "<small>Declaration inherited from " + esc(instance.source().toString()) + "</small>";
+                : "<small>declaration inherited from " + esc(instance.source().toString()) + "</small>";
     }
 
     private String lawIndex() {
-        final StringBuilder html = new StringBuilder("<p>Follow a theory to read the equations for its roles. A single law can have several interpretations.</p>");
+        final StringBuilder html = new StringBuilder("<p>follow a theory to read the equations for its roles. a single law can have several interpretations</p>");
         this.laws.forEach((law, ids) -> {
             html.append("<section data-entry id=\"").append(law).append("\"><h2>").append(law)
                     .append("</h2>").append(TheoryExamples.law(law)).append("<div class=\"links\">");
@@ -228,13 +228,15 @@ final class TheoryDocGenerator {
         final Rec doc = fetchDoc(id);
         html.append("</div><h1>").append(esc(id.name())).append("::T</h1><p>")
                 .append(esc(TheoryExamples.introduction(name(id)))).append("</p>");
-        if (doc != null) html.append("<p class=\"definition\">").append(esc(fieldStr(doc, "desc"))).append("</p>");
+        if (doc != null) html.append("<p class=\"definition\">").append(esc(TheoryExamples.prose(fieldStr(doc, "desc")))).append("</p>");
         html.append("<div class=\"links\">").append(typeLink(id));
         for (final Type child : this.definitions.values())
-            if (child.tid().equals(id)) html.append(link(file(child.vid()), "Refinement · " + name(child.vid())));
-        html.append("</div>").append(TheoryExamples.illustration(name(id)));
+            if (child.tid().equals(id)) html.append(link(file(child.vid()), "refinement · " + name(child.vid())));
+        html.append("<details class=\"theory-definition\"><summary>complete mtron definition</summary>")
+                .append(code(this.serializer.write(this.definitions.get(id)))).append("</details></div>")
+                .append(TheoryExamples.illustration(name(id)));
         bindings(html, id);
-        html.append("<section><h2>Roles</h2><table><thead><tr><th>Role</th><th>Type</th><th>Introduced by</th></tr></thead><tbody>");
+        html.append("<section><h2>roles</h2><table><thead><tr><th>role</th><th>type</th><th>introduced by</th></tr></thead><tbody>");
         final Map<String, fURI> origins = new LinkedHashMap<>();
         for (final fURI ancestor : path)
             roles(ancestor).forEach((key, value) -> origins.putIfAbsent(key.uriValue().name(), ancestor));
@@ -246,18 +248,18 @@ final class TheoryDocGenerator {
         });
         html.append("</tbody></table>");
         final List<Obj> sorts = TheoryHelper.declarations(id, "sort");
-        if (!sorts.isEmpty()) html.append("<h3>Sorts and sample variables</h3>").append(code(this.serializer.write(sorts.getLast())));
+        if (!sorts.isEmpty()) html.append("<h3>sorts and sample variables</h3>").append(code(this.serializer.write(sorts.getLast())));
         html.append("</section>");
         for (final fURI ancestor : path) {
             entries(TheoryHelper.stated(ancestor, THEORY)).forEach((key, component) -> {
                 final Obj target = component.asRec().atDirect(TYPE);
-                html.append("<section><h3>Contains · ").append(esc(this.serializer.write(key))).append("</h3>")
+                html.append("<section><h3>contains · ").append(esc(this.serializer.write(key))).append("</h3>")
                         .append(target.isUri() && includes(target.uriValue()) ? theory(target.uriValue()) : "")
                         .append(code(this.serializer.write(component))).append("</section>");
             });
         }
-        html.append("<section><h2>Laws and rules</h2><p>Each equation uses the roles of its own theory. "
-                + "A refinement can add rules. The preview substitutes declared roles and leaves unbound variables in mtron notation.</p>");
+        html.append("<section><h2>laws and rules</h2><p>each equation uses the roles of its own theory. "
+                + "a refinement can add rules. the preview substitutes declared roles and leaves unbound variables in mtron notation</p>");
         this.laws.forEach((law, ids) -> {
             if (!ids.contains(id)) return;
             html.append("<article class=\"law\" id=\"").append(law).append("\"><h3>").append(link("laws.html#" + law, law))
@@ -266,7 +268,7 @@ final class TheoryDocGenerator {
                 final Obj rule = TheoryHelper.stated(ancestor, RULE);
                 final Obj motifs = rule.isRec() ? rule.asRec().atDirect(law) : null;
                 if (statedLaws(ancestor).contains(law) || (motifs != null && motifs.isLst())) {
-                    html.append("<div>").append(ancestor.equals(id) ? "Declared here" : "Inherited from " + theory(ancestor));
+                    html.append("<div>").append(ancestor.equals(id) ? "declared here" : "inherited from " + theory(ancestor));
                     if (motifs != null && motifs.isLst()) {
                         html.append("<details><summary>mtron rules · ").append(motifs.lstValue().size()).append("</summary>");
                         for (final Obj motif : motifs.lstValue()) html.append(code(this.serializer.write(motif)));
@@ -280,11 +282,9 @@ final class TheoryDocGenerator {
         html.append("</section>");
         for (final fURI ancestor : path) {
             final Obj rewrites = TheoryHelper.stated(ancestor, REWRITE);
-            if (rewrites.isLst()) html.append("<section class=\"rewrites\"><h2>Rewrites · ").append(theory(ancestor))
+            if (rewrites.isLst()) html.append("<section class=\"rewrites\"><h2>rewrites · ").append(theory(ancestor))
                     .append("</h2>").append(code(this.serializer.write(rewrites))).append("</section>");
         }
-        html.append("<details><summary>Complete mtron definition</summary>").append(code(this.serializer.write(this.definitions.get(id))))
-                .append("</details>");
         return html.append(TheoryExamples.reading(name(id))).toString();
     }
 
@@ -299,24 +299,24 @@ final class TheoryDocGenerator {
     private void bindings(final StringBuilder html, final fURI id) {
         final List<Instance> list = this.instances.getOrDefault(id, List.of()).stream()
                 .sorted(Comparator.comparing(Instance::inherited)).toList();
-        html.append("<section id=\"instances\"><h2>Modeled by</h2>");
+        html.append("<section id=\"instances\"><h2>modeled by</h2>");
         if (list.isEmpty()) {
-            html.append("<p>No instance declares this theory directly.</p>");
+            html.append("<p>no instance declares this theory directly</p>");
             this.instances.forEach((child, models) -> {
                 if (!chain(child).contains(id)) return;
-                html.append("<div class=\"links\">Through ").append(theory(child));
+                html.append("<div class=\"links\">through ").append(theory(child));
                 for (final Instance model : models)
                     if (!model.inherited()) html.append(link(model.href(), model.label()));
                 html.append("</div>");
             });
         } else {
             final long inherited = list.stream().filter(Instance::inherited).count();
-            html.append("<label hidden>Type and form <select>");
+            html.append("<label hidden>type and form <select>");
             for (final Instance instance : list)
                 html.append("<option>").append(esc(instance.label())).append("</option>");
             html.append("</select></label>");
             if (inherited != 0 && inherited != list.size())
-                html.append("<label hidden><input type=\"checkbox\"> Include ").append(inherited).append(" inherited forms</label>");
+                html.append("<label hidden><input type=\"checkbox\"> include ").append(inherited).append(" inherited forms</label>");
             for (final Instance instance : list) {
                 html.append("<article data-inherited=\"").append(instance.inherited()).append("\" data-carrier=\"").append(esc(instance.carrier().toString())).append("\" data-form=\"")
                         .append(esc(instance.form())).append("\"><h3>").append(typeLink(instance.carrier()))

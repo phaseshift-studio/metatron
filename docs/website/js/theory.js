@@ -31,17 +31,17 @@
         const expression = check.querySelector('code').textContent;
         const copy = document.createElement('button');
         copy.type = 'button';
-        copy.textContent = 'Copy check';
+        copy.textContent = 'copy check';
         copy.addEventListener('click', async () => {
             try {
                 await navigator.clipboard.writeText(expression);
-                copy.textContent = 'Copied';
+                copy.textContent = 'copied';
             } catch {
                 const range = document.createRange();
                 range.selectNodeContents(check.querySelector('code'));
                 window.getSelection().removeAllRanges();
                 window.getSelection().addRange(range);
-                copy.textContent = 'Selected · copy manually';
+                copy.textContent = 'selected · copy manually';
             }
         });
         check.querySelector('pre').before(copy);
@@ -67,17 +67,17 @@
         return select;
     }
 
-    const monoids = ['String concatenation', 'Integer addition', 'Integer multiplication'];
+    const monoids = ['string concatenation', 'integer addition', 'integer multiplication'];
     const forms = ['/m/str/add_monoid', '/m/int/add_monoid', '/m/int/mul_monoid'];
     const graph = name.endsWith('graph');
     const group = name.endsWith('group');
     const subset = ['poset', 'lattice', 'bounded_lattice', 'semilattice'].includes(name);
     if (graph) {
-        choice('Edges', 'edges', ['Parallel edges', 'One edge', 'Loop', 'Opposite edges']);
-        choice('Start', 'vertex', ['A', 'B']);
-        choice('Traversal', 'step', name === 'graph' ? ['incE', 'adjV', 'incV'] :
+        choice('edges', 'edges', ['parallel edges', 'one edge', 'loop', 'opposite edges']);
+        choice('start', 'vertex', ['A', 'B']);
+        choice('traversal', 'step', name === 'graph' ? ['incE', 'adjV', 'incV'] :
             ['out', 'in', 'outE', 'inE', 'incE', 'adjV', 'outV', 'inV', 'incV']);
-        if (name === 'directed_labeled_graph') choice('Label', 'label', ['Any', 'x', 'y']);
+        if (name === 'directed_labeled_graph') choice('label', 'label', ['any', 'x', 'y']);
     } else if (subset) {
         choice('X', 'x', ['{a}', '{b}', '∅', '{a,b}']);
         choice('Y', 'y', ['{b}', '{a}', '∅', '{a,b}']);
@@ -85,17 +85,17 @@
         choice('x', 'x', ['true', 'false']);
         choice('y', 'y', ['false', 'true']);
     } else if (name === 'magma' || name.endsWith('monoid') || group) {
-        choice('Worked example', 'op', group ? ['Integer addition'] : monoids);
+        choice('worked example', 'op', group ? ['integer addition'] : monoids);
         if (group) choices.op.parentElement.hidden = true;
-        choice('Evaluate', 'side', group ? ['Cancel on the right', 'Cancel on the left'] : ['Left pair first', 'Right pair first']);
+        choice('evaluate', 'side', group ? ['cancel on the right', 'cancel on the left'] : ['left pair first', 'right pair first']);
     } else if (name === 'tensor') {
-        choice('Path', 'path', ['Forward', 'Converse']);
+        choice('path', 'path', ['forward', 'converse']);
     } else if (name.endsWith('action')) {
-        choice('First scalar', 'first', ['2', '3', '1']);
-        choice('Second scalar', 'second', ['3', '2', '1']);
+        choice('first scalar', 'first', ['2', '3', '1']);
+        choice('second scalar', 'second', ['3', '2', '1']);
     } else if (example) {
-        choice('Factor', 'factor', name === 'polynomial' ? ['x', '2x', '3x'] : ['2', '3', '0']);
-        choice('Expression', 'expression', ['Expanded', 'Factored']);
+        choice('factor', 'factor', name === 'polynomial' ? ['x', '2x', '3x'] : ['2', '3', '0']);
+        choice('expression', 'expression', ['expanded', 'factored']);
     }
 
     function line(text, kind = '') {
@@ -126,7 +126,7 @@
         const selected = edges.filter(e => !choices.label?.selectedIndex || choices.label.value === e[2]);
         const endStep = ['outV', 'inV', 'incV'].includes(step);
         const edgeInput = choices.vertex.selectedIndex;
-        choices.vertex.parentElement.firstChild.textContent = endStep ? 'Edge' : 'Start';
+        choices.vertex.parentElement.firstChild.textContent = endStep ? 'edge' : 'start';
         [...choices.vertex.options].forEach((option, i) => {
             option.textContent = endStep ? ['e₁', 'e₂'][i] : ['A', 'B'][i];
             option.disabled = endStep && i >= edges.length;
@@ -163,14 +163,14 @@
         });
         const from = endStep ? input[3] : vertex;
         const result = results.join(', ') || '∅';
-        diagram('Edges ' + edges.map(e => e[3] + ' from ' + e[0] + ' to ' + e[1]).join(', '),
+        diagram('edges ' + edges.map(e => e[3] + ' from ' + e[0] + ' to ' + e[1]).join(', '),
             svg + node(67, 82, 'A', from === 'A') + node(293, 82, 'B', from === 'B'), 155);
         line(step + '(' + from + ') = ' + result, 'math');
         if (step === 'out' || step === 'in')
             line(vertex + ' → ' + step + 'E → ' + (matches.join(', ') || '∅') + ' → ' + (step === 'out' ? 'inV' : 'outV') + ' → ' + result);
-        line(loop ? 'A loop contributes two incidences at A, one at each end.' :
-            shape === 0 ? 'Two edges share the same ends. This example violates boolean_adjacency.' :
-            'Each ordered pair occurs at most once.');
+        line(loop ? 'a loop contributes two incidences at A, one at each end' :
+            shape === 0 ? 'two edges share the same ends. this example violates boolean_adjacency' :
+            'each ordered pair occurs at most once');
     }
 
     function draw() {
@@ -186,29 +186,29 @@
             const top = right ? 72 : 288;
             if (group) {
                 const x = right ? '−2' : '2', y = right ? '2' : '−2';
-                diagram('Add two inverse elements to obtain zero',
+                diagram('add two inverse elements to obtain zero',
                     '<path class="edge" d="M112 28 L180 106 L248 28"/>' +
                     node(112, 28, x) + node(248, 28, y) + node(180, 106, '0', true));
                 line(x + ' + ' + y + ' = 0', 'math');
-                line('The additive inverse of 2 is −2. Adding the inverse on either side gives the identity.');
+                line('the additive inverse of 2 is −2. adding the inverse on either side gives the identity');
                 return;
             }
-            diagram('Combine the ' + (right ? 'right' : 'left') + ' pair first',
+            diagram('combine the ' + (right ? 'right' : 'left') + ' pair first',
                 '<path class="edge" d="M72 22 L' + (right ? '180 130' : '126 76') + ' M180 22 L' + pair +
                 ' 76 L180 130 L' + top + ' 22 M288 22 L' + (right ? '234 76' : '180 130') + '"/>' +
                 node(72, 22, a) + node(180, 22, b) + node(288, 22, c) + node(pair, 76, op, true) + node(180, 130, op), 154);
             line((right ? a + ' ' + op + ' (' + b + ' ' + op + ' ' + c + ')' : '(' + a + ' ' + op + ' ' + b + ') ' + op + ' ' + c) + ' = ' + result, 'math');
-            line(i ? '2 ' + op + ' 3 = 3 ' + op + ' 2. The monoid laws alone do not guarantee this.' :
-                "‘ab’ ≠ ‘ba’. Concatenation is associative, but fails the commutativity check.");
-            if (name !== 'magma') line('Identity · ' + a + ' ' + op + ' ' + id + ' = ' + a + '     Rewrite · ' + (i === 2 ? 'mult' : 'plus') + '(' + id + ') ⇝ id()', 'math');
+            line(i ? '2 ' + op + ' 3 = 3 ' + op + ' 2. the monoid laws alone do not guarantee this' :
+                "‘ab’ ≠ ‘ba’. concatenation is associative, but fails the commutativity check");
+            if (name !== 'magma') line('identity · ' + a + ' ' + op + ' ' + id + ' = ' + a + '     rewrite · ' + (i === 2 ? 'mult' : 'plus') + '(' + id + ') ⇝ id()', 'math');
         } else if (subset) {
             const labels = ['∅', '{a}', '{b}', '{a,b}'];
             const x = labels.indexOf(choices.x.value), y = labels.indexOf(choices.y.value);
-            diagram('Subset order from the empty set to the full set',
+            diagram('subset order from the empty set to the full set',
                 '<path class="edge" d="M180 25 L100 82 L180 140 L260 82Z"/>' +
                 [[180,140],[100,82],[260,82],[180,25]].map(([a,b],i) => node(a,b,labels[i],i === x || i === y)).join(''), 165);
             line('X ∩ Y = ' + labels[x & y] + '      X ∪ Y = ' + labels[x | y], 'math');
-            line('X ⊆ Y is ' + ((x & y) === x) + '. Inclusion orders these subsets.');
+            line('X ⊆ Y is ' + ((x & y) === x) + '. inclusion orders these subsets');
         } else if (name === 'boolean') {
             const x = choices.x.value === 'true', y = choices.y.value === 'true';
             line('x ∧ y = ' + (x && y) + '     x ∨ y = ' + (x || y) + '     ¬x = ' + !x, 'math');
@@ -220,11 +220,11 @@
             const s = Number(choices.first.value), t = Number(choices.second.value);
             if (name === 'right_monoid_action') {
                 line('4 → ' + (4 + s) + ' → ' + (4 + s + t), 'math');
-                line('(4 + ' + s + ') + ' + t + ' = 4 + ' + (s + t) + '. The additive identity 0 leaves 4 unchanged.');
+                line('(4 + ' + s + ') + ' + t + ' = 4 + ' + (s + t) + '. the additive identity 0 leaves 4 unchanged');
                 return;
             }
             line('4 → ' + 4*s + ' → ' + 4*s*t, 'math');
-            line('(4 × ' + s + ') × ' + t + ' = 4 × ' + (s*t) + '. Here the scalars act by multiplication.');
+            line('(4 × ' + s + ') × ' + t + ' = 4 × ' + (s*t) + '. here the scalars act by multiplication');
         } else {
             const a = choices.factor.value;
             const polynomial = name === 'polynomial';
@@ -252,7 +252,7 @@
                 return entry ? (star ? entry.value : entry.binding) : token;
             });
             preview.hidden = bound === rule;
-            preview.textContent = 'With ' + carrier + ' · ' + form + '     ' + bound;
+            preview.textContent = 'with ' + carrier + ' · ' + form + '     ' + bound;
         }
         const rewrite = root.querySelector('.rewrites');
         if (rewrite && roles.has('op') && roles.has('id')) {

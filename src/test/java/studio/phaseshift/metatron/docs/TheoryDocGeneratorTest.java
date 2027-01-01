@@ -63,13 +63,13 @@ class TheoryDocGeneratorTest extends AbstractMetatronTest {
                 assertNotEquals(0L, Files.size(output.resolve(name)));
             }
             final String monoid = Files.readString(output.resolve("monoid.html"));
-            for (final String text : List.of("id=\"magmadic\"", "Inherited from <a href=\"magma.html\"", "id=\"unit\"",
+            for (final String text : List.of("id=\"magmadic\"", "inherited from <a href=\"magma.html\"", "id=\"unit\"",
                     "op(id)", "verify() → true", "verify() → false", "../theory/index.html", "data-form=\"mul_monoid\""))
                 assertNotEquals(-1, monoid.indexOf(text), text);
             final String action = Files.readString(output.resolve("right_monoid_action.html"));
-            assertNotEquals(-1, action.indexOf("x · e = x, where e is the scalar identity."));
+            assertNotEquals(-1, action.indexOf("x · e = x, where e is the scalar identity"));
             final String graph = Files.readString(output.resolve("directed_graph.html"));
-            for (final String text : List.of("id=\"incidence\"", "id=\"directed_incidence\"", "Sorts and sample variables", "$outV"))
+            for (final String text : List.of("id=\"incidence\"", "id=\"directed_incidence\"", "sorts and sample variables", "$outV"))
                 assertNotEquals(-1, graph.indexOf(text), text);
             assertNotEquals(-1, Files.readString(output.resolve("poset.html")).indexOf("order (optional)"));
             assertNotEquals(-1, Files.readString(output.resolve("ring.html")).indexOf("commutative_group.html"));
