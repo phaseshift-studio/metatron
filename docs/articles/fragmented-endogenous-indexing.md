@@ -450,6 +450,15 @@ record. Its properties may themselves have arbitrarily nested structure.
 The key `nearby` labels an outgoing **edge**. The fURI stored at that key
 determines where the edge leads.
 
+At a finer scale each vertex is a pyramid. The root is a JSON document,
+the intermediate levels are nested records and lists, and the leaves
+are values. A reference anywhere in the pyramid can name another position
+within it or a position in a different pyramid. For example, a reference
+inside the hamlet can name either `places/0/address/city` or
+`places/119661/address/city`. Collapse each pyramid to its root and the
+first link becomes a loop. The second becomes an edge between vertices.
+The collapse forgets which properties the link connected.
+
 Suppose the same field also names Char Darah. How many edges leave the
 hamlet? There is still one field and one reference, but two destinations.
 
