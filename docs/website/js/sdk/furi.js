@@ -2101,6 +2101,11 @@ class fURI {
        literal only after the first //), so no product here sees that hop */
     mult(other) {
         if (other.isZero()) return fURI.NOOBJ;
+        // Multiply the routes once and retain each poly position with its written coefficients.
+        if (this.hasPoly() || other.hasPoly()) {
+            const product = this.polyLess().mult(other.polyLess());
+            return product.isZero() ? product : product.poly([...this._poly, ...other.poly()]);
+        }
         /* the empty uri is the unit, as the uri ring's one is: the other as written, the points multiplied (<> times
            ::b:::c is ::b:::c, where extended under the location its variable would be rooted) */
         if (this.isEmpty() && this._span.isOne()) return other.p(this._point.mult(other.p()));

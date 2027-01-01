@@ -181,6 +181,17 @@ test('furi — a machine part is part of the uri\'s identity (the rows fURITest 
     assert.deepEqual(wrong, []);
 });
 
+test('furi — multiplication concatenates ordered poly positions without expanding coefficients', () => {
+    for (const [left, right, expected] of [
+        ['/b[y]', '/a[x]', '/b/a[y,x]'],
+        ['[y]', '[x]', '[y,x]'],
+        ['[x]', '/a', '/a[x]'],
+        ['a', 'b[x]', 'a/b[x]'],
+        ['a[x]', 'b[x]', 'a/b[x,x]'],
+        ['a[{2}x{3}]', 'b[{y,z},w{0,3}]', 'a/b[{2}x{3},{y,z},w{0,3}]']
+    ]) assert.equal(f(left).mult(f(right)).toString(), expected);
+});
+
 test('furi — a machine part on the right joins the location (the rows fURITest reads)', () => {
     const wrong = [];
     for (const [uri, other, product] of sharedRows('machine-product.csv')) {
