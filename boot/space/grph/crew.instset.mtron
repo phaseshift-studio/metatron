@@ -1,13 +1,15 @@
 [== the TinkerPop crew graph's schema. A vertex is its id, a uri typed by its label, person or software, each a
      refinement of V, and the id resolves to its properties, a rec typed by its label's prop type, person/prop or
      software/prop; V/prop is the sum of those. A person's location is a str: the crew gives a person several, each
-     with a startTime and an endTime, and a graph the dataset is loaded into (GraphLoader) keeps the last, as it
-     copies each property at the graph's default cardinality. An edge is a relation from its tail's id to its head's,
-     typed by its label, develops, uses or traverses, and its properties a rec typed by its label's prop type: since
-     for develops, skill for uses, none for traverses. E is the sum of the edge labels' types, and E/prop of their prop
-     types. A graph that loads the CREW dataset names it as its schema (schema => [location => /tp3/crew]), so
-     h:schema/person reads /tp3/crew/person. Its labels share their names with the modern graph's (person, software,
-     V, E), and each graph types its elements by the schema it names: /tp3/crew/person is not /tp3/modern/person. ==]
+     with a startTime and all but the current one an endTime, and a graph the dataset is loaded into (GraphLoader)
+     keeps the last, as it copies each property at the graph's default cardinality. An edge is a relation from its
+     tail's id to its head's, typed by its label, develops, uses or traverses, and its properties a rec typed by its
+     label's prop type: since for develops, skill for uses, none for traverses. E is the sum of the edge labels' types,
+     and E/prop of their prop types. A graph that loads the CREW dataset names it as its schema
+     (schema => [location => /tp3/crew]), so cr:schema/person reads /tp3/crew/person. Its labels share their short
+     names with the modern graph's (person, software, their prop types, V and E), and an imported set's types take
+     their short names under any prefix, so a boot that imports both resolves those bare names to /tp3/crew's: import
+     it alone, or name its types in full (/tp3/crew/person/prop). ==]
 [== |
   [instset => /tp3/crew,
    desc    => "the TinkerPop crew graph's schema: person and software vertices, develops, uses and traverses edges"]

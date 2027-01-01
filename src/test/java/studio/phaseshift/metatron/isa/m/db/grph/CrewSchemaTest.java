@@ -46,7 +46,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * the CREW dataset and names the schema has its four persons typed person/prop, each with a name and a location, its
  * two software typed software/prop, and its edges develops, uses and traverses, whose properties are since, skill and
  * none. The schema is imported alone: the modern graph's schema names its types person, software, V and E as well.
- * The rows are {@code code % what it answers}.
+ * The rows are {@code code % what it returns}.
  */
 public class CrewSchemaTest extends AbstractMetatronTest {
 
@@ -71,6 +71,8 @@ public class CrewSchemaTest extends AbstractMetatronTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
+            // the graph reads its schema where it names it
+            "*cr:schema/person.vid()                                                         % /tp3/crew/person",
             // a vertex is typed by its label's prop type, the schema's
             "*cr:V/1.tid()                                                                   % /tp3/crew/person/prop",
             "*cr:V/10.tid()                                                                  % /tp3/crew/software/prop",
@@ -78,17 +80,28 @@ public class CrewSchemaTest extends AbstractMetatronTest {
             // software/prop asks a name alone, which every vertex's record holds: its label tells a software
             "*cr:V/+.isa(/tp3/crew/software/prop::T).count()                                 % 6",
             "*cr:software/+.count()                                                          % 2",
-            // a person's location is required: a record without one is no person
+            // a person's location is required, and the graph keeps the last of the crew's
             "{[name=>'kit'],[name=>'kit',location=>'bremen']}.isa(/tp3/crew/person/prop::T).count()  % 1",
-            // person's ?typeq declares the schema's person/prop, with no element read
+            "*cr:V/1/location                                                                % \"santa fe\"",
+            // person's ?typeq declares the schema's person/prop
             "{[name=>'kit'],[name=>'kit',location=>'bremen']}.isa(<cr:person?typeq>::T).count()      % 1",
-            // an edge's properties are typed by its label's prop type
+            // the dataset's edges by label
             "*cr:develops/+.count()                                                          % 5",
             "*cr:uses/+.count()                                                              % 8",
             "*cr:traverses/+.count()                                                         % 1",
+            "*cr:V/1.outE(develops).count()                                                  % 2",
+            // an edge is typed by its label's relation, whose ends are its labels' vertices, and its properties by
+            // its label's prop type
+            "*cr:traverses/+.isa(/tp3/crew/traverses::T).count()                             % 1",
+            "{/tp3/crew/develops::(/tp3/crew/person::cr:V/1=>/tp3/crew/software::cr:V/10)}.count()    % 1",
+            "/tp3/crew/traverses::(/tp3/crew/person::cr:V/1=>/tp3/crew/software::cr:V/10)             % <ERROR>",
+            "*cr:develops/+/prop.tid().dedup()                                               % /tp3/crew/develops/prop",
+            "*cr:uses/+/prop.tid().dedup()                                                   % /tp3/crew/uses/prop",
+            "*cr:traverses/+/prop.tid()                                                      % /tp3/crew/traverses/prop",
+            // a record is tagged by its label's prop type whether or not it holds it: each prop type is checked by isa
+            "*cr:traverses/+/prop.isa(/tp3/crew/traverses/prop::T).count()                   % 1",
             "*cr:E/+/prop.isa(/tp3/crew/develops/prop::T).count()                            % 5",
             "*cr:E/+/prop.isa(/tp3/crew/uses/prop::T).count()                                % 8",
-            "*cr:V/1.outE(develops).count()                                                  % 2",
     })
     void testTheCrewSchemaTypesTheCrewDataset(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
