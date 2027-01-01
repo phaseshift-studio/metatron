@@ -1266,7 +1266,8 @@ A *wheel* [[5]](#references) is what a ring becomes when division is made total,
 span answers too: what is a function composed with its own backward direction? A ring says the identity, and only for a
 unit. A wheel gives every element a reciprocal `/`, keeps $/(/x) = x$ and $/(xy) = /x/y$, and admits that the product
 need not be the identity: $x \cdot /x = 1 + 0x/x$, with a point at nullity that absorbs every sum, $\bot = 0/0$ and
-$\bot + x = \bot$. Its fractions keep the pairs a localization discards, so $0$ is a denominator like any other. Written
+$\bot + x = \bot$. In the wheel of fractions of a field, the reciprocal of zero is infinity, $/0 = 1/0 = \infty$,
+and multiplying it by zero gives nullity, $0 \cdot \infty = 0/0 = \bot$. Written
 as $f \cdot f^{-1}$, the product is the identity in a ring, the identity plus a defect in a wheel, and here the objects
 a step does not tell apart: the identity where $f$ is one-to-one, and its fiber where it is not. Set the coefficient's
 law beside the function's, and the theories line up:
@@ -1280,7 +1281,7 @@ law beside the function's, and the theories line up:
 | $x - x = 0x^2$                                      | $a \cdot a^{\smile} \neq 1$ in general (Corollary 9)                              | shared thesis: a reflection is no group inverse                                               |
 | $\{x : 0x = 0\}$ is a commutative ring              | $\{a : a \cdot a^{\smile} = 1\}$ is the injections: one way, $a$ then its converse, each $x$ comes back alone; with $a^{\smile} \cdot a = 1$ too, the bijections | shared: the defect-free part, where the reflection is an inverse the other way as well |
 | $\bot = 0/0$, $\bot + x = \bot$                     | limbo, `start(x).{-n}inst`                                                        | shared intent: reify the missing witness; different device: a value vs. a blocked computation |
-| $/0 = \bot$ is forced, $0 \cdot 0 = 0$              | $0^{\smile} = 0$, and $0a = 0$ (Theorem 4)                                        | differs: the stream's zero is a true zero, so no defect term $0z$ arises                      |
+| $/0 = \infty$, $0 \cdot \infty = \bot$              | $0^{\smile} = 0$, and $0a = 0$ (Theorem 4)                                        | differs: the stream's zero is a true zero, so no defect term $0z$ arises                      |
 | $x^m \cdot (/x)^n$ does not reduce to $x^{m-n}$     | $a^m \cdot a^n = a^{m+n}$ only when $mn \geq 0$ (Theorem 12)                      | shared: a reflection does not make a group                                                    |
 | a coefficient's reciprocal is total: $c \mapsto /c$ | $(ca)^{-n} = c^n a^{-n}$ (Theorem 13)                                             | differs: the lanes are kept and the point is exponentiated, never inverted                    |
 
@@ -1316,14 +1317,12 @@ mtron> 7.{-2}plus{5}(4)
 ```
 **What each keeps of the failure.** A wheel's defect is a number, and $\bot$ absorbs it, so the failure itself is lost.
 The converse's defect is the objects: the fiber, $k$ objects, whose count reads back as the point $k$. That is the
-difference between inverting a value and reversing a function. A number has no table to transpose, so its only backward
-reading is a reciprocal, and $0$ has none — hence a nullity that swallows what it touches. A function's table can be
+difference between inverting a value and reversing a function. A function's table can be
 transposed exactly, with the same entries, so its backward reading never needs a bottom: whether the converse is again a
 function is a question of whether each output has at most one preimage. A reciprocal is not even linear —
 $/(1+1)$ is $1/2$ in the wheel of fractions where $/1 + /1$ is $2$ — and a transpose is linear.
 
-**The one hole a wheel names.** Nullity, which a wheel needs exactly where the backward reading is no total function.
-$0$ has no reciprocal, and the function counterparts are the steps whose converse cannot even be listed: a constant,
+**Limbo.** Some steps have too many preimages to list. Consider a constant,
 every object being a preimage of its value, and a `count`, every stream of its size. mtron does not answer with a
 number; it leaves the span as code on its input. The milder case is a converse that exists as a relation but is no
 function on the instruction's type, and integer `mult` is it, since the only candidate converse, division, truncates:
@@ -1334,10 +1333,8 @@ mtron> 7.{-1}mult(3)
 ```
 Real `mult` declares its converse — halving stays a real, `5.0.{-1}mult(2.0)` is `2.5` — where integer `mult` declares
 none, so `7.{-1}mult(3)` is `start(7).{-1}mult?int<=int(3)`: the contract named, the step untaken, and `run` answers
-itself. A wheel would give this the bottom $\bot$; mtron gives it a step it cannot take. The two holes are then the same
-kind: $0$ has no reciprocal at all, and integer `mult`'s converse is no function on the integers, so neither is closed
-by
-declaring one more contract. The hole that *was* a declaration — a filter, whose converse Theorem 14 gives for free — is
+itself. In the wheel of fractions of the rationals, $7/3$ is an ordinary fraction, whereas in mtron the
+step remains in limbo because $7$ has no integer preimage under multiplication by $3$. The hole that *was* a declaration — a filter, whose converse Theorem 14 gives for free — is
 closed: `is()`, `isa()`, and every type used as a step answer themselves backward (the NOTES below).
 
 **The reciprocal the article declined.** A wheel's `/` on the coefficient would invert the lane count: three lanes read
