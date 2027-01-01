@@ -55,18 +55,18 @@ fsspace::[pattern=>fs:#,        /
 
 # The Functional URI
 
-```tikzd fig=fig-02 alt="ws://{1,2,3}::m1::m2::m3::/a/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1&k2=[v2,v3] — the scheme, location, data, poly, point and query of a functional URI." width="100%"
+```tikzd fig=fig-02 alt="A functional URI with two schemes, three authorities, two child machines, two data paths, a poly and a query." width="100%"
 \begin{equation*}
-\begin{tikzpicture}[scale=1.35,transform shape,
+\begin{tikzpicture}[scale=1.19,transform shape,
   part/.style={font=\small\ttfamily,anchor=base west,inner sep=0pt,outer sep=0pt,
                text height=1.6ex,text depth=.45ex},
   every node/.style={font=\scriptsize\sffamily,inner sep=1.4pt},
   major/.style={draw=linkcolor,line width=.65pt},
   minor/.style={draw=mred,line width=.65pt}]
-  \node[part] (p0) at (0,0) {ws:};
+  \node[part] (p0) at (0,0) {\{ws,http\}:};
   \node[part] (p1) at (p0.base east) {//};
   \node[part] (p2) at (p1.base east) {\{1,2,3\}};
-  \node[part] (p3) at (p2.base east) {::m1::m2::m3::};
+  \node[part] (p3) at (p2.base east) {::m1::\{m2,m3\}::};
   \node[part] (p4) at (p3.base east) {/a/};
   \node[part] (p5) at (p4.base east) {\{b,c\}};
   \node[part] (p6) at (p5.base east) {/d};
@@ -79,7 +79,9 @@ fsspace::[pattern=>fs:#,        /
   \node[part] (p13) at (p12.base east) {?};
   \node[part] (p14) at (p13.base east) {k1=v1};
   \node[part] (p15) at (p14.base east) {\&};
-  \node[part] (p16) at (p15.base east) {k2=[v2,v3]};
+  \node[part] (p16) at (p15.base east) {k2=\{3\}v2};
+  \node[part,anchor=base east] at (p0.base west) {\textless};
+  \node[part] at (p16.base east) {\textgreater};
   \draw[major] ([xshift=.6pt,yshift=2pt]p0.north west) -- ++(0,4pt)
     -| node[pos=.25,above] {scheme} ([xshift=-.6pt,yshift=2pt]p0.north east);
   \draw[major] ([xshift=.6pt,yshift=2pt]p1.north west) -- ++(0,4pt)
@@ -105,44 +107,41 @@ fsspace::[pattern=>fs:#,        /
   \draw[minor] ([xshift=.6pt,yshift=-2pt]p14.south west) -- ++(0,-4pt)
     -| node[pos=.25,below] {scalar} ([xshift=-.6pt,yshift=-2pt]p14.south east);
   \draw[minor] ([xshift=.6pt,yshift=-2pt]p16.south west) -- ++(0,-4pt)
-    -| node[pos=.25,below] {list} ([xshift=-.6pt,yshift=-2pt]p16.south east);
+    -| node[pos=.25,below] {point} ([xshift=-.6pt,yshift=-2pt]p16.south east);
 \end{tikzpicture}
 \end{equation*}
 ```
 
-How many places does this address name? There are three authorities, three
-machine names and two ways of getting from `a` to `d`. Is the answer eighteen?
+How many locations does this functional URI (fURI) name? How many
+addresses? How many records?
 
-**Location.** The scheme is `ws`. Here the location combines an authority with a
-machine. `//{1,2,3}` offers three alternatives. At each, `::m1::m2::m3::`
-names a single machine. Enter `m1`, then its child `m2`, then its child
-`m3`. Moving the braces changes the question.
+**Location.** A location combines an authority with a machine. At each
+of the three authorities in `//{1,2,3}`, the machine path passes through
+`m1` and branches to its children `m2` and `m3`. The six locations can be
+enumerated without contacting a single peer. In mtron, `-<` expands the
+alternatives.
 
-In mtron, `-<` expands the alternatives. No connection to a peer is required
-to inspect an address.
+```mtron_pre
+<//{1,2,3}::m1::{m2,m3}::>-<
+```
+
+**Data.** At each location, `/a/{b,c}/d` names two paths. Both begin
+at `a` and end at `d`. Holding the scheme fixed, the placement of braces
+in the machine component alone determines whether the expression names
+six, twelve or eighteen addresses.
 
 ```mtron_pre
 [NO_PROMPT] [== one machine three levels deep ==]
-<//1::m1::m2::m3::>-<
-[NO_PROMPT] [== three machines one level deep ==]
-<//1::{m1,m2,m3}::>-<
-```
-
-**Data.** The branch `{b,c}` occurs between two shared segments. Either
-path begins at `a` and ends at `d`. Each of the three locations admits
-both paths. There are $3 \times 2 = 6$ distinct addresses before any
-of them has been read.
-
-```mtron_pre
-[NO_PROMPT] [== hold the machine fixed and vary the authority and data ==]
-<ws://{1,2,3}::m1::m2::m3::/a/{b,c}/d>-<
-```
-
-Where did eighteen go? Make the machine names alternatives too.
-
-```mtron_pre
+<ws://{1,2,3}::m1::m2::m3::/a/{b,c}/d>-<.count()
+[NO_PROMPT] [== two children of m1 ==]
+<ws://{1,2,3}::m1::{m2,m3}::/a/{b,c}/d>-<.count()
+[NO_PROMPT] [== three sibling machines ==]
 <ws://{1,2,3}::{m1,m2,m3}::/a/{b,c}/d>-<.count()
 ```
+
+**Scheme.** Each of the twelve addresses in the middle expression admits
+two choices of protocol, `ws` and `http`. The opening fURI thus names
+$2 \times 3 \times 2 \times 2 = 24$ addresses at six locations.
 
 **Poly and coefficients.** In `[x,{2}y{3}]`, the point `{2}` gives two
 copies of `y` at a position and the span `{3}` extends `y` over three
@@ -150,16 +149,18 @@ positions. The point `{4,5}` outside the brackets belongs to the enclosing
 term. The comma in `{b,c}` separates alternatives. The comma in `{4,5}`
 separates the lower and upper bounds of a coefficient.
 
-**Query.** The first key, `k1`, has a single value. The second, `k2`, has a
-list. The two entries in `[v2,v3]` travel together on each term. In mtron,
-split the original fURI with all its annotations intact.
+**Query.** The value of `k1` is `v1`. The value of `k2` is `v2` with
+point coefficient `{3}`. Compare `{1,2,3}` in the authority with `{3}` in
+the query. The former supplies three alternatives. The latter travels
+with each address.
 
 ```mtron_pre
-<ws://{1,2,3}::m1::m2::m3::/a/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1&k2=[v2,v3]>-<
+<{ws,http}://{1,2,3}::m1::{m2,m3}::/a/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1&k2={3}v2>-<.take(2)
+<{ws,http}://{1,2,3}::m1::{m2,m3}::/a/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1&k2={3}v2>-<.count()
 ```
 
-The printer places `{4,5}` before `d`. The six paths remain visible.
-How many records a read returns is a question for the space.
+The printer places `{4,5}` before `d`. How many records do the 24
+addresses yield? Only a read can answer that question.
 
 ## What does a reference capture?
 

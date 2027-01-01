@@ -1,14 +1,14 @@
 \begin{equation*}
-\begin{tikzpicture}[scale=1.35,transform shape,
+\begin{tikzpicture}[scale=1.19,transform shape,
   part/.style={font=\small\ttfamily,anchor=base west,inner sep=0pt,outer sep=0pt,
                text height=1.6ex,text depth=.45ex},
   every node/.style={font=\scriptsize\sffamily,inner sep=1.4pt},
   major/.style={draw=linkcolor,line width=.65pt},
   minor/.style={draw=mred,line width=.65pt}]
-  \node[part] (p0) at (0,0) {ws:};
+  \node[part] (p0) at (0,0) {\{ws,http\}:};
   \node[part] (p1) at (p0.base east) {//};
   \node[part] (p2) at (p1.base east) {\{1,2,3\}};
-  \node[part] (p3) at (p2.base east) {::m1::m2::m3::};
+  \node[part] (p3) at (p2.base east) {::m1::\{m2,m3\}::};
   \node[part] (p4) at (p3.base east) {/a/};
   \node[part] (p5) at (p4.base east) {\{b,c\}};
   \node[part] (p6) at (p5.base east) {/d};
@@ -21,7 +21,9 @@
   \node[part] (p13) at (p12.base east) {?};
   \node[part] (p14) at (p13.base east) {k1=v1};
   \node[part] (p15) at (p14.base east) {\&};
-  \node[part] (p16) at (p15.base east) {k2=[v2,v3]};
+  \node[part] (p16) at (p15.base east) {k2=\{3\}v2};
+  \node[part,anchor=base east] at (p0.base west) {\textless};
+  \node[part] at (p16.base east) {\textgreater};
   \draw[major] ([xshift=.6pt,yshift=2pt]p0.north west) -- ++(0,4pt)
     -| node[pos=.25,above] {scheme} ([xshift=-.6pt,yshift=2pt]p0.north east);
   \draw[major] ([xshift=.6pt,yshift=2pt]p1.north west) -- ++(0,4pt)
@@ -47,6 +49,6 @@
   \draw[minor] ([xshift=.6pt,yshift=-2pt]p14.south west) -- ++(0,-4pt)
     -| node[pos=.25,below] {scalar} ([xshift=-.6pt,yshift=-2pt]p14.south east);
   \draw[minor] ([xshift=.6pt,yshift=-2pt]p16.south west) -- ++(0,-4pt)
-    -| node[pos=.25,below] {list} ([xshift=-.6pt,yshift=-2pt]p16.south east);
+    -| node[pos=.25,below] {point} ([xshift=-.6pt,yshift=-2pt]p16.south east);
 \end{tikzpicture}
 \end{equation*}
