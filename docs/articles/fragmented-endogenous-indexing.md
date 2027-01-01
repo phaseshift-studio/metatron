@@ -145,6 +145,15 @@ at `a` and end at `d`. Holding the scheme fixed, the placement of braces
 among the three machine names determines whether the expression names
 six, twelve or eighteen addresses.
 
+<aside class="margin-footnote">
+
+**A collection of references induces requirements on a topology.**
+In `//1//2/a/b/c`, the location component requires a communication
+topology in which `//1` can reach `//2`, and the data component requires
+a structure at that location whose topology supports `a>>b>>c`.
+
+</aside>
+
 ```mtron_pre
 [NO_PROMPT] [== one machine three levels deep ==]
 <ws://{1,2,3}::m1::m2::m3.t1::/a/{b,c}/d>-<.count()
