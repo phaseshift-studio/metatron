@@ -1,7 +1,7 @@
 ---
 name: strct instruction set
 description: |
-  Eight experiments with branching, point and span coefficients, Hadamard application, weighted point plots and matrix drawings.
+  Nine experiments with branching, point and span coefficients, Hadamard application, weighted point plots, matrices and factored fURIs.
 ---
 
 # Structure Instruction Set
@@ -257,6 +257,44 @@ One `>=<` applies the conversion to each layer. Three reach the integers.
 ```
 
 **Experiment.** Replace `+100` with `({0,3}plus(100))`. What occupies each cell now?
+
+</experiment>
+
+<experiment id="furi">
+
+## One fURI, many paths
+
+**Kernel.** $a(b(c+d)+e)z$. A sum offers a choice. A product connects the end of one
+path to the beginning of the next. How many paths reach `z`?
+
+```mtron_pre
+[NO_OUTPUT] import(/m/strct,strct)
+[THUMBNAIL] </a/{b/{c,d},e}/z>.as(pipe_str::T)
+</a/{b/{c,d},e}/z>-<
+```
+
+The upper branch forks again. The lower branch goes straight through `e`. The drawing
+keeps the shared prefix and suffix in place. The split (`-<`) lists the three paths separately.
+
+```mtron_pre
+</a/{b/{c,d},e}/z>.deriv(/a/b).as(pipe_str::T)
+</a/{b/{c,d},e}/z>.conv().as(pipe_str::T)
+```
+
+The derivative leaves the paths still available after `/a/b`. The converse reverses the
+order of the data segments. The common exit through `z` becomes the common entrance.
+
+```mtron_pre
+<//{1,2,3}::m1::{m2,m3}::/a/{b,c}/z>.as(pipe_str::T)
+<//{1,2,3}::m1::{m2,m3}::/a/{b,c}/z>-<.count()
+```
+
+The same rule applies across locations. Three authorities, two choices of machine below
+`m1` and two data paths give $3\times2\times2=12$ references. Drawing and splitting a
+reference require no connection to any of the named machines.
+
+**Experiment.** Replace `{b,c}` with `{b,{2}c}`. How many lanes appear in the drawing?
+How many paths does `count()` report?
 
 </experiment>
 
