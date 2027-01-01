@@ -182,6 +182,15 @@ supplies the dimensions in which that extent can be realized.
 
 </aside>
 
+In mtron, multiplication concatenates the paths and the poly positions
+in the same order. Removing the first factor recovers the second,
+including both coefficients on its single position.
+
+```mtron_pre
+<b[x]>.mult(<a[{2}y{3}]>)
+<b[x]>.mult(<a[{2}y{3}]>).deriv(<b[x]>)
+```
+
 **Query.** A query groups values by key. The two relations with domain
 `k1` can be written separately or factored into a single relation with
 range `{v1,v2}`. In mtron, the semicolon separates the members of this
