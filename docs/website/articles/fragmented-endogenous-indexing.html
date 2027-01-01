@@ -1112,8 +1112,14 @@ R &amp;= r_B + r_C + r_D + r_E + r_F \\
 \end{aligned}
 \]</p>
 <p>Read downward, left distributivity factors a family of paths into a
-<em>prefix tree</em>, or <em>trie</em>. Read upward, it expands the tree into paths.
-The same five destinations appear at both ends of the calculation.</p>
+<a href="https://en.wikipedia.org/wiki/Trie">trie</a>. Read upward, it expands the
+trie into five independent paths.</p>
+<aside class="margin-footnote">
+<p>A <strong>trie</strong> (pronounced &quot;try&quot;), also called a <strong>prefix tree</strong>, is a tree data structure that stores strings character by character, so words sharing a prefix share the same path from the root.</p>
+</aside>
+<p>In a fURI trie, each step consumes one path segment. All five paths
+share <code>places/119661</code>. Four continue together through <code>address</code> before
+branching toward <code>city</code>, <code>shop</code>, <code>state</code> and <code>country</code>.</p>
 <p>In mtron, <code>-&lt;</code> exposes the five paths of the factored reference.</p>
 <pre><code class="language-mtron">mtron&gt; &lt;places/119661/{place_id,address/{city,shop,state,country}}&gt;-&lt;
 ==&gt;places/119661/place_id
