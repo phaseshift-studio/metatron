@@ -202,7 +202,7 @@ name particular records. The last two describe regions of the dataset.
 | fURI | What the reference names |
 |---|---|
 | `/data/g/0` | The record at byte zero. |
-| `/data/g/{0,119661}` | The hamlet and the shoe market by their byte offsets. |
+| `/data/g/{{1}0,119661}` | The hamlet and the shoe market by their byte offsets. |
 | `/data/g/+` | Every key one segment below `/data/g`. |
 | `/data/g/#` | The entire branch rooted at `/data/g`, including deeper paths. |
 
@@ -435,6 +435,84 @@ additional field. First inspect the reference, then follow it.
 The reference is complete even if the market has nothing to say about the
 hamlet. No other record need have a `nearby` field. Nothing requires the
 fragments to form a tree, a table or even a connected graph.
+
+## From a nested record to a hyperedge
+
+The walk from Chahil Dukhtaran to the shoe market crosses a boundary.
+Following `address` and then `country_code` descends through the hamlet's
+own description. Following `nearby` leaves that description and enters
+another. In the first case the next datum is co-located with its parent
+by nesting. In the second, a reference provides random access to a
+dislocated datum, even when both records happen to reside on one machine.
+
+In property graph terms, the **vertex** is the entire nest rooted at a place
+record. Its properties may themselves have arbitrarily nested structure.
+The key `nearby` labels an outgoing **edge**. The fURI stored at that key
+determines where the edge leads.
+
+Suppose the same field also names Char Darah. How many edges leave the
+hamlet? There is still one field and one reference, but two destinations.
+
+**Definition.** Let $V$ be the set of place records and let $T_D(r)$ be the
+set of vertices reached by dereferencing $r$ in $D$. A reference $r$ stored
+at property path $p$ of vertex $u$ defines a labeled **directed hyperedge**
+
+$$
+e_D(u,p,r) = (\{u\},\,p,\,T_D(r)).
+$$
+
+An ordinary directed edge is the case $|T_D(r)|=1$. The set records
+incidence alone. It forgets how many times a vertex occurs in the range.
+
+In mtron, Char Darah begins at byte 24,269. The two destinations share
+the prefix `places/`. The branch factors that prefix out of the pair.
+An explicit unit point on the first offset distinguishes a branch of
+two numbers from the bounds of a coefficient.
+
+```mtron_pre
+*<fs:docs/articles/data/locations.jsonld?mimeq=application/ld+json&partq=24269-24750>. /
+  as(rec::T).to(places/24269);
+[NO_PROMPT] [== replace the single destination with one branched reference ==]
+*places/0.update([nearby=><places/{{1}119661,24269}>]).to(places/0);
+*places/0/nearby
+*places/0/nearby.-<.*_>>display_name
+```
+
+A pair of ordinary edges can produce the same two visits. What the
+hyperedge retains is the expression that groups the destinations.
+Replace the explicit branch with `places/+` and a new place can join
+the target set without a single edit to the source record.
+
+### A multi-labeled, weighted property hyperedge
+
+Suppose a walk from the hamlet visits the market twice and Char Darah
+once. Both places are nearby and both were visited. A set of destinations
+forgets the return visit. A weighted range retains it.
+
+In mtron, the following fURI encodes this hypothetical walk's destinations.
+The first expression exposes the properties of the edge. The second
+shows what each destination inherits.
+
+```mtron_pre
+<places/{{2}119661,24269}?label=nearby;visited&source=walk>.as(rec::T)>>q
+<places/{{2}119661,24269}?label=nearby;visited&source=walk>-<
+```
+
+The **hyperedge** has one source and two targets. The **labels**
+`nearby` and `visited` classify the entire edge, as does its **property**
+`source=walk`. The **weights** belong to the individual targets. Only
+the market carries the point `{2}`. These meanings are conventions of
+the example. The query keys acquire their operational meaning from
+the space that interprets them.
+
+<aside class="margin-footnote">
+
+Which place was visited first? The weighted range cannot say. A list
+of three stops could. The distinction between parallel and serial
+structure survives the trip from the syntax of a reference to the
+history of a walk.
+
+</aside>
 
 **NOTES**
 
