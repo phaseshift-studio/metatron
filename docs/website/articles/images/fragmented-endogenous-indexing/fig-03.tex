@@ -1,0 +1,26 @@
+\begin{equation*}
+\begin{tikzpicture}[scale=1.22,transform shape,
+  box/.style={draw=linkcolor,rounded corners=2pt,inner sep=5pt,font=\small\sffamily,align=center},
+  part/.style={anchor=base west,font=\ttfamily,inner sep=0pt,outer sep=0pt,text height=1.6ex,text depth=.5ex},
+  edge/.style={->,>=stealth,draw=linkcolor,line width=.8pt},
+  aux/.style={->,>=stealth,draw=mred,dashed,line width=.65pt},
+  field/.style={font=\scriptsize\ttfamily,inner sep=2pt}]
+  \node[box] (a) at (0,0) {$A$\\Chahil Dukhtaran};
+  \node[part] (root) at (2.65,-.06) {places/119661};
+  \node[part] (addr) at (root.base east) {/address};
+  \node[part] (city) at (addr.base east) {/city};
+  \node[box] (b) at (9.25,0) {$B$\\Kunduz};
+  \draw[edge] (a.east) -- (root.west);
+  \draw[edge] (city.east) -- (b.west);
+  \node[field,above=7pt] at (root.north) {market\_city};
+  \node[box] (c) at (1.1,-2.3) {$C$\\63525295};
+  \node[box] (d) at (3.65,-2.3) {$D$\\shoe market};
+  \node[box] (e) at (6.35,-2.3) {$E$\\Kunduz Province};
+  \node[box] (f) at (9.15,-2.3) {$F$\\Afghanistan};
+  \draw[aux] (root.south) -- ++(0,-.48) -| (c.north);
+  \foreach \target in {d,e,f}
+    \draw[aux] (addr.south) -- ++(0,-.83) -| (\target.north);
+  \foreach \target/\key in {c/place\_id,d/shop,e/state,f/country}
+    \node[field,anchor=north] at (\target.south) {\key};
+\end{tikzpicture}
+\end{equation*}

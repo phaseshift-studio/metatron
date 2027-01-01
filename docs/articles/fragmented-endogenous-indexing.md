@@ -523,6 +523,70 @@ history of a walk.
 
 </aside>
 
+### The auxiliary edges of a reference
+
+Which city is the shoe market in? Both the hamlet's `address/city` and
+the market's `address/city` answer `Kunduz`. Given only that answer,
+which record supplied it?
+
+Suppose the hamlet $A$ stores a single reference at `market_city`.
+The **primary edge** leads to the market's city $B$. Its address retains
+two useful prefixes. One names the market record, the other its address.
+Each is a starting point for further navigation.
+
+```tikzd fig=fig-03 alt="The hamlet points to the market's city, Kunduz. The record prefix leads to the place identifier. The address prefix leads to the shop, state and country." width="100%"
+\begin{equation*}
+\begin{tikzpicture}[scale=1.22,transform shape,
+  box/.style={draw=linkcolor,rounded corners=2pt,inner sep=5pt,font=\small\sffamily,align=center},
+  part/.style={anchor=base west,font=\ttfamily,inner sep=0pt,outer sep=0pt,text height=1.6ex,text depth=.5ex},
+  edge/.style={->,>=stealth,draw=linkcolor,line width=.8pt},
+  aux/.style={->,>=stealth,draw=mred,dashed,line width=.65pt},
+  field/.style={font=\scriptsize\ttfamily,inner sep=2pt}]
+  \node[box] (a) at (0,0) {$A$\\Chahil Dukhtaran};
+  \node[part] (root) at (2.65,-.06) {places/119661};
+  \node[part] (addr) at (root.base east) {/address};
+  \node[part] (city) at (addr.base east) {/city};
+  \node[box] (b) at (9.25,0) {$B$\\Kunduz};
+  \draw[edge] (a.east) -- (root.west);
+  \draw[edge] (city.east) -- (b.west);
+  \node[field,above=7pt] at (root.north) {market\_city};
+  \node[box] (c) at (1.1,-2.3) {$C$\\63525295};
+  \node[box] (d) at (3.65,-2.3) {$D$\\shoe market};
+  \node[box] (e) at (6.35,-2.3) {$E$\\Kunduz Province};
+  \node[box] (f) at (9.15,-2.3) {$F$\\Afghanistan};
+  \draw[aux] (root.south) -- ++(0,-.48) -| (c.north);
+  \foreach \target in {d,e,f}
+    \draw[aux] (addr.south) -- ++(0,-.83) -| (\target.north);
+  \foreach \target/\key in {c/place\_id,d/shop,e/state,f/country}
+    \node[field,anchor=north] at (\target.south) {\key};
+\end{tikzpicture}
+\end{equation*}
+```
+
+**Auxiliary edges.** For a factorization $r=p\cdot s$ of the stored
+path, retain the prefix $p$ and replace the suffix $s$ with $t$. Whenever
+$p\cdot t$ resolves, it supplies a contextual destination. The dashed
+edges in the figure are derived this way. Only $r$ is stored in $A$.
+
+In mtron, inspect the reference before following it. The last two
+expressions select the first two and first three path segments,
+respectively, and append new suffixes.
+
+```mtron_pre
+*places/0.update([market_city=><places/119661/address/city>]).to(places/0);
+*places/0/market_city
+*places/0/market_city.*_
+[NO_PROMPT] [== retain the market record and ask for its identifier ==]
+*places/0/market_city.as(lst::T).select([_,_]).as(uri::T). /
+  mult(place_id).*_
+[NO_PROMPT] [== retain its address and visit three siblings of city ==]
+*places/0/market_city.as(lst::T).select([_,_,_]).as(uri::T). /
+  mult(<{shop,state,country}>)-<.*_
+```
+
+The reference preserves where to resume the walk. The schema supplies
+the names of the next steps. A city name alone supplies neither.
+
 **NOTES**
 
 - **Discovery and navigation.** A country index can supply the first address.
