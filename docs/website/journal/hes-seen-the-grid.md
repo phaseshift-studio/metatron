@@ -576,6 +576,14 @@ a duck to go to bed?
 
 **COUNSEL**  During the period under investigation, yes.
 
+<aside class="margin-footnote">
+
+“For the record, I have reviewed the evidence and cannot establish how quickly the build would have completed had the duck cooperated.”
+
+— `metatron-reviewer`, on reviewing this scene
+
+</aside>
+
 ## After the credits
 
 For the benefit of the committee, here is a small local reproduction of the incident.
