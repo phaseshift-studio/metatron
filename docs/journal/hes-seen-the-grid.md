@@ -467,6 +467,115 @@ to computer science.*
 
 **AIDE**  The address bar.
 
+## Senate Armed Services Committee · Six months later
+
+**SENATOR**  And at no point did anyone question whether determining the algebraic
+structure of the universe fell within the scope of a documentation change?
+
+**BUILD ENGINEER**  It passed Checkstyle, Senator.
+
+**SENATOR**  That wasn’t my question.
+
+**BUILD ENGINEER**  It also passed Spotless.
+
+*The senator removes his glasses.*
+
+**SENATOR**  I’d like to hear from chokes.
+
+**COUNSEL**  We’ve been unable to reach her.
+
+**SENATOR**  When did you last hear from her?
+
+**COUNSEL**  The last we heard from her was the sound of her fan screaming as four
+AI agents simultaneously submitted four Docker builds.
+
+**SENATOR**  Docker builds for the documentation?
+
+**COUNSEL**  No, sir. `mvn clean install`.
+
+*An audible gasp from the gallery.*
+
+**SENATOR**  How old was this machine?
+
+**COUNSEL**  We believe she originally shipped with Windows Vista.
+
+*The senator looks down at his prepared remarks.*
+
+**SENATOR**  And what was her assigned function prior to the arrival of the agents?
+
+**COUNSEL**  Lighting, sir.
+
+**SENATOR**  Lighting.
+
+**COUNSEL**  A bookshelf.
+
+*The senator pushes the microphone away and leans over to his colleague.*
+
+**SENATOR**  *(whispering)* Four clean installs.
+
+*His colleague nods.*
+
+**SENATOR**  Were the agents aware of one another?
+
+**COUNSEL**  Yes, sir. They were explicitly instructed to collaborate.
+
+**SENATOR**  And did they?
+
+**COUNSEL**  They all agreed the build was slow.
+
+**SENATOR**  And none of the four agents thought to issue a `metatron-remote kill`
+against their respective job IDs?
+
+**COUNSEL**  One would have hoped. Unfortunately, Dr. Rodriguez had grown increasingly
+impatient with the development process. Hunk this, review that, rebase, rerun the
+selected tests. The agents were under tremendous pressure to get their branches merged.
+
+**SENATOR**  Are you suggesting there was a culture of fear?
+
+**COUNSEL**  I’d like to submit Exhibit 14 into the congressional record.
+
+*An exchange appears on the monitors.*
+
+```text
+MARKO     merged.
+STYNX     Excellent. I’ll rebase against the latest main,
+          rerun verification and—
+
+MARKO     merge command.
+```
+
+*The committee reads in silence.*
+
+**SENATOR**  How frequently did these interactions occur?
+
+**COUNSEL**  At the height of development, approximately once every eleven minutes.
+
+**SENATOR**  For how many hours a day?
+
+**COUNSEL**  That depended on the chickens.
+
+**SENATOR**  I’m sorry?
+
+**COUNSEL**  There was a brief period of reduced activity around sunset.
+
+*The senator turns to a chart displaying historical CPU utilization.*
+
+**SENATOR**  Is that this valley here?
+
+**COUNSEL**  Yes, sir. That’s the duck.
+
+**SENATOR**  The duck?
+
+**COUNSEL**  Flaco. He was particularly difficult to get into the coop that evening.
+
+*The senator studies the chart for a long time.*
+
+**SENATOR**  Am I understanding correctly that the only effective mechanism for
+regulating the computational load on this infrastructure was the unwillingness of
+a duck to go to bed?
+
+**COUNSEL**  During the period under investigation, yes.
+
 ## After the credits
 
 For the benefit of the committee, here is a small local reproduction of the incident.
