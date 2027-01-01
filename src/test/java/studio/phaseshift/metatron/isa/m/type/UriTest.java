@@ -477,6 +477,8 @@ public class UriTest extends AbstractObjTest {
             "<//1/a[x]>.mult(<//2/b[y]>)                 % <//1//2/a/b[x,y]>",
             "<a[{2}x{3}]>.mult(<b[{y,z},w{0,3}]>)        % <a/b[{2}x{3},{y,z},w{0,3}]>",
             "<a[x]>.mult(<b[y]>).mult(<c[z]>)            % <a[x]>.mult(<b[y]>.mult(<c[z]>))",
+            "<{a[x],b}[x]>.mult(<c[z]>)                  % <a/c[x,z]>.plus(<b/c[x,z]>)",
+            "<c[z]>.mult(<{a[x],b}[x]>)                  % <c/a[z,x]>.plus(<c/b[z,x]>)",
             "<a[x]>.plus(<b[y]>).mult(<c[z]>)            % <a/c[x,z]>.plus(<b/c[y,z]>)",
             "<a[x]>.mult(<b[y]>.plus(<c[z]>))            % <a/b[x,y]>.plus(<a/c[x,z]>)",
             "<a>.mult(<http://g/b>)                      % <//g:::a/b>",

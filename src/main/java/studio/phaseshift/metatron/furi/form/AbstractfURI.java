@@ -930,8 +930,8 @@ public abstract class AbstractfURI implements fURI {
             // leads (//{2}east/data), is a single term, its text extended as written, where taken term by term it would be
             // multiplied again without end
             final List<fURI> terms = other.branches().toList();
-            if (!(1 == terms.size() && other.equals(terms.getFirst())) && terms.stream().anyMatch(term ->
-                    !term.poly().equals(other.poly()) || term.isAbsolute() || null != term.host() || (term.hasMachine() && !other.hasMachine())))
+            if (!(1 == terms.size() && other.equals(terms.getFirst())) && (hasBranchPoly(other, terms) || terms.stream().anyMatch(term ->
+                    term.isAbsolute() || null != term.host() || (term.hasMachine() && !other.hasMachine()))))
                 return fURI.Helper.sum(terms.stream().map(this::mult));
         }
         // and so is a sum on the left whose terms name authorities of their own: such terms share no path to extend,
@@ -947,8 +947,8 @@ public abstract class AbstractfURI implements fURI {
         if (this.hasBranches()) {
             // a term that branches() returns whole is a single term here too
             final List<fURI> terms = this.branches().toList();
-            if (!(1 == terms.size() && this.equals(terms.getFirst())) && (hosted || terms.stream().anyMatch(term ->
-                    !term.poly().equals(this.poly()) || null != term.host() || (term.hasMachine() && !this.hasMachine())
+            if (!(1 == terms.size() && this.equals(terms.getFirst())) && (hosted || hasBranchPoly(this, terms) || terms.stream().anyMatch(term ->
+                    null != term.host() || (term.hasMachine() && !this.hasMachine())
                     || (other.hasMachine() && !term.path().isEmpty() && term.path().getFirst().isEmpty()))))
                 return fURI.Helper.sum(terms.stream().map(term -> term.mult(other)));
         }
@@ -1085,6 +1085,11 @@ public abstract class AbstractfURI implements fURI {
                         other.machine().stream().skip(1)).toList());
         final fURI product = other.path().isEmpty() ? located.addQ(other.qMap()) : located.extend(other);
         return product.p(this.p().mult(other.p()));
+    }
+
+    // Remove inherited positions before checking for a term's own poly. Both can spell [x].
+    private static boolean hasBranchPoly(final fURI uri, final List<fURI> terms) {
+        return (uri.hasPoly() ? uri.polyLess().branches() : terms.stream()).anyMatch(fURI::hasPoly);
     }
 
     /**

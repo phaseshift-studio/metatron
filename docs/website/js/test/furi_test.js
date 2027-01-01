@@ -192,6 +192,15 @@ test('furi — multiplication concatenates ordered poly positions without expand
     ]) assert.equal(f(left).mult(f(right)).toString(), expected);
 });
 
+test('furi — a product must not drop a branch’s own poly positions', () => {
+    for (const sum of [f('{a[x],b[y]}'), f('{a[x],b}[x]')]) {
+        assert.throws(() => sum.mult(f('c[z]')), /distinct poly positions/);
+        assert.throws(() => f('c[z]').mult(sum), /distinct poly positions/);
+        assert.equal(f('').mult(sum).toString(), sum.toString());
+    }
+    assert.equal(f('{a,b}[x]').mult(f('c[z]')).toString(), '{a,b}/c[x,z]');
+});
+
 test('furi — a machine part on the right joins the location (the rows fURITest reads)', () => {
     const wrong = [];
     for (const [uri, other, product] of sharedRows('machine-product.csv')) {

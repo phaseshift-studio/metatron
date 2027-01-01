@@ -2101,14 +2101,18 @@ class fURI {
        literal only after the first //), so no product here sees that hop */
     mult(other) {
         if (other.isZero()) return fURI.NOOBJ;
+        if (this.isEmpty() && this._span.isOne() && !this.hasPoly()) return other.p(this._point.mult(other.p()));
+        // A position belonging to a single term must travel with that term through the product.
+        // Like other products requiring the Java sum constructor, refuse to drop the association.
+        if ((this.hasBranches() && this.branches().some((term) => !arraysEqual(term.poly(), this._poly)))
+            || (other.hasBranches() && other.polyLess().branches().some((term) => term.hasPoly())))
+            throw new Error('a sum with distinct poly positions is multiplied term by term, a product only the Java port carries: '
+                + this + ' times ' + other);
         // Multiply the routes once and retain each poly position with its written coefficients.
         if (this.hasPoly() || other.hasPoly()) {
             const product = this.polyLess().mult(other.polyLess());
             return product.isZero() ? product : product.poly([...this._poly, ...other.poly()]);
         }
-        /* the empty uri is the unit, as the uri ring's one is: the other as written, the points multiplied (<> times
-           ::b:::c is ::b:::c, where extended under the location its variable would be rooted) */
-        if (this.isEmpty() && this._span.isOne()) return other.p(this._point.mult(other.p()));
         /* A NAMESPACE PREFIX IS THE DATA'S (ruling 23): data written at a location keeps it as the first segment of its
            relative uri there, so fs:a times ::b:: is ::b:::fs:a (and g:V/1 times //1 is //1:::g:V/1, a hop this port
            refuses below) */
