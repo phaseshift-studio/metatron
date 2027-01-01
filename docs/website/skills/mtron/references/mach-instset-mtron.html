@@ -374,12 +374,12 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/fascinations-mtron.html">fascinations-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/geo-instset-mtron.html">geo-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/ide-instset-mtron.html">ide-instset-mtron</a>
-                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/kernels-mtron.html">kernels-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/llm-instset-mtron.html">llm-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/m-instset-mtron.html">m-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/mach-instset-mtron.html">mach-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/math-instset-mtron.html">math-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/mtest-mtron.html">mtest-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/strct-instset-mtron.html">strct-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/sys-instset-mtron.html">sys-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/tble-instset-mtron.html">tble-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/type-system-mtron.html">type-system-mtron</a>
@@ -402,8 +402,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         </div>
                     </li>
                     <li class="skill-highlight"><a class="dropdown-item" href="../../../skills/mtron/references/distributed-computing-motifs-mtron.html"><span aria-hidden="true">★</span>distributed computing motifs</a></li>
-                    <li class="skill-highlight"><a class="dropdown-item" href="../../../skills/mtron/references/kernels-mtron.html"><span aria-hidden="true">★</span>complexity from simple recursive kernels</a></li>
-                    <li class="skill-highlight"><a class="dropdown-item" href="../../../skills/mtron/references/tble-instset-mtron.html"><span aria-hidden="true">★</span>tble instruction set (/m/db/tble)</a></li>
+                    <li class="skill-highlight"><a class="dropdown-item" href="../../../skills/mtron/references/strct-instset-mtron.html"><span aria-hidden="true">★</span>strct instruction set</a></li>
+                    <li class="skill-highlight"><a class="dropdown-item" href="../../../skills/mtron/references/tble-instset-mtron.html"><span aria-hidden="true">★</span>tble instruction set</a></li>
                 </ul>
             </li>
             <!-- SKILLS-MENU:END -->
@@ -1031,8 +1031,8 @@ mtron&gt; [a=&gt;b,b=&gt;c]{+}
 <pre><code class="language-mtron">mtron&gt; */m/mach/component/processor?docq
 ==&gt;docs::[obj=&gt;processor::T,
           args=&gt;[
-           {?}analyzer=&gt;&quot;the processor's statistics (analyzer::T), the machine's eva...&quot;,
            {?}tracer=&gt;&quot;the processor's diagnostics (tracer::T), as the compiler's ...&quot;,
+           {?}analyzer=&gt;&quot;the processor's statistics (analyzer::T), the machine's eva...&quot;,
            {?}comp=&gt;'the computers this processor minted, one per evaluation, by...',
            {?}fail=&gt;&quot;the machine's fail stack: an uncaught fail raised outside a...&quot;],
           desc=&gt;&quot;the processor contract of machine::T — a machine's executio...&quot;]
@@ -1166,10 +1166,10 @@ analysis, pulled on demand (the mtron form of a recording rule):</p>
 <pre><code class="language-mtron">mtron&gt; */m/mach/thread?docq
 ==&gt;docs::[obj=&gt;/m/mach/thread::T,
           args=&gt;[
-           {?}source=&gt;'what spawned the thread, pointed to by its vid: the thread ...',
-           {?}loop=&gt;'delay to repeat code evaluation (default is evaluate once)',
-           {?}time=&gt;'the datetime::T when the thread was started',
            code=&gt;&quot;the thread's executing code&quot;,
+           {?}time=&gt;'the datetime::T when the thread was started',
+           {?}loop=&gt;'delay to repeat code evaluation (default is evaluate once)',
+           {?}source=&gt;'what spawned the thread, pointed to by its vid: the thread ...',
            {?}rhs=&gt;'the right-hand side: the last result the thread produced, p...'],
           desc=&gt;'the thread base type']
 </code></pre>
@@ -1395,9 +1395,9 @@ while its dispatch answers a ping, a server while its socket is bound. <code>*~:
 <pre><code class="language-mtron">mtron&gt; */m/mach/network_supervisor?docq
 ==&gt;docs::[obj=&gt;network_supervisor::T,
           args=&gt;[
-           last=&gt;'check: time the latest check began; failure: peer and time ...',
-           {?}retrying=&gt;'active reconnects by peer key: failures completed, status w...',
            status=&gt;&quot;the supervisor thread's state: run, pause, or stop&quot;,
+           {?}retrying=&gt;'active reconnects by peer key: failures completed, status w...',
+           last=&gt;'check: time the latest check began; failure: peer and time ...',
            retry=&gt;'maximum consecutive failed reconnects per peer (default 5, ...'],
           desc=&gt;&quot;the per-level reconciler that keeps a network's index true:...&quot;,
           example=&gt;['network_supervisor::[=&gt;] [-- start supervising the current ...']]

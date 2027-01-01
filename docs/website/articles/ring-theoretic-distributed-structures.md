@@ -169,16 +169,16 @@ machine (the coordinator).
 ```mtron
 mtron> import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr)
 mtron> [//0,//1].clstr:harvest()
-==>[//0=>ws://localhost:39447/mtron,
-    //1=>ws://localhost:36525/mtron]
+==>[//0=>ws://localhost:35811/mtron,
+    //1=>ws://localhost:34139/mtron]
 ```
 The coordinator is aware of the other two nodes as identified by its respective network prefix table.
 The peers acknowledge no peers.
 
 ```mtron
 mtron> *::net/prefix
-==>[//0=>ws://localhost:39447/mtron,
-    //1=>ws://localhost:36525/mtron]
+==>[//0=>ws://localhost:35811/mtron,
+    //1=>ws://localhost:34139/mtron]
 mtron> *//0::net/prefix
 ==>[=>]
 mtron> *//1::net/prefix
@@ -300,16 +300,16 @@ and the coordinator combines the two replies.
 
 ```mtron
 mtron> {0,10}random(10000)-<[_,hash(<//{0,1}/data/weather>)]
-==>[9360,//1/data/weather]
-==>[2216,//0/data/weather]
-==>[4812,//0/data/weather]
-==>[3808,//1/data/weather]
-==>[6115,//1/data/weather]
-==>[2840,//0/data/weather]
-==>[2173,//1/data/weather]
-==>[9422,//0/data/weather]
-==>[5664,//0/data/weather]
-==>[5726,//1/data/weather]
+==>[2028,//1/data/weather]
+==>[4073,//1/data/weather]
+==>[1639,//1/data/weather]
+==>[7022,//0/data/weather]
+==>[9208,//1/data/weather]
+==>[7595,//0/data/weather]
+==>[8072,//1/data/weather]
+==>[6411,//1/data/weather]
+==>[7136,//1/data/weather]
+==>[1701,//1/data/weather]
 ```
 </aside>
 
@@ -495,15 +495,15 @@ mtron> *</data/weather/+/>.(station=>rel::T){
          rng()>>readings.map(-<[_=>*station.dom()])
        }.sum?rec<=rec{*}().to(by_reading)
 ==>[16=>{mesa_ridge,santa_fe},
+    23=>taos,
     17=>mesa_ridge,
     18=>{mesa_ridge,santa_fe},
     21=>taos,
     22=>taos,
     15=>santa_fe,
-    32=>nvidia_blackwell,
-    23=>taos,
     30=>nvidia_blackwell,
-    31=>nvidia_blackwell]
+    31=>nvidia_blackwell,
+    32=>nvidia_blackwell]
 mtron> [santa_fe=>'Santa Fe'].to(by_station)
 ==>[santa_fe=>'Santa Fe']
 mtron> *by_reading.mult(*by_station).to(named_readings)

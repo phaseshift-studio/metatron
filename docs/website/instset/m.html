@@ -374,12 +374,12 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/fascinations-mtron.html">fascinations-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/geo-instset-mtron.html">geo-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/ide-instset-mtron.html">ide-instset-mtron</a>
-                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/kernels-mtron.html">kernels-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/llm-instset-mtron.html">llm-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/m-instset-mtron.html">m-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/mach-instset-mtron.html">mach-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/math-instset-mtron.html">math-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/mtest-mtron.html">mtest-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/strct-instset-mtron.html">strct-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/sys-instset-mtron.html">sys-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/tble-instset-mtron.html">tble-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/type-system-mtron.html">type-system-mtron</a>
@@ -402,8 +402,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         </div>
                     </li>
                     <li class="skill-highlight"><a class="dropdown-item" href="../skills/mtron/references/distributed-computing-motifs-mtron.html"><span aria-hidden="true">★</span>distributed computing motifs</a></li>
-                    <li class="skill-highlight"><a class="dropdown-item" href="../skills/mtron/references/kernels-mtron.html"><span aria-hidden="true">★</span>complexity from simple recursive kernels</a></li>
-                    <li class="skill-highlight"><a class="dropdown-item" href="../skills/mtron/references/tble-instset-mtron.html"><span aria-hidden="true">★</span>tble instruction set (/m/db/tble)</a></li>
+                    <li class="skill-highlight"><a class="dropdown-item" href="../skills/mtron/references/strct-instset-mtron.html"><span aria-hidden="true">★</span>strct instruction set</a></li>
+                    <li class="skill-highlight"><a class="dropdown-item" href="../skills/mtron/references/tble-instset-mtron.html"><span aria-hidden="true">★</span>tble instruction set</a></li>
                 </ul>
             </li>
             <!-- SKILLS-MENU:END -->
@@ -659,7 +659,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <p class="instset-desc">the core instruction set of metatron containing the base types and useful instructions to manipulate them</p>
     </div>
     <div class="instset-masthead-meta">
-        <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">74</span><span class="instset-stat-l">types</span></div><div class="instset-stat"><span class="instset-stat-n">429</span><span class="instset-stat-l">insts</span></div><div class="instset-stat"><span class="instset-stat-n">3</span><span class="instset-stat-l">spaces</span></div><div class="instset-stat"><span class="instset-stat-n">27</span><span class="instset-stat-l">rewrites</span></div></div>
+        <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">74</span><span class="instset-stat-l">types</span></div><div class="instset-stat"><span class="instset-stat-n">430</span><span class="instset-stat-l">insts</span></div><div class="instset-stat"><span class="instset-stat-n">3</span><span class="instset-stat-l">spaces</span></div><div class="instset-stat"><span class="instset-stat-n">27</span><span class="instset-stat-l">rewrites</span></div></div>
         <div class="instset-meta-foot">
             <div class="instset-formats"><span class="instset-formats-label">skill:</span><a class="article-format" href="../skills/mtron/references/m-instset-mtron.html">html</a><a class="article-format" href="../skills/mtron/references/m-instset-mtron.md">md</a></div>
             <span class="instset-built">built January 1, 2027</span>
@@ -683,7 +683,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 <div id="flush-collapseOne" class="accordion-collapse collapse"
                     aria-labelledby="flush-headingOne" data-bs-parent="#accordionInstSet">
                     <div class="accordion-body">
-                        <pre><code class="hljs language-mtron">/m/instset::[q=&gt;[
+                        <pre><code class="hljs language-mtron">/m/instset::[pattern=&gt;/m/#,
+             q=&gt;[
               docq::[
                pattern=&gt;docq,
                pre_read=&gt;inst(uri::T){&lt;j&gt;},
@@ -695,7 +696,6 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                pre_read=&gt;inst(uri::T){&lt;j&gt;},
                pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
                obj=&gt;/m/instset::[q=&gt;[,]]]],
-             pattern=&gt;/m/#,
              type=&gt;[
               rec::T[?[
                module=&gt;uri::T,
@@ -1193,6 +1193,39 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
               qproc::T[][ctor?partq&lt;=(){&lt;j&gt;}]@/m/qproc/partq,
               qproc::T[][ctor?mimeq&lt;=(){&lt;j&gt;}]@/m/qproc/mimeq,
               qproc::T[][ctor?lockq&lt;=(){&lt;j&gt;}]@/m/qproc/lockq],
+             const=&gt;[,],
+             rewrite=&gt;[
+              /m/inst/rewrite/profile_analysis?code{?}&lt;=code&amp;zindex=1000(){&lt;j&gt;},
+              /m/inst/rewrite/theory_unit_removal?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/map_nest?code{?}&lt;=code([map(map(f::T))=&gt;map(f::T)]){&lt;j&gt;},
+              /m/inst/rewrite/form_map_unwrap?code{?}&lt;=code([map(f::T)=&gt;f::T]){&lt;j&gt;},
+              /m/inst/rewrite/law_involution?code{?}&lt;=code([op().op()=&gt;id()]){&lt;j&gt;},
+              /m/inst/rewrite/law_idempotent?code{?}&lt;=code([op().op()=&gt;op()]){&lt;j&gt;},
+              /m/inst/rewrite/law_monoidic?code{?}&lt;=code([op().op()=&gt;op()]){&lt;j&gt;},
+              /m/inst/rewrite/law_poset?code{?}&lt;=code([
+                                                       is(op(a::T)).is(op(b::T))=&gt;is(op(b::T)),
+                                                       is(op(b::T)).is(op(a::T))=&gt;is(op(b::T)),
+                                                       filter(op(a::T)).filter(op(b::T))=&gt;filter(op(b::T)),
+                                                       filter(op(b::T)).filter(op(a::T))=&gt;filter(op(b::T))]){&lt;j&gt;},
+              /m/inst/rewrite/law_absorbing?code{?}&lt;=code([{+}#?&lt;=#{*}({*}#::T).op()=&gt;op()]){&lt;j&gt;},
+              /m/inst/rewrite/else_after_count?code{?}&lt;=code([count().else(#::T)=&gt;count()]){&lt;j&gt;},
+              /m/inst/rewrite/filter_float?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/law_window?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/range_skip_take?code{?}&lt;=code([range(i::T,n::T)=&gt;skip(i::T).take(n::T)]){&lt;j&gt;},
+              /m/inst/rewrite/inverse_cancellation?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/derivation_contraction?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/branch_factor?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/branch_collapse?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/branch_inline?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/split_merge_collapse?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/split_merge_left_factor?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/split_merge_right_factor?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/explain_analysis?code{?}&lt;=code&amp;zindex=1000(){&lt;j&gt;},
+              /m/inst/rewrite/explain_equation?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/explain_topology?code{?}&lt;=code(){&lt;j&gt;},
+              /m/inst/rewrite/pred_extract(){&lt;j&gt;},
+              /m/inst/rewrite/law_bsp?code{?}&lt;=code&amp;zindex=500&amp;pre=[/m/db/+/inst/rewrite](){&lt;j&gt;},
+              /m/inst/rewrite/law_shard?code{?}&lt;=code&amp;zindex=500&amp;pre=[/m/db/+/inst/rewrite](){&lt;j&gt;}],
              inst=&gt;[
               run?rec&lt;=mtest(){&lt;j&gt;},
               run?&lt;=mdoc(){&lt;j&gt;},
@@ -1576,40 +1609,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
               save?#&lt;=#(){&lt;j&gt;},
               ctor(),
               lcd?#{?}&lt;=(#{*}::T){&lt;j&gt;},
-              as?str&lt;=docs(str::T){&lt;j&gt;}],
-             rewrite=&gt;[
-              /m/inst/rewrite/profile_analysis?code{?}&lt;=code&amp;zindex=1000(){&lt;j&gt;},
-              /m/inst/rewrite/theory_unit_removal?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/map_nest?code{?}&lt;=code([map(map(f::T))=&gt;map(f::T)]){&lt;j&gt;},
-              /m/inst/rewrite/form_map_unwrap?code{?}&lt;=code([map(f::T)=&gt;f::T]){&lt;j&gt;},
-              /m/inst/rewrite/law_involution?code{?}&lt;=code([op().op()=&gt;id()]){&lt;j&gt;},
-              /m/inst/rewrite/law_idempotent?code{?}&lt;=code([op().op()=&gt;op()]){&lt;j&gt;},
-              /m/inst/rewrite/law_monoidic?code{?}&lt;=code([op().op()=&gt;op()]){&lt;j&gt;},
-              /m/inst/rewrite/law_poset?code{?}&lt;=code([
-                                                       is(op(a::T)).is(op(b::T))=&gt;is(op(b::T)),
-                                                       is(op(b::T)).is(op(a::T))=&gt;is(op(b::T)),
-                                                       filter(op(a::T)).filter(op(b::T))=&gt;filter(op(b::T)),
-                                                       filter(op(b::T)).filter(op(a::T))=&gt;filter(op(b::T))]){&lt;j&gt;},
-              /m/inst/rewrite/law_absorbing?code{?}&lt;=code([{+}#?&lt;=#{*}({*}#::T).op()=&gt;op()]){&lt;j&gt;},
-              /m/inst/rewrite/else_after_count?code{?}&lt;=code([count().else(#::T)=&gt;count()]){&lt;j&gt;},
-              /m/inst/rewrite/filter_float?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/law_window?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/range_skip_take?code{?}&lt;=code([range(i::T,n::T)=&gt;skip(i::T).take(n::T)]){&lt;j&gt;},
-              /m/inst/rewrite/inverse_cancellation?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/derivation_contraction?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/branch_factor?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/branch_collapse?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/branch_inline?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/split_merge_collapse?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/split_merge_left_factor?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/split_merge_right_factor?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/explain_analysis?code{?}&lt;=code&amp;zindex=1000(){&lt;j&gt;},
-              /m/inst/rewrite/explain_equation?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/explain_topology?code{?}&lt;=code(){&lt;j&gt;},
-              /m/inst/rewrite/pred_extract(){&lt;j&gt;},
-              /m/inst/rewrite/law_bsp?code{?}&lt;=code&amp;zindex=500&amp;pre=[/m/db/+/inst/rewrite](){&lt;j&gt;},
-              /m/inst/rewrite/law_shard?code{?}&lt;=code&amp;zindex=500&amp;pre=[/m/db/+/inst/rewrite](){&lt;j&gt;}],
-             const=&gt;[,]]@/m</code></pre>
+              as?str&lt;=docs(str::T){&lt;j&gt;}]]@/m</code></pre>
                     </div>
                 </div>
             </div>
@@ -4615,10 +4615,10 @@ true.or(_,not(_))  [-- true -- ]</code></pre>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}equation" class="text-light">{?}equation</a> <span class="text-light">=&gt;</span> <a href="#"the equation the chain realizes, in unicode (Marko, 2026-11-30): the expression as written = the plan that runs, Σ(g·g) = Σₚ Σ((Δₚg)·g); desc.rewrite's explanation holds the term as written alone"" class="text-info">&quot;the equation the chain realizes, in unicode (Marko, 2026-11-30): the expression as written = the plan that runs, Σ(g·g) = Σₚ Σ((Δₚg)·g); desc.rewrite&#39;s explanation holds the term as written alone&quot;</a>
-  <a href="#desc" class="text-light">desc</a> <span class="text-light">=&gt;</span> <a href="#"expression-level metadata of the COMPILED chain: whole-expression dom__rng, inst count, and the rewrite chain — desc.rewrite is the SUBMITTED expression's explanation ({?}), which terminates the chain (noobj)"" class="text-info">rng, inst count, and the rewrite chain — desc.rewrite is the SUBMITTED expression&#39;s explanation ({?}), which terminates the chain (noobj)&quot;</a>
-  <a href="#format" class="text-light">format</a> <span class="text-light">=&gt;</span> <a href="#'lazily constructed pretty-print format (the current text table) — a lazy inst, materialized interactively'" class="text-info">&#39;lazily constructed pretty-print format (the current text table) — a lazy inst, materialized interactively&#39;</a>
-  <a href="#{?}ext" class="text-light">{?}ext</a> <span class="text-light">=&gt;</span> <a href="#"the explain extensions (Marko, 2026-11-20): rewrites beside explain_analysis, each writing its rec at ext__<name> (ext__topology) and appending that rec's format to this one's"" class="text-info">topology) and appending that rec&#39;s format to this one&#39;s&quot;</a>
   <a href="#per_inst" class="text-light">per_inst</a> <span class="text-light">=&gt;</span> <a href="#"lst of per-instruction stage recs (op__dom__rng__args__f__form__c_dom__c_rng) — args are the real objs, not their string renderings; f is the wrapped function ('<j>' = java__opaque)"" class="text-info">opaque)&quot;</a>
+  <a href="#{?}ext" class="text-light">{?}ext</a> <span class="text-light">=&gt;</span> <a href="#"the explain extensions (Marko, 2026-11-20): rewrites beside explain_analysis, each writing its rec at ext__<name> (ext__topology) and appending that rec's format to this one's"" class="text-info">topology) and appending that rec&#39;s format to this one&#39;s&quot;</a>
+  <a href="#format" class="text-light">format</a> <span class="text-light">=&gt;</span> <a href="#'lazily constructed pretty-print format (the current text table) — a lazy inst, materialized interactively'" class="text-info">&#39;lazily constructed pretty-print format (the current text table) — a lazy inst, materialized interactively&#39;</a>
+  <a href="#desc" class="text-light">desc</a> <span class="text-light">=&gt;</span> <a href="#"expression-level metadata of the COMPILED chain: whole-expression dom__rng, inst count, and the rewrite chain — desc.rewrite is the SUBMITTED expression's explanation ({?}), which terminates the chain (noobj)"" class="text-info">rng, inst count, and the rewrite chain — desc.rewrite is the SUBMITTED expression&#39;s explanation ({?}), which terminates the chain (noobj)&quot;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -8066,22 +8066,22 @@ cs:src/#?lockq -&gt; noobj                                             [-- relea
     <p class="mb-0 text-light"> a structured profile report produced by profile(); a distributed profile nests its places&#39; reports</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}leaf" class="text-light">{?}leaf</a> <span class="text-light">=&gt;</span> <a href="#'the leaves below this report: how many (count), the objs their runs carried (c_sum) and their summed apply (time)'" class="text-info">&#39;the leaves below this report: how many (count), the objs their runs carried (c_sum) and their summed apply (time)&#39;</a>
-  <a href="#stage" class="text-light">stage</a> <span class="text-light">=&gt;</span> <a href="#'per-pipeline-stage min__max wall-clock timings (rewrite__resolve__apply)'" class="text-info">apply)&#39;</a>
-  <a href="#format" class="text-light">format</a> <span class="text-light">=&gt;</span> <a href="#'lazily constructed pretty print format'" class="text-info">&#39;lazily constructed pretty print format&#39;</a>
-  <a href="#flow" class="text-light">flow</a> <span class="text-light">=&gt;</span> <a href="#'bulk-compression flow (monads propagated vs coefficient sum)'" class="text-info">&#39;bulk-compression flow (monads propagated vs coefficient sum)&#39;</a>
-  <a href="#apply" class="text-light">apply</a> <span class="text-light">=&gt;</span> <a href="#'processor sub-stages (split__apply__next)'" class="text-info">next)&#39;</a>
-  <a href="#rewrite" class="text-light">rewrite</a> <span class="text-light">=&gt;</span> <a href="#'per-rewrite-rule instruction reduction (rules + net total)'" class="text-info">&#39;per-rewrite-rule instruction reduction (rules + net total)&#39;</a>
-  <a href="#insts" class="text-light">insts</a> <span class="text-light">=&gt;</span> <a href="#'the resolved instruction count'" class="text-info">&#39;the resolved instruction count&#39;</a>
-  <a href="#resolve" class="text-light">resolve</a> <span class="text-light">=&gt;</span> <a href="#'resolve sub-stages (inst-resolve__generic-binding__inst-composition)'" class="text-info">inst-composition)&#39;</a>
-  <a href="#{?}place" class="text-light">{?}place</a> <span class="text-light">=&gt;</span> <a href="#"a distributed profile's places: each lane's report, keyed by the place it was dealt to, named as the topology names it (____0, else ____host:port, ____local at home)"" class="text-info">local at home)&quot;</a>
-  <a href="#{?}machine" class="text-light">{?}machine</a> <span class="text-light">=&gt;</span> <a href="#'the machine the report was made on: its host, its vid and its process id'" class="text-info">&#39;the machine the report was made on: its host, its vid and its process id&#39;</a>
-  <a href="#per_inst" class="text-light">per_inst</a> <span class="text-light">=&gt;</span> <a href="#'per-instruction monad__coefficient flow + time'" class="text-info">coefficient flow + time&#39;</a>
-  <a href="#{?}path" class="text-light">{?}path</a> <span class="text-light">=&gt;</span> <a href="#'the critical path: the slowest place at each level, from here down to a leaf'" class="text-info">&#39;the critical path: the slowest place at each level, from here down to a leaf&#39;</a>
-  <a href="#{?}level" class="text-light">{?}level</a> <span class="text-light">=&gt;</span> <a href="#"per level below this report, the places' apply: count, min, max and total"" class="text-info">&quot;per level below this report, the places&#39; apply: count, min, max and total&quot;</a>
-  <a href="#{?}depth" class="text-light">{?}depth</a> <span class="text-light">=&gt;</span> <a href="#'the levels of places below this report (a star is 1)'" class="text-info">&#39;the levels of places below this report (a star is 1)&#39;</a>
-  <a href="#cache" class="text-light">cache</a> <span class="text-light">=&gt;</span> <a href="#'type-graph cache hit__miss__hit-rate'" class="text-info">hit-rate&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#stage" class="text-light">stage</a> <span class="text-light">=&gt;</span> <a href="#'per-pipeline-stage min__max wall-clock timings (rewrite__resolve__apply)'" class="text-info">apply)&#39;</a>
+  <a href="#{?}leaf" class="text-light">{?}leaf</a> <span class="text-light">=&gt;</span> <a href="#'the leaves below this report: how many (count), the objs their runs carried (c_sum) and their summed apply (time)'" class="text-info">&#39;the leaves below this report: how many (count), the objs their runs carried (c_sum) and their summed apply (time)&#39;</a>
   <a href="#{?}ext" class="text-light">{?}ext</a> <span class="text-light">=&gt;</span> <a href="#'named child reports, each with its own format'" class="text-info">&#39;named child reports, each with its own format&#39;</a>
+  <a href="#cache" class="text-light">cache</a> <span class="text-light">=&gt;</span> <a href="#'type-graph cache hit__miss__hit-rate'" class="text-info">hit-rate&#39;</a>
+  <a href="#{?}depth" class="text-light">{?}depth</a> <span class="text-light">=&gt;</span> <a href="#'the levels of places below this report (a star is 1)'" class="text-info">&#39;the levels of places below this report (a star is 1)&#39;</a>
+  <a href="#{?}level" class="text-light">{?}level</a> <span class="text-light">=&gt;</span> <a href="#"per level below this report, the places' apply: count, min, max and total"" class="text-info">&quot;per level below this report, the places&#39; apply: count, min, max and total&quot;</a>
+  <a href="#{?}path" class="text-light">{?}path</a> <span class="text-light">=&gt;</span> <a href="#'the critical path: the slowest place at each level, from here down to a leaf'" class="text-info">&#39;the critical path: the slowest place at each level, from here down to a leaf&#39;</a>
+  <a href="#per_inst" class="text-light">per_inst</a> <span class="text-light">=&gt;</span> <a href="#'per-instruction monad__coefficient flow + time'" class="text-info">coefficient flow + time&#39;</a>
+  <a href="#{?}machine" class="text-light">{?}machine</a> <span class="text-light">=&gt;</span> <a href="#'the machine the report was made on: its host, its vid and its process id'" class="text-info">&#39;the machine the report was made on: its host, its vid and its process id&#39;</a>
+  <a href="#{?}place" class="text-light">{?}place</a> <span class="text-light">=&gt;</span> <a href="#"a distributed profile's places: each lane's report, keyed by the place it was dealt to, named as the topology names it (____0, else ____host:port, ____local at home)"" class="text-info">local at home)&quot;</a>
+  <a href="#resolve" class="text-light">resolve</a> <span class="text-light">=&gt;</span> <a href="#'resolve sub-stages (inst-resolve__generic-binding__inst-composition)'" class="text-info">inst-composition)&#39;</a>
+  <a href="#insts" class="text-light">insts</a> <span class="text-light">=&gt;</span> <a href="#'the resolved instruction count'" class="text-info">&#39;the resolved instruction count&#39;</a>
+  <a href="#rewrite" class="text-light">rewrite</a> <span class="text-light">=&gt;</span> <a href="#'per-rewrite-rule instruction reduction (rules + net total)'" class="text-info">&#39;per-rewrite-rule instruction reduction (rules + net total)&#39;</a>
+  <a href="#apply" class="text-light">apply</a> <span class="text-light">=&gt;</span> <a href="#'processor sub-stages (split__apply__next)'" class="text-info">next)&#39;</a>
+  <a href="#flow" class="text-light">flow</a> <span class="text-light">=&gt;</span> <a href="#'bulk-compression flow (monads propagated vs coefficient sum)'" class="text-info">&#39;bulk-compression flow (monads propagated vs coefficient sum)&#39;</a>
+  <a href="#format" class="text-light">format</a> <span class="text-light">=&gt;</span> <a href="#'lazily constructed pretty print format'" class="text-info">&#39;lazily constructed pretty print format&#39;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -10462,7 +10462,7 @@ a/b/c/                           [-- relative/branch uri            --]
     
 </div>
 </div><div class="container-xxl mb-4" id="instructions">
-    <h3 class="text-primary mb-3">insts <span class="pill-label badge bg-success">429</span></h3>
+    <h3 class="text-primary mb-3">insts <span class="pill-label badge bg-success">430</span></h3>
     <p class="text-muted instset-doc-small-code" style="max-width:1100px;">
         An inst::T contributed by another instruction set is documented at the set that declared it.
     </p>
@@ -10474,7 +10474,7 @@ a/b/c/                           [-- relative/branch uri            --]
             placeholder="filter by keyword" autocomplete="off" writecheck="false"
             aria-controls="instructions" aria-describedby="instset-inst-filter-count">
         <span id="instset-inst-filter-count" class="instset-inst-filter-count text-muted"
-            aria-live="polite" aria-atomic="true">showing 429 of 429</span>
+            aria-live="polite" aria-atomic="true">showing 430 of 430</span>
     </div>
 </div>
     <div class="card mb-3 instset-inst-card" id="__m__inst__active">
@@ -10918,23 +10918,27 @@ a/b/c/                           [-- relative/branch uri            --]
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-66-tab').click();document.getElementById('__m__inst__as-doc-66').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?pipe_str&lt;=adj_rec(pipe_str::T){&lt;j&gt;}</code> <a href="m_strct.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/strct — documented there as well">defined by strct</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-66-tab').click();document.getElementById('__m__inst__as-doc-66').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?pipe_str&lt;=lst{*}(pipe_str::T){&lt;j&gt;}</code> <a href="m_strct.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/strct — documented there as well">defined by strct</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-67-tab').click();document.getElementById('__m__inst__as-doc-67').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?mtrx_str&lt;=adj_rec(mtrx_str::T){&lt;j&gt;}</code> <a href="m_strct.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/strct — documented there as well">defined by strct</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-67-tab').click();document.getElementById('__m__inst__as-doc-67').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?pipe_str&lt;=adj_rec(pipe_str::T){&lt;j&gt;}</code> <a href="m_strct.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/strct — documented there as well">defined by strct</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-68-tab').click();document.getElementById('__m__inst__as-doc-68').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?adj_rec&lt;=mtrx_str(adj_rec::T){&lt;j&gt;}</code> <a href="m_strct.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/strct — documented there as well">defined by strct</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-68-tab').click();document.getElementById('__m__inst__as-doc-68').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?mtrx_str&lt;=adj_rec(mtrx_str::T){&lt;j&gt;}</code> <a href="m_strct.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/strct — documented there as well">defined by strct</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-69-tab').click();document.getElementById('__m__inst__as-doc-69').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?project&lt;=uri(project::T){&lt;j&gt;}</code> <a href="m_dev_ide.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/dev/ide — documented there as well">defined by ide</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-69-tab').click();document.getElementById('__m__inst__as-doc-69').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?adj_rec&lt;=mtrx_str(adj_rec::T){&lt;j&gt;}</code> <a href="m_strct.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/strct — documented there as well">defined by strct</a></pre>
 
 </div>
 <div class="variant-row">
-<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-70-tab').click();document.getElementById('__m__inst__as-doc-70').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?skill&lt;=project(#::T){&lt;j&gt;}</code> <a href="m_dev_ide.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/dev/ide — documented there as well">defined by ide</a></pre>
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-70-tab').click();document.getElementById('__m__inst__as-doc-70').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?project&lt;=uri(project::T){&lt;j&gt;}</code> <a href="m_dev_ide.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/dev/ide — documented there as well">defined by ide</a></pre>
+
+</div>
+<div class="variant-row">
+<pre class="mb-1 clickable-signature" style="font-size:0.85rem;cursor:pointer;" onclick="document.getElementById('__m__inst__as-doc-71-tab').click();document.getElementById('__m__inst__as-doc-71').scrollIntoView({behavior:'smooth',block:'center'});"><code class="language-mtron">as?skill&lt;=project(#::T){&lt;j&gt;}</code> <a href="m_dev_ide.html#defined-__m__inst__as" class="badge bg-info text-decoration-none ms-1" title="defined by /m/dev/ide — documented there as well">defined by ide</a></pre>
 
 </div>
 <div class="variant-row">
@@ -11448,6 +11452,13 @@ a/b/c/                           [-- relative/branch uri            --]
         type="button" role="tab" aria-selected="false"
         style="font-size:0.75rem;max-width:60px;">
         <i class="bi bi-info-circle me-1"></i> 71
+    </button>
+</li><li class="nav-item" role="presentation">
+    <button class="nav-link py-1 px-2  text-start h-100"
+        id="__m__inst__as-doc-71-tab" data-bs-toggle="pill" data-bs-target="#__m__inst__as-doc-71"
+        type="button" role="tab" aria-selected="false"
+        style="font-size:0.75rem;max-width:60px;">
+        <i class="bi bi-info-circle me-1"></i> 72
     </button>
 </li>
     </ul>
@@ -12087,23 +12098,29 @@ retypes the obj&#39;s type/identity, not its value</p>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__as-doc-66" role="tabpanel" aria-labelledby="__m__inst__as-doc-66-tab">
     <div class="card-body border-top py-2">
+    <p class="mb-0 text-light"> draw bounding boxes on one grid, reserving gaps between distinct edges where space permits</p>
+</div><div class="card-body py-2">
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#[west,south,east,north] lists of four finite reals" class="text-info">[west,south,east,north] lists of four finite reals</a> <span class="text-light">=&gt;</span> <a href="#a schematic drawing with independently scaled axes and north at the top" class="text-success">a schematic drawing with independently scaled axes and north at the top</a></pre>
+</div>
+</div><div class="tab-pane fade " id="__m__inst__as-doc-67" role="tabpanel" aria-labelledby="__m__inst__as-doc-67-tab">
+    <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> draw the directed edges of an adjacency record</p>
 </div><div class="card-body py-2">
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#the outgoing neighbors of each vertex" class="text-info">the outgoing neighbors of each vertex</a> <span class="text-light">=&gt;</span> <a href="#the directed graph as a pipe diagram" class="text-success">the directed graph as a pipe diagram</a></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-67" role="tabpanel" aria-labelledby="__m__inst__as-doc-67-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-68" role="tabpanel" aria-labelledby="__m__inst__as-doc-68-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> display edge coefficients with sources in rows and destinations in columns</p>
 </div><div class="card-body py-2">
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a record of outgoing neighbors keyed by source" class="text-info">a record of outgoing neighbors keyed by source</a> <span class="text-light">=&gt;</span> <a href="#a square adjacency matrix with the same vertex order on both axes" class="text-success">a square adjacency matrix with the same vertex order on both axes</a></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-68" role="tabpanel" aria-labelledby="__m__inst__as-doc-68-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-69" role="tabpanel" aria-labelledby="__m__inst__as-doc-69-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> read each cell of an adjacency matrix that is not a dot as an edge from its row to its column</p>
 </div><div class="card-body py-2">
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#an adjacency matrix: a header of vertex labels, then a row of cells for each source" class="text-info">an adjacency matrix: a header of vertex labels, then a row of cells for each source</a> <span class="text-light">=&gt;</span> <a href="#a record of outgoing neighbors keyed by source, in the order of the row labels" class="text-success">a record of outgoing neighbors keyed by source, in the order of the row labels</a></pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-69" role="tabpanel" aria-labelledby="__m__inst__as-doc-69-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-70" role="tabpanel" aria-labelledby="__m__inst__as-doc-70-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> generate an project obj used to orient monads through project source
 retypes the obj&#39;s type/identity, not its value</p>
@@ -12117,7 +12134,7 @@ retypes the obj&#39;s type/identity, not its value</p>
          {?}code=>#::T]]@__m__dev__ide__project" class="text-light">project</a> <span class="text-light">=&gt;</span> <a href="#'the project type'" class="text-info">&#39;the project type&#39;</a>
 </pre>
 </div>
-</div><div class="tab-pane fade " id="__m__inst__as-doc-70" role="tabpanel" aria-labelledby="__m__inst__as-doc-70-tab">
+</div><div class="tab-pane fade " id="__m__inst__as-doc-71" role="tabpanel" aria-labelledby="__m__inst__as-doc-71-tab">
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"><span class="spec-chip spec-typer">typer</span> as engineering becomes agent-dependent, the workspace manifest is no longer &quot;how to build&quot; but &quot;how to work here&quot; — and &quot;how to work here&quot; is the skill structure; what stays distinct is the lifecycle, which is precisely why the bridge is an as-view and not a refinement.
 retypes the obj&#39;s type/identity, not its value</p>
@@ -16930,9 +16947,9 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
     <small class="text-muted fw-bold">sig:</small>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#any obj" class="text-info">any obj</a> <span class="text-light">=&gt;</span> <a href="#the repeated application results" class="text-success">the repeated application results</a></pre><small class="text-muted fw-bold mt-2 d-block">args:</small>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}until" class="text-light">{?}until</a> <span class="text-light">=&gt;</span> <a href="#'the exit predicate (true stops the loop)'" class="text-info">&#39;the exit predicate (true stops the loop)&#39;</a>
-  <a href="#{?}esc" class="text-light">{?}esc</a> <span class="text-light">=&gt;</span> <a href="#'the escape predicate'" class="text-info">&#39;the escape predicate&#39;</a>
-  <a href="#code" class="text-light">code</a> <span class="text-light">=&gt;</span> <a href="#'the code to repeat'" class="text-info">&#39;the code to repeat&#39;</a>
   <a href="#{?}emit" class="text-light">{?}emit</a> <span class="text-light">=&gt;</span> <a href="#'the emit predicate'" class="text-info">&#39;the emit predicate&#39;</a>
+  <a href="#code" class="text-light">code</a> <span class="text-light">=&gt;</span> <a href="#'the code to repeat'" class="text-info">&#39;the code to repeat&#39;</a>
+  <a href="#{?}esc" class="text-light">{?}esc</a> <span class="text-light">=&gt;</span> <a href="#'the escape predicate'" class="text-info">&#39;the escape predicate&#39;</a>
 </pre>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__inst__reverse">

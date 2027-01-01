@@ -374,12 +374,12 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/fascinations-mtron.html">fascinations-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/geo-instset-mtron.html">geo-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/ide-instset-mtron.html">ide-instset-mtron</a>
-                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/kernels-mtron.html">kernels-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/llm-instset-mtron.html">llm-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/m-instset-mtron.html">m-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/mach-instset-mtron.html">mach-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/math-instset-mtron.html">math-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/mtest-mtron.html">mtest-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/strct-instset-mtron.html">strct-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/sys-instset-mtron.html">sys-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/tble-instset-mtron.html">tble-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/type-system-mtron.html">type-system-mtron</a>
@@ -402,8 +402,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         </div>
                     </li>
                     <li class="skill-highlight"><a class="dropdown-item" href="../../../skills/mtron/references/distributed-computing-motifs-mtron.html"><span aria-hidden="true">★</span>distributed computing motifs</a></li>
-                    <li class="skill-highlight"><a class="dropdown-item" href="../../../skills/mtron/references/kernels-mtron.html"><span aria-hidden="true">★</span>complexity from simple recursive kernels</a></li>
-                    <li class="skill-highlight"><a class="dropdown-item" href="../../../skills/mtron/references/tble-instset-mtron.html"><span aria-hidden="true">★</span>tble instruction set (/m/db/tble)</a></li>
+                    <li class="skill-highlight"><a class="dropdown-item" href="../../../skills/mtron/references/strct-instset-mtron.html"><span aria-hidden="true">★</span>strct instruction set</a></li>
+                    <li class="skill-highlight"><a class="dropdown-item" href="../../../skills/mtron/references/tble-instset-mtron.html"><span aria-hidden="true">★</span>tble instruction set</a></li>
                 </ul>
             </li>
             <!-- SKILLS-MENU:END -->
@@ -795,7 +795,7 @@ mtron&gt; celsius::25.0.normalize()
 </table>
 <h5>construction</h5>
 <pre><code class="language-mtron">mtron&gt; datetime_now()
-==&gt;datetime::&lt;//2027.01:1/01/17/14/584?tz=-0700&gt;
+==&gt;datetime::&lt;//2027.01:1/02/48/54/409?tz=-0700&gt;
 mtron&gt; [host=&gt;&lt;2024.12&gt;,port=&gt;25,path=&gt;[&lt;&gt;,&lt;09&gt;,&lt;00&gt;,&lt;00&gt;,&lt;000&gt;],
         c=&gt;[min=&gt;1,max=&gt;1],q=&gt;[tz=&gt;'-0500']].as(uri::T).as(datetime::T)
 ==&gt;datetime::&lt;//2024.12:25/09/00/00/000?tz=-0500&gt;

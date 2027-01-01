@@ -374,12 +374,12 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/fascinations-mtron.html">fascinations-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/geo-instset-mtron.html">geo-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/ide-instset-mtron.html">ide-instset-mtron</a>
-                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/kernels-mtron.html">kernels-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/llm-instset-mtron.html">llm-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/m-instset-mtron.html">m-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/mach-instset-mtron.html">mach-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/math-instset-mtron.html">math-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/mtest-mtron.html">mtest-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/strct-instset-mtron.html">strct-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/sys-instset-mtron.html">sys-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/tble-instset-mtron.html">tble-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/references/type-system-mtron.html">type-system-mtron</a>
@@ -402,8 +402,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         </div>
                     </li>
                     <li class="skill-highlight"><a class="dropdown-item" href="../skills/mtron/references/distributed-computing-motifs-mtron.html"><span aria-hidden="true">★</span>distributed computing motifs</a></li>
-                    <li class="skill-highlight"><a class="dropdown-item" href="../skills/mtron/references/kernels-mtron.html"><span aria-hidden="true">★</span>complexity from simple recursive kernels</a></li>
-                    <li class="skill-highlight"><a class="dropdown-item" href="../skills/mtron/references/tble-instset-mtron.html"><span aria-hidden="true">★</span>tble instruction set (/m/db/tble)</a></li>
+                    <li class="skill-highlight"><a class="dropdown-item" href="../skills/mtron/references/strct-instset-mtron.html"><span aria-hidden="true">★</span>strct instruction set</a></li>
+                    <li class="skill-highlight"><a class="dropdown-item" href="../skills/mtron/references/tble-instset-mtron.html"><span aria-hidden="true">★</span>tble instruction set</a></li>
                 </ul>
             </li>
             <!-- SKILLS-MENU:END -->
@@ -812,14 +812,14 @@ The <code>clstr:harvest?rec&lt;=lst[uri{+}]()</code> instruction gathers peers a
 machine (the coordinator).</p>
 <pre><code class="language-mtron">mtron&gt; import(*&lt;lib:phaseshift/clstr/clstr.instset.mtron&gt;,clstr)
 mtron&gt; [//0,//1].clstr:harvest()
-==&gt;[//0=&gt;ws://localhost:39447/mtron,
-    //1=&gt;ws://localhost:36525/mtron]
+==&gt;[//0=&gt;ws://localhost:35811/mtron,
+    //1=&gt;ws://localhost:34139/mtron]
 </code></pre>
 <p>The coordinator is aware of the other two nodes as identified by its respective network prefix table.
 The peers acknowledge no peers.</p>
 <pre><code class="language-mtron">mtron&gt; *::net/prefix
-==&gt;[//0=&gt;ws://localhost:39447/mtron,
-    //1=&gt;ws://localhost:36525/mtron]
+==&gt;[//0=&gt;ws://localhost:35811/mtron,
+    //1=&gt;ws://localhost:34139/mtron]
 mtron&gt; *//0::net/prefix
 ==&gt;[=&gt;]
 mtron&gt; *//1::net/prefix
@@ -924,16 +924,16 @@ The network prefix table resolves <code>//1</code> to its WebSocket address. A r
 records takes both branches of <code>//{0,1}/data/weather</code>. Each peer serves its local partition,
 and the coordinator combines the two replies.</p>
 <pre><code class="language-mtron">mtron&gt; {0,10}random(10000)-&lt;[_,hash(&lt;//{0,1}/data/weather&gt;)]
-==&gt;[9360,//1/data/weather]
-==&gt;[2216,//0/data/weather]
-==&gt;[4812,//0/data/weather]
-==&gt;[3808,//1/data/weather]
-==&gt;[6115,//1/data/weather]
-==&gt;[2840,//0/data/weather]
-==&gt;[2173,//1/data/weather]
-==&gt;[9422,//0/data/weather]
-==&gt;[5664,//0/data/weather]
-==&gt;[5726,//1/data/weather]
+==&gt;[2028,//1/data/weather]
+==&gt;[4073,//1/data/weather]
+==&gt;[1639,//1/data/weather]
+==&gt;[7022,//0/data/weather]
+==&gt;[9208,//1/data/weather]
+==&gt;[7595,//0/data/weather]
+==&gt;[8072,//1/data/weather]
+==&gt;[6411,//1/data/weather]
+==&gt;[7136,//1/data/weather]
+==&gt;[1701,//1/data/weather]
 </code></pre>
 </aside>
 <h3 id="sec-path-bindings">Path bindings</h3>
@@ -1082,15 +1082,15 @@ while it emits one arrow per reading. The one-row name table continues from <cod
          rng()&gt;&gt;readings.map(-&lt;[_=&gt;*station.dom()])
        }.sum?rec&lt;=rec{*}().to(by_reading)
 ==&gt;[16=&gt;{mesa_ridge,santa_fe},
+    23=&gt;taos,
     17=&gt;mesa_ridge,
     18=&gt;{mesa_ridge,santa_fe},
     21=&gt;taos,
     22=&gt;taos,
     15=&gt;santa_fe,
-    32=&gt;nvidia_blackwell,
-    23=&gt;taos,
     30=&gt;nvidia_blackwell,
-    31=&gt;nvidia_blackwell]
+    31=&gt;nvidia_blackwell,
+    32=&gt;nvidia_blackwell]
 mtron&gt; [santa_fe=&gt;'Santa Fe'].to(by_station)
 ==&gt;[santa_fe=&gt;'Santa Fe']
 mtron&gt; *by_reading.mult(*by_station).to(named_readings)

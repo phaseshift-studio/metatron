@@ -374,12 +374,12 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/fascinations-mtron.html">fascinations-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/geo-instset-mtron.html">geo-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/ide-instset-mtron.html">ide-instset-mtron</a>
-                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/kernels-mtron.html">kernels-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/llm-instset-mtron.html">llm-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/m-instset-mtron.html">m-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/mach-instset-mtron.html">mach-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/math-instset-mtron.html">math-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/mtest-mtron.html">mtest-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/strct-instset-mtron.html">strct-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/sys-instset-mtron.html">sys-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/tble-instset-mtron.html">tble-instset-mtron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/mtron/references/type-system-mtron.html">type-system-mtron</a>
@@ -402,8 +402,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         </div>
                     </li>
                     <li class="skill-highlight"><a class="dropdown-item" href="../../../skills/mtron/references/distributed-computing-motifs-mtron.html"><span aria-hidden="true">★</span>distributed computing motifs</a></li>
-                    <li class="skill-highlight"><a class="dropdown-item" href="../../../skills/mtron/references/kernels-mtron.html"><span aria-hidden="true">★</span>complexity from simple recursive kernels</a></li>
-                    <li class="skill-highlight"><a class="dropdown-item" href="../../../skills/mtron/references/tble-instset-mtron.html"><span aria-hidden="true">★</span>tble instruction set (/m/db/tble)</a></li>
+                    <li class="skill-highlight"><a class="dropdown-item" href="../../../skills/mtron/references/strct-instset-mtron.html"><span aria-hidden="true">★</span>strct instruction set</a></li>
+                    <li class="skill-highlight"><a class="dropdown-item" href="../../../skills/mtron/references/tble-instset-mtron.html"><span aria-hidden="true">★</span>tble instruction set</a></li>
                 </ul>
             </li>
             <!-- SKILLS-MENU:END -->
@@ -697,8 +697,8 @@ bare int, which is seconds; the default is <code>second::20.0</code>.</p>
           dom=&gt;'maybe an obj',
           rng=&gt;'a lst[str] of results',
           args=&gt;[
-           {?}timeout=&gt;'a real number denoting timeout of the process (default: /m/...',
-           cmd=&gt;&quot;the terminal command to evaluate (uses bash('-c',${cmd}) be...&quot;],
+           cmd=&gt;&quot;the terminal command to evaluate (uses bash('-c',${cmd}) be...&quot;,
+           {?}timeout=&gt;'a real number denoting timeout of the process (default: /m/...'],
           desc=&gt;'evaluate bash command. *important* the timeout argument tak...',
           example=&gt;[&quot;bash('ls')                                           [-- re...&quot;]]
 </code></pre>
@@ -717,32 +717,32 @@ bare int, which is seconds; the default is <code>second::20.0</code>.</p>
 mtron&gt; bash(cmd=&gt;'whoami')
 ==&gt;['killswitch']
 mtron&gt; bash('df -h')
-==&gt;fail::[inst apply failure: External process `bash` terminated with unexpected exit status 1 after 5ms:
+==&gt;fail::[inst apply failure: External process `bash` terminated with unexpected exit status 1 after 6ms:
      $ bash -c 'df -h'
      STDERR: df: /run/user/1000/gvfs: Transport endpoint is not connected
      STDOUT: Filesystem             Size  Used Avail Use% Mounted on
-     STDOUT: tmpfs                  6.1G  6.8M  6.1G   1% /run
+     STDOUT: tmpfs                  6.1G  7.1M  6.1G   1% /run
      STDOUT: efivarfs               128K   42K   82K  34% /sys/firmware/efi/efivars
-     STDOUT: /dev/nvme1n1p2         916G  708G  162G  82% /
-     STDOUT: tmpfs                   31G  227M   31G   1% /dev/shm
+     STDOUT: /dev/nvme1n1p2         916G  710G  160G  82% /
+     STDOUT: tmpfs                   31G  239M   31G   1% /dev/shm
      STDOUT: tmpfs                  5.0M   20K  5.0M   1% /run/lock
      STDOUT: tmpfs                   31G     0   31G   0% /run/qemu
      STDOUT: /dev/nvme1n1p1         511M  6.2M  505M   2% /boot/efi
-     STDOUT: tmpfs                  6.1G  328K  6.1G   1% /run/user/1000
+     STDOUT: tmpfs                  6.1G  324K  6.1G   1% /run/user/1000
      STDOUT: /dev/nvme0n1p2         932G  240G  692G  26% /media/hdd0
      STDOUT: //192.168.1.72/beast1  1.8T  1.5T  308G  84% /srv/beast/hdd1
-    (at /m/sys/inst/bash) [ProcBuilder&lt;228&gt;]][External process `bash` terminated with unexpected exit status 1 after 5ms:
+    (at /m/sys/inst/bash) [ProcBuilder&lt;228&gt;]][External process `bash` terminated with unexpected exit status 1 after 6ms:
      $ bash -c 'df -h'
      STDERR: df: /run/user/1000/gvfs: Transport endpoint is not connected
      STDOUT: Filesystem             Size  Used Avail Use% Mounted on
-     STDOUT: tmpfs                  6.1G  6.8M  6.1G   1% /run
+     STDOUT: tmpfs                  6.1G  7.1M  6.1G   1% /run
      STDOUT: efivarfs               128K   42K   82K  34% /sys/firmware/efi/efivars
-     STDOUT: /dev/nvme1n1p2         916G  708G  162G  82% /
-     STDOUT: tmpfs                   31G  227M   31G   1% /dev/shm
+     STDOUT: /dev/nvme1n1p2         916G  710G  160G  82% /
+     STDOUT: tmpfs                   31G  239M   31G   1% /dev/shm
      STDOUT: tmpfs                  5.0M   20K  5.0M   1% /run/lock
      STDOUT: tmpfs                   31G     0   31G   0% /run/qemu
      STDOUT: /dev/nvme1n1p1         511M  6.2M  505M   2% /boot/efi
-     STDOUT: tmpfs                  6.1G  328K  6.1G   1% /run/user/1000
+     STDOUT: tmpfs                  6.1G  324K  6.1G   1% /run/user/1000
      STDOUT: /dev/nvme0n1p2         932G  240G  692G  26% /media/hdd0
      STDOUT: //192.168.1.72/beast1  1.8T  1.5T  308G  84% /srv/beast/hdd1
     [ProcBuilder&lt;228&gt;]]
@@ -910,17 +910,17 @@ no input to take, so it is shown rather than run:</p>
 <pre><code class="language-mtron">mtron&gt; */sys/env/HOME
 ==&gt;'/home/killswitch'
 mtron&gt; */sys/thread/+.count()
-==&gt;272
+==&gt;339
 mtron&gt; sys_stat()
 ==&gt;[total_mem_jvm=&gt;mB::608.0,
-    free_mem_jvm=&gt;mB::394.8318,
+    free_mem_jvm=&gt;mB::351.3765,
     max_mem_mach=&gt;gB::15.1562,
-    used_mem_jvm=&gt;mB::213.1681,
+    used_mem_jvm=&gt;mB::256.6234,
     jvm=&gt;'Java HotSpot(TM) 64-Bit Server VM 25.0.4.1.1',
     os=&gt;'Linux 7.0.0-44-generic',
     arch=&gt;'amd64',
     processor=&gt;16,
-    free_jvm=&gt;percent::64,
+    free_jvm=&gt;percent::57,
     free_mach=&gt;percent::98,
     ...(9 more)]
 </code></pre>

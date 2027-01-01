@@ -1820,12 +1820,12 @@ mtron> {1,2,3,4}.sum{2}().sum()            [-- 20  (the outer sum folds the coef
 mtron> {1,2,3,4}-<[plus(1), plus(10)]>-    [-- 2, 11, 3, 12, 4, 13, 5, 14  (distribute to each function, then merge) --]
 ==>2
 ==>11
-==>5
-==>14
 ==>3
 ==>12
 ==>4
 ==>13
+==>5
+==>14
 mtron> {1,2,3,4}.skip(1).take(2)           [-- {2,3}  (window: drop the first, keep two) --]
 ==>2
 ==>3

@@ -7,14 +7,14 @@
   },
   {
     "skill": "mtron",
-    "slug": "kernels-mtron",
-    "title": "complexity from simple recursive kernels",
+    "slug": "strct-instset-mtron",
+    "title": "strct instruction set",
     "enabled": true
   },
   {
     "skill": "mtron",
     "slug": "tble-instset-mtron",
-    "title": "tble instruction set (/m/db/tble)",
+    "title": "tble instruction set",
     "enabled": true
   }
 ]

@@ -1,10 +1,10 @@
 ---
-name: kernels
+name: strct instruction set
 description: |
   Six experiments with branching, point and span coefficients, Hadamard application and pipe_str drawings.
 ---
 
-# Complexity from Simple Recursive Kernels
+# Structure Instruction Set
 
 How much of a computation's history can be recovered from its answer?
 
