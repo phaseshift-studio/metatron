@@ -1,0 +1,33 @@
+[== the TinkerPop crew graph's schema. A vertex is its id, a uri typed by its label, person or software, each a
+     refinement of V, and the id resolves to its properties, a rec typed by its label's prop type, person/prop or
+     software/prop; V/prop is the sum of those. A person's location is a str: the crew gives a person several, each
+     with a startTime and an endTime, and a graph the dataset is loaded into (GraphLoader) keeps the last, as it
+     copies each property at the graph's default cardinality. An edge is a relation from its tail's id to its head's,
+     typed by its label, develops, uses or traverses, and its properties a rec typed by its label's prop type: since
+     for develops, skill for uses, none for traverses. E is the sum of the edge labels' types, and E/prop of their prop
+     types. A graph that loads the CREW dataset names it as its schema (schema => [location => /tp3/crew]), so
+     h:schema/person reads /tp3/crew/person. Its labels share their names with the modern graph's (person, software,
+     V, E), and each graph types its elements by the schema it names: /tp3/crew/person is not /tp3/modern/person. ==]
+[== |
+  [instset => /tp3/crew,
+   desc    => "the TinkerPop crew graph's schema: person and software vertices, develops, uses and traverses edges"]
+| ==]
+/m/instset::[
+  pattern=>/tp3/crew/#,
+  type=>[
+    uri::T@/tp3/crew/V,
+    /tp3/crew/V::T@/tp3/crew/person,
+    /tp3/crew/V::T@/tp3/crew/software,
+    rec::T[?[name=>str::T,location=>str::T]]@/tp3/crew/person/prop,
+    rec::T[?[name=>str::T]]@/tp3/crew/software/prop,
+    </tp3/crew/{person,software}/prop>::T@/tp3/crew/V/prop,
+    rel[/tp3/crew/person,/tp3/crew/software]::T@/tp3/crew/develops,
+    rel[/tp3/crew/person,/tp3/crew/software]::T@/tp3/crew/uses,
+    rel[/tp3/crew/software,/tp3/crew/software]::T@/tp3/crew/traverses,
+    rec::T[?[since=>int::T]]@/tp3/crew/develops/prop,
+    rec::T[?[skill=>int::T]]@/tp3/crew/uses/prop,
+    rec::T@/tp3/crew/traverses/prop,
+    </tp3/crew/{develops,uses,traverses}>::T@/tp3/crew/E,
+    </tp3/crew/{develops,uses,traverses}/prop>::T@/tp3/crew/E/prop
+  ]
+]@/tp3/crew
