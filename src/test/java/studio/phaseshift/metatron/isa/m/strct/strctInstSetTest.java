@@ -40,6 +40,39 @@ class strctInstSetTest extends AbstractInstSetTest {
         super(strctInstSet::new);
     }
 
+    @Test
+    void emptyHistogramHasNoBars() {
+        final Obj empty = Machine.evaluate("1.is(false).as?<=int{*}(/m/strct/histo_str::T)");
+        assertEquals(strctInstSet.HISTO_STR_TID, empty.tid(), empty::toString);
+        assertEquals("", empty.strValue());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {"{-1}5", "{1,3}5"})
+    void refusesInvalidFrequencies(final String input) {
+        final ObjStrctSerializer serializer = ObjStrctSerializer.of(strctInstSet.HISTO_STR_TID);
+        final Obj value = ObjmtronSerializer.parse(input);
+        assertEquals("histo_str expects integers with exact nonnegative point coefficients",
+                assertThrows(MTronException.class, () -> serializer.write(value)).getMessage());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "{2,1,2,2,2,1}.as(/m/strct/histo_str::T) % 4│     █ % │  █  █ % 1  2",
+            "{{4}2,{2}1}.as(/m/strct/histo_str::T) % 4│     █ % │  █  █ % 1  2",
+            "{-5,2000000}.as(/m/strct/histo_str::T) % 1│       █       █ % │       █       █ % -5 2000000",
+            "{9}7.as(/m/strct/histo_str::T) % 9│  █ % │  █ % 7",
+            "0.{10}{id(),plus(1)}.as?<=int{*}(/m/strct/histo_str::T) % 252│                 █ % │  ▁  ▃  █  █  █  █  █  █  █  ▃  ▁ % 0  1  2  3  4  5  6  7  8  9 10"
+    })
+    void drawsHistogram(final String input, final String top, final String bottom, final String labels) {
+        final Obj output = Machine.evaluate(input);
+        assertEquals(strctInstSet.HISTO_STR_TID, output.tid(), output::toString);
+        final List<String> rows = output.strValue().strip().lines().toList();
+        assertEquals(top, rows.getFirst(), output::toString);
+        assertEquals(bottom, rows.get(7).strip(), output::toString);
+        assertEquals(labels, rows.getLast().strip(), output::toString);
+    }
+
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
             "[0.0,0.0,10.0,5.0] % ┌ % 1",

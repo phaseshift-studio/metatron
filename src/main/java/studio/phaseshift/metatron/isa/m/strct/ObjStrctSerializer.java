@@ -29,6 +29,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 import static studio.phaseshift.metatron.Tokens.TYPE;
+import static studio.phaseshift.metatron.isa.m.strct.strctInstSet.HISTO_STR_TID;
 import static studio.phaseshift.metatron.isa.m.strct.strctInstSet.MTRX_STR_TID;
 import static studio.phaseshift.metatron.isa.m.strct.strctInstSet.PIPE_STR_TID;
 import static studio.phaseshift.metatron.isa.m.strct.strctInstSet.STRCT_ISA_TID;
@@ -38,19 +39,22 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 /**
  * The serializer of the strct str types, one configuration per type ({@link #of}). An {@code adj_rec} is written as
  * the {@code mtrx_str} or the {@code pipe_str} asked for, and a {@code mtrx_str} is read back into an {@code adj_rec}.
- * A uri keeps its branches in {@code pipe_str}. Pipe drawings are display only.
+ * A uri keeps its branches in {@code pipe_str}. Pipe drawings and histograms are display only.
  */
 public class ObjStrctSerializer extends AbstractObjSerializer<String> {
 
     public static final fURI OBJ_STRCT_SERIALIZER_TID = STRCT_ISA_TID.extend("serializer/obj_strct");
 
+    private static final ObjStrctSerializer HISTOGRAM = new ObjStrctSerializer(HISTO_STR_TID);
     private static final ObjStrctSerializer MATRIX = new ObjStrctSerializer(MTRX_STR_TID);
     private static final ObjStrctSerializer PIPES = new ObjStrctSerializer(PIPE_STR_TID);
 
     /**
-     * The configuration that writes the str type {@code type}, a {@code mtrx_str} or a {@code pipe_str}.
+     * The configuration that writes the str type {@code type}, a {@code histo_str}, {@code mtrx_str} or {@code pipe_str}.
      */
     public static ObjStrctSerializer of(final fURI type) {
+        if (HISTO_STR_TID.equals(type))
+            return HISTOGRAM;
         if (MTRX_STR_TID.equals(type))
             return MATRIX;
         if (PIPE_STR_TID.equals(type))
@@ -74,6 +78,7 @@ public class ObjStrctSerializer extends AbstractObjSerializer<String> {
     public String write(final Obj value) {
         if (MTRX_STR_TID.equals(this.strType())) return AdjacencyMatrix.draw(value.asRec());
         if (value.isNoObj()) return "";
+        if (HISTO_STR_TID.equals(this.strType())) return Histogram.draw(value);
         if (value.isLst() || value.isObjs()) return PipeDrawingUtility.drawBoxes(value.stream());
         return value.isUri() ? PipeDrawingUtility.draw(value.uriValue()) : PipeDrawingUtility.draw(value.asRec());
     }

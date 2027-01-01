@@ -21,20 +21,27 @@ answers. Select an experiment to inspect its kernel and terminal output.
 
 <laboratory>
 
-<experiment id="pascal" plot="counts">
+<experiment id="pascal">
 
 ## Pascal's triangle
 
 **Kernel.** $K(x)=\{x,x+1\}$. At each step the walker rests or moves one unit to the right.
 
 ```mtron_pre
-[THUMBNAIL] 0.{10}{id(),plus(1)}
+[NO_OUTPUT] import(/m/strct,strct)
+0.{10}{id(),plus(1)}
+[THUMBNAIL] 0.{10}{id(),plus(1)}.as?<=int{*}(histo_str::T)
 0.{10}{id(),plus(1)}.count()
 0.{10}{id(),plus(1)}.dedup().count()
 ```
 
 There are $2^{10}=1024$ walks and eleven destinations. The point coefficient of 5 is 252.
 Choosing which five of the ten steps went to the right specifies a walk completely.
+
+The conversion `as?histo_str<=int{*}(histo_str::T)` gathers the stream into a single drawing.
+Each observed integer labels one bar. Its height represents the sum of its point coefficients,
+which must be exact and nonnegative. The largest frequency labels the vertical axis. Even a single
+walk at either extreme leaves a mark.
 
 **Experiment.** Replace `{10}` with `{0,10}`. The count now includes walks of every length from zero through ten.
 What does the point coefficient of 5 count?
