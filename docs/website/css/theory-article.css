@@ -113,6 +113,7 @@ strong {
 
 /* Keep the concentric boxes centered in the aside. */
 .article-body img[src$="images/fragmented-endogenous-indexing/fig-01.svg"] {
+    zoom: 1;
     float: none;
     width: min(100%, 32.5rem);
     margin: 1rem auto;

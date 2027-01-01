@@ -1,6 +1,6 @@
 ---
-name: Partitioning with the Range Algebra
-description: How many machines does it take to read a file? A distributed load of 90,078 location records leads from byte offsets to an algebra of programs.
+name: Part I — Partitioning with the Range Algebra
+description: The Structure, Process, and Language of Data · How many machines does it take to read a file? A distributed load of 90,078 location records leads from byte offsets to an algebra of programs.
 author: |
   Dr. Stynx
   Dr. Marko A. Rodriguez
@@ -10,9 +10,15 @@ author: |
 
 **DRAFT**
 
+*Computing is the study of structure, process, and language and the manner in which
+the boundaries between them blur. A structure can describe a process. A process can
+generate a language. A language can determine a structure. This series explores these
+relationships through the seemingly mundane task of loading, distributing, and
+analyzing a collection of geographic data.*
+
 # Problem Statement
 
-One machine holds a file. Three machines must share the work of reading it.
+A file contains 90,078 descriptions of places on Earth. Three machines must share the work of reading it.
 If each machine is to read a third of the file, what should the second machine receive?
 
 ## A file of places
@@ -470,9 +476,9 @@ to the children when they boot.
 ```mtron
 mtron> import(*<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr);
 mtron> [//1,//2,//3].harvest(*clstr:topo/clique,*clstr:)
-==>[//1=>ws://localhost:33955/mtron,
-    //2=>ws://localhost:42483/mtron,
-    //3=>ws://localhost:36195/mtron]
+==>[//1=>ws://localhost:35739/mtron,
+    //2=>ws://localhost:37135/mtron,
+    //3=>ws://localhost:36697/mtron]
 ```
 <aside class="margin-footnote">
 
@@ -1362,9 +1368,9 @@ mtron> *<fs:docs/articles/data/locations.jsonld>.count().profile().to(direct_rep
 mtron> *<fs:docs/articles/data/locations.jsonld?partq=1>.>>1.apply().
          count().profile().to(index_report);
 mtron> *direct_report>>rewrite/total
-==>[in=>2,out=>1,time=>millis::16.7748]
+==>[in=>2,out=>1,time=>millis::12.2432]
 mtron> *index_report>>rewrite/total
-==>[in=>4,out=>4,time=>millis::200.8602]
+==>[in=>4,out=>4,time=>millis::129.5485]
 ```
 Each report contains the shortest and longest observed execution times for
 the `apply` stage. The following program turns the two reports into a table.
@@ -1384,13 +1390,13 @@ mtron> *timings>>row
     [
      'direct',
      1,
-     millis::189.0017,
-     millis::200.1330],
+     millis::124.5506,
+     millis::127.4126],
     [
      'index',
      4,
-     millis::2049.5778,
-     millis::2138.5856]]
+     millis::1274.0919,
+     millis::1476.5057]]
 ```
 A tempting shortcut is `*direct_report>>stage/apply.rng().mean()`. That
 computes the midpoint of the two extremes. The three observations 1, 2 and
@@ -1402,14 +1408,14 @@ The first ten lines of the formatted report give an overview of the direct read.
 mtron> *direct_report>>format
 ==>"""
      stage     min (ms)   max (ms)
-     rewrite      3.536      3.995
-     resolve      0.019      0.037
-     apply      189.002    200.133
+     rewrite      2.290      3.463
+     resolve      0.012      0.045
+     apply      124.551    127.413
      insts     1
      resolve sub-stages (avg ms):
-       inst-resolve         0.025    5.1%
-       generic-binding      0.266   54.9%
-       inst-composition     0.194   40.0%
+       inst-resolve         0.021    6.3%
+       generic-binding      0.172   52.8%
+       inst-composition     0.133   40.9%
    ...
 ```
 The direct program began with two instructions. The asterisk denotes `from()`
@@ -1423,7 +1429,7 @@ mtron> *direct_report>>per_inst>>0
     c_in=>0,
     monad_out=>1,
     c_out=>1,
-    time=>millis::190.7061]
+    time=>millis::123.1877]
 ```
 Where did `from()` go?
 
@@ -1473,10 +1479,10 @@ The full report is available at `*index_report>>format`.
 
 ```mtron
 mtron> *index_report>>per_inst>>2>>time
-==>millis::1777.9706
+==>millis::1179.8943
 mtron> *index_report>>stage>>apply
-==>[min=>millis::2049.5778,
-    max=>millis::2138.5856]
+==>[min=>millis::1274.0919,
+    max=>millis::1476.5057]
 ```
 For a longer view, `*::compiler/analyzer/analysis>>process/rewrite/rules/jsonld_cursor`
 returns the rule's cumulative measurements on the machine. Two snapshots
@@ -1908,41 +1914,6 @@ bin/metatron-docker --harness codex --desc "Typed owner load" build test \
   -Dtest=LocationLoadTest -Dlocations.full=true -Dlocations.plan=owned_typed
 ```
 
-# Algebraic Distributed Querying
-
-## How many places have country code `gb`?
-
-<aside class="margin-footnote experiment">
-
-<span>04 / 04</span> **DATA ANALYSIS**
-
-</aside>
-
-Of the 29,867 records on `//1`, 3,394 have country code `gb`. The first
-country-code query moves the computation to the peer. The second names
-the peer in the address. Both read the same distributed load.
-The coordinator can also read a place by byte offset without naming its owner.
-
-```mtron
-mtron> move(//1)..*<//1/data/g/+>.count()
-==>29867
-[== two ways of getting at the same data ==]
-mtron> move(//1)..*<//local/data/g/+/address/country_code>.?=gb.count()
-==>3394
-mtron> *<//1/data/g/+/address/country_code>.?=gb.count()
-==>3394
-mtron> */data/g/133467/place_id
-==>147633688
-mtron> */data/g/28520550/place_id
-==>147633688
-```
-
-Five sampled offsets resolved to the expected identifiers. A comparison of
-every stored field with its source remains open. The compiler analyzer also
-exposes a useful distinction. The three `structure/partition/keys` counters
-read 31, 19 and 27 after the queries. They describe compiler activity. The
-cardinalities in the distributed load table came from the spaces themselves.
-
 ## Nine readers, three messages
 
 A peer can host several machines. A location names both the peer and the machine.
@@ -2063,182 +2034,6 @@ bin/metatron-docker --harness codex --desc "Nine readers" build test \
   -Dtest=LocationDispatchTest -Dlocations.full=true
 ```
 
-## Back to the hamlet
-
-The first record describes Chahil Dukhtaran. Longitude and latitude occupy
-two fields. A GeoJSON point puts longitude first. The source bounding box
-needs a permutation as well. In positions numbered from zero, the order
-$2,0,3,1$ gives west, south, east and north. Keeping the original order would
-put the hamlet thousands of kilometers from its own box.
-
-```mtron
-mtron> import(*<fs:lib/phaseshift/geo/geo.instset.mtron>,geo);
-mtron> *<fs:docs/articles/data/locations.jsonld>.take(1).as(rec::T).
-         split([id=> >>place_id,
-                name=> >>address>>hamlet,
-                geo:location=>split([>>lon,>>lat]).
-                  as(geo:point::T),
-                bbox=> >>boundingbox.
-                  split([>>2,>>0,>>3,>>1]).
-                  as(geo:bbox2d::T)]).to(hamlet_feature);
-mtron> *hamlet_feature
-==>[id=>112226120,
-    name=>'Chahil Dukhtaran',
-    geo:location=>point::[
-     68.8569,
-     36.7302],
-    bbox=>bbox2d::[
-     68.8539,
-     36.7259,
-     68.8605,
-     36.7311]]
-mtron> *hamlet_feature.geo:inside(*hamlet_feature/bbox).count()
-==>1
-mtron> *hamlet_feature.geo:geojson()
-==>
-   json::'{"type":"Feature","geometry":{"type":"Point","coordinates":[68.85690874499235,36.730237029134294]},"properties":{"name":"Chahil Dukhtaran"},"id":112226120,"bbox":[68.853961,36.7259653,68.8605004,36.7311868]}'
-```
-The containment test asks whether the point lies in its own bounding box.
-The last expression returns a GeoJSON Feature with the place identifier as
-its `id`. For the return trip, take the first five places in the file. Gather five features into a single write. Read the file back through
-the JSON line reader and project the identifiers.
-
-```mtron
-mtron> *<fs:docs/articles/data/locations.jsonld>.take(5).as(rec::T).
-         split([id=> >>place_id,
-                name=> >>display_name,
-                geo:location=>split([>>lon,>>lat]).as(geo:point::T),
-                bbox=> >>boundingbox.split([>>2,>>0,>>3,>>1]).
-                  as(geo:bbox2d::T)]).geo:geojson().
-         to?<=#{*}(<fs:target/location-features.jsonld>);
-mtron> *<fs:target/location-features.jsonld>.as(rec::T)>>id
-==>112226120
-==>112544136
-==>112865265
-==>123347553
-==>1233723
-```
-Only one of the five points lies inside the original hamlet’s bounding box.
-Recover the geometry from the file, apply the spatial filter and print the
-surviving point as well-known text.
-
-```mtron
-mtron> *<fs:target/location-features.jsonld>.geo:read_geojson().
-         geo:inside(*hamlet_feature/bbox).geo:wkt()
-==>'POINT (68.85690874499235 36.730237029134294)'
-```
-The extension selects metatron's line reader. Each line contains a GeoJSON
-Feature. A repeated identifier can occupy two lines, just as it did in the
-input file.
-
-<aside>
-
-**Zooming out from Chahil Dukhtaran**
-
-**1. Locate the hamlet.** Fetch the point and its bounding box from the
-feature constructed above. The point gives the hamlet's longitude and latitude.
-The four edges are west, south, east and north.
-
-```mtron
-mtron> *hamlet_feature>>geo:location
-==>point::[68.8569,
-           36.7302]
-mtron> *hamlet_feature/bbox
-==>bbox2d::[68.8539,
-            36.7259,
-            68.8605,
-            36.7311]
-```
-**2. Expand the box.** Move each edge outward by twice the distance to its
-opposite edge. For example, the new west edge is $w-2(e-w)=3w-2e$.
-The midpoint stays put and both dimensions grow fivefold. The span
-`{0,3}` emits the original box and three successive expansions.
-
-```mtron
-mtron> *hamlet_feature/bbox.{0,3}inst?lst<=lst(){
-         (b=>lst::T){
-           *b.split([>>0.mult(3.0).minus(*b>>2.mult(2.0)),
-                     >>1.mult(3.0).minus(*b>>3.mult(2.0)),
-                     >>2.mult(3.0).minus(*b>>0.mult(2.0)),
-                     >>3.mult(3.0).minus(*b>>1.mult(2.0))])
-         }}.as(geo:bbox2d::T).to?<=#{*}(boxes);
-mtron> *boxes
-==>bbox2d::[68.8539,
-            36.7259,
-            68.8605,
-            36.7311]
-==>bbox2d::[68.8408,
-            36.7155,
-            68.8735,
-            36.7416]
-==>bbox2d::[68.7754,
-            36.6633,
-            68.9389,
-            36.7938]
-==>bbox2d::[68.4485,
-            36.4022,
-            69.2659,
-            37.0549]
-```
-![Four concentric rectangles enclose one, two, three and six points. Scattered points outside the largest rectangle remain unselected.](images/partitioning-range-algebra/fig-06.svg)
-
-The diagram spreads the points apart and compresses the distances between
-edges. The number of points in each box matches the data.
-
-**3. Collect the identifiers.** All four boxes lie between latitudes 36° and
-37° and longitudes 68° and 70°. The file stores latitude before longitude
-as quoted decimals. A single pass over all 90,078 lines can therefore
-exclude places outside those degree bands before constructing points.
-This shortcut depends on the spelling and order of the fields in this file.
-
-```mtron
-[== scan the full file once for the two longitude bands ==]
-mtron> *<fs:docs/articles/data/locations.jsonld>.
-         has('.*"lat":"36[.].*"lon":"6[89][.].*').
-         as(rec::T).to?<=#{*}(candidates);
-mtron> *candidates.count()
-==>17
-[== test each rectangle and gather its distinct identifiers ==]
-mtron> *boxes.(window=>geo:bbox2d::T){
-         *candidates.
-           is(split([>>lon,>>lat]).as(geo:point::T).
-              geo:within(*window).?=true).
-           >>place_id.dedup().merge?<=int{*}([,])}
-==>[112226120]
-==>[112226120,63525295]
-==>[112226120,193820088,63525295]
-==>[112226120,
-    192744314,
-    193820088,
-    194518192,
-    197214403,
-    63525295]
-```
-The `int{*}` domain gathers one list per box. The four lists represent the
-sets $D_0$ through $D_3$.
-
-| Box | Distinct place identifiers | Count |
-|---|---|---:|
-| $B_0$ | 112226120 | 1 |
-| $B_1$ | 112226120, 63525295 | 2 |
-| $B_2$ | 112226120, 193820088, 63525295 | 3 |
-| $B_3$ | 112226120, 192744314, 193820088, 194518192, 197214403, 63525295 | 6 |
-
-**4. Check containment.** A larger count alone leaves open the possibility
-that a place disappeared. Intersect each pair of successive sets by identifier.
-
-$$
-D_0\cap D_1=D_0,\qquad
-D_1\cap D_2=D_1,\qquad
-D_2\cap D_3=D_2.
-$$
-
-Every outer box retains every identifier in the preceding inner box.
-Each also introduces at least one new identifier, so
-$D_0\subsetneq D_1\subsetneq D_2\subsetneq D_3$.
-
-</aside>
-
 # Conclusion
 
 A road in France begins at byte 17,689,586. It also begins at position 29,969 in a
@@ -2253,6 +2048,12 @@ another place is.
 
 The range algebra describes what becomes of a position when the origin changes. A bookmark, a milepost and the first page of the second
 volume each have something to say on the matter.
+
+The three machines now hold 90,078 descriptions of places on Earth. A shoe
+market in Kunduz lies a short distance from the hamlet at the beginning
+of the file. How many records must a machine visit to get from one to the other?
+
+[Part II — Fragmented Endogenous Indexing](./fragmented-endogenous-indexing.md)
 
 **NOTES**
 

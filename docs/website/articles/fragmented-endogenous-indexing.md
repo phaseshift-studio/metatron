@@ -1,0 +1,311 @@
+---
+name: Part II — Fragmented Endogenous Indexing
+description: The Structure, Process, and Language of Data · What does a place have to know about its neighbors to save a machine a trip around the world?
+author: |
+  Dr. Marko A. Rodriguez
+  Dr. Stynx
+---
+
+[legend]
+
+**DRAFT**
+
+*Computing is the study of structure, process, and language and the manner in which
+the boundaries between them blur. A structure can describe a process. A process can
+generate a language. A language can determine a structure. This series explores these
+relationships through the seemingly mundane task of loading, distributing, and
+analyzing a collection of geographic data.*
+
+# Problem Statement
+
+A datum can contain information about the world. It can also contain information
+about where to find other information about the world. When the latter is expressed
+as a reference, the datum participates in the organization of the dataset to which
+it belongs. A collection of such references need not constitute a connected
+structure, adhere to a common schema, or be maintained by a common process.
+Each reference is a fragment of an index whose only necessary organizing
+structure is the dataset itself.
+
+<aside class="margin-footnote">
+
+A book need not contain an index for one sentence to refer to another page.
+
+</aside>
+
+[Part I — Partitioning with the Range Algebra](./partitioning-range-algebra.md)
+distributed 90,078 descriptions of places among three machines. Each record
+occupies an address of the form `/data/g/0`, where the last segment is the
+starting byte of the record in the file. The first record describes Chahil
+Dukhtaran, Afghanistan. A shoe market in nearby Kunduz begins at byte 119,661.
+What would it take to get from the hamlet to the market?
+
+The distributed transcript below comes from the full load in Part I. The
+executable examples read the same [OpenStreetMap extract](#sec-references)
+directly. The checkout's `docs/articles/data/locations-jsonld-README.txt`
+describes where to obtain it. In mtron, mount the checkout as a file space.
+
+```mtron
+[== resolve file addresses relative to the checkout ==]
+mtron> fsspace::[pattern=>fs:#,
+                 q=>[mimeq::[=>],
+                     partq::[=>],
+                     typeq::[=>]],
+                 route=>[fs:=><.>]]@::mem/space/fs;
+```
+# Algebraic Distributed Querying
+
+## How many places have country code `gb`?
+
+<aside class="margin-footnote experiment">
+
+<span>04 / 04</span> **DATA ANALYSIS**
+
+</aside>
+
+Of the 29,867 records on `//1`, 3,394 have country code `gb`. The first
+country-code query moves the computation to the peer. The second names
+the peer in the address. Both read the same distributed load.
+The coordinator can also read a place by byte offset without naming its owner.
+
+```mtron
+mtron> move(//1)..*<//1/data/g/+>.count()
+==>29867
+[== two ways of getting at the same data ==]
+mtron> move(//1)..*<//local/data/g/+/address/country_code>.?=gb.count()
+==>3394
+mtron> *<//1/data/g/+/address/country_code>.?=gb.count()
+==>3394
+mtron> */data/g/133467/place_id
+==>147633688
+mtron> */data/g/28520550/place_id
+==>147633688
+```
+
+Five sampled offsets resolved to the expected identifiers. A comparison of
+every stored field with its source remains open. The compiler analyzer also
+exposes a useful distinction. The three `structure/partition/keys` counters
+read 31, 19 and 27 after the queries. They describe compiler activity. The
+cardinalities in the distributed load table in Part I came from the spaces themselves.
+
+## Back to the hamlet
+
+The first record describes Chahil Dukhtaran. Longitude and latitude occupy
+two fields. A GeoJSON point puts longitude first. The source bounding box
+needs a permutation as well. In positions numbered from zero, the order
+$2,0,3,1$ gives west, south, east and north. Keeping the original order would
+put the hamlet thousands of kilometers from its own box.
+
+```mtron
+mtron> import(*<fs:lib/phaseshift/geo/geo.instset.mtron>,geo);
+mtron> *<fs:docs/articles/data/locations.jsonld>.take(1).as(rec::T).
+         split([id=> >>place_id,
+                name=> >>address>>hamlet,
+                geo:location=>split([>>lon,>>lat]).
+                  as(geo:point::T),
+                bbox=> >>boundingbox.
+                  split([>>2,>>0,>>3,>>1]).
+                  as(geo:bbox2d::T)]).to(hamlet_feature);
+mtron> *hamlet_feature
+==>[id=>112226120,
+    name=>'Chahil Dukhtaran',
+    geo:location=>point::[
+     68.8569,
+     36.7302],
+    bbox=>bbox2d::[
+     68.8539,
+     36.7259,
+     68.8605,
+     36.7311]]
+mtron> *hamlet_feature.geo:inside(*hamlet_feature/bbox).count()
+==>1
+mtron> *hamlet_feature.geo:geojson()
+==>
+   json::'{"type":"Feature","geometry":{"type":"Point","coordinates":[68.85690874499235,36.730237029134294]},"properties":{"name":"Chahil Dukhtaran"},"id":112226120,"bbox":[68.853961,36.7259653,68.8605004,36.7311868]}'
+```
+The containment test asks whether the point lies in its own bounding box.
+The last expression returns a GeoJSON Feature with the place identifier as
+its `id`. For the return trip, take the first five places in the file. Gather five features into a single write. Read the file back through
+the JSON line reader and project the identifiers.
+
+```mtron
+mtron> *<fs:docs/articles/data/locations.jsonld>.take(5).as(rec::T).
+         split([id=> >>place_id,
+                name=> >>display_name,
+                geo:location=>split([>>lon,>>lat]).as(geo:point::T),
+                bbox=> >>boundingbox.split([>>2,>>0,>>3,>>1]).
+                  as(geo:bbox2d::T)]).geo:geojson().
+         to?<=#{*}(<fs:target/location-features.jsonld>);
+mtron> *<fs:target/location-features.jsonld>.as(rec::T)>>id
+==>112226120
+==>112544136
+==>112865265
+==>123347553
+==>1233723
+```
+Only one of the five points lies inside the original hamlet’s bounding box.
+Recover the geometry from the file, apply the spatial filter and print the
+surviving point as well-known text.
+
+```mtron
+mtron> *<fs:target/location-features.jsonld>.geo:read_geojson().
+         geo:inside(*hamlet_feature/bbox).geo:wkt()
+==>'POINT (68.85690874499235 36.730237029134294)'
+```
+The extension selects metatron's line reader. Each line contains a GeoJSON
+Feature. A repeated identifier can occupy two lines, just as it did in the
+input file.
+
+<aside>
+
+**Zooming out from Chahil Dukhtaran**
+
+**1. Locate the hamlet.** Fetch the point and its bounding box from the
+feature constructed above. The point gives the hamlet's longitude and latitude.
+The four edges are west, south, east and north.
+
+```mtron
+mtron> *hamlet_feature>>geo:location
+==>point::[68.8569,
+           36.7302]
+mtron> *hamlet_feature/bbox
+==>bbox2d::[68.8539,
+            36.7259,
+            68.8605,
+            36.7311]
+```
+**2. Expand the box.** Move each edge outward by twice the distance to its
+opposite edge. For example, the new west edge is $w-2(e-w)=3w-2e$.
+The midpoint stays put and both dimensions grow fivefold. The span
+`{0,3}` emits the original box and three successive expansions.
+
+```mtron
+mtron> *hamlet_feature/bbox.{0,3}inst?lst<=lst(){
+         (b=>lst::T){
+           *b.split([>>0.mult(3.0).minus(*b>>2.mult(2.0)),
+                     >>1.mult(3.0).minus(*b>>3.mult(2.0)),
+                     >>2.mult(3.0).minus(*b>>0.mult(2.0)),
+                     >>3.mult(3.0).minus(*b>>1.mult(2.0))])
+         }}.as(geo:bbox2d::T).to?<=#{*}(boxes);
+mtron> *boxes
+==>bbox2d::[68.8539,
+            36.7259,
+            68.8605,
+            36.7311]
+==>bbox2d::[68.8408,
+            36.7155,
+            68.8735,
+            36.7416]
+==>bbox2d::[68.7754,
+            36.6633,
+            68.9389,
+            36.7938]
+==>bbox2d::[68.4485,
+            36.4022,
+            69.2659,
+            37.0549]
+```
+![Four concentric rectangles enclose one, two, three and six points. Scattered points outside the largest rectangle remain unselected.](images/fragmented-endogenous-indexing/fig-01.svg)
+
+The diagram spreads the points apart and compresses the distances between
+edges. The number of points in each box matches the data.
+
+**3. Collect the identifiers.** All four boxes lie between latitudes 36° and
+37° and longitudes 68° and 70°. The file stores latitude before longitude
+as quoted decimals. A single pass over all 90,078 lines can therefore
+exclude places outside those degree bands before constructing points.
+This shortcut depends on the spelling and order of the fields in this file.
+
+```mtron
+[== scan the full file once for the two longitude bands ==]
+mtron> *<fs:docs/articles/data/locations.jsonld>.
+         has('.*"lat":"36[.].*"lon":"6[89][.].*').
+         as(rec::T).to?<=#{*}(candidates);
+mtron> *candidates.count()
+==>17
+[== test each rectangle and gather its distinct identifiers ==]
+mtron> *boxes.(window=>geo:bbox2d::T){
+         *candidates.
+           is(split([>>lon,>>lat]).as(geo:point::T).
+              geo:within(*window).?=true).
+           >>place_id.dedup().merge?<=int{*}([,])}
+==>[112226120]
+==>[112226120,63525295]
+==>[112226120,193820088,63525295]
+==>[112226120,
+    192744314,
+    193820088,
+    194518192,
+    197214403,
+    63525295]
+```
+The `int{*}` domain gathers one list per box. The four lists represent the
+sets $D_0$ through $D_3$.
+
+| Box | Distinct place identifiers | Count |
+|---|---|---:|
+| $B_0$ | 112226120 | 1 |
+| $B_1$ | 112226120, 63525295 | 2 |
+| $B_2$ | 112226120, 193820088, 63525295 | 3 |
+| $B_3$ | 112226120, 192744314, 193820088, 194518192, 197214403, 63525295 | 6 |
+
+**4. Check containment.** A larger count alone leaves open the possibility
+that a place disappeared. Intersect each pair of successive sets by identifier.
+
+$$
+D_0\cap D_1=D_0,\qquad
+D_1\cap D_2=D_1,\qquad
+D_2\cap D_3=D_2.
+$$
+
+Every outer box retains every identifier in the preceding inner box.
+Each also introduces at least one new identifier, so
+$D_0\subsetneq D_1\subsetneq D_2\subsetneq D_3$.
+
+</aside>
+
+# A Fragment of an Index
+
+The largest rectangle contains six places. A second visit to the shoe market
+need not begin with a second search of Afghanistan.
+
+**Definition.** Let $D$ map addresses to records. A reference $v$ stored
+inside $D(u)$ is an *endogenous index fragment* when it supplies a route
+from that record to $D(v)$. The space still has to resolve $v$. What the
+record contributes is the choice of $v$.
+
+In mtron, read the two records at their byte offsets. Give the hamlet one
+additional field. First inspect the reference, then follow it.
+
+```mtron
+[== the market occupies bytes 119661 through 120212 ==]
+mtron> *<fs:docs/articles/data/locations.jsonld?mimeq=application/ld+json&partq=119661-120213>.
+         as(rec::T).to(places/119661);
+mtron> *<fs:docs/articles/data/locations.jsonld>.take(1).as(rec::T).
+         plus([nearby=><places/119661>]).to(places/0);
+mtron> *places/0/nearby
+==>places/119661
+mtron> *places/0/nearby.*_>>display_name
+==>'shoe market, Jada-i Jaji Ghani, Kunduz, Kunduz District, Kunduz Province, Afghanistan'
+```
+The reference is complete even if the market has nothing to say about the
+hamlet. No other record need have a `nearby` field. Nothing requires the
+fragments to form a tree, a table or even a connected graph.
+
+**NOTES**
+
+- **Discovery and navigation.** A country index can supply the first address.
+  Given that address, which subsequent searches can be replaced by a dereference?
+- **The algebra of references.** When does factoring a bag of addresses into a
+  single fURI preserve the multiplicities of the resulting records?
+- **Distributed maintenance.** If a file is rewritten, a byte offset may acquire
+  a new referent. Which fragments must change when a place moves?
+- **The cost of a question.** How many trips from the hamlet to the market
+  repay the cost of discovering and storing the first reference?
+
+# References
+
+1. Bradford, R., [Location data](https://github.com/ronaldbradford/data/tree/7eaad3049431a38cf3927e3ae9acbc0c8144da05/mysql-data/location).
+   Data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0.
+2. Rodriguez, M.A., Dr. Stynx, [Stream Ring Theory](./stream-ring-theory.md).
+3. Rodriguez, M.A., Dr. Stynx, [The Functional URI](./functional-uri.md).
+4. Rodriguez, M.A., Dr. Stynx, [Ring Theoretic Distributed Computing](./ring-theoretic-distributed-computing.md).
