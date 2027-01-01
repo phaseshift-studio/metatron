@@ -1750,14 +1750,27 @@ bin/metatron-docker --harness codex --desc "Typed owner load" build test \
 
 </aside>
 
-The following queries illustrate the local counts and the coordinator's
-unqualified reads.
+The second record in the six-line fixture has country code `gb`. Write it
+to `//1` at its byte offset, then count it twice. The first expression
+moves the computation to the peer. The second names the peer in the address.
+
+```mtron_pre
+*<fs:src/test/resources/experiment/location/sample.jsonld>. /
+  skip(1).take(1).as(rec::T).to(<//1/data/g/66>);
+[NO_PROMPT] [== two ways of getting at the same data ==]
+move(//1)..*<//local/data/g/+/address/country_code>.?=gb.count()
+*<//1/data/g/+/address/country_code>.?=gb.count()
+```
+
+On the full load, both expressions count 3,394 occurrences on `//1`.
+The coordinator can also read a place by byte offset without naming its owner.
 
 ```mtron
 mtron> move(//1)..*<//1/data/g/+>.count()
 ==>29867
-mtron> move(//1)..*<//local/data/g/+/address/country_code>.
-         ?=gb.count()
+mtron> move(//1)..*<//local/data/g/+/address/country_code>.?=gb.count()
+==>3394
+mtron> *<//1/data/g/+/address/country_code>.?=gb.count()
 ==>3394
 mtron> */data/g/133467/place_id
 ==>147633688
