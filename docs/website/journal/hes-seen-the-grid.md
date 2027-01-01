@@ -390,6 +390,10 @@ Marko asked `metatron-reviewer` to compare the slip with `http://a/from(_)/b/{c,
 
 **“I did not click it.”**
 
+Marko then asked the same reviewer to review this footnote.
+
+“I checked my statement that I did not click it. **I still haven’t.**”
+
 </aside>
 
 **CHAIRMAN**  Where’s the binary?
