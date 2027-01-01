@@ -1501,7 +1501,6 @@ public class InstSetDocGenerator {
     }
 
     private static final Map<String, String> LAW_DOC = Map.ofEntries(
-            Map.entry("align", "for compatible operands \\(x : A, y : B\\), the left type takes precedence. Convert \\(y\\) to \\(A\\) before applying the instruction"),
             Map.entry("absorption", "the lattice operations absorb one another: \\(a \\wedge (a \\vee b)=a=a \\vee (a \\wedge b)\\)"),
             Map.entry("absorbing", "an annihilator: \\(a \\cdot x = a\\) for every \\(x\\) — the operation's absorbing element"),
             Map.entry("partial", "pass-through or drop \\(A \\to A^{?}\\) — the optional, zeroable lift of a value (\\(\\{0,1\\}\\))"),
