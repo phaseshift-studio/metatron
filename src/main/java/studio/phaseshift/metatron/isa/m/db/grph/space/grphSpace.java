@@ -66,8 +66,8 @@
  import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
  import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
  import static studio.phaseshift.metatron.furi.q.QCollection.INCRQ_PATTERN;
- import static studio.phaseshift.metatron.isa.m.mInstSet.URI_TYPE;
  import static studio.phaseshift.metatron.isa.m.mInstSet.REC_TYPE;
+ import static studio.phaseshift.metatron.isa.m.mInstSet.SCHEMA_CONFIG;
  import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
  import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
  import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
@@ -143,7 +143,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
              .tid(SPACE_TID)
              .vid(GRPH_SPACE_TID)
              .isaPredicate(rec(
-                     uri(SCHEMA).maybe().asUri(), URI_TYPE,
+                     uri(SCHEMA).maybe().asUri(), SCHEMA_CONFIG,
                      uri(CONFIG).maybe(), REC_TYPE))
              .constructor(
                      instC(INST_CTOR_TID.dom(ALL.maybe()).rng(GRPH_SPACE_TID),

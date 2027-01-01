@@ -181,7 +181,7 @@ imported out of view; `law_shard` and `law_bsp` are rules of the base instset `/
 [HIDDEN]import(/m/math/cat,cat)
 [HIDDEN]import(/m/db/grph)
 [HIDDEN]import(*<fs:boot/space/grph/modern.instset.mtron>)
-[HIDDEN]grphspace::[pattern => g:#, q => [incrq::[=>],subq::[=>],typeq::[=>]], schema => /tp3/modern, /
+[HIDDEN]grphspace::[pattern => g:#, q => [incrq::[=>],subq::[=>],typeq::[=>]], schema => [location => /tp3/modern], /
   config => [dataset         => <org.apache.tinkerpop.gremlin.LoadGraphWith.GraphData.MODERN>, /
              <gremlin.graph> => <org.apache.tinkerpop.gremlin.tinkergraph.structure.TinkerGraph>], /
   route => [g: => <>]]@<~::mem/space/grph/g>

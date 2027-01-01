@@ -3,7 +3,7 @@
      artist/prop; V/prop is the sum of those. An edge is a relation from its tail's id to its head's, typed by its
      label, followedBy, sungBy or writtenBy, and its properties a rec typed by its label's prop type; E is the sum of
      the edge labels' types, and E/prop of their prop types. A graph that loads the GRATEFUL dataset names it as its
-     schema (schema => /tp3/grateful), so gd:schema/song reads /tp3/grateful/song, and a read of a label is
+     schema (schema => [location => /tp3/grateful]), so gd:schema/song reads /tp3/grateful/song, and a read of a label is
      typed by its elements' type with nothing read. A song's songType and performances are optional in its type. ==]
 [== |
   [instset => /tp3/grateful,

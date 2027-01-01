@@ -44,6 +44,7 @@ import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.NoObj;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.type.impl.MUri;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
@@ -393,7 +394,7 @@ public interface SchemaSpaceTestContract {
 
     /**
      * A SPACE'S SCHEMA IS ITS SCHEMA FIELD, ROUTED AT EACH HEAD OF ITS PATTERN (Marko, 2026-12-24): mounted with
-     * {@code schema => /kennel}, a space of its own whose fen type names fen's fields, the schema reads through the
+     * {@code schema => [location => /kennel]}, a space of its own whose fen type names fen's fields, the schema reads through the
      * space at each head's {@code schema} (routed from the root, a head is a collection, so the key is a record
      * position of it), a write there is refused, as spaces share a schema and it changes at its own address, and fen
      * is declared by it at fen's {@code ?typeq} when the space mounts: a record its type does not hold is refused, one
@@ -410,7 +411,7 @@ public interface SchemaSpaceTestContract {
         final Obj kennel = ObjmtronSerializer.eval(
                 "memspace::[pattern=>/kennel/#,q=>[typeq::[=>],incrq::[=>]]]@<::mem/space/kennel>");
         Machine.write(f("/kennel/fen"), ObjmtronSerializer.parse("rec::T[?[name=>str::T,age=>int::T]]@/kennel/fen"));
-        final Space schemed = this.mountRoutedFromRoot(pattern, MUri.uri(f("/kennel")));
+        final Space schemed = this.mountRoutedFromRoot(pattern, MRec.rec(MUri.uri(Tokens.LOCATION), MUri.uri(f("/kennel"))));
         try {
             final String fen = ObjmtronSerializer.single().write(Machine.read(f("/kennel/fen")));
             for (final String head : heads.split(","))

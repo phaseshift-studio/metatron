@@ -58,8 +58,7 @@ is what makes a `_?incrq` write assign its own key (see *keys the database assig
 | `driver`     | `uri::T` | the JDBC driver class — `<org.sqlite.JDBC>`, `<org.postgresql.Driver>`, `<org.mariadb.jdbc.Driver>`                                                                                   |
 | `route`      | `rec::T` | scheme → path inside the space: `[tbledoc: => <>]` strips the scheme; a value can point a subtree elsewhere                                                                           |
 | `q`          | `rec::T` | query processors — `incrq::[=>]` for `_?incrq` key assignment, `docq` to document tables (above)                                                                                      |
-| `infer`      | `rec::T` | `discover=>eager` types every table at mount; for a table a named `schema` has no type for, `required=>false` makes every column `{?}` and `widen=>false` refuses a row its inferred type does not hold |
-| `schema`     | `uri::T` | where the tables' types live: the database's catalog, at `/tble/` and the pattern's head (`/tble/tbledoc`), unless it names one of its own (`/sql/people`)                                 |
+| `schema`     | `rec::T` | the schema's knobs: `location`, where the tables' types live (the database's catalog, at `/tble/` and the pattern's head, `/tble/tbledoc`, unless it names one of its own: `[location => /sql/people]`), and `auto_def`, whether a write of a table the schema has no type for types it (true) or is a type error (false) |
 | `serializer` | `uri::T` | the serializer the key/value side uses; defaults to mtron's own                                                                                                                       |
 | `table`      | `lst::T` | **deprecated and ignored** — table mapping is always on (older boot files still carry `table => [,]`)                                                                                 |
 

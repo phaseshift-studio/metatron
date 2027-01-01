@@ -32,6 +32,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static studio.phaseshift.metatron.Tokens.CONFIG;
+import static studio.phaseshift.metatron.Tokens.LOCATION;
 import static studio.phaseshift.metatron.Tokens.PATTERN;
 import static studio.phaseshift.metatron.Tokens.ROUTE;
 import static studio.phaseshift.metatron.Tokens.SCHEMA;
@@ -58,7 +59,7 @@ public class GrphBenchmarkToolTest extends AbstractGrphBenchmarkToolTest {
                                    final fURI schema) {
         return grphSpace.of(rec(uri(PATTERN), uri(pattern),
                 uri(CONFIG), rec(uri(grphSpace.DATASET), uri(dataset), uri(Graph.GRAPH), uri(TinkerGraph.class.getName())),
-                uri(SCHEMA), uri(schema),
+                uri(SCHEMA), rec(uri(LOCATION), uri(schema)),
                 uri(ROUTE), rec(uri(route), uri(""))), vid);
     }
 

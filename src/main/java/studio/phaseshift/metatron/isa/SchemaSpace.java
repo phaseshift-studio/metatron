@@ -155,7 +155,8 @@ public interface SchemaSpace extends Space {
      *   declared at its key's {@code ?typeq} when the space mounts ({@link #mount}).</li>
      *   <li>A WRITE TO AN UNDECLARED COLLECTION WIDENS ITS TYPE, so the type holds every record: a new field is
      *   {@code {?}}, a field the record leaves out becomes {@code {?}}, a value of another type widens the field to
-     *   the LCD, and a value that is no record joins the type's union ({@link #admit}, by the space's writer).</li>
+     *   the LCD, and a value that is no record joins the type's union ({@link #admit}, by the space's writer); with
+     *   {@code auto_def => false} ({@link #autoDef}) a value no type holds is a type error instead.</li>
      *   <li>DISCOVERY IS LAZY: a collection is inferred when its type is first asked for, a read of its
      *   {@code ?typeq} among them; a branch read of the space's {@code ?typeq} ({@code *db:/?typeq}), or a read of a
      *   wildcard collection's, infers every collection the store holds, so it answers each one's type, keyed by its
@@ -167,14 +168,16 @@ public interface SchemaSpace extends Space {
      * inferred type is reached at its collection's {@code ?typeq}, not by its name, which reads as the collection's data,
      * so no record carries it as its tid: a record copied elsewhere would be read by reading the collection.
      * <p>
-     * The space's {@code infer} rec switches the defaults: {@code infer=>[required=>false]} makes every field
-     * {@code {?}}, {@code widen=>false} refuses a write an inferred type does not hold, and {@code discover=>eager}
-     * infers every collection when the space mounts.
+     * THE SPACE'S SCHEMA IS A REC OF ITS KNOBS (Marko, 2027-01-01): {@code schema => [location => /tp3/modern,
+     * auto_def => true]}, the instruction set of its types at {@code location} ({@link #schema}) and whether a write
+     * defines the types it lacks ({@link #autoDef}). A field is made optional in the schema's type, never by the space.
      */
     class Helper {
 
         // every read and write of a schema space asks for it (inSchema)
         private static final Obj SCHEMA_KEY = uri(SCHEMA);
+        private static final Obj LOCATION_KEY = uri(LOCATION);
+        private static final Obj AUTO_DEF_KEY = uri(AUTO_DEF);
 
         /**
          * THE ADDRESS A COLLECTION'S TYPE IS DECLARED AT: the collection's own, where the space's reads put it
@@ -216,7 +219,8 @@ public interface SchemaSpace extends Space {
         }
 
         /**
-         * The declared type of a collection: the type the space's schema ({@code schema => /tp3/modern}) holds for it,
+         * The declared type of a collection: the type the space's schema ({@code schema => [location => /tp3/modern]})
+         * holds for it,
          * or a type declared at the collection's {@code ?typeq} under a name other than the collection's address; null
          * when the collection's type is inferred. It infers nothing.
          */
@@ -238,12 +242,19 @@ public interface SchemaSpace extends Space {
         }
 
         /**
-         * The schema the space declares its collections in: the location its {@code schema} field names
-         * ({@code schema => /tp3/modern}), which {@link #mount} routes at the pattern's head; null when it names none.
+         * The schema the space declares its collections in: the location its schema rec names
+         * ({@code schema => [location => /tp3/modern]}, Marko, 2027-01-01: "a schema key pointing to a rec of such
+         * configs"), which {@link #mount} routes at the pattern's head; null when it names none.
          */
         public static fURI schema(final SchemaSpace space) {
+            final Obj location = location(space);
+            return null != location && location.isUri() ? location.uriValue() : null;
+        }
+
+        /** The {@code location} of the space's schema rec, as it holds it, null for none: read on every read and write. */
+        private static Obj location(final SchemaSpace space) {
             final Obj schema = space.jvm().get(SCHEMA_KEY);
-            return null != schema && schema.isUri() ? schema.uriValue() : null;
+            return null != schema && schema.isRec() ? schema.asRec().jvm().get(LOCATION_KEY) : null;
         }
 
         /**
@@ -253,10 +264,10 @@ public interface SchemaSpace extends Space {
          * changes at its own address.
          */
         public static boolean inSchema(final SchemaSpace space, final fURI vid) {
-            final Obj schema = space.jvm().get(SCHEMA_KEY);
-            if (null == schema || !schema.isUri()) return false;
+            final Obj location = location(space);
+            if (null == location || !location.isUri()) return false;
             for (final Map.Entry<Uri, Obj> route : space.routes().entrySet())
-                if (schema.equals(route.getValue()) && vid.hasPrefix(route.getKey().uriValue())) return true;
+                if (location.equals(route.getValue()) && vid.hasPrefix(route.getKey().uriValue())) return true;
             return false;
         }
 
@@ -264,9 +275,9 @@ public interface SchemaSpace extends Space {
          * A VALUE IS ABOUT TO BE WRITTEN TO A COLLECTION, as the whole record, or value, the collection will hold: the
          * space's writer asks, once the write has passed the space's q-procs and before it stores the value, so a write
          * refused anywhere on the way declares nothing. A declared type is typeq's to type check, the schema's declared
-         * when the space mounts ({@link #mount}); the inferred type widens to hold the value (or, with
-         * {@code widen=>false}, refuses it), a record widening the type's record type and any other value joining its
-         * union; a collection's first value is its type.
+         * when the space mounts ({@link #mount}); the inferred type widens to hold the value, a record widening the type's
+         * record type and any other value joining its union, and a collection's first value is its type; with
+         * {@code auto_def => false} ({@link #autoDef}) a value no type holds is refused.
          */
         public static void admit(final SchemaSpace space, final String collection, final Obj value) {
             // A SCHEMA THAT DESCRIBES THE COLLECTION, a database's catalog, widens nothing: the store checks what it holds,
@@ -279,18 +290,40 @@ public interface SchemaSpace extends Space {
             synchronized (space) {
                 final Type type =
                         type(space, collection); // declared, else inferred from what the store holds on a miss
-                if (null == type)
+                if (null == type) {
+                    if (!autoDef(space))
+                        throw undefined(space, collection, value);
                     publish(space, collection, value.isRec()
                             ? recordType(space, collection, fields(Stream.of(value)))
                             : value.type());
-                else if (!isInferred(space, collection, type))
-                    return;
-                else if (setting(space, WIDEN).isBool()
-                        && !setting(space, WIDEN).boolValue()) {
-                    if (!value.test(type))
-                        throw MTronException.of("collection %s is %s: %s is not one", collection, type.vid(), value);
-                } else publish(space, collection, widen(space, collection, type, value));
+                } else if (isInferred(space, collection, type)) {
+                    if (autoDef(space))
+                        publish(space, collection, widen(space, collection, type, value));
+                    else if (!value.test(type))
+                        throw undefined(space, collection, value);
+                }
             }
+        }
+
+        /**
+         * WHETHER A WRITE DEFINES THE TYPES THE SCHEMA LACKS (Marko, 2027-01-01: auto_def, "add new type on first write",
+         * which "will subsume the widen parameterization"): a collection the schema declares no type for has one added on
+         * its first write, and an inferred type widens to hold what is written; with {@code auto_def => false} such a
+         * write is a type error against the schema ({@link #undefined}). True unless the space's schema rec says false.
+         */
+        public static boolean autoDef(final SchemaSpace space) {
+            final Obj schema = space.jvm().get(SCHEMA_KEY);
+            final Obj autoDef = null != schema && schema.isRec() ? schema.asRec().jvm().get(AUTO_DEF_KEY) : null;
+            return null == autoDef || !autoDef.isBool() || autoDef.boolValue();
+        }
+
+        /**
+         * A WRITE THE SCHEMA HAS NO TYPE FOR, with {@code auto_def => false}: a type error against the schema, the write
+         * refused.
+         */
+        public static MTronException undefined(final SchemaSpace space, final String collection, final Obj value) {
+            return MTronException.of("%s is no type of the schema %s, which defines none on a write (auto_def => false): %s is refused",
+                    collection, schema(space), value);
         }
 
         /**
@@ -329,11 +362,12 @@ public interface SchemaSpace extends Space {
 
         /**
          * The space has mounted: its own {@code ?typeq} holds its collections' types from now on (a space that declares
-         * one keeps it), each type its schema holds declared there, and with {@code infer=>[discover=>eager]} every
-         * collection the store holds is inferred now.
+         * one keeps it), each type its schema holds declared there. A collection is typed when its type is first asked
+         * for: connecting the schema's instruction set is its discovery (Marko, 2027-01-01), and how the set fills itself,
+         * a database's catalog read table by table, is the set's own.
          * <p>
-         * ITS SCHEMA IS ROUTED AT ITS PATTERN'S HEAD (Marko, 2026-12-24): {@code schema => /tp3/modern} on a space at
-         * {@code g:#} adds {@code g:schema => /tp3/modern} to its routes, a key at each head of a branched pattern, so
+         * ITS SCHEMA IS ROUTED AT ITS PATTERN'S HEAD (Marko, 2026-12-24): {@code schema => [location => /tp3/modern]} on a
+         * space at {@code g:#} adds {@code g:schema => /tp3/modern} to its routes, a key at each head of a branched pattern, so
          * {@code *g:schema/person} reads {@code /tp3/modern/person} and several spaces share one schema. A collection, or
          * a record, the store names {@code schema} at a head is the schema's from then on: under a space routed from the
          * root ({@code /fen/#} with {@code [/ => <>]}) the head {@code /fen} is a collection, and {@code /fen/schema} its
@@ -381,9 +415,6 @@ public interface SchemaSpace extends Space {
                     declare(space, key, space.describes(key) ? type.vid(address(space, key)).asType() : type);
                 });
             }
-            if (setting(space, DISCOVER).isUri()
-                    && EAGER.equals(setting(space, DISCOVER).uriValue().toString()))
-                types(space).forEach(type -> {});
         }
 
         /**
@@ -478,15 +509,13 @@ public interface SchemaSpace extends Space {
         }
 
         /**
-         * A COLLECTION'S RECORD TYPE, of the fields its records hold: open, as tble's types always were, so a field yet
-         * to come is admitted, and given the records' tid. A record that carries the collection's address as its tid (one
-         * written so by hand) is no refinement of the type named by it, so its type is then a rec.
+         * A COLLECTION'S RECORD TYPE, of the fields its records hold, each required as they state it (a field is made
+         * optional in the schema's type, Marko, 2027-01-01, never by the space): open, as tble's types always were, so a
+         * field yet to come is admitted, and given the records' tid. A record that carries the collection's address as its
+         * tid (one written so by hand) is no refinement of the type named by it, so its type is then a rec.
          */
         private static Type recordType(final SchemaSpace space, final String collection, final Rec fields) {
-            final boolean required = !(setting(space, REQUIRED).isBool()
-                    && !setting(space, REQUIRED).boolValue());
-            final Map<Obj, Obj> predicate = new LinkedHashMap<>();
-            fields.jvm().forEach((key, type) -> predicate.put(required ? key : key.maybe(), type));
+            final Map<Obj, Obj> predicate = new LinkedHashMap<>(fields.jvm());
             predicate.put(T(URI_TID.maybe()), ALL_TYPE);
             // a rec type given the records' tid as it is: built by T from it, a records' tid that names a registered
             // type (fox::[...]) would rebase the type onto fox's own tid
@@ -556,10 +585,6 @@ public interface SchemaSpace extends Space {
         public static Obj records(final Type type) {
             final Obj records = TypeHelper.span(type, cInt.of(2L, 2L));
             return records.tid(records.tid().p(cInt.MAYBESOME()));
-        }
-
-        private static Obj setting(final SchemaSpace space, final String key) {
-            return space.at(uri(INFER)).orElse(rec0()).at(uri(key));
         }
     }
 }

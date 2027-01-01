@@ -93,8 +93,8 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
             .isaPredicate(rec(
                     uri(HOST), URI_TYPE,
                     uri(DRIVER), URI_TYPE,
-                    // the location of the types its collections are, read at <its pattern's head>/schema
-                    uri(SCHEMA).maybe(), URI_TYPE,
+                    // the schema: the instruction set of its collections' types, read at <its pattern's head>/schema
+                    uri(SCHEMA).maybe(), SCHEMA_CONFIG,
                     // a space whose embedq names its model needs no embedding function
                     uri(CONFIG).maybe(),
                             rec(uri(EMBED), rec(URI_TYPE, ALL_TYPE)).maybe()))

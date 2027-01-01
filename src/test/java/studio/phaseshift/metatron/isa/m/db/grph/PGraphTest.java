@@ -52,6 +52,7 @@ import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static studio.phaseshift.metatron.Tokens.CONFIG;
+import static studio.phaseshift.metatron.Tokens.LOCATION;
 import static studio.phaseshift.metatron.Tokens.IN;
 import static studio.phaseshift.metatron.Tokens.LAW;
 import static studio.phaseshift.metatron.Tokens.OUT;
@@ -89,7 +90,7 @@ public class PGraphTest extends AbstractObjTest {
         InstSet.importInstSet(f("fs:boot/space/grph/modern.instset.mtron"));
         modern = grphSpace.of(rec(uri(PATTERN), uri(f("pg:#")),
                 uri(CONFIG), rec(uri(grphSpace.DATASET), uri(GraphLoader.MODERN), uri(Graph.GRAPH), uri(TinkerGraph.class.getName())),
-                uri(SCHEMA), uri(f("/tp3/modern")),
+                uri(SCHEMA), rec(uri(LOCATION), uri(f("/tp3/modern"))),
                 uri(ROUTE), rec(uri(f("pg:")), uri(""))), f("/sys/space/grph/pgraph/pg"));
     }
 

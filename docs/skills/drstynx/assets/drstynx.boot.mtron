@@ -265,7 +265,7 @@ grphspace::[pattern   => h:#,
 
 grphspace::[pattern  => g:#,
              q        => [incrq::[=>],subq::[=>],analq::[=>]],
-             schema   => /tp3/modern,
+             schema   => [location => /tp3/modern],
              config   => [
                dataset         => <org.apache.tinkerpop.gremlin.LoadGraphWith.GraphData.MODERN>,
                <gremlin.graph> => <org.apache.tinkerpop.gremlin.tinkergraph.structure.TinkerGraph>],

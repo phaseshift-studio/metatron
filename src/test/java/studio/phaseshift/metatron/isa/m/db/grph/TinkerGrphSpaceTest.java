@@ -144,7 +144,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
         perTestConfigRec = rec(
                 uri(PATTERN), uri("/g/#"),
                 uri(QPROC), lst(QCollection.incrQ()),
-                uri(SCHEMA), uri(MODERN_SCHEMA),
+                uri(SCHEMA), rec(uri(LOCATION), uri(MODERN_SCHEMA)),
                 // the hot and cold labels' edges are kept in other spaces (testDistributedEdges)
                 uri(ROUTE),
                 rec(
@@ -157,7 +157,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
         rewriteTestConfigRec = rec(
                 uri(PATTERN), uri("/grt/#"),
                 uri(QPROC), lst(QCollection.incrQ()),
-                uri(SCHEMA), uri(MODERN_SCHEMA),
+                uri(SCHEMA), rec(uri(LOCATION), uri(MODERN_SCHEMA)),
                 uri(ROUTE),
                 rec(
                         uri("/grt/V"), uri("V"),
@@ -330,7 +330,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
     @Test
     void testAnEmptyGraphKeepsItsSchemasKinds() {
         final grphSpace graph = grphSpace.of(rec(uri(PATTERN), uri("k:#"),
-                uri(SCHEMA), uri(MODERN_SCHEMA),
+                uri(SCHEMA), rec(uri(LOCATION), uri(MODERN_SCHEMA)),
                 uri(ROUTE), rec(uri("k:"), uri(""))), f("/sys/space/grph/kinds"));
         try {
             Machine.read(f("k:V").addQ(QCollection.TYPEQ));
@@ -412,7 +412,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
             Machine.write(f("/tp3/legacy/person"), ObjmtronSerializer.parse("rec::T[?[name=>str::T]]@/tp3/legacy/person"));
             Machine.write(f("/tp3/legacy/V"), ObjmtronSerializer.parse("#::T[union(/tp3/legacy/person::T)]@/tp3/legacy/V"));
             final MTronException refused = assertThrows(MTronException.class, () -> grphSpace.of(rec(uri(PATTERN), uri("lg:#"),
-                    uri(SCHEMA), uri("/tp3/legacy"),
+                    uri(SCHEMA), rec(uri(LOCATION), uri("/tp3/legacy")),
                     uri(ROUTE), rec(uri("lg:"), uri(""))), f("/sys/space/grph/legacy")));
             assertTrue(refused.getMessage().contains("/tp3/legacy/V/prop"), refused::getMessage);
         } finally {
@@ -425,27 +425,27 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
     void testGraphLabelDeclarations(final boolean configured) {
         final grphSpace graph = grphSpace.of(rec(uri(PATTERN), uri("g:#"),
                 uri(QPROC), configured ? lst(QCollection.decQ()) : lst(),
-                uri(SCHEMA), uri(MODERN_SCHEMA),
+                uri(SCHEMA), rec(uri(LOCATION), uri(MODERN_SCHEMA)),
                 uri(ROUTE), rec(uri("g:"), uri(""))), f("/sys/space/grph/declarations"));
         try {
             checkGraphLabelDeclarations(f("g:"));
             // THE SCHEMA FIELD IS THE GRAPH'S SCHEMA (Marko, 2026-12-24): a route at or below h:schema that sends it
             // elsewhere is refused, and so is a relative schema, which names no place
             assertTrue(assertThrows(MTronException.class, () -> grphSpace.of(rec(uri(PATTERN), uri("h:#"),
-                    uri(SCHEMA), uri(MODERN_SCHEMA),
+                    uri(SCHEMA), rec(uri(LOCATION), uri(MODERN_SCHEMA)),
                     uri(ROUTE), rec(uri("h:"), uri(""), uri("h:schema"), uri("/elsewhere"))), f("/sys/space/grph/elsewhere")))
                     .getMessage().contains("h:schema"));
             assertTrue(assertThrows(MTronException.class, () -> grphSpace.of(rec(uri(PATTERN), uri("h:#"),
-                    uri(SCHEMA), uri(MODERN_SCHEMA),
+                    uri(SCHEMA), rec(uri(LOCATION), uri(MODERN_SCHEMA)),
                     uri(ROUTE), rec(uri("h:"), uri(""), uri("h:schema/+"), uri("/elsewhere/+"))), f("/sys/space/grph/elsewhere")))
                     .getMessage().contains("h:schema/+"));
             assertTrue(assertThrows(MTronException.class, () -> grphSpace.of(rec(uri(PATTERN), uri("h:#"),
-                    uri(SCHEMA), uri("modern"),
+                    uri(SCHEMA), rec(uri(LOCATION), uri("modern")),
                     uri(ROUTE), rec(uri("h:"), uri(""))), f("/sys/space/grph/elsewhere")))
                     .getMessage().contains("relative"));
             // a schema inside the graph's own pattern is read there once: /kl/schema/person is /kl/types/person, which
             // is no schema read again (it recursed when the read matched the schema, not the route's key)
-            final grphSpace kl = grphSpace.of(rec(uri(PATTERN), uri("/kl/#"), uri(SCHEMA), uri("/kl/types")),
+            final grphSpace kl = grphSpace.of(rec(uri(PATTERN), uri("/kl/#"), uri(SCHEMA), rec(uri(LOCATION), uri("/kl/types"))),
                     f("/sys/space/grph/kl"));
             try {
                 assertTrue(Machine.read(f("/kl/schema/person")).isNoObj());
@@ -468,7 +468,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                         .create();
                 final grphSpace listed = grphSpace.of(rec(uri(PATTERN), uri("v:#"), uri(CONFIG), loaded,
                         uri(QPROC), lst(QCollection.typeQ(), observer),
-                        uri(SCHEMA), uri(MODERN_SCHEMA),
+                        uri(SCHEMA), rec(uri(LOCATION), uri(MODERN_SCHEMA)),
                         uri(ROUTE), rec(uri("v:"), uri(""))), f("/sys/space/grph/listed"));
                 try {
                     checkEquality(LOG, jnt(0), jnt(reads.get()), true);
@@ -487,7 +487,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     Machine.write(f("/tp3/strict/person"), person);
                     Machine.write(f("/tp3/strict/human"), person);
                     final grphSpace broken = grphSpace.of(rec(uri(PATTERN), uri("s:#"), uri(CONFIG), loaded,
-                            uri(SCHEMA), uri("/tp3/strict"),
+                            uri(SCHEMA), rec(uri(LOCATION), uri("/tp3/strict")),
                             uri(ROUTE), rec(uri("s:"), uri(""))), f("/sys/space/grph/strict"));
                     try {
                         for (final String label : List.of("person", "human"))
@@ -1063,7 +1063,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     + "</tp3/kin/{follows}>::T@/tp3/kin/E,</tp3/kin/{follows}/prop>::T@/tp3/kin/E/prop]]@/tp3/kin");
             graphs.add(grphSpace.of(rec(uri(PATTERN), uri("tk:#"), uri(ROUTE), rec(uri("tk:"), uri(""))),
                     f("/sys/space/grph/homes")));
-            graphs.add(grphSpace.of(rec(uri(PATTERN), uri("kn:#"), uri(SCHEMA), uri("/tp3/kin"),
+            graphs.add(grphSpace.of(rec(uri(PATTERN), uri("kn:#"), uri(SCHEMA), rec(uri(LOCATION), uri("/tp3/kin")),
                     uri(ROUTE), rec(uri("kn:"), uri(""))), f("/sys/space/grph/kin")));
             graphs.getFirst().sjvm().addV("person").property(org.apache.tinkerpop.gremlin.structure.T.id, 1).as("m")
                     .addV("person").property(org.apache.tinkerpop.gremlin.structure.T.id, 2).as("v")

@@ -22,7 +22,7 @@
 
        */usr/dsh/schema.to(<fs:config/dsh_event_schema.mtron>)
 
-     and add `schema => !*<fs:config/dsh_event_schema.mtron>` below. Declared
+     and add `schema => [location => <the instset that file declares>]` below. Declared
      types then win and unknown keys still auto-ADD, so a new event type never
      breaks a write.
 

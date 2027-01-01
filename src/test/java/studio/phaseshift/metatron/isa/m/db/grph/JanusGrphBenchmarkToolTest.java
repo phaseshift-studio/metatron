@@ -35,6 +35,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static studio.phaseshift.metatron.Tokens.CONFIG;
+import static studio.phaseshift.metatron.Tokens.LOCATION;
 import static studio.phaseshift.metatron.Tokens.HOST;
 import static studio.phaseshift.metatron.Tokens.MTRON_ID;
 import static studio.phaseshift.metatron.Tokens.PATTERN;
@@ -81,7 +82,7 @@ public class JanusGrphBenchmarkToolTest extends AbstractGrphBenchmarkToolTest {
         return grphSpace.of(rec(uri(PATTERN), uri(pattern),
                 uri(HOST), uri(f("//" + janus.getHost() + ":" + janus.getPort())),
                 uri(CONFIG), rec(uri(grphSpace.DATASET), uri(dataset)),
-                uri(SCHEMA), uri(schema),
+                uri(SCHEMA), rec(uri(LOCATION), uri(schema)),
                 uri(ROUTE), rec(uri(route), uri(""))), vid);
     }
 

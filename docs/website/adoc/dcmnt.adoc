@@ -88,7 +88,7 @@ farmset::[type=>[animal::T,equipment::T,chicken::T]]@/m/db/dcmnt/schema/farmset 
 ----
 dcmntspace::[pattern     => farm:#,                                           /
              host        => mongodb://localhost:27017/farm,                   /
-             schema      => !*farmset,                                        /
+             schema      => [location => /m/db/dcmnt/schema/farmset],             /
              root        => rec::T[?[animals   => animal{*}::T,               / 
                                      equipment => equipment{*}::T]],          /
              route       => [farm:=><>]]@/sys/space/farm

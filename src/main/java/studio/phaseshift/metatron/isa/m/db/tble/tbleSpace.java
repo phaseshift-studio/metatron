@@ -238,7 +238,7 @@ public class tbleSpace extends AbstractDataPathSpace<Connection> implements Sche
                 this.pattern().hasBranches() ? this.pattern().branches().findFirst().orElseThrow() : this.pattern()));
         this.catalog = new tbleCatalog(this, location);
         InstSet.mount(this.catalog);
-        this.at(uri(SCHEMA), uri(location), MUTABLE);
+        this.at(uri(SCHEMA), rec(uri(LOCATION), uri(location)), MUTABLE);
     }
 
     /**

@@ -84,7 +84,7 @@ public class SuperstepTraversalTest extends AbstractMetatronTest {
      * the modern graph at g:, read where it is held, as the article mounts it on every machine (each peer's without the
      * typeq this machine's declares)
      */
-    private static final String GRAPH = "grphspace::[pattern => g:#, q => [incrq::[=>],subq::[=>]%s], schema => /tp3/modern, "
+    private static final String GRAPH = "grphspace::[pattern => g:#, q => [incrq::[=>],subq::[=>]%s], schema => [location => /tp3/modern], "
             + "config => [dataset => <org.apache.tinkerpop.gremlin.LoadGraphWith.GraphData.MODERN>, "
             + "<gremlin.graph> => <org.apache.tinkerpop.gremlin.tinkergraph.structure.TinkerGraph>], route => [g: => <>]]@<%s>";
     /**

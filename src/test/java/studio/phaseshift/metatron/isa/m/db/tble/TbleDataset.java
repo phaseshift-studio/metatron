@@ -99,8 +99,8 @@ final class TbleDataset {
 
     private static String mount(final SqliteDatabaseConfig db, final fURI schema) {
         return "tblespace::[pattern=></data/#>,host=><" + db.getJdbcHost()
-                + ">,driver=><" + db.getDriverClass() + ">,q=>[incrq::[=>]],schema=>" + schema
-                + ",route=>[</data>=><>]]@" + DATA;
+                + ">,driver=><" + db.getDriverClass() + ">,q=>[incrq::[=>]],schema=>[location=>" + schema
+                + "],route=>[</data>=><>]]@" + DATA;
     }
 
     SqliteDatabaseConfig[] load(final Path file, final Path directory, final fURI type) throws Exception {

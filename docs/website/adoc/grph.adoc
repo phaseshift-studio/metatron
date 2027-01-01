@@ -64,7 +64,7 @@ Moreover, with metatron's type system, schemas and type checking are available, 
 import(*<fs:boot/space/grph/modern.instset.mtron>)                                         [-- <1> --]
 grphspace::[                                                                               / 
   pattern  => g:#,                                                                         /
-  schema   => /tp3/modern,                                                                 /
+  schema   => [location => /tp3/modern],                                                   /
   route    => [g:     => <>,                                                               /
                g:hot  => /te/hot,                                                          /
                g:cold => /te/cold],                                                        /
@@ -351,7 +351,7 @@ The schemas for the respective data stores are provided in the expandable accord
 ----
 grphspace::
  [pattern => g:#,
-  schema  => /tp3/modern,
+  schema  => [location => /tp3/modern],
   route   => [g:     => <>,
               g:hot  => /te/hot,
               g:cold => /te/cold],

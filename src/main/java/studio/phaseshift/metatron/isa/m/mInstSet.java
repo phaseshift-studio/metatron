@@ -483,14 +483,26 @@ public class mInstSet extends AbstractInstSet {
     public static final Type RIGHT_MONOID_ACTION_THEORY_TYPE = mTheory.rightMonoidActionTheoryType();
     public static final Type MONOID_ACTION_THEORY_TYPE = mTheory.monoidActionTheoryType();
 
+    /**
+     * A SCHEMA SPACE'S SCHEMA, A REC OF ITS KNOBS (Marko, 2027-01-01: "a schema key pointing to a rec of such configs"):
+     * the instruction set of its collections' types at {@code location}, read at its pattern's head's {@code schema},
+     * and whether a write defines a type the set lacks ({@code auto_def}, true unless false). Open past its keys, as a
+     * knob yet to come is one of them.
+     */
+    public static final Rec SCHEMA_CONFIG = rec(uri(LOCATION), URI_TYPE, uri(AUTO_DEF).maybe(), BOOL_TYPE);
+
+    /** What a schema space's {@code schema} field is, as its type documents the field. */
+    public static final String SCHEMA_DOC =
+            "the schema: [location => the instruction set of its collections' types, read at <its pattern's head>/schema, auto_def => whether a write of a collection the set has no type for adds one (true) or is a type error (false)]";
+
     public static final Type SPACE_TYPE = TypeBuilder.build().tid(REC_TID).vid(SPACE_TID).isaPredicate(
                     rec(uri(PATTERN), URI_TYPE, uri(QPROC).maybe(), lst(QPROC_TYPE.maybe().asType()), uri(ROUTE).maybe(),
-                            rec(T(URI_TID.maybe()), URI_TYPE), uri(SCHEMA).maybe(), URI_TYPE,
+                            rec(T(URI_TID.maybe()), URI_TYPE), uri(SCHEMA).maybe(), SCHEMA_CONFIG,
                             uri(ON_CLOSE).maybe(), ALL_TYPE))
             .slots(Map.of(uri(PATTERN), "the uri address region the space will manage", uri(QPROC).maybe(),
                     "query processors (qproc) that augment space capabilities", uri(ROUTE).maybe(),
                     "a secondary router after global router for inter and intra-space redirects, mapping a prefix to new prefixes: an address substitutes its prefix, an address naming places keeps a copy at each (/data/a=><//{0,1}/data/a>), and a call places each key below it at the new prefix it answers (/data/+=>hash(<//{0,1}/data/+>))",
-                    uri(SCHEMA).maybe(), "the location of the types a schema space's collections are, read at <its pattern's head>/schema",
+                    uri(SCHEMA).maybe(), SCHEMA_DOC,
                     uri(ON_CLOSE).maybe(), "an optional shutdown down hook"))
             .desc("storage systems structured as uri addressed objs")
             .example("memspace::[pattern=>/usr/marko/#,q=>[mimeq::[=>]]]@~::mem/space/usr/marko").create();
