@@ -69,6 +69,28 @@ public class LstTest extends AbstractObjTest {
 
     @ParameterizedTest
     @CsvSource(value = {
+            "[a,b,c].rot(1) % [c,a,b]",
+            "[a,b,c].rot(-1) % [b,c,a]",
+            "[a,b,c].rot(0) % [a,b,c]",
+            "[a,b,c].rot(3) % [a,b,c]",
+            "[a,b,c].rot(4294967296) % [c,a,b]",
+            "[,].rot(3) % [,]",
+            "[noobj].rot(-1) % [noobj]",
+            "[a].rot(2) % [a]",
+            "[[a,b],c].rot(1) % [c,[a,b]]",
+            "[a,plus(1)].rot(1) % [plus(1),a]",
+            "[a,b,c].rot(-4).rot(7) % [a,b,c].rot(3)",
+            "[a,b].plus([a,c,d]).rot(1) % [b,a].plus([d,a,c])",
+            "[{2}a,b,c].rot(1) % [{2}c,a,b]",
+            "[a,b].rot({2}1) % <ERROR>",
+            "*lst?decq.>>theory/monoid_action_a.verify(carrier=>[lst::T,int::T],sample=>[[[a,b],[c,d,e]],[0,1,-1]]) % true"
+    }, delimiter = '%')
+    public void testRot(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
             "[1,2,3].deriv([1,2]) % [3]",
             "[1,2].deriv([2]) % [noobj]",
             "[a,b].deriv([,]) % [a,b]",

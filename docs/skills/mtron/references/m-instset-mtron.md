@@ -1012,6 +1012,17 @@ A stream the compiler cannot type, such as a read `*x`, is added one rel at a ti
 
 ### rot (rotation)
 
+On a lst, `rot(k)` rotates each word by `k` positions modulo its own length. A positive shift
+wraps the last slot to the front. A nested lst occupies one slot. The empty word `[,]` and
+the zero `[noobj]` stay fixed.
+
+```mtron_pre
+[a,b,c].rot(1)                    [-- [c,a,b] --]
+[[a,b],c].rot(-1)                [-- [c,[a,b]] --]
+[a,b].plus([a,c,d]).rot(1)       [-- [b,a] + [d,a,c] --]
+[a,b,c,d].{0,3}rot(1)            [-- all four cyclic arrangements --]
+```
+
 On a rec, `rot(k)` moves the vertices of each path forward by `k` positions modulo its length.
 A negative shift moves them backward. Stored instructions move without running. A rec or rel key
 cannot turn into the last vertex, where it would extend the path. Wherever converse

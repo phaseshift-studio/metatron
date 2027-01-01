@@ -1908,6 +1908,18 @@ public final class mInsts {
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()
+                        .tid(ROT_INST_TID, "rotate the slots of each word in the lhs lst")
+                        .dom(LST_TID, "a lst")
+                        .rng(LST_TID, "the sum of the rotated words")
+                        .argLst(INT_TYPE, "positions forward, backward when negative")
+                        .body((lhs, inst) -> Lst.Helper.rot(lhs.asLst(), shift(inst.arg(0))))
+                        .desc("rotate each word by the given number of positions modulo its length, wrapping the last slot to the front. "
+                              + "A nested lst moves as one letter. The empty word and the zero stay fixed.")
+                        .example("[a,b,c].rot(1)", "[c,a,b]", null)
+                        .example("[a,b,c].rot(-1)", "[b,c,a]", null)
+                        .law(Law.pure, Law.action, Law.unit, Law.absorbing, Law.right_distributive)
+                        .create(),
+                InstBuilder.build()
                         .tid(DERIV_INST_TID, "the left quotient of two list word polynomials")
                         .dom(LST_TID, "the word to differentiate")
                         .rng(LST_TID, "the remaining suffix")

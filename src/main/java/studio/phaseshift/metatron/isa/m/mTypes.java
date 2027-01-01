@@ -432,6 +432,14 @@ public final class mTypes {
                                                               uri(OP), auto_from_(PLUS_INST_TID.dom(LST_TID).rng(LST_TID)).tryToInst(),
                                                               uri(ID), lst(noobj())),
                                                       COMMUTATIVE_MONOID_THEORY_TID, null),
+                uri(MONOID_ACTION_FORM_A), rec(mutableMap(
+                                                     uri(ACTION), auto_from_(ROT_INST_TID.dom(LST_TID).rng(LST_TID)
+                                                                                     .args(INT_TID)).tryToInst(),
+                                                     uri(ADD), auto_from_(PLUS_INST_TID.dom(LST_TID).rng(LST_TID)).tryToInst(),
+                                                     uri(Tokens.ZERO), lst(noobj()),
+                                                     uri(Tokens.ONE), id_().tryToInst(),
+                                                     uri(MONOID), uri(ADD_MONOID_FORM)),
+                                             MONOID_ACTION_THEORY_TID, null),
                 uri(MONOID_ACTION_FORM_B), rec(mutableMap(
                                                        uri(ACTION), auto_from_(DERIV_INST_TID.dom(LST_TID).rng(LST_TID)
                                                                                        .args(LST_TID.any())).tryToInst(),

@@ -385,6 +385,19 @@ public interface Lst extends Poly<Lst, List<Obj>> {
             return lst(slots);
         }
 
+        /**
+         * Rotate each word by its own length and collect the sum again. A nested lst letter
+         * moves as one slot. The processor carries the outer point of the lhs.
+         */
+        public static Lst rot(final Lst lhs, final long k) {
+            return sum(words(lhs.lstValue(), cInt.ONE()).entrySet().stream().map(term -> {
+                final List<Obj> rotated = new ArrayList<>(term.getKey());
+                if (!rotated.isEmpty())
+                    Collections.rotate(rotated, Math.floorMod(k, rotated.size()));
+                return scaled(rotated, term.getValue());
+            }));
+        }
+
         /** The left quotient, linear in both word polynomials. The processor carries the outer lhs point. */
         public static Lst derivative(final Lst lhs, final Lst prefix) {
             final Map<List<Obj>, cInt> prefixes = words(prefix.lstValue(), prefix.tid().p());
