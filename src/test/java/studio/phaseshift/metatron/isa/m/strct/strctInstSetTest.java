@@ -42,7 +42,9 @@ class strctInstSetTest extends AbstractInstSetTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
+            "[0,0].is(false) % <empty>",
             "[0,0] % ●",
+            "{{5000000000000000000}[0,0],{5000000000000000000}[1,0],[100,0]} % ●                             ·",
             "{[0,0],[1,0],[100,0]} % ●                             ○",
             "{[100,0],[1,0],[0,0]} % ●                             ○",
             "{[0,0],[0,0],[1,0]} % ●                             ○",
@@ -53,7 +55,7 @@ class strctInstSetTest extends AbstractInstSetTest {
     void drawsWeightedPoints(final String input, final String expected) {
         final Obj drawing = Machine.evaluate(input + ".as?<=lst{*}(/m/strct/pnt_str::T)");
         assertEquals(strctInstSet.PNT_STR_TID, drawing.tid(), drawing::toString);
-        assertEquals("\n" + expected + "\n", drawing.strValue());
+        assertEquals(expected.equals("<empty>") ? "" : "\n" + expected + "\n", drawing.strValue());
     }
 
     @ParameterizedTest
@@ -61,7 +63,7 @@ class strctInstSetTest extends AbstractInstSetTest {
             "[0,0].{2}{id(),==[+1,_],==[_,+1]} % 3 % 3",
             "[0,0].{4}{==[* 2,* 2],==[mult(2).plus(1),* 2],==[* 2,mult(2).plus(1)]} % 81 % 0"
     })
-    void plotsWalks(final String input, final long heavy, final long light) {
+    void plotsPaths(final String input, final long heavy, final long light) {
         final Obj drawing = Machine.evaluate(input + ".as?<=lst{*}(/m/strct/pnt_str::T)");
         assertEquals(strctInstSet.PNT_STR_TID, drawing.tid(), drawing::toString);
         assertEquals(heavy, drawing.strValue().chars().filter(c -> c == '●').count(), drawing::toString);
@@ -75,13 +77,6 @@ class strctInstSetTest extends AbstractInstSetTest {
         final ObjStrctSerializer serializer = ObjStrctSerializer.of(strctInstSet.PNT_STR_TID);
         final Obj value = ObjmtronSerializer.parse(input);
         assertThrows(MTronException.class, () -> serializer.write(value));
-    }
-
-    @Test
-    void emptyPlotHasNoMarks() {
-        final Obj empty = Machine.evaluate("[0,0].is(false).as?<=lst{*}(/m/strct/pnt_str::T)");
-        assertEquals(strctInstSet.PNT_STR_TID, empty.tid(), empty::toString);
-        assertEquals("", empty.strValue());
     }
 
     @Test

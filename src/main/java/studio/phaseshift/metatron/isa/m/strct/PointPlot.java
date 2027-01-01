@@ -22,6 +22,7 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.math.RoundingMode;
 import java.util.List;
 
@@ -57,21 +58,24 @@ final class PointPlot {
         // Keep the same scale on both axes, and whole steps on small integer lattices.
         final int extent = span.signum() > 0 && span.compareTo(BigDecimal.valueOf(EXTENT)) <= 0 && span.stripTrailingZeros().scale() <= 0
                 ? span.intValue() * (EXTENT / span.intValue()) : EXTENT;
-        final long[][] grid = new long[extent + 1][extent + 1];
-        long peak = 0;
+        final BigInteger[][] grid = new BigInteger[extent + 1][extent + 1];
+        BigInteger peak = BigInteger.ZERO;
         int last = 0;
         for (final Point point : points) {
             final int x = position(point.x().subtract(left), span, extent);
             final int y = position(point.y().subtract(bottom), span, extent);
-            grid[y][x] = Math.addExact(grid[y][x], point.weight());
-            peak = Math.max(peak, grid[y][x]);
+            final BigInteger weight = BigInteger.valueOf(point.weight());
+            grid[y][x] = grid[y][x] == null ? weight : grid[y][x].add(weight);
+            peak = peak.max(grid[y][x]);
             last = Math.max(last, y);
         }
         final StringBuilder drawing = new StringBuilder("\n");
         for (int y = last; y >= 0; y--) {
             final StringBuilder row = new StringBuilder();
-            for (final long weight : grid[y])
-                row.append(weight == 0 ? ' ' : MARKS.charAt((int) Math.round((MARKS.length() - 1.0) * weight / peak))).append(' ');
+            for (final BigInteger weight : grid[y]) {
+                final double ratio = weight == null ? 0 : weight.doubleValue() / peak.doubleValue();
+                row.append(weight == null ? ' ' : MARKS.charAt((int) Math.round((MARKS.length() - 1) * ratio))).append(' ');
+            }
             drawing.append(row.toString().stripTrailing()).append('\n');
         }
         return drawing.toString();
