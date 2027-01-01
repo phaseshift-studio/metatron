@@ -49,6 +49,13 @@ import java.util.regex.Pattern;
  *     [-b &lt;boot&gt;] [--html &lt;dir&gt;] [--copy_only &lt;true|false&gt;] [--verbose] [-t &lt;timeout&gt;]
  * </pre>
  *
+ * <p>{@code --html <dir>} writes each page where the site build puts it: {@code index} and
+ * {@code start} at the website root, the tractatus arrival ({@code tractatus.adoc}) at
+ * {@code tractatus/index.html}, and a {@code :card-file:} tractatus section at
+ * {@code tractatus/<name>.html}. A single-file run renders the same page, at the same path,
+ * with the same chrome as the book build; an adoc the book renders no page for (a fragment, or
+ * one the tractatus cards do not name) gets the standalone page {@code <dir>/<name>.html}.</p>
+ *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
 public class AsciiDocRunner {
@@ -203,17 +210,8 @@ public class AsciiDocRunner {
             String content = Files.readString(file);
             content = Legend.injectAsciiDoc(content);   // inject legend + anchors
             content = new MtronPreprocessor(MtronPreprocessor.ADOC_HEADER, true).process(content);    // evaluate [mtron] blocks
-            if (htmlPath != null) {
-                final String fileName = file.getFileName().toString();
-                final String stem = fileName.endsWith(".adoc")
-                        ? fileName.substring(0, fileName.length() - ".adoc".length()) : fileName;
-                final Path page = singleFile || CHROME_PAGES.contains(stem)
-                        ? htmlPath.resolve(stem + ".html")
-                        : "tractatus".equals(stem)
-                        ? htmlPath.resolve("tractatus").resolve("index.html")
-                        : htmlPath.resolve("tractatus").resolve(stem + ".html");
-                content = TikzPreprocessor.processAdoc(content, page, htmlPath).text();
-            }
+            if (htmlPath != null)
+                content = TikzPreprocessor.processAdoc(content, pagePath(stem(file), htmlPath), htmlPath).text();
             Files.writeString(outFile, content.stripTrailing());
             LOG.info("  processed " + file.getFileName() + " (" + DocsUtil.elapsedMs(t0) + "ms)");
             ThreadExecutor.instance().shutdownNow();
@@ -247,19 +245,33 @@ public class AsciiDocRunner {
         }
 
         // ── Generate HTML ───────────────────────────────────────────────
-        // single-file: <dir>/<basename>.html · book: <dir>/{index,start,tractatus}.html.
-        // Each body fragment is wrapped with the shared SiteChrome header/footer, so
-        // the chrome comes from docs/website/includes/header.html + footer.html — the
-        // same source the markdown and instset runners use.
+        // Single-file mode renders the one page the book build gives that file, at the same
+        // path with the same chrome: index/start at the website root, the tractatus arrival at
+        // tractatus/index.html, a :card-file: section at tractatus/<name>.html. A file the book
+        // renders no page for (a fragment, or an adoc the tractatus cards do not name) renders
+        // none here either. Each body fragment is wrapped with the shared SiteChrome header/
+        // footer, so the chrome comes from docs/website/includes/header.html + footer.html —
+        // the same source the markdown and instset runners use.
         if (htmlPath != null) {
             try (final Asciidoctor asciidoctor = Asciidoctor.Factory.create()) {
                 if (singleFile) {
-                    final String baseName = inputPath.getFileName().toString();
-                    final Path htmlOut = htmlPath.resolve(
-                            baseName.endsWith(".adoc")
-                                    ? baseName.substring(0, baseName.length() - ".adoc".length()) + ".html"
-                                    : baseName + ".html");
-                    renderChromePage(asciidoctor, outputPath.resolve(inputPath.getFileName()), htmlOut, outputPath, "");
+                    final String stem = stem(inputPath);
+                    final Path processed = outputPath.resolve(inputPath.getFileName());
+                    if (CHROME_PAGES.contains(stem)) {
+                        renderChromePage(asciidoctor, processed, htmlPath.resolve(stem + ".html"), outputPath, "");
+                    } else if ("tractatus".equals(stem)) {
+                        Files.createDirectories(htmlPath.resolve("tractatus"));
+                        renderChromePage(asciidoctor, processed, tractatusIndex(htmlPath), outputPath, "..");
+                    } else if (isTractatusSection(adocBaseDir, stem)) {
+                        Files.createDirectories(htmlPath.resolve("tractatus"));
+                        renderSectionPage(asciidoctor, processed, tractatusPage(htmlPath, stem), outputPath);
+                    } else {
+                        // not a page of the book build: keep the standalone single-file page at the website root
+                        LOG.info("[docs-runner] " + inputPath.getFileName() + " is not a book page (not "
+                                + String.join("/", CHROME_PAGES) + ", tractatus, or a :card-file: section of tractatus.adoc)"
+                                + " — rendering the standalone page " + htmlPath.resolve(stem + ".html"));
+                        renderChromePage(asciidoctor, processed, htmlPath.resolve(stem + ".html"), outputPath, "");
+                    }
                 } else {
                     for (final String page : CHROME_PAGES) {
                         renderChromePage(asciidoctor, outputPath.resolve(page + ".adoc"),
@@ -354,9 +366,8 @@ public class AsciiDocRunner {
             LOG.warn("[docs-runner] tractatus.adoc not found — skipping the tractatus");
             return;
         }
-        final Path tractatusDir = htmlPath.resolve("tractatus");
-        Files.createDirectories(tractatusDir);
-        renderChromePage(asciidoctor, arrival, tractatusDir.resolve("index.html"), outputPath, "..");
+        Files.createDirectories(htmlPath.resolve("tractatus"));
+        renderChromePage(asciidoctor, arrival, tractatusIndex(htmlPath), outputPath, "..");
         for (final DocsUtil.TractatusSection section : DocsUtil.tractatusSections(arrival)) {
             final String file = section.file();
             final Path source = outputPath.resolve(file + ".adoc");
@@ -364,7 +375,7 @@ public class AsciiDocRunner {
                 LOG.warn("[docs-runner] tractatus section missing: " + source.getFileName());
                 continue;
             }
-            renderSectionPage(asciidoctor, source, tractatusDir.resolve(file + ".html"), outputPath);
+            renderSectionPage(asciidoctor, source, tractatusPage(htmlPath, file), outputPath);
         }
     }
 
@@ -376,6 +387,46 @@ public class AsciiDocRunner {
         writePage(htmlOut, SiteChrome.header("..", title,
                 "<link href=\"../css/tractatus.css\" rel=\"stylesheet\">")
                 + convert(asciidoctor, SECTION_HEADER + body, baseDir) + SiteChrome.footer(".."));
+    }
+
+    /** The file's stem: its name without the {@code .adoc} suffix. */
+    private static String stem(final Path file) {
+        final String name = file.getFileName().toString();
+        return name.endsWith(".adoc") ? name.substring(0, name.length() - ".adoc".length()) : name;
+    }
+
+    /** The tractatus arrival page: {@code <html>/tractatus/index.html}. */
+    private static Path tractatusIndex(final Path htmlPath) {
+        return htmlPath.resolve("tractatus").resolve("index.html");
+    }
+
+    /** A tractatus section's page: {@code <html>/tractatus/<stem>.html}. */
+    private static Path tractatusPage(final Path htmlPath, final String stem) {
+        return htmlPath.resolve("tractatus").resolve(stem + ".html");
+    }
+
+    /**
+     * Where the site build places the page for an adoc stem: {@code index} and {@code start} at
+     * the website root, the tractatus arrival under {@code tractatus/}, every other page under
+     * {@code tractatus/}. TikZ sidecars and single-file pages both use this path.
+     */
+    private static Path pagePath(final String stem, final Path htmlPath) {
+        if (CHROME_PAGES.contains(stem)) return htmlPath.resolve(stem + ".html");
+        if ("tractatus".equals(stem)) return tractatusIndex(htmlPath);
+        return tractatusPage(htmlPath, stem);
+    }
+
+    /**
+     * True when {@code stem} is a {@code :card-file:} section of the tractatus arrival page in
+     * the source directory {@code adocBaseDir} (the real {@code docs/website/adoc/}), i.e. the
+     * book build renders a page for it.
+     */
+    private static boolean isTractatusSection(final Path adocBaseDir, final String stem) throws IOException {
+        final Path arrival = adocBaseDir.resolve("tractatus.adoc");
+        if (!Files.isRegularFile(arrival)) return false;
+        for (final DocsUtil.TractatusSection section : DocsUtil.tractatusSections(arrival))
+            if (section.file().equals(stem)) return true;
+        return false;
     }
 
     /** A section's own page title, from its first heading (e.g. {@code == Coefficients}). */

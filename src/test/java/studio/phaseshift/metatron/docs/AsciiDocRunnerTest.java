@@ -30,6 +30,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** AsciiDocRunner compiles {@code [tikzd]} blocks to page-local SVG sidecars. */
@@ -133,5 +134,55 @@ public class AsciiDocRunnerTest extends AbstractMetatronTest {
         assertTrue(Files.exists(website.resolve("images/tractatus/index/fig-01.svg")));
         assertTrue(Files.readString(output.resolve("index.adoc")).contains("images/index/fig-01.svg"));
         assertTrue(Files.readString(output.resolve("tractatus.adoc")).contains("../images/tractatus/index/fig-01.svg"));
+    }
+
+    @Test
+    public void testSingleFileRendersTheBookPageAtTheBookPath(@TempDir final Path tmp)
+            throws IOException, InterruptedException {
+        final Path input = Files.createDirectories(tmp.resolve("adoc"));
+        final Path output = tmp.resolve("out");
+        final Path website = tmp.resolve("website");
+        Files.writeString(input.resolve("index.adoc"), ":title: Home\n\n[discrete]\n== Home\n");
+        Files.writeString(input.resolve("tractatus.adoc"), ":title: Tractatus\n:card-file: chapter\n");
+        Files.writeString(input.resolve("chapter.adoc"), "[discrete]\n== Chapter\n\nA section body.\n");
+        Files.writeString(input.resolve("fragment.adoc"), "A fragment, not a page of its own.\n");
+        final Path prefix = Path.of("docs/python/prefix.adoc").toAbsolutePath();
+        final Path noRenderer = DocsRunnerProcess.fakeRenderer(tmp);
+
+        // a :card-file: section: the page lands under tractatus/ with the section chrome the book gives it
+        DocsRunnerProcess.Result result = DocsRunnerProcess.run(AsciiDocRunner.class, noRenderer,
+                input.resolve("chapter.adoc").toString(), "-o", output.toString(), "-p", prefix.toString(),
+                "--html", website.toString());
+        assertEquals(0, result.exitCode(), result::output);
+        final Path chapterPage = website.resolve("tractatus/chapter.html");
+        assertTrue(Files.exists(chapterPage), result::output);
+        assertFalse(Files.exists(website.resolve("chapter.html")), "the section page must not land at the website root");
+        final String chapter = Files.readString(chapterPage);
+        assertTrue(chapter.contains("../css/tractatus.css"), () -> chapter);
+        assertTrue(chapter.contains("Chapter"), () -> chapter);
+
+        // index: a chrome page at the website root, as the book renders it
+        result = DocsRunnerProcess.run(AsciiDocRunner.class, noRenderer,
+                input.resolve("index.adoc").toString(), "-o", output.toString(), "-p", prefix.toString(),
+                "--html", website.toString());
+        assertEquals(0, result.exitCode(), result::output);
+        assertTrue(Files.exists(website.resolve("index.html")), result::output);
+
+        // the tractatus arrival: tractatus/index.html, never a root tractatus.html
+        result = DocsRunnerProcess.run(AsciiDocRunner.class, noRenderer,
+                input.resolve("tractatus.adoc").toString(), "-o", output.toString(), "-p", prefix.toString(),
+                "--html", website.toString());
+        assertEquals(0, result.exitCode(), result::output);
+        assertTrue(Files.exists(website.resolve("tractatus/index.html")), result::output);
+        assertFalse(Files.exists(website.resolve("tractatus.html")), "the arrival page belongs under tractatus/");
+
+        // a file the book renders no page for keeps the standalone page at the website root
+        result = DocsRunnerProcess.run(AsciiDocRunner.class, noRenderer,
+                input.resolve("fragment.adoc").toString(), "-o", output.toString(), "-p", prefix.toString(),
+                "--html", website.toString());
+        assertEquals(0, result.exitCode(), result::output);
+        assertTrue(Files.exists(website.resolve("fragment.html")), result::output);
+        assertFalse(Files.exists(website.resolve("tractatus/fragment.html")), result::output);
+        assertTrue(result.output().contains("not a book page"), result::output);
     }
 }

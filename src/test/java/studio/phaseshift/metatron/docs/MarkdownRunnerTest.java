@@ -668,4 +668,77 @@ public class MarkdownRunnerTest extends AbstractMetatronTest {
         assertFalse(Files.exists(journal.resolve("AGENTS.html")));
         assertEquals(0, MarkdownRunner.renderArticleHtml(journal));
     }
+
+    @Test
+    public void testSingleArticleHtmlPassRendersOnlyThatArticle(@TempDir final Path tmp) throws IOException {
+        final Path articles = Files.createDirectories(tmp.resolve("website/articles"));
+        Files.writeString(articles.resolve("geometry.md"), """
+                ---
+                name: The Geometry of Data
+                description: why a signature is the structure of its data
+                ---
+
+                Body of geometry.
+                """);
+        Files.writeString(articles.resolve("other.md"), """
+                ---
+                name: Another Article
+                description: untouched by the single-file pass
+                ---
+
+                Body of other.
+                """);
+        assertEquals(1, MarkdownRunner.renderArticleHtml(articles, "geometry.md"),
+                "the named article must be rendered");
+        assertTrue(Files.exists(articles.resolve("geometry.html")), "the page sits beside its markdown");
+        assertFalse(Files.exists(articles.resolve("other.html")),
+                "the single-file pass must leave the other articles untouched");
+        final String html = Files.readString(articles.resolve("geometry.html"));
+        assertTrue(html.contains("<h1 class=\"article-title mb-1\">The Geometry of Data</h1>"), () -> html);
+        assertTrue(html.contains("theory-article.css"), () -> html);
+        assertEquals(0, MarkdownRunner.renderArticleHtml(articles, "geometry.md"), "a second pass writes nothing");
+    }
+
+    @Test
+    public void testSingleFileArticleBuildWritesProcessedMarkdownAndItsPage(@TempDir final Path tmp)
+            throws IOException, InterruptedException {
+        final Path source = Files.createDirectories(tmp.resolve("docs/articles"));
+        final Path articles = Files.createDirectories(tmp.resolve("website/articles"));
+        final Path empty = Files.createDirectories(tmp.resolve("empty-article-pass"));
+        Files.writeString(source.resolve("a-article.md"), """
+                ---
+                name: A Single Article
+                description: an article built alone
+                ---
+
+                ```mtron_pre
+                *~::compiler/decider/policy
+                17
+                ```
+                """);
+        Files.writeString(source.resolve("b-article.md"), """
+                ---
+                name: B Article
+                description: another article
+                ---
+
+                Body b.
+                """);
+        // pass 1: the markdown pass writes the processed copy into the website articles container
+        DocsRunnerProcess.Result result = DocsRunnerProcess.run(MarkdownRunner.class, null,
+                source.resolve("a-article.md").toString(), "-o", articles.toString());
+        assertEquals(0, result.exitCode(), result::output);
+        final Path processed = articles.resolve("a-article.md");
+        assertTrue(Files.exists(processed), result::output);
+        assertTrue(Files.readString(processed).contains("==>17"), result::output);
+        // pass 2 (bin/metron-site's --html --only pass): renders that article's page beside the copy
+        result = DocsRunnerProcess.run(MarkdownRunner.class, null, "--html", empty.toString(),
+                "-o", articles.toString(), "--only", "a-article.md");
+        assertEquals(0, result.exitCode(), result::output);
+        final Path page = articles.resolve("a-article.html");
+        assertTrue(Files.exists(page), result::output);
+        assertFalse(Files.exists(articles.resolve("b-article.html")), "the other article is left untouched");
+        final String html = Files.readString(page);
+        assertTrue(html.contains("<h1 class=\"article-title mb-1\">A Single Article</h1>"), () -> html);
+    }
 }
