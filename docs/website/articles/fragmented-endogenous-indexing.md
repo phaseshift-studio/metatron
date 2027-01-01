@@ -497,6 +497,58 @@ history of a walk.
 
 </aside>
 
+### One edge, several paths
+
+Which city is the shoe market in? Both the hamlet's `address/city` and
+the market's `address/city` answer `Kunduz`. Given only that answer,
+which record supplied it?
+
+Suppose the hamlet $A$ stores a single reference at `market_city`.
+The **primary edge** leads to the market's city $B$. Its address retains
+two useful prefixes. One names the market record, the other its address.
+Each is a starting point for further navigation.
+
+<img src="images/fragmented-endogenous-indexing/fig-03.svg" alt="The hamlet points to the market&#39;s city, Kunduz. The record prefix leads to the place identifier. The address prefix leads to the shop, state and country." width="100%">
+
+*The solid arrow follows the stored reference. Each dashed arrow
+summarizes another path available from one of its prefixes.*
+
+**Auxiliary paths.** A path composes edges in series. At a coarser
+resolution the entire path can be drawn as a single edge from $A$ to $B$.
+What disappears from view are the places along the way where a traversal
+could have taken another turn.
+
+Factor the stored path as $r=p\cdot s$. Retaining $p$ and replacing $s$
+with $t$ gives the path $p\cdot t$. At `places/119661` the traversal
+can turn toward `place_id` ($C$). One step further, at `address`, it
+can turn toward `shop` ($D$), `state` ($E$) or `country` ($F$).
+These four destinations are alternatives. Only $r$ is stored in $A$.
+
+In mtron, inspect the reference before following it. The last two
+expressions select the first two and first three path segments,
+respectively, and append new suffixes.
+
+```mtron
+mtron> *places/0.update([market_city=><places/119661/address/city>]).to(places/0);
+mtron> *places/0/market_city
+==>places/119661/address/city
+mtron> *places/0/market_city.*_
+==>Kunduz
+[== retain the market record and ask for its identifier ==]
+mtron> *places/0/market_city.as(lst::T).select([_,_]).as(uri::T).
+         mult(place_id).*_
+==>63525295
+[== retain its address and visit three siblings of city ==]
+mtron> *places/0/market_city.as(lst::T).select([_,_,_]).as(uri::T).
+         mult(<{shop,state,country}>)-<.*_
+==>'shoe market'
+==>'Kunduz Province'
+==>Afghanistan
+```
+The city need never be read to construct the path to the province.
+The reference preserves where to resume the walk. The schema supplies
+the names of the next steps. A city name alone supplies neither.
+
 **NOTES**
 
 - **Discovery and navigation.** A country index can supply the first address.

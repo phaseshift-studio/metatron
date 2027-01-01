@@ -638,6 +638,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <li class="legend-lvl-2"><a href="#sec-a-fragment-of-an-index">A Fragment of an Index</a></li>
 <li class="legend-lvl-3"><a href="#sec-from-a-nested-record-to-a-hyperedge">From a nested record to a hyperedge</a></li>
 <li class="legend-lvl-4"><a href="#sec-a-multi-labeled-weighted-property-hyperedge">A multi-labeled, weighted property hyperedge</a></li>
+<li class="legend-lvl-4"><a href="#sec-one-edge-several-paths">One edge, several paths</a></li>
 <li class="legend-lvl-2"><a href="#sec-references">References</a></li>
 </ul>
 </details>
@@ -1049,6 +1050,48 @@ of three stops could. The distinction between parallel and serial
 structure survives the trip from the syntax of a reference to the
 history of a walk.</p>
 </aside>
+<h4 id="sec-one-edge-several-paths">One edge, several paths</h4>
+<p>Which city is the shoe market in? Both the hamlet's <code>address/city</code> and
+the market's <code>address/city</code> answer <code>Kunduz</code>. Given only that answer,
+which record supplied it?</p>
+<p>Suppose the hamlet \(A\) stores a single reference at <code>market_city</code>.
+The <strong>primary edge</strong> leads to the market's city \(B\). Its address retains
+two useful prefixes. One names the market record, the other its address.
+Each is a starting point for further navigation.</p>
+<img src="images/fragmented-endogenous-indexing/fig-03.svg" alt="The hamlet points to the market&#39;s city, Kunduz. The record prefix leads to the place identifier. The address prefix leads to the shop, state and country." width="100%">
+<p><em>The solid arrow follows the stored reference. Each dashed arrow
+summarizes another path available from one of its prefixes.</em></p>
+<p><strong>Auxiliary paths.</strong> A path composes edges in series. At a coarser
+resolution the entire path can be drawn as a single edge from \(A\) to \(B\).
+What disappears from view are the places along the way where a traversal
+could have taken another turn.</p>
+<p>Factor the stored path as \(r=p\cdot s\). Retaining \(p\) and replacing \(s\)
+with \(t\) gives the path \(p\cdot t\). At <code>places/119661</code> the traversal
+can turn toward <code>place_id</code> (\(C\)). One step further, at <code>address</code>, it
+can turn toward <code>shop</code> (\(D\)), <code>state</code> (\(E\)) or <code>country</code> (\(F\)).
+These four destinations are alternatives. Only \(r\) is stored in \(A\).</p>
+<p>In mtron, inspect the reference before following it. The last two
+expressions select the first two and first three path segments,
+respectively, and append new suffixes.</p>
+<pre><code class="language-mtron">mtron&gt; *places/0.update([market_city=&gt;&lt;places/119661/address/city&gt;]).to(places/0);
+mtron&gt; *places/0/market_city
+==&gt;places/119661/address/city
+mtron&gt; *places/0/market_city.*_
+==&gt;Kunduz
+[== retain the market record and ask for its identifier ==]
+mtron&gt; *places/0/market_city.as(lst::T).select([_,_]).as(uri::T).
+         mult(place_id).*_
+==&gt;63525295
+[== retain its address and visit three siblings of city ==]
+mtron&gt; *places/0/market_city.as(lst::T).select([_,_,_]).as(uri::T).
+         mult(&lt;{shop,state,country}&gt;)-&lt;.*_
+==&gt;'shoe market'
+==&gt;'Kunduz Province'
+==&gt;Afghanistan
+</code></pre>
+<p>The city need never be read to construct the path to the province.
+The reference preserves where to resume the walk. The schema supplies
+the names of the next steps. A city name alone supplies neither.</p>
 <p><strong>NOTES</strong></p>
 <ul>
 <li><strong>Discovery and navigation.</strong> A country index can supply the first address.

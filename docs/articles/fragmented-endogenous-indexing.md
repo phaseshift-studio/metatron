@@ -523,7 +523,7 @@ history of a walk.
 
 </aside>
 
-### The auxiliary edges of a reference
+### One edge, several paths
 
 Which city is the shoe market in? Both the hamlet's `address/city` and
 the market's `address/city` answer `Kunduz`. Given only that answer,
@@ -563,10 +563,19 @@ Each is a starting point for further navigation.
 \end{equation*}
 ```
 
-**Auxiliary edges.** For a factorization $r=p\cdot s$ of the stored
-path, retain the prefix $p$ and replace the suffix $s$ with $t$. Whenever
-$p\cdot t$ resolves, it supplies a contextual destination. The dashed
-edges in the figure are derived this way. Only $r$ is stored in $A$.
+*The solid arrow follows the stored reference. Each dashed arrow
+summarizes another path available from one of its prefixes.*
+
+**Auxiliary paths.** A path composes edges in series. At a coarser
+resolution the entire path can be drawn as a single edge from $A$ to $B$.
+What disappears from view are the places along the way where a traversal
+could have taken another turn.
+
+Factor the stored path as $r=p\cdot s$. Retaining $p$ and replacing $s$
+with $t$ gives the path $p\cdot t$. At `places/119661` the traversal
+can turn toward `place_id` ($C$). One step further, at `address`, it
+can turn toward `shop` ($D$), `state` ($E$) or `country` ($F$).
+These four destinations are alternatives. Only $r$ is stored in $A$.
 
 In mtron, inspect the reference before following it. The last two
 expressions select the first two and first three path segments,
@@ -584,6 +593,7 @@ respectively, and append new suffixes.
   mult(<{shop,state,country}>)-<.*_
 ```
 
+The city need never be read to construct the path to the province.
 The reference preserves where to resume the walk. The schema supplies
 the names of the next steps. A city name alone supplies neither.
 
