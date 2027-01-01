@@ -2657,31 +2657,29 @@ main.container:has(> .skill-doc) {
     font-size: 16.4px;
 }
 
-/* the cast wrapper's scrollbar is the site's slim red one (the dropdown's): a
-   dark-red thumb on a transparent track, so it reads as part of the black
-   terminal instead of a chrome gutter */
-.asciinema-cast {
+/* Casts and Laboratory dialogs share the slim red scrollbar on a transparent track. */
+:is(.asciinema-cast, .experiment-dialog) {
     scrollbar-width: thin; /* Firefox */
     scrollbar-color: var(--primary) transparent; /* Firefox: thumb track */
 }
 
-.asciinema-cast::-webkit-scrollbar {
+:is(.asciinema-cast, .experiment-dialog)::-webkit-scrollbar {
     width: 8px; /* vertical bar */
     height: 8px; /* horizontal bar: the recording is wider than the dialog */
 }
 
-.asciinema-cast::-webkit-scrollbar-track {
+:is(.asciinema-cast, .experiment-dialog)::-webkit-scrollbar-track {
     background: transparent;
 }
 
-.asciinema-cast::-webkit-scrollbar-thumb {
+:is(.asciinema-cast, .experiment-dialog)::-webkit-scrollbar-thumb {
     background-color: var(--primary);
     border-radius: 4px;
     border: 2px solid transparent;
     background-clip: content-box;
 }
 
-.asciinema-cast::-webkit-scrollbar-thumb:hover {
+:is(.asciinema-cast, .experiment-dialog)::-webkit-scrollbar-thumb:hover {
     background-color: var(--mred);
 }
 
