@@ -53,6 +53,9 @@ import java.util.Set;
  * <p>The Library lists the published grid buttons in {@code adoc/tractatus.adoc}. Chapter pages
  * can be read locally, where a browser may block requests for a separate chapter index.</p>
  *
+ * <p>Below the skills, the Library stars references in the order of {@code docs/published-highlights.json}.
+ * Each entry names a skill and reference slug. A disabled highlight stays in its skill folder.</p>
+ *
  * <p>The apps dropdown lists the applications agents built from a prompt, one row per app of
  * {@code docs/published-apps.json}, each opening the page {@link AppPageGenerator} writes.</p>
  *
@@ -75,6 +78,7 @@ import java.util.Set;
  * java studio.phaseshift.metatron.docs.HeaderGenerator
  *      [-i &lt;instset-dir&gt;] [-c &lt;icons-dir&gt;] [-s &lt;skills-dir&gt;] [-h &lt;header-file&gt;]
  *      [-l &lt;lib-dir&gt;] [-a &lt;articles-dir&gt;]
+ *      [--published-highlights &lt;file&gt;]
  *      [--published-instsets &lt;file&gt;] [--published-articles &lt;file&gt;] [--published-apps &lt;file&gt;]
  * </pre>
  *
@@ -114,6 +118,7 @@ public class HeaderGenerator {
         Path articlesDir = Path.of("docs/website/articles");
         Path publishedInstsets = null;
         Path publishedArticles = null;
+        Path publishedHighlights = null;
         Path journal = null;
         Path publishedApps = null;
         for (int i = 0; i < args.length; i++) {
@@ -125,6 +130,7 @@ public class HeaderGenerator {
                 case "-l", "--lib" -> libDir = Path.of(args[++i]);
                 case "-a", "--articles" -> articlesDir = Path.of(args[++i]);
                 case "--published-instsets" -> publishedInstsets = Path.of(args[++i]);
+                case "--published-highlights" -> publishedHighlights = Path.of(args[++i]);
                 case "--published-articles" -> publishedArticles = Path.of(args[++i]);
                 case "--journal" -> journal = Path.of(args[++i]);
                 case "--published-apps" -> publishedApps = Path.of(args[++i]);
@@ -139,7 +145,9 @@ public class HeaderGenerator {
             instsets = instsets.stream().filter(is -> published.contains(is.vid())).toList();
         }
         final List<ModulePageGenerator.Module> modules = ModulePageGenerator.scan(libDir);
-        final List<Skill> skills = scanSkills(skillsDir);
+        final List<Skill> skills = scanSkills(skillsDir, publishedHighlights == null ? null : publishedHighlights.resolveSibling("skills"));
+        final List<DocsUtil.PublishedHighlight> highlights =
+                publishedHighlights == null ? List.of() : DocsUtil.readPublishedHighlights(publishedHighlights);
         final List<DocsUtil.PublishedArticle> articles =
                 publishedArticles == null ? List.of() : DocsUtil.readPublishedArticles(publishedArticles);
         final List<DocsUtil.PublishedApp> apps =
@@ -150,7 +158,7 @@ public class HeaderGenerator {
         final Path arrival = headerFile.resolveSibling("../adoc/tractatus.adoc").normalize();
         if (Files.isRegularFile(arrival))
             updated = replaceRegion(updated, "<!-- TRACTATUS-MENU:START -->", "<!-- TRACTATUS-MENU:END -->", renderTractatusMenu(arrival));
-        updated = replaceRegion(updated, SKILLS_START, SKILLS_END, renderSkillsMenu(skills));
+        updated = replaceRegion(updated, SKILLS_START, SKILLS_END, renderSkillsMenu(skills, highlights));
         if (!articles.isEmpty())
             updated = replaceRegion(updated, ARTICLES_START, ARTICLES_END, renderArticlesMenu(articles, articlesDir));
         if (journal != null)
@@ -251,7 +259,7 @@ public class HeaderGenerator {
      * {@link #isListed} names, so images, SQLite dumps and folder READMEs never reach
      * the dropdown. Package-private for {@code HeaderGeneratorTest}.
      */
-    static List<Skill> scanSkills(final Path skillsDir) throws IOException {
+    static List<Skill> scanSkills(final Path skillsDir, final Path sources) throws IOException {
         if (!Files.isDirectory(skillsDir)) {
             LOG.error("[header] not a directory: %s", skillsDir);
             return List.of();
@@ -260,8 +268,12 @@ public class HeaderGenerator {
         try (final var dirs = Files.list(skillsDir)) {
             for (final Path dir : dirs.filter(Files::isDirectory).sorted().toList()) {
                 if (!Files.isRegularFile(dir.resolve("SKILL.md"))) continue;
-                skills.add(new Skill(dir.getFileName().toString(),
-                        listReferences(dir.resolve("references")),
+                // The menu runs before the Markdown renderer. Include new references on their first build.
+                final String name = dir.getFileName().toString();
+                final List<String> references = listReferences(dir.resolve("references"));
+                final List<String> authored = sources == null ? List.of() : listReferences(sources.resolve(name).resolve("references"));
+                skills.add(new Skill(name,
+                        java.util.stream.Stream.concat(references.stream(), authored.stream()).distinct().sorted().toList(),
                         listDirectFiles(dir.resolve("scripts")),
                         listDirectFiles(dir.resolve("assets"))));
             }
@@ -605,7 +617,7 @@ public class HeaderGenerator {
      * chevron that expands them in place, one open at a time via
      * {@code data-bs-parent}.
      */
-    static String renderSkillsMenu(final List<Skill> skills) {
+    static String renderSkillsMenu(final List<Skill> skills, final List<DocsUtil.PublishedHighlight> highlights) {
         final StringBuilder sb = new StringBuilder();
         sb.append("            <li class=\"nav-item dropdown\">\n");
         sb.append("                <a id=\"skills_dropdown\" class=\"nav-link dropdown-toggle\" href=\"#\" role=\"button\"\n");
@@ -638,6 +650,13 @@ public class HeaderGenerator {
                 sb.append("                        </div>\n");
                 sb.append("                    </li>\n");
             }
+        }
+        for (final DocsUtil.PublishedHighlight highlight : highlights) {
+            if (skills.stream().noneMatch(skill -> skill.name().equals(highlight.skill()) && skill.references().contains(highlight.slug())))
+                throw new IllegalStateException("unknown skill reference in published-highlights.json: " + highlight.skill() + "/" + highlight.slug());
+            sb.append("                    <li class=\"skill-highlight\"><a class=\"dropdown-item\" href=\"./skills/")
+                    .append(DocsUtil.esc(highlight.skill())).append("/references/").append(DocsUtil.esc(highlight.slug()))
+                    .append(".html\"><span aria-hidden=\"true\">★</span>").append(DocsUtil.esc(highlight.title())).append("</a></li>\n");
         }
         sb.append("                </ul>\n");
         sb.append("            </li>");

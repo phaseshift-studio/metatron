@@ -1,4 +1,5 @@
-"""The Library lists the published Tractatus grid even when opened from disk."""
+"""The Library lists published chapters and skill highlights even when opened from disk."""
+import json
 from pathlib import Path
 import re
 import subprocess
@@ -9,6 +10,8 @@ SITE = Path(__file__).resolve().parents[3] / "docs/website"
 index = (SITE / "tractatus/index.html").read_text()
 grid = index.split("<main", 1)[1].split("</main>", 1)[0]
 script = (SITE / "js/metatron.js").read_text()
+highlights = [entry for entry in json.loads((SITE.parent / "published-highlights.json").read_text())
+              if entry.get("enabled", True)]
 check = """
 document.addEventListener("DOMContentLoaded", () => {
     document.querySelector(".library > button").click();
@@ -26,9 +29,22 @@ document.addEventListener("DOMContentLoaded", () => {
             link.href !== new URL(chapter.getAttribute("href"), first.href).href)
             throw Error("chapter " + chapter.textContent);
     });
+    document.querySelector('[aria-controls="collection-flask"]').click();
+    const skills = document.querySelector("#collection-flask .library-list");
+    const stars = [...skills.querySelectorAll(":scope > .skill-highlight a")];
+    if (stars.length !== highlights.length) throw Error("highlight count");
+    if (skills.querySelector(".skill-highlight ~ li:not(.skill-highlight)")) throw Error("highlight order");
+    highlights.forEach(({skill, slug, title}, i) => {
+        const link = stars[i];
+        const url = new URL("../skills/" + skill + "/references/" + slug + ".html", first.href);
+        if (link.href !== url.href || link.textContent !== "★" + (title ?? slug) ||
+            !link.getClientRects().length || !link.querySelector('[aria-hidden="true"]'))
+            throw Error("highlight " + slug);
+    });
     document.body.textContent = "passed";
 });
 """
+check = "const highlights = " + json.dumps(highlights).replace("<", r"\u003c") + ";" + check
 with tempfile.TemporaryDirectory() as tmp:
     for path in ("index.html", "tractatus/type.html", "skills/metatron/references/m-instset-metatron.html"):
         source = (SITE / path).read_text()

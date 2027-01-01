@@ -143,6 +143,10 @@ public final class DocsUtil {
     public record PublishedArticle(String slug, String title, String icon) {
     }
 
+    /** A starred link to skills/&lt;skill&gt;/references/&lt;slug&gt;.html in the Library. */
+    public record PublishedHighlight(String skill, String slug, String title) {
+    }
+
     /**
      * One enabled entry of {@code docs/published-apps.json}: the slug that names the app's
      * directory, {@code docs/apps/<slug>/}, its title, its dropdown icon class, the one sentence the
@@ -177,6 +181,18 @@ public final class DocsUtil {
                         obj.has("title") ? obj.get("title").getAsString() : obj.get("slug").getAsString(),
                         obj.has("icon") ? obj.get("icon").getAsString() : ""));
         return articles;
+    }
+
+    /** Highlights appear in file order. With no title the link shows the reference slug. */
+    public static List<PublishedHighlight> readPublishedHighlights(final Path publishedFile) throws IOException {
+        final List<PublishedHighlight> highlights = new ArrayList<>();
+        for (final JsonObject obj : publishedEntries(publishedFile)) {
+            if (!enabled(obj)) continue;
+            final String slug = obj.get("slug").getAsString();
+            highlights.add(new PublishedHighlight(obj.get("skill").getAsString(), slug,
+                    obj.has("title") ? obj.get("title").getAsString() : slug));
+        }
+        return highlights;
     }
 
     /**

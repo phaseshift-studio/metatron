@@ -1,0 +1,20 @@
+[
+  {
+    "skill": "mtron",
+    "slug": "distributed-computing-motifs-mtron",
+    "title": "distributed computing motifs",
+    "enabled": true
+  },
+  {
+    "skill": "mtron",
+    "slug": "kernels-mtron",
+    "title": "complexity from simple recursive kernels",
+    "enabled": true
+  },
+  {
+    "skill": "mtron",
+    "slug": "tble-instset-mtron",
+    "title": "tble instruction set (/m/db/tble)",
+    "enabled": true
+  }
+]

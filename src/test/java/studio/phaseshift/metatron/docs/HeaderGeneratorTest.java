@@ -82,6 +82,33 @@ public class HeaderGeneratorTest extends AbstractMetatronTest {
     }
 
     @Test
+    public void testSkillHighlightsFollowPublicationOrder(@TempDir final Path tmp) throws IOException {
+        final Path generated = tmp.resolve("website/skills");
+        final Path references = Files.createDirectories(generated.resolve("mtron/references"));
+        Files.createFile(generated.resolve("mtron/SKILL.md"));
+        Files.createFile(references.resolve("already-built.md"));
+        final Path sources = tmp.resolve("skills");
+        Files.createFile(Files.createDirectories(sources.resolve("mtron/references")).resolve("new.md"));
+        final Path published = tmp.resolve("published-highlights.json");
+        Files.writeString(published, """
+                [ {"skill":"mtron", "slug":"new", "title":"A & B", "enabled":true},
+                  {"skill":"mtron", "slug":"draft", "enabled":false},
+                  {"skill":"mtron", "slug":"already-built"} ]""");
+        final var skills = HeaderGenerator.scanSkills(generated, sources);
+        final var highlights = DocsUtil.readPublishedHighlights(published);
+        assertEquals(List.of(new DocsUtil.PublishedHighlight("mtron", "new", "A & B"),
+                new DocsUtil.PublishedHighlight("mtron", "already-built", "already-built")), highlights);
+        final String menu = HeaderGenerator.renderSkillsMenu(skills, highlights);
+        assertEquals(List.of("new", "already-built"), Pattern.compile("skill-highlight.*?references/([^/]+?)\\.html")
+                .matcher(menu).results().map(row -> row.group(1)).toList());
+        assertFalse(menu.contains("draft"));
+        assertTrue(menu.contains("★</span>A &amp; B"));
+        assertFalse(HeaderGenerator.renderSkillsMenu(skills, List.of()).contains("skill-highlight"));
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, () ->
+                HeaderGenerator.renderSkillsMenu(skills, List.of(new DocsUtil.PublishedHighlight("mtron", "../missing", "unknown"))));
+    }
+
+    @Test
     public void testSkillsMenuDropsPayloadButKeepsResources(@TempDir final Path tmp) throws IOException {
         final Path skill = tmp.resolve("mtron");
         Files.createDirectories(skill.resolve("references"));
@@ -101,7 +128,7 @@ public class HeaderGeneratorTest extends AbstractMetatronTest {
         Files.writeString(skill.resolve("assets/diagram.svg"), "<svg/>\n");
         Files.writeString(skill.resolve("assets/drstynx.sqlite"), "SQLite format 3\n");
 
-        final String menu = HeaderGenerator.renderSkillsMenu(HeaderGenerator.scanSkills(tmp));
+        final String menu = HeaderGenerator.renderSkillsMenu(HeaderGenerator.scanSkills(tmp, null), List.of());
         for (final String kept : List.of("references/type-system-mtron.html", "scripts/wsplus",
                 "scripts/unsloth_studio.py", "assets/mtron_training_dataset.jsonl")) {
             assertTrue(menu.contains(kept), "the menu must still list " + kept + ": " + menu);

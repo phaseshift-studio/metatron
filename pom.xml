@@ -1172,6 +1172,8 @@
                                 <argument>${project.basedir}/docs/published-instsets.json</argument>
                                 <argument>--published-articles</argument>
                                 <argument>${project.basedir}/docs/published-articles.json</argument>
+                                <argument>--published-highlights</argument>
+                                <argument>${project.basedir}/docs/published-highlights.json</argument>
                                 <argument>--journal</argument>
                                 <argument>${project.basedir}/docs/journal</argument>
                                 <argument>--published-apps</argument>

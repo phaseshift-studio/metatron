@@ -3402,6 +3402,24 @@ main.container:has(> .skill-doc) {
     background: #83ccc309;
 }
 
+.library-list > li:not(.skill-highlight) + .skill-highlight {
+    margin-top: .65rem;
+}
+
+.library-list .skill-highlight .dropdown-item {
+    display: flex;
+    align-items: baseline;
+    gap: .5rem;
+    padding-block: .38rem;
+}
+
+.library-list .skill-highlight span {
+    flex: 0 0 24px;
+    text-align: center;
+    color: var(--collection);
+    font-size: .82rem;
+}
+
 #collection-book .library-list {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
