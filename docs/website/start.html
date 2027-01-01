@@ -1,12 +1,12 @@
 <!--
   ~ Metatron: A Distributed Computing Language and Virtual Machine
   ~  Copyright (C) 2025- PhaseShift Studio, LLC
-  ~  
+  ~
   ~ This program is free software: you can redistribute it and/or modify
   ~ it under the terms of the GNU Affero General Public License as published by
   ~ the Free Software Foundation, either version 3 of the License, or
   ~ (at your option) any later version.
-  ~  
+  ~
   ~ This program is distributed in the hope that it will be useful,
   ~ but WITHOUT ANY WARRANTY; without even the implied warranty of
   ~ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
@@ -431,7 +431,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
                            href="articles/ring-theoretic-distributed-structures.html"><i
-                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>Ring Theoretic Distributed Structures</a>
+                                class="bi bi-bounding-box icon-color me-2 isa-row"></i>Ring Theoretic Distributed Structures</a>
                         <span class="article-formats">
                             <a class="article-format" href="articles/ring-theoretic-distributed-structures.html">html</a>
                             <a class="article-format" href="articles/ring-theoretic-distributed-structures.md">md</a>
@@ -646,18 +646,18 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <pre class="highlight"><code class="language-mtron" data-lang="mtron">mtron&gt; import(*&lt;lib:phaseshift/clstr/clstr.instset.mtron&gt;,clstr)
 [== spawn four peers and form a clique ==]
 mtron&gt; [//0,//1,//2,//3].harvest(*clstr:topo/clique,*clstr:)
-==&gt;[//0=&gt;ws://localhost:40133/mtron,
-    //1=&gt;ws://localhost:34611/mtron,
-    //2=&gt;ws://localhost:33289/mtron,
-    //3=&gt;ws://localhost:41661/mtron]
+==&gt;[//0=&gt;ws://localhost:39323/mtron,
+    //1=&gt;ws://localhost:36537/mtron,
+    //2=&gt;ws://localhost:40603/mtron,
+    //3=&gt;ws://localhost:37157/mtron]
 [== an execution plan across all four ==]
 mtron&gt; 0.{0,100}plus(1).sum().explain()&gt;&gt;ext/topology/format
 ==&gt;"""
-        ┌─►//2─{1}─{54}─{1}─┐
-        ├─►//1─{1}─{27}─{1}─┤
+        ┌─►//1─{1}─{54}─{1}─┐
+        ├─►//3─{1}─{27}─{1}─┤
    {1}──┤                   ├─►//local─{4}─{1}
         ├─►//0─{1}─{13}─{1}─┤
-        └─►//3─{1}─{7}──{1}─┘
+        └─►//2─{1}─{7}──{1}─┘
    """</code></pre>
 </div>
 </div>
@@ -1118,8 +1118,8 @@ However, over time, <code>&gt;-</code> <code>==</code> <code>&gt;&gt;=</code> <c
 <div class="content">
 <pre class="highlight"><code class="language-mtron" data-lang="mtron">mtron&gt; import(*&lt;lib:phaseshift/clstr/clstr.instset.mtron&gt;,clstr)
 mtron&gt; [//0,//1].harvest(*clstr:topo/clique,*clstr:)     ​1​
-==&gt;[//0=&gt;ws://localhost:40133/mtron,
-    //1=&gt;ws://localhost:34611/mtron]
+==&gt;[//0=&gt;ws://localhost:39323/mtron,
+    //1=&gt;ws://localhost:36537/mtron]
 mtron&gt; move(//{local,0,1}).
         .memspace::[
           pattern=&gt; /data/#,

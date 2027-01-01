@@ -1335,13 +1335,16 @@ public interface Machine extends Rec, AutoCloseable {
                 return answer;
             // A library may answer before the instruction set. For an identical signature the nearest
             // declaration wins, including one inherited from an enclosing machine. Keep the library order.
+            // A DATA SPACE'S ANSWER IS NOT A LIBRARY: an instruction written into a memspace is the nearer
+            // override and keeps its body, as instruction memory must not shadow an ordinary data read.
+            final boolean fromInstructionSet = machine.memory().findSpace(family) instanceof InstSet;
             final Map<fURI, Inst> declarations = new LinkedHashMap<>();
             machine.instset().insts(family).forEach(inst -> declarations.putIfAbsent(inst.tid(), inst));
             List<Obj> replacements = null;
             for (int i = 0; i < contracts.size(); i++) {
                 final Inst contract = contracts.get(i).asInst();
                 final Inst nearest = declarations.remove(contract.tid());
-                if (null == nearest || !nearest.hasf() || nearest.f() == contract.f()
+                if (!fromInstructionSet || null == nearest || !nearest.hasf() || nearest.f() == contract.f()
                         || !Inst.Helper.signature(nearest).equals(Inst.Helper.signature(contract))) continue;
                 if (null == replacements) replacements = new ArrayList<>(contracts);
                 replacements.set(i, nearest);

@@ -1,12 +1,12 @@
 <!--
   ~ Metatron: A Distributed Computing Language and Virtual Machine
   ~  Copyright (C) 2025- PhaseShift Studio, LLC
-  ~  
+  ~
   ~ This program is free software: you can redistribute it and/or modify
   ~ it under the terms of the GNU Affero General Public License as published by
   ~ the Free Software Foundation, either version 3 of the License, or
   ~ (at your option) any later version.
-  ~  
+  ~
   ~ This program is distributed in the hope that it will be useful,
   ~ but WITHOUT ANY WARRANTY; without even the implied warranty of
   ~ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
@@ -201,6 +201,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 <ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="isa_dropdown">
                     <li><a class="code dropdown-item d-flex align-items-center" href="../instset/index.html">
                         <i class="bi bi-grid-3x3-gap-fill me-2"></i>overview</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center" href="../theory/index.html">
+                        <i class="bi bi-diagram-3 me-2"></i>algebraic theories</a></li>
                     <li><hr class="dropdown-divider"></li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-0" href="../instset/m.html"><img
@@ -429,7 +431,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
                            href="../articles/ring-theoretic-distributed-structures.html"><i
-                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>Ring Theoretic Distributed Structures</a>
+                                class="bi bi-bounding-box icon-color me-2 isa-row"></i>Ring Theoretic Distributed Structures</a>
                         <span class="article-formats">
                             <a class="article-format" href="../articles/ring-theoretic-distributed-structures.html">html</a>
                             <a class="article-format" href="../articles/ring-theoretic-distributed-structures.md">md</a>
@@ -861,7 +863,7 @@ mtron&gt; euro::12.5
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; datetime_now()     ​1​
-==&gt;datetime::&lt;//2026.12:31/07/22/36/090?tz=-0700&gt;
+==&gt;datetime::&lt;//2026.12:31/17/01/22/806?tz=-0700&gt;
 mtron&gt; &lt;//2024.12:25/09/00/00/000?tz=-0500&gt;?datetime::T     ​2​
 ==&gt;&lt;//2024.12:25/09/00/00/000?tz=-0500&gt;
 mtron&gt; datetime::&lt;//2024.12:25/09/00/00/000?tz=-0500&gt;&gt;&gt;year     ​3​

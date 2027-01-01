@@ -133,11 +133,11 @@ public class InstSetDocGeneratorTest extends AbstractMetatronTest {
      * The descriptions are checked over the whole enum, not a hand-written list, so a law added to
      * {@code Law} fails here rather than in a reader's face.
      * <p>
-     * Not every law IS an equation — the effect, barrier and machine laws ({@code pure}, {@code blocked},
-     * {@code nomadic}) state a property of the implementation rather than an equation between operands — so the
-     * LaTeX guarantee is that the equation-bearing rest carry it: prose for all, math for the ones that can
-     * state one. The prose-only set is stated exactly, so a law that gains or loses an equation has to say so
-     * here.
+     * Not every law IS an equation — the effect, barrier, machine and binding laws ({@code pure}, {@code blocked},
+     * {@code nomadic}, {@code align}) state a property of the implementation rather than an equation between
+     * operands — so the LaTeX guarantee is that the equation-bearing rest carry it: prose for all, math for the
+     * ones that can state one. The prose-only set is stated exactly, so a law that gains or loses an equation has
+     * to say so here.
      */
     @Test
     public void testEveryDeclaredLawHasATooltipAndTheEquationsCarryLatex() {
@@ -147,8 +147,8 @@ public class InstSetDocGeneratorTest extends AbstractMetatronTest {
             assertFalse(doc.isEmpty(), "no tooltip for the declared law " + law);
             if (!doc.contains("\\(") && !doc.contains("\\[")) proseOnly.add(law);
         }
-        assertEquals(EnumSet.of(Law.pure, Law.blocked, Law.nomadic), proseOnly,
-                "the effect, barrier and machine laws state no equation — every other law's tooltip carries LaTeX");
+        assertEquals(EnumSet.of(Law.pure, Law.blocked, Law.nomadic, Law.align), proseOnly,
+                "the effect, barrier, machine and binding laws state no equation — every other law's tooltip carries LaTeX");
     }
 
     /**

@@ -1538,6 +1538,10 @@ public class InstSetDocGenerator {
             Map.entry("injective", "with the arguments fixed, equal outputs imply equal inputs: \\(f(x)=f(y) \\Rightarrow x=y\\)"),
             Map.entry("causal", "the first n of the output depend only on the first n of each input — \\(f(x_1, \\dots, x_m)|_n = f(x_1|_n, \\dots, x_m|_n)|_n\\): a causal (non-anticipative) stream function, so a prefix kept after the fold may be kept in each part first"),
             Map.entry("poset", "the carrier is partially ordered, and these instructions are its comparisons \\((A \\times A \\to bool)\\)"),
+            Map.entry("align", "an instruction over its carrier: an operand declared with the instruction's domain is taken "
+                    + "into the lhs's type before the instruction runs, as the lhs's type has precedence. A refinement is "
+                    + "relabeled, a unit is converted, and operands that never meet are apart: eq and neq compare them "
+                    + "as written, an order relation returns false, and an operation fails"),
             Map.entry("unit", "the identity element — \\(e \\cdot x = x \\cdot e = x\\)"),
             Map.entry("inverse", "the inverse element — \\(a \\cdot a^{-1} = a^{-1} \\cdot a = e\\)"),
             Map.entry("involution", "self-inverse, period two — \\(f(f(x)) = x\\)"),
