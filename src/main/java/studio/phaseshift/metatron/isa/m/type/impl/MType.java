@@ -171,8 +171,11 @@ public class MType extends MObj implements Type {
         // when a racing write keeps the first lap out of the cache.
         // A BRANCHED NAME IS A SUM, the set of its branches' types ({1,'a'} is int + str): it is not one registered
         // type, and read as an address it would match only the branches its points admit
-        if (!checkID.hasPattern() && !checkID.hasBranches() && !BASE_TYPES.contains(checkID.basePath()) && Machine.loaded()
-                && RESOLVING.get().add(checkID.toString())) { // TODO: remove the pattern constraint - why not a type be the set of other types?
+        // A TEMPLATE NAMES NO REGISTERED TYPE: it is computed as its instruction binds (Inst.Helper.computedType), so it
+        // is not read, where a relative one (${*args}, an edge step's range) read the frame's variables, a touch of data
+        // (Cache) that only a cold memo made
+        if (!checkID.hasPattern() && !checkID.hasBranches() && !checkID.hasTemplates() && !BASE_TYPES.contains(checkID.basePath())
+                && Machine.loaded() && RESOLVING.get().add(checkID.toString())) { // TODO: remove the pattern constraint - why not a type be the set of other types?
             try {
                 // a name is registered without a span ({2}nat is two nats in a row), so it is read without one
                 Obj obj = Machine.read(checkID.s(null));

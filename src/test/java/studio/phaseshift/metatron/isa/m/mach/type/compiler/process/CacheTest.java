@@ -41,6 +41,7 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
@@ -126,6 +127,21 @@ public class CacheTest extends AbstractMetatronTest {
         final AtomicBoolean touched = new AtomicBoolean();
         ScopedValue.where(Cache.TOUCHED, touched).call(() -> Machine.compile(source));
         return touched.get();
+    }
+
+    /**
+     * A TYPE A TEMPLATE NAMES IS RESOLVED WITH NOTHING READ (MType.T0): a template names no registered type, as it is
+     * computed when its instruction binds, so a type memo's miss reads no frame's variables for it, a touch of data that
+     * kept a compile resolving an edge step's range ({@code ${*args}{*}}) out of the cache while the memo was cold
+     * (TinkerGrphSpaceTest#testAnEdgeStepsComputedRangeTouchesNothing). Each row names a template no other resolves, so
+     * the memo misses.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {"${*cold_args}{*}", "${cold_a}"})
+    void aTypeATemplateNamesIsResolvedWithNothingRead(final String template) {
+        final AtomicBoolean touched = new AtomicBoolean();
+        ScopedValue.where(Cache.TOUCHED, touched).call(() -> T(f(template)));
+        checkEquality(LOG, bool(false), bool(touched.get()), true);
     }
 
     /**
