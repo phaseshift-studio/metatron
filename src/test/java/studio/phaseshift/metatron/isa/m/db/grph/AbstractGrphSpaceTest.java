@@ -424,9 +424,11 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             assertTrue(Machine.read(MODERN_SCHEMA.extend("cheers/prop")).isType(), "the first cheers edge states its properties");
             assertTrue(Machine.read(MODERN_SCHEMA.extend("marmot")).isType(), "marmot is a vertex type");
             assertTrue(InstSet.Helper.isMember(MODERN_SCHEMA.extend("marmot/prop"), MODERN_SCHEMA.extend("V/prop")), "marmot's records are V's");
-            for (final String label : List.of("shares", "marmot", "cheers"))
-                assertFalse(QCollection.held(gs, SchemaSpace.Helper.address(gs, label).addQ(QCollection.TYPEQ)).isNoObj(),
-                        () -> label + " is declared at its ?typeq");
+            // each label is declared at its ?typeq as the schema holds it: an edge label by its relation, a vertex label
+            // by its records' type
+            Map.of("shares", "shares", "cheers", "cheers", "marmot", "marmot/prop").forEach((label, type) -> checkEquality(LOG,
+                    SchemaSpace.Helper.records(Machine.read(MODERN_SCHEMA.extend(type)).asType()),
+                    QCollection.held(gs, SchemaSpace.Helper.address(gs, label)), true));
         } finally {
             // toList(), not iterate(): a 3.8 client's iterate() sends a discard() step a 3.7 server (JanusGraph 1.1) rejects
             gs.sjvm().E().hasLabel("shares", "cheers").drop().toList();

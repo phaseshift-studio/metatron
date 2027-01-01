@@ -2395,6 +2395,48 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     /**
+     * A WRITE OF A TABLE ITS SCHEMA LACKS (Marko, 2027-01-01: "auto_def would be add new type on first write. if false,
+     * than an exception occurs"): a space that names a schema of its own, a kennel that declares den, types a table
+     * neither the schema nor the store holds (fen) by its first row, at the table's {@code ?typeq}, or, with
+     * {@code auto_def => false}, refuses the row, a type error against the schema, and makes no table; a table the store
+     * holds and the schema lacks (sty, made past the space) is typed by the store's catalog, which a row widens, or, with
+     * {@code auto_def => false}, type checks; a table the schema declares is written as ever. The rows are
+     * {@code auto_def % the write % what refuses it % a read % what it answers}.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', quoteCharacter = '~', value = {
+            "true  % /fen/1 -> [name=>'ratty',age=>3]              %                          % *</fen/1/name> % 'ratty'",
+            "false % /fen/1 -> [name=>'ratty',age=>3]              % is no type of the schema % *</fen/1>      % noobj",
+            "true  % /sty/2 -> [name=>'wilbur',age=>4,toy=>'ball'] %                          % *</sty/2/toy>  % 'ball'",
+            "false % /sty/2 -> [name=>'wilbur',age=>4]             %                          % *</sty/2/name> % 'wilbur'",
+            "false % /sty/2 -> [name=>'wilbur',age=>'old']         % is not one               % *</sty/2>      % noobj",
+            "false % /den/1 -> [name=>'rex',age=>3]                %                          % *</den/1/name> % 'rex'",
+    })
+    public void testAWriteOfATableItsSchemaLacks(final boolean autoDef, final String write, final String refusal,
+                                                 final String read, final String expected) {
+        final List<String> tables = List.of("fen", "sty", "den");
+        tables.forEach(this::dropDeducedCollection);
+        this.seedCollection("sty", List.of(ObjmtronSerializer.parse("[name=>'babe',age=>2]").apply().<Rec>as()));
+        final Obj kennel = ObjmtronSerializer.eval(
+                "memspace::[pattern=>/kennel/#,q=>[typeq::[=>],incrq::[=>]]]@<::mem/space/kennel>");
+        Machine.write(f("/kennel/den"), ObjmtronSerializer.parse("rec::T[?[name=>str::T,age=>int::T]]@/kennel/den"));
+        final Space schemed = this.mountRoutedFromRoot("/{fen,sty,den}/#",
+                rec(uri(LOCATION), uri(f("/kennel")), uri(AUTO_DEF), bool(autoDef)));
+        try {
+            if (null == refusal)
+                assertWrites(write);
+            else
+                checkCodeRefusal(LOG, write, refusal);
+            checkCodeParseApply(LOG, read, expected);
+        } finally {
+            Machine.current().memory().removeSpace(schemed.vid());
+            schemed.close();
+            Machine.current().memory().removeSpace(kennel.vid());
+            tables.forEach(this::dropDeducedCollection);
+        }
+    }
+
+    /**
      * A SPACE THAT DECLARES ITS OWN ?typeq KEEPS IT (SchemaSpace.Helper.mount): the typeq its config lists holds its
      * tables' types, and mounting attaches no second one, whose guard would run beside it on every write.
      */

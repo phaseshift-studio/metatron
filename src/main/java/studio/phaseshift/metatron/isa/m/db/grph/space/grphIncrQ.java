@@ -125,8 +125,15 @@ public class grphIncrQ extends BaseQ {
                                 record.forEach((key, value) -> insert.property(
                                         key.isUri() ? key.uriValue().name() : key.toString(), ObjTP3Serializer.tp3Value(value)));
                                 final Element element = insert.next();
-                                if (undeclared && isEdge)
-                                    space.defineEdgeLabel(label, space.relation((Edge) element), MRec.rec(record));
+                                if (undeclared && isEdge) {
+                                    // the first edge types the label; a definition that fails takes its edge back
+                                    try {
+                                        space.defineEdgeLabel(label, space.relation((Edge) element), MRec.rec(record));
+                                    } catch (final RuntimeException e) {
+                                        space.sjvm().E(element.id()).drop().toList();
+                                        throw e;
+                                    }
+                                }
                                 space.logger().debug("created %s with auto-id {{b}}%s{{X}} label {{b}}%s{{X}}",
                                         isEdge ? "edge" : "vertex", element.id(), label);
                                 // Optional auto-commit

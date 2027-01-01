@@ -41,6 +41,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import studio.phaseshift.metatron.furi.QProc;
@@ -300,9 +301,21 @@ public interface SchemaSpace extends Space {
                     if (autoDef(space))
                         publish(space, collection, widen(space, collection, type, value));
                     else if (!value.test(type))
-                        throw undefined(space, collection, value);
+                        throw MTronException.of("collection %s is %s: %s is not one", collection, type.vid(), value);
                 }
             }
+        }
+
+        // the locks a schema's definitions take, by its location (lock)
+        private static final Map<fURI, Object> DEFINING = new ConcurrentHashMap<>();
+
+        /**
+         * THE LOCK A SCHEMA'S DEFINITIONS TAKE (auto_def), by its location: the spaces that name a schema share it, so a
+         * definition reads what the schema holds and writes back into it one at a time, the sums it extends lost to no
+         * other, as {@link #admit} widens one value at a time.
+         */
+        public static Object lock(final SchemaSpace space) {
+            return DEFINING.computeIfAbsent(schema(space), location -> new Object());
         }
 
         /**
@@ -319,11 +332,11 @@ public interface SchemaSpace extends Space {
 
         /**
          * A WRITE THE SCHEMA HAS NO TYPE FOR, with {@code auto_def => false}: a type error against the schema, the write
-         * refused.
+         * (what is written, or the instruction that writes it) refused.
          */
-        public static MTronException undefined(final SchemaSpace space, final String collection, final Obj value) {
+        public static MTronException undefined(final SchemaSpace space, final String collection, final Obj write) {
             return MTronException.of("%s is no type of the schema %s, which defines none on a write (auto_def => false): %s is refused",
-                    collection, schema(space), value);
+                    collection, schema(space), write);
         }
 
         /**
@@ -375,6 +388,11 @@ public interface SchemaSpace extends Space {
          * the key that sends it elsewhere is refused.
          */
         public static void mount(final SchemaSpace space) {
+            // a schema field that is no rec names nothing: refused, where a read of it would take it as no schema
+            final Obj field = space.jvm().get(SCHEMA_KEY);
+            if (null != field && !field.isNoObj() && !field.isRec())
+                throw MTronException.of("%s names its schema %s: a schema is a rec of its knobs, schema => [location => %s]",
+                        space.vid(), field, field);
             final fURI schema = schema(space);
             if (null != schema) {
                 if (schema.isRelative() && !schema.hasScheme() && !schema.hasHost())
@@ -414,6 +432,14 @@ public interface SchemaSpace extends Space {
          * type for the key ({@link SchemaSpace#recordType}, the one held at the key when the record type is the key's
          * own), a description under the key's address where the space describes the key.
          */
+        public static void declareSchemaType(final SchemaSpace space, final String key) {
+            declareSchemaType(space, key, NoObj.noobj());
+        }
+
+        /**
+         * A key's type as the schema holds it, declared at the key's {@code ?typeq} ({@link #declareSchemaType(SchemaSpace,
+         * String)}), the type already read at the key given ({@code held}), as the mount lists them.
+         */
         public static void declareSchemaType(final SchemaSpace space, final String key, final Obj held) {
             final fURI schema = schema(space);
             final fURI records = space.recordType(schema, key);
@@ -438,14 +464,13 @@ public interface SchemaSpace extends Space {
         /**
          * THE RECORD TYPE A FIRST WRITE STATES (auto_def, Marko, 2027-01-01): each field the record holds, typed by its
          * value and optional, {@code {?}}, as the schema's owner makes a field required in the schema's type; a rec for a
-         * record of no fields.
+         * record of no fields. The type is named by a copy ({@code vid}), never by resolving its name: a vertex label's
+         * record type is named below the label's own type, where the name reads as a field of the type held above it.
          */
         public static Type firstRecordType(final Rec record, final fURI at) {
             final Map<Obj, Obj> predicate = new LinkedHashMap<>();
             fields(Stream.of(record)).jvm().forEach((key, type) -> predicate.put(key.maybe(), type));
-            return predicate.isEmpty()
-                    ? T(REC_TID, at, null, null)
-                    : T(REC_TID, null, isa_(rec(predicate)).tryToInst(), null).vid(at).asType();
+            return T(REC_TID, null, predicate.isEmpty() ? null : isa_(rec(predicate)).tryToInst(), null).vid(at).asType();
         }
 
         /**

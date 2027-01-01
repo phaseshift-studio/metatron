@@ -57,6 +57,7 @@
  import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 
  import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
  import java.util.function.BiFunction;
  import java.util.function.Function;
  import java.util.function.Supplier;
@@ -311,30 +312,46 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          return null != schema && InstSet.Helper.isMember(this.recordType(schema, label, kind), this.recordType(schema, kind, kind));
      }
 
+     // the labels this graph found its schema declaring: the schema takes a type back only by hand, so a label is asked
+     // of it until it is declared, and not again (isUndeclared)
+     private final Set<String> declaredLabels = ConcurrentHashMap.newKeySet();
+
      /**
-      * WHETHER A LABEL IS ONE THE SCHEMA HAS NO TYPE FOR: the graph names a schema, and the label has no declared type
-      * (SchemaSpace.Helper.declared: none the schema holds for it, a vertex label's or an edge label's, and none of the
-      * user's own at its {@code ?typeq}). A write of one defines it, or is refused ({@link #admitLabel}). A label that
-      * names a base type is none a writer named (rec, for a record written at V with no label of its own, as
-      * {@link #label} names it by its type), and stays untyped.
+      * WHETHER A LABEL IS ONE THE SCHEMA HAS NO TYPE FOR: the graph names a schema, the label can name a type there, and it
+      * has no declared type (SchemaSpace.Helper.declared: none the schema holds for it, a vertex label's or an edge
+      * label's, and none of the user's own at its {@code ?typeq}). A write of one defines it, or is refused
+      * ({@link #admitLabel}). A label that names no type of its own stays untyped: one the schema describes (V and E, its
+      * sums), one that names a base type (rec, for a record written at V with no label of its own, as {@link #label} names
+      * it by its type), and one that is no single plain segment (a path, a pattern, a query, a scheme).
       */
-     public boolean isUndeclared(final String label) {
-         return null != SchemaSpace.Helper.schema(this)
-                 && BASE_TYPES.stream().noneMatch(base -> base.name().equals(label))
-                 && null == SchemaSpace.Helper.declared(this, label);
+     private boolean isUndeclared(final String label) {
+         if (null == SchemaSpace.Helper.schema(this) || this.declaredLabels.contains(label) || !this.namesAType(label))
+             return false;
+         if (null == SchemaSpace.Helper.declared(this, label))
+             return true;
+         this.declaredLabels.add(label);
+         return false;
+     }
+
+     /** Whether a label can name a type of the schema: one plain segment, no sum of the schema's, no base type's name. */
+     private boolean namesAType(final String label) {
+         return !label.isEmpty() && !this.describes(label)
+                 && label.chars().noneMatch(c -> '/' == c || '?' == c || '+' == c || '#' == c || ':' == c || '{' == c)
+                 && BASE_TYPES.stream().noneMatch(base -> base.name().equals(label));
      }
 
      /**
       * A WRITE OF A LABEL THE SCHEMA HAS NO TYPE FOR (Marko, 2027-01-01: "auto_def would be add new type on first write.
       * if false, than an exception occurs"): refused, a type error against the schema, where the schema defines none
       * on a write ({@code auto_def => false}); with auto_def the write defines it ({@link #defineEdgeLabel},
-      * {@link #defineVertexLabel}). Whether the label is undeclared, for its definition.
+      * {@link #defineVertexLabel}). Whether the label is undeclared, for its definition; {@code write} is what is
+      * refused, the value written or the instruction writing it.
       */
-     public boolean admitLabel(final String label, final Obj written) {
+     public boolean admitLabel(final String label, final Obj write) {
          if (!this.isUndeclared(label))
              return false;
          if (!SchemaSpace.Helper.autoDef(this))
-             throw SchemaSpace.Helper.undefined(this, label, written);
+             throw SchemaSpace.Helper.undefined(this, label, write);
          return true;
      }
 
@@ -342,40 +359,53 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
       * AN EDGE LABEL DEFINED BY ITS FIRST EDGE (auto_def): a relation from its tail's label type to its head's, as the
       * edge's relation types them ({@link #relation}), at the label's key in the schema and a term of its E, the sum of
       * the edge labels' types; its properties, where the edge has any, typed at the label's prop as the first edge states
-      * them (SchemaSpace.Helper.firstRecordType), a term of the schema's E/prop where it holds one. The relation's type
-      * is named so from then on.
+      * them (SchemaSpace.Helper.firstRecordType), a term of the schema's E/prop where it holds one. Under the schema's
+      * lock, the label asked again (another writer may have defined it), its sums extended first and its relation type
+      * last, so a definition cut short is taken up again by the label's next write; each declared at its ?typeq.
       */
      public void defineEdgeLabel(final String label, final Rel relation, final Rec properties) {
-         final fURI schema = SchemaSpace.Helper.schema(this);
-         final fURI at = schema.extend(label);
-         final fURI tail = relation.first().tid();
-         final fURI head = relation.second().tid();
-         SchemaSpace.Helper.define(this, at, T(REL_TID.poly(List.of(tail.toString(), head.toString())), at, null, null));
-         SchemaSpace.Helper.extend(this, this.recordType(schema, "E", "E"), at);
-         if (!properties.isEmpty()) {
-             SchemaSpace.Helper.define(this, at.extend(PROP), SchemaSpace.Helper.firstRecordType(properties, at.extend(PROP)));
-             if (Machine.read(schema.extend("E").extend(PROP)).isType())
-                 SchemaSpace.Helper.extend(this, schema.extend("E").extend(PROP), at.extend(PROP));
+         synchronized (SchemaSpace.Helper.lock(this)) {
+             if (!this.isUndeclared(label))
+                 return;
+             final fURI schema = SchemaSpace.Helper.schema(this);
+             final fURI at = schema.extend(label);
+             final fURI tail = relation.first().tid();
+             final fURI head = relation.second().tid();
+             SchemaSpace.Helper.extend(this, this.recordType(schema, "E", "E"), at);
+             if (!properties.isEmpty()) {
+                 SchemaSpace.Helper.define(this, at.extend(PROP), SchemaSpace.Helper.firstRecordType(properties, at.extend(PROP)));
+                 if (Machine.read(schema.extend("E").extend(PROP)).isType())
+                     SchemaSpace.Helper.extend(this, schema.extend("E").extend(PROP), at.extend(PROP));
+             }
+             SchemaSpace.Helper.define(this, at, T(REL_TID.poly(List.of(tail.toString(), head.toString())), at, null, null));
+             SchemaSpace.Helper.declareSchemaType(this, label);
+             SchemaSpace.Helper.declareSchemaType(this, "E");
+             this.declaredLabels.add(label);
+             this.logger().info("updated %s schema with new relation type: %s::(%s::T=>%s::T)", schema, label, tail.name(), head.name());
          }
-         SchemaSpace.Helper.declareSchemaType(this, label, noobj());
-         SchemaSpace.Helper.declareSchemaType(this, "E", noobj());
-         this.logger().info("updated %s schema with new relation type: %s::(%s::T=>%s::T)", schema, label, tail.name(), head.name());
      }
 
      /**
       * A VERTEX LABEL DEFINED BY ITS FIRST VERTEX (auto_def): a refinement of V at the label's key in the schema, its
       * records typed at the label's prop as the first vertex states them (SchemaSpace.Helper.firstRecordType: each
-      * field optional), a term of V/prop, the sum of the vertex labels' prop types.
+      * field optional), a term of V/prop, the sum of the vertex labels' prop types. Under the schema's lock, the label
+      * asked again, V/prop extended first and the records' type last, which makes the label a declared vertex label, so
+      * a definition cut short is taken up again; each declared at its ?typeq.
       */
      public void defineVertexLabel(final String label, final Rec record) {
-         final fURI schema = SchemaSpace.Helper.schema(this);
-         final fURI at = schema.extend(label);
-         SchemaSpace.Helper.define(this, at, T(schema.extend("V"), at, null, null));
-         SchemaSpace.Helper.define(this, at.extend(PROP), SchemaSpace.Helper.firstRecordType(record, at.extend(PROP)));
-         SchemaSpace.Helper.extend(this, this.recordType(schema, "V", "V"), at.extend(PROP));
-         SchemaSpace.Helper.declareSchemaType(this, label, noobj());
-         SchemaSpace.Helper.declareSchemaType(this, "V", noobj());
-         this.logger().info("updated %s schema with new vertex type: %s::T", schema, label);
+         synchronized (SchemaSpace.Helper.lock(this)) {
+             if (!this.isUndeclared(label))
+                 return;
+             final fURI schema = SchemaSpace.Helper.schema(this);
+             final fURI at = schema.extend(label);
+             SchemaSpace.Helper.extend(this, this.recordType(schema, "V", "V"), at.extend(PROP));
+             SchemaSpace.Helper.define(this, at, T(schema.extend("V"), at, null, null));
+             SchemaSpace.Helper.define(this, at.extend(PROP), SchemaSpace.Helper.firstRecordType(record, at.extend(PROP)));
+             SchemaSpace.Helper.declareSchemaType(this, label);
+             SchemaSpace.Helper.declareSchemaType(this, "V");
+             this.declaredLabels.add(label);
+             this.logger().info("updated %s schema with new vertex type: %s::T", schema, label);
+         }
      }
 
      /**
@@ -1418,15 +1448,16 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
              stored.put((value.isPoly() ? key.uriValue().scheme("mtron") : key.uriValue()).toString(), ObjTP3Serializer.tp3Value(value));
          });
          // a new vertex of a label the schema has no type for is refused before the graph is touched, or defines it
-         // (auto_def) once its parked flat entries are promoted, which a label of the schema's keeps apart
+         // (auto_def) before the graph is touched: a definition that fails leaves the graph as it was
          final boolean undeclared = null == existing && this.admitLabel(label, written);
          try {
              // Promote parked flat entries before the first vertex of a new label: a schema's label keeps its entries apart,
-             // and any other is new while no vertex carries it, a query of the data
-             if (null == existing && !this.isVertexLabel(label) && !this.sjvm.V().hasLabel(label).hasNext())
-                 this.migrateFlatToStructured(label);
+             // and any other is new while no vertex carries it, a query of the data, asked before the label is defined
+             final boolean parked = null == existing && !this.isVertexLabel(label) && !this.sjvm.V().hasLabel(label).hasNext();
              if (undeclared)
                  this.defineVertexLabel(label, rec(record));
+             if (parked)
+                 this.migrateFlatToStructured(label);
              final Element element = null != existing ? existing
                      : this.supportsUserSuppliedIds ? this.sjvm.addV(label).property(org.apache.tinkerpop.gremlin.structure.T.id, id).next()
                      : this.sjvm.addV(label).next();

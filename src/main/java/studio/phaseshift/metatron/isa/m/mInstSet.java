@@ -493,7 +493,7 @@ public class mInstSet extends AbstractInstSet {
 
     /** What a schema space's {@code schema} field is, as its type documents the field. */
     public static final String SCHEMA_DOC =
-            "the schema: [location => the instruction set of its collections' types, read at <its pattern's head>/schema, auto_def => whether a write of a collection the set has no type for adds one (true) or is a type error (false)]";
+            "the schema: [location => the instruction set of its collections' types, read at <its pattern's head>/schema, auto_def => where the space defines types on a write (a graph's labels; a table space's tables its own schema lacks), whether a write the set has no type for defines one (true) or is a type error (false)]";
 
     public static final Type SPACE_TYPE = TypeBuilder.build().tid(REC_TID).vid(SPACE_TID).isaPredicate(
                     rec(uri(PATTERN), URI_TYPE, uri(QPROC).maybe(), lst(QPROC_TYPE.maybe().asType()), uri(ROUTE).maybe(),

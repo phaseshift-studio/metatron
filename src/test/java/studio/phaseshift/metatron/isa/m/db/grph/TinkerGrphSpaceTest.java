@@ -423,16 +423,19 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
     }
 
     /**
-     * A WRITE OF A LABEL THE SCHEMA HAS NO TYPE FOR (Marko, 2027-01-01: "auto_def would be add new type on first write.
-     * if false, than an exception occurs"): with {@code schema => [location => /tp3/adef, auto_def => true]} an edge's
-     * first write defines its label, a relation from its tail's label type to its head's, a term of the schema's E, and a
-     * vertex's its label, a refinement of V whose records are a rec, a term of V/prop; each is then declared at its
-     * {@code ?typeq}. With {@code auto_def => false} either write is a type error against the schema, the graph as it
-     * was, and a label the schema declares is written as ever.
+     * A WRITE OF A LABEL A SCHEMA OF THE GRAPH'S OWN HAS NO TYPE FOR (Marko, 2027-01-01: "auto_def would be add new type
+     * on first write. if false, than an exception occurs"). With {@code schema => [location => /tp3/adef, auto_def =>
+     * true]} an edge's first write defines its label, a relation from its tail's label type to its head's, a term of the
+     * schema's E (held a branched sum, given the longer name), its properties a term of E/prop (held a union, one term
+     * more); a vertex's first write its label, a refinement of V whose records are typed by the write's fields, each
+     * optional, or a rec for none, a term of V/prop; E's description at its ?typeq is declared again. A label that names
+     * a sum of the schema (V) defines nothing. With {@code auto_def => false} each write, by addE, at a label and by
+     * ?incrq, is a type error against the schema, the graph and the schema as they were, and a label the schema declares
+     * is written as ever.
      */
     @ParameterizedTest
     @CsvSource(value = {"true", "false"}, delimiter = '%')
-    void testAWriteOfALabelTheSchemaLacksDefinesIt(final boolean autoDef) {
+    void testAWriteOfALabelASchemaOfItsOwnLacks(final boolean autoDef) {
         final memSpace adef = memSpace.of(f("/tp3/adef/#"), f("/sys/space/tp3/adef"));
         try {
             for (final String declaration : List.of(
@@ -444,37 +447,59 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements AnalQT
                     "</tp3/adef/{person,software}/prop>::T@/tp3/adef/V/prop",
                     "rel[/tp3/adef/person,/tp3/adef/person]::T@/tp3/adef/knows",
                     "rel[/tp3/adef/person,/tp3/adef/software]::T@/tp3/adef/created",
-                    "</tp3/adef/{knows,created}>::T@/tp3/adef/E")) {
+                    "</tp3/adef/{knows,created}>::T@/tp3/adef/E",
+                    "rec::T[?[weight=>real::T]]@/tp3/adef/knows/prop",
+                    "#::T[union(/tp3/adef/knows/prop::T)]@/tp3/adef/E/prop")) {
                 final Obj type = ObjmtronSerializer.parse(declaration);
                 Machine.write(type.vid(), type);
             }
             final Rec loaded = rec(uri(grphSpace.DATASET), uri(GraphLoader.MODERN), uri(Graph.GRAPH), uri(TinkerGraph.class.getName()));
             final grphSpace graph = grphSpace.of(rec(uri(PATTERN), uri("ad:#"), uri(CONFIG), loaded,
+                    uri(QPROC), lst(QCollection.incrQ()),
                     uri(SCHEMA), rec(uri(LOCATION), uri("/tp3/adef"), uri(AUTO_DEF), bool(autoDef)),
                     uri(ROUTE), rec(uri("ad:"), uri(""))), f("/sys/space/grph/adef"));
             try {
                 final long edges = graph.sjvm().E().count().next();
-                final Obj edge = ObjmtronSerializer.eval("@<ad:V/1>.addE(consulted,<ad:V/2>)");
-                final Obj vertex = ObjmtronSerializer.eval("ad:critter/9 -> [name=>'bo']");
+                final long vertices = graph.sjvm().V().count().next();
                 if (autoDef) {
-                    assertFalse(edge.isFail(), () -> "the edge is written: " + edge);
+                    checkCodeParseApply(LOG, "@<ad:V/1>.addE(consulted,<ad:V/2>).count()", "1");
                     assertEquals("/m/rel[/tp3/adef/person,/tp3/adef/person]",
                             Machine.read(f("/tp3/adef/consulted")).tid().toString(), "consulted is a relation from a person to a person");
                     assertTrue(InstSet.Helper.isMember(f("/tp3/adef/consulted"), f("/tp3/adef/E")), "consulted is one of E's");
                     assertTrue(InstSet.Helper.isMember(f("/tp3/adef/knows"), f("/tp3/adef/E")), "E keeps its terms");
-                    assertEquals(edges + 1, graph.sjvm().E().count().next().longValue());
-                    assertFalse(vertex.isFail(), () -> "the vertex is written: " + vertex);
-                    assertTrue(Machine.read(f("/tp3/adef/critter")).isType(), "critter is a vertex type");
+                    assertTrue(QCollection.held(graph, SchemaSpace.Helper.address(graph, "E").addQ(QCollection.TYPEQ)).asType()
+                                    .getUnionPredicate().stream().anyMatch(term -> f("/tp3/adef/consulted").equals(term.vid())),
+                            "E's description is declared again with consulted");
+                    checkCodeParseApply(LOG, "@<ad:V/1>.addE(mentors,<ad:V/2>,[since=>2020]).count()", "1");
+                    assertTrue(InstSet.Helper.isMember(f("/tp3/adef/mentors/prop"), f("/tp3/adef/E/prop")), "mentors' properties are E/prop's");
+                    assertTrue(InstSet.Helper.isMember(f("/tp3/adef/knows/prop"), f("/tp3/adef/E/prop")), "E/prop keeps its terms");
+                    assertEquals(edges + 2, graph.sjvm().E().count().next().longValue());
+                    checkCodeParseApply(LOG, "ad:critter/9 -> [name=>'bo']", "[name=>'bo']");
                     assertTrue(InstSet.Helper.isMember(f("/tp3/adef/critter/prop"), f("/tp3/adef/V/prop")), "critter's records are V's");
+                    // a field the first vertex held is typed and optional
+                    checkCodeParseApply(LOG, "{[legs=>4],[name=>'kit'],[name=>3]}.isa(/tp3/adef/critter/prop::T).count()", "2");
                     checkCodeParseApply(LOG, "*<ad:critter/9/name>", "'bo'");
+                    checkEquality(LOG, ObjmtronSerializer.parse("[LABEL=>blob]"),
+                            ObjmtronSerializer.parse("ad:V/_?incrq -> [LABEL=>blob]").apply().vid(null), true);
+                    assertEquals(REC_TID, Machine.read(f("/tp3/adef/blob/prop")).tid(), "a vertex of no fields types blob's records as a rec");
+                    assertTrue(InstSet.Helper.isMember(f("/tp3/adef/blob/prop"), f("/tp3/adef/V/prop")), "blob's records are V's");
+                    checkEquality(LOG, ObjmtronSerializer.parse("[LABEL=>V,name=>'x']"),
+                            ObjmtronSerializer.parse("ad:V/_?incrq -> [LABEL=>V,name=>'x']").apply().vid(null), true);
+                    assertTrue(InstSet.Helper.isMember(f("/tp3/adef/person/prop"), f("/tp3/adef/V/prop")), "a vertex labeled V defines nothing");
                     checkCodeParseApply(LOG, "*<ad:V/1>.outE(consulted).count()", "1");
                 } else {
-                    assertTrue(edge.isFail(), () -> "an undeclared label is a type error: " + edge);
-                    assertTrue(vertex.isFail(), () -> "an undeclared label is a type error: " + vertex);
+                    for (final String write : List.of(
+                            "@<ad:V/1>.addE(consulted,<ad:V/2>)",
+                            "ad:critter/9 -> [name=>'bo']",
+                            "ad:V/_?incrq -> [LABEL=>critter,name=>'bo']",
+                            "ad:E/_?incrq -> consulted::(ad:V/1=>ad:V/2)"))
+                        checkCodeRefusal(LOG, write, "is no type of the schema /tp3/adef");
+                    checkCodeParseApply(LOG, "*<ad:critter/9>", "noobj");
                     assertFalse(Machine.read(f("/tp3/adef/consulted")).isType(), "the schema is as it was");
                     assertFalse(Machine.read(f("/tp3/adef/critter")).isType(), "the schema is as it was");
-                    assertEquals(edges, graph.sjvm().E().count().next().longValue(), "the graph is as it was");
-                    assertFalse(ObjmtronSerializer.eval("@<ad:V/1>.addE(knows,<ad:V/2>)").isFail(), "a declared label is written");
+                    assertEquals(edges, graph.sjvm().E().count().next().longValue(), "the graph's edges are as they were");
+                    assertEquals(vertices, graph.sjvm().V().count().next().longValue(), "the graph's vertices are as they were");
+                    checkCodeParseApply(LOG, "@<ad:V/1>.addE(knows,<ad:V/2>).count()", "1");
                 }
             } finally {
                 Machine.current().memory().removeSpace(graph.vid());

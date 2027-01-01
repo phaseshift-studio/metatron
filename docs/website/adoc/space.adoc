@@ -35,7 +35,7 @@ store for the system namespace (`/sys/`).
 
 🧱 `dcmntspace`
 🧱 a document database (MongoDB). each collection maps to a `rec::T` refinement type; the `root` field declares
-the per-collection type contract and the `schema` field holds the full type vocabulary as an `instset`.
+the per-collection type contract and the `schema` field, a rec of the schema's knobs, names the full type vocabulary by the `location` of its `instset`.
 
 [mtron]
 ----
