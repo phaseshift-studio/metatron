@@ -830,29 +830,33 @@ em {
 .navbar .dropdown-menu {
     max-height: calc(100vh - 120px);
     overflow-y: auto;
-    scrollbar-width: thin; /* Firefox */
-    scrollbar-color: var(--primary) transparent; /* Firefox: thumb track */
 }
 
-/* A slim, dark scrollbar for the dropdown — a dark-red thumb on a near-invisible
-   track, so it reads as part of the dark menu rather than a chrome gutter. */
-.navbar .dropdown-menu::-webkit-scrollbar {
+/* The page and its scrollable panels share a thin thumb on a transparent track.
+   Each Library list inherits its own panel's color, even on another collection's page. */
+:is(:root.library-page, .library-list, .navbar .dropdown-menu, .asciinema-cast, .experiment-dialog) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--collection, var(--primary)) transparent;
+}
+
+:is(:root.library-page, .library-list, .navbar .dropdown-menu, .asciinema-cast, .experiment-dialog)::-webkit-scrollbar {
     width: 8px;
+    height: 8px;
 }
 
-.navbar .dropdown-menu::-webkit-scrollbar-track {
+:is(:root.library-page, .library-list, .navbar .dropdown-menu, .asciinema-cast, .experiment-dialog)::-webkit-scrollbar-track {
     background: transparent;
 }
 
-.navbar .dropdown-menu::-webkit-scrollbar-thumb {
-    background-color: var(--primary);
+:is(:root.library-page, .library-list, .navbar .dropdown-menu, .asciinema-cast, .experiment-dialog)::-webkit-scrollbar-thumb {
+    background-color: var(--collection, var(--primary));
     border-radius: 4px;
     border: 2px solid transparent;
     background-clip: content-box;
 }
 
-.navbar .dropdown-menu::-webkit-scrollbar-thumb:hover {
-    background-color: var(--mred);
+:is(:root.library-page, .library-list, .navbar .dropdown-menu, .asciinema-cast, .experiment-dialog)::-webkit-scrollbar-thumb:hover {
+    background-color: var(--collection, var(--mred));
 }
 
 .dropdown-menu-dark .dropdown-item {
@@ -1318,7 +1322,7 @@ pre.nowrap > code {
     word-wrap: normal;
 }
 
-/* ── Markdown / article code listings: no wrap, thin red scrollbar ───
+/* ── Markdown / article code listings: no wrap, thin scrollbar ───
    The docs pipeline's ```mtron_pre``` / ```mtron``` fences (and any other code
    fence inside a skill's `.markdown-body` or an article's `.article-body`) are
    terminal listings — long mtron expressions and even wider results. They must
@@ -1328,7 +1332,7 @@ pre.nowrap > code {
    sets `overflow: hidden` on the `<pre>` (`.hljs-copy-wrapper`) and `.hljs`
    gives the `<code>` its own hidden scrollbar; both are undone here. A block
    whose lines fit the page shows no scrollbar at all (`overflow-x: auto`), and
-   the thin red scrollbar is painted only while the pointer is over the block. */
+   the thin scrollbar is painted only while the pointer is over the block. */
 .markdown-body pre,
 .article-body pre {
     white-space: pre !important;
@@ -1337,7 +1341,7 @@ pre.nowrap > code {
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: thin;
-    scrollbar-color: transparent transparent; /* red only on :hover */
+    scrollbar-color: transparent transparent; /* visible only on :hover */
     /* a transcript is the machine's screen: the site's panel black behind it and a hairline of the brand
        crimson around it, the surface the landing cards and the instset cards already use */
     background: var(--secondarycolor);
@@ -1376,7 +1380,7 @@ pre.nowrap > code {
 
 .markdown-body pre:hover,
 .article-body pre:hover {
-    scrollbar-color: var(--mred) transparent;
+    scrollbar-color: var(--collection, var(--mred)) transparent;
 }
 
 .markdown-body pre::-webkit-scrollbar,
@@ -1392,7 +1396,7 @@ pre.nowrap > code {
 
 .markdown-body pre::-webkit-scrollbar-thumb,
 .article-body pre::-webkit-scrollbar-thumb {
-    background-color: transparent; /* red only on :hover */
+    background-color: transparent; /* visible only on :hover */
     border-radius: 4px;
     border: 2px solid transparent;
     background-clip: content-box;
@@ -1400,7 +1404,7 @@ pre.nowrap > code {
 
 .markdown-body pre:hover::-webkit-scrollbar-thumb,
 .article-body pre:hover::-webkit-scrollbar-thumb {
-    background-color: var(--mred);
+    background-color: var(--collection, var(--mred));
 }
 
 /* A SKILL'S DEEP DIVE is an article's (theory-article.css, which only articles load): a call-out box set off from the
@@ -2414,7 +2418,7 @@ main.container:has(> .skill-doc) {
     padding: .3em 0;
 }
 
-/* The Journal and articles retain their own heading and emphasis colors. */
+/* Default article colors before the Library identifies the collection. */
 .article-title,
 .article-body :is(h2, h3, h4, h5, h6) {
     color: var(--mred);
@@ -2655,32 +2659,6 @@ main.container:has(> .skill-doc) {
     flex: 0 0 auto; /* keep the terminal's natural width */
     max-width: none; /* the wrapper scrolls; the player does not clip */
     font-size: 16.4px;
-}
-
-/* Casts and Laboratory dialogs share the slim red scrollbar on a transparent track. */
-:is(.asciinema-cast, .experiment-dialog) {
-    scrollbar-width: thin; /* Firefox */
-    scrollbar-color: var(--primary) transparent; /* Firefox: thumb track */
-}
-
-:is(.asciinema-cast, .experiment-dialog)::-webkit-scrollbar {
-    width: 8px; /* vertical bar */
-    height: 8px; /* horizontal bar: the recording is wider than the dialog */
-}
-
-:is(.asciinema-cast, .experiment-dialog)::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-:is(.asciinema-cast, .experiment-dialog)::-webkit-scrollbar-thumb {
-    background-color: var(--primary);
-    border-radius: 4px;
-    border: 2px solid transparent;
-    background-clip: content-box;
-}
-
-:is(.asciinema-cast, .experiment-dialog)::-webkit-scrollbar-thumb:hover {
-    background-color: var(--mred);
 }
 
 .asciinema-caption {
@@ -3214,6 +3192,15 @@ main.container:has(> .skill-doc) {
     }
 }
 
+/* Tractatus chapters start at h2. Markdown pages use h1 for the title. */
+:root.library-page main :is(h1, h2, h3, h4, h5, h6) {
+    color: var(--collection);
+}
+
+:root.library-page main h1.text-primary {
+    color: var(--collection) !important; /* Bootstrap utility on the Tractatus index */
+}
+
 /* Library — the collection names stay in place as the reader changes shelves. */
 .navbar .library {
     position: relative;
@@ -3326,8 +3313,6 @@ main.container:has(> .skill-doc) {
     position: relative;
     overflow-y: auto;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
-    scrollbar-color: #594d4a transparent;
     margin: .55rem -.55rem 0;
     padding: 0 .55rem;
     list-style: none;

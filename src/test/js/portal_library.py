@@ -1,4 +1,4 @@
-"""The Library lists published chapters and skill highlights even when opened from disk."""
+"""Check published Library links and collection colors even when opened from disk."""
 import json
 from pathlib import Path
 import re
@@ -10,6 +10,7 @@ SITE = Path(__file__).resolve().parents[3] / "docs/website"
 index = (SITE / "tractatus/index.html").read_text()
 grid = index.split("<main", 1)[1].split("</main>", 1)[0]
 script = (SITE / "js/metatron.js").read_text()
+styles = (SITE / "css/metatron.css").read_text()
 highlights = [entry for entry in json.loads((SITE.parent / "published-highlights.json").read_text())
               if entry.get("enabled", True)]
 for entry in highlights:
@@ -44,18 +45,42 @@ document.addEventListener("DOMContentLoaded", () => {
             !link.getClientRects().length || !link.querySelector('[aria-hidden="true"]'))
             throw Error("highlight " + slug);
     });
+    // Switching to Skills above must leave the page in its original collection.
+    for (const panel of document.querySelectorAll(".library-panel")) {
+        const color = getComputedStyle(panel.querySelector("header strong")).color;
+        const list = getComputedStyle(panel.querySelector(".library-list"));
+        if (list.scrollbarWidth !== "thin" || !list.scrollbarColor.startsWith(color + " "))
+            throw Error("list scrollbar " + panel.id);
+    }
+    const root = getComputedStyle(document.documentElement);
+    if (collection) {
+        const color = getComputedStyle(document.querySelector("#collection-" + collection + " header strong")).color;
+        if (root.scrollbarWidth !== "thin" || !root.scrollbarColor.startsWith(color + " "))
+            throw Error("page scrollbar " + collection);
+        for (const heading of document.querySelectorAll("main :is(h1, h2, h3, h4)"))
+            if (getComputedStyle(heading).color !== color) throw Error("heading " + heading.outerHTML);
+    } else if (root.getPropertyValue("--collection")) throw Error("collection color outside the Library");
     document.body.textContent = "passed";
 });
 """
 check = "const highlights = " + json.dumps(highlights).replace("<", r"\u003c") + ";" + check
 with tempfile.TemporaryDirectory() as tmp:
-    for path in ("index.html", "tractatus/type.html", "skills/metatron/references/m-instset-metatron.html"):
+    for path, collection in [
+        ("index.html", None),
+        ("tractatus/type.html", "book"),
+        ("skills/metatron/references/m-instset-metatron.html", "flask"),
+        ("articles/graph-algebra.html", "files"),
+        ("journal/hes-seen-the-grid.html", "journal-text"),
+        ("apps/git-graph.html", "boxes"),
+    ]:
         source = (SITE / path).read_text()
         nav = re.search(r"<nav\b.*?</nav>", source, re.S)[0]
         page = Path(tmp) / path
         page.parent.mkdir(parents=True, exist_ok=True)
-        page.write_text('<!doctype html><meta charset="utf-8"><script>' + script + '</script><body>' +
-                        nav + '<main' + grid + '</main><script>' + check + '</script>')
+        headings = '<div class="markdown-body"><h2>Section</h2><h3>Topic</h3><h4>Detail</h4></div>'
+        page.write_text('<!doctype html><meta charset="utf-8"><style>' + styles + '</style><script>' +
+                        script + '</script><body>' + nav + '<main' + grid + headings +
+                        '</main><script>const collection = ' + json.dumps(collection) + ';' + check + '</script>')
         result = subprocess.run([sys.argv[1], "--headless", "--no-sandbox", "--disable-gpu", "--dump-dom",
                                  page.as_uri()], capture_output=True, text=True, timeout=30, check=True)
         assert "<body>passed</body>" in result.stdout, (path, result.stderr[-1000:])

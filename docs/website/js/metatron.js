@@ -590,7 +590,7 @@ function featurePanel(id) {
             panel.append(list);
             browser.append(button, panel);
             original.remove();
-            const entry = { button, panel, source, list };
+            const entry = { button, panel, source, list, color };
             entries.push(entry);
             button.addEventListener('pointerenter', e => {
                 if (!desktop.matches || e.pointerType !== 'mouse') return;
@@ -599,13 +599,19 @@ function featurePanel(id) {
             });
             button.addEventListener('click', () => select(!desktop.matches && active === entry ? null : entry));
         }
-        const current = entries.find(e => e.list.querySelector('[aria-current]')) ||
+        const collection = entries.find(e => e.list.querySelector('[aria-current]')) ||
             entries.find(e => {
                 const first = e.list.querySelector('a');
                 if (!first) return false;
                 const base = e.source.id === 'skills_dropdown' ? '../' : '.';
                 return location.pathname.startsWith(new URL(base, first.href).pathname);
-            }) || entries.find(e => e.source.id === 'articles-dropdown') || entries[0];
+            });
+        // The page keeps its own color while the reader browses other collections.
+        if (collection) {
+            document.documentElement.classList.add('library-page');
+            document.documentElement.style.setProperty('--collection', collection.color);
+        }
+        const current = collection || entries.find(e => e.source.id === 'articles-dropdown') || entries[0];
         let pinned = false;
         function open() {
             clearTimeout(closeTimer);
