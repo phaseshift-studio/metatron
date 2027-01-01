@@ -27,6 +27,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.slf4j.LoggerFactory;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
+import studio.phaseshift.metatron.isa.m.web.parser.HTMLMarkdownSerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -68,10 +69,20 @@ public class MtronPreprocessorTest extends AbstractMetatronTest {
                         6
                         ```
                         """);
-        assertTrue(result.text().contains("<template class=\"experiment-thumbnail\">==&gt;5</template>"), result::text);
+        assertTrue(result.text().contains("<div hidden data-thumbnail=\"==&gt;5\"></div>"), result::text);
         assertEquals(1, result.blocks().getFirst().statements().stream().filter(MtronPreprocessor.Statement::thumbnail).count());
         assertTrue(result.text().contains("==>5"));
         assertFalse(result.text().contains("[THUMBNAIL]"));
+    }
+
+    @Test
+    public void testThumbnailKeepsIndentationAndEscapesMarkup() {
+        final String source = "```mtron_pre\n[THUMBNAIL] \"\"\"<tag> /\n    shifted\"\"\"\n```";
+        final String html = HTMLMarkdownSerializer.toHTML(new MtronPreprocessor(MtronPreprocessor.MARKDOWN_HEADER, false).process(source));
+        // The terminal indents the continuation by the input prompt, then the answer by the result prompt.
+        final String indent = " ".repeat("mtron> ".length() + 4 + Graphitty.RESULT_PROMPT_WIDTH);
+        assertTrue(html.contains("&lt;tag&gt;&#10;" + indent + "shifted"), html);
+        assertFalse(html.contains("<tag>"), html);
     }
 
     @Test

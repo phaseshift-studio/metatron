@@ -238,15 +238,15 @@ public final class MtronPreprocessor {
             }
             final String cast = attributes.get("cast");
             final StringBuilder marker = new StringBuilder();
-            // A preview uses the answer already computed for the listing. Keep its text inert, even
-            // when the answer contains markup, quotes or blank lines.
+            // A preview uses the answer already computed for the listing. An attribute preserves
+            // indentation that Markdown would strip from a multiline pipe drawing in paragraph text.
             if (!this.adoc) {
                 for (final Statement statement : result.statements) {
                     if (!statement.thumbnail() || statement.hidden() || statement.output().isEmpty()) continue;
                     final String answer = Graphitty.strip(String.join("\n", statement.output()));
-                    marker.append("<template class=\"experiment-thumbnail\">")
+                    marker.append("<div hidden data-thumbnail=\"")
                             .append(DocsUtil.esc(answer).replace("\n", "&#10;"))
-                            .append("</template>\n\n");
+                            .append("\"></div>\n\n");
                 }
             }
             if (cast != null) {

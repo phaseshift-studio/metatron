@@ -704,7 +704,7 @@ function featurePanel(id) {
         if (!kind) return;
         const rows = sample.textContent.split('\n').map(line =>
             /^(?:\{(\d+)\})?(?:(\d+)|\[(-?\d+),(-?\d+)\])$/.exec(line));
-        if (!rows.length || rows.length > 512 || rows.some(row => !row || (kind === 'points') !== !row[2])) return;
+        if (!rows.length || rows.length > 512 || rows.some(row => !row || (kind === 'points' ? !row[3] : !row[2]))) return;
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         svg.setAttribute('viewBox', '0 0 216 160');
         function mark(tag, attrs) {
@@ -761,7 +761,7 @@ function featurePanel(id) {
                 const number = String(dialogs.size + 1).padStart(2, '0');
                 if (!experiment.id) experiment.id = 'experiment-' + number;
                 const hash = '#' + encodeURIComponent(experiment.id);
-                const preview = experiment.querySelector('template.experiment-thumbnail');
+                const preview = experiment.querySelector('[data-thumbnail]');
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.className = 'experiment-open';
@@ -769,7 +769,7 @@ function featurePanel(id) {
                 const sample = document.createElement('span');
                 sample.className = 'experiment-sample';
                 sample.setAttribute('aria-hidden', 'true');
-                const answer = preview?.content.textContent || '';
+                const answer = preview?.dataset.thumbnail || '';
                 const drawing = answer.match(/^==>pipe_str::"""\n([\s\S]*?)\n\s*"""$/);
                 sample.textContent = drawing ? drawing[1].replace(/^   /gm, '') : answer.replace(/^==>/gm, '');
                 plot(sample, experiment.getAttribute('plot'));
