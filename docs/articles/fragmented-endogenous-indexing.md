@@ -167,11 +167,20 @@ a structure at that location whose topology supports `a>>b>>c`.
 two choices of protocol, `ws` and `http`. The opening fURI thus names
 $2 \times 3 \times 2 \times 2 = 24$ addresses at six locations.
 
-**Poly and coefficients.** In `[x,{2}y{3}]`, the point `{2}` gives two
-copies of `y` at a position and the span `{3}` extends `y` over three
-positions. The point `{4,5}` outside the brackets belongs to the enclosing
-term. The comma in `{b,c}` separates alternatives. The comma in `{4,5}`
-separates the lower and upper bounds of a coefficient.
+**Poly and coefficients.** The poly `[x,{2}y{3}]` has two positions.
+The second carries `y` with point `{2}` and span `{3}`. The fURI preserves
+both coefficients until extraction. A consumer can interpret `y{3}` as
+the path `y/y/y` or as three positions in `[y,y,y]`. The point `{4,5}`
+outside the brackets belongs to the enclosing term. The comma in
+`{b,c}` separates alternatives. The comma in `{4,5}` separates the
+lower and upper bounds of a coefficient.
+
+<aside class="margin-footnote">
+
+The coefficient specifies the extent of a computation. The carrier
+supplies the dimensions in which that extent can be realized.
+
+</aside>
 
 **Query.** A query groups values by key. The two relations with domain
 `k1` can be written separately or factored into a single relation with
