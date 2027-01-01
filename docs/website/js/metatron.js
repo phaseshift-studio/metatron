@@ -695,3 +695,137 @@ function featurePanel(id) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', library);
     else library();
 })();
+
+// The Markdown stays linear until the browser can present each experiment in a native dialog.
+(function () {
+    "use strict";
+    // Only plot complete answers of the requested shape. Other answers keep their terminal spelling.
+    function plot(sample, kind) {
+        if (!kind) return;
+        const rows = sample.textContent.split('\n').map(line =>
+            /^(?:\{(\d+)\})?(?:(\d+)|\[(-?\d+),(-?\d+)\])$/.exec(line));
+        if (!rows.length || rows.length > 512 || rows.some(row => !row || (kind === 'points') !== !row[2])) return;
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 216 160');
+        function mark(tag, attrs) {
+            const shape = document.createElementNS(svg.namespaceURI, tag);
+            for (const [key, value] of Object.entries(attrs)) shape.setAttribute(key, value);
+            svg.append(shape);
+        }
+        const counts = rows.map(row => Number(row[1] || 1));
+        const peak = Math.max(...counts);
+        if (!peak || !counts.every(Number.isSafeInteger)) return;
+        if (kind === 'points') {
+            const xs = rows.map(row => Number(row[3]));
+            const ys = rows.map(row => Number(row[4]));
+            if (![...xs, ...ys].every(Number.isSafeInteger)) return;
+            const dx = Math.max(...xs) - Math.min(...xs);
+            const dy = Math.max(...ys) - Math.min(...ys);
+            const scale = 134 / Math.max(dx, dy, 1);
+            const left = Math.min(...xs), top = Math.max(...ys);
+            rows.forEach((row, i) => mark('circle', {
+                cx: 108 + (xs[i] - left - dx / 2) * scale,
+                cy: 80 + (top - ys[i] - dy / 2) * scale,
+                r: Math.min(11, scale / 3) * Math.sqrt(counts[i] / peak)
+            }));
+        } else if (kind === 'counts') {
+            const step = 210 / rows.length;
+            counts.forEach((count, i) => {
+                const height = Math.max(2, 128 * count / peak);
+                mark('rect', {x: 3 + (i + .12) * step, y: 144 - height, width: .76 * step, height});
+            });
+        } else if (kind === 'binary') {
+            const values = rows.map(row => Number(row[2]));
+            if (!values.every(Number.isSafeInteger)) return;
+            const digits = Math.max(...values).toString(2).length;
+            const step = Math.min(140 / rows.length, 200 / digits);
+            values.forEach((value, i) => {
+                const bits = value.toString(2).padStart(digits, '0');
+                const text = Array.from(bits).join('  ');
+                mark('text', {x: 108, y: 80 + (i + .5 - rows.length / 2) * step,
+                    'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': step * .83});
+                svg.lastChild.textContent = text;
+            });
+        } else return;
+        sample.replaceChildren(svg);
+    }
+
+    function laboratories() {
+        if (typeof HTMLDialogElement === 'undefined') return;
+        const dialogs = new Map();
+        for (const lab of document.querySelectorAll('.markdown-body laboratory')) {
+            for (const experiment of lab.querySelectorAll(':scope > experiment')) {
+                const heading = experiment.querySelector('h2,h3,h4,h5,h6');
+                const title = experiment.getAttribute('name') || heading?.textContent;
+                if (!title) continue;
+                const number = String(dialogs.size + 1).padStart(2, '0');
+                if (!experiment.id) experiment.id = 'experiment-' + number;
+                const hash = '#' + encodeURIComponent(experiment.id);
+                const preview = experiment.querySelector('template.experiment-thumbnail');
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'experiment-open';
+                button.setAttribute('aria-haspopup', 'dialog');
+                const sample = document.createElement('span');
+                sample.className = 'experiment-sample';
+                sample.setAttribute('aria-hidden', 'true');
+                const answer = preview?.content.textContent || '';
+                const drawing = answer.match(/^==>pipe_str::"""\n([\s\S]*?)\n\s*"""$/);
+                sample.textContent = drawing ? drawing[1].replace(/^   /gm, '') : answer.replace(/^==>/gm, '');
+                plot(sample, experiment.getAttribute('plot'));
+                const label = document.createElement('span');
+                label.className = 'experiment-label';
+                label.dataset.number = number;
+                label.textContent = title;
+                button.append(sample, label);
+                const dialog = document.createElement('dialog');
+                dialog.className = 'experiment-dialog';
+                dialog.setAttribute('aria-label', title);
+                const close = document.createElement('button');
+                close.type = 'button';
+                close.className = 'experiment-close';
+                close.setAttribute('aria-label', 'Close experiment');
+                close.textContent = '×';
+                dialog.append(close);
+                if (!heading) {
+                    const h = document.createElement('h3');
+                    h.textContent = title;
+                    dialog.append(h);
+                }
+                dialog.append(...experiment.childNodes);
+                experiment.append(button, dialog);
+                dialogs.set(hash, dialog);
+                button.addEventListener('click', () => {
+                    history.pushState(null, '', hash);
+                    showExperiment();
+                });
+                close.addEventListener('click', () => dialog.close());
+                dialog.addEventListener('close', () => {
+                    if (location.hash === hash && !dialog.open)
+                        history.replaceState(null, '', location.pathname + location.search);
+                });
+                dialog.addEventListener('click', event => {
+                    if (event.target !== dialog) return;
+                    const rect = dialog.getBoundingClientRect();
+                    if (event.clientX < rect.left || event.clientX > rect.right ||
+                        event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+                });
+            }
+        }
+        function showExperiment() {
+            for (const [hash, dialog] of dialogs) {
+                if (hash !== location.hash && dialog.open) dialog.close();
+                if (hash === location.hash && !dialog.open) {
+                    dialog.showModal();
+                    dialog.scrollTop = 0;
+                }
+            }
+        }
+        if (dialogs.size) {
+            window.addEventListener('hashchange', showExperiment);
+            showExperiment();
+        }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', laboratories);
+    else laboratories();
+})();

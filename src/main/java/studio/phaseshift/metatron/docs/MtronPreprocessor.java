@@ -74,6 +74,7 @@ import java.util.regex.Pattern;
  *   <li>{@code [ERROR]} — expect evaluation errors</li>
  *   <li>{@code [NO_OUTPUT]} — suppress output (show {@code ...})</li>
  *   <li>{@code [NO_PROMPT]} — suppress the {@code mtron>} input prompt</li>
+ *   <li>{@code [THUMBNAIL]} — use this statement’s output as the experiment preview in Markdown</li>
  *   <li>{@code [MAXOUTPUT N]} — cap output at N lines</li>
  *   <li>{@code [TABLE]} — render the block as a table, one row per shown statement: the motif and
  *       the description from its {@code [-- motif | description --]} annotation, the code, and its
@@ -119,7 +120,7 @@ public final class MtronPreprocessor {
      * whether it is hidden from the reader (evaluated, never shown).
      */
     public record Statement(String input, String listing, List<String> output,
-                            boolean hidden, boolean noPrompt, String caption) {
+                            boolean hidden, boolean noPrompt, String caption, boolean thumbnail) {
     }
 
     /**
@@ -165,11 +166,12 @@ public final class MtronPreprocessor {
     private static final Pattern ERROR = Pattern.compile("\\[ERROR]");
     private static final Pattern NOOUT = Pattern.compile("\\[NO_OUTPUT]");
     private static final Pattern NOPROMPT = Pattern.compile("\\[NO_PROMPT]");
+    private static final Pattern THUMBNAIL = Pattern.compile("\\[THUMBNAIL]");
     private static final Pattern MAXOUTPUT = Pattern.compile("\\[MAXOUTPUT (\\d+)]");
     private static final Pattern TABLE = Pattern.compile("\\[TABLE(?:,?\\s+layout=([\\w-]+))?]");
     private static final Pattern LEADING_DIRECTIVES = Pattern.compile("^([ \\t]*)(?:(?:"
                                                                               + String.join("|", HIDDEN.pattern(), NOHDR.pattern(), ERROR.pattern(), NOOUT.pattern(),
-                                                                                            NOPROMPT.pattern(), MAXOUTPUT.pattern(), TABLE.pattern()) + ")[ \\t]*)+");
+                                                                                            NOPROMPT.pattern(), THUMBNAIL.pattern(), MAXOUTPUT.pattern(), TABLE.pattern()) + ")[ \\t]*)+");
     /**
      * A trailing documentation annotation: shown as a caption, never typed.
      */
@@ -236,6 +238,17 @@ public final class MtronPreprocessor {
             }
             final String cast = attributes.get("cast");
             final StringBuilder marker = new StringBuilder();
+            // A preview uses the answer already computed for the listing. Keep its text inert, even
+            // when the answer contains markup, quotes or blank lines.
+            if (!this.adoc) {
+                for (final Statement statement : result.statements) {
+                    if (!statement.thumbnail() || statement.hidden() || statement.output().isEmpty()) continue;
+                    final String answer = Graphitty.strip(String.join("\n", statement.output()));
+                    marker.append("<template class=\"experiment-thumbnail\">")
+                            .append(DocsUtil.esc(answer).replace("\n", "&#10;"))
+                            .append("</template>\n\n");
+                }
+            }
             if (cast != null) {
                 marker.append("<!-- cast: ").append(cast)
                         .append(attributes.containsKey("speed_rates")
@@ -500,6 +513,7 @@ public final class MtronPreprocessor {
         // to the whole statement — including a multi-line statement whose
         // physical lines end with "/" and are joined before evaluation.  The
         // state is reset once the statement has been evaluated.
+        boolean thumbnail = false;
         boolean noPrompt = false;
         boolean noOutput = false;
         boolean error = false;
@@ -532,7 +546,11 @@ public final class MtronPreprocessor {
             final Matcher maxm = MAXOUTPUT.matcher(raw);
             if (maxm.find()) maxOutput = Integer.parseInt(maxm.group(1));
             // Keep the source indent before the directives and discard their separators.
-            raw = LEADING_DIRECTIVES.matcher(raw).replaceFirst("$1");
+            final Matcher directives = LEADING_DIRECTIVES.matcher(raw);
+            if (directives.find()) {
+                thumbnail |= THUMBNAIL.matcher(directives.group()).find();
+                raw = directives.replaceFirst("$1");
+            }
 
             // ── Line continuation ──
             if (raw.endsWith("/")) {
@@ -605,7 +623,8 @@ public final class MtronPreprocessor {
             //    line, just a marker. ([== text ==] stays an inline comment,
             //    because mtron itself treats it as one.) ──
             if (typed.isEmpty() && caption != null) {
-                statements.add(new Statement("", "", List.of(), true, true, caption));
+                statements.add(new Statement("", "", List.of(), true, true, caption, false));
+                thumbnail = false;
                 noPrompt = false;
                 noOutput = false;
                 error = false;
@@ -619,9 +638,10 @@ public final class MtronPreprocessor {
             final String listing = (noPrompt ? expr.replace(INPUT_CONTINUATION, "\n") : INPUT_PROMPT + expr)
                     + (calloutNumber == null ? "" : " ".repeat(5) + "\u200B" + calloutNumber + "\u200B");
             statements.add(new Statement(typed, listing, List.copyOf(outputs), hidden, noPrompt,
-                                         caption == null || caption.isEmpty() ? null : caption));
+                                         caption == null || caption.isEmpty() ? null : caption, thumbnail));
 
             // statement complete — reset statement-scoped directive state
+            thumbnail = false;
             noPrompt = false;
             noOutput = false;
             error = false;

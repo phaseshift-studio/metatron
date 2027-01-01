@@ -1,20 +1,12 @@
 ---
 name: kernels
 description: |
-  Complexity from simple recursive kernels. Six experiments with branching, point and span coefficients,
-  Hadamard application and pipe_str drawings.
-  TRIGGER: When exploring repeated branches, counting walks and distinct endpoints, generating fractals,
-  or drawing a stream of bounding boxes on a common grid.
+  Six experiments with branching, point and span coefficients, Hadamard application and pipe_str drawings.
 ---
 
 # Complexity from Simple Recursive Kernels
 
 How much of a computation's history can be recovered from its answer?
-
-| Walks | Geometry | Windows |
-| --- | --- | --- |
-| [Pascal's triangle](#pascal) | [A walk in the plane](#plane) | [Nested boxes](#nested) |
-| [A binary diary](#binary) | [The Sierpiński triangle](#triangle) | [A sliding window](#sliding) |
 
 Each experiment starts with a seed $X_0$ and a small program $K$, the **kernel**. A branch adds alternatives.
 Composition multiplies instructions. A span of $n$ repeats the kernel $n$ times.
@@ -25,16 +17,18 @@ $$
 
 In mtron, `{n}` before a branch gives its **span**. A **point** coefficient on an answer records how many
 histories reached it in these experiments. An interval such as `{0,3}` also emits the seed and the intermediate
-answers. Each experiment below can run independently.
+answers. Select an experiment to inspect its kernel and terminal output.
 
-<a id="pascal"></a>
+<laboratory>
+
+<experiment id="pascal" plot="counts">
 
 ## Pascal's triangle
 
 **Kernel.** $K(x)=\{x,x+1\}$. At each step the walker rests or moves one unit to the right.
 
 ```mtron_pre
-0.{10}{id(),plus(1)}
+[THUMBNAIL] 0.{10}{id(),plus(1)}
 0.{10}{id(),plus(1)}.count()
 0.{10}{id(),plus(1)}.dedup().count()
 ```
@@ -45,13 +39,16 @@ Choosing which five of the ten steps went to the right specifies a walk complete
 **Experiment.** Replace `{10}` with `{0,10}`. The count now includes walks of every length from zero through ten.
 What does the point coefficient of 5 count?
 
-<a id="binary"></a>
+</experiment>
+
+<experiment id="binary" plot="binary">
 
 ## A binary diary
 
 **Kernel.** $K(x)=\{2x,2x+1\}$. Doubling the position makes room for one more binary digit.
 
 ```mtron_pre
+[THUMBNAIL] 0.{3}{mult(2),mult(2).plus(1)}
 0.{10}{id(),plus(1)}.?=5
 0.{10}{mult(2),mult(2).plus(1)}.?=5
 0.{10}{mult(2),mult(2).plus(1)}.dedup().count()
@@ -66,7 +63,9 @@ read directly from the binary representation of 5, padded on the left with zeros
 
 **Experiment.** Change both multipliers to 3. Which ternary digit is absent from every destination?
 
-<a id="plane"></a>
+</experiment>
+
+<experiment id="plane" plot="points">
 
 ## A walk in the plane
 
@@ -74,7 +73,7 @@ read directly from the binary representation of 5, padded on the left with zeros
 Hadamard application (`==`) applies the instruction in each slot to the corresponding coordinate.
 
 ```mtron_pre
-[0,0].{2}{id(),==[+1,_],==[_,+1]}
+[THUMBNAIL] [0,0].{2}{id(),==[+1,_],==[_,+1]}
 ```
 
 East followed by north and north followed by east meet at `[1,1]`. The point coefficient of the pair
@@ -82,7 +81,9 @@ records both orders. The nine histories occupy six positions.
 
 **Experiment.** Add a fourth alternative, `==[+1,+1]`. How many two-step walks now reach `[1,1]`?
 
-<a id="triangle"></a>
+</experiment>
+
+<experiment id="triangle" plot="points">
 
 ## The Sierpiński triangle
 
@@ -90,11 +91,15 @@ records both orders. The nine histories occupy six positions.
 coordinates. At most one of the two digits can be 1.
 
 ```mtron_pre
-[0,0].{2}{==[* 2,* 2],==[mult(2).plus(1),* 2],==[* 2,mult(2).plus(1)]}
-[0,0].{4}{==[* 2,* 2],==[mult(2).plus(1),* 2],==[* 2,mult(2).plus(1)]}.dedup().count()
+[THUMBNAIL] [0,0].{3}{==[* 2,* 2],                /
+            ==[mult(2).plus(1),* 2],              /
+            ==[* 2,mult(2).plus(1)]}
+[0,0].{4}{==[* 2,* 2],                            /
+          ==[mult(2).plus(1),* 2],                /
+          ==[* 2,mult(2).plus(1)]}.dedup().count()
 ```
 
-The two walks that met at `[1,1]` now end at `[2,1]` and `[1,2]`. At depth four, the 81 distinct endpoints
+After two steps, the two walks that met at `[1,1]` end at `[2,1]` and `[1,2]`. The preview shows depth three. At depth four, the 81 distinct endpoints
 form the following pattern, with the origin at the lower left. A disk marks a pair with no shared 1 bit.
 
 ```text
@@ -119,7 +124,9 @@ form the following pattern, with the origin at the lower left. A disk marks a pa
 **Experiment.** Supply the missing pair of digits with `==[mult(2).plus(1),mult(2).plus(1)]`.
 Predict the number of occupied positions in the square before running the count.
 
-<a id="nested"></a>
+</experiment>
+
+<experiment id="nested">
 
 ## Nested boxes
 
@@ -128,7 +135,8 @@ distance from the origin to each edge. The interval emits four boxes, including 
 
 ```mtron_pre
 [NO_OUTPUT] import(/m/strct,strct)
-[-1.0,-1.0,1.0,1.0].{0,3}==[* 2.0,* 2.0,* 2.0,* 2.0].as?<=lst{*}(pipe_str::T)
+[THUMBNAIL] [-1.0,-1.0,1.0,1.0].{0,3}==[* 2.0,* 2.0,* 2.0,* 2.0]. /
+    as?<=lst{*}(pipe_str::T)
 ```
 
 The domain `lst{*}` gathers the boxes onto one grid. North is at the top. The drawing reserves gaps
@@ -136,7 +144,9 @@ between distinct edges where space permits, so distances are schematic.
 
 **Experiment.** Replace the first two multipliers with `_`. Which corner remains fixed?
 
-<a id="sliding"></a>
+</experiment>
+
+<experiment id="sliding">
 
 ## A sliding window
 
@@ -145,7 +155,8 @@ by $d$ and the two vertical edges move east by $d$. The area remains constant.
 
 ```mtron_pre
 [NO_OUTPUT] import(/m/strct,strct)
-[-1.0,-1.0,1.0,1.0].{0,3}==[+ 0.5,+ 0.5,+ 0.5,+ 0.5].as?<=lst{*}(pipe_str::T)
+[THUMBNAIL] [-1.0,-1.0,1.0,1.0].{0,3}==[+ 0.5,+ 0.5,+ 0.5,+ 0.5]. /
+    as?<=lst{*}(pipe_str::T)
 ```
 
 The intersections of successive windows appear as crossings in the drawing.
@@ -161,3 +172,7 @@ Only the first expression pairs the endpoints by time.
 
 **Experiment.** Set the second and fourth slots of the window transformation to `_`. At what horizontal
 step size do successive windows cease to overlap in area?
+
+</experiment>
+
+</laboratory>

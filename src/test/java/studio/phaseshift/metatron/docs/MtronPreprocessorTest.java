@@ -58,6 +58,23 @@ public class MtronPreprocessorTest extends AbstractMetatronTest {
     }
 
     @Test
+    public void testThumbnailUsesOnlyTheMarkedAnswer() {
+        final MtronPreprocessor.Result result = new MtronPreprocessor(MtronPreprocessor.MARKDOWN_HEADER, false)
+                .compile("""
+                        ```mtron_pre
+                        1
+                        [THUMBNAIL] [NO_PROMPT] 2. /
+                          plus(3)
+                        6
+                        ```
+                        """);
+        assertTrue(result.text().contains("<template class=\"experiment-thumbnail\">==&gt;5</template>"), result::text);
+        assertEquals(1, result.blocks().getFirst().statements().stream().filter(MtronPreprocessor.Statement::thumbnail).count());
+        assertTrue(result.text().contains("==>5"));
+        assertFalse(result.text().contains("[THUMBNAIL]"));
+    }
+
+    @Test
     public void testMaxOutputDirective() {
         MtronPreprocessor preprocessor = new MtronPreprocessor(MtronPreprocessor.ADOC_HEADER, true);
         final String output = preprocessor.process("""
