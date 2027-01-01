@@ -55,8 +55,8 @@ mtron> *bash?docq
           dom=>'maybe an obj',
           rng=>'a lst[str] of results',
           args=>[
-           cmd=>"the terminal command to evaluate (uses bash('-c',${cmd}) be...",
-           {?}timeout=>'a real number denoting timeout of the process (default: /m/...'],
+           {?}timeout=>'a real number denoting timeout of the process (default: /m/...',
+           cmd=>"the terminal command to evaluate (uses bash('-c',${cmd}) be..."],
           desc=>'evaluate bash command. *important* the timeout argument tak...',
           example=>["bash('ls')                                           [-- re..."]]
 ```
@@ -76,34 +76,34 @@ mtron> bash('ls')
 mtron> bash(cmd=>'whoami')
 ==>['killswitch']
 mtron> bash('df -h')
-==>fail::[inst apply failure: External process `bash` terminated with unexpected exit status 1 after 6ms:
+==>fail::[inst apply failure: External process `bash` terminated with unexpected exit status 1 after 7ms:
      $ bash -c 'df -h'
      STDERR: df: /run/user/1000/gvfs: Transport endpoint is not connected
      STDOUT: Filesystem             Size  Used Avail Use% Mounted on
      STDOUT: tmpfs                  6.1G  7.0M  6.1G   1% /run
      STDOUT: efivarfs               128K   42K   82K  34% /sys/firmware/efi/efivars
-     STDOUT: /dev/nvme1n1p2         916G  708G  161G  82% /
-     STDOUT: tmpfs                   31G  238M   31G   1% /dev/shm
+     STDOUT: /dev/nvme1n1p2         916G  710G  159G  82% /
+     STDOUT: tmpfs                   31G  229M   31G   1% /dev/shm
      STDOUT: tmpfs                  5.0M   20K  5.0M   1% /run/lock
      STDOUT: tmpfs                   31G     0   31G   0% /run/qemu
      STDOUT: /dev/nvme1n1p1         511M  6.2M  505M   2% /boot/efi
-     STDOUT: tmpfs                  6.1G  328K  6.1G   1% /run/user/1000
+     STDOUT: tmpfs                  6.1G  312K  6.1G   1% /run/user/1000
      STDOUT: /dev/nvme0n1p2         932G  240G  692G  26% /media/hdd0
-     STDOUT: //192.168.1.72/beast1  1.8T  1.5T  310G  84% /srv/beast/hdd1
-    (at /m/sys/inst/bash) [ProcBuilder<228>]][External process `bash` terminated with unexpected exit status 1 after 6ms:
+     STDOUT: //192.168.1.72/beast1  1.8T  1.5T  309G  84% /srv/beast/hdd1
+    (at /m/sys/inst/bash) [ProcBuilder<228>]][External process `bash` terminated with unexpected exit status 1 after 7ms:
      $ bash -c 'df -h'
      STDERR: df: /run/user/1000/gvfs: Transport endpoint is not connected
      STDOUT: Filesystem             Size  Used Avail Use% Mounted on
      STDOUT: tmpfs                  6.1G  7.0M  6.1G   1% /run
      STDOUT: efivarfs               128K   42K   82K  34% /sys/firmware/efi/efivars
-     STDOUT: /dev/nvme1n1p2         916G  708G  161G  82% /
-     STDOUT: tmpfs                   31G  238M   31G   1% /dev/shm
+     STDOUT: /dev/nvme1n1p2         916G  710G  159G  82% /
+     STDOUT: tmpfs                   31G  229M   31G   1% /dev/shm
      STDOUT: tmpfs                  5.0M   20K  5.0M   1% /run/lock
      STDOUT: tmpfs                   31G     0   31G   0% /run/qemu
      STDOUT: /dev/nvme1n1p1         511M  6.2M  505M   2% /boot/efi
-     STDOUT: tmpfs                  6.1G  328K  6.1G   1% /run/user/1000
+     STDOUT: tmpfs                  6.1G  312K  6.1G   1% /run/user/1000
      STDOUT: /dev/nvme0n1p2         932G  240G  692G  26% /media/hdd0
-     STDOUT: //192.168.1.72/beast1  1.8T  1.5T  310G  84% /srv/beast/hdd1
+     STDOUT: //192.168.1.72/beast1  1.8T  1.5T  309G  84% /srv/beast/hdd1
     [ProcBuilder<228>]]
 ```
 A timeout and a failed exit are both fails, and both are inspectable:
@@ -112,10 +112,10 @@ A timeout and a failed exit are both fails, and both are inspectable:
 mtron> bash(cmd=>'sleep 5', timeout=>millis::500.0)  [-- the timeout kills the process --]
 ==>fail::[inst apply failure: Process 'bash -c 'sleep 5'' timed out after 500ms. (at /m/sys/inst/bash) [Proc<155>]][Process 'bash -c 'sleep 5'' timed out after 500ms. [Proc<155>]]
 mtron> bash('ls /no/such/directory')                 [-- non-zero exit, stderr in the message --]
-==>fail::[inst apply failure: External process `bash` terminated with unexpected exit status 2 after 3ms:
+==>fail::[inst apply failure: External process `bash` terminated with unexpected exit status 2 after 4ms:
      $ bash -c 'ls /no/such/directory'
      STDERR: ls: cannot access '/no/such/directory': No such file or directory
-    (at /m/sys/inst/bash) [ProcBuilder<228>]][External process `bash` terminated with unexpected exit status 2 after 3ms:
+    (at /m/sys/inst/bash) [ProcBuilder<228>]][External process `bash` terminated with unexpected exit status 2 after 4ms:
      $ bash -c 'ls /no/such/directory'
      STDERR: ls: cannot access '/no/such/directory': No such file or directory
     [ProcBuilder<228>]]
@@ -200,7 +200,7 @@ mtron> bash('ls').>>.bash("stat ${_}")    [-- drain: the full stat per entry --]
     '  Size: 2932      	Blocks: 8          IO Block: 4096   regu...',
     'Device: 259,5	Inode: 22892128    Links: 1',
     'Access: (0664/-rw-rw-r--)  Uid: ( 1000/killswitch)   Gid: (...',
-    'Access: 2026-12-30 13:02:54.534127516 -0700',
+    'Access: 2026-12-31 16:00:30.538951604 -0700',
    ...
 ```
 ### a shape of its own
@@ -297,18 +297,18 @@ One read each: the environment, the thread count, and the executor's own summary
 mtron> */sys/env/HOME
 ==>'/home/killswitch'
 mtron> */sys/thread/+.count()
-==>271
+==>276
 mtron> sys_stat()
 ==>[total_mem_jvm=>mB::608.0,
-    free_mem_jvm=>mB::418.4053,
+    free_mem_jvm=>mB::480.3653,
     max_mem_mach=>gB::15.1562,
-    used_mem_jvm=>mB::189.5946,
+    used_mem_jvm=>mB::127.6346,
     jvm=>'Java HotSpot(TM) 64-Bit Server VM 25.0.4.1.1',
     os=>'Linux 7.0.0-44-generic',
     arch=>'amd64',
     processor=>16,
-    free_jvm=>percent::68,
-    free_mach=>percent::98,
+    free_jvm=>percent::79,
+    free_mach=>percent::99,
     ...(9 more)]
 ```
 # file system space (`fsspace::T`)

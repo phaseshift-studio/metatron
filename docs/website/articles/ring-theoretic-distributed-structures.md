@@ -169,16 +169,16 @@ machine (the coordinator).
 ```mtron
 mtron> import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr)
 mtron> [//0,//1].clstr:harvest()
-==>[//0=>ws://localhost:37889/mtron,
-    //1=>ws://localhost:43459/mtron]
+==>[//0=>ws://localhost:44303/mtron,
+    //1=>ws://localhost:39655/mtron]
 ```
 The coordinator is aware of the other two nodes as identified by its respective network prefix table.
 The peers acknowledge no peers.
 
 ```mtron
 mtron> *::net/prefix
-==>[//0=>ws://localhost:37889/mtron,
-    //1=>ws://localhost:43459/mtron]
+==>[//0=>ws://localhost:44303/mtron,
+    //1=>ws://localhost:39655/mtron]
 mtron> *//0::net/prefix
 ==>[=>]
 mtron> *//1::net/prefix
@@ -300,16 +300,16 @@ and the coordinator combines the two replies.
 
 ```mtron
 mtron> {0,10}random(10000)-<[_,hash(<//{0,1}/data/weather>)]
-==>[161,//1/data/weather]
-==>[7752,//1/data/weather]
-==>[9038,//0/data/weather]
-==>[9181,//1/data/weather]
-==>[6028,//1/data/weather]
-==>[5562,//1/data/weather]
-==>[193,//1/data/weather]
-==>[9721,//0/data/weather]
-==>[9285,//0/data/weather]
-==>[4107,//0/data/weather]
+==>[9211,//1/data/weather]
+==>[8890,//0/data/weather]
+==>[6360,//1/data/weather]
+==>[905,//1/data/weather]
+==>[8429,//1/data/weather]
+==>[676,//0/data/weather]
+==>[5112,//0/data/weather]
+==>[307,//0/data/weather]
+==>[6112,//1/data/weather]
+==>[7016,//1/data/weather]
 ```
 </aside>
 
@@ -495,21 +495,21 @@ mtron> *</data/weather/+/>.(station=>rel::T){
          rng()>>readings.map(-<[_=>*station.dom()])
        }.sum?rec<=rec{*}().to(by_reading)
 ==>[16=>{mesa_ridge,santa_fe},
+    18=>{mesa_ridge,santa_fe},
     22=>taos,
     23=>taos,
-    15=>santa_fe,
-    18=>{santa_fe,mesa_ridge},
     30=>nvidia_blackwell,
-    31=>nvidia_blackwell,
+    32=>nvidia_blackwell,
     17=>mesa_ridge,
     21=>taos,
-    32=>nvidia_blackwell]
+    15=>santa_fe,
+    31=>nvidia_blackwell]
 mtron> [santa_fe=>'Santa Fe'].to(by_station)
 ==>[santa_fe=>'Santa Fe']
 mtron> *by_reading.mult(*by_station).to(named_readings)
 ==>[16=>[santa_fe=>'Santa Fe'],
-    15=>[santa_fe=>'Santa Fe'],
-    18=>[santa_fe=>'Santa Fe']]
+    18=>[santa_fe=>'Santa Fe'],
+    15=>[santa_fe=>'Santa Fe']]
 ```
 The product keeps the station key in each walk, as in `15=>santa_fe=>'Santa Fe'`. The three reading arrows
 share the same name lookup $n$. Distributivity gives $(a+b+c)\,n=an+bn+cn$, so `*named_readings` can
@@ -815,12 +815,12 @@ mtron> by_station/santa_fe -> 'Santa Fe Central'
 ==>'Santa Fe Central'
 mtron> *by_reading * *by_station
 ==>[16=>[santa_fe=>'Santa Fe Central'],
-    15=>[santa_fe=>'Santa Fe Central'],
-    18=>[santa_fe=>'Santa Fe Central']]
+    18=>[santa_fe=>'Santa Fe Central'],
+    15=>[santa_fe=>'Santa Fe Central']]
 mtron> *named_readings
 ==>[16=>[santa_fe=>'Santa Fe'],
-    15=>[santa_fe=>'Santa Fe'],
-    18=>[santa_fe=>'Santa Fe']]
+    18=>[santa_fe=>'Santa Fe'],
+    15=>[santa_fe=>'Santa Fe']]
 ```
 Let $R$ take a reading to its station key and $N$ take that key to a name. The stored walks are
 the product $R\cdot N$. If $w$ renames the station and $\widehat w$ updates the stored walks,
@@ -1085,13 +1085,13 @@ each step's converse. Reversing the list alone suffices when the steps are self-
 mtron> [1,plus(2),plus(3)]>|
 ==>6
 mtron> {[1,plus(2),plus(3)],[1,mult(2),plus(5)]}>|
-==>6
 ==>7
+==>6
 mtron> [1,{plus(2),mult(2)},{plus(3),plus(5)}]>|
-==>5
 ==>6
-==>7
+==>5
 ==>8
+==>7
 ```
 These answer `6`; `{6,7}`, two timelines run as two programs; and `{6,5,8,7}`. The third has a branch at each step
 instead of two whole timelines, and its fold crosses them: $1 + 2 + 5$ and $1 \cdot 2 + 3$ are timelines neither list
@@ -1215,12 +1215,12 @@ mtron> [*by_reading,*by_station]>|
 ==>[santa_fe=>'Santa Fe Central']
 mtron> [*by_reading,mult(*by_station)]>|
 ==>[16=>[santa_fe=>'Santa Fe Central'],
-    15=>[santa_fe=>'Santa Fe Central'],
-    18=>[santa_fe=>'Santa Fe Central']]
+    18=>[santa_fe=>'Santa Fe Central'],
+    15=>[santa_fe=>'Santa Fe Central']]
 mtron> *named_readings
 ==>[16=>[santa_fe=>'Santa Fe'],
-    15=>[santa_fe=>'Santa Fe'],
-    18=>[santa_fe=>'Santa Fe']]
+    18=>[santa_fe=>'Santa Fe'],
+    15=>[santa_fe=>'Santa Fe']]
 ```
 The first program ends with the name table. The second carries the readings through the station key.
 Follow the walk starting at $15$. The join now reaches `'Santa Fe Central'`. The product stored before

@@ -412,8 +412,8 @@ mtron> [a=>b,b=>c]{+}
 mtron> */m/mach/component/processor?docq
 ==>docs::[obj=>processor::T,
           args=>[
-           {?}tracer=>"the processor's diagnostics (tracer::T), as the compiler's ...",
            {?}analyzer=>"the processor's statistics (analyzer::T), the machine's eva...",
+           {?}tracer=>"the processor's diagnostics (tracer::T), as the compiler's ...",
            {?}comp=>'the computers this processor minted, one per evaluation, by...',
            {?}fail=>"the machine's fail stack: an uncaught fail raised outside a..."],
           desc=>"the processor contract of machine::T — a machine's executio..."]
@@ -564,11 +564,11 @@ mtron> ~::net/analyzer/total -> !*~::net/analyzer/analysis/wire/message/sent.plu
 mtron> */m/mach/thread?docq
 ==>docs::[obj=>/m/mach/thread::T,
           args=>[
-           {?}rhs=>'the right-hand side: the last result the thread produced, p...',
            code=>"the thread's executing code",
-           {?}time=>'the datetime::T when the thread was started',
+           {?}rhs=>'the right-hand side: the last result the thread produced, p...',
+           {?}source=>'what spawned the thread, pointed to by its vid: the thread ...',
            {?}loop=>'delay to repeat code evaluation (default is evaluate once)',
-           {?}source=>'what spawned the thread, pointed to by its vid: the thread ...'],
+           {?}time=>'the datetime::T when the thread was started'],
           desc=>'the thread base type']
 ```
 | key    | value                                                            |
@@ -759,17 +759,17 @@ network as `memspace::[pattern=>xyz/#]` indexes into memory.
 
 ```mtron
 mtron> ws_client::[pattern=><ws://localhost:8555/mtron>]
-==>[pattern=>ws://localhost:8555/mtron,
-    host=>ws://localhost:8555/mtron,
-    send=>λ(){<j>},
-    send_recv=>λ(){<j>},
-    inst=>[
-     /m/inst/eval=>eval?A{*}<=code(uri::T){<j>},
-     /m/inst/from=>*uri::T,
-     /m/inst/to=>to?A{*}<=A{?}(uri::T){<j>}],
-    status=>!λstatus?bool<=(){<j>},
-    close=>λ(){<j>},
-    on_message=>print('received ${_}')]
+==>ws_client::[pattern=>ws://localhost:8555/mtron,
+               host=>ws://localhost:8555/mtron,
+               send=>λ(){<j>},
+               send_recv=>λ(){<j>},
+               inst=>[
+                /m/inst/eval=>eval?A{*}<=code(uri::T){<j>},
+                /m/inst/from=>*uri::T,
+                /m/inst/to=>to?A{*}<=A{?}(uri::T){<j>}],
+               status=>!λstatus?bool<=(){<j>},
+               close=>λ(){<j>},
+               on_message=>print('received ${_}')]
 ```
 A client's `inst` is a mini-instset of overrides with the native signatures: `from(<uri>)` reads, `obj.to(<uri>)` writes
 its lhs, and `eval(code)` ships a program for the far side to run. A `ws_client` declares all three, and so does an
@@ -798,9 +798,9 @@ mtron> */m/mach/network_supervisor?docq
 ==>docs::[obj=>network_supervisor::T,
           args=>[
            retry=>'maximum consecutive failed reconnects per peer (default 5, ...',
-           status=>"the supervisor thread's state: run, pause, or stop",
+           last=>'check: time the latest check began; failure: peer and time ...',
            {?}retrying=>'active reconnects by peer key: failures completed, status w...',
-           last=>'check: time the latest check began; failure: peer and time ...'],
+           status=>"the supervisor thread's state: run, pause, or stop"],
           desc=>"the per-level reconciler that keeps a network's index true:...",
           example=>['network_supervisor::[=>] [-- start supervising the current ...']]
 ```

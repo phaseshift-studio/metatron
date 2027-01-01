@@ -431,7 +431,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
                            href="../../../articles/ring-theoretic-distributed-structures.html"><i
-                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>Ring Theoretic Distributed Structures</a>
+                                class="bi bi-bounding-box icon-color me-2 isa-row"></i>Ring Theoretic Distributed Structures</a>
                         <span class="article-formats">
                             <a class="article-format" href="../../../articles/ring-theoretic-distributed-structures.html">html</a>
                             <a class="article-format" href="../../../articles/ring-theoretic-distributed-structures.md">md</a>
@@ -664,8 +664,8 @@ bare int, which is seconds; the default is <code>second::20.0</code>.</p>
           dom=&gt;'maybe an obj',
           rng=&gt;'a lst[str] of results',
           args=&gt;[
-           cmd=&gt;&quot;the terminal command to evaluate (uses bash('-c',${cmd}) be...&quot;,
-           {?}timeout=&gt;'a real number denoting timeout of the process (default: /m/...'],
+           {?}timeout=&gt;'a real number denoting timeout of the process (default: /m/...',
+           cmd=&gt;&quot;the terminal command to evaluate (uses bash('-c',${cmd}) be...&quot;],
           desc=&gt;'evaluate bash command. *important* the timeout argument tak...',
           example=&gt;[&quot;bash('ls')                                           [-- re...&quot;]]
 </code></pre>
@@ -684,44 +684,44 @@ bare int, which is seconds; the default is <code>second::20.0</code>.</p>
 mtron&gt; bash(cmd=&gt;'whoami')
 ==&gt;['killswitch']
 mtron&gt; bash('df -h')
-==&gt;fail::[inst apply failure: External process `bash` terminated with unexpected exit status 1 after 6ms:
+==&gt;fail::[inst apply failure: External process `bash` terminated with unexpected exit status 1 after 7ms:
      $ bash -c 'df -h'
      STDERR: df: /run/user/1000/gvfs: Transport endpoint is not connected
      STDOUT: Filesystem             Size  Used Avail Use% Mounted on
      STDOUT: tmpfs                  6.1G  7.0M  6.1G   1% /run
      STDOUT: efivarfs               128K   42K   82K  34% /sys/firmware/efi/efivars
-     STDOUT: /dev/nvme1n1p2         916G  708G  161G  82% /
-     STDOUT: tmpfs                   31G  238M   31G   1% /dev/shm
+     STDOUT: /dev/nvme1n1p2         916G  710G  159G  82% /
+     STDOUT: tmpfs                   31G  229M   31G   1% /dev/shm
      STDOUT: tmpfs                  5.0M   20K  5.0M   1% /run/lock
      STDOUT: tmpfs                   31G     0   31G   0% /run/qemu
      STDOUT: /dev/nvme1n1p1         511M  6.2M  505M   2% /boot/efi
-     STDOUT: tmpfs                  6.1G  328K  6.1G   1% /run/user/1000
+     STDOUT: tmpfs                  6.1G  312K  6.1G   1% /run/user/1000
      STDOUT: /dev/nvme0n1p2         932G  240G  692G  26% /media/hdd0
-     STDOUT: //192.168.1.72/beast1  1.8T  1.5T  310G  84% /srv/beast/hdd1
-    (at /m/sys/inst/bash) [ProcBuilder&lt;228&gt;]][External process `bash` terminated with unexpected exit status 1 after 6ms:
+     STDOUT: //192.168.1.72/beast1  1.8T  1.5T  309G  84% /srv/beast/hdd1
+    (at /m/sys/inst/bash) [ProcBuilder&lt;228&gt;]][External process `bash` terminated with unexpected exit status 1 after 7ms:
      $ bash -c 'df -h'
      STDERR: df: /run/user/1000/gvfs: Transport endpoint is not connected
      STDOUT: Filesystem             Size  Used Avail Use% Mounted on
      STDOUT: tmpfs                  6.1G  7.0M  6.1G   1% /run
      STDOUT: efivarfs               128K   42K   82K  34% /sys/firmware/efi/efivars
-     STDOUT: /dev/nvme1n1p2         916G  708G  161G  82% /
-     STDOUT: tmpfs                   31G  238M   31G   1% /dev/shm
+     STDOUT: /dev/nvme1n1p2         916G  710G  159G  82% /
+     STDOUT: tmpfs                   31G  229M   31G   1% /dev/shm
      STDOUT: tmpfs                  5.0M   20K  5.0M   1% /run/lock
      STDOUT: tmpfs                   31G     0   31G   0% /run/qemu
      STDOUT: /dev/nvme1n1p1         511M  6.2M  505M   2% /boot/efi
-     STDOUT: tmpfs                  6.1G  328K  6.1G   1% /run/user/1000
+     STDOUT: tmpfs                  6.1G  312K  6.1G   1% /run/user/1000
      STDOUT: /dev/nvme0n1p2         932G  240G  692G  26% /media/hdd0
-     STDOUT: //192.168.1.72/beast1  1.8T  1.5T  310G  84% /srv/beast/hdd1
+     STDOUT: //192.168.1.72/beast1  1.8T  1.5T  309G  84% /srv/beast/hdd1
     [ProcBuilder&lt;228&gt;]]
 </code></pre>
 <p>A timeout and a failed exit are both fails, and both are inspectable:</p>
 <pre><code class="language-mtron">mtron&gt; bash(cmd=&gt;'sleep 5', timeout=&gt;millis::500.0)  [-- the timeout kills the process --]
 ==&gt;fail::[inst apply failure: Process 'bash -c 'sleep 5'' timed out after 500ms. (at /m/sys/inst/bash) [Proc&lt;155&gt;]][Process 'bash -c 'sleep 5'' timed out after 500ms. [Proc&lt;155&gt;]]
 mtron&gt; bash('ls /no/such/directory')                 [-- non-zero exit, stderr in the message --]
-==&gt;fail::[inst apply failure: External process `bash` terminated with unexpected exit status 2 after 3ms:
+==&gt;fail::[inst apply failure: External process `bash` terminated with unexpected exit status 2 after 4ms:
      $ bash -c 'ls /no/such/directory'
      STDERR: ls: cannot access '/no/such/directory': No such file or directory
-    (at /m/sys/inst/bash) [ProcBuilder&lt;228&gt;]][External process `bash` terminated with unexpected exit status 2 after 3ms:
+    (at /m/sys/inst/bash) [ProcBuilder&lt;228&gt;]][External process `bash` terminated with unexpected exit status 2 after 4ms:
      $ bash -c 'ls /no/such/directory'
      STDERR: ls: cannot access '/no/such/directory': No such file or directory
     [ProcBuilder&lt;228&gt;]]
@@ -798,7 +798,7 @@ mtron&gt; bash('ls').&gt;&gt;.bash(&quot;stat ${_}&quot;)    [-- drain: the full
     '  Size: 2932      	Blocks: 8          IO Block: 4096   regu...',
     'Device: 259,5	Inode: 22892128    Links: 1',
     'Access: (0664/-rw-rw-r--)  Uid: ( 1000/killswitch)   Gid: (...',
-    'Access: 2026-12-30 13:02:54.534127516 -0700',
+    'Access: 2026-12-31 16:00:30.538951604 -0700',
    ...
 </code></pre>
 <h4>a shape of its own</h4>
@@ -877,18 +877,18 @@ no input to take, so it is shown rather than run:</p>
 <pre><code class="language-mtron">mtron&gt; */sys/env/HOME
 ==&gt;'/home/killswitch'
 mtron&gt; */sys/thread/+.count()
-==&gt;271
+==&gt;276
 mtron&gt; sys_stat()
 ==&gt;[total_mem_jvm=&gt;mB::608.0,
-    free_mem_jvm=&gt;mB::418.4053,
+    free_mem_jvm=&gt;mB::480.3653,
     max_mem_mach=&gt;gB::15.1562,
-    used_mem_jvm=&gt;mB::189.5946,
+    used_mem_jvm=&gt;mB::127.6346,
     jvm=&gt;'Java HotSpot(TM) 64-Bit Server VM 25.0.4.1.1',
     os=&gt;'Linux 7.0.0-44-generic',
     arch=&gt;'amd64',
     processor=&gt;16,
-    free_jvm=&gt;percent::68,
-    free_mach=&gt;percent::98,
+    free_jvm=&gt;percent::79,
+    free_mach=&gt;percent::99,
     ...(9 more)]
 </code></pre>
 <h2>file system space (<code>fsspace::T</code>)</h2>
