@@ -1,6 +1,6 @@
 ---
 name: The Poly Bracket
-description: A sonar contact has a type, a route, a log entry, and a place in a tree of receivers. Four readings of the same pair of brackets determine what can be said about each.
+description: A sonar contact has a type, a route, a log entry, and addresses in a tree of receivers. Four readings of the same pair of brackets determine what can be said about each.
 author: |
   Dr. Marko A. Rodriguez
   Dr. Stynx
