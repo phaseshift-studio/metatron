@@ -43,9 +43,15 @@
   },
   {
     "slug": "partitioning-range-algebra",
-    "title": "Partitioning with the Range Algebra",
+    "title": "Part I — Partitioning with the Range Algebra",
     "icon": "bi-diagram-3",
     "enabled": true
+  },
+  {
+    "slug": "fragmented-endogenous-indexing",
+    "title": "Part II — Fragmented Endogenous Indexing",
+    "icon": "bi-signpost-split",
+    "enabled": false
   },
   {
     "slug": "graph-traversal-rings",
