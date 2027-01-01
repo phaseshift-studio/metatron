@@ -108,16 +108,16 @@ A second harvest of the same names from this coordinator reuses its live childre
 
 ```mtron
 mtron> [//1,//2,//3].harvest().to(motifs/listeners)
-==>[//1=>ws://localhost:36025/mtron,
-    //2=>ws://localhost:39907/mtron,
-    //3=>ws://localhost:41601/mtron]
+==>[//1=>ws://localhost:42409/mtron,
+    //2=>ws://localhost:38817/mtron,
+    //3=>ws://localhost:44853/mtron]
 mtron> *motifs/listeners.dom().-<[//local=>_].sum?rec<=rec{*}().to(motifs/spawn)
 ==>[//local=>{//1,//2,//3}]
 mtron> *::net/prefix
-==>[//peer=>ws://localhost:43245/mtron,
-    //1=>ws://localhost:36025/mtron,
-    //2=>ws://localhost:39907/mtron,
-    //3=>ws://localhost:41601/mtron]
+==>[//peer=>ws://localhost:46473/mtron,
+    //1=>ws://localhost:42409/mtron,
+    //2=>ws://localhost:38817/mtron,
+    //3=>ws://localhost:44853/mtron]
 mtron> 1.cut(<//{1,2,3}>,plus(1))
 ==>{3}2
 ```
@@ -138,10 +138,10 @@ parent before the next expression crosses that hop.
 mtron> push(::spawn_example::)
 [== ... ==]
 mtron> move(::spawn_example::).spawn(<//localhost/left>,//left).to(motifs/left_listener)
-==>ws://localhost:46245/mtron
+==>ws://localhost:44411/mtron
 [== ... ==]
 mtron> move(::spawn_example::).timeout(millis::120000.0).move(//left).spawn(<//localhost/right>,//right).to(motifs/right_listener)
-==>ws://localhost:36887/mtron
+==>ws://localhost:41109/mtron
 [== ... ==]
 ```
 The coordinator resolves the first hop of `move(//left//right)`. The left child resolves the second.
@@ -178,21 +178,21 @@ Publish its bindings to the children so that an instruction running at `//1` can
 mtron> *motifs/spawn.clstr:spread(clstr:prefix()).to(motifs/prefix_program)
 ==>spread_program::[//local=>{[//1=>prefix()],[//2=>prefix()],[//3=>prefix()]}]
 mtron> *motifs/prefix_program.clstr:spread().to(motifs/prefix_rows)
-==>[//local=>{[//1=>[//peer=>ws://localhost:43245/mtron,
-                     //2=>ws://localhost:39907/mtron,
-                     //3=>ws://localhost:41601/mtron,
-                     //1=>//local]],[//2=>[//peer=>ws://localhost:43245/mtron,
-                                           //1=>ws://localhost:36025/mtron,
-                                           //3=>ws://localhost:41601/mtron,
+==>[//local=>{[//1=>[//peer=>ws://localhost:46473/mtron,
+                     //2=>ws://localhost:38817/mtron,
+                     //3=>ws://localhost:44853/mtron,
+                     //1=>//local]],[//2=>[//peer=>ws://localhost:46473/mtron,
+                                           //1=>ws://localhost:42409/mtron,
+                                           //3=>ws://localhost:44853/mtron,
                                            //2=>//local]],[//3=>[
-                                            //peer=>ws://localhost:43245/mtron,
-                                            //1=>ws://localhost:36025/mtron,
-                                            //2=>ws://localhost:39907/mtron,
+                                            //peer=>ws://localhost:46473/mtron,
+                                            //2=>ws://localhost:38817/mtron,
+                                            //1=>ws://localhost:42409/mtron,
                                             //3=>//local]]}]
 mtron> *<//1::net/prefix>
-==>[//peer=>ws://localhost:43245/mtron,
-    //2=>ws://localhost:39907/mtron,
-    //3=>ws://localhost:41601/mtron,
+==>[//peer=>ws://localhost:46473/mtron,
+    //2=>ws://localhost:38817/mtron,
+    //3=>ws://localhost:44853/mtron,
     //1=>//local]
 ```
 In the row read from `//1`, the entry for `//1` is `//local`. The entries for `//2` and `//3`
@@ -278,9 +278,9 @@ mtron> *motifs/ring.clstr:spread(inst(dst=>uri::T){
                       *::net/prefix.rshift(*dst).split([host=>id()]).as(ws_client::T).barrier().
                       rshift(host) }]]
 mtron> *motifs/dial_program.clstr:spread().to(motifs/ring_listeners)
-==>[//1=>[//2=>ws://localhost:39907/mtron],
-    //2=>[//3=>ws://localhost:41601/mtron],
-    //3=>[//1=>ws://localhost:36025/mtron]]
+==>[//1=>[//2=>ws://localhost:38817/mtron],
+    //2=>[//3=>ws://localhost:44853/mtron],
+    //3=>[//1=>ws://localhost:42409/mtron]]
 mtron> *::net/topology >> format
 ==>pipe_str::"""
     ┌────┐
@@ -365,9 +365,9 @@ mtron> *motifs/clique.minus(*motifs/ring).to(motifs/missing)
 mtron> *motifs/missing.clstr:spread(inst(dst=>uri::T){
          *::net/prefix.rshift(*dst).-<[host=>_].as(ws_client::T).barrier().>>host
        }).clstr:spread().to(motifs/added_listeners)
-==>[//1=>[//3=>ws://localhost:41601/mtron],
-    //2=>[//1=>ws://localhost:36025/mtron],
-    //3=>[//2=>ws://localhost:39907/mtron]]
+==>[//1=>[//3=>ws://localhost:44853/mtron],
+    //2=>[//1=>ws://localhost:42409/mtron],
+    //3=>[//2=>ws://localhost:38817/mtron]]
 mtron> *motifs/clique.clstr:spread(inst(dst=>uri::T){
          *::net/peer.>>.>>host.is(eq(*::net/prefix.rshift(*dst))).count()
        }).clstr:spread().to(motifs/clique_clients)
@@ -387,17 +387,17 @@ records saved during construction, so inspecting a program here leaves its clien
 <table>
 <thead><tr><th>motif</th><th>code</th><th>output</th><th>description</th></tr></thead>
 <tbody>
-<tr><td>Harvest result</td><td><pre class="nowrap"><code class="language-mtron">*motifs/listeners</code></pre></td><td><pre><code class="language-mtron">[//1=&gt;ws://localhost:36025/mtron,&#10; //2=&gt;ws://localhost:39907/mtron,&#10; //3=&gt;ws://localhost:41601/mtron]</code></pre></td><td>Each child name maps to its listener at the coordinator.</td></tr>
+<tr><td>Harvest result</td><td><pre class="nowrap"><code class="language-mtron">*motifs/listeners</code></pre></td><td><pre><code class="language-mtron">[//1=&gt;ws://localhost:42409/mtron,&#10; //2=&gt;ws://localhost:38817/mtron,&#10; //3=&gt;ws://localhost:44853/mtron]</code></pre></td><td>Each child name maps to its listener at the coordinator.</td></tr>
 <tr><td>Spawn graph</td><td><pre class="nowrap"><code class="language-mtron">*motifs/spawn</code></pre></td><td><pre><code class="language-mtron">[//local=&gt;{//1,//2,//3}]</code></pre></td><td>The coordinator is the source of all three spawn edges.</td></tr>
 <tr><td>Code on the spawn graph</td><td><pre class="nowrap"><code class="language-mtron">*motifs/prefix_program</code></pre></td><td><pre><code class="language-mtron">spread_program::[//local=&gt;{[//1=&gt;prefix()],[//2=&gt;prefix()],[//3=&gt;prefix()]}]</code></pre></td><td>At the coordinator, apply prefix() to each child name.</td></tr>
-<tr><td>Published prefix rows</td><td><pre class="nowrap"><code class="language-mtron">*motifs/prefix_rows</code></pre></td><td><pre><code class="language-mtron">[//local=&gt;{[//1=&gt;[//peer=&gt;ws://localhost:43245/mtron,&#10;                  //2=&gt;ws://localhost:39907/mtron,&#10;                  //3=&gt;ws://localhost:41601/mtron,&#10;                  //1=&gt;//local]],[//2=&gt;[//peer=&gt;ws://localhost:43245/mtron,&#10;                                        //1=&gt;ws://localhost:36025/mtron,&#10;                                        //3=&gt;ws://localhost:41601/mtron,&#10;                                        //2=&gt;//local]],[//3=&gt;[&#10;                                         //peer=&gt;ws://localhost:43245/mtron,&#10;                                         //1=&gt;ws://localhost:36025/mtron,&#10;                                         //2=&gt;ws://localhost:39907/mtron,&#10;                                         //3=&gt;//local]]}]</code></pre></td><td>For each parent and child, the returned row records how that child resolves the names.</td></tr>
+<tr><td>Published prefix rows</td><td><pre class="nowrap"><code class="language-mtron">*motifs/prefix_rows</code></pre></td><td><pre><code class="language-mtron">[//local=&gt;{[//1=&gt;[//peer=&gt;ws://localhost:46473/mtron,&#10;                  //2=&gt;ws://localhost:38817/mtron,&#10;                  //3=&gt;ws://localhost:44853/mtron,&#10;                  //1=&gt;//local]],[//2=&gt;[//peer=&gt;ws://localhost:46473/mtron,&#10;                                        //1=&gt;ws://localhost:42409/mtron,&#10;                                        //3=&gt;ws://localhost:44853/mtron,&#10;                                        //2=&gt;//local]],[//3=&gt;[&#10;                                         //peer=&gt;ws://localhost:46473/mtron,&#10;                                         //2=&gt;ws://localhost:38817/mtron,&#10;                                         //1=&gt;ws://localhost:42409/mtron,&#10;                                         //3=&gt;//local]]}]</code></pre></td><td>For each parent and child, the returned row records how that child resolves the names.</td></tr>
 <tr><td>Ring graph</td><td><pre class="nowrap"><code class="language-mtron">*motifs/ring</code></pre></td><td><pre><code class="language-mtron">adj_rec::[//1=&gt;//2,//2=&gt;//3,//3=&gt;//1]</code></pre></td><td>Each source has one successor.</td></tr>
 <tr><td>Code on the ring</td><td><pre class="nowrap"><code class="language-mtron">*motifs/dial_program</code></pre></td><td><pre><code class="language-mtron">spread_program::[//1=&gt;[//2=&gt;inst(dst=&gt;uri::T){&#10;  *::net/prefix.rshift(*dst).split([host=&gt;id()]).as(ws_client::T).barrier().rshift(host) }],&#10;                 //2=&gt;[//3=&gt;inst(dst=&gt;uri::T){&#10;                   *::net/prefix.rshift(*dst).split([host=&gt;id()]).as(ws_client::T).barrier().&#10;                   rshift(host) }],&#10;                 //3=&gt;[//1=&gt;inst(dst=&gt;uri::T){&#10;                   *::net/prefix.rshift(*dst).split([host=&gt;id()]).as(ws_client::T).barrier().&#10;                   rshift(host) }]]</code></pre></td><td>At each source, resolve the target and open a WebSocket client.</td></tr>
-<tr><td>Ring dial results</td><td><pre class="nowrap"><code class="language-mtron">*motifs/ring_listeners</code></pre></td><td><pre><code class="language-mtron">[//1=&gt;[//2=&gt;ws://localhost:39907/mtron],&#10; //2=&gt;[//3=&gt;ws://localhost:41601/mtron],&#10; //3=&gt;[//1=&gt;ws://localhost:36025/mtron]]</code></pre></td><td>Each edge carries the listener its source dialed.</td></tr>
+<tr><td>Ring dial results</td><td><pre class="nowrap"><code class="language-mtron">*motifs/ring_listeners</code></pre></td><td><pre><code class="language-mtron">[//1=&gt;[//2=&gt;ws://localhost:38817/mtron],&#10; //2=&gt;[//3=&gt;ws://localhost:44853/mtron],&#10; //3=&gt;[//1=&gt;ws://localhost:42409/mtron]]</code></pre></td><td>Each edge carries the listener its source dialed.</td></tr>
 <tr><td>Observed ring clients</td><td><pre class="nowrap"><code class="language-mtron">*motifs/ring_clients</code></pre></td><td><pre><code class="language-mtron">[//1=&gt;[//2=&gt;1],&#10; //2=&gt;[//3=&gt;1],&#10; //3=&gt;[//1=&gt;1]]</code></pre></td><td>Each edge carries the count of matching clients at its source.</td></tr>
 <tr><td>Clique graph</td><td><pre class="nowrap"><code class="language-mtron">*motifs/clique</code></pre></td><td><pre><code class="language-mtron">adj_rec::[//1=&gt;{//2,//3},&#10;          //2=&gt;{//1,//3},&#10;          //3=&gt;{//1,//2}]</code></pre></td><td>Each source has both siblings as targets.</td></tr>
 <tr><td>Clique minus ring</td><td><pre class="nowrap"><code class="language-mtron">*motifs/missing</code></pre></td><td><pre><code class="language-mtron">adj_rec::[//1=&gt;//3,//2=&gt;//1,//3=&gt;//2]</code></pre></td><td>Only these three edges still need clients.</td></tr>
-<tr><td>Additional dial results</td><td><pre class="nowrap"><code class="language-mtron">*motifs/added_listeners</code></pre></td><td><pre><code class="language-mtron">[//1=&gt;[//3=&gt;ws://localhost:41601/mtron],&#10; //2=&gt;[//1=&gt;ws://localhost:36025/mtron],&#10; //3=&gt;[//2=&gt;ws://localhost:39907/mtron]]</code></pre></td><td>Each new edge carries its listener.</td></tr>
+<tr><td>Additional dial results</td><td><pre class="nowrap"><code class="language-mtron">*motifs/added_listeners</code></pre></td><td><pre><code class="language-mtron">[//1=&gt;[//3=&gt;ws://localhost:44853/mtron],&#10; //2=&gt;[//1=&gt;ws://localhost:42409/mtron],&#10; //3=&gt;[//2=&gt;ws://localhost:38817/mtron]]</code></pre></td><td>Each new edge carries its listener.</td></tr>
 <tr><td>Observed clique clients</td><td><pre class="nowrap"><code class="language-mtron">*motifs/clique_clients</code></pre></td><td><pre><code class="language-mtron">[//1=&gt;{[//2=&gt;1],[//3=&gt;1]},&#10; //2=&gt;{[//1=&gt;1],[//3=&gt;1]},&#10; //3=&gt;{[//1=&gt;1],[//2=&gt;1]}]</code></pre></td><td>All six directed edges have a matching client.</td></tr>
 </tbody>
 </table>
@@ -548,13 +548,13 @@ mtron> *::proc/analyzer/analysis
 ==>analysis::[computer=>[
                raw_computer=>[count=>counter::24],
                single_computer=>[count=>counter::244],
-               swarm_computer=>[count=>counter::262]],
-              eval=>counter::530,
+               swarm_computer=>[count=>counter::258]],
+              eval=>counter::526,
               time=>timer::[
-               count=>530,
-               total=>152770763561,
-               min=>58809,
-               max=>8510853832]]
+               count=>526,
+               total=>144031616930,
+               min=>49963,
+               max=>7675275771]]
 ```
 Another process analyzer can be created to record statistics for as long as it is alive. Thus, to analyze a particular
 expression or series of expressions, create the analyzer, evaluate the expressions of interest, and then turn the
@@ -576,41 +576,41 @@ mtron> */data/results/run_1
                 apply=>[
                  apply=>timer::[
                   count=>1,
-                  total=>84544173,
-                  min=>84544173,
-                  max=>84544173],
+                  total=>79971308,
+                  min=>79971308,
+                  max=>79971308],
                  next=>timer::[
                   count=>1,
-                  total=>10369,
-                  min=>10369,
-                  max=>10369],
+                  total=>9157,
+                  min=>9157,
+                  max=>9157],
                  split=>timer::[
                   count=>1,
-                  total=>19777,
+                  total=>23103,
    ...
 mtron> */data/results/run_1>>format
 ==>"""                                                                                               
     probe                                 meter   //local   //1      //2      //3      total      
-    apply/apply                           timer   407038124 84544173 77864263 76673218 646119778  
-    apply/next                            timer   42493     10369    9728     9227     71817      
-    apply/split                           timer   250165    19777    18004    18715    306661     
-    cache/hits                            counter 37924     14325    13785    13827    79861      
+    apply/apply                           timer   412265846 79971308 94168112 72639991 659045257  
+    apply/next                            timer   43624     9157     8636     7333     68750      
+    apply/split                           timer   259665    23103    25087    27802    335657     
+    cache/hits                            counter 37572     13926    13785    13827    79110      
     flow/c_sum                            counter 31        37009    37195    34609    108844     
     flow/monads                           counter 43        3        3        3        52         
     flow/processors                       counter 24        2        2        2        30         
     per_inst/0/c_out                      counter 13        37008    37194    34608    108823     
     per_inst/0/monad_out                  counter 14        1        1        1        17         
-    per_inst/0/time                       timer   126710342 84544173 77864263 76673218 365791996  
+    per_inst/0/time                       timer   138095760 79971308 94168112 72639991 384875171  
     per_inst/1/c_in                       counter 13        37008    37194    34608    108823     
     per_inst/1/c_out                      counter 12        1        1        1        15         
     per_inst/1/monad_in                   counter 14        1        1        1        17         
     per_inst/1/monad_out                  counter 13        1        1        1        16         
-    per_inst/1/time                       timer   783111                               783111     
+    per_inst/1/time                       timer   997813                               997813     
     per_inst/2/c_in                       counter 8                                    8          
     per_inst/2/c_out                      counter 7                                    7          
     per_inst/2/monad_in                   counter 5                                    5          
     per_inst/2/monad_out                  counter 8                                    8          
-    per_inst/2/time                       timer   276036177                            276036177  
+    per_inst/2/time                       timer   269675024                            269675024  
     per_inst/3/c_in                       counter 4                                    4          
     per_inst/3/c_out                      counter 1                                    1          
     per_inst/3/monad_in                   counter 4                                    4          
@@ -623,36 +623,36 @@ evenly the work was spread.
 ```mtron
 mtron> */data/g/+.count().profile()>>format
 ==>"""
-     master //local   apply 718.950 ms, 3 places
-       places      3, gathered in 718.950 ms (the master's apply, its gather wait included)
+     master //local   apply 711.508 ms, 3 places
+       places      3, gathered in 711.508 ms (the master's apply, its gather wait included)
        place      objs  apply (ms)   share
-       //1       37008      77.733   34.5%  straggler
-       //2       37194      75.599   33.5%
-       //3       34608      72.026   32.0%
-       apply       min 72.026   max 77.733   mean 75.120 (ms)
-       imbalance   1.03 (max ÷ mean apply)
-       efficiency  0.104 (Σ lane apply ÷ (k × gather wait))
-       tree        depth 1   leaves 3   objs 108810   lane time 225.359 ms
-       level 1     3 places, imbalance 1.03
-       critical    //1 77.733 ms
+       //1       37008      80.980   34.6%  straggler
+       //2       37194      79.147   33.9%
+       //3       34608      73.688   31.5%
+       apply       min 73.688   max 80.980   mean 77.938 (ms)
+       imbalance   1.04 (max ÷ mean apply)
+       efficiency  0.110 (Σ lane apply ÷ (k × gather wait))
+       tree        depth 1   leaves 3   objs 108810   lane time 233.815 ms
+       level 1     3 places, imbalance 1.04
+       critical    //1 80.980 ms
        stage     min (ms)   max (ms)
-       rewrite      5.434      6.549
-       resolve      0.010      0.034
-       apply      718.950    779.416
+       rewrite      5.147      6.550
+       resolve      0.012      0.108
+       apply      711.508    817.826
        insts     1
        resolve sub-stages (avg ms):
-         inst-resolve         0.010    3.1%
-         generic-binding      0.182   55.3%
-         inst-composition     0.137   41.5%
+         inst-resolve         0.012    3.3%
+         generic-binding      0.197   56.6%
+         inst-composition     0.140   40.1%
        rewrite rules:
-                     law_shard           branch_factor       theory_unit_removal nomadic_extract     gremlin_pushdown    derivation_contraction
+                     law_shard           branch_factor       nomadic_extract     theory_unit_removal gremlin_pushdown    derivation_contraction
            insts.in  20                  20                  20                  20                  20                  20                  
            insts.out 20                  20                  20                  20                  20                  20                  
-           time(ms)  19.281              1.297               0.468               0.360               0.317               0.304               
-           TOTAL     inst.in 1   inst.out 1   time(ms) 27.301
+           time(ms)  19.790              1.226               0.325               0.303               0.299               0.257               
+           TOTAL     inst.in 1   inst.out 1   time(ms) 26.766
        apply sub-stages (avg ms):
-         split        0.022    0.0%
-         apply      759.622  100.0%
+         split        0.020    0.0%
+         apply      758.600  100.0%
          next         0.001    0.0%
        per-instruction (per iteration):
                      branch    
@@ -660,68 +660,68 @@ mtron> */data/g/+.count().profile()>>format
            in.coeff  0         
            out.monad 1         
            out.coeff 3         
-           time(ms)  759.622   
+           time(ms)  758.600   
        flow       monads=5 coeff-sum=0 compression=0.00 processors=10
-       cache     hits=22112 misses=0 hit=100.0%
-       //1   apply 77.733 ms, a leaf, objs 37008, straggler
+       cache     hits=22103 misses=0 hit=100.0%
+       //1   apply 80.980 ms, a leaf, objs 37008, straggler
          stage     min (ms)   max (ms)
-         rewrite      2.774      3.835
-         resolve      0.019      0.023
-         apply       77.733     81.649
+         rewrite      2.578      4.179
+         resolve      0.019      0.036
+         apply       80.980     87.695
          insts     2
          resolve sub-stages (avg ms):
-           inst-resolve         0.066   11.5%
-           generic-binding      0.328   57.2%
-           inst-composition     0.179   31.3%
+           inst-resolve         0.066   11.1%
+           generic-binding      0.344   58.2%
+           inst-composition     0.182   30.7%
          rewrite rules:
                        law_shard           branch_factor       theory_unit_removal nomadic_extract     derivation_contractionat_move             
              insts.in  10                  10                  10                  10                  10                  10                  
              insts.out 10                  10                  10                  10                  10                  10                  
-             time(ms)  12.603              0.391               0.240               0.202               0.188               0.152               
-             TOTAL     inst.in 2   inst.out 2   time(ms) 15.297
+             time(ms)  13.276              0.555               0.276               0.225               0.218               0.186               
+             TOTAL     inst.in 2   inst.out 2   time(ms) 16.515
          apply sub-stages (avg ms):
-           split        0.021    0.0%
-           apply       68.631   99.9%
-           next         0.016    0.0%
+           split        0.022    0.0%
+           apply       71.386  100.0%
+           next         0.013    0.0%
          per-instruction (per iteration):
                        from      count     
              in.monad  0         1         
              in.coeff  0         37008     
              out.monad 1         1         
              out.coeff 37008     1         
-             time(ms)  68.631    0.000     
+             time(ms)  71.386    0.000     
          flow       monads=15 coeff-sum=185045 compression=12336.33 processors=10
-         cache     hits=72550 misses=0 hit=100.0%
-       //2   apply 75.599 ms, a leaf, objs 37194
+         cache     hits=73348 misses=0 hit=100.0%
+       //2   apply 79.147 ms, a leaf, objs 37194
          stage     min (ms)   max (ms)
-         rewrite      2.903      4.612
-         resolve      0.016      0.053
-         apply       75.599     84.457
+         rewrite      2.907      4.269
+         resolve      0.024      0.025
+         apply       79.147     81.512
          insts     2
          resolve sub-stages (avg ms):
-           inst-resolve         0.069   11.0%
-           generic-binding      0.353   56.5%
-           inst-composition     0.203   32.5%
+           inst-resolve         0.064   11.1%
+           generic-binding      0.337   58.6%
+           inst-composition     0.175   30.4%
          rewrite rules:
                        law_shard           branch_factor       theory_unit_removal derivation_contractionnomadic_extract     at_move             
              insts.in  10                  10                  10                  10                  10                  10                  
              insts.out 10                  10                  10                  10                  10                  10                  
-             time(ms)  13.561              0.686               0.256               0.254               0.204               0.182               
-             TOTAL     inst.in 2   inst.out 2   time(ms) 16.817
+             time(ms)  12.990              0.456               0.235               0.212               0.208               0.179               
+             TOTAL     inst.in 2   inst.out 2   time(ms) 16.048
          apply sub-stages (avg ms):
-           split        0.021    0.0%
-           apply       66.394   99.9%
-           next         0.014    0.0%
+           split        0.017    0.0%
+           apply       68.892  100.0%
+           next         0.013    0.0%
          per-instruction (per iteration):
                        from      count     
              in.monad  0         1         
              in.coeff  0         37194     
              out.monad 1         1         
              out.coeff 37194     1         
-             time(ms)  66.394    0.000     
+             time(ms)  68.892    0.000     
          flow       monads=15 coeff-sum=185975 compression=12398.33 processors=10
-         cache     hits=71845 misses=0 hit=100.0%
-       //3   apply 72.026 ms, a leaf, objs 34608
+         cache     hits=72244 misses=0 hit=100.0%
+       //3   apply 73.688 ms, a leaf, objs 34608
    ...
 ```
 ## Deep dive into machine frames

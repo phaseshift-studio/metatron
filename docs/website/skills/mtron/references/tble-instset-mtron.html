@@ -527,6 +527,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../journal/hes-seen-the-grid.html"><i
+                                class="bi bi-journal-text icon-color me-2 isa-row"></i>He’s Seen the Grid</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../journal/hes-seen-the-grid.html">html</a>
+                            <a class="article-format" href="../../../journal/hes-seen-the-grid.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
                            href="../../../journal/the-one-at-the-root.html"><i
                                 class="bi bi-journal-text icon-color me-2 isa-row"></i>The one at the root</a>
                         <span class="article-formats">
@@ -1104,9 +1113,9 @@ mtron&gt; *tbledoc:person/5
 database says <em>what its key is</em>. Two things have to be true for it to work: the space must declare the <code>incrq</code> query
 processor (<code>q =&gt; [incrq::[=&gt;]]</code>, in the setup block above), and the write must ask for it with <code>?incrq</code>:</p>
 <pre><code class="language-mtron">mtron&gt; tbledoc:note/_?incrq -&gt; [body=&gt;'a note with a database-assigned key']
-==&gt;[body=&gt;'a note with a database-assigned key']@tbledoc:note/47
+==&gt;[body=&gt;'a note with a database-assigned key']@tbledoc:note/51
 mtron&gt; tbledoc:note/_?incrq -&gt; [body=&gt;'another one']
-==&gt;[body=&gt;'another one']@tbledoc:note/48
+==&gt;[body=&gt;'another one']@tbledoc:note/52
 mtron&gt; *tbledoc:note/+/id                                    [-- the keys the backend picked --]
 ==&gt;1
 ==&gt;2
@@ -1156,6 +1165,10 @@ mtron&gt; *tbledoc:note/+/id                                    [-- the keys the
 ==&gt;46
 ==&gt;47
 ==&gt;48
+==&gt;49
+==&gt;50
+==&gt;51
+==&gt;52
 </code></pre>
 <h3>taking the space down</h3>
 <p>A space is a <strong>mount</strong>, not a copy. Writing <code>noobj</code> to its vid takes it down: the pattern stops routing, the JDBC

@@ -527,6 +527,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../journal/hes-seen-the-grid.html"><i
+                                class="bi bi-journal-text icon-color me-2 isa-row"></i>He’s Seen the Grid</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../journal/hes-seen-the-grid.html">html</a>
+                            <a class="article-format" href="../journal/hes-seen-the-grid.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
                            href="../journal/the-one-at-the-root.html"><i
                                 class="bi bi-journal-text icon-color me-2 isa-row"></i>The one at the root</a>
                         <span class="article-formats">
@@ -1107,9 +1116,9 @@ addresses by asking for a clique. The second argument supplies the cluster instr
 to the children when they boot.</p>
 <pre><code class="language-mtron">mtron&gt; import(*&lt;fs:lib/phaseshift/clstr/clstr.instset.mtron&gt;,clstr);
 mtron&gt; [//1,//2,//3].harvest(*clstr:topo/clique,*clstr:)
-==&gt;[//1=&gt;ws://localhost:39759/mtron,
-    //2=&gt;ws://localhost:46477/mtron,
-    //3=&gt;ws://localhost:33009/mtron]
+==&gt;[//1=&gt;ws://localhost:45089/mtron,
+    //2=&gt;ws://localhost:34661/mtron,
+    //3=&gt;ws://localhost:39489/mtron]
 </code></pre>
 <aside class="margin-footnote">
 <p>The word <code>here</code> has the same spelling on all four machines. So does <code>//local</code>. Sending
@@ -1785,9 +1794,9 @@ instructions did each require?</p>
 mtron&gt; *&lt;fs:docs/articles/data/locations.jsonld?partq=1&gt;.&gt;&gt;1.apply().
          count().profile().to(index_report);
 mtron&gt; *direct_report&gt;&gt;rewrite/total
-==&gt;[in=&gt;2,out=&gt;1,time=&gt;millis::12.4301]
+==&gt;[in=&gt;2,out=&gt;1,time=&gt;millis::12.4369]
 mtron&gt; *index_report&gt;&gt;rewrite/total
-==&gt;[in=&gt;4,out=&gt;4,time=&gt;millis::117.2847]
+==&gt;[in=&gt;4,out=&gt;4,time=&gt;millis::133.9722]
 </code></pre>
 <p>Each report contains the shortest and longest observed execution times for
 the <code>apply</code> stage. The following program turns the two reports into a table.
@@ -1805,13 +1814,13 @@ mtron&gt; *timings&gt;&gt;row
     [
      'direct',
      1,
-     millis::127.5150,
-     millis::135.4332],
+     millis::131.8784,
+     millis::136.8311],
     [
      'index',
      4,
-     millis::1619.7862,
-     millis::1676.3697]]
+     millis::1703.4573,
+     millis::1771.6800]]
 </code></pre>
 <p>A tempting shortcut is <code>*direct_report&gt;&gt;stage/apply.rng().mean()</code>. That
 computes the midpoint of the two extremes. The three observations 1, 2 and
@@ -1820,14 +1829,14 @@ computes the midpoint of the two extremes. The three observations 1, 2 and
 <pre><code class="language-mtron">mtron&gt; *direct_report&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
      stage     min (ms)   max (ms)
-     rewrite      2.302      3.345
-     resolve      0.009      0.027
-     apply      127.515    135.433
+     rewrite      2.506      3.145
+     resolve      0.009      0.031
+     apply      131.878    136.831
      insts     1
      resolve sub-stages (avg ms):
-       inst-resolve         0.015    3.8%
-       generic-binding      0.216   54.9%
-       inst-composition     0.163   41.3%
+       inst-resolve         0.017    4.2%
+       generic-binding      0.223   53.8%
+       inst-composition     0.174   42.1%
    ...
 </code></pre>
 <p>The direct program began with two instructions. The asterisk denotes <code>from()</code>
@@ -1839,7 +1848,7 @@ a curious omission.</p>
     c_in=&gt;0,
     monad_out=&gt;1,
     c_out=&gt;1,
-    time=&gt;millis::126.4511]
+    time=&gt;millis::130.8034]
 </code></pre>
 <p>Where did <code>from()</code> go?</p>
 <p>The rewrite report records two instructions entering the compiler and one
@@ -1880,10 +1889,10 @@ measures the mean time attributed to one instruction per iteration. The
 second gives the extremes for the stage that executes all four instructions.
 The full report is available at <code>*index_report&gt;&gt;format</code>.</p>
 <pre><code class="language-mtron">mtron&gt; *index_report&gt;&gt;per_inst&gt;&gt;2&gt;&gt;time
-==&gt;millis::1395.3044
+==&gt;millis::1464.5058
 mtron&gt; *index_report&gt;&gt;stage&gt;&gt;apply
-==&gt;[min=&gt;millis::1619.7862,
-    max=&gt;millis::1676.3697]
+==&gt;[min=&gt;millis::1703.4573,
+    max=&gt;millis::1771.6800]
 </code></pre>
 <p>For a longer view, <code>*::compiler/analyzer/analysis&gt;&gt;process/rewrite/rules/jsonld_cursor</code>
 returns the rule's cumulative measurements on the machine. Two snapshots

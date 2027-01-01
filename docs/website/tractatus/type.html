@@ -527,6 +527,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../journal/hes-seen-the-grid.html"><i
+                                class="bi bi-journal-text icon-color me-2 isa-row"></i>He’s Seen the Grid</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../journal/hes-seen-the-grid.html">html</a>
+                            <a class="article-format" href="../journal/hes-seen-the-grid.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
                            href="../journal/the-one-at-the-root.html"><i
                                 class="bi bi-journal-text icon-color me-2 isa-row"></i>The one at the root</a>
                         <span class="article-formats">
@@ -1340,6 +1349,7 @@ Theories (mtron types): <code>ring_theory</code>, <code>field_theory</code>, <co
                   pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
                   obj=&gt;/m/instset::[q=&gt;[,]]]],
                 type=&gt;[
+                 str::T@/m/strct/pnt_str,
                  str::T@/m/strct/histo_str,
                  str::T@/m/strct/mtrx_str,
                  str::T@/m/strct/pipe_str,
@@ -1349,6 +1359,7 @@ Theories (mtron types): <code>ring_theory</code>, <code>field_theory</code>, <co
                 inst=&gt;[
                  as?pipe_str&lt;=uri(pipe_str::T){&lt;j&gt;},
                  as?histo_str&lt;=int{*}(histo_str::T){&lt;j&gt;},
+                 as?pnt_str&lt;=lst{*}(pnt_str::T){&lt;j&gt;},
                  as?pipe_str&lt;=lst{*}(pipe_str::T){&lt;j&gt;},
                  as?pipe_str&lt;=adj_rec(pipe_str::T){&lt;j&gt;},
                  as?mtrx_str&lt;=lst(mtrx_str::T){&lt;j&gt;},

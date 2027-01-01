@@ -527,6 +527,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../journal/hes-seen-the-grid.html"><i
+                                class="bi bi-journal-text icon-color me-2 isa-row"></i>He’s Seen the Grid</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../journal/hes-seen-the-grid.html">html</a>
+                            <a class="article-format" href="../journal/hes-seen-the-grid.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
                            href="../journal/the-one-at-the-root.html"><i
                                 class="bi bi-journal-text icon-color me-2 isa-row"></i>The one at the root</a>
                         <span class="article-formats">
@@ -815,14 +824,14 @@ The <code>clstr:harvest?rec&lt;=lst[uri{+}]()</code> instruction gathers peers a
 machine (the coordinator).</p>
 <pre><code class="language-mtron">mtron&gt; import(*&lt;lib:phaseshift/clstr/clstr.instset.mtron&gt;,clstr)
 mtron&gt; [//0,//1].clstr:harvest()
-==&gt;[//0=&gt;ws://localhost:33281/mtron,
-    //1=&gt;ws://localhost:43033/mtron]
+==&gt;[//0=&gt;ws://localhost:41579/mtron,
+    //1=&gt;ws://localhost:41407/mtron]
 </code></pre>
 <p>The coordinator is aware of the other two nodes as identified by its respective network prefix table.
 The peers acknowledge no peers.</p>
 <pre><code class="language-mtron">mtron&gt; *::net/prefix
-==&gt;[//0=&gt;ws://localhost:33281/mtron,
-    //1=&gt;ws://localhost:43033/mtron]
+==&gt;[//0=&gt;ws://localhost:41579/mtron,
+    //1=&gt;ws://localhost:41407/mtron]
 mtron&gt; *//0::net/prefix
 ==&gt;[=&gt;]
 mtron&gt; *//1::net/prefix
@@ -927,16 +936,16 @@ The network prefix table resolves <code>//1</code> to its WebSocket address. A r
 records takes both branches of <code>//{0,1}/data/weather</code>. Each peer serves its local partition,
 and the coordinator combines the two replies.</p>
 <pre><code class="language-mtron">mtron&gt; {0,10}random(10000)-&lt;[_,hash(&lt;//{0,1}/data/weather&gt;)]
-==&gt;[8934,//0/data/weather]
-==&gt;[2889,//0/data/weather]
-==&gt;[7502,//1/data/weather]
-==&gt;[6043,//0/data/weather]
-==&gt;[3527,//1/data/weather]
-==&gt;[918,//0/data/weather]
-==&gt;[3003,//1/data/weather]
-==&gt;[2743,//1/data/weather]
-==&gt;[8450,//1/data/weather]
-==&gt;[5508,//0/data/weather]
+==&gt;[5233,//1/data/weather]
+==&gt;[4505,//1/data/weather]
+==&gt;[2155,//0/data/weather]
+==&gt;[528,//0/data/weather]
+==&gt;[1688,//0/data/weather]
+==&gt;[4133,//1/data/weather]
+==&gt;[2478,//1/data/weather]
+==&gt;[3137,//1/data/weather]
+==&gt;[5289,//1/data/weather]
+==&gt;[9053,//1/data/weather]
 </code></pre>
 </aside>
 <h3 id="sec-path-bindings">Path bindings</h3>
@@ -1086,14 +1095,14 @@ while it emits one arrow per reading. The one-row name table continues from <cod
        }.sum?rec&lt;=rec{*}().to(by_reading)
 ==&gt;[16=&gt;{mesa_ridge,santa_fe},
     17=&gt;mesa_ridge,
-    18=&gt;{mesa_ridge,santa_fe},
     21=&gt;taos,
-    32=&gt;nvidia_blackwell,
     22=&gt;taos,
     23=&gt;taos,
-    15=&gt;santa_fe,
     30=&gt;nvidia_blackwell,
-    31=&gt;nvidia_blackwell]
+    31=&gt;nvidia_blackwell,
+    18=&gt;{mesa_ridge,santa_fe},
+    15=&gt;santa_fe,
+    32=&gt;nvidia_blackwell]
 mtron&gt; [santa_fe=&gt;'Santa Fe'].to(by_station)
 ==&gt;[santa_fe=&gt;'Santa Fe']
 mtron&gt; *by_reading.mult(*by_station).to(named_readings)
@@ -1576,13 +1585,13 @@ each step's converse. Reversing the list alone suffices when the steps are self-
 <pre><code class="language-mtron">mtron&gt; [1,plus(2),plus(3)]&gt;|
 ==&gt;6
 mtron&gt; {[1,plus(2),plus(3)],[1,mult(2),plus(5)]}&gt;|
-==&gt;6
 ==&gt;7
+==&gt;6
 mtron&gt; [1,{plus(2),mult(2)},{plus(3),plus(5)}]&gt;|
-==&gt;5
 ==&gt;6
-==&gt;7
+==&gt;5
 ==&gt;8
+==&gt;7
 </code></pre>
 <p>These answer <code>6</code>; <code>{6,7}</code>, two timelines run as two programs; and <code>{6,5,8,7}</code>. The third has a branch at each step
 instead of two whole timelines, and its fold crosses them: \(1 + 2 + 5\) and \(1 \cdot 2 + 3\) are timelines neither list
