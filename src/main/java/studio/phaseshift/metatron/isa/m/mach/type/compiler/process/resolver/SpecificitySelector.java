@@ -317,6 +317,10 @@ public class SpecificitySelector extends Component.Base implements Selector {
                     final Obj userArg = userList.get(i);
                     if (userArg.isObjCall())
                         continue;
+                    if (instArg.isType() && Tokens.TYPE_TID.equals(instArg.tid().basePath())) {
+                        if (!userArg.isType() || !instArg.asType().acceptsDeclaration(userArg.asType())) return false;
+                        continue;
+                    }
                     if (!Obj.Helper.specificType(userArg).baseTypeID().bimatches(Obj.Helper.specificType(instArg).baseTypeID()))
                         return false;
                 }

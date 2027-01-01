@@ -151,7 +151,7 @@ public interface Selector extends Component {
         public static Inst resolve(final Obj lhs, final Inst inst) {
             if (!inst.hasf() && Typer.Helper.codeResolve())
                 throw MTronException.of("inst reached runtime unresolved (code_resolve enabled): %s => %s", lhs, inst);
-            return FiberedRec.Helper.resolve(lhs, inst.hasf() ? inst : inst.resolve(lhs), inst);
+            return FiberedRec.Helper.resolve(lhs, inst.hasf() ? inst : inst.resolve(lhs.isType() ? lhs.asType().declarationType() : lhs), inst);
         }
     }
 }

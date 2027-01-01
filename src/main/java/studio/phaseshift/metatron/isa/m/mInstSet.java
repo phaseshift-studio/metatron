@@ -255,6 +255,7 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI DOM_INST_TID = M_ISA_INST_TID.extend("dom");
     public static final fURI TID_INST_TID = M_ISA_INST_TID.extend("tid");
     public static final fURI VID_INST_TID = M_ISA_INST_TID.extend("vid");
+    public static final fURI PARENT_INST_TID = M_ISA_INST_TID.extend("parent");
     public static final fURI TYPE_INST_TID = M_ISA_INST_TID.extend("type");
     public static final fURI GET_INST_TID = M_ISA_INST_TID.extend("get");
     public static final fURI THROW_INST_TID = M_ISA_INST_TID.extend("throw");
@@ -660,6 +661,7 @@ public class mInstSet extends AbstractInstSet {
                                 "abc.isa(#::T)                  [-- abc --]",
                                 "12.3.isa(#::T)                 [-- 12.3 --]",
                                 "{2}'c string'.isa(#{+}::T)     [-- {2}'c string' --]"),
+                        docWrap(Type.TYPE_TYPE, "a type declaration, optionally bounded by one type as in type[int]::T"),
                         docWrap(BOOL_TYPE, "a 2 valued mono: true or false", "true", "false",
                                 "true.and(_,not(_)) [-- false --]", "true.or(_,not(_))  [-- true -- ]"),
                         docWrap(INT_TYPE, "a 64-bit signed integer", "123", "-234", "123+(-234) [-- -111 --]"),

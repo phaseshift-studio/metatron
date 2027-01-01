@@ -47,7 +47,7 @@ public interface Type extends Obj {
         return NOOBJ_TYPE;
     }
 
-    Type TYPE_TYPE = T(f("T"));
+    Type TYPE_TYPE = T(Tokens.TYPE_TID);
     GraphittyLogger LOG = Graphitty.log(Type.class);
 
     @Override
@@ -76,6 +76,19 @@ public interface Type extends Obj {
         if (this.isBaseType())
             return this;
         return T(this.tid());
+    }
+
+    /** The type of this declaration as data. Its parent is the type it refines. */
+    default Type declarationType() {
+        return T(Tokens.TYPE_TID.poly(this.vidOrTid()));
+    }
+
+    /** A bracket bounds the declaration by its named refinement path. */
+    default boolean acceptsDeclaration(final Type declaration) {
+        if (!Tokens.TYPE_TID.equals(this.tid().basePath())) return this.isRootType() || this.isGeneric();
+        if (!this.tid().hasPoly()) return true;
+        final Type bound = T(f(this.tid().poly().getFirst()));
+        return declaration.pathIncludes(bound);
     }
 
     default String namedType() {
@@ -1328,6 +1341,8 @@ public interface Type extends Obj {
          * @param type the type whose bracket is validated
          */
         public static void validatePoly(final Type type) {
+            if (Tokens.TYPE_TID.equals(type.tid().basePath()) && type.tid().poly().size() != 1)
+                throw MTronException.of("type expects one type in its bracket");
             if (type.isPathed()) {
                 final List<Type> path = type.relPaths();
                 final String first = type.tid().poly().getFirst().trim();

@@ -72,6 +72,7 @@ public final class Tokens {
     public static final fURI FAIL_TID = M_ISA_TID.extend("fail");
     public static final Set<fURI> BASE_TYPES = Set.of(
             FAIL_TID,
+            TYPE_TID,
             BOOL_TID,
             BYTES_TID,
             INT_TID,

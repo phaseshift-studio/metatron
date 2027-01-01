@@ -87,6 +87,40 @@ public class TypeTest extends AbstractMetatronTest {
 
 
     @ParameterizedTest
+    @TestData({"|inst?type<=int(type[int]::T){*0}@declaration"})
+    @CsvSource(delimiter = '%', value = {
+            "29.declaration(int::T) % int::T",
+            "29.declaration(nat::T) % nat::T",
+            "29.declaration(str::T) % <ERROR>",
+            "29.declaration(29) % <ERROR>"
+    })
+    void metatypeArgument(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "29.type() % int::T",
+            "29.plus(int::T) % <ERROR>",
+            "29.plus(1) % 30",
+            "int::T.type() % type[int]::T",
+            "int::T.parent() % #::T",
+            "int::T.isa(type::T) % int::T",
+            "int::T.isa(type[int]::T) % int::T",
+            "int::T.isa(str::T) % noobj",
+            "int::T.isa(int::T) % noobj",
+            "29.isa(type::T) % noobj",
+            "29.isa(int::T) % 29",
+            "nat::T.isa(type[int]::T) % nat::T",
+            "nat::T.parent() % int::T",
+            "int::T.isa(type[nat]::T) % noobj",
+            "29.as(str::T) % '''29'''"
+    })
+    void metatype(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
+    @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
             "int::T[?>0][][step?int<=(){plus(1)}]@inline_positive % 1",
             "int::T[][][step?int<=(){plus(1)},step?int<=int(int::T){plus(2)}]@inline_integer % 2",
@@ -3205,14 +3239,14 @@ public class TypeTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(value = {
             "*nat                         % |int::T[?>10]",
-            "*nat.type()                  % |#::T",
-            "*nat.type().type()           % |#::T",
+            "*nat.parent()                % |#::T",
+            "*nat.parent().parent()           % |#::T",
             "*/m/math/nat                 % |/m/int::T[?>10]@/m/math/nat",
             "*/m/math/nat                 % |/m/int::T[?>10]@nat",
             "*/m/math/nat                 % |int::T[?>10]@nat",
             //   "*/m/math/nat.type()          % int::T",
             //   "*/m/math/nat.type().type()   % #::T",
-            "|nat::T.type()               % int::T",
+            "|nat::T.parent()               % int::T",
             "[#::T]                       % [#::T]",
             "[int::T]                     % [/m/int::T]",
             "[nat::T]                     % [/m/int::T[?>0]@/m/math/nat]"}, delimiter = '%')

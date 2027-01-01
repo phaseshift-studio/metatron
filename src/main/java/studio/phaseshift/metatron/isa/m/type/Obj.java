@@ -1891,7 +1891,7 @@ public interface Obj
             // Declared here, beside the registrations below, because the facet is per OPERATION: every
             // specialization of `as` carries it (the `::` construction included) — a form is a fact about the
             // op, not about one dom/rng registration.
-            InstBuilder.declareForm(Inst.Form.typer, AS_INST_TID, TYPE_INST_TID, VID_INST_TID, TID_INST_TID);
+            InstBuilder.declareForm(Inst.Form.typer, AS_INST_TID, TYPE_INST_TID, PARENT_INST_TID, VID_INST_TID, TID_INST_TID);
             return new LinkedHashSet<>(List.of(InstBuilder.build().tid(NATIVE_INST_TID).dom(A.maybe(), "any obj")
                                                        .rng(B.maybeSome(), "the objs parsed from the command output")
                                                        .argLst(STR_TYPE, "the command to execute")
@@ -1936,7 +1936,7 @@ public interface Obj
                                                        .body((lhs, inst) -> str(Str.Helper.cleanString(lhs),
                                                                                 inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), null)).create(),
                                                InstBuilder.build().tid(AS_INST_TID).dom(A, "any obj").rng(B, "the lhs obj as the arg type")
-                                                       .argLst(ALL_TYPE, "the type to cast to")
+                                                       .argLst(TYPE_TYPE, "the type to cast to")
                                                        .desc("a type casting function \\(f(x) \\mapsto x'\\): the lhs as the arg type, built first by the type's constructor when it has one")
                                                        .body((lhs, inst) -> inst.arg(0).isType() ? lhs.as(inst.arg(0).asType()) :
                                                                fail(MTronException.of("%s is not a %s", lhs, inst.arg(0)))).create(),
@@ -2226,12 +2226,19 @@ public interface Obj
                                                                    MIME.MIMEType.fromType(source, MIME.MIMEType.APPLICATION_MTRON);
                                                            return contentType.exec(source);
                                                        }).create(),
-                                               InstBuilder.build().tid(TYPE_INST_TID).dom(ALL, "any obj").rng(ALL, "the lhs obj type").argLst()
+                                               InstBuilder.build().tid(TYPE_INST_TID).dom(ALL, "any obj").rng(TYPE_TID, "the lhs obj type").argLst()
                                                        .desc("the type of the lhs obj").example(
                                                                "6.type()-<[tid(),vid()]      [-- [/m/int, /m/int] base types are those where vid==tid --]")
                                                        .example(
                                                                "nat::6.type()-<[tid(),vid()] [-- [/m/int, nat] non-base types tids are the types they are refining (super type) --]")
-                                                       .body((lhs, inst) -> lhs.isType() ? lhs.asType().parentType() : lhs.type()).create(),
+                                                       .body((lhs, inst) -> lhs.isType() ? lhs.asType().declarationType() : lhs.type()).create(),
+                                               InstBuilder.build().tid(AS_INST_TID).dom(TYPE_TID, "a type declaration")
+                                                       .rng(REC_TID, "the components of the type").argLst(REC_TYPE, "the rec type")
+                                                       .body((lhs, inst) -> Rec.Helper.typeToRec(lhs, () -> noobj())).create(),
+                                               InstBuilder.build().tid(PARENT_INST_TID).dom(TYPE_TID, "a type declaration")
+                                                       .rng(TYPE_TID, "its immediate parent type").argLst()
+                                                       .desc("the type directly refined by this declaration")
+                                                       .body((lhs, inst) -> lhs.asType().parentType()).create(),
                                                InstBuilder.build().tid(THROW_INST_TID).dom(ALL.maybeSome(), "any obj")
                                                        .rng(FAIL_TID, "a fail::T carrying the arg message")
                                                        .argLst(T(ALL.maybe()), "the failure message")

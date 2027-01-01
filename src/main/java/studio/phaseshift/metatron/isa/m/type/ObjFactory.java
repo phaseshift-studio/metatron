@@ -36,7 +36,6 @@ import java.util.function.Function;
 import static studio.phaseshift.metatron.Tokens.M_ISA_INST_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.NOOBJ;
-import static studio.phaseshift.metatron.isa.m.mInstSet.TYPE_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_MONAD_TID;
@@ -111,7 +110,7 @@ public interface ObjFactory extends Rec {
         else if (Objs.class.isAssignableFrom(objClass))
             tid = Tokens.OBJS_TID;
         else if (Type.class.isAssignableFrom(objClass))
-            tid = TYPE_INST_TID;
+            tid = Tokens.TYPE_TID;
         else if (Fail.class.isAssignableFrom(objClass))
             tid = Tokens.FAIL_TID;
         else if (NoObj.class.isAssignableFrom(objClass))
@@ -157,6 +156,7 @@ public interface ObjFactory extends Rec {
         }
 
         public static fURI baseTID(final Obj obj) {
+            if (obj.isType()) return Tokens.TYPE_TID;
             final Object value = obj.jvm();
             if (null == value)
                 return Tokens.NOOBJ_TID;
@@ -183,8 +183,6 @@ public interface ObjFactory extends Rec {
                 return Tokens.CODE_TID;
             else if (List.class.isAssignableFrom(objClass))
                 return Tokens.OBJS_TID;
-            else if (Tuple.Pair.class.isAssignableFrom(objClass))
-                return TYPE_INST_TID;
             else if (Exception.class.isAssignableFrom(objClass) || Fail.class.isAssignableFrom(objClass))
                 return Tokens.FAIL_TID;
             else if (Lst.class.isAssignableFrom(objClass))

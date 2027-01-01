@@ -3907,19 +3907,22 @@ public final class mInsts {
                                                       REAL_TID,
                                                       BYTES_TID,
                                                       CODE_TID,
+                                                      TYPE_TID,
                                                       M_ISA_INST_TID)
                                               .map(tid -> InstBuilder.build()
                                                       .tid(ISA_INST_TID)
                                                       .dom(tid, "the obj to test")
                                                       .rng(tid.maybe(), "the lhs obj, or noobj when it fails the test")
                                                       .argLst(ANY_TYPE, "the type, value or code to test the lhs against")
-                                                      .desc("a type filter: the lhs passes through when it is an instance of the arg type (a type lhs, when the arg type subsumes it), when it matches the arg value (a rec by the entries the arg names), or when the arg code answers an obj on it, and is filtered out otherwise. the arg is read as given, never evaluated against the lhs first")
+                                                      .desc("a type filter: the lhs passes through when it is an instance of the arg type (a declaration is an instance of type::T), when it matches the arg value (a rec by the entries the arg names), or when the arg code answers an obj on it, and is filtered out otherwise. the arg is read as given, never evaluated against the lhs first")
                                                       .example("5.?(int::T)", "5", null)
                                                       .example("'a'.?(int::T)", "noobj", "a str is not an int")
                                                       .example("{1,'a',2.5}.?(int::T)", "1", "each member is tested on its own: the str and the real are filtered out")
                                                       .example("[a=>1,b=>2].?([a=>int::T])", "[a=>1,b=>2]", "the arg names a, which holds an int")
                                                       .example("5.?(plus(1))", "5", "the code answers 6 on it")
-                                                      .body((lhs, inst) -> lhs.test(inst.arg(0)) ? lhs : noobj())
+                                                      .body((lhs, inst) -> (lhs.isType() && inst.arg(0).isType()
+                                                              ? inst.arg(0).asType().acceptsDeclaration(lhs.asType())
+                                                              : lhs.test(inst.arg(0))) ? lhs : noobj())
                                                       .law(Law.partial, Law.pure, Law.idempotent)
                                                       .converse(ISA_INST_TID.dom(tid).dom(tid.maybe()))
                                                       .create()),

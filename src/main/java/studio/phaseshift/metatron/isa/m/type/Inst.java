@@ -1649,8 +1649,8 @@ public interface Inst extends Call {
                             else return null;
                         }
                     } else {
-                        if (!usrArg.test(apiArg)) return null;
-                        resolvedArgs.add(usrArg.resolve(lhs));
+                        if (!acceptsArgument(apiArg, usrArg)) return null;
+                        resolvedArgs.add(apiInst.isBlocking() ? usrArg : literalArgument(apiArg, usrArg.resolve(lhs)));
                     }
                 }
                 return lst(resolvedArgs);
@@ -1712,7 +1712,7 @@ public interface Inst extends Call {
                     final Obj value = bound.getOrDefault(name, noobj());
                     if (value.isNoObj()) {
                         if (!row.first().c().isZeroable()) bound.put(name, row.second());
-                    } else if (!value.isObjCall() && !value.test(row.second()))
+                    } else if (!value.isObjCall() && !acceptsArgument(row.second(), value))
                         bound.put(name, fail("%s is not a %s (%s)", value, row.second(), name));
                 });
                 return rec(bound);
@@ -1747,7 +1747,7 @@ public interface Inst extends Call {
                 for (long t = 0; t < min[i] + extra; t++) {
                     if (next < given.size()) {
                         final Obj value = given.get(next++);
-                        laid.add(!slot.isType() || value.isObjCall() || value.test(type) ? value :
+                        laid.add(!slot.isType() || value.isObjCall() || acceptsArgument(type, value) ? literalArgument(type, value) :
                                          fail("%s is not a %s (arg %s)", value, type, laid.size()));
                     } else
                         // an empty slot: an optional type ({?}) is nothing, a type is the lhs (applyArgs applies it)
@@ -1758,6 +1758,24 @@ public interface Inst extends Call {
                     List.of(fail("%s takes at most %s args, given %s", definition.tid().basePath().name(),
                                  Arrays.stream(max).sum(), given.size())));
             return lst(laid);
+        }
+
+        /** A declaration is a literal in a type slot. A blocking instruction also accepts patterns. */
+        private static boolean acceptsDeclarationArgument(final Inst definition, final Obj slot, final Obj arg) {
+            return !arg.isType() || !slot.isType() || slot.asType().isGeneric() || slot.asType().isRootType()
+                    || TYPE_TID.equals(slot.tid().basePath()) || definition.tid().basePath().equals(AS_INST_TID)
+                    || definition.isBlocking();
+        }
+
+        private static Obj literalArgument(final Obj slot, final Obj arg) {
+            return arg.isType() && slot.isType() && TYPE_TID.equals(slot.tid().basePath())
+                    ? instB(BLOCK_INST_TID, lst(arg)) : arg;
+        }
+
+        private static boolean acceptsArgument(final Obj slot, final Obj arg) {
+            if (slot.isType() && TYPE_TID.equals(slot.tid().basePath()) && !arg.isObjCall())
+                return arg.isType() && slot.asType().acceptsDeclaration(arg.asType());
+            return arg.test(slot);
         }
 
         /**
@@ -1771,7 +1789,7 @@ public interface Inst extends Call {
          * </ul>
          */
         private static Obj bindParam(final Obj name, final Obj param, final Obj arg) {
-            if (!param.isObjCall()) return arg;
+            if (!param.isObjCall()) return literalArgument(param, arg);
             if (!Helper.isConversion(param)) return param.apply(arg);
             if (arg.isNoObj()) return fail("missing argument %s for %s", name, param);
             return arg.isObjCall() ? arg.<Call>as().mult(param.as()) : param.apply(arg);
@@ -1818,6 +1836,7 @@ public interface Inst extends Call {
             for (int i = 0; i < slots.size(); i++) {
                 final Obj slot = slots.get(i);
                 final Obj arg = i < given.size() ? given.get(i) : noobj();
+                if (!acceptsDeclarationArgument(definition, slot, arg)) return false;
                 if (arg.isNoObj() && !arg.isObjCall() && slot.isType() && !slot.c().isZeroable()) return false;
             }
             return true;
@@ -1883,6 +1902,7 @@ public interface Inst extends Call {
                 return true; // an undeclared endpoint accepts anything
             if (null == arg || arg.isNoObj() || arg.isObjCall())
                 return true; // a nested call's type cannot be read here
+            if (TYPE_TID.equals(wanted.basePath())) return arg.isType() && T(wanted).acceptsDeclaration(arg.asType());
             final fURI actual = Obj.Helper.specificTypeId(arg);
             if (null == actual || actual.isGeneric()) return true;
             // A DECLARED SLOT ADMITS WHAT CONFORMS TO IT — the TYPE HIERARCHY, not the name. A name is the
@@ -2338,6 +2358,14 @@ public interface Inst extends Call {
                     // places:
                     // mult(neg(#::T@b)) against mult(2) leaves b unbound, never bound to the 2
                     if (userInst.isObjInst() && !Helper.named(names, apiArg, userArg, conflicts)) return null;
+                    if (!acceptsDeclarationArgument(apiInst, apiArg, userArg)) return null;
+                    if (apiArg.isType() && TYPE_TID.equals(apiArg.tid().basePath()) && userArg.isType() && apiArg.tid().hasPoly()) {
+                        final fURI variable = fURI.Singleton.f(apiArg.tid().poly().getFirst());
+                        if (variable.isGeneric()) {
+                            final fURI binding = generics.computeIfAbsent(variable, k -> userArg.vidOrTid());
+                            apiArg = T(apiArg.tid().poly(binding));
+                        }
+                    }
                     if (apiArg.typeId().isGeneric()) {
                         final fURI lastBinding = generics.get(apiArg.typeId().one());
                         if (null != lastBinding && !userArg.typeId().test(lastBinding)) LOG.debug(
@@ -2395,7 +2423,7 @@ public interface Inst extends Call {
                                 Obj.Helper.specificTypeId(userArg).basePath()
                                         .equals(Obj.Helper.specificTypeId(apiArg).basePath());
                         if (null != apiArg && !apiArg.isObjCall() && !userArg.typeId().one().isGeneric() &&
-                                !sameTypeName && !userArg.test(apiArg)) {
+                                !sameTypeName && !acceptsArgument(apiArg, userArg)) {
                             // TODO: isClessGeneric() and cLess.isGeneric() behave differently
                             return null;
                         }

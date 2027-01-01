@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver;
 import static studio.phaseshift.metatron.Tokens.GENERIC_BINDING;
 import static studio.phaseshift.metatron.Tokens.INST_COMPOSITION;
 import static studio.phaseshift.metatron.Tokens.RESOLVE;
+import static studio.phaseshift.metatron.Tokens.TYPE_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_GENERIC_BINDER_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
@@ -43,6 +44,7 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
+import studio.phaseshift.metatron.isa.m.type.impl.MObjs;
 
 /*
  * GenericBinder — the concrete {@code generic_binder::T}: the binding algorithm the machine has
@@ -138,6 +140,11 @@ public class GenericBinder extends Component.Base implements Binder {
                 final Obj seed = bound.arg(0);
                 if (seed.isObjCall() && !userInst.isBlocking())
                     bound = bound.rng(T(seed.rng().typeId().maybeSome()));
+                else if (seed instanceof MObjs && !seed.isNoObj()
+                        && seed.stream().allMatch(Obj::isType))
+                    bound = bound.rng(T(TYPE_TID.c(seed.c())));
+                else if (seed.isType())
+                    bound = bound.rng(seed.asType().declarationType());
                 else {
                     final fURI built = Obj.Helper.constructedTypeId(seed);
                     bound = bound.rng(built.equals(seed.typeId()) ? seed.type() : T(built));

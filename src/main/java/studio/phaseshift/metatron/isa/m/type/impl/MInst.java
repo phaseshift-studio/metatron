@@ -32,6 +32,7 @@ import java.util.function.Function;
 import static studio.phaseshift.metatron.Tokens.ARGS;
 import static studio.phaseshift.metatron.Tokens.INST_CTOR_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
+import static studio.phaseshift.metatron.isa.m.mInstSet.TYPE_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.util.Tuple.Triplet;
@@ -74,7 +75,9 @@ public class MInst extends MObj implements Inst {
     private volatile boolean constructed;
 
     public MInst(final Triplet<Poly, Inst.f, Obj> jvm, final fURI tid, final fURI vid) {
-        super(jvm, null == tid ? Tokens.M_ISA_INST_TID : tid, vid);
+        super(jvm, null == tid ? Tokens.M_ISA_INST_TID :
+                "type".equals(tid.name()) && tid.basePath().equals(fURI.Singleton.f("type"))
+                        ? tid.path(TYPE_INST_TID.path()) : tid, vid);
         // T(INST_TID, this.tid(), null, null);
         //if (this.tid().name().equals("inst"))
         //    this.selfTID(this.tid().dom(ALL.maybe()).rng(ALL.maybeSome()));
