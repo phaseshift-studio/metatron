@@ -296,6 +296,14 @@ Start the reviewer only with his explicit approval for this run.”
 
 **CAPTAIN**  Define verification.
 
+<aside class="margin-footnote">
+
+During review of this scene, `metatron-reviewer` reported, “I had to check the communications officer’s quotation against AGENTS.md. It’s verbatim.”
+
+**Findings** — None.
+
+</aside>
+
 ## New Mexico
 
 ```text
