@@ -78,9 +78,12 @@ public interface Type extends Obj {
         return T(this.tid());
     }
 
-    /** The type of this declaration as data. Its parent is the type it refines. */
+    /**
+     * A declaration as data is bounded by its name. A fURI bracket cannot nest, so the
+     * declaration retains its own bracket and the bound names its carrier, e.g. type[lst].
+     */
     default Type declarationType() {
-        return T(Tokens.TYPE_TID.poly(this.vidOrTid()));
+        return T(Tokens.TYPE_TID.poly(this.vidOrTid().polyLess()));
     }
 
     /** A bracket bounds the declaration by its named refinement path. */
@@ -88,8 +91,7 @@ public interface Type extends Obj {
         if (!Tokens.TYPE_TID.equals(this.tid().basePath())) return ALL.equals(this.vidOrTid().basePath()) || this.isGeneric();
         if (!this.tid().hasPoly()) return true;
         final Type bound = T(f(this.tid().poly().getFirst()));
-        return bound.vidOrTid().hasPoly() ? bound.vidOrTid().equals(declaration.vidOrTid())
-                : declaration.pathIncludes(bound);
+        return declaration.pathIncludes(bound);
     }
 
     default String namedType() {
@@ -1347,7 +1349,7 @@ public interface Type extends Obj {
          * @param type the type whose bracket is validated
          */
         public static void validatePoly(final Type type) {
-            if (Tokens.TYPE_TID.equals(type.tid().basePath()) && type.tid().poly().size() != 1)
+            if (Tokens.TYPE_TID.equals(type.tid().basePath()) && (type.tid().poly().size() != 1 || f(type.tid().poly().getFirst()).hasPoly()))
                 throw MTronException.of("type expects one type in its bracket");
             if (type.isPathed()) {
                 final List<Type> path = type.relPaths();

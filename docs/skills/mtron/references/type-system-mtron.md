@@ -325,6 +325,7 @@ Coefficients can be negative as well, and they compose under the stream ring's a
 
 A value's `type()` names its declaration. A declaration is itself an instance of `type::T`.
 The bracket in `type[int]::T` admits the declaration `int::T` and declarations that refine it.
+A fURI bracket cannot nest. For example, `lst[int]::T.type()` answers `type[lst]::T`.
 The instruction `parent()` walks one step up the refinement hierarchy.
 
 ```mtron_pre

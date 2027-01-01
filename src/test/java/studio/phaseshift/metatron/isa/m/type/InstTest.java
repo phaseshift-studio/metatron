@@ -173,6 +173,8 @@ public class InstTest extends AbstractObjTest {
             "1                 % test('hello'.type())           % test?B<=A(B::T)                          % test?str<=int(str::T)",
             "1                 % test(true.type())              % test?B<=A(B::T)                          % test?bool<=int(bool::T)",
 
+            "1                 % test(str::T)                   % test?B<=A(type[B]::T)                    % test?str<=int(type[str]::T)",
+
             // --- User-explicit dom/rng (gold standard) — no generics needed, passes through unchanged ---
             "1                 % test?int<=int()                % test?int<=int()                          % test?int<=int()",
             "'hello'.type()    % test?str<=str()                % test?str<=str()                          % test?str<=str()",
