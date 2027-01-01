@@ -68,8 +68,10 @@ fsspace::[pattern=>fs:#,        /
   \node[part] (p1) at (p0.base east) {//};
   \node[part] (p2) at (p1.base east) {\{1,2,3\}};
   \node[part] (p3) at (p2.base east) {::m1::\{m2,\{2\}m3.t1\}::};
-  \node[part] (p4) at (p3.base east) {/a/+/};
-  \node[part] (p5) at (p4.base east) {\{b,c\}};
+  \node[part] (p4) at (p3.base east) {/a/};
+  \node[part] (wild) at (p4.base east) {+};
+  \node[part] (slash) at (wild.base east) {/};
+  \node[part] (p5) at (slash.base east) {\{b,c\}};
   \node[part] (p6) at (p5.base east) {/d};
   \node[part] (p7) at (p6.base east) {[x,};
   \node[part] (p8) at (p7.base east) {\{2\}};
@@ -99,6 +101,7 @@ fsspace::[pattern=>fs:#,        /
     -| node[pos=.25,below] {authority} ([xshift=-.6pt,yshift=-2pt]p2.south east);
   \draw[minor] ([xshift=.6pt,yshift=-2pt]p3.south west) -- ++(0,-4pt)
     -| node[pos=.25,below] {machine} ([xshift=-.6pt,yshift=-2pt]p3.south east);
+  \draw[minor] (wild.south) ++(0,-2pt) -- ++(0,-4pt) node[below,xshift=-8pt] {wildcard};
   \draw[minor] ([xshift=.6pt,yshift=-2pt]p5.south west) -- ++(0,-4pt)
     -| node[pos=.25,below] {branch} ([xshift=-.6pt,yshift=-2pt]p5.south east);
   \draw[minor] ([xshift=.6pt,yshift=-2pt]p8.south west) -- ++(0,-4pt)
