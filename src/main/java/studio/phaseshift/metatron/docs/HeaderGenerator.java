@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.docs;
 
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
+import studio.phaseshift.metatron.util.MTronException;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -653,7 +654,7 @@ public class HeaderGenerator {
         }
         for (final DocsUtil.PublishedHighlight highlight : highlights) {
             if (skills.stream().noneMatch(skill -> skill.name().equals(highlight.skill()) && skill.references().contains(highlight.slug())))
-                throw new IllegalStateException("unknown skill reference in published-highlights.json: " + highlight.skill() + "/" + highlight.slug());
+                throw MTronException.of("unknown skill reference in published-highlights.json: %s/%s", highlight.skill(), highlight.slug());
             sb.append("                    <li class=\"skill-highlight\"><a class=\"dropdown-item\" href=\"./skills/")
                     .append(DocsUtil.esc(highlight.skill())).append("/references/").append(DocsUtil.esc(highlight.slug()))
                     .append(".html\"><span aria-hidden=\"true\">★</span>").append(DocsUtil.esc(highlight.title())).append("</a></li>\n");

@@ -23,6 +23,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.util.MTronException;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -104,7 +105,7 @@ public class HeaderGeneratorTest extends AbstractMetatronTest {
         assertFalse(menu.contains("draft"));
         assertTrue(menu.contains("★</span>A &amp; B"));
         assertFalse(HeaderGenerator.renderSkillsMenu(skills, List.of()).contains("skill-highlight"));
-        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, () ->
+        org.junit.jupiter.api.Assertions.assertThrows(MTronException.class, () ->
                 HeaderGenerator.renderSkillsMenu(skills, List.of(new DocsUtil.PublishedHighlight("mtron", "../missing", "unknown"))));
     }
 

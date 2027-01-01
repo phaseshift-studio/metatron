@@ -12,6 +12,9 @@ grid = index.split("<main", 1)[1].split("</main>", 1)[0]
 script = (SITE / "js/metatron.js").read_text()
 highlights = [entry for entry in json.loads((SITE.parent / "published-highlights.json").read_text())
               if entry.get("enabled", True)]
+for entry in highlights:
+    target = SITE / "skills" / entry["skill"] / "references" / (entry["slug"] + ".html")
+    assert target.is_file(), target
 check = """
 document.addEventListener("DOMContentLoaded", () => {
     document.querySelector(".library > button").click();
