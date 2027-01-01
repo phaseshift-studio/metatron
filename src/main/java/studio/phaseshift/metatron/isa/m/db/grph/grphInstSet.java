@@ -167,6 +167,8 @@ public class grphInstSet extends AbstractInstSet {
         final fURI routed = tail.space().labelRoute(label);
         if (null != routed)
             throw MTronException.of("addE of %s, which the graph routes to %s: write its edges there", label, routed);
+        // a label the schema has no type for is refused here, before any edge, or defined by the first (auto_def)
+        final boolean[] undeclared = {tail.space().admitLabel(label, lhs)};
         final Map<String, Object> properties = new LinkedHashMap<>();
         if (inst.arg(2).isRec())
             inst.arg(2).asRec().jvm().forEach((key, value) -> properties.put(
@@ -191,7 +193,12 @@ public class grphInstSet extends AbstractInstSet {
         return objs(heads.stream().map(head -> {
             final GraphTraversal<Vertex, Edge> insert = g.V(tail.id()).addE(label).to(head);
             properties.forEach(insert::property);
-            return tail.space().relation(insert.next());
+            final Edge edge = insert.next();
+            if (undeclared[0]) {
+                undeclared[0] = false;
+                tail.space().defineEdgeLabel(label, tail.space().relation(edge), inst.arg(2).isRec() ? inst.arg(2).asRec() : rec0());
+            }
+            return tail.space().relation(edge);
         }));
     }
 

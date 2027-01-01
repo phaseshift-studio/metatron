@@ -87,9 +87,11 @@ grphspace::[                                                                    
 [.card]
 --
 
-A `grphspace` names its schema with its `schema` field: the location of an instruction set whose types are the types of the graph's labels.
+A `grphspace` names its schema with its `schema` field, a rec of its schema's knobs: its `location`, an instruction set whose types are the types of the graph's labels, and `auto_def`.
 The space routes `schema`, at the head of its pattern, to that location, so `g:schema/person` reads `/tp3/modern/person`, and every graph that names `/tp3/modern` shares it.
-A graph never writes the schema it names: to change a schema, copy it to a location of its own (`/tp3/custom -> */tp3/modern`) and name that one.
+A graph writes the schema it names only to define a label it lacks, on the label's first write (`auto_def => true`, the default): the interspace traversal below logs `[INFO] updated /tp3/modern schema with new relation type: consulted::(person::T=>rec::T)`, and a new vertex label's records are typed by the fields its first vertex holds, each `{?}`.
+With `auto_def => false` such a write is a type error against the schema.
+To change a schema otherwise, copy it to a location of its own (`/tp3/custom -> */tp3/modern`) and name that one.
 
 [mtron]
 ----

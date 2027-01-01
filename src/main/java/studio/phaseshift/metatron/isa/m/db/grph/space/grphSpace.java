@@ -312,6 +312,73 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
      }
 
      /**
+      * WHETHER A LABEL IS ONE THE SCHEMA HAS NO TYPE FOR: the graph names a schema, and the label has no declared type
+      * (SchemaSpace.Helper.declared: none the schema holds for it, a vertex label's or an edge label's, and none of the
+      * user's own at its {@code ?typeq}). A write of one defines it, or is refused ({@link #admitLabel}). A label that
+      * names a base type is none a writer named (rec, for a record written at V with no label of its own, as
+      * {@link #label} names it by its type), and stays untyped.
+      */
+     public boolean isUndeclared(final String label) {
+         return null != SchemaSpace.Helper.schema(this)
+                 && BASE_TYPES.stream().noneMatch(base -> base.name().equals(label))
+                 && null == SchemaSpace.Helper.declared(this, label);
+     }
+
+     /**
+      * A WRITE OF A LABEL THE SCHEMA HAS NO TYPE FOR (Marko, 2027-01-01: "auto_def would be add new type on first write.
+      * if false, than an exception occurs"): refused, a type error against the schema, where the schema defines none
+      * on a write ({@code auto_def => false}); with auto_def the write defines it ({@link #defineEdgeLabel},
+      * {@link #defineVertexLabel}). Whether the label is undeclared, for its definition.
+      */
+     public boolean admitLabel(final String label, final Obj written) {
+         if (!this.isUndeclared(label))
+             return false;
+         if (!SchemaSpace.Helper.autoDef(this))
+             throw SchemaSpace.Helper.undefined(this, label, written);
+         return true;
+     }
+
+     /**
+      * AN EDGE LABEL DEFINED BY ITS FIRST EDGE (auto_def): a relation from its tail's label type to its head's, as the
+      * edge's relation types them ({@link #relation}), at the label's key in the schema and a term of its E, the sum of
+      * the edge labels' types; its properties, where the edge has any, typed at the label's prop as the first edge states
+      * them (SchemaSpace.Helper.firstRecordType), a term of the schema's E/prop where it holds one. The relation's type
+      * is named so from then on.
+      */
+     public void defineEdgeLabel(final String label, final Rel relation, final Rec properties) {
+         final fURI schema = SchemaSpace.Helper.schema(this);
+         final fURI at = schema.extend(label);
+         final fURI tail = relation.first().tid();
+         final fURI head = relation.second().tid();
+         SchemaSpace.Helper.define(this, at, T(REL_TID.poly(List.of(tail.toString(), head.toString())), at, null, null));
+         SchemaSpace.Helper.extend(this, this.recordType(schema, "E", "E"), at);
+         if (!properties.isEmpty()) {
+             SchemaSpace.Helper.define(this, at.extend(PROP), SchemaSpace.Helper.firstRecordType(properties, at.extend(PROP)));
+             if (Machine.read(schema.extend("E").extend(PROP)).isType())
+                 SchemaSpace.Helper.extend(this, schema.extend("E").extend(PROP), at.extend(PROP));
+         }
+         SchemaSpace.Helper.declareSchemaType(this, label, noobj());
+         SchemaSpace.Helper.declareSchemaType(this, "E", noobj());
+         this.logger().info("updated %s schema with new relation type: %s::(%s::T=>%s::T)", schema, label, tail.name(), head.name());
+     }
+
+     /**
+      * A VERTEX LABEL DEFINED BY ITS FIRST VERTEX (auto_def): a refinement of V at the label's key in the schema, its
+      * records typed at the label's prop as the first vertex states them (SchemaSpace.Helper.firstRecordType: each
+      * field optional), a term of V/prop, the sum of the vertex labels' prop types.
+      */
+     public void defineVertexLabel(final String label, final Rec record) {
+         final fURI schema = SchemaSpace.Helper.schema(this);
+         final fURI at = schema.extend(label);
+         SchemaSpace.Helper.define(this, at, T(schema.extend("V"), at, null, null));
+         SchemaSpace.Helper.define(this, at.extend(PROP), SchemaSpace.Helper.firstRecordType(record, at.extend(PROP)));
+         SchemaSpace.Helper.extend(this, this.recordType(schema, "V", "V"), at.extend(PROP));
+         SchemaSpace.Helper.declareSchemaType(this, label, noobj());
+         SchemaSpace.Helper.declareSchemaType(this, "V", noobj());
+         this.logger().info("updated %s schema with new vertex type: %s::T", schema, label);
+     }
+
+     /**
       * A LABEL'S PROPERTIES ARE TYPED BELOW IT (Marko, 2026-12-27: "person::g:V/1 / person/prop::[name=>'marko',age=>29]"):
       * a vertex label types the vertex's id, and the record the id resolves to is typed by the label's prop type, so the
       * records of V and of a vertex label are the schema's V/prop and person/prop. An edge label types the edge itself.
@@ -585,7 +652,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 
      /**
       * A GRAPH INFERS NO TYPE FROM ITS ELEMENTS (Marko, 2026-12-26: "In no universe is it okay to do a linear scan of the
-      * database to derive types. The user creates a schema"): a label's type is the one its schema or its ?typeq declares.
+      * database to derive types. The user creates a schema"): a label's type is the one its schema or its ?typeq declares,
+      * or the one the label's first write defines in the schema ({@link #admitLabel}, Marko, 2027-01-01: auto_def).
       */
      @Override
      public Rec fields(final String label) {
@@ -1349,11 +1417,16 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                  throw MTronException.of("an element property is named by a uri, not %s: %s", key, relativePath);
              stored.put((value.isPoly() ? key.uriValue().scheme("mtron") : key.uriValue()).toString(), ObjTP3Serializer.tp3Value(value));
          });
+         // a new vertex of a label the schema has no type for is refused before the graph is touched, or defines it
+         // (auto_def) once its parked flat entries are promoted, which a label of the schema's keeps apart
+         final boolean undeclared = null == existing && this.admitLabel(label, written);
          try {
              // Promote parked flat entries before the first vertex of a new label: a schema's label keeps its entries apart,
              // and any other is new while no vertex carries it, a query of the data
              if (null == existing && !this.isVertexLabel(label) && !this.sjvm.V().hasLabel(label).hasNext())
                  this.migrateFlatToStructured(label);
+             if (undeclared)
+                 this.defineVertexLabel(label, rec(record));
              final Element element = null != existing ? existing
                      : this.supportsUserSuppliedIds ? this.sjvm.addV(label).property(org.apache.tinkerpop.gremlin.structure.T.id, id).next()
                      : this.sjvm.addV(label).next();

@@ -5,9 +5,12 @@
      from its declarations before it reads an element. An edge is a relation from its tail's id to its head's, typed
      by its label (Marko, 2026-12-27: "knows type's the edge: rel[person,person]::T@knows"), and its properties are a
      rec typed by its label's prop type, knows/prop or created/prop; E is the sum of the edge labels' types, and
-     E/prop of their prop types. A graph that loads the MODERN dataset names it as its schema (schema => [location => /tp3/modern]),
-     so g:schema/person reads /tp3/modern/person, and every graph that names it shares it. A graph that wants another
-     schema names one at an address of its own (schema => [location => /tp3/custom]); a graph never writes the schema it names. ==]
+     E/prop of their prop types. A graph that loads the MODERN dataset names it as its schema
+     (schema => [location => /tp3/modern]), so g:schema/person reads /tp3/modern/person, and every graph that names it
+     shares it. A graph that wants another schema names one at an address of its own
+     (schema => [location => /tp3/custom]). A graph writes the schema it names only to define a label it lacks, on the
+     label's first write (auto_def => true, the default; Marko, 2027-01-01), and with auto_def => false such a write is
+     a type error against the schema. ==]
 [== |
   [instset => /tp3/modern,
    desc    => "the TinkerPop modern graph's schema: person and software vertices, knows and created edges"]

@@ -405,16 +405,69 @@ public interface SchemaSpace extends Space {
                         .toList();
                 if (entries.isEmpty())
                     space.logger().warn("schema %s holds no type for %s to declare", schema, space.vid());
-                entries.forEach(entry -> {
-                    final String key = entry.first().uriValue().toString();
-                    final fURI records = space.recordType(schema, key);
-                    final Obj read = records.equals(schema.extend(key)) ? entry.second() : Machine.read(records);
-                    if (!read.isType())
-                        throw MTronException.of("schema %s names no type at %s for %s", schema, records, key);
-                    final Type type = read.asType();
-                    declare(space, key, space.describes(key) ? type.vid(address(space, key)).asType() : type);
-                });
+                entries.forEach(entry -> declareSchemaType(space, entry.first().uriValue().toString(), entry.second()));
             }
+        }
+
+        /**
+         * A KEY'S TYPE AS THE SCHEMA HOLDS IT, DECLARED AT THE KEY'S {@code ?typeq} ({@link #mount}): the schema's record
+         * type for the key ({@link SchemaSpace#recordType}, the one held at the key when the record type is the key's
+         * own), a description under the key's address where the space describes the key.
+         */
+        public static void declareSchemaType(final SchemaSpace space, final String key, final Obj held) {
+            final fURI schema = schema(space);
+            final fURI records = space.recordType(schema, key);
+            final Obj read = records.equals(schema.extend(key)) && held.isType() ? held : Machine.read(records);
+            if (!read.isType())
+                throw MTronException.of("schema %s names no type at %s for %s", schema, records, key);
+            final Type type = read.asType();
+            declare(space, key, space.describes(key) ? type.vid(address(space, key)).asType() : type);
+        }
+
+        /**
+         * A TYPE A WRITE DEFINES IN THE SCHEMA (Marko, 2027-01-01: auto_def, "add new type on first write"): written to
+         * the schema's location at its key there, through the machine, as any type is declared (an instruction set's
+         * table holds it, and the type graph resolves its name again).
+         */
+        public static void define(final SchemaSpace space, final fURI at, final Type type) {
+            final Obj written = Machine.write(at, type);
+            if (written.isFail())
+                throw MTronException.of("the schema %s can not define %s: %s", schema(space), at, written);
+        }
+
+        /**
+         * THE RECORD TYPE A FIRST WRITE STATES (auto_def, Marko, 2027-01-01): each field the record holds, typed by its
+         * value and optional, {@code {?}}, as the schema's owner makes a field required in the schema's type; a rec for a
+         * record of no fields.
+         */
+        public static Type firstRecordType(final Rec record, final fURI at) {
+            final Map<Obj, Obj> predicate = new LinkedHashMap<>();
+            fields(Stream.of(record)).jvm().forEach((key, type) -> predicate.put(key.maybe(), type));
+            return predicate.isEmpty()
+                    ? T(REC_TID, at, null, null)
+                    : T(REC_TID, null, isa_(rec(predicate)).tryToInst(), null).vid(at).asType();
+        }
+
+        /**
+         * A SUM OF THE SCHEMA'S TYPES WITH A TERM MORE (auto_def): the sum at {@code at} (a graph's E, its V/prop)
+         * defined again as its terms and the new one, as the schema writes a sum, a branched name
+         * ({@code </tp3/modern/{knows,created}>::T@/tp3/modern/E}), its held form given the longer name, not rebuilt
+         * (a declaration at a name that holds another is refused as a redefinition); a sum the schema did not hold, or
+         * held as a union, is the union of its terms.
+         */
+        public static void extend(final SchemaSpace space, final fURI at, final fURI term) {
+            final Obj held = Machine.read(at);
+            final boolean sum = held.isType() && (held.asType().isUnionPredicate() || held.tid().hasBranches());
+            final List<fURI> terms = new ArrayList<>();
+            if (sum)
+                held.asType().getUnionPredicate().forEach(member -> terms.add(member.vid()));
+            if (terms.contains(term))
+                return;
+            terms.add(term);
+            final fURI named = fURI.Helper.sum(terms.stream());
+            define(space, at, sum && !held.asType().isUnionPredicate() && named.hasBranches()
+                    ? held.asType().clone(held.asType().jvm(), named, at).asType()
+                    : T(ALL, null, union_(terms.stream().map(member -> (Obj) T(member)).toList()).tryToInst(), null).vid(at).asType());
         }
 
         /**

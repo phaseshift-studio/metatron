@@ -55,6 +55,7 @@ import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
+import studio.phaseshift.metatron.isa.m.type.NoObj;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.type.Rec;
@@ -398,18 +399,15 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     /**
-     * A WRITE THROUGH THE SPACE ADDS ITS ELEMENT AND DECLARES NO TYPE (Marko, 2026-12-26: "In no universe is it okay to do
-     * a linear scan of the database to derive types. The user creates a schema"): an edge by ?incrq, a vertex by ?incrq and
-     * an edge by addE are each read back, and V's and E's declarations, and the new labels' ?typeq, are as they were.
+     * A WRITE OF A LABEL THE SCHEMA LACKS ADDS ITS ELEMENT AND DEFINES ITS LABEL (Marko, 2027-01-01: auto_def, "add new
+     * type on first write", true unless the schema rec says false; no data is read for it, the write states it): an edge
+     * by ?incrq, a vertex by ?incrq and an edge by addE are each read back, each label is a type of the schema, an edge's
+     * a term of its E and a vertex's records a term of its V/prop, typed as the first write states them, and each is
+     * declared at its ?typeq.
      */
     @Test
-    public void testAWriteAddsItsElementAndDeclaresNoType() {
+    public void testAWriteOfALabelTheSchemaLacksDefinesIt() {
         final grphSpace gs = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
-        final Map<fURI, Obj> held = new LinkedHashMap<>();
-        for (final String kind : List.of("V", "E")) {
-            final fURI typeq = SchemaSpace.Helper.address(gs, kind).addQ(QCollection.TYPEQ);
-            held.put(typeq, QCollection.held(gs, typeq));
-        }
         try {
             final Obj edge = ObjmtronSerializer.parse(ids("/g/E/_?incrq -> shares::(/g/V/{marko}=>/g/V/{lop})")).apply();
             Machine.write(edge.vid().extend("prop/stars"), jnt(5));
@@ -418,9 +416,17 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             AbstractMetatronTest.checkCodeParseApply(LOG, "*" + edge.vid() + "/prop/stars", "5");
             AbstractMetatronTest.checkCodeParseApply(LOG, "*" + vertex.vid() + ">>name", "'fizz'");
             checkEquality(LOG, jnt(1), jnt(gs.sjvm().E().hasLabel("shares").count().next()), true);
-            held.forEach((typeq, was) -> checkEquality(LOG, was, QCollection.held(gs, typeq), true));
+            for (final String label : List.of("shares", "cheers")) {
+                assertEquals("/m/rel[" + MODERN_SCHEMA + "/person," + MODERN_SCHEMA + "/software]",
+                        Machine.read(MODERN_SCHEMA.extend(label)).tid().toString(), () -> label + " is a relation from a person to a software");
+                assertTrue(InstSet.Helper.isMember(MODERN_SCHEMA.extend(label), MODERN_SCHEMA.extend("E")), () -> label + " is one of E's");
+            }
+            assertTrue(Machine.read(MODERN_SCHEMA.extend("cheers/prop")).isType(), "the first cheers edge states its properties");
+            assertTrue(Machine.read(MODERN_SCHEMA.extend("marmot")).isType(), "marmot is a vertex type");
+            assertTrue(InstSet.Helper.isMember(MODERN_SCHEMA.extend("marmot/prop"), MODERN_SCHEMA.extend("V/prop")), "marmot's records are V's");
             for (final String label : List.of("shares", "marmot", "cheers"))
-                checkEquality(LOG, noobj(), QCollection.held(gs, SchemaSpace.Helper.address(gs, label).addQ(QCollection.TYPEQ)), true);
+                assertFalse(QCollection.held(gs, SchemaSpace.Helper.address(gs, label).addQ(QCollection.TYPEQ)).isNoObj(),
+                        () -> label + " is declared at its ?typeq");
         } finally {
             // toList(), not iterate(): a 3.8 client's iterate() sends a discard() step a 3.7 server (JanusGraph 1.1) rejects
             gs.sjvm().E().hasLabel("shares", "cheers").drop().toList();
@@ -605,6 +611,30 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         ObjmtronSerializer.eval("fsspace::[pattern=>fs:#,q=>[mimeq::[=>]],route=>[fs:=><.>]]@::mem/space/fs");
         InstSet.importInstSet(MODERN_SCHEMA_MODULE);
         InstSet.importInstSet(f("/m/math"));
+        MODERN_TYPES.clear();
+        Machine.read(MODERN_SCHEMA.extend("#")).stream().filter(Obj::isType).forEach(type -> MODERN_TYPES.put(type.vid(), type));
+    }
+
+    /**
+     * The modern schema's types as its module states them, taken when the class imports it ({@link #restoreModernSchema}).
+     */
+    private static final Map<fURI, Obj> MODERN_TYPES = new LinkedHashMap<>();
+
+    /**
+     * EACH TEST STARTS FROM THE MODERN SCHEMA AS ITS MODULE STATES IT, as from a fresh graph: a write of a label the
+     * schema lacks defines it (schema => [auto_def => true]), which no other test reads. A type the schema did not state
+     * is withdrawn and each it stated but holds no more written back, nothing where nothing changed: a set is mounted
+     * once, and a load of the module again would be refused its sums as redefinitions of the ones a test widened.
+     */
+    protected static void restoreModernSchema() {
+        final Map<fURI, Obj> held = new LinkedHashMap<>();
+        Machine.read(MODERN_SCHEMA.extend("#")).stream().filter(Obj::isType).forEach(type -> held.put(type.vid(), type));
+        held.keySet().stream().filter(vid -> !MODERN_TYPES.containsKey(vid)).toList()
+                .forEach(vid -> Machine.write(vid, NoObj.noobj()));
+        MODERN_TYPES.forEach((vid, type) -> {
+            if (held.get(vid) != type)
+                Machine.write(vid, type);
+        });
     }
 
     @AfterAll
@@ -628,6 +658,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
                 throw new IllegalStateException(
                         "perTestConfigRec not initialized. @BeforeAll method must run first.");
             }
+            restoreModernSchema();
             final fURI vid = f("/sys/space/test_" + System.nanoTime());
             final grphSpace graph = grphSpace.of(perTestConfigRec, vid);
             GraphLoader.get(MODERN).accept(graph);
@@ -973,7 +1004,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             "/g/E/_?incrq -> created::(person::/g/V/{marko}=>software::/g/V/{ripple})  % *{element}.inV()>>name                               % \"ripple\"",
             "/g/E/_?incrq -> created::(person::/g/V/{marko}=>software::/g/V/{ripple})  % */g/V/+.?[name=>'marko'].outE(created).inV()>>name   % {\"lop\",\"ripple\"}",
             "/g/E/_?incrq -> created::(person::/g/V/{marko}=>software::/g/V/{ripple})  % */g/V/+.?[name=>'marko'].outE(created).count()       % 2",
-            "likes::(/g/V/{josh}=>/g/V/{lop})@</g/E/_?incrq>                           % *{element}.tid()                                     % likes",
+            "likes::(/g/V/{josh}=>/g/V/{lop})@</g/E/_?incrq>                           % *{element}.tid()                                     % /tp3/modern/likes",
             "likes::(/g/V/{josh}=>/g/V/{lop})@</g/E/_?incrq>                           % *{element}.inV()>>name                               % \"lop\"",
             "/g/E/_?incrq -> likes::(/g/V/{josh}=>/g/V/{lop})                           % */g/V/+.?[name=>'josh'].outE(likes).inV()>>name      % \"lop\"",
             "/g/V/_?incrq -> person/prop::[name=>'gremlin',age=>10]                  % */g/V/+.?[name=>'gremlin'].vid()                        % <{element}>",
@@ -1260,9 +1291,10 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
                     "@$$/V/+.?[name=>'marko'].addE(likes,*$$/V/+.?[name=>'lop'])                % " +
                     "*$$/V/+.?[name=>'marko'].outE(likes).count()                               % 1",
 
+            // the first edge of a label the schema lacks defines it there (schema => [auto_def => true])
             "addE returns edge with correct label                                              % " +
                     "@$$/V/+.?[name=>'marko'].addE(rates,*$$/V/+.?[name=>'lop']).tid()         % " +
-                    "*$$/V/+.?[name=>'marko'].outE(rates).tid()                                % rates",
+                    "*$$/V/+.?[name=>'marko'].outE(rates).tid()                                % /tp3/modern/rates",
 
             // ── edge with property ──
             "addE with property then read property                                               % " +
@@ -1276,7 +1308,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             // ── edge between same vertex (self-loop) ──
             "addE self-loop                                                                     % " +
                     "@$$/V/+.?[name=>'marko'].addE(self,*$$/V/+.?[name=>'marko'])               % " +
-                    "*$$/V/+.?[name=>'marko'].outE(self).tid()                                  % self",
+                    "*$$/V/+.?[name=>'marko'].outE(self).tid()                                  % /tp3/modern/self",
 
             // ── two edges between same pair (multi-edge) ──
             "multi-edge between same vertices                                                   % " +

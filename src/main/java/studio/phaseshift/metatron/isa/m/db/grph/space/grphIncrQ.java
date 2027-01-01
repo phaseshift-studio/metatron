@@ -19,6 +19,7 @@
 package studio.phaseshift.metatron.isa.m.db.grph.space;
 
 import org.apache.tinkerpop.gremlin.process.traversal.dsl.graph.GraphTraversal;
+import org.apache.tinkerpop.gremlin.structure.Edge;
 import org.apache.tinkerpop.gremlin.structure.Element;
 import org.apache.tinkerpop.gremlin.structure.Vertex;
 import studio.phaseshift.metatron.furi.DataPath;
@@ -31,6 +32,7 @@ import studio.phaseshift.metatron.isa.m.db.grph.io.ObjTP3Serializer;
 import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.LinkedHashMap;
@@ -86,7 +88,7 @@ public class grphIncrQ extends BaseQ {
                                 final DataPath dp = DataPath.withoutDB(aligned);
                                 final String collection = dp.collection(); // "V" or "E"
                                 final Rec rec = obj.isRec() ? obj.asRec()
-                                        : studio.phaseshift.metatron.isa.m.type.impl.MRec.rec(
+                                        : MRec.rec(
                                         mutableMap(uri("val"), obj));
 
                                 // an edge for E or a label the schema's E names (its instruction set says, never the graph); any
@@ -95,6 +97,17 @@ public class grphIncrQ extends BaseQ {
                                 final boolean isE = "E".equals(collection);
                                 final boolean isEdge = isE || (!isV && !space.isVertexLabel(collection) && space.isEdgeLabel(collection));
                                 final String label = !isV && !isE ? collection : obj.isRel() ? space.label(obj.tid()) : extractLabel(space, rec);
+                                // a label the schema has no type for is refused before the graph is touched, or defined
+                                // (auto_def): a vertex's before it is made, an edge's by its relation once it is
+                                final boolean undeclared = space.admitLabel(label, obj);
+                                // a vertex's properties: the rec's fields but its label
+                                final Map<Obj, Obj> record = new LinkedHashMap<>();
+                                if (!isEdge) rec.jvm().forEach((key, value) -> {
+                                    if (!key.equals(grphInstSet.LABEL) && !value.isNoObj() && !value.isNone() && !value.isAuto())
+                                        record.put(key, value);
+                                });
+                                if (undeclared && !isEdge)
+                                    space.defineVertexLabel(label, MRec.rec(record));
                                 final GraphTraversal<?, ? extends Element> insert;
                                 if (isEdge) {
                                     // AN EDGE IS WRITTEN AS ITS RELATION, AS ANY TYPED VALUE IS (Marko, 2026-12-27: "its the same
@@ -109,15 +122,11 @@ public class grphIncrQ extends BaseQ {
                                             .to(endpoint(space, obj.asRel().jvm().get1()));
                                 } else
                                     insert = space.sjvm().addV(label);
-                                // a vertex's properties: the rec's fields but its label
-                                final Map<Obj, Obj> record = new LinkedHashMap<>();
-                                if (!isEdge) rec.jvm().forEach((key, value) -> {
-                                    if (!key.equals(grphInstSet.LABEL) && !value.isNoObj() && !value.isNone() && !value.isAuto())
-                                        record.put(key, value);
-                                });
                                 record.forEach((key, value) -> insert.property(
                                         key.isUri() ? key.uriValue().name() : key.toString(), ObjTP3Serializer.tp3Value(value)));
                                 final Element element = insert.next();
+                                if (undeclared && isEdge)
+                                    space.defineEdgeLabel(label, space.relation((Edge) element), MRec.rec(record));
                                 space.logger().debug("created %s with auto-id {{b}}%s{{X}} label {{b}}%s{{X}}",
                                         isEdge ? "edge" : "vertex", element.id(), label);
                                 // Optional auto-commit
