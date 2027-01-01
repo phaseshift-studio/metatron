@@ -59,7 +59,6 @@ class strctInstSetTest extends AbstractInstSetTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "/m/instset::[type=>[<{east,west}>::T@region]] % east::T | west::T % │",
             "rec::T[?[active=>true]] % active => true % │",
             "*/m/strct % tree_rec % ◄",
             "*/m/strct % tree_rec % ├",
@@ -77,6 +76,16 @@ class strctInstSetTest extends AbstractInstSetTest {
     @CsvSource(delimiter = '%', value = {"12", "[a=>1]", "{int::T,1}"})
     void refusesNonDeclarations(final String input) {
         checkCodeRefusal(LOG, input + ".as?<=#{*}(/m/strct/pipe_str::T)", "expected a");
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "<{east,west}>::T@region % east::T | west::T",
+            "</tp3/modern/{knows,created}>::T@/tp3/modern/E % /tp3/modern/knows::T | /tp3/modern/created::T"
+    })
+    void preservesUnionMembersWhenDrawingTheUnionAlone(final String input, final String expected) {
+        final String drawing = ObjStrctSerializer.of(strctInstSet.PIPE_STR_TID).write(ObjmtronSerializer.parse(input));
+        assertEquals(1, drawing.lines().filter(line -> line.contains(expected)).count(), drawing);
     }
 
     @Test
