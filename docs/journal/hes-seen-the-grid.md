@@ -190,6 +190,15 @@ have any more ideas.
 
 *The kettle clicks off.*
 
+```mtron
+mtron> http_client::[host=><https://cern.ch>];
+mtron> *<https://cern.ch/lhc?mimeq=application/json>
+==>rec::[status=>operational,
+         circumference=>meter::26659.0,
+         beam=>[1=>[...],2=>[...]],
+         ...]
+```
+
 **MARKO**  Oh, neat. It’s a ring.
 
 **STYNX**  A physical ring or an algebraic ring?

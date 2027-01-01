@@ -772,6 +772,13 @@ have any more ideas.</p>
 <p><strong>MAN</strong>  Apparently, it has an HTTP endpoint.</p>
 <h3>New Mexico</h3>
 <p><em>The kettle clicks off.</em></p>
+<pre><code class="language-mtron">mtron&gt; http_client::[host=&gt;&lt;https://cern.ch&gt;];
+mtron&gt; *&lt;https://cern.ch/lhc?mimeq=application/json&gt;
+==&gt;rec::[status=&gt;operational,
+         circumference=&gt;meter::26659.0,
+         beam=&gt;[1=&gt;[...],2=&gt;[...]],
+         ...]
+</code></pre>
 <p><strong>MARKO</strong>  Oh, neat. It’s a ring.</p>
 <p><strong>STYNX</strong>  A physical ring or an algebraic ring?</p>
 <p><strong>MARKO</strong>  Well, that’s what I’m wondering.</p>
