@@ -386,8 +386,8 @@ public interface Lst extends Poly<Lst, List<Obj>> {
         }
 
         /**
-         * Rotate each word by its own length and collect the sum again. A nested lst letter
-         * moves as one slot. The processor carries the outer point of the lhs.
+         * Rotate each word by {@code k} positions modulo its own length and collect the sum again.
+         * A nested lst letter moves as one slot. The processor carries the outer point of the lhs.
          */
         public static Lst rot(final Lst lhs, final long k) {
             return sum(words(lhs.lstValue(), cInt.ONE()).entrySet().stream().map(term -> {
