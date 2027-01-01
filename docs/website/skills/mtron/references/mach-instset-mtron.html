@@ -242,9 +242,12 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="math"/>/m/math</a>
                         <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/math-instset-mtron.html">doc</a></span>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_strct.html"><img
-                            src="../../../images/icons/space/strct-icon.svg" class="isa-row icon-color me-2"
-                            alt="strct"/>/m/strct</a></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../../../instset/m_strct.html"><img
+                                src="../../../images/icons/space/strct-icon.svg" class="isa-row icon-color me-2"
+                                alt="strct"/>/m/strct</a>
+                        <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/strct-instset-mtron.html">doc</a></span>
+                    </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../../../instset/m_sys.html"><img
                                 src="../../../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
@@ -1031,8 +1034,8 @@ mtron&gt; [a=&gt;b,b=&gt;c]{+}
 <pre><code class="language-mtron">mtron&gt; */m/mach/component/processor?docq
 ==&gt;docs::[obj=&gt;processor::T,
           args=&gt;[
-           {?}tracer=&gt;&quot;the processor's diagnostics (tracer::T), as the compiler's ...&quot;,
            {?}analyzer=&gt;&quot;the processor's statistics (analyzer::T), the machine's eva...&quot;,
+           {?}tracer=&gt;&quot;the processor's diagnostics (tracer::T), as the compiler's ...&quot;,
            {?}comp=&gt;'the computers this processor minted, one per evaluation, by...',
            {?}fail=&gt;&quot;the machine's fail stack: an uncaught fail raised outside a...&quot;],
           desc=&gt;&quot;the processor contract of machine::T — a machine's executio...&quot;]
@@ -1166,11 +1169,11 @@ analysis, pulled on demand (the mtron form of a recording rule):</p>
 <pre><code class="language-mtron">mtron&gt; */m/mach/thread?docq
 ==&gt;docs::[obj=&gt;/m/mach/thread::T,
           args=&gt;[
+           {?}source=&gt;'what spawned the thread, pointed to by its vid: the thread ...',
+           {?}rhs=&gt;'the right-hand side: the last result the thread produced, p...',
            code=&gt;&quot;the thread's executing code&quot;,
            {?}time=&gt;'the datetime::T when the thread was started',
-           {?}loop=&gt;'delay to repeat code evaluation (default is evaluate once)',
-           {?}source=&gt;'what spawned the thread, pointed to by its vid: the thread ...',
-           {?}rhs=&gt;'the right-hand side: the last result the thread produced, p...'],
+           {?}loop=&gt;'delay to repeat code evaluation (default is evaluate once)'],
           desc=&gt;'the thread base type']
 </code></pre>
 <table>
@@ -1395,10 +1398,10 @@ while its dispatch answers a ping, a server while its socket is bound. <code>*~:
 <pre><code class="language-mtron">mtron&gt; */m/mach/network_supervisor?docq
 ==&gt;docs::[obj=&gt;network_supervisor::T,
           args=&gt;[
-           status=&gt;&quot;the supervisor thread's state: run, pause, or stop&quot;,
-           {?}retrying=&gt;'active reconnects by peer key: failures completed, status w...',
            last=&gt;'check: time the latest check began; failure: peer and time ...',
-           retry=&gt;'maximum consecutive failed reconnects per peer (default 5, ...'],
+           retry=&gt;'maximum consecutive failed reconnects per peer (default 5, ...',
+           status=&gt;&quot;the supervisor thread's state: run, pause, or stop&quot;,
+           {?}retrying=&gt;'active reconnects by peer key: failures completed, status w...'],
           desc=&gt;&quot;the per-level reconciler that keeps a network's index true:...&quot;,
           example=&gt;['network_supervisor::[=&gt;] [-- start supervising the current ...']]
 </code></pre>

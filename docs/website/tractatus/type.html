@@ -242,9 +242,12 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="math"/>/m/math</a>
                         <span class="article-formats"><a class="article-format" href="../skills/mtron/references/math-instset-mtron.html">doc</a></span>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_strct.html"><img
-                            src="../images/icons/space/strct-icon.svg" class="isa-row icon-color me-2"
-                            alt="strct"/>/m/strct</a></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../instset/m_strct.html"><img
+                                src="../images/icons/space/strct-icon.svg" class="isa-row icon-color me-2"
+                                alt="strct"/>/m/strct</a>
+                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/strct-instset-mtron.html">doc</a></span>
+                    </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../instset/m_sys.html"><img
                                 src="../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
@@ -1337,6 +1340,7 @@ Theories (mtron types): <code>ring_theory</code>, <code>field_theory</code>, <co
                   pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
                   obj=&gt;/m/instset::[q=&gt;[,]]]],
                 type=&gt;[
+                 str::T@/m/strct/histo_str,
                  str::T@/m/strct/mtrx_str,
                  str::T@/m/strct/pipe_str,
                  rec::T[?[&lt;#{*}&gt;::T=&gt;#{+}::T]][ctor?adj_rec&lt;=(#{*}::T){&lt;j&gt;}]@/m/strct/adj_rec,
@@ -1344,8 +1348,10 @@ Theories (mtron types): <code>ring_theory</code>, <code>field_theory</code>, <co
                  rec[{*}#]::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)][ctor?binary_rec&lt;=(#{*}::T){&lt;j&gt;}]@/m/strct/binary_rec],
                 inst=&gt;[
                  as?pipe_str&lt;=uri(pipe_str::T){&lt;j&gt;},
+                 as?histo_str&lt;=int{*}(histo_str::T){&lt;j&gt;},
                  as?pipe_str&lt;=lst{*}(pipe_str::T){&lt;j&gt;},
                  as?pipe_str&lt;=adj_rec(pipe_str::T){&lt;j&gt;},
+                 as?mtrx_str&lt;=lst(mtrx_str::T){&lt;j&gt;},
                  as?mtrx_str&lt;=adj_rec(mtrx_str::T){&lt;j&gt;},
                  as?adj_rec&lt;=mtrx_str(adj_rec::T){&lt;j&gt;}]]@/m/strct</code></pre>
 </div>

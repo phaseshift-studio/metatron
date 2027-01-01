@@ -242,9 +242,12 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="math"/>/m/math</a>
                         <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/math-instset-mtron.html">doc</a></span>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_strct.html"><img
-                            src="../../../images/icons/space/strct-icon.svg" class="isa-row icon-color me-2"
-                            alt="strct"/>/m/strct</a></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../../../instset/m_strct.html"><img
+                                src="../../../images/icons/space/strct-icon.svg" class="isa-row icon-color me-2"
+                                alt="strct"/>/m/strct</a>
+                        <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/strct-instset-mtron.html">doc</a></span>
+                    </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../../../instset/m_sys.html"><img
                                 src="../../../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
@@ -1039,17 +1042,17 @@ mtron&gt; 1.plus(_)                      [-- 2  (underscore is the identity func
 mtron&gt; 1 + 2                          [-- sugar sytnax for previous --]
 ==&gt;3
 mtron&gt; {1,2,3}.plus(2)                [-- {3,4,5} (applied to each obj in the stream) --]
-==&gt;3
 ==&gt;4
 ==&gt;5
+==&gt;3
 mtron&gt; {1,2,3}.mult(10)               [-- {10,20,30} --]
-==&gt;10
 ==&gt;20
 ==&gt;30
+==&gt;10
 mtron&gt; {1,2,3} * 10                   [-- sugar syntax for previous --]
-==&gt;10
 ==&gt;20
 ==&gt;30
+==&gt;10
 mtron&gt; 1.plus(1.plus(1))              [-- 3 (nested) --]
 ==&gt;3
 mtron&gt; {1,2,3,4}.prod()               [-- 24 --]
@@ -1068,9 +1071,9 @@ mtron&gt; {1,2,3,4,5}.reduce(|plus(0))   [-- 15 (| necessary to block evaluation
 <pre><code class="language-mtron">mtron&gt; 1.plus(_)                   [-- 2 --]
 ==&gt;2
 mtron&gt; {1,2,3}.map(_).plus(2)      [-- {3,4,5} --]
-==&gt;3
 ==&gt;4
 ==&gt;5
+==&gt;3
 </code></pre>
 <p><strong>compound ops:</strong> <code>inst?rng&lt;=dom(args){body}</code> for inline insts (lambdas):</p>
 <pre><code class="language-mtron">mtron&gt; {1,2,3}.inst?int&lt;=int(a=&gt;plus(2)){ plus(*a) }      [-- {4,8,18} --]
@@ -1371,19 +1374,19 @@ mtron&gt; posint::-1           [-- refused: a predicate-only type has no constru
 <hr />
 <h3>8. mapping &amp; filtering</h3>
 <pre><code class="language-mtron">mtron&gt; {1,2,3,4}.map(+2)                [-- {3,4,5,6} --]
+==&gt;4
 ==&gt;6
 ==&gt;3
-==&gt;4
 ==&gt;5
 mtron&gt; {1,2,3,4}.map(_).plus(2)         [-- same --]
+==&gt;4
 ==&gt;6
 ==&gt;3
-==&gt;4
 ==&gt;5
 mtron&gt; {1,2,3,4}.map(map(+2))           [-- nested --]
+==&gt;4
 ==&gt;6
 ==&gt;3
-==&gt;4
 ==&gt;5
 mtron&gt; {1,2,3}.is(gt(1))                [-- {2,3}  (filter: keep the members the predicate admits) --]
 ==&gt;2
@@ -1447,8 +1450,8 @@ not. A rec predicate matches structurally — the value's field is checked again
 ==&gt;[a=&gt;2]
 ==&gt;[a=&gt;3]
 mtron&gt; {[a=&gt;1],[a=&gt;2],[a=&gt;3]}?[a=&gt;is(lt(3))]   [-- {[a=&gt;1],[a=&gt;2]}  (the same shape admits the low fields) --]
-==&gt;[a=&gt;2]
 ==&gt;[a=&gt;1]
+==&gt;[a=&gt;2]
 </code></pre>
 <p><strong><code>isa()</code> is for uris, not values.</strong> Its live row is <code>where?uri&lt;=uri(rec)</code>: the arg is a profile over the uri's
 fields, the uri is projected against it, and the uri passes through only when the projection agrees with the
@@ -1475,11 +1478,11 @@ stream of uris, rels or recs into one polynomial, their sum, which split (<code>
 mtron&gt; {&lt;x/a&gt;,&lt;x/b&gt;}&gt;-                      [-- &lt;x/{a,b}&gt;  (uris collect into their sum) --]
 ==&gt;&lt;x/{a,b}&gt;
 mtron&gt; {(1=&gt;2),(1=&gt;3),(2=&gt;4)}&gt;-             [-- {1=&gt;{2,3},2=&gt;4}  (rels collect into their sum, one rel per head) --]
-==&gt;1=&gt;{2,3}
 ==&gt;2=&gt;4
+==&gt;1=&gt;{2,3}
 mtron&gt; {[a=&gt;1],[a=&gt;2]}&gt;-                    [-- [a=&gt;{1,2}]  (recs collect into one rec) --]
-==&gt;[a=&gt;2]
 ==&gt;[a=&gt;1]
+==&gt;[a=&gt;2]
 mtron&gt; {1,2}&gt;-[3,4]                         [-- [1,2,3,4]  (the barrier joins into the existing lst) --]
 ==&gt;[1,2,3,4]
 mtron&gt; {1,2,3}&gt;-1                           [-- {1,1,2,3}  (1 is added to the stream) --]
@@ -1487,7 +1490,8 @@ mtron&gt; {1,2,3}&gt;-1                           [-- {1,1,2,3}  (1 is added to 
 ==&gt;2
 ==&gt;3
 mtron&gt; {(a=&gt;1),(b=&gt;2)}&gt;-[b=&gt;2]             [-- [a=&gt;1, b=&gt;{2}2]  (the incoming 2 stacks under the existing 2 as a coefficient) --]
-==&gt;[a=&gt;1,b=&gt;{2}2]
+==&gt;[a=&gt;1,b=&gt;2]
+==&gt;[b=&gt;{2}2]
 mtron&gt; {(a=&gt;c),(a=&gt;d),(b=&gt;c)}&gt;-[=&gt;]        [-- [a=&gt;{c,d}, b=&gt;c]  (a rec of rels gathers a domain's ranges: rec's own sum, [a=&gt;c] + [a=&gt;d] + [b=&gt;c]) --]
 ==&gt;[a=&gt;d]
 ==&gt;[a=&gt;c,b=&gt;c]
@@ -1983,9 +1987,9 @@ zero.
 Meet takes the lesser point and join takes the greater. A stream end contributes each of its terms.
 A nested path retains its brackets and the type of each arrow. The lattice has no bottom or top.</p>
 <pre><code class="language-mtron">mtron&gt; {a=&gt;b,b=&gt;c}.join({b=&gt;c,c=&gt;d})   [-- the common arrow occurs once --]
-==&gt;a=&gt;b
 ==&gt;{2}(b=&gt;c)
 ==&gt;{2}(c=&gt;d)
+==&gt;a=&gt;b
 mtron&gt; {a=&gt;b,b=&gt;c}.meet({b=&gt;c,c=&gt;d})   [-- the common arrow --]
 ==&gt;b=&gt;c
 mtron&gt; {a=&gt;b}.meet({c=&gt;d})              [-- the zero --]
@@ -2022,9 +2026,9 @@ mtron&gt; &gt;-.sum()                       [-- sum flattens the coefficient bar
 </code></pre>
 <p>Collections distribute operations:</p>
 <pre><code class="language-mtron">mtron&gt; {1,2,3}.plus(2)                [-- {3,4,5} --]
-==&gt;3
 ==&gt;4
 ==&gt;5
+==&gt;3
 mtron&gt; {1,2,3}&gt;-                      [-- unmerge — flattens barriers --]
 ==&gt;1
 ==&gt;2
@@ -2250,10 +2254,10 @@ mtron&gt; {1,2,3,4}-&lt;[plus(1), plus(10)]&gt;-    [-- 2, 11, 3, 12, 4, 13, 5, 
 ==&gt;11
 ==&gt;3
 ==&gt;12
-==&gt;4
-==&gt;13
 ==&gt;5
 ==&gt;14
+==&gt;4
+==&gt;13
 mtron&gt; {1,2,3,4}.skip(1).take(2)           [-- {2,3}  (window: drop the first, keep two) --]
 ==&gt;2
 ==&gt;3

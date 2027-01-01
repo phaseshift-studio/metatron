@@ -242,9 +242,12 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                                 alt="math"/>/m/math</a>
                         <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/math-instset-mtron.html">doc</a></span>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_strct.html"><img
-                            src="../../../images/icons/space/strct-icon.svg" class="isa-row icon-color me-2"
-                            alt="strct"/>/m/strct</a></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../../../instset/m_strct.html"><img
+                                src="../../../images/icons/space/strct-icon.svg" class="isa-row icon-color me-2"
+                                alt="strct"/>/m/strct</a>
+                        <span class="article-formats"><a class="article-format" href="../../../skills/mtron/references/strct-instset-mtron.html">doc</a></span>
+                    </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../../../instset/m_sys.html"><img
                                 src="../../../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
@@ -654,7 +657,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </script>
 <main class="container my-4 flex-grow-1">    <div class="skill-doc mb-4">
         <h1 class="skill-title mb-1">strct instruction set</h1>
-        <small>Six experiments with branching, point and span coefficients, Hadamard application and pipe_str drawings.</small><br/>
+        <small>Nine experiments with branching, point and span coefficients, Hadamard application, weighted point plots, matrices and factored fURIs.</small><br/>
         <a href="strct-instset-mtron.md" class="text-decoration-none text-light small"><i class="bi bi-file-earmark-code me-1"></i>strct-instset-mtron.md</a>
     </div>
     <div class="markdown-body">
@@ -669,11 +672,13 @@ K=f_1+\cdots+f_k,\qquad X_n=X_0K^n.
 histories reached it in these experiments. An interval such as <code>{0,3}</code> also emits the seed and the intermediate
 answers. Select an experiment to inspect its kernel and terminal output.</p>
 <laboratory>
-<experiment id="pascal" plot="counts">
+<experiment id="pascal">
 <h3>Pascal's triangle</h3>
 <p><strong>Kernel.</strong> \(K(x)=\{x,x+1\}\). At each step the walker rests or moves one unit to the right.</p>
-<div hidden data-thumbnail="==&gt;0&#10;==&gt;{10}1&#10;==&gt;{45}2&#10;==&gt;{120}3&#10;==&gt;{210}4&#10;==&gt;{252}5&#10;==&gt;{210}6&#10;==&gt;{120}7&#10;==&gt;{45}8&#10;==&gt;{10}9&#10;==&gt;10"></div>
-<pre><code class="language-mtron">mtron&gt; 0.{10}{id(),plus(1)}
+<div hidden data-thumbnail="==&gt;histo_str::&quot;&quot;&quot;&#10;   252│                 █&#10;      │              ▅  █  ▅&#10;      │              █  █  █&#10;      │              █  █  █&#10;      │           ▆  █  █  █  ▆&#10;      │           █  █  █  █  █&#10;      │        ▃  █  █  █  █  █  ▃&#10;      │  ▁  ▃  █  █  █  █  █  █  █  ▃  ▁&#10;      └─────────────────────────────────&#10;         0  1  2  3  4  5  6  7  8  9 10&#10;   &quot;&quot;&quot;"></div>
+<pre><code class="language-mtron">mtron&gt; import(/m/strct,strct)
+...
+mtron&gt; 0.{10}{id(),plus(1)}
 ==&gt;0
 ==&gt;{10}1
 ==&gt;{45}2
@@ -685,6 +690,19 @@ answers. Select an experiment to inspect its kernel and terminal output.</p>
 ==&gt;{45}8
 ==&gt;{10}9
 ==&gt;10
+mtron&gt; 0.{10}{id(),plus(1)}.as?&lt;=int{*}(histo_str::T)
+==&gt;histo_str::&quot;&quot;&quot;
+   252│                 █
+      │              ▅  █  ▅
+      │              █  █  █
+      │              █  █  █
+      │           ▆  █  █  █  ▆
+      │           █  █  █  █  █
+      │        ▃  █  █  █  █  █  ▃
+      │  ▁  ▃  █  █  █  █  █  █  █  ▃  ▁
+      └─────────────────────────────────
+         0  1  2  3  4  5  6  7  8  9 10
+   &quot;&quot;&quot;
 mtron&gt; 0.{10}{id(),plus(1)}.count()
 ==&gt;1024
 mtron&gt; 0.{10}{id(),plus(1)}.dedup().count()
@@ -692,6 +710,10 @@ mtron&gt; 0.{10}{id(),plus(1)}.dedup().count()
 </code></pre>
 <p>There are \(2^{10}=1024\) walks and eleven destinations. The point coefficient of 5 is 252.
 Choosing which five of the ten steps went to the right specifies a walk completely.</p>
+<p>The conversion <code>as?histo_str&lt;=int{*}(histo_str::T)</code> gathers the stream into a single drawing.
+Each observed integer labels one bar. Its height represents the sum of its point coefficients,
+which must be exact and nonnegative. The largest frequency labels the vertical axis. Even a single
+walk at either extreme leaves a mark.</p>
 <p><strong>Experiment.</strong> Replace <code>{10}</code> with <code>{0,10}</code>. The count now includes walks of every length from zero through ten.
 What does the point coefficient of 5 count?</p>
 </experiment>
@@ -721,82 +743,82 @@ read directly from the binary representation of 5, padded on the left with zeros
 </code></pre>
 <p><strong>Experiment.</strong> Change both multipliers to 3. Which ternary digit is absent from every destination?</p>
 </experiment>
-<experiment id="plane" plot="points">
+<experiment id="plane">
 <h3>A walk in the plane</h3>
 <p><strong>Kernel.</strong> \(K(x,y)=\{(x,y),(x+1,y),(x,y+1)\}\). The walker rests, moves east or moves north.
 Hadamard application (<code>==</code>) applies the instruction in each slot to the corresponding coordinate.</p>
-<div hidden data-thumbnail="==&gt;[0,0]&#10;==&gt;{2}[1,0]&#10;==&gt;{2}[0,1]&#10;==&gt;[2,0]&#10;==&gt;{2}[1,1]&#10;==&gt;[0,2]"></div>
-<pre><code class="language-mtron">mtron&gt; [0,0].{2}{id(),==[+1,_],==[_,+1]}
+<div hidden data-thumbnail="==&gt;pnt_str::&quot;&quot;&quot;&#10;   ○&#10;   &#10;   &#10;   &#10;   &#10;   &#10;   &#10;   ●             ●&#10;   &#10;   &#10;   &#10;   &#10;   &#10;   &#10;   ○             ●             ○&#10;   &quot;&quot;&quot;"></div>
+<pre><code class="language-mtron">mtron&gt; import(/m/strct,strct)
+...
+mtron&gt; [0,0].{2}{id(),==[+1,_],==[_,+1]}
 ==&gt;[0,0]
 ==&gt;{2}[1,0]
 ==&gt;{2}[0,1]
 ==&gt;[2,0]
 ==&gt;{2}[1,1]
 ==&gt;[0,2]
+mtron&gt; [0,0].{2}{id(),==[+1,_],==[_,+1]}.as?&lt;=lst{*}(pnt_str::T)
+==&gt;pnt_str::&quot;&quot;&quot;
+   ○
+   
+   
+   
+   
+   
+   
+   ●             ●
+   
+   
+   
+   
+   
+   
+   ○             ●             ○
+   &quot;&quot;&quot;
 </code></pre>
 <p>East followed by north and north followed by east meet at <code>[1,1]</code>. The point coefficient of the pair
-records both orders. The nine histories occupy six positions.</p>
+records both orders. The nine histories occupy six positions. A hollow circle marks one history
+and a solid disk marks two in this plot.</p>
+<p>The conversion gathers finite integer or real pairs onto a common grid with north at the top.
+Each cell sums the exact nonnegative point coefficients that land there. The heaviest cell sets
+the scale for the marks <code>· ∘ ○ ◉ ●</code>.</p>
 <p><strong>Experiment.</strong> Add a fourth alternative, <code>==[+1,+1]</code>. How many two-step walks now reach <code>[1,1]</code>?</p>
 </experiment>
-<experiment id="triangle" plot="points">
+<experiment id="triangle">
 <h3>The Sierpiński triangle</h3>
 <p><strong>Kernel.</strong> \(K(x,y)=\{(2x,2y),(2x+1,2y),(2x,2y+1)\}\). Each step appends a binary digit to both
 coordinates. At most one of the two digits can be 1.</p>
-<div hidden data-thumbnail="==&gt;[0,0]&#10;==&gt;[1,0]&#10;==&gt;[0,1]&#10;==&gt;[2,0]&#10;==&gt;[3,0]&#10;==&gt;[2,1]&#10;==&gt;[0,2]&#10;==&gt;[1,2]&#10;==&gt;[0,3]&#10;==&gt;[4,0]&#10;==&gt;[5,0]&#10;==&gt;[4,1]&#10;==&gt;[6,0]&#10;==&gt;[7,0]&#10;==&gt;[6,1]&#10;==&gt;[4,2]&#10;==&gt;[5,2]&#10;==&gt;[4,3]&#10;==&gt;[0,4]&#10;==&gt;[1,4]&#10;==&gt;[0,5]&#10;==&gt;[2,4]&#10;==&gt;[3,4]&#10;==&gt;[2,5]&#10;==&gt;[0,6]&#10;==&gt;[1,6]&#10;==&gt;[0,7]"></div>
-<pre><code class="language-mtron">mtron&gt; [0,0].{3}{==[* 2,* 2],
-                   ==[mult(2).plus(1),* 2],
-                   ==[* 2,mult(2).plus(1)]}
-==&gt;[0,0]
-==&gt;[1,0]
-==&gt;[0,1]
-==&gt;[2,0]
-==&gt;[3,0]
-==&gt;[2,1]
-==&gt;[0,2]
-==&gt;[1,2]
-==&gt;[0,3]
-==&gt;[4,0]
-==&gt;[5,0]
-==&gt;[4,1]
-==&gt;[6,0]
-==&gt;[7,0]
-==&gt;[6,1]
-==&gt;[4,2]
-==&gt;[5,2]
-==&gt;[4,3]
-==&gt;[0,4]
-==&gt;[1,4]
-==&gt;[0,5]
-==&gt;[2,4]
-==&gt;[3,4]
-==&gt;[2,5]
-==&gt;[0,6]
-==&gt;[1,6]
-==&gt;[0,7]
+<div hidden data-thumbnail="==&gt;pnt_str::&quot;&quot;&quot;&#10;   ●&#10;   ● ●&#10;   ●   ●&#10;   ● ● ● ●&#10;   ●       ●&#10;   ● ●     ● ●&#10;   ●   ●   ●   ●&#10;   ● ● ● ● ● ● ● ●&#10;   ●               ●&#10;   ● ●             ● ●&#10;   ●   ●           ●   ●&#10;   ● ● ● ●         ● ● ● ●&#10;   ●       ●       ●       ●&#10;   ● ●     ● ●     ● ●     ● ●&#10;   ●   ●   ●   ●   ●   ●   ●   ●&#10;   ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ●&#10;   &quot;&quot;&quot;"></div>
+<pre><code class="language-mtron">mtron&gt; import(/m/strct,strct)
+...
 mtron&gt; [0,0].{4}{==[* 2,* 2],
                  ==[mult(2).plus(1),* 2],
-                 ==[* 2,mult(2).plus(1)]}.dedup().count()
+                 ==[* 2,mult(2).plus(1)]}.
+           to?&lt;=lst{*}(points);
+mtron&gt; *points.as(pnt_str::T)
+==&gt;pnt_str::&quot;&quot;&quot;
+   ●
+   ● ●
+   ●   ●
+   ● ● ● ●
+   ●       ●
+   ● ●     ● ●
+   ●   ●   ●   ●
+   ● ● ● ● ● ● ● ●
+   ●               ●
+   ● ●             ● ●
+   ●   ●           ●   ●
+   ● ● ● ●         ● ● ● ●
+   ●       ●       ●       ●
+   ● ●     ● ●     ● ●     ● ●
+   ●   ●   ●   ●   ●   ●   ●   ●
+   ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ●
+   &quot;&quot;&quot;
+mtron&gt; *points.dedup().count()
 ==&gt;81
 </code></pre>
-<p>After two steps, the two walks that met at <code>[1,1]</code> end at <code>[2,1]</code> and <code>[1,2]</code>. The preview shows depth three. At depth four, the 81 distinct endpoints
-form the following pattern, with the origin at the lower left. A disk marks a pair with no shared 1 bit.</p>
-<pre><code class="language-text">● · · · · · · · · · · · · · · ·
-● ● · · · · · · · · · · · · · ·
-● · ● · · · · · · · · · · · · ·
-● ● ● ● · · · · · · · · · · · ·
-● · · · ● · · · · · · · · · · ·
-● ● · · ● ● · · · · · · · · · ·
-● · ● · ● · ● · · · · · · · · ·
-● ● ● ● ● ● ● ● · · · · · · · ·
-● · · · · · · · ● · · · · · · ·
-● ● · · · · · · ● ● · · · · · ·
-● · ● · · · · · ● · ● · · · · ·
-● ● ● ● · · · · ● ● ● ● · · · ·
-● · · · ● · · · ● · · · ● · · ·
-● ● · · ● ● · · ● ● · · ● ● · ·
-● · ● · ● · ● · ● · ● · ● · ● ·
-● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ●
-</code></pre>
+<p>After two steps, the two walks that met at <code>[1,1]</code> end at <code>[2,1]</code> and <code>[1,2]</code>. At depth four,
+all 81 histories have distinct endpoints. Each disk marks a pair with no shared 1 bit.</p>
 <p><strong>Experiment.</strong> Supply the missing pair of digits with <code>==[mult(2).plus(1),mult(2).plus(1)]</code>.
 Predict the number of occupied positions in the square before running the count.</p>
 </experiment>
@@ -868,6 +890,220 @@ mtron&gt; [-1.0,1.0]==[{0,3}plus(0.5),{0,3}plus(0.5)]
 Only the first expression pairs the endpoints by time.</p>
 <p><strong>Experiment.</strong> Set the second and fourth slots of the window transformation to <code>_</code>. At what horizontal
 step size do successive windows cease to overlap in area?</p>
+</experiment>
+<experiment id="oak">
+<h3>An oak draws itself</h3>
+<p><strong>Kernel.</strong> \(K(v)=v/\mathrm{left}+v/\mathrm{right}\). A step follows either child. The oak supplies
+both the starting point and the rule for finding the next generation.</p>
+<pre><code class="language-mtron">mtron&gt; import(/m/strct,strct)
+...
+mtron&gt; tree -&gt; rec[{left,right}{+}]::T@tree
+==&gt;rec[{left,right}{+}]::T@/phaseshift/clstr/topo/tree
+mtron&gt; oak -&gt; tree::[val=&gt;1,
+                     left=&gt;[val=&gt;2,
+                            left=&gt;[val=&gt;4,
+                                   left=&gt;[val=&gt;7,
+                                          left=&gt;[val=&gt;11],
+                                          right=&gt;[val=&gt;12]],
+                                   right=&gt;[val=&gt;8]],
+                            right=&gt;[val=&gt;5]],
+                     right=&gt;[val=&gt;3,
+                             right=&gt;[val=&gt;6,
+                                     left=&gt;[val=&gt;9],
+                                     right=&gt;[val=&gt;10]]]]@oak
+==&gt;tree::[val=&gt;1,
+          left=&gt;[
+           val=&gt;2,
+           left=&gt;[
+            val=&gt;4,
+            left=&gt;[
+             val=&gt;7,
+             left=&gt;[val=&gt;11],
+             right=&gt;[val=&gt;12]],
+            right=&gt;[val=&gt;8]],
+           right=&gt;[val=&gt;5]],
+          right=&gt;[
+           val=&gt;3,
+           right=&gt;[val=&gt;6,left=&gt;[val=&gt;9],right=&gt;[val=&gt;10]]]]@oak
+mtron&gt; *oak&gt;&gt;val
+==&gt;1
+==&gt;2
+==&gt;3
+==&gt;4
+==&gt;5
+==&gt;6
+==&gt;7
+==&gt;8
+==&gt;9
+==&gt;10
+==&gt;11
+==&gt;12
+mtron&gt; *oak.as(tree[{left,right}{2}]::T)&gt;&gt;val
+==&gt;1
+==&gt;4
+==&gt;5
+==&gt;6
+</code></pre>
+<p>The first projection visits all twelve values. The second reads the root's own value and the values
+two steps away. Neither result says which parent holds 6.</p>
+<div hidden data-thumbnail="==&gt;pipe_str::&quot;&quot;&quot;&#10;   1&#10;   ├─► 2&#10;   │   ├─► 4&#10;   │   │   ├─► 7&#10;   │   │   │   ├─► 11&#10;   │   │   │   └─► 12&#10;   │   │   └─► 8&#10;   │   └─► 5&#10;   └─► 3&#10;       └─► 6&#10;           ├─► 9&#10;           └─► 10&#10;   &quot;&quot;&quot;"></div>
+<pre><code class="language-mtron">mtron&gt; |inst?adj_rec&lt;=rec(){
+         as(rec::T).{*}&gt;&gt;{left,right}.
+           -&lt;[&gt;&gt;val =&gt; &gt;&gt;{left,right}&gt;&gt;val].
+           sum().as(adj_rec::T)}@branches
+==&gt;inst?adj_rec&lt;=rec(){
+     as(rec::T).{*}rshift({left,right}).split([rshift(val)=&gt;rshift({left,right}).rshift(val)]).sum().
+     as(adj_rec::T) }
+mtron&gt; *oak.branches()
+==&gt;adj_rec::[1=&gt;{2,3},
+             2=&gt;{4,5},
+             3=&gt;6,
+             4=&gt;{7,8},
+             6=&gt;{9,10},
+             7=&gt;{11,12}]
+mtron&gt; *oak.branches().as(pipe_str::T)
+==&gt;pipe_str::&quot;&quot;&quot;
+   1
+   ├─► 2
+   │   ├─► 4
+   │   │   ├─► 7
+   │   │   │   ├─► 11
+   │   │   │   └─► 12
+   │   │   └─► 8
+   │   └─► 5
+   └─► 3
+       └─► 6
+           ├─► 9
+           └─► 10
+   &quot;&quot;&quot;
+</code></pre>
+<p>Casting to <code>rec::T</code> makes each projection local. The span <code>{*}</code> starts at the root and follows
+children until none remain. At each step, <code>-&lt;</code> pairs the parent's value with its children's values.
+The sum collects these relations into an adjacency record. A leaf appears only as a destination.</p>
+<pre><code class="language-mtron">mtron&gt; cell -&gt; rec::T[?[val=&gt;int::T]]@cell
+==&gt;rec::T[?[val=&gt;int::T]]@cell
+mtron&gt; |inst?cell&lt;=cell(){ &gt;&gt;= [val=&gt;plus(100)] }@grow
+==&gt;inst?cell&lt;=cell(){update([val=&gt;plus(100)])}
+mtron&gt; *oak.as(tree[{left,right}{1,2}]::T).grow().branches().as(pipe_str::T)
+==&gt;pipe_str::&quot;&quot;&quot;
+   1
+   ├─► 102
+   │   ├─► 104
+   │   │   ├─► 7
+   │   │   │   ├─► 11
+   │   │   │   └─► 12
+   │   │   └─► 8
+   │   └─► 105
+   └─► 103
+       └─► 106
+           ├─► 9
+           └─► 10
+   &quot;&quot;&quot;
+</code></pre>
+<p>Only the first two generations below the root gain 100. The path from 1 to 12 now passes
+through 102, 104 and 7. The span ends at 104, but the drawing continues to the leaves.</p>
+<p><strong>Experiment.</strong> Change the value of leaf 12 to 11. The drawing uses values as vertex identifiers.
+What information disappears when two places in the oak share a name?</p>
+</experiment>
+<experiment id="layers">
+<h3>Width, height, and depth</h3>
+<p><strong>Kernel.</strong> Each span repeats a value along the axis available at its closing bracket.
+Moving a bracket changes the shape of the result. Both expressions below contain 24 copies of 3.</p>
+<pre><code class="language-mtron">mtron&gt; import(/m/strct,strct)
+...
+mtron&gt; [[[3{4}]{2}]{3}]
+==&gt;[[[3,3,3,3,3,3,3,3],
+     [3,3,3,3,3,3,3,3],
+     [3,3,3,3,3,3,3,3]]]
+mtron&gt; [[[3{4}]]{2}]{3}
+==&gt;[[[3,3,3,3],[3,3,3,3]],
+    [[3,3,3,3],[3,3,3,3]],
+    [[3,3,3,3],[3,3,3,3]]]
+</code></pre>
+<p>In the first expression, the span of two extends a row of four to eight. In the second,
+an extra enclosure makes the entire row the unit of repetition. The dimensions
+(width, height, depth) change from \((8,3,1)\) to \((4,2,3)\).</p>
+<div hidden data-thumbnail="==&gt;mtrx_str::&quot;&quot;&quot;&#10;   │ 3 3 3 3 3 3 3 3 │&#10;   │ 3 3 3 3 3 3 3 3 │&#10;   │ 3 3 3 3 3 3 3 3 │&#10;   &quot;&quot;&quot;"></div>
+<pre><code class="language-mtron">mtron&gt; [[[3{4}]{2}]{3}]&gt;&gt;0.as?&lt;=lst(mtrx_str::T)
+==&gt;mtrx_str::&quot;&quot;&quot;
+   │ 3 3 3 3 3 3 3 3 │
+   │ 3 3 3 3 3 3 3 3 │
+   │ 3 3 3 3 3 3 3 3 │
+   &quot;&quot;&quot;
+mtron&gt; [[[3{4}]]{2}]{3} &gt;=&lt; as(mtrx_str::T)
+==&gt;[mtrx_str::&quot;&quot;&quot;
+   │ 3 3 3 3 │
+   │ 3 3 3 3 │
+   &quot;&quot;&quot;,
+    mtrx_str::&quot;&quot;&quot;
+   │ 3 3 3 3 │
+   │ 3 3 3 3 │
+   &quot;&quot;&quot;,
+    mtrx_str::&quot;&quot;&quot;
+   │ 3 3 3 3 │
+   │ 3 3 3 3 │
+   &quot;&quot;&quot;]
+</code></pre>
+<p>The conversion takes one rectangular list of rows and aligns each column to its widest entry.
+One <code>&gt;=&lt;</code> applies the conversion to each layer. Three reach the integers.</p>
+<pre><code class="language-mtron">mtron&gt; [[[3{4}]]{2}]{3} &gt;=&lt;&gt;=&lt;&gt;=&lt; +100
+==&gt;[[[103,103,103,103],[103,103,103,103]],
+    [[103,103,103,103],[103,103,103,103]],
+    [[103,103,103,103],[103,103,103,103]]]
+</code></pre>
+<p><strong>Experiment.</strong> Replace <code>+100</code> with <code>({0,3}plus(100))</code>. What occupies each cell now?</p>
+</experiment>
+<experiment id="furi">
+<h3>One fURI, many paths</h3>
+<p><strong>Kernel.</strong> \(a(b(c+d)+e)z\). A sum offers a choice. A product connects the end of one
+path to the beginning of the next. How many paths reach <code>z</code>?</p>
+<div hidden data-thumbnail="==&gt;pipe_str::&quot;&quot;&quot;&#10;                  ╭── c ──╮&#10;         ╭── b/ ──┤       ├──────╮&#10;         │        ╰── d ──╯      │&#10;   /a/ ──┤                       ├── /z&#10;         ╰── e ──────────────────╯&#10;   &quot;&quot;&quot;"></div>
+<pre><code class="language-mtron">mtron&gt; import(/m/strct,strct)
+...
+mtron&gt; &lt;/a/{b/{c,d},e}/z&gt;.as(pipe_str::T)
+==&gt;pipe_str::&quot;&quot;&quot;
+                  ╭── c ──╮
+         ╭── b/ ──┤       ├──────╮
+         │        ╰── d ──╯      │
+   /a/ ──┤                       ├── /z
+         ╰── e ──────────────────╯
+   &quot;&quot;&quot;
+mtron&gt; &lt;/a/{b/{c,d},e}/z&gt;-&lt;
+==&gt;/a/b/c/z
+==&gt;/a/b/d/z
+==&gt;/a/e/z
+</code></pre>
+<p>The upper branch forks again. The lower branch goes straight through <code>e</code>. The drawing
+keeps the shared prefix and suffix in place. The split (<code>-&lt;</code>) lists the three paths separately.</p>
+<pre><code class="language-mtron">mtron&gt; &lt;/a/{b/{c,d},e}/z&gt;.deriv(/a/b).as(pipe_str::T)
+==&gt;pipe_str::&quot;&quot;&quot;
+       ╭── c ──╮
+   / ──┤       ├── /z
+       ╰── d ──╯
+   &quot;&quot;&quot;
+mtron&gt; &lt;/a/{b/{c,d},e}/z&gt;.conv().as(pipe_str::T)
+==&gt;pipe_str::&quot;&quot;&quot;
+        ╭── c/b ──╮
+   z/ ──┼── d/b ──┼── /a/
+        ╰── e ────╯
+   &quot;&quot;&quot;
+</code></pre>
+<p>The derivative leaves the paths still available after <code>/a/b</code>. The converse reverses the
+order of the data segments. The common exit through <code>z</code> becomes the common entrance.</p>
+<pre><code class="language-mtron">mtron&gt; &lt;//{1,2,3}::m1::{m2,m3}::/a/{b,c}/z&gt;.as(pipe_str::T)
+==&gt;pipe_str::&quot;&quot;&quot;
+        ╭── 1 ──╮            ╭── m2 ──╮           ╭── b ──╮
+   // ──┼── 2 ──┼── ::m1:: ──┤        ├── ::/a/ ──┤       ├── /z
+        ╰── 3 ──╯            ╰── m3 ──╯           ╰── c ──╯
+   &quot;&quot;&quot;
+mtron&gt; &lt;//{1,2,3}::m1::{m2,m3}::/a/{b,c}/z&gt;-&lt;.count()
+==&gt;12
+</code></pre>
+<p>The same rule applies across locations. Three authorities, two choices of machine below
+<code>m1</code> and two data paths give \(3\times2\times2=12\) references. Drawing and splitting a
+reference require no connection to any of the named machines.</p>
+<p><strong>Experiment.</strong> Replace <code>{b,c}</code> with <code>{b,{2}c}</code>. How many lanes appear in the drawing?
+How many paths does <code>count()</code> report?</p>
 </experiment>
 </laboratory>
 
