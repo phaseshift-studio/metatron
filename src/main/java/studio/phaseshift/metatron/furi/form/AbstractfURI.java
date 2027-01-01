@@ -923,7 +923,7 @@ public abstract class AbstractfURI implements fURI {
             return Singleton.NOOBJ;
         // the empty uri is the unit, as the uri ring's one is: the other as written, the points multiplied (<> times
         // ::b:::c is ::b:::c, where extended under the location its variable would be rooted)
-        if (this.isEmpty() && this.s().isOne())
+        if (this.isEmpty() && this.s().isOne() && !this.hasPoly())
             return other.p(this.p().mult(other.p()));
         if (other.hasBranches()) {
             // a term that branches() returns whole, one a coefficient ends (//h/{x{2},y} holds //h/x{2}) or a host a point
@@ -931,7 +931,7 @@ public abstract class AbstractfURI implements fURI {
             // multiplied again without end
             final List<fURI> terms = other.branches().toList();
             if (!(1 == terms.size() && other.equals(terms.getFirst())) && terms.stream().anyMatch(term ->
-                    term.isAbsolute() || null != term.host() || (term.hasMachine() && !other.hasMachine())))
+                    !term.poly().equals(other.poly()) || term.isAbsolute() || null != term.host() || (term.hasMachine() && !other.hasMachine())))
                 return fURI.Helper.sum(terms.stream().map(this::mult));
         }
         // and so is a sum on the left whose terms name authorities of their own: such terms share no path to extend,
@@ -948,9 +948,17 @@ public abstract class AbstractfURI implements fURI {
             // a term that branches() returns whole is a single term here too
             final List<fURI> terms = this.branches().toList();
             if (!(1 == terms.size() && this.equals(terms.getFirst())) && (hosted || terms.stream().anyMatch(term ->
-                    null != term.host() || (term.hasMachine() && !this.hasMachine())
+                    !term.poly().equals(this.poly()) || null != term.host() || (term.hasMachine() && !this.hasMachine())
                     || (other.hasMachine() && !term.path().isEmpty() && term.path().getFirst().isEmpty()))))
                 return fURI.Helper.sum(terms.stream().map(term -> term.mult(other)));
+        }
+        // A poly alone has an empty path but still contributes positions. Multiply the routes
+        // independently, then attach the ordered slots once, leaving each point and span as written.
+        if (this.hasPoly() || other.hasPoly()) {
+            final fURI product = this.polyLess().mult(other.polyLess());
+            if (product.isZero()) return product;
+            return product.poly(!this.hasPoly() ? other.poly() : !other.hasPoly() ? this.poly() :
+                    Stream.concat(this.poly().stream(), other.poly().stream()).toList());
         }
         // and so is a sum on the left whose last branch holds the empty uri, the product's unit, or a term that ends at a
         // separator (the root, a directory): the separator the other's data brings would follow it, rooting that data

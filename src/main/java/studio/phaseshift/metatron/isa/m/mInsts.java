@@ -1179,12 +1179,12 @@ public final class mInsts {
                 // cancels. a point before the lhs's brackets is the stream's point coefficient and rides it, one uri at a time,
                 // {-1}<a/b>.mult(<c/d>) being {-1}a/b/c/d. the extension holds one uri, so what follows types as before
                 InstBuilder.build()
-                        .tid(MULT_INST_TID, "concatenate the path of the argument uri onto the path of the lhs uri")
+                        .tid(MULT_INST_TID, "concatenate the paths and the poly positions of two uris")
                         .dom(URI_TID, "a uri")
                         .rng(URI_TID.maybe(), "the path extension")
                         .argLst(T(URI_TID.any()), "the rhs uri, of any point")
                         .body((lhs, inst) -> lhs.asUri().mult(uri(inst.arg(0).uriValue().p(inst.arg(0).uriValue().p().mult(inst.arg(0).c())))))
-                        .desc("a product function \\(f(x, y) \\mapsto xy\\): concatenates the rhs uri path onto the lhs uri path, an rhs authority as a hop that switches machines: //0 * //1/b is //0//1/b. a uri is a pair, its location and its data, so the hop goes in before the data, which concatenates: //a/b/c * //d/e is //a//d/b/c/e, and a //.. drops the stop before it: //1//2/c/d * //.. is //1/c/d")
+                        .desc("a product function \\(f(x, y) \\mapsto xy\\): concatenates the rhs uri path onto the lhs uri path, an rhs authority as a hop that switches machines: //0 * //1/b is //0//1/b. a uri is a pair, its location and its data, so the hop goes in before the data, which concatenates: //a/b/c * //d/e is //a//d/b/c/e, and a //.. drops the stop before it: //1//2/c/d * //.. is //1/c/d. poly positions concatenate independently, preserving their points and spans as written")
                         .law(Law.monoidic, Law.absorbing, Law.pure)
                         .create(),
                 InstBuilder.build()

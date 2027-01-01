@@ -155,8 +155,9 @@ public interface Uri extends Mono, Comparable<Uri> {
      * {@code <//0>.mult(<//1/b>)} is {@code <//0//1/b>}, a route, and only {@code <>} is the unit. A uri is a pair, its
      * location and its data (ruling 20, Marko 2026-12-05), so the hop goes in after this uri's hops and before its data,
      * the data concatenating: {@code <//a/b/c>.mult(<//d>)} is {@code <//a//d/b/c>}, and a {@code //..} drops the stop
-     * before it. The
-     * unit {@code <>}, read by its value whatever its vid, answers the other operand as written, its authority too, as
+     * before it. The poly positions concatenate independently of the path, preserving the coefficients of each
+     * position as written. For example, {@code <a[x]>.mult(<b[y{3}]>)} gives {@code <a/b[x,y{3}]>}.
+     * The unit {@code <>}, read by its value whatever its vid, answers the other operand as written, its authority too, as
      * the rewriter's unit removal leaves it. The uri of a hole absorbs a product on either side, and a hole a sum holds
      * as a term adds nothing to it ({@link Helper#withoutHoles}): {@code <a>.mult(<{b,noobj}>)} is {@code <a/b>}. This
      * uri's vid is kept, and the coefficients multiply.
