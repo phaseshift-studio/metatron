@@ -1747,7 +1747,8 @@ public interface Inst extends Call {
                 for (long t = 0; t < min[i] + extra; t++) {
                     if (next < given.size()) {
                         final Obj value = given.get(next++);
-                        laid.add(!slot.isType() || value.isObjCall() || acceptsArgument(type, value) ? literalArgument(type, value) :
+                        laid.add(!slot.isType() || value.isObjCall() || (acceptsDeclarationArgument(definition, slot, value)
+                                && acceptsArgument(type, value)) ? literalArgument(type, value) :
                                          fail("%s is not a %s (arg %s)", value, type, laid.size()));
                     } else
                         // an empty slot: an optional type ({?}) is nothing, a type is the lhs (applyArgs applies it)
@@ -1762,8 +1763,9 @@ public interface Inst extends Call {
 
         /** A declaration is a literal in a type slot. A blocking instruction also accepts patterns. */
         private static boolean acceptsDeclarationArgument(final Inst definition, final Obj slot, final Obj arg) {
-            return !arg.isType() || !slot.isType() || slot.asType().isGeneric() || slot.asType().isRootType()
-                    || TYPE_TID.equals(slot.tid().basePath()) || definition.tid().basePath().equals(AS_INST_TID)
+            return !arg.isType() || !slot.isType() || slot.asType().isGeneric() || ALL.equals(slot.tid().basePath())
+                    || TYPE_TID.equals(slot.tid().basePath()) || (definition.hasf() && null != definition.f().alignment()
+                    && definition.f().alignment().apart() == Alignment.Apart.FALSE)
                     || definition.isBlocking();
         }
 
@@ -1789,7 +1791,11 @@ public interface Inst extends Call {
          * </ul>
          */
         private static Obj bindParam(final Obj name, final Obj param, final Obj arg) {
-            if (!param.isObjCall()) return literalArgument(param, arg);
+            if (!param.isObjCall()) {
+                if (param.isType() && TYPE_TID.equals(param.tid().basePath()) && !arg.isObjCall() && !arg.isNoObj()
+                        && !acceptsArgument(param, arg)) return fail("%s is not a %s (%s)", arg, param, name);
+                return literalArgument(param, arg);
+            }
             if (!Helper.isConversion(param)) return param.apply(arg);
             if (arg.isNoObj()) return fail("missing argument %s for %s", name, param);
             return arg.isObjCall() ? arg.<Call>as().mult(param.as()) : param.apply(arg);

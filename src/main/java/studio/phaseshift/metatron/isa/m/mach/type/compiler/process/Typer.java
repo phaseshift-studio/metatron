@@ -694,8 +694,11 @@ public interface Typer extends Component, Compiler.Stage<Code> {
             // ranged over the generic B{*}, which the #{*} shortcut below misses. Its count is judged here, and where
             // inst_dom holds, its members are checked by the dom of the instruction that takes them
             if (obj instanceof LazyObjs) return obj.c().within(type.c());
-            if (obj.isType() && TYPE_TID.equals(type.tid().basePath()))
-                return type.acceptsDeclaration(obj.asType());
+            if (TYPE_TID.equals(type.tid().basePath())) {
+                if (obj.isType()) return type.acceptsDeclaration(obj.asType());
+                if (obj.isObjs()) return obj.c().within(type.c()) &&
+                        obj.stream().allMatch(o -> o.isType() && type.acceptsDeclaration(o.asType()));
+            }
             if (type.tid().poly().isEmpty()
                     // identity, not a claim: erasure is explicit here
                     && Type.Helper.testByIdentity(Obj.Helper.specificTypeId(obj), Obj.Helper.specificTypeId(type))

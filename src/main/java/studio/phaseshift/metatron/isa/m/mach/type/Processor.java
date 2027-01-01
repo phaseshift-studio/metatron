@@ -1021,7 +1021,8 @@ public interface Processor extends Component {
                 } catch (final Exception e) {
                     rhs = transientFail(MTronException.of(e));
                 }
-                if (Typer.Helper.instRng() && !isMonadicInst && !rhs.isType() && !rhs.isFail() && !clhs.isCaughtFail()
+                if (Typer.Helper.instRng() && !isMonadicInst && (!rhs.isType() || TYPE_TID.equals(cinst.rng().tid().basePath()))
+                        && !rhs.isFail() && !clhs.isCaughtFail()
                         && !Typer.Helper.domRngMatch(rhs, cinst.rng())) {
                     final Fail child = Poly.Helper.failChild(rhs);
                     final String text = String.format("%s rhs does not match inst range: %s : %s", cinst.tid().name(), Poly.Helper.mismatchText(cinst.rng(), rhs), cinst);

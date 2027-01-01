@@ -1936,7 +1936,7 @@ public interface Obj
                                                        .body((lhs, inst) -> str(Str.Helper.cleanString(lhs),
                                                                                 inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), null)).create(),
                                                InstBuilder.build().tid(AS_INST_TID).dom(A, "any obj").rng(B, "the lhs obj as the arg type")
-                                                       .argLst(TYPE_TYPE, "the type to cast to")
+                                                       .argLst(ALL_TYPE, "the type to cast to")
                                                        .desc("a type casting function \\(f(x) \\mapsto x'\\): the lhs as the arg type, built first by the type's constructor when it has one")
                                                        .body((lhs, inst) -> inst.arg(0).isType() ? lhs.as(inst.arg(0).asType()) :
                                                                fail(MTronException.of("%s is not a %s", lhs, inst.arg(0)))).create(),

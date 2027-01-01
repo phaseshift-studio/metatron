@@ -323,13 +323,18 @@ Coefficients can be negative as well, and they compose under the stream ring's a
 
 ## refinement, structure and name
 
-Each type has one parent, the type its tid names, and `type()` walks to it:
+A value's `type()` names its declaration. A declaration is itself an instance of `type::T`.
+The bracket in `type[int]::T` admits the declaration `int::T` and declarations that refine it.
+The instruction `parent()` walks one step up the refinement hierarchy.
 
 ```mtron_pre
 int::T[?>0]@posint
 posint::T[?>100]@hundreds
-hundreds::T.type().vid()            [-- posint --]
-hundreds::T.type().type().vid()     [-- /m/int --]
+29.type()                           [-- int::T --]
+int::T.type()                       [-- type[int]::T --]
+hundreds::T.isa(type[int]::T).vid() [-- hundreds --]
+hundreds::T.parent().vid()           [-- posint --]
+hundreds::T.parent().parent().vid()  [-- /m/int --]
 lcd(posint::T,hundreds::T).vid()    [-- posint: the most specific type both refine --]
 ```
 

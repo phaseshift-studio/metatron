@@ -337,6 +337,8 @@ public class SpecificitySelector extends Component.Base implements Selector {
                 if (userValue.isNoObj()) {
                     if (!entry.getKey().tid().isZeroable())
                         return false;
+                } else if (entry.getValue().isType() && Tokens.TYPE_TID.equals(entry.getValue().tid().basePath())) {
+                    if (!userValue.isType() || !entry.getValue().asType().acceptsDeclaration(userValue.asType())) return false;
                 } else if (!Obj.Helper.specificType(userValue).baseTypeID().bimatches(Obj.Helper.specificType(entry.getValue()).baseTypeID()))
                     return false;
             }

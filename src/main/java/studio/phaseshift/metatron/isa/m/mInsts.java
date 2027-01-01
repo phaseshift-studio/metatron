@@ -3920,9 +3920,7 @@ public final class mInsts {
                                                       .example("{1,'a',2.5}.?(int::T)", "1", "each member is tested on its own: the str and the real are filtered out")
                                                       .example("[a=>1,b=>2].?([a=>int::T])", "[a=>1,b=>2]", "the arg names a, which holds an int")
                                                       .example("5.?(plus(1))", "5", "the code answers 6 on it")
-                                                      .body((lhs, inst) -> (lhs.isType() && inst.arg(0).isType()
-                                                              ? inst.arg(0).asType().acceptsDeclaration(lhs.asType())
-                                                              : lhs.test(inst.arg(0))) ? lhs : noobj())
+                                                      .body((lhs, inst) -> Type.Helper.matches(lhs, inst.arg(0)) ? lhs : noobj())
                                                       .law(Law.partial, Law.pure, Law.idempotent)
                                                       .converse(ISA_INST_TID.dom(tid).dom(tid.maybe()))
                                                       .create()),
@@ -3937,6 +3935,7 @@ public final class mInsts {
                                                                     REAL_TID,
                                                                     BYTES_TID,
                                                                     CODE_TID,
+                                                                    TYPE_TID,
                                                                     M_ISA_INST_TID)
                                                             .map(tid -> InstBuilder.build()
                                                                     .tid(TEST_INST_TID)
@@ -3949,7 +3948,7 @@ public final class mInsts {
                                                                     .example("{1,'a',2.5}.test(int::T)", "{true,false,false}", "each member is tested on its own")
                                                                     .example("[a=>1,b=>2].test([a=>int::T])", "true", "the arg names a, which holds an int")
                                                                     .example("5.test(plus(1))", "false", null)
-                                                                    .body((lhs, inst) -> bool(lhs.test(inst.arg(0))))
+                                                                    .body((lhs, inst) -> bool(Type.Helper.matches(lhs, inst.arg(0))))
                                                                     .law(Law.pure)
                                                                     .create()),
                                                     // >| on a mono (Marko, 2026-12-14): the identity function returning the

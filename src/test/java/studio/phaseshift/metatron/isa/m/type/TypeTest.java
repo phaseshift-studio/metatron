@@ -87,12 +87,19 @@ public class TypeTest extends AbstractMetatronTest {
 
 
     @ParameterizedTest
-    @TestData({"|inst?type<=int(type[int]::T){*0}@declaration"})
+    @TestData({"|inst?type<=int(type[int]::T){*0}@declaration",
+            "|inst?type<=int(t=>type[int]::T){*t}@named_declaration",
+            "|inst?int<=int(int::T){*0}@integer_value"})
     @CsvSource(delimiter = '%', value = {
             "29.declaration(int::T) % int::T",
             "29.declaration(nat::T) % nat::T",
             "29.declaration(str::T) % <ERROR>",
-            "29.declaration(29) % <ERROR>"
+            "29.declaration(29) % <ERROR>",
+            "29.named_declaration(t=>int::T) % int::T",
+            "29.named_declaration(t=>str::T) % <ERROR>",
+            "29.named_declaration(t=>29) % <ERROR>",
+            "29.integer_value(int::T) % <ERROR>",
+            "29.integer_value(7) % 7"
     })
     void metatypeArgument(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
@@ -106,6 +113,12 @@ public class TypeTest extends AbstractMetatronTest {
             "int::T.type() % type[int]::T",
             "int::T.parent() % #::T",
             "int::T.isa(type::T) % int::T",
+            "int::T.test(type::T) % true",
+            "int::T.test(int::T) % false",
+            "int::T.map(type::T) % int::T",
+            "int::T.map(int::T) % noobj",
+            "lst[int]::T.isa(type[lst[str]]::T) % noobj",
+            "lst[int]::T.isa(type[lst[int]]::T) % lst[int]::T",
             "int::T.isa(type[int]::T) % int::T",
             "int::T.isa(str::T) % noobj",
             "int::T.isa(int::T) % noobj",

@@ -68,7 +68,7 @@ public interface ObjFactory extends Rec {
         LOG.warn("extensions not supported for %s", this.getClass().getSimpleName());
         return this;
     }
-    
+
     /*Int jnt(final long jvm, final fURI tid, final fURI vid);
     Real real(final double jvm, final fURI tid, final fURI vid);
     Bool bool(final boolean jvm, final fURI tid, final fURI vid);

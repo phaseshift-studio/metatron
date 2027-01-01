@@ -85,10 +85,11 @@ public interface Type extends Obj {
 
     /** A bracket bounds the declaration by its named refinement path. */
     default boolean acceptsDeclaration(final Type declaration) {
-        if (!Tokens.TYPE_TID.equals(this.tid().basePath())) return this.isRootType() || this.isGeneric();
+        if (!Tokens.TYPE_TID.equals(this.tid().basePath())) return ALL.equals(this.vidOrTid().basePath()) || this.isGeneric();
         if (!this.tid().hasPoly()) return true;
         final Type bound = T(f(this.tid().poly().getFirst()));
-        return declaration.pathIncludes(bound);
+        return bound.vidOrTid().hasPoly() ? bound.vidOrTid().equals(declaration.vidOrTid())
+                : declaration.pathIncludes(bound);
     }
 
     default String namedType() {
@@ -562,7 +563,7 @@ public interface Type extends Obj {
             // a base type asks membership, and a sum asks it of its terms (Helper.testSum), each without its own span and
             // point; a pattern with no base of its own (a generic, a variable, a root) passes
             final boolean member = this.tid().s().isZero() ||
-                    ((parentType.isRootType() ?
+                    (one.isType() ? this.acceptsDeclaration(one.asType()) : (parentType.isRootType() ?
                             this.tid().hasBranches() ? Helper.testSum(one, Helper.unit(this).asType()) :
                                     !this.isBaseType() || Inst.Helper.filterOnDomainAllowUnique(one, Helper.unit(this)) :
                             !parentType.apply(one).isNoObj()) &&
@@ -585,6 +586,11 @@ public interface Type extends Obj {
     }
 
     final static class Helper {
+        /** Runtime membership distinguishes a declaration from the values it describes. */
+        public static boolean matches(final Obj obj, final Obj pattern) {
+            return obj.isType() && pattern.isType() ? pattern.asType().acceptsDeclaration(obj.asType()) : obj.test(pattern);
+        }
+
 
         /**
          * ONE COPY AT ONE INDEX: the obj without its counts, span and point, in its tid and, for a type, in its vid
