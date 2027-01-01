@@ -52,6 +52,98 @@ mtron> fsspace::[pattern=>fs:#,
                      typeq::[=>]],
                  route=>[fs:=><.>]]@::mem/space/fs;
 ```
+# The Functional URI
+
+<img src="images/fragmented-endogenous-indexing/fig-02.svg" alt="A functional URI with two schemes, three authorities, two child machines, two data paths, a poly and a query." width="100%">
+
+How many locations does this functional URI (fURI) name? How many
+addresses? How many records?
+
+**Location.** A location combines an authority with a machine. At each
+of the three authorities in `//{1,2,3}`, the machine path passes through
+`m1` and branches to its children `m2` and `m3`. The six locations can be
+enumerated without contacting a single peer. In mtron, `-<` expands the
+alternatives.
+
+```mtron
+mtron> <//{1,2,3}::m1::{m2,m3}::>-<
+==>//1::m1::m2::
+==>//1::m1::m3::
+==>//2::m1::m2::
+==>//2::m1::m3::
+==>//3::m1::m2::
+==>//3::m1::m3::
+```
+**Data.** At each location, `/a/{b,c}/d` names two paths. Both begin
+at `a` and end at `d`. Holding the scheme fixed, the placement of braces
+in the machine component alone determines whether the expression names
+six, twelve or eighteen addresses.
+
+```mtron
+[== one machine three levels deep ==]
+mtron> <ws://{1,2,3}::m1::m2::m3::/a/{b,c}/d>-<.count()
+==>6
+[== two children of m1 ==]
+mtron> <ws://{1,2,3}::m1::{m2,m3}::/a/{b,c}/d>-<.count()
+==>12
+[== three sibling machines ==]
+mtron> <ws://{1,2,3}::{m1,m2,m3}::/a/{b,c}/d>-<.count()
+==>18
+```
+**Scheme.** Each of the twelve addresses in the middle expression admits
+two choices of protocol, `ws` and `http`. The opening fURI thus names
+$2 \times 3 \times 2 \times 2 = 24$ addresses at six locations.
+
+**Poly and coefficients.** In `[x,{2}y{3}]`, the point `{2}` gives two
+copies of `y` at a position and the span `{3}` extends `y` over three
+positions. The point `{4,5}` outside the brackets belongs to the enclosing
+term. The comma in `{b,c}` separates alternatives. The comma in `{4,5}`
+separates the lower and upper bounds of a coefficient.
+
+**Query.** The value of `k1` is `v1`. The value of `k2` is `v2` with
+point coefficient `{3}`. Compare `{1,2,3}` in the authority with `{3}` in
+the query. The former supplies three alternatives. The latter travels
+with each address.
+
+```mtron
+mtron> <{ws,http}://{1,2,3}::m1::{m2,m3}::/a/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1&k2={3}v2>-<.take(2)
+==><ws://1::m1::m2::/a/b/{4,5}d[x,{2}y{3}]?k2={3}v2&k1=v1>
+==><ws://1::m1::m2::/a/c/{4,5}d[x,{2}y{3}]?k2={3}v2&k1=v1>
+mtron> <{ws,http}://{1,2,3}::m1::{m2,m3}::/a/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1&k2={3}v2>-<.count()
+==>24
+```
+The printer places `{4,5}` before `d`. How many records do the 24
+addresses yield? Only a read can answer that question.
+
+## What does a reference capture?
+
+Consider four references to the places loaded in Part I. The first two
+name particular records. The last two describe regions of the dataset.
+
+| fURI | What the reference names |
+|---|---|
+| `/data/g/0` | The record at byte zero. |
+| `/data/g/{0,119661}` | The hamlet and the shoe market by their byte offsets. |
+| `/data/g/+` | Every key one segment below `/data/g`. |
+| `/data/g/#` | The entire branch rooted at `/data/g`, including deeper paths. |
+
+Suppose the hamlet and the market were the only two records. The second
+and third references could return precisely the same records. Insert a
+third place at another offset and read the two references again. Only
+one of them has acquired a new referent.
+
+<aside class="margin-footnote">
+
+A guest list and an invitation to the entire village can describe the
+same party. Then somebody moves into town.
+
+</aside>
+
+The distinction matters when a reference is stored inside a record.
+Should the hamlet remember the places discovered on a particular walk,
+or describe where to look the next time the walk is taken? The algebra of
+these expressions is developed in [The Functional URI](./functional-uri.md).
+
 # Algebraic Distributed Querying
 
 ## How many places have country code `gb`?

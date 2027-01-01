@@ -630,6 +630,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <summary>Contents</summary>
 <ul>
 <li class="legend-lvl-2"><a href="#sec-problem-statement">Problem Statement</a></li>
+<li class="legend-lvl-2"><a href="#sec-the-functional-uri">The Functional URI</a></li>
+<li class="legend-lvl-3"><a href="#sec-what-does-a-reference-capture">What does a reference capture?</a></li>
 <li class="legend-lvl-2"><a href="#sec-algebraic-distributed-querying">Algebraic Distributed Querying</a></li>
 <li class="legend-lvl-3"><a href="#sec-how-many-places-have-country-code-gb">How many places have country code <code>gb</code>?</a></li>
 <li class="legend-lvl-3"><a href="#sec-back-to-the-hamlet">Back to the hamlet</a></li>
@@ -672,6 +674,83 @@ mtron&gt; fsspace::[pattern=&gt;fs:#,
                      typeq::[=&gt;]],
                  route=&gt;[fs:=&gt;&lt;.&gt;]]@::mem/space/fs;
 </code></pre>
+<h2 id="sec-the-functional-uri">The Functional URI</h2>
+<img src="images/fragmented-endogenous-indexing/fig-02.svg" alt="A functional URI with two schemes, three authorities, two child machines, two data paths, a poly and a query." width="100%">
+<p>How many locations does this functional URI (fURI) name? How many
+addresses? How many records?</p>
+<p><strong>Location.</strong> A location combines an authority with a machine. At each
+of the three authorities in <code>//{1,2,3}</code>, the machine path passes through
+<code>m1</code> and branches to its children <code>m2</code> and <code>m3</code>. The six locations can be
+enumerated without contacting a single peer. In mtron, <code>-&lt;</code> expands the
+alternatives.</p>
+<pre><code class="language-mtron">mtron&gt; &lt;//{1,2,3}::m1::{m2,m3}::&gt;-&lt;
+==&gt;//1::m1::m2::
+==&gt;//1::m1::m3::
+==&gt;//2::m1::m2::
+==&gt;//2::m1::m3::
+==&gt;//3::m1::m2::
+==&gt;//3::m1::m3::
+</code></pre>
+<p><strong>Data.</strong> At each location, <code>/a/{b,c}/d</code> names two paths. Both begin
+at <code>a</code> and end at <code>d</code>. Holding the scheme fixed, the placement of braces
+in the machine component alone determines whether the expression names
+six, twelve or eighteen addresses.</p>
+<pre><code class="language-mtron">[== one machine three levels deep ==]
+mtron&gt; &lt;ws://{1,2,3}::m1::m2::m3::/a/{b,c}/d&gt;-&lt;.count()
+==&gt;6
+[== two children of m1 ==]
+mtron&gt; &lt;ws://{1,2,3}::m1::{m2,m3}::/a/{b,c}/d&gt;-&lt;.count()
+==&gt;12
+[== three sibling machines ==]
+mtron&gt; &lt;ws://{1,2,3}::{m1,m2,m3}::/a/{b,c}/d&gt;-&lt;.count()
+==&gt;18
+</code></pre>
+<p><strong>Scheme.</strong> Each of the twelve addresses in the middle expression admits
+two choices of protocol, <code>ws</code> and <code>http</code>. The opening fURI thus names
+\(2 \times 3 \times 2 \times 2 = 24\) addresses at six locations.</p>
+<p><strong>Poly and coefficients.</strong> In <code>[x,{2}y{3}]</code>, the point <code>{2}</code> gives two
+copies of <code>y</code> at a position and the span <code>{3}</code> extends <code>y</code> over three
+positions. The point <code>{4,5}</code> outside the brackets belongs to the enclosing
+term. The comma in <code>{b,c}</code> separates alternatives. The comma in <code>{4,5}</code>
+separates the lower and upper bounds of a coefficient.</p>
+<p><strong>Query.</strong> The value of <code>k1</code> is <code>v1</code>. The value of <code>k2</code> is <code>v2</code> with
+point coefficient <code>{3}</code>. Compare <code>{1,2,3}</code> in the authority with <code>{3}</code> in
+the query. The former supplies three alternatives. The latter travels
+with each address.</p>
+<pre><code class="language-mtron">mtron&gt; &lt;{ws,http}://{1,2,3}::m1::{m2,m3}::/a/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1&amp;k2={3}v2&gt;-&lt;.take(2)
+==&gt;&lt;ws://1::m1::m2::/a/b/{4,5}d[x,{2}y{3}]?k2={3}v2&amp;k1=v1&gt;
+==&gt;&lt;ws://1::m1::m2::/a/c/{4,5}d[x,{2}y{3}]?k2={3}v2&amp;k1=v1&gt;
+mtron&gt; &lt;{ws,http}://{1,2,3}::m1::{m2,m3}::/a/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1&amp;k2={3}v2&gt;-&lt;.count()
+==&gt;24
+</code></pre>
+<p>The printer places <code>{4,5}</code> before <code>d</code>. How many records do the 24
+addresses yield? Only a read can answer that question.</p>
+<h3 id="sec-what-does-a-reference-capture">What does a reference capture?</h3>
+<p>Consider four references to the places loaded in Part I. The first two
+name particular records. The last two describe regions of the dataset.</p>
+<table>
+<thead>
+<tr><th>fURI</th><th>What the reference names</th></tr>
+</thead>
+<tbody>
+<tr><td><code>/data/g/0</code></td><td>The record at byte zero.</td></tr>
+<tr><td><code>/data/g/{0,119661}</code></td><td>The hamlet and the shoe market by their byte offsets.</td></tr>
+<tr><td><code>/data/g/+</code></td><td>Every key one segment below <code>/data/g</code>.</td></tr>
+<tr><td><code>/data/g/#</code></td><td>The entire branch rooted at <code>/data/g</code>, including deeper paths.</td></tr>
+</tbody>
+</table>
+<p>Suppose the hamlet and the market were the only two records. The second
+and third references could return precisely the same records. Insert a
+third place at another offset and read the two references again. Only
+one of them has acquired a new referent.</p>
+<aside class="margin-footnote">
+<p>A guest list and an invitation to the entire village can describe the
+same party. Then somebody moves into town.</p>
+</aside>
+<p>The distinction matters when a reference is stored inside a record.
+Should the hamlet remember the places discovered on a particular walk,
+or describe where to look the next time the walk is taken? The algebra of
+these expressions is developed in <a href="./functional-uri.html">The Functional URI</a>.</p>
 <h2 id="sec-algebraic-distributed-querying">Algebraic Distributed Querying</h2>
 <h3 id="sec-how-many-places-have-country-code-gb">How many places have country code <code>gb</code>?</h3>
 <aside class="margin-footnote experiment">
