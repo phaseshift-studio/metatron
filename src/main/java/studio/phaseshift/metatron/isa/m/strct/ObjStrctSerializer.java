@@ -34,6 +34,7 @@ import static studio.phaseshift.metatron.Tokens.TYPE;
 import static studio.phaseshift.metatron.isa.m.strct.strctInstSet.HISTO_STR_TID;
 import static studio.phaseshift.metatron.isa.m.strct.strctInstSet.MTRX_STR_TID;
 import static studio.phaseshift.metatron.isa.m.strct.strctInstSet.PIPE_STR_TID;
+import static studio.phaseshift.metatron.isa.m.strct.strctInstSet.PNT_STR_TID;
 import static studio.phaseshift.metatron.isa.m.strct.strctInstSet.STRCT_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty.viewLength;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -42,7 +43,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 /**
  * The serializer of the strct str types, one configuration per type ({@link #of}). An {@code adj_rec} is written as
  * the {@code mtrx_str} or the {@code pipe_str} asked for, and an adjacency matrix reads back into an {@code adj_rec}.
- * A uri keeps its branches in {@code pipe_str}. List matrices, pipe drawings and histograms are display only.
+ * A uri keeps its branches in {@code pipe_str}. Point plots, list matrices, pipe drawings and histograms are display only.
  */
 public class ObjStrctSerializer extends AbstractObjSerializer<String> {
 
@@ -50,16 +51,19 @@ public class ObjStrctSerializer extends AbstractObjSerializer<String> {
 
     private static final ObjStrctSerializer HISTOGRAM = new ObjStrctSerializer(HISTO_STR_TID);
     private static final ObjStrctSerializer MATRIX = new ObjStrctSerializer(MTRX_STR_TID);
+    private static final ObjStrctSerializer POINTS = new ObjStrctSerializer(PNT_STR_TID);
     private static final ObjStrctSerializer PIPES = new ObjStrctSerializer(PIPE_STR_TID);
 
     /**
-     * The configuration that writes the str type {@code type}, a {@code histo_str}, {@code mtrx_str} or {@code pipe_str}.
+     * The configuration that writes the requested str type.
      */
     public static ObjStrctSerializer of(final fURI type) {
         if (HISTO_STR_TID.equals(type))
             return HISTOGRAM;
         if (MTRX_STR_TID.equals(type))
             return MATRIX;
+        if (PNT_STR_TID.equals(type))
+            return POINTS;
         if (PIPE_STR_TID.equals(type))
             return PIPES;
         throw MTronException.of("no strct serializer writes %s", type);
@@ -67,7 +71,7 @@ public class ObjStrctSerializer extends AbstractObjSerializer<String> {
 
     /**
      * The configuration is the rec the serializer is built with, so building one writes nothing: an edit of a rec at a
-     * vid is a space write, and the two configurations share their vid.
+     * vid is a space write, and the configurations share their vid.
      */
     private ObjStrctSerializer(final fURI type) {
         super(mutableMap(Map.of(uri(TYPE), uri(type))), OBJ_STRCT_SERIALIZER_TID, OBJ_STRCT_SERIALIZER_TID);
@@ -83,6 +87,7 @@ public class ObjStrctSerializer extends AbstractObjSerializer<String> {
             return value.isLst() ? drawRows(value.lstValue()) : AdjacencyMatrix.draw(value.asRec());
         if (value.isNoObj()) return "";
         if (HISTO_STR_TID.equals(this.strType())) return Histogram.draw(value);
+        if (PNT_STR_TID.equals(this.strType())) return PointPlot.draw(value);
         if (value.isLst() || value.isObjs()) return PipeDrawingUtility.drawBoxes(value.stream());
         return value.isUri() ? PipeDrawingUtility.draw(value.uriValue()) : PipeDrawingUtility.draw(value.asRec());
     }

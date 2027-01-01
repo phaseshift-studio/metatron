@@ -52,6 +52,7 @@ public class strctInstSet extends AbstractInstSet {
     public static final fURI STRCT_ISA_TID = M_ISA_TID.extend("strct");
     public static final fURI ADJ_REC_TID = STRCT_ISA_TID.extend("adj_rec");
     public static final fURI PIPE_STR_TID = STRCT_ISA_TID.extend("pipe_str");
+    public static final fURI PNT_STR_TID = STRCT_ISA_TID.extend("pnt_str");
     public static final fURI HISTO_STR_TID = STRCT_ISA_TID.extend("histo_str");
     public static final fURI MTRX_STR_TID = STRCT_ISA_TID.extend("mtrx_str");
     public static final fURI TREE_REC_TID = STRCT_ISA_TID.extend("tree_rec");
@@ -70,6 +71,7 @@ public class strctInstSet extends AbstractInstSet {
         this.jvm().putAll(mutableMap(
                 uri(PATTERN), uri(STRCT_ISA_TID.extend(ALL)),
                 uri(TYPE), lst(
+                        TypeBuilder.build().tid(STR_TID).vid(PNT_STR_TID, "a Cartesian plot weighted by point coefficients").create(),
                         TypeBuilder.build().tid(STR_TID).vid(HISTO_STR_TID, "a histogram of integer point coefficients").create(),
                         TypeBuilder.build().tid(STR_TID).vid(MTRX_STR_TID, "a rectangular list or adjacency matrix rendered as a string").create(),
                         TypeBuilder.build().tid(STR_TID).vid(PIPE_STR_TID, "a directed graph, a factored uri or bounding boxes drawn with Unicode pipes").create(),
@@ -111,6 +113,13 @@ public class strctInstSet extends AbstractInstSet {
                                 .rng(HISTO_STR_TID, "a histogram with the peak frequency on the vertical axis")
                                 .argLst(T(HISTO_STR_TID))
                                 .body((lhs, inst) -> str(ObjStrctSerializer.of(HISTO_STR_TID).write(lhs), inst.arg(0).vidOrTid(), null))
+                                .create(),
+                        InstBuilder.build()
+                                .tid(AS_INST_TID, "plot [x,y] pairs with increasing y upward and sum point coefficients in each cell")
+                                .dom(LST_TID.maybeSome(), "pairs of finite integers or reals with exact nonnegative point coefficients")
+                                .rng(PNT_STR_TID, "a Cartesian plot with heavier marks for larger weights relative to the peak")
+                                .argLst(T(PNT_STR_TID))
+                                .body((lhs, inst) -> str(ObjStrctSerializer.of(PNT_STR_TID).write(lhs), inst.arg(0).vidOrTid(), null))
                                 .create(),
                         InstBuilder.build()
                                 .tid(AS_INST_TID, "draw bounding boxes on one grid, reserving gaps between distinct edges where space permits")

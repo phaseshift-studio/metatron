@@ -1,7 +1,7 @@
 ---
 name: strct instruction set
 description: |
-  Eight experiments with branching, point and span coefficients, Hadamard application and pipe_str drawings.
+  Eight experiments with branching, point and span coefficients, Hadamard application, weighted point plots and matrix drawings.
 ---
 
 # Structure Instruction Set
@@ -72,7 +72,7 @@ read directly from the binary representation of 5, padded on the left with zeros
 
 </experiment>
 
-<experiment id="plane" plot="points">
+<experiment id="plane">
 
 ## A walk in the plane
 
@@ -80,17 +80,24 @@ read directly from the binary representation of 5, padded on the left with zeros
 Hadamard application (`==`) applies the instruction in each slot to the corresponding coordinate.
 
 ```mtron_pre
-[THUMBNAIL] [0,0].{2}{id(),==[+1,_],==[_,+1]}
+[NO_OUTPUT] import(/m/strct,strct)
+[0,0].{2}{id(),==[+1,_],==[_,+1]}
+[THUMBNAIL] [0,0].{2}{id(),==[+1,_],==[_,+1]}.as?<=lst{*}(pnt_str::T)
 ```
 
 East followed by north and north followed by east meet at `[1,1]`. The point coefficient of the pair
-records both orders. The nine histories occupy six positions.
+records both orders. The nine histories occupy six positions. A hollow circle marks one history
+and a solid disk marks two in this plot.
+
+The conversion gathers finite integer or real pairs onto a common grid with north at the top.
+Each cell sums the exact nonnegative point coefficients that land there. The heaviest cell sets
+the scale for the marks `· ∘ ○ ◉ ●`.
 
 **Experiment.** Add a fourth alternative, `==[+1,+1]`. How many two-step walks now reach `[1,1]`?
 
 </experiment>
 
-<experiment id="triangle" plot="points">
+<experiment id="triangle">
 
 ## The Sierpiński triangle
 
@@ -98,35 +105,18 @@ records both orders. The nine histories occupy six positions.
 coordinates. At most one of the two digits can be 1.
 
 ```mtron_pre
-[THUMBNAIL] [0,0].{3}{==[* 2,* 2],                /
-            ==[mult(2).plus(1),* 2],              /
-            ==[* 2,mult(2).plus(1)]}
+[NO_OUTPUT] import(/m/strct,strct)
+[THUMBNAIL] [0,0].{4}{==[* 2,* 2],                 /
+                      ==[mult(2).plus(1),* 2],      /
+                      ==[* 2,mult(2).plus(1)]}.     /
+    as?<=lst{*}(pnt_str::T)
 [0,0].{4}{==[* 2,* 2],                            /
           ==[mult(2).plus(1),* 2],                /
           ==[* 2,mult(2).plus(1)]}.dedup().count()
 ```
 
-After two steps, the two walks that met at `[1,1]` end at `[2,1]` and `[1,2]`. The preview shows depth three. At depth four, the 81 distinct endpoints
-form the following pattern, with the origin at the lower left. A disk marks a pair with no shared 1 bit.
-
-```text
-● · · · · · · · · · · · · · · ·
-● ● · · · · · · · · · · · · · ·
-● · ● · · · · · · · · · · · · ·
-● ● ● ● · · · · · · · · · · · ·
-● · · · ● · · · · · · · · · · ·
-● ● · · ● ● · · · · · · · · · ·
-● · ● · ● · ● · · · · · · · · ·
-● ● ● ● ● ● ● ● · · · · · · · ·
-● · · · · · · · ● · · · · · · ·
-● ● · · · · · · ● ● · · · · · ·
-● · ● · · · · · ● · ● · · · · ·
-● ● ● ● · · · · ● ● ● ● · · · ·
-● · · · ● · · · ● · · · ● · · ·
-● ● · · ● ● · · ● ● · · ● ● · ·
-● · ● · ● · ● · ● · ● · ● · ● ·
-● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ●
-```
+After two steps, the two walks that met at `[1,1]` end at `[2,1]` and `[1,2]`. At depth four,
+all 81 histories have distinct endpoints. Each disk marks a pair with no shared 1 bit.
 
 **Experiment.** Supply the missing pair of digits with `==[mult(2).plus(1),mult(2).plus(1)]`.
 Predict the number of occupied positions in the square before running the count.

@@ -3574,6 +3574,12 @@ main.container:has(> .skill-doc) {
     font: 500 min(3.95cqw, 13px)/1.13 'JetBrains Mono', monospace;
 }
 
+/* Leave room for all sixteen rows of a point plot. */
+.experiment-sample.experiment-points {
+    font-size: min(4.5cqw, 0.6875rem);
+    line-height: 1.1;
+}
+
 .experiment-label {
     display: flex;
     gap: .75rem;

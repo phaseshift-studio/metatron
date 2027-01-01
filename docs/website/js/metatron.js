@@ -752,7 +752,8 @@ function featurePanel(id) {
                 sample.className = 'experiment-sample';
                 sample.setAttribute('aria-hidden', 'true');
                 const answer = preview?.dataset.thumbnail || '';
-                const drawing = answer.match(/^==>(?:pipe|histo|mtrx)_str::"""\n([\s\S]*?)\n\s*"""$/);
+                const drawing = answer.match(/^==>(?:pipe|histo|mtrx|pnt)_str::"""\n([\s\S]*?)\n\s*"""$/);
+                if (answer.startsWith('==>pnt_str::')) sample.classList.add('experiment-points');
                 sample.textContent = drawing ? drawing[1].replace(/^   /gm, '') : answer.replace(/^==>/gm, '');
                 plot(sample, experiment.getAttribute('plot'));
                 const label = document.createElement('span');
