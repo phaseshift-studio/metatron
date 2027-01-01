@@ -675,34 +675,35 @@ mtron&gt; fsspace::[pattern=&gt;fs:#,
                  route=&gt;[fs:=&gt;&lt;.&gt;]]@::mem/space/fs;
 </code></pre>
 <h2 id="sec-the-functional-uri">The Functional URI</h2>
-<img src="images/fragmented-endogenous-indexing/fig-02.svg" alt="A functional URI with two schemes, three authorities, two child machines, two data paths, a poly and a query." width="100%">
+<img src="images/fragmented-endogenous-indexing/fig-02.svg" alt="Parallel alternatives in the scheme, authority, machine and data path, a serial lst and a relational query." width="100%">
 <p>How many locations does this functional URI (fURI) name? How many
 addresses? How many records?</p>
 <p><strong>Location.</strong> A location combines an authority with a machine. At each
-of the three authorities in <code>//{1,2,3}</code>, the machine path passes through
-<code>m1</code> and branches to its children <code>m2</code> and <code>m3</code>. The six locations can be
-enumerated without contacting a single peer. In mtron, <code>-&lt;</code> expands the
-alternatives.</p>
-<pre><code class="language-mtron">mtron&gt; &lt;//{1,2,3}::m1::{m2,m3}::&gt;-&lt;
+of three authorities the path passes through <code>m1</code> and branches to <code>m2</code>
+and <code>m3.t1</code>. By convention, <code>.t1</code> names a thread of <code>m3</code>. The entire
+name <code>m3.t1</code> occupies one position in the machine path. The point
+<code>{2}</code> belongs to that alternative alone.</p>
+<p>In mtron, <code>-&lt;</code> enumerates the six locations without contacting a peer.</p>
+<pre><code class="language-mtron">mtron&gt; &lt;//{1,2,3}::m1::{m2,{2}m3.t1}::&gt;-&lt;
 ==&gt;//1::m1::m2::
-==&gt;//1::m1::m3::
+==&gt;&lt;//1::m1::m3.t1::{2}&gt;
 ==&gt;//2::m1::m2::
-==&gt;//2::m1::m3::
+==&gt;&lt;//2::m1::m3.t1::{2}&gt;
 ==&gt;//3::m1::m2::
-==&gt;//3::m1::m3::
+==&gt;&lt;//3::m1::m3.t1::{2}&gt;
 </code></pre>
 <p><strong>Data.</strong> At each location, <code>/a/{b,c}/d</code> names two paths. Both begin
 at <code>a</code> and end at <code>d</code>. Holding the scheme fixed, the placement of braces
-in the machine component alone determines whether the expression names
+among the three machine names determines whether the expression names
 six, twelve or eighteen addresses.</p>
 <pre><code class="language-mtron">[== one machine three levels deep ==]
-mtron&gt; &lt;ws://{1,2,3}::m1::m2::m3::/a/{b,c}/d&gt;-&lt;.count()
+mtron&gt; &lt;ws://{1,2,3}::m1::m2::m3.t1::/a/{b,c}/d&gt;-&lt;.count()
 ==&gt;6
 [== two children of m1 ==]
-mtron&gt; &lt;ws://{1,2,3}::m1::{m2,m3}::/a/{b,c}/d&gt;-&lt;.count()
+mtron&gt; &lt;ws://{1,2,3}::m1::{m2,{2}m3.t1}::/a/{b,c}/d&gt;-&lt;.count()
 ==&gt;12
 [== three sibling machines ==]
-mtron&gt; &lt;ws://{1,2,3}::{m1,m2,m3}::/a/{b,c}/d&gt;-&lt;.count()
+mtron&gt; &lt;ws://{1,2,3}::{m1,m2,m3.t1}::/a/{b,c}/d&gt;-&lt;.count()
 ==&gt;18
 </code></pre>
 <p><strong>Scheme.</strong> Each of the twelve addresses in the middle expression admits
@@ -713,18 +714,36 @@ copies of <code>y</code> at a position and the span <code>{3}</code> extends <co
 positions. The point <code>{4,5}</code> outside the brackets belongs to the enclosing
 term. The comma in <code>{b,c}</code> separates alternatives. The comma in <code>{4,5}</code>
 separates the lower and upper bounds of a coefficient.</p>
-<p><strong>Query.</strong> The value of <code>k1</code> is <code>v1</code>. The value of <code>k2</code> is <code>v2</code> with
-point coefficient <code>{3}</code>. Compare <code>{1,2,3}</code> in the authority with <code>{3}</code> in
-the query. The former supplies three alternatives. The latter travels
-with each address.</p>
-<pre><code class="language-mtron">mtron&gt; &lt;{ws,http}://{1,2,3}::m1::{m2,m3}::/a/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1&amp;k2={3}v2&gt;-&lt;.take(2)
-==&gt;&lt;ws://1::m1::m2::/a/b/{4,5}d[x,{2}y{3}]?k2={3}v2&amp;k1=v1&gt;
-==&gt;&lt;ws://1::m1::m2::/a/c/{4,5}d[x,{2}y{3}]?k2={3}v2&amp;k1=v1&gt;
-mtron&gt; &lt;{ws,http}://{1,2,3}::m1::{m2,m3}::/a/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1&amp;k2={3}v2&gt;-&lt;.count()
+<p><strong>Query.</strong> A query groups values by key. The two relations with domain
+<code>k1</code> can be written separately or factored into a single relation with
+range <code>{v1,v2}</code>. In mtron, the semicolon separates the members of this
+range. The brackets in <code>[v1,v2]</code> preserve their order.</p>
+<pre><code class="language-mtron">mtron&gt; &lt;d?k1=v1&amp;k1=v2&gt;.eq(&lt;d?k1=v2;v1&gt;)
+==&gt;true
+mtron&gt; &lt;d?k1=v1;v2&amp;k2={3}v3&gt;.as(rec::T)&gt;&gt;q
+==&gt;[k2=&gt;{3}v3,k1=&gt;{v1,v2}]
+mtron&gt; &lt;d?k1=v1;v2&gt;.eq(&lt;d?k1=[v1,v2]&gt;)
+==&gt;false
+</code></pre>
+<p><strong>Parallel, serial and relational.</strong> The bottom row of the figure
+suggests three questions for a dereferencing algorithm. Which alternatives
+can be explored independently? Which positions must retain their order?
+Which values belong to the same key? All three occur in a single reference.
+For instance, the two paths through <code>m3.t1</code> each inherit the point
+\(2 \times [4,5] = [8,10]\), while the two through <code>m2</code> retain \([4,5]\).
+The point weights the data reached through a machine. It specifies no
+thread count.</p>
+<p>In mtron, the first four terms exhibit both weights at a single authority.</p>
+<pre><code class="language-mtron">mtron&gt; &lt;{ws,http}://{1,2,3}::m1::{m2,{2}m3.t1}::/a/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1;v2&amp;k2={3}v3&gt;-&lt;.take(4)
+==&gt;&lt;ws://1::m1::m2::/a/b/{4,5}d[x,{2}y{3}]?k2={3}v3&amp;k1=v1;v2&gt;
+==&gt;&lt;ws://1::m1::m2::/a/c/{4,5}d[x,{2}y{3}]?k2={3}v3&amp;k1=v1;v2&gt;
+==&gt;&lt;ws://1::m1::m3.t1::/a/b/{8,10}d[x,{2}y{3}]?k2={3}v3&amp;k1=v1;v2&gt;
+==&gt;&lt;ws://1::m1::m3.t1::/a/c/{8,10}d[x,{2}y{3}]?k2={3}v3&amp;k1=v1;v2&gt;
+mtron&gt; &lt;{ws,http}://{1,2,3}::m1::{m2,{2}m3.t1}::/a/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1;v2&amp;k2={3}v3&gt;-&lt;.count()
 ==&gt;24
 </code></pre>
-<p>The printer places <code>{4,5}</code> before <code>d</code>. How many records do the 24
-addresses yield? Only a read can answer that question.</p>
+<p>How many records do the 24 addresses yield? Only a read can answer that
+question.</p>
 <h3 id="sec-what-does-a-reference-capture">What does a reference capture?</h3>
 <p>Consider four references to the places loaded in Part I. The first two
 name particular records. The last two describe regions of the dataset.</p>

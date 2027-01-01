@@ -54,40 +54,42 @@ mtron> fsspace::[pattern=>fs:#,
 ```
 # The Functional URI
 
-<img src="images/fragmented-endogenous-indexing/fig-02.svg" alt="A functional URI with two schemes, three authorities, two child machines, two data paths, a poly and a query." width="100%">
+<img src="images/fragmented-endogenous-indexing/fig-02.svg" alt="Parallel alternatives in the scheme, authority, machine and data path, a serial lst and a relational query." width="100%">
 
 How many locations does this functional URI (fURI) name? How many
 addresses? How many records?
 
 **Location.** A location combines an authority with a machine. At each
-of the three authorities in `//{1,2,3}`, the machine path passes through
-`m1` and branches to its children `m2` and `m3`. The six locations can be
-enumerated without contacting a single peer. In mtron, `-<` expands the
-alternatives.
+of three authorities the path passes through `m1` and branches to `m2`
+and `m3.t1`. By convention, `.t1` names a thread of `m3`. The entire
+name `m3.t1` occupies one position in the machine path. The point
+`{2}` belongs to that alternative alone.
+
+In mtron, `-<` enumerates the six locations without contacting a peer.
 
 ```mtron
-mtron> <//{1,2,3}::m1::{m2,m3}::>-<
+mtron> <//{1,2,3}::m1::{m2,{2}m3.t1}::>-<
 ==>//1::m1::m2::
-==>//1::m1::m3::
+==><//1::m1::m3.t1::{2}>
 ==>//2::m1::m2::
-==>//2::m1::m3::
+==><//2::m1::m3.t1::{2}>
 ==>//3::m1::m2::
-==>//3::m1::m3::
+==><//3::m1::m3.t1::{2}>
 ```
 **Data.** At each location, `/a/{b,c}/d` names two paths. Both begin
 at `a` and end at `d`. Holding the scheme fixed, the placement of braces
-in the machine component alone determines whether the expression names
+among the three machine names determines whether the expression names
 six, twelve or eighteen addresses.
 
 ```mtron
 [== one machine three levels deep ==]
-mtron> <ws://{1,2,3}::m1::m2::m3::/a/{b,c}/d>-<.count()
+mtron> <ws://{1,2,3}::m1::m2::m3.t1::/a/{b,c}/d>-<.count()
 ==>6
 [== two children of m1 ==]
-mtron> <ws://{1,2,3}::m1::{m2,m3}::/a/{b,c}/d>-<.count()
+mtron> <ws://{1,2,3}::m1::{m2,{2}m3.t1}::/a/{b,c}/d>-<.count()
 ==>12
 [== three sibling machines ==]
-mtron> <ws://{1,2,3}::{m1,m2,m3}::/a/{b,c}/d>-<.count()
+mtron> <ws://{1,2,3}::{m1,m2,m3.t1}::/a/{b,c}/d>-<.count()
 ==>18
 ```
 **Scheme.** Each of the twelve addresses in the middle expression admits
@@ -100,20 +102,41 @@ positions. The point `{4,5}` outside the brackets belongs to the enclosing
 term. The comma in `{b,c}` separates alternatives. The comma in `{4,5}`
 separates the lower and upper bounds of a coefficient.
 
-**Query.** The value of `k1` is `v1`. The value of `k2` is `v2` with
-point coefficient `{3}`. Compare `{1,2,3}` in the authority with `{3}` in
-the query. The former supplies three alternatives. The latter travels
-with each address.
+**Query.** A query groups values by key. The two relations with domain
+`k1` can be written separately or factored into a single relation with
+range `{v1,v2}`. In mtron, the semicolon separates the members of this
+range. The brackets in `[v1,v2]` preserve their order.
 
 ```mtron
-mtron> <{ws,http}://{1,2,3}::m1::{m2,m3}::/a/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1&k2={3}v2>-<.take(2)
-==><ws://1::m1::m2::/a/b/{4,5}d[x,{2}y{3}]?k2={3}v2&k1=v1>
-==><ws://1::m1::m2::/a/c/{4,5}d[x,{2}y{3}]?k2={3}v2&k1=v1>
-mtron> <{ws,http}://{1,2,3}::m1::{m2,m3}::/a/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1&k2={3}v2>-<.count()
+mtron> <d?k1=v1&k1=v2>.eq(<d?k1=v2;v1>)
+==>true
+mtron> <d?k1=v1;v2&k2={3}v3>.as(rec::T)>>q
+==>[k2=>{3}v3,k1=>{v1,v2}]
+mtron> <d?k1=v1;v2>.eq(<d?k1=[v1,v2]>)
+==>false
+```
+**Parallel, serial and relational.** The bottom row of the figure
+suggests three questions for a dereferencing algorithm. Which alternatives
+can be explored independently? Which positions must retain their order?
+Which values belong to the same key? All three occur in a single reference.
+For instance, the two paths through `m3.t1` each inherit the point
+$2 \times [4,5] = [8,10]$, while the two through `m2` retain $[4,5]$.
+The point weights the data reached through a machine. It specifies no
+thread count.
+
+In mtron, the first four terms exhibit both weights at a single authority.
+
+```mtron
+mtron> <{ws,http}://{1,2,3}::m1::{m2,{2}m3.t1}::/a/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1;v2&k2={3}v3>-<.take(4)
+==><ws://1::m1::m2::/a/b/{4,5}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
+==><ws://1::m1::m2::/a/c/{4,5}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
+==><ws://1::m1::m3.t1::/a/b/{8,10}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
+==><ws://1::m1::m3.t1::/a/c/{8,10}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
+mtron> <{ws,http}://{1,2,3}::m1::{m2,{2}m3.t1}::/a/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1;v2&k2={3}v3>-<.count()
 ==>24
 ```
-The printer places `{4,5}` before `d`. How many records do the 24
-addresses yield? Only a read can answer that question.
+How many records do the 24 addresses yield? Only a read can answer that
+question.
 
 ## What does a reference capture?
 
