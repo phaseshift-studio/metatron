@@ -1017,10 +1017,18 @@ that names a schema declares the records of each key the schema holds, at that k
 data (Marko, 2026-12-26: &quot;Type errors will be found (if they exist) through normal operations&quot;). The schema's <code>V/prop</code>
 (the sum of its vertex labels' prop types, what a vertex reads as) and <code>E</code> are declared at V's and E's <code>?typeq</code> as the
 schema states them, named by their addresses (<code>SchemaSpace.describes</code>), so they describe the vertices and the edges and
-type check no write: which labels' types each is the union or the sum of is the schema's to say, and a graph builds, widens or infers no union (Marko, 2026-12-26: &quot;In no way should union type
-reasoning be in grphSpace&quot;). No type is derived from the store's elements, nor from a document or vector store's
-documents (<code>dcmntSpace</code>, <code>vecSpace</code>: a collection no schema or <code>?typeq</code> declares answers <code>#{*}::T</code> at its <code>?typeq</code>), and
-no write updates one. A write is type checked by the type checker alone (its construction, typeq's guard, the typer's
+type check no write: which labels' types each is the union or the sum of is the schema's to say, and a graph reasons
+about no union (Marko, 2026-12-26: &quot;In no way should union type reasoning be in grphSpace&quot;). No type is derived from the
+store's elements, nor from a document or vector store's documents (<code>dcmntSpace</code>, <code>vecSpace</code>: a collection no schema or
+<code>?typeq</code> declares answers <code>#{*}::T</code> at its <code>?typeq</code>), and no write changes a label's declared type. The one write that
+changes the schema, adding a term to its <code>E</code> or <code>V/prop</code> and no more, is the first of a label it lacks, where the
+space's schema rec says <code>auto_def =&gt; true</code>, the default (Marko, 2027-01-01): <code>grphSpace.admitLabel</code> defines the label
+in the schema from what the write states (an edge's relation of its tail's and head's label types, a vertex's
+refinement of <code>V</code> with its records typed by its fields, each <code>{?}</code>: <code>SchemaSpace.Helper.define</code>, <code>firstRecordType</code>),
+adds it as a term of <code>E</code> or <code>V/prop</code> (<code>SchemaSpace.Helper.extend</code>) and declares it at its <code>?typeq</code>, logged
+<code>[INFO] updated /tp3/modern schema with new relation type: ...</code>; with <code>auto_def =&gt; false</code> the write is a type error
+against the schema (<code>SchemaSpace.Helper.undefined</code>). A label that names a base type (<code>rec</code>, a record written at <code>V</code>
+with no label of its own) is left untyped. A write is type checked by the type checker alone (its construction, typeq's guard, the typer's
 checks): a write at a label's address by the label's declaration, and one at <code>g:V/&lt;id&gt;</code> or <code>g:E/&lt;id&gt;</code> by no declaration;
 an update there (<code>@g:V/1&gt;&gt;=[age=&gt;'old']</code>) is still refused by its construction under the element's type. A label's kind,
 vertex or edge, is type information the schema states (<code>InstSet.Helper.isMember</code>: the label's prop type is one of the

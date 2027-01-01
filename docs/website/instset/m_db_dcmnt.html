@@ -740,7 +740,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                {?}serializer=&gt;uri::T,
                route=&gt;[uri::T=&gt;uri::T],
                {?}root=&gt;#::T,
-               {?}schema=&gt;uri::T]][inst?dcmntspace&lt;=(rec::T){&lt;j&gt;}]@/m/db/dcmnt/space/dcmntspace],
+               {?}schema=&gt;[location=&gt;uri::T,{?}auto_def=&gt;bool::T]]][inst?dcmntspace&lt;=(rec::T){&lt;j&gt;}]@/m/db/dcmnt/space/dcmntspace],
              inst=&gt;[
               mql?A{*}&lt;=dcmntspace(uri::T,rec::T){&lt;j&gt;},
               mql?A{*}&lt;=collection(rec::T){&lt;j&gt;}],
@@ -948,7 +948,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
               {?}serializer=&gt;uri::T,
               route=&gt;[uri::T=&gt;uri::T],
               {?}root=&gt;#::T,
-              {?}schema=&gt;uri::T]][inst?dcmntspace&lt;=(rec::T){&lt;j&gt;}]@/m/db/dcmnt/space/dcmntspace</code></pre></div>
+              {?}schema=&gt;[location=&gt;uri::T,{?}auto_def=&gt;bool::T]]][inst?dcmntspace&lt;=(rec::T){&lt;j&gt;}]@/m/db/dcmnt/space/dcmntspace</code></pre></div>
     <div class="card-body p-2 inherited-fields"><hr class="my-1" style="opacity:0.3;"><div class="mb-1 inherited-row"><span class="text-muted instset-doc-small-code me-1">↳</span><a href="m.html#__m__space" class="code inherited-link">space::T</a> <code class="language-mtron inherited-code" style="white-space:pre-wrap">?[pattern=&gt;uri::T,
  {?}q=&gt;[rec{?}::T[?[pattern=&gt;uri::T,
                     {?}pre_write=&gt;inst::T,
@@ -958,7 +958,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     {?}pre_read=&gt;inst::T,
                     {?}post_read=&gt;inst::T]][inst?qproc&lt;=(qproc::T){&lt;j&gt;}]@/m/qproc],
  {?}route=&gt;[uri{?}::T=&gt;uri::T],
- {?}schema=&gt;uri::T,
+ {?}schema=&gt;[location=&gt;uri::T,{?}auto_def=&gt;bool::T],
  {?}on_close=&gt;#::T]</code></div></div>
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> an interface to document-oriented databases (MongoDB wire protocol)</p>
@@ -966,11 +966,11 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     <small class="text-muted fw-bold">sig:</small>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a rec describing a document database connection" class="text-info">a rec describing a document database connection</a> <span class="text-light">=&gt;</span> <a href="#a rec with fields for configuring a document database connection" class="text-success">a rec with fields for configuring a document database connection</a></pre><small class="text-muted fw-bold mt-2 d-block">args:</small>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#pattern" class="text-light">pattern</a> <span class="text-light">=&gt;</span> <a href="#'the pattern for accessing documents'" class="text-info">&#39;the pattern for accessing documents&#39;</a>
-  <a href="#{?}serializer" class="text-light">{?}serializer</a> <span class="text-light">=&gt;</span> <a href="#'the serializer for BSON documents'" class="text-info">&#39;the serializer for BSON documents&#39;</a>
-  <a href="#{?}root" class="text-light">{?}root</a> <span class="text-light">=&gt;</span> <a href="#'the root type constraint — writes at document root must satisfy this type; defaults to rec::T'" class="text-info">&#39;the root type constraint — writes at document root must satisfy this type; defaults to rec::T&#39;</a>
-  <a href="#{?}schema" class="text-light">{?}schema</a> <span class="text-light">=&gt;</span> <a href="#"the location of the types its collections are, read at <its pattern's head>__schema"" class="text-info">schema&quot;</a>
-  <a href="#route" class="text-light">route</a> <span class="text-light">=&gt;</span> <a href="#'the route for accessing documents'" class="text-info">&#39;the route for accessing documents&#39;</a>
   <a href="#host" class="text-light">host</a> <span class="text-light">=&gt;</span> <a href="#'connection uri (mongodb:____host:port__database?options)'" class="text-info">database?options)&#39;</a>
+  <a href="#route" class="text-light">route</a> <span class="text-light">=&gt;</span> <a href="#'the route for accessing documents'" class="text-info">&#39;the route for accessing documents&#39;</a>
+  <a href="#{?}schema" class="text-light">{?}schema</a> <span class="text-light">=&gt;</span> <a href="#"the schema: [location => the instruction set of its collections' types, read at <its pattern's head>__schema, auto_def => where the space defines types on a write (a graph's labels; a table space's tables its own schema lacks), whether a write the set has no type for defines one (true) or is a type error (false)]"" class="text-info">schema, auto_def =&gt; where the space defines types on a write (a graph&#39;s labels; a table space&#39;s tables its own schema lacks), whether a write the set has no type for defines one (true) or is a type error (false)]&quot;</a>
+  <a href="#{?}root" class="text-light">{?}root</a> <span class="text-light">=&gt;</span> <a href="#'the root type constraint — writes at document root must satisfy this type; defaults to rec::T'" class="text-info">&#39;the root type constraint — writes at document root must satisfy this type; defaults to rec::T&#39;</a>
+  <a href="#{?}serializer" class="text-light">{?}serializer</a> <span class="text-light">=&gt;</span> <a href="#'the serializer for BSON documents'" class="text-info">&#39;the serializer for BSON documents&#39;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>

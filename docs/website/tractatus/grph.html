@@ -733,7 +733,7 @@ Moreover, with metatron&#8217;s type system, schemas and type checking are avail
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; import(*&lt;fs:boot/space/grph/modern.instset.mtron&gt;)     ​1​
 mtron&gt; grphspace::[
          pattern  =&gt; g:#,
-         schema   =&gt; /tp3/modern,
+         schema   =&gt; [location =&gt; /tp3/modern],
          route    =&gt; [g:     =&gt; &lt;&gt;,
                       g:hot  =&gt; /te/hot,
                       g:cold =&gt; /te/cold],
@@ -788,9 +788,11 @@ mtron&gt; *g:person/+     ​5​
 <div class="title">a graph&#8217;s schema</div>
 <div class="content">
 <div class="paragraph">
-<p>A <code>grphspace</code> names its schema with its <code>schema</code> field: the location of an instruction set whose types are the types of the graph&#8217;s labels.
+<p>A <code>grphspace</code> names its schema with its <code>schema</code> field, a rec of its schema&#8217;s knobs: its <code>location</code>, an instruction set whose types are the types of the graph&#8217;s labels, and <code>auto_def</code>.
 The space routes <code>schema</code>, at the head of its pattern, to that location, so <code>g:schema/person</code> reads <code>/tp3/modern/person</code>, and every graph that names <code>/tp3/modern</code> shares it.
-A graph never writes the schema it names: to change a schema, copy it to a location of its own (<code>/tp3/custom &#8594; */tp3/modern</code>) and name that one.</p>
+A graph writes the schema it names only to define a label it lacks, on the label&#8217;s first write (<code>auto_def &#8658; true</code>, the default): the interspace traversal below logs <code>[INFO] updated /tp3/modern schema with new relation type: consulted::(person::T&#8658;rec::T)</code>, and a new vertex label&#8217;s records are typed by the fields its first vertex holds, each <code>{?}</code>.
+With <code>auto_def &#8658; false</code> such a write is a type error against the schema.
+To change a schema otherwise, copy it to a location of its own (<code>/tp3/custom &#8594; */tp3/modern</code>) and name that one.</p>
 </div>
 <div class="listingblock">
 <div class="content">
@@ -1292,7 +1294,7 @@ For the following example, a tp3 (graph database) and a relational database stor
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">grphspace::
  [pattern =&gt; g:#,
-  schema  =&gt; /tp3/modern,
+  schema  =&gt; [location =&gt; /tp3/modern],
   route   =&gt; [g:     =&gt; &lt;&gt;,
               g:hot  =&gt; /te/hot,
               g:cold =&gt; /te/cold],
@@ -1372,7 +1374,7 @@ mtron&gt; *acme:customers/357     ​2​
     state=&gt;'NM',
     salesRepEmployeeNumber=&gt;!*acme:employees/1166]
 mtron&gt; @g:V/1.addE(consulted,|*acme:customers/357)     ​3​
-==&gt;consulted::(person::g:V/1=&gt;g:V/25)@g:E/27
+==&gt;/tp3/modern/consulted::(person::g:V/1=&gt;g:V/25)@g:E/27
 mtron&gt; *g:V/1/OUT/consulted/IN     ​4​
 ==&gt;[name=&gt;'Odds &amp; Ends Antiques',
     contact_first=&gt;'dr.',

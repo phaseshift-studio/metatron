@@ -768,7 +768,7 @@ import(*&lt;lib:phaseshift/geo/geo.instset.mtron&gt;,geo);
 import(*&lt;repo:docs/apps/location/location.instset.mtron&gt;,nominatim);
 http_client::[host=&gt;&lt;https://#&gt;];
 move(//{1,2,3}).-&lt;tblespace::[pattern=&gt;&lt;/data/#&gt;,host=&gt;&lt;sqlite:&gt;,driver=&gt;&lt;org.sqlite.JDBC&gt;,
-  schema=&gt;/phaseshift/location,q=&gt;[incrq::[=&gt;]],route=&gt;[&lt;/data&gt;=&gt;&lt;&gt;]]@::mem/space/data;
+  schema=&gt;[location=&gt;/phaseshift/location],q=&gt;[incrq::[=&gt;]],route=&gt;[&lt;/data&gt;=&gt;&lt;&gt;]]@::mem/space/data;
 [== &lt;source:location.txt&gt;.location:cache()
     move(//1).{ *&lt;source:location.txt?lineq=0-30025&gt;.location:load() }
     move(//2).{ *&lt;source:location.txt?lineq=30026-60051&gt;.location:load() }

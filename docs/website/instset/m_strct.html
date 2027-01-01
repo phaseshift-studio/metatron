@@ -671,7 +671,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <p class="instset-desc">a collection of poly refinement structures and instructions that leverage the constraints</p>
     </div>
     <div class="instset-masthead-meta">
-        <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">7</span><span class="instset-stat-l">types</span></div><div class="instset-stat"><span class="instset-stat-n">8</span><span class="instset-stat-l">defined elsewhere</span></div></div>
+        <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">7</span><span class="instset-stat-l">types</span></div><div class="instset-stat"><span class="instset-stat-n">12</span><span class="instset-stat-l">defined elsewhere</span></div></div>
         <div class="instset-meta-foot">
             <div class="instset-formats"><span class="instset-formats-label">skill:</span><a class="article-format" href="../skills/mtron/references/strct-instset-mtron.html">html</a><a class="article-format" href="../skills/mtron/references/strct-instset-mtron.md">md</a></div>
             <span class="instset-built">built January 1, 2027</span>
@@ -718,6 +718,10 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
               rec[{*}#]::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)][ctor?binary_rec&lt;=(#{*}::T){&lt;j&gt;}]@/m/strct/binary_rec],
              inst=&gt;[
               as?pipe_str&lt;=uri(pipe_str::T){&lt;j&gt;},
+              as?pipe_str&lt;=/m/instset(pipe_str::T){&lt;j&gt;},
+              as?pipe_str&lt;=/m/type(pipe_str::T){&lt;j&gt;},
+              as?pipe_str&lt;=/m/type{*}(pipe_str::T){&lt;j&gt;},
+              as?pipe_str&lt;=#{*}(pipe_str::T){&lt;j&gt;},
               as?histo_str&lt;=int{*}(histo_str::T){&lt;j&gt;},
               as?pnt_str&lt;=lst{*}(pnt_str::T){&lt;j&gt;},
               as?pipe_str&lt;=lst{*}(pipe_str::T){&lt;j&gt;},
@@ -1098,7 +1102,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </dialog>
     
     <div class="card-body border-top py-2">
-    <p class="mb-0 text-light"> a directed graph, a factored uri or bounding boxes drawn with Unicode pipes</p>
+    <p class="mb-0 text-light"> a schema, a directed graph, a factored uri or bounding boxes drawn with Unicode pipes</p>
 </div>
 </div><div class="card mb-3" id="__m__strct__pnt_str">
     <div class="card-header d-flex justify-content-between align-items-center py-2">
@@ -1247,7 +1251,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </div>
 </div>
 </div><div class="container-xxl mb-4" id="defined">
-    <h3 class="text-primary mb-3">external definition <span class="pill-label badge bg-info">8</span></h3>
+    <h3 class="text-primary mb-3">external definition <span class="pill-label badge bg-info">12</span></h3>
     <p class="text-muted instset-doc-small-code" style="max-width:1100px;">
         inst definitions that override an external instruction set's definition
         are stored in the corresponding instruction set.

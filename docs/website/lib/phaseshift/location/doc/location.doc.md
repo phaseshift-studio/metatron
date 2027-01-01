@@ -32,7 +32,7 @@ on peer 3. Keep the same pattern and schema on all three.
 
 ```mtron
 tblespace::[pattern=></data/#>,host=><sqlite:.data/location-1.db>,driver=><org.sqlite.JDBC>,
-            schema=>/phaseshift/location,q=>[incrq::[=>]],route=>[</data>=><>]]@~::mem/space/data
+            schema=>[location=>/phaseshift/location],q=>[incrq::[=>]],route=>[</data>=><>]]@~::mem/space/data
 *</data/place?typeq>
 ```
 

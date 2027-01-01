@@ -476,9 +476,9 @@ to the children when they boot.
 ```mtron
 mtron> import(*<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr);
 mtron> [//1,//2,//3].harvest(*clstr:topo/clique,*clstr:)
-==>[//1=>ws://localhost:45089/mtron,
-    //2=>ws://localhost:34661/mtron,
-    //3=>ws://localhost:39489/mtron]
+==>[//1=>ws://localhost:39147/mtron,
+    //2=>ws://localhost:40447/mtron,
+    //3=>ws://localhost:39713/mtron]
 ```
 <aside class="margin-footnote">
 
@@ -1368,9 +1368,9 @@ mtron> *<fs:docs/articles/data/locations.jsonld>.count().profile().to(direct_rep
 mtron> *<fs:docs/articles/data/locations.jsonld?partq=1>.>>1.apply().
          count().profile().to(index_report);
 mtron> *direct_report>>rewrite/total
-==>[in=>2,out=>1,time=>millis::12.4369]
+==>[in=>2,out=>1,time=>millis::65.0495]
 mtron> *index_report>>rewrite/total
-==>[in=>4,out=>4,time=>millis::133.9722]
+==>[in=>4,out=>4,time=>millis::272.2116]
 ```
 Each report contains the shortest and longest observed execution times for
 the `apply` stage. The following program turns the two reports into a table.
@@ -1390,13 +1390,13 @@ mtron> *timings>>row
     [
      'direct',
      1,
-     millis::131.8784,
-     millis::136.8311],
+     millis::250.7876,
+     millis::448.9759],
     [
      'index',
      4,
-     millis::1703.4573,
-     millis::1771.6800]]
+     millis::1915.3108,
+     millis::2933.7906]]
 ```
 A tempting shortcut is `*direct_report>>stage/apply.rng().mean()`. That
 computes the midpoint of the two extremes. The three observations 1, 2 and
@@ -1408,14 +1408,14 @@ The first ten lines of the formatted report give an overview of the direct read.
 mtron> *direct_report>>format
 ==>"""
      stage     min (ms)   max (ms)
-     rewrite      2.506      3.145
-     resolve      0.009      0.031
-     apply      131.878    136.831
+     rewrite      4.872     36.437
+     resolve      0.022      0.055
+     apply      250.788    448.976
      insts     1
      resolve sub-stages (avg ms):
-       inst-resolve         0.017    4.2%
-       generic-binding      0.223   53.8%
-       inst-composition     0.174   42.1%
+       inst-resolve         0.038    2.4%
+       generic-binding      0.555   35.0%
+       inst-composition     0.994   62.6%
    ...
 ```
 The direct program began with two instructions. The asterisk denotes `from()`
@@ -1429,7 +1429,7 @@ mtron> *direct_report>>per_inst>>0
     c_in=>0,
     monad_out=>1,
     c_out=>1,
-    time=>millis::130.8034]
+    time=>millis::344.2632]
 ```
 Where did `from()` go?
 
@@ -1479,10 +1479,10 @@ The full report is available at `*index_report>>format`.
 
 ```mtron
 mtron> *index_report>>per_inst>>2>>time
-==>millis::1464.5058
+==>millis::1884.1040
 mtron> *index_report>>stage>>apply
-==>[min=>millis::1703.4573,
-    max=>millis::1771.6800]
+==>[min=>millis::1915.3108,
+    max=>millis::2933.7906]
 ```
 For a longer view, `*::compiler/analyzer/analysis>>process/rewrite/rules/jsonld_cursor`
 returns the rule's cumulative measurements on the machine. Two snapshots

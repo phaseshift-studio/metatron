@@ -49,7 +49,7 @@ mtron> *tblespace?docq      [-- the type, its ctor, and the space's own summary 
           args=>[
            host=>'the location of the backing database',
            driver=>'the provider-specific uri reference for the connecting to t...',
-           {?}schema=>'the location of the types its tables are, read at <its patt...'],
+           {?}schema=>'the schema: [location => the instruction set of its collect...'],
           desc=>'a metatron realization of a relational database',
           example=>['*<http://metatron.phaseshift.studio/skills/mtron/references...']]
 mtron> *</m/db/tble/helper>    [-- the instset's helper rec: the llm chat schema, as a str --]
@@ -64,8 +64,7 @@ mtron> *</m/db/tble/helper>    [-- the instset's helper rec: the llm chat schema
 | `driver`     | `uri::T` | the JDBC driver class — `<org.sqlite.JDBC>`, `<org.postgresql.Driver>`, `<org.mariadb.jdbc.Driver>`                                                                                   |
 | `route`      | `rec::T` | scheme → path inside the space: `[tbledoc: => <>]` strips the scheme; a value can point a subtree elsewhere                                                                           |
 | `q`          | `rec::T` | query processors — `incrq::[=>]` for `_?incrq` key assignment, `docq` to document tables (above)                                                                                      |
-| `infer`      | `rec::T` | `discover=>eager` types every table at mount; for a table a named `schema` has no type for, `required=>false` makes every column `{?}` and `widen=>false` refuses a row its inferred type does not hold |
-| `schema`     | `uri::T` | where the tables' types live: the database's catalog, at `/tble/` and the pattern's head (`/tble/tbledoc`), unless it names one of its own (`/sql/people`)                                 |
+| `schema`     | `rec::T` | the schema's knobs: `location`, where the tables' types live (the database's catalog, at `/tble/` and the pattern's head, `/tble/tbledoc`, unless it names one of its own: `[location => /sql/people]`), and `auto_def`, for a table a schema of the space's own has no type for: true types it from its catalog and widens the type to hold what is written, false refuses a new table's first row and a row its type does not hold |
 | `serializer` | `uri::T` | the serializer the key/value side uses; defaults to mtron's own                                                                                                                       |
 | `table`      | `lst::T` | **deprecated and ignored** — table mapping is always on (older boot files still carry `table => [,]`)                                                                                 |
 
@@ -301,7 +300,7 @@ mtron> */m/db/tble?docq
            const=>[[llm_chat_schema=>inst?<=#{*}(){<j>}]@/m/web/helper],
            type=>[/m/space::T[?[host=>uri::T,
                                 driver=>uri::T,
-                                {?}schema=>uri::T]][ctor?tblespace<=(rec::T){<j>}]@/m/db/tble/space/tblespace],
+                                {?}schema=>[location=>uri::T,{?}auto_def=>bool::T]]][ctor?tblespace<=(rec::T){<j>}]@/m/db/tble/space/tblespace],
            inst=>[sql?rec{*}<=tblespace(str::T){<j>}],
            rewrite=>[
             /m/db/tble/inst/rewrite/sql_count?code{?}<=code(){<j>},
@@ -321,7 +320,7 @@ mtron> */m/db/tble?docq
                                     args=>[
                                      host=>'the location of the backing database',
                                      driver=>'the provider-specific uri reference for the connecting to t...',
-                                     {?}schema=>'the location of the types its tables are, read at <its patt...'],
+                                     {?}schema=>'the schema: [location => the instruction set of its collect...'],
                                     desc=>'a metatron realization of a relational database',
                                     example=>['*<http://metatron.phaseshift.studio/skills/mtron/references...']]]]
 ```
@@ -398,7 +397,7 @@ table named `schema` is read through `sql`):
 
 ```mtron
 mtron> *~::mem/space/tbledoc>>schema     [-- where the space's schema lives --]
-==>/tble/tbledoc
+==>[location=>/tble/tbledoc]
 mtron> *tbledoc:schema/person            [-- the person table's type, as the catalog states it --]
 ==>rec::T[?[{?}name=>str::T,
             {?}age=>int::T,
@@ -499,9 +498,9 @@ processor (`q => [incrq::[=>]]`, in the setup block above), and the write must a
 
 ```mtron
 mtron> tbledoc:note/_?incrq -> [body=>'a note with a database-assigned key']
-==>[body=>'a note with a database-assigned key']@tbledoc:note/51
+==>[body=>'a note with a database-assigned key']@tbledoc:note/53
 mtron> tbledoc:note/_?incrq -> [body=>'another one']
-==>[body=>'another one']@tbledoc:note/52
+==>[body=>'another one']@tbledoc:note/54
 mtron> *tbledoc:note/+/id                                    [-- the keys the backend picked --]
 ==>1
 ==>2
@@ -555,6 +554,8 @@ mtron> *tbledoc:note/+/id                                    [-- the keys the ba
 ==>50
 ==>51
 ==>52
+==>53
+==>54
 ```
 ## taking the space down
 

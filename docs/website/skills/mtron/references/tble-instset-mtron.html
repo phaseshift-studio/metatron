@@ -709,7 +709,7 @@ is what makes a <code>_?incrq</code> write assign its own key (see <em>keys the 
           args=&gt;[
            host=&gt;'the location of the backing database',
            driver=&gt;'the provider-specific uri reference for the connecting to t...',
-           {?}schema=&gt;'the location of the types its tables are, read at &lt;its patt...'],
+           {?}schema=&gt;'the schema: [location =&gt; the instruction set of its collect...'],
           desc=&gt;'a metatron realization of a relational database',
           example=&gt;['*&lt;http://metatron.phaseshift.studio/skills/mtron/references...']]
 mtron&gt; *&lt;/m/db/tble/helper&gt;    [-- the instset's helper rec: the llm chat schema, as a str --]
@@ -726,8 +726,7 @@ mtron&gt; *&lt;/m/db/tble/helper&gt;    [-- the instset's helper rec: the llm ch
 <tr><td><code>driver</code></td><td><code>uri::T</code></td><td>the JDBC driver class — <code>&lt;org.sqlite.JDBC&gt;</code>, <code>&lt;org.postgresql.Driver&gt;</code>, <code>&lt;org.mariadb.jdbc.Driver&gt;</code></td></tr>
 <tr><td><code>route</code></td><td><code>rec::T</code></td><td>scheme → path inside the space: <code>[tbledoc: =&gt; &lt;&gt;]</code> strips the scheme; a value can point a subtree elsewhere</td></tr>
 <tr><td><code>q</code></td><td><code>rec::T</code></td><td>query processors — <code>incrq::[=&gt;]</code> for <code>_?incrq</code> key assignment, <code>docq</code> to document tables (above)</td></tr>
-<tr><td><code>infer</code></td><td><code>rec::T</code></td><td><code>discover=&gt;eager</code> types every table at mount; for a table a named <code>schema</code> has no type for, <code>required=&gt;false</code> makes every column <code>{?}</code> and <code>widen=&gt;false</code> refuses a row its inferred type does not hold</td></tr>
-<tr><td><code>schema</code></td><td><code>uri::T</code></td><td>where the tables' types live: the database's catalog, at <code>/tble/</code> and the pattern's head (<code>/tble/tbledoc</code>), unless it names one of its own (<code>/sql/people</code>)</td></tr>
+<tr><td><code>schema</code></td><td><code>rec::T</code></td><td>the schema's knobs: <code>location</code>, where the tables' types live (the database's catalog, at <code>/tble/</code> and the pattern's head, <code>/tble/tbledoc</code>, unless it names one of its own: <code>[location =&gt; /sql/people]</code>), and <code>auto_def</code>, for a table a schema of the space's own has no type for: true types it from its catalog and widens the type to hold what is written, false refuses a new table's first row and a row its type does not hold</td></tr>
 <tr><td><code>serializer</code></td><td><code>uri::T</code></td><td>the serializer the key/value side uses; defaults to mtron's own</td></tr>
 <tr><td><code>table</code></td><td><code>lst::T</code></td><td><strong>deprecated and ignored</strong> — table mapping is always on (older boot files still carry <code>table =&gt; [,]</code>)</td></tr>
 </tbody>
@@ -947,7 +946,7 @@ mtron&gt; *tbledoc:person/+.skip(1)               [-- ... OFFSET 1 --]
            const=&gt;[[llm_chat_schema=&gt;inst?&lt;=#{*}(){&lt;j&gt;}]@/m/web/helper],
            type=&gt;[/m/space::T[?[host=&gt;uri::T,
                                 driver=&gt;uri::T,
-                                {?}schema=&gt;uri::T]][ctor?tblespace&lt;=(rec::T){&lt;j&gt;}]@/m/db/tble/space/tblespace],
+                                {?}schema=&gt;[location=&gt;uri::T,{?}auto_def=&gt;bool::T]]][ctor?tblespace&lt;=(rec::T){&lt;j&gt;}]@/m/db/tble/space/tblespace],
            inst=&gt;[sql?rec{*}&lt;=tblespace(str::T){&lt;j&gt;}],
            rewrite=&gt;[
             /m/db/tble/inst/rewrite/sql_count?code{?}&lt;=code(){&lt;j&gt;},
@@ -967,7 +966,7 @@ mtron&gt; *tbledoc:person/+.skip(1)               [-- ... OFFSET 1 --]
                                     args=&gt;[
                                      host=&gt;'the location of the backing database',
                                      driver=&gt;'the provider-specific uri reference for the connecting to t...',
-                                     {?}schema=&gt;'the location of the types its tables are, read at &lt;its patt...'],
+                                     {?}schema=&gt;'the schema: [location =&gt; the instruction set of its collect...'],
                                     desc=&gt;'a metatron realization of a relational database',
                                     example=&gt;['*&lt;http://metatron.phaseshift.studio/skills/mtron/references...']]]]
 </code></pre>
@@ -1031,7 +1030,7 @@ table, and a table that DDL makes or alters — the space's own <code>sql</code>
 the type the next read states. The space routes <code>tbledoc:schema</code> there, as a graph routes <code>g:schema</code> to its own (so a
 table named <code>schema</code> is read through <code>sql</code>):</p>
 <pre><code class="language-mtron">mtron&gt; *~::mem/space/tbledoc&gt;&gt;schema     [-- where the space's schema lives --]
-==&gt;/tble/tbledoc
+==&gt;[location=&gt;/tble/tbledoc]
 mtron&gt; *tbledoc:schema/person            [-- the person table's type, as the catalog states it --]
 ==&gt;rec::T[?[{?}name=&gt;str::T,
             {?}age=&gt;int::T,
@@ -1113,9 +1112,9 @@ mtron&gt; *tbledoc:person/5
 database says <em>what its key is</em>. Two things have to be true for it to work: the space must declare the <code>incrq</code> query
 processor (<code>q =&gt; [incrq::[=&gt;]]</code>, in the setup block above), and the write must ask for it with <code>?incrq</code>:</p>
 <pre><code class="language-mtron">mtron&gt; tbledoc:note/_?incrq -&gt; [body=&gt;'a note with a database-assigned key']
-==&gt;[body=&gt;'a note with a database-assigned key']@tbledoc:note/51
+==&gt;[body=&gt;'a note with a database-assigned key']@tbledoc:note/53
 mtron&gt; tbledoc:note/_?incrq -&gt; [body=&gt;'another one']
-==&gt;[body=&gt;'another one']@tbledoc:note/52
+==&gt;[body=&gt;'another one']@tbledoc:note/54
 mtron&gt; *tbledoc:note/+/id                                    [-- the keys the backend picked --]
 ==&gt;1
 ==&gt;2
@@ -1169,6 +1168,8 @@ mtron&gt; *tbledoc:note/+/id                                    [-- the keys the
 ==&gt;50
 ==&gt;51
 ==&gt;52
+==&gt;53
+==&gt;54
 </code></pre>
 <h3>taking the space down</h3>
 <p>A space is a <strong>mount</strong>, not a copy. Writing <code>noobj</code> to its vid takes it down: the pattern stops routing, the JDBC

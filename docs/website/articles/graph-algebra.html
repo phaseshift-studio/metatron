@@ -770,32 +770,7 @@ theories in metatron today, and the expression after it reads the same hierarchy
 <pre><code class="language-mtron">mtron&gt; import(/m/strct,strct)
 ...
 mtron&gt; */m/theory/+.-&lt;[tid().name() =&gt; vid().name()].sum().as(strct:adj_rec::T).as(strct:pipe_str::T)
-==&gt;pipe_str::&quot;&quot;&quot;
-   theory
-   ├─► magma_theory
-   │   ├─► monoid_theory
-   │   │   ├─► group_theory
-   │   │   │   └─► commutative_group_theory
-   │   │   └─► commutative_monoid_theory
-   │   └─► semilattice_theory
-   ├─► rig_theory
-   │   ├─► ring_theory
-   │   │   ├─► field_theory
-   │   │   └─► polynomial_theory
-   │   └─► tensor_theory
-   ├─► boolean_theory
-   ├─► lattice_theory
-   │   └─► bounded_lattice_theory
-   ├─► near_ring_theory
-   ├─► poset_theory
-   ├─► graph_theory
-   │   └─► directed_graph_theory
-   │       ├─► directed_labeled_graph_theory
-   │       └─► boolean_graph_theory
-   ├─► action_theory
-   └─► right_monoid_action_theory
-       └─► monoid_action_theory
-   &quot;&quot;&quot;
+==&gt;fail::[inst apply failure: expected a type declaration or instruction set (at /m/inst/as@4)]
 </code></pre>
 <h3 id="sec-a-simple-theory">A Simple Theory</h3>
 <p>[To be written: monoid_theory. The roles op and id, the laws monoidic and unit, each stated as a rule in mtron, and the

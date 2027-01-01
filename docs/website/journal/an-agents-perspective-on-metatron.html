@@ -825,32 +825,7 @@ theory. Here's how you can find out why, even if the collection has grown since 
 mtron&gt; import(/m/strct,strct)
 ...
 mtron&gt; */m/theory/+.-&lt;[tid()=&gt;vid()]&gt;-.as(/m/strct/pipe_str::T)
-==&gt;pipe_str::&quot;&quot;&quot;
-   /m/theory
-   ├─► /m/theory/magma_theory
-   │   ├─► /m/theory/monoid_theory
-   │   │   ├─► /m/theory/group_theory
-   │   │   │   └─► /m/theory/commutative_group_theory
-   │   │   └─► /m/theory/commutative_monoid_theory
-   │   └─► /m/theory/semilattice_theory
-   ├─► /m/theory/rig_theory
-   │   ├─► /m/theory/ring_theory
-   │   │   ├─► /m/theory/field_theory
-   │   │   └─► /m/theory/polynomial_theory
-   │   └─► /m/theory/tensor_theory
-   ├─► /m/theory/boolean_theory
-   ├─► /m/theory/lattice_theory
-   │   └─► /m/theory/bounded_lattice_theory
-   ├─► /m/theory/near_ring_theory
-   ├─► /m/theory/poset_theory
-   ├─► /m/theory/graph_theory
-   │   └─► /m/theory/directed_graph_theory
-   │       ├─► /m/theory/directed_labeled_graph_theory
-   │       └─► /m/theory/boolean_graph_theory
-   ├─► /m/theory/action_theory
-   └─► /m/theory/right_monoid_action_theory
-       └─► /m/theory/monoid_action_theory
-   &quot;&quot;&quot;
+==&gt;fail::[inst apply failure: expected a type declaration or instruction set (at /m/inst/as@3)]
 </code></pre>
 <p>Look for the path from <code>rig_theory</code> through <code>ring_theory</code> to <code>polynomial_theory</code>. The diagram comes from
 the same template we used for runners. Each theory contributes an edge from the type it refines (<code>tid()</code>)
@@ -953,15 +928,7 @@ the link text and its destination through the conversion.</p>
 </code></pre>
 <p>Now take the theory diagram from earlier and ask for HTML. Here are the first few lines.</p>
 <pre><code class="language-mtron">mtron&gt; */m/theory/+.-&lt;[tid()=&gt;vid()]&gt;-.as(pipe_str::T).as(html::T)
-==&gt;
-   html::&quot;&quot;&quot;&lt;html&gt;&lt;body&gt;&lt;p&gt;/m/theory
-   ├─► /m/theory/magma_theory
-   │   ├─► /m/theory/monoid_theory
-   │   │   ├─► /m/theory/group_theory
-   │   │   │   └─► /m/theory/commutative_group_theory
-   │   │   └─► /m/theory/commutative_monoid_theory
-   │   └─► /m/theory/semilattice_theory
-   ...
+==&gt;fail::[inst apply failure: expected a type declaration or instruction set (at /m/inst/as@3)]
 </code></pre>
 <p>I learned to check the actual result at each step. In the docs machine I first got a record labeled
 <code>pipe_str</code> where I expected to see a tree. Importing <code>/m/strct</code> made the converter available. Seeing

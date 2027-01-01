@@ -1115,7 +1115,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     {?}pre_read=&gt;inst::T,
                     {?}post_read=&gt;inst::T]][inst?qproc&lt;=(qproc::T){&lt;j&gt;}]@/m/qproc],
  {?}route=&gt;[uri{?}::T=&gt;uri::T],
- {?}schema=&gt;uri::T,
+ {?}schema=&gt;[location=&gt;uri::T,{?}auto_def=&gt;bool::T],
  {?}on_close=&gt;#::T]</code></div></div>
     
 </div><div class="card mb-3" id="__m__iot__haos__light">
@@ -1951,7 +1951,7 @@ mqtt_client::[host=&gt;&lt;mqtt://localhost:1883&gt;,out=&gt;&lt;application/x-m
                     {?}pre_read=&gt;inst::T,
                     {?}post_read=&gt;inst::T]][inst?qproc&lt;=(qproc::T){&lt;j&gt;}]@/m/qproc],
  {?}route=&gt;[uri{?}::T=&gt;uri::T],
- {?}schema=&gt;uri::T,
+ {?}schema=&gt;[location=&gt;uri::T,{?}auto_def=&gt;bool::T],
  {?}on_close=&gt;#::T]</code></div></div>
     
 </div>

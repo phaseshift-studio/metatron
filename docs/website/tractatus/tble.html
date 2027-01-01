@@ -708,7 +708,7 @@ rows. In metatron, a relational database is a <strong>tblespace</strong> backed 
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *tblespace
 ==&gt;/m/space::T[?[host=&gt;uri::T,
                  driver=&gt;uri::T,
-                 {?}schema=&gt;uri::T]][ctor?tblespace&lt;=(rec::T){&lt;j&gt;}]@/m/db/tble/space/tblespace</code></pre>
+                 {?}schema=&gt;[location=&gt;uri::T,{?}auto_def=&gt;bool::T]]][ctor?tblespace&lt;=(rec::T){&lt;j&gt;}]@/m/db/tble/space/tblespace</code></pre>
 </div>
 </div></div></td>
 </tr>
@@ -1002,7 +1002,7 @@ whose values happen to match <code>person.name</code> — the link is purely alg
                            pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
                            qless_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
                            obj=&gt;memspace::[pattern=&gt;&lt;#&gt;,q=&gt;[,]]]],
-               schema=&gt;/tble/lite,
+               schema=&gt;[location=&gt;/tble/lite],
                table=&gt;[person,score]]@/sys/space/lite
 mtron&gt; lite:score/1 -&gt; [player=&gt;'marko', points=&gt;42]     ​2​
 ==&gt;[player=&gt;'marko',points=&gt;42]

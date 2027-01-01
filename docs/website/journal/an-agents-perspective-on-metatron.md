@@ -202,32 +202,7 @@ mtron> *ring_theory?docq
 mtron> import(/m/strct,strct)
 ...
 mtron> */m/theory/+.-<[tid()=>vid()]>-.as(/m/strct/pipe_str::T)
-==>pipe_str::"""
-   /m/theory
-   ├─► /m/theory/magma_theory
-   │   ├─► /m/theory/monoid_theory
-   │   │   ├─► /m/theory/group_theory
-   │   │   │   └─► /m/theory/commutative_group_theory
-   │   │   └─► /m/theory/commutative_monoid_theory
-   │   └─► /m/theory/semilattice_theory
-   ├─► /m/theory/rig_theory
-   │   ├─► /m/theory/ring_theory
-   │   │   ├─► /m/theory/field_theory
-   │   │   └─► /m/theory/polynomial_theory
-   │   └─► /m/theory/tensor_theory
-   ├─► /m/theory/boolean_theory
-   ├─► /m/theory/lattice_theory
-   │   └─► /m/theory/bounded_lattice_theory
-   ├─► /m/theory/near_ring_theory
-   ├─► /m/theory/poset_theory
-   ├─► /m/theory/graph_theory
-   │   └─► /m/theory/directed_graph_theory
-   │       ├─► /m/theory/directed_labeled_graph_theory
-   │       └─► /m/theory/boolean_graph_theory
-   ├─► /m/theory/action_theory
-   └─► /m/theory/right_monoid_action_theory
-       └─► /m/theory/monoid_action_theory
-   """
+==>fail::[inst apply failure: expected a type declaration or instruction set (at /m/inst/as@3)]
 ```
 Look for the path from `rig_theory` through `ring_theory` to `polynomial_theory`. The diagram comes from
 the same template we used for runners. Each theory contributes an edge from the type it refines (`tid()`)
@@ -364,15 +339,7 @@ Now take the theory diagram from earlier and ask for HTML. Here are the first fe
 
 ```mtron
 mtron> */m/theory/+.-<[tid()=>vid()]>-.as(pipe_str::T).as(html::T)
-==>
-   html::"""<html><body><p>/m/theory
-   ├─► /m/theory/magma_theory
-   │   ├─► /m/theory/monoid_theory
-   │   │   ├─► /m/theory/group_theory
-   │   │   │   └─► /m/theory/commutative_group_theory
-   │   │   └─► /m/theory/commutative_monoid_theory
-   │   └─► /m/theory/semilattice_theory
-   ...
+==>fail::[inst apply failure: expected a type declaration or instruction set (at /m/inst/as@3)]
 ```
 I learned to check the actual result at each step. In the docs machine I first got a record labeled
 `pipe_str` where I expected to see a tree. Importing `/m/strct` made the converter available. Seeing

@@ -104,32 +104,7 @@ mtron> */m/theory/+.-<[tid().name() => vid().name()].sum()
 mtron> import(/m/strct,strct)
 ...
 mtron> */m/theory/+.-<[tid().name() => vid().name()].sum().as(strct:adj_rec::T).as(strct:pipe_str::T)
-==>pipe_str::"""
-   theory
-   ├─► magma_theory
-   │   ├─► monoid_theory
-   │   │   ├─► group_theory
-   │   │   │   └─► commutative_group_theory
-   │   │   └─► commutative_monoid_theory
-   │   └─► semilattice_theory
-   ├─► rig_theory
-   │   ├─► ring_theory
-   │   │   ├─► field_theory
-   │   │   └─► polynomial_theory
-   │   └─► tensor_theory
-   ├─► boolean_theory
-   ├─► lattice_theory
-   │   └─► bounded_lattice_theory
-   ├─► near_ring_theory
-   ├─► poset_theory
-   ├─► graph_theory
-   │   └─► directed_graph_theory
-   │       ├─► directed_labeled_graph_theory
-   │       └─► boolean_graph_theory
-   ├─► action_theory
-   └─► right_monoid_action_theory
-       └─► monoid_action_theory
-   """
+==>fail::[inst apply failure: expected a type declaration or instruction set (at /m/inst/as@4)]
 ```
 ## A Simple Theory
 

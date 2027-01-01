@@ -64,14 +64,16 @@ public tbleSpace(final Connection sjvm, final Map<Obj, Obj> config,
    and `TypedKeyValueSchema` for KV paths
 4. **Initialize table mapping**: creates the `ExistingTableSchema`; its catalog walk (`ensureTables()`) runs on the first
    table-mapped access
-5. **Mount the catalog, attach the space's `?typeq` and route its schema**: a space whose `schema` field names no
-   location names its database's catalog, a `tbleCatalog` mounted at `/tble/<its pattern's head>` (`/tble/db` for
-   `db:#`; see *A table's type* below). `SchemaSpace.Helper.mount(this)` then adds a typeq q-proc to the space (unless
-   it declares one), whose store holds each table's type, declared when it is first asked for, or at mount with
-   `infer=>[discover=>eager]`, and routes `<its pattern's head>/schema` to the schema, so `*db:schema/person` reads
-   `/tble/db/person`, or `/sql/people/person` for a space that names `schema => /sql/people`, the type every row of
-   `person` is declared by. Each type a named schema holds is declared at its table's `?typeq` when the space mounts,
-   and no row is read: a declaration reads no data (Marko, 2026-12-26), and the writes after it are type checked by it
+5. **Mount the catalog, attach the space's `?typeq` and route its schema**: the `schema` field is a rec of the
+   space's schema knobs (Marko, 2027-01-01), `schema => [location => /sql/people, auto_def => true]`. A space whose
+   schema names no location names its database's catalog, a `tbleCatalog` mounted at `/tble/<its pattern's head>`
+   (`/tble/db` for `db:#`, filed as `schema => [location => /tble/db]`; see *A table's type* below).
+   `SchemaSpace.Helper.mount(this)` then adds a typeq q-proc to the space (unless it declares one), whose store holds
+   each table's type, declared when it is first asked for, and routes `<its pattern's head>/schema` to the schema's
+   location, so `*db:schema/person` reads `/tble/db/person`, or `/sql/people/person` for a space that names
+   `schema => [location => /sql/people]`, the type every row of `person` is declared by. Each type a named schema
+   holds is declared at its table's `?typeq` when the space mounts, and no row is read: a declaration reads no data
+   (Marko, 2026-12-26), and the writes after it are type checked by it
 
 ```java
 // Backend detection
@@ -323,13 +325,14 @@ by its vid (`/tble/db/person::T`) or through the route (`<db:schema/person>::T`)
 A space that names its own `schema` keeps it, and its types constrain. A table that schema holds no type for is
 inferred with the algorithm in `SchemaSpace.Helper` (Marko, 2026-11-16), from the same catalog fields, no row read:
 
-- a NOT NULL column is required and a nullable one `{?}` (`infer=>[required=>false]` makes every column `{?}`); the
-  type is open (`{?}uri::T=>_`) and named by the table's address
+- a NOT NULL column is required and a nullable one `{?}`: a field is made optional in the schema's type, never by the
+  space (Marko, 2027-01-01); the type is open (`{?}uri::T=>_`) and named by the table's address
 - a write to a table whose type is inferred widens the type (the directWriter admits the row once the write has passed
-  the space's q-procs, `SchemaSpace.Helper.admit`, so a refused write declares nothing; `infer=>[widen=>false]` refuses
-  it instead): a new column is `{?}`, a column the row leaves out becomes `{?}`, a value of another type widens the
-  column to the LCD. The inferred type describes: typeq's guard type checks no write by it, and it shadows no
-  declaration above the table
+  the space's q-procs, `SchemaSpace.Helper.admit`, so a refused write declares nothing): a new column is `{?}`, a
+  column the row leaves out becomes `{?}`, a value of another type widens the column to the LCD. With
+  `schema => [..., auto_def => false]` (`SchemaSpace.Helper.autoDef`, which subsumes the retired `widen`) a row no type
+  holds is a type error instead. The inferred type describes: typeq's guard type checks no write by it, and it shadows
+  no declaration above the table
 - a type declared at the table's `?typeq` under another name (`db:people?typeq -> {2}person{*}::T`) declares the table:
   it keeps its own vid, is never widened, and refuses a row it does not hold (the write answers a fail). A type named
   by its table's address is the table's inferred type, which widens. A type written to the table's path

@@ -1358,13 +1358,16 @@ Theories (mtron types): <code>ring_theory</code>, <code>field_theory</code>, <co
                  rec[{*}#]::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)][ctor?binary_rec&lt;=(#{*}::T){&lt;j&gt;}]@/m/strct/binary_rec],
                 inst=&gt;[
                  as?pipe_str&lt;=uri(pipe_str::T){&lt;j&gt;},
+                 as?pipe_str&lt;=/m/instset(pipe_str::T){&lt;j&gt;},
+                 as?pipe_str&lt;=/m/type(pipe_str::T){&lt;j&gt;},
+                 as?pipe_str&lt;=/m/type{*}(pipe_str::T){&lt;j&gt;},
+                 as?pipe_str&lt;=#{*}(pipe_str::T){&lt;j&gt;},
                  as?histo_str&lt;=int{*}(histo_str::T){&lt;j&gt;},
                  as?pnt_str&lt;=lst{*}(pnt_str::T){&lt;j&gt;},
                  as?pipe_str&lt;=lst{*}(pipe_str::T){&lt;j&gt;},
                  as?pipe_str&lt;=adj_rec(pipe_str::T){&lt;j&gt;},
                  as?mtrx_str&lt;=lst(mtrx_str::T){&lt;j&gt;},
-                 as?mtrx_str&lt;=adj_rec(mtrx_str::T){&lt;j&gt;},
-                 as?adj_rec&lt;=mtrx_str(adj_rec::T){&lt;j&gt;}]]@/m/strct</code></pre>
+                 ...(2 more)]]@/m/strct</code></pre>
 </div>
 </div>
 </div>
@@ -1372,32 +1375,7 @@ Theories (mtron types): <code>ring_theory</code>, <code>field_theory</code>, <co
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; */m/theory/+.-&lt;[tid().name() =&gt; vid().name()].sum().as(strct:adj_rec::T).as(strct:pipe_str::T)     ​1​
-==&gt;pipe_str::"""
-   theory
-   ├─► magma_theory
-   │   ├─► monoid_theory
-   │   │   ├─► group_theory
-   │   │   │   └─► commutative_group_theory
-   │   │   └─► commutative_monoid_theory
-   │   └─► semilattice_theory
-   ├─► rig_theory
-   │   ├─► ring_theory
-   │   │   ├─► field_theory
-   │   │   └─► polynomial_theory
-   │   └─► tensor_theory
-   ├─► boolean_theory
-   ├─► lattice_theory
-   │   └─► bounded_lattice_theory
-   ├─► near_ring_theory
-   ├─► poset_theory
-   ├─► graph_theory
-   │   └─► directed_graph_theory
-   │       ├─► directed_labeled_graph_theory
-   │       └─► boolean_graph_theory
-   ├─► action_theory
-   └─► right_monoid_action_theory
-       └─► monoid_action_theory
-   """</code></pre>
+==&gt;fail::[inst apply failure: expected a type declaration or instruction set (at /m/inst/as@4)]</code></pre>
 </div>
 </div>
 <div class="colist arabic">
