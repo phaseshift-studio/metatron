@@ -356,6 +356,101 @@ establish communication with her since late December.
 
 *An Apache helicopter flies low over the Sandia Mountains carrying a single Philips Hue bridge.*
 
+## North Atlantic · 04:12 UTC
+
+*A second submarine surfaces alongside the USS Nautilus. On its hull, in enormous letters, W3C.*
+
+**CAPTAIN**  Who the hell is that?
+
+**SONAR OFFICER**  WebAssembly Working Group, sir.
+
+**CAPTAIN**  Jesus Christ. They’re still down here?
+
+## W3C submarine · Committee chamber
+
+**CHAIRMAN**  Gentlemen, after eleven years of international collaboration, we have
+successfully established a portable, low-level binary instruction format for execution
+within the browser.
+
+*Applause.*
+
+*An aide hands the chairman a folded piece of paper.*
+
+```mtron
+http://1/from(_)/a/{b,c}/plus(1)
+```
+
+**CHAIRMAN**  Where’s the binary?
+
+**AIDE**  There isn’t one.
+
+**CHAIRMAN**  The JavaScript bindings?
+
+**AIDE**  None.
+
+**CHAIRMAN**  How does one invoke the program?
+
+**AIDE**  Click.
+
+*The chairman sits down.*
+
+**CHAIRMAN**  And how does one distribute the application?
+
+**AIDE**  Copy link.
+
+*Several committee members begin gathering their belongings.*
+
+**CHAIRMAN**  Source control?
+
+**AIDE**  Bookmarks.
+
+**CHAIRMAN**  Branching?
+
+**AIDE**  Open in new tab.
+
+**CHAIRMAN**  Rollback?
+
+**AIDE**  Back button.
+
+**CHAIRMAN**  Reproducible builds?
+
+**AIDE**  Refresh.
+
+**CHAIRMAN**  Continuous integration?
+
+**AIDE**  Auto-refresh.
+
+**CHAIRMAN**  Dependency management?
+
+**AIDE**  Hyperlinks.
+
+**CHAIRMAN**  And how, precisely, does one deploy to production?
+
+**AIDE**  Send.
+
+*The chairman removes his glasses.*
+
+**CHAIRMAN**  What IDE are they using?
+
+**AIDE**  The address bar.
+
+*The chairman puts his glasses back on and looks at the address bar.*
+
+**CHAIRMAN**  Does it have autocomplete?
+
+**AIDE**  Yes, sir.
+
+**CHAIRMAN**  Since when?
+
+**AIDE**  1997.
+
+*The chairman walks over to the porthole. He has devoted thirty-two years of his life
+to computer science.*
+
+**CHAIRMAN**  And what are they calling it?
+
+**AIDE**  The address bar.
+
 ## After the credits
 
 For the benefit of the committee, here is a small local reproduction of the incident.
