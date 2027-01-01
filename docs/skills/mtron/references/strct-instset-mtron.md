@@ -106,13 +106,12 @@ coordinates. At most one of the two digits can be 1.
 
 ```mtron_pre
 [NO_OUTPUT] import(/m/strct,strct)
-[THUMBNAIL] [0,0].{4}{==[* 2,* 2],                 /
-                      ==[mult(2).plus(1),* 2],      /
-                      ==[* 2,mult(2).plus(1)]}.     /
-    as?<=lst{*}(pnt_str::T)
-[0,0].{4}{==[* 2,* 2],                            /
-          ==[mult(2).plus(1),* 2],                /
-          ==[* 2,mult(2).plus(1)]}.dedup().count()
+[0,0].{4}{==[* 2,* 2],                       /
+          ==[mult(2).plus(1),* 2],           /
+          ==[* 2,mult(2).plus(1)]}.          /
+    to?<=lst{*}(points);
+[THUMBNAIL] *points.as(pnt_str::T)
+*points.dedup().count()
 ```
 
 After two steps, the two walks that met at `[1,1]` end at `[2,1]` and `[1,2]`. At depth four,
