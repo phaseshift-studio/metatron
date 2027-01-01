@@ -476,9 +476,9 @@ to the children when they boot.
 ```mtron
 mtron> import(*<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr);
 mtron> [//1,//2,//3].harvest(*clstr:topo/clique,*clstr:)
-==>[//1=>ws://localhost:35739/mtron,
-    //2=>ws://localhost:37135/mtron,
-    //3=>ws://localhost:36697/mtron]
+==>[//1=>ws://localhost:39407/mtron,
+    //2=>ws://localhost:33569/mtron,
+    //3=>ws://localhost:36729/mtron]
 ```
 <aside class="margin-footnote">
 
@@ -620,9 +620,9 @@ The compiler faces a different question. What type does `from()` supply to `as()
 ```mtron
 mtron> *<fs:docs/articles/data/locations.jsonld>.as(rec::T).explain()>>format
 ==>"""
-    op    dom      rng      args                                        f    desc      c_dom  c_rng  c_out
-    from  #{?}::T  #{*}::T  [<fs:docs/articles/data/locations.jsonld>]  <j>  standard  {?}    {*}    {*}
-    as    #::T     #::T     [rec::T]                                    <?>  typer     {1}    {1}    {*}
+    op    dom      rng      args                                        f    desc      c_dom  c_rng  c_out 
+    from  #{?}::T  #{*}::T  [<fs:docs/articles/data/locations.jsonld>]  <j>  standard  {?}    {*}    {*}   
+    as    #::T     #::T     [rec::T]                                    <?>  typer     {1}    {1}    {*}   
    """
 mtron> <fs:docs/articles/data/locations.jsonld?typeq> -> json{*}::T
 ==>str{*}::T[/m/inst/pred?#{?}<=(<#{*}>::T)]@/m/web/mime/json
@@ -630,9 +630,9 @@ mtron> *<fs:docs/articles/data/locations.jsonld?typeq>
 ==>str{*}::T[/m/inst/pred?#{?}<=(<#{*}>::T)]@/m/web/mime/json
 mtron> *<fs:docs/articles/data/locations.jsonld>.as(rec::T).explain()>>format
 ==>"""
-    op    dom      rng      args                                        f    desc      c_dom  c_rng  c_out
-    from  #{?}::T  json::T  [<fs:docs/articles/data/locations.jsonld>]  <j>  standard  {?}    {*}    {*}
-    as    json::T  rec::T   [rec::T]                                    <j>  typer     {1}    {1}    {*}
+    op    dom      rng      args                                        f    desc      c_dom  c_rng  c_out 
+    from  #{?}::T  json::T  [<fs:docs/articles/data/locations.jsonld>]  <j>  standard  {?}    {*}    {*}   
+    as    json::T  rec::T   [rec::T]                                    <j>  typer     {1}    {1}    {*}   
    """
 ```
 The expression is identical in both plans. The declaration at `?typeq` gives
@@ -1368,9 +1368,9 @@ mtron> *<fs:docs/articles/data/locations.jsonld>.count().profile().to(direct_rep
 mtron> *<fs:docs/articles/data/locations.jsonld?partq=1>.>>1.apply().
          count().profile().to(index_report);
 mtron> *direct_report>>rewrite/total
-==>[in=>2,out=>1,time=>millis::12.2432]
+==>[in=>2,out=>1,time=>millis::12.1092]
 mtron> *index_report>>rewrite/total
-==>[in=>4,out=>4,time=>millis::129.5485]
+==>[in=>4,out=>4,time=>millis::120.3662]
 ```
 Each report contains the shortest and longest observed execution times for
 the `apply` stage. The following program turns the two reports into a table.
@@ -1390,13 +1390,13 @@ mtron> *timings>>row
     [
      'direct',
      1,
-     millis::124.5506,
-     millis::127.4126],
+     millis::129.9395,
+     millis::135.5172],
     [
      'index',
      4,
-     millis::1274.0919,
-     millis::1476.5057]]
+     millis::1663.6512,
+     millis::1697.5504]]
 ```
 A tempting shortcut is `*direct_report>>stage/apply.rng().mean()`. That
 computes the midpoint of the two extremes. The three observations 1, 2 and
@@ -1408,14 +1408,14 @@ The first ten lines of the formatted report give an overview of the direct read.
 mtron> *direct_report>>format
 ==>"""
      stage     min (ms)   max (ms)
-     rewrite      2.290      3.463
-     resolve      0.012      0.045
-     apply      124.551    127.413
+     rewrite      2.429      2.897
+     resolve      0.008      0.031
+     apply      129.940    135.517
      insts     1
      resolve sub-stages (avg ms):
-       inst-resolve         0.021    6.3%
-       generic-binding      0.172   52.8%
-       inst-composition     0.133   40.9%
+       inst-resolve         0.017    4.2%
+       generic-binding      0.214   54.2%
+       inst-composition     0.165   41.7%
    ...
 ```
 The direct program began with two instructions. The asterisk denotes `from()`
@@ -1429,7 +1429,7 @@ mtron> *direct_report>>per_inst>>0
     c_in=>0,
     monad_out=>1,
     c_out=>1,
-    time=>millis::123.1877]
+    time=>millis::129.4839]
 ```
 Where did `from()` go?
 
@@ -1479,10 +1479,10 @@ The full report is available at `*index_report>>format`.
 
 ```mtron
 mtron> *index_report>>per_inst>>2>>time
-==>millis::1179.8943
+==>millis::1424.8598
 mtron> *index_report>>stage>>apply
-==>[min=>millis::1274.0919,
-    max=>millis::1476.5057]
+==>[min=>millis::1663.6512,
+    max=>millis::1697.5504]
 ```
 For a longer view, `*::compiler/analyzer/analysis>>process/rewrite/rules/jsonld_cursor`
 returns the rule's cumulative measurements on the machine. Two snapshots

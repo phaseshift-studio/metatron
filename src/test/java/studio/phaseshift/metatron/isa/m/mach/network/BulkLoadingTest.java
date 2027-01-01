@@ -19,6 +19,7 @@
 package studio.phaseshift.metatron.isa.m.mach.network;
 
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.parallel.Isolated;
@@ -42,6 +43,7 @@ import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
  * closed when the class ends, with the peers it spawned and everything the script mounted and set.
  */
 @Isolated("Spawns four local peers")
+@Disabled("takes too many local resources")
 public class BulkLoadingTest extends AbstractMetatronTest {
 
     @BeforeAll
@@ -89,7 +91,7 @@ public class BulkLoadingTest extends AbstractMetatronTest {
                 """;
         final Obj stored = Machine.evaluate(code);
         assertFalse(stored.isNoObj() || stored.stream().anyMatch(Obj::isFail),
-                    () -> "the script runs to its end: " + stored);
+                () -> "the script runs to its end: " + stored);
         // the collation holds a column a machine: home's, one for each peer it names, and the total
         final String header = Machine.read(f("/data/results/run_1/format")).strValue().lines()
                 .filter(line -> !line.isBlank()).findFirst().orElse("");

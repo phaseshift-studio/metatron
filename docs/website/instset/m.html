@@ -458,7 +458,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
                            href="../articles/partitioning-range-algebra.html"><i
-                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>Partitioning with the Range Algebra</a>
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>SPL Part I — Partitioning with the Range Algebra</a>
                         <span class="article-formats">
                             <a class="article-format" href="../articles/partitioning-range-algebra.html">html</a>
                             <a class="article-format" href="../articles/partitioning-range-algebra.md">md</a>
@@ -505,6 +505,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         <span class="article-formats">
                             <a class="article-format" href="../journal/the-one-at-the-root.html">html</a>
                             <a class="article-format" href="../journal/the-one-at-the-root.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../journal/where-the-dot-went.html"><i
+                                class="bi bi-journal-text icon-color me-2 isa-row"></i>Where the dot went</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../journal/where-the-dot-went.html">html</a>
+                            <a class="article-format" href="../journal/where-the-dot-went.md">md</a>
                         </span>
                     </li>
                 </ul>
@@ -629,7 +638,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">74</span><span class="instset-stat-l">types</span></div><div class="instset-stat"><span class="instset-stat-n">429</span><span class="instset-stat-l">insts</span></div><div class="instset-stat"><span class="instset-stat-n">3</span><span class="instset-stat-l">spaces</span></div><div class="instset-stat"><span class="instset-stat-n">27</span><span class="instset-stat-l">rewrites</span></div></div>
         <div class="instset-meta-foot">
             <div class="instset-formats"><span class="instset-formats-label">skill:</span><a class="article-format" href="../skills/mtron/references/m-instset-mtron.html">html</a><a class="article-format" href="../skills/mtron/references/m-instset-mtron.md">md</a></div>
-            <span class="instset-built">built December 31, 2026</span>
+            <span class="instset-built">built January 1, 2027</span>
         </div>
     </div>
 </header><div class="instset-subnav" id="instset-subnav">
@@ -15516,7 +15525,7 @@ one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)</p>
 </div>
 </div><div class="tab-pane fade " id="__m__inst__mult-doc-3" role="tabpanel" aria-labelledby="__m__inst__mult-doc-3-tab">
     <div class="card-body border-top py-2">
-    <p class="mb-0 text-light"> a product function \(f(x, y) \mapsto xy\): concatenates the rhs uri path onto the lhs uri path, an rhs authority as a hop that switches machines: //0 * //1/b is //0//1/b. a uri is a pair, its location and its data, so the hop goes in before the data, which concatenates: //a/b/c * //d/e is //a//d/b/c/e, and a //.. drops the stop before it: //1//2/c/d * //.. is //1/c/d</p>
+    <p class="mb-0 text-light"> a product function \(f(x, y) \mapsto xy\): concatenates the rhs uri path onto the lhs uri path, an rhs authority as a hop that switches machines: //0 * //1/b is //0//1/b. a uri is a pair, its location and its data, so the hop goes in before the data, which concatenates: //a/b/c * //d/e is //a//d/b/c/e, and a //.. drops the stop before it: //1//2/c/d * //.. is //1/c/d. poly positions concatenate independently, preserving their points and spans as written</p>
 </div><div class="card-body py-2">
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;"><a href="#a uri" class="text-info">a uri</a> <span class="text-light">=&gt;</span> <a href="#the path extension" class="text-success">the path extension</a></pre>
 </div>

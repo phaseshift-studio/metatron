@@ -43,13 +43,13 @@
   },
   {
     "slug": "partitioning-range-algebra",
-    "title": "Part I — Partitioning with the Range Algebra",
+    "title": "SPL Part I — Partitioning with the Range Algebra",
     "icon": "bi-diagram-3",
     "enabled": true
   },
   {
     "slug": "fragmented-endogenous-indexing",
-    "title": "Part II — Fragmented Endogenous Indexing",
+    "title": "SPL Part II — Fragmented Endogenous Indexing",
     "icon": "bi-signpost-split",
     "enabled": false
   },

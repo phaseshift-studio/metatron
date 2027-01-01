@@ -86,7 +86,7 @@ move(//0).*/x + 10                      [-- move^link:articles/ring-theoretic-di
 *g * *g                                     [-- matrix^link:articles/ring-theoretic-distributed-structures.html[4],link:articles/graph-traversal-rings.html[5]^ | perform matrix multiplication on a sparse adjacency matrix representation of a graph... --]
 *g:V/1.out().out()>>name                    [-- traversal^link:articles/graph-traversal-rings.html[5]^ | ...or traverse it with a depth-first pointer chasing execution model... --]
 (marko=>marko) * *knowsR * *createdR        [-- tensor^link:articles/graph-traversal-rings.html[5],link:articles/parametric-identities-in-ring-theory.html[6],link:articles/tensor-product-computing-machine.html[7]^ | ...or evaluate it as the machine does, a traverser in a tensor product of modules --]
-*g:person                                   [-- types^link:articles/ring-theoretic-distributed-structures.html[4]^ | ...while a structural type system protects the data's integrity --]
+*g:person?typeq                             [-- types^link:articles/ring-theoretic-distributed-structures.html[4]^ | ...while a structural type system protects the data's integrity --]
 ----
 
 * behold the simple elegance of a ring theoretic approach to distributed data structures and processes.

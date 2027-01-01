@@ -458,7 +458,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
                            href="../../../articles/partitioning-range-algebra.html"><i
-                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>Partitioning with the Range Algebra</a>
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>SPL Part I — Partitioning with the Range Algebra</a>
                         <span class="article-formats">
                             <a class="article-format" href="../../../articles/partitioning-range-algebra.html">html</a>
                             <a class="article-format" href="../../../articles/partitioning-range-algebra.md">md</a>
@@ -505,6 +505,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         <span class="article-formats">
                             <a class="article-format" href="../../../journal/the-one-at-the-root.html">html</a>
                             <a class="article-format" href="../../../journal/the-one-at-the-root.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../journal/where-the-dot-went.html"><i
+                                class="bi bi-journal-text icon-color me-2 isa-row"></i>Where the dot went</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../journal/where-the-dot-went.html">html</a>
+                            <a class="article-format" href="../../../journal/where-the-dot-went.md">md</a>
                         </span>
                     </li>
                 </ul>
@@ -1133,11 +1142,11 @@ analysis, pulled on demand (the mtron form of a recording rule):</p>
 <pre><code class="language-mtron">mtron&gt; */m/mach/thread?docq
 ==&gt;docs::[obj=&gt;/m/mach/thread::T,
           args=&gt;[
-           code=&gt;&quot;the thread's executing code&quot;,
-           {?}rhs=&gt;'the right-hand side: the last result the thread produced, p...',
            {?}source=&gt;'what spawned the thread, pointed to by its vid: the thread ...',
            {?}loop=&gt;'delay to repeat code evaluation (default is evaluate once)',
-           {?}time=&gt;'the datetime::T when the thread was started'],
+           {?}time=&gt;'the datetime::T when the thread was started',
+           code=&gt;&quot;the thread's executing code&quot;,
+           {?}rhs=&gt;'the right-hand side: the last result the thread produced, p...'],
           desc=&gt;'the thread base type']
 </code></pre>
 <table>
@@ -1330,17 +1339,17 @@ nearer level serves is refused to a later level, and dropping a non-owner's key 
 <p>There is no connect instruction: constructing a protocol client is the dial, and the client indexes itself into the
 network as <code>memspace::[pattern=&gt;xyz/#]</code> indexes into memory.</p>
 <pre><code class="language-mtron">mtron&gt; ws_client::[pattern=&gt;&lt;ws://localhost:8555/mtron&gt;]
-==&gt;ws_client::[pattern=&gt;ws://localhost:8555/mtron,
-               host=&gt;ws://localhost:8555/mtron,
-               send=&gt;λ(){&lt;j&gt;},
-               send_recv=&gt;λ(){&lt;j&gt;},
-               inst=&gt;[
-                /m/inst/eval=&gt;eval?A{*}&lt;=code(uri::T){&lt;j&gt;},
-                /m/inst/from=&gt;*uri::T,
-                /m/inst/to=&gt;to?A{*}&lt;=A{?}(uri::T){&lt;j&gt;}],
-               status=&gt;!λstatus?bool&lt;=(){&lt;j&gt;},
-               close=&gt;λ(){&lt;j&gt;},
-               on_message=&gt;print('received ${_}')]
+==&gt;[pattern=&gt;ws://localhost:8555/mtron,
+    host=&gt;ws://localhost:8555/mtron,
+    send=&gt;λ(){&lt;j&gt;},
+    send_recv=&gt;λ(){&lt;j&gt;},
+    inst=&gt;[
+     /m/inst/eval=&gt;eval?A{*}&lt;=code(uri::T){&lt;j&gt;},
+     /m/inst/from=&gt;*uri::T,
+     /m/inst/to=&gt;to?A{*}&lt;=A{?}(uri::T){&lt;j&gt;}],
+    status=&gt;!λstatus?bool&lt;=(){&lt;j&gt;},
+    close=&gt;λ(){&lt;j&gt;},
+    on_message=&gt;print('received ${_}')]
 </code></pre>
 <p>A client's <code>inst</code> is a mini-instset of overrides with the native signatures: <code>from(&lt;uri&gt;)</code> reads, <code>obj.to(&lt;uri&gt;)</code> writes
 its lhs, and <code>eval(code)</code> ships a program for the far side to run. A <code>ws_client</code> declares all three, and so does an
@@ -1362,10 +1371,10 @@ while its dispatch answers a ping, a server while its socket is bound. <code>*~:
 <pre><code class="language-mtron">mtron&gt; */m/mach/network_supervisor?docq
 ==&gt;docs::[obj=&gt;network_supervisor::T,
           args=&gt;[
-           retry=&gt;'maximum consecutive failed reconnects per peer (default 5, ...',
            last=&gt;'check: time the latest check began; failure: peer and time ...',
            {?}retrying=&gt;'active reconnects by peer key: failures completed, status w...',
-           status=&gt;&quot;the supervisor thread's state: run, pause, or stop&quot;],
+           status=&gt;&quot;the supervisor thread's state: run, pause, or stop&quot;,
+           retry=&gt;'maximum consecutive failed reconnects per peer (default 5, ...'],
           desc=&gt;&quot;the per-level reconciler that keeps a network's index true:...&quot;,
           example=&gt;['network_supervisor::[=&gt;] [-- start supervising the current ...']]
 </code></pre>

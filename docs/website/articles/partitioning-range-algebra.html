@@ -458,7 +458,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
                            href="../articles/partitioning-range-algebra.html"><i
-                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>Part I — Partitioning with the Range Algebra</a>
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>SPL Part I — Partitioning with the Range Algebra</a>
                         <span class="article-formats">
                             <a class="article-format" href="../articles/partitioning-range-algebra.html">html</a>
                             <a class="article-format" href="../articles/partitioning-range-algebra.md">md</a>
@@ -1080,9 +1080,9 @@ addresses by asking for a clique. The second argument supplies the cluster instr
 to the children when they boot.</p>
 <pre><code class="language-mtron">mtron&gt; import(*&lt;fs:lib/phaseshift/clstr/clstr.instset.mtron&gt;,clstr);
 mtron&gt; [//1,//2,//3].harvest(*clstr:topo/clique,*clstr:)
-==&gt;[//1=&gt;ws://localhost:35739/mtron,
-    //2=&gt;ws://localhost:37135/mtron,
-    //3=&gt;ws://localhost:36697/mtron]
+==&gt;[//1=&gt;ws://localhost:39407/mtron,
+    //2=&gt;ws://localhost:33569/mtron,
+    //3=&gt;ws://localhost:36729/mtron]
 </code></pre>
 <aside class="margin-footnote">
 <p>The word <code>here</code> has the same spelling on all four machines. So does <code>//local</code>. Sending
@@ -1193,9 +1193,9 @@ mtron&gt; *&lt;fs:docs/articles/data/locations.jsonld&gt;.take(1).as(rec::T).
 The compiler faces a different question. What type does <code>from()</code> supply to <code>as()</code>?</p>
 <pre><code class="language-mtron">mtron&gt; *&lt;fs:docs/articles/data/locations.jsonld&gt;.as(rec::T).explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-    op    dom      rng      args                                        f    desc      c_dom  c_rng  c_out
-    from  #{?}::T  #{*}::T  [&lt;fs:docs/articles/data/locations.jsonld&gt;]  &lt;j&gt;  standard  {?}    {*}    {*}
-    as    #::T     #::T     [rec::T]                                    &lt;?&gt;  typer     {1}    {1}    {*}
+    op    dom      rng      args                                        f    desc      c_dom  c_rng  c_out 
+    from  #{?}::T  #{*}::T  [&lt;fs:docs/articles/data/locations.jsonld&gt;]  &lt;j&gt;  standard  {?}    {*}    {*}   
+    as    #::T     #::T     [rec::T]                                    &lt;?&gt;  typer     {1}    {1}    {*}   
    &quot;&quot;&quot;
 mtron&gt; &lt;fs:docs/articles/data/locations.jsonld?typeq&gt; -&gt; json{*}::T
 ==&gt;str{*}::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/web/mime/json
@@ -1203,9 +1203,9 @@ mtron&gt; *&lt;fs:docs/articles/data/locations.jsonld?typeq&gt;
 ==&gt;str{*}::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/web/mime/json
 mtron&gt; *&lt;fs:docs/articles/data/locations.jsonld&gt;.as(rec::T).explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
-    op    dom      rng      args                                        f    desc      c_dom  c_rng  c_out
-    from  #{?}::T  json::T  [&lt;fs:docs/articles/data/locations.jsonld&gt;]  &lt;j&gt;  standard  {?}    {*}    {*}
-    as    json::T  rec::T   [rec::T]                                    &lt;j&gt;  typer     {1}    {1}    {*}
+    op    dom      rng      args                                        f    desc      c_dom  c_rng  c_out 
+    from  #{?}::T  json::T  [&lt;fs:docs/articles/data/locations.jsonld&gt;]  &lt;j&gt;  standard  {?}    {*}    {*}   
+    as    json::T  rec::T   [rec::T]                                    &lt;j&gt;  typer     {1}    {1}    {*}   
    &quot;&quot;&quot;
 </code></pre>
 <p>The expression is identical in both plans. The declaration at <code>?typeq</code> gives
@@ -1758,9 +1758,9 @@ instructions did each require?</p>
 mtron&gt; *&lt;fs:docs/articles/data/locations.jsonld?partq=1&gt;.&gt;&gt;1.apply().
          count().profile().to(index_report);
 mtron&gt; *direct_report&gt;&gt;rewrite/total
-==&gt;[in=&gt;2,out=&gt;1,time=&gt;millis::12.2432]
+==&gt;[in=&gt;2,out=&gt;1,time=&gt;millis::12.1092]
 mtron&gt; *index_report&gt;&gt;rewrite/total
-==&gt;[in=&gt;4,out=&gt;4,time=&gt;millis::129.5485]
+==&gt;[in=&gt;4,out=&gt;4,time=&gt;millis::120.3662]
 </code></pre>
 <p>Each report contains the shortest and longest observed execution times for
 the <code>apply</code> stage. The following program turns the two reports into a table.
@@ -1778,13 +1778,13 @@ mtron&gt; *timings&gt;&gt;row
     [
      'direct',
      1,
-     millis::124.5506,
-     millis::127.4126],
+     millis::129.9395,
+     millis::135.5172],
     [
      'index',
      4,
-     millis::1274.0919,
-     millis::1476.5057]]
+     millis::1663.6512,
+     millis::1697.5504]]
 </code></pre>
 <p>A tempting shortcut is <code>*direct_report&gt;&gt;stage/apply.rng().mean()</code>. That
 computes the midpoint of the two extremes. The three observations 1, 2 and
@@ -1793,14 +1793,14 @@ computes the midpoint of the two extremes. The three observations 1, 2 and
 <pre><code class="language-mtron">mtron&gt; *direct_report&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
      stage     min (ms)   max (ms)
-     rewrite      2.290      3.463
-     resolve      0.012      0.045
-     apply      124.551    127.413
+     rewrite      2.429      2.897
+     resolve      0.008      0.031
+     apply      129.940    135.517
      insts     1
      resolve sub-stages (avg ms):
-       inst-resolve         0.021    6.3%
-       generic-binding      0.172   52.8%
-       inst-composition     0.133   40.9%
+       inst-resolve         0.017    4.2%
+       generic-binding      0.214   54.2%
+       inst-composition     0.165   41.7%
    ...
 </code></pre>
 <p>The direct program began with two instructions. The asterisk denotes <code>from()</code>
@@ -1812,7 +1812,7 @@ a curious omission.</p>
     c_in=&gt;0,
     monad_out=&gt;1,
     c_out=&gt;1,
-    time=&gt;millis::123.1877]
+    time=&gt;millis::129.4839]
 </code></pre>
 <p>Where did <code>from()</code> go?</p>
 <p>The rewrite report records two instructions entering the compiler and one
@@ -1853,10 +1853,10 @@ measures the mean time attributed to one instruction per iteration. The
 second gives the extremes for the stage that executes all four instructions.
 The full report is available at <code>*index_report&gt;&gt;format</code>.</p>
 <pre><code class="language-mtron">mtron&gt; *index_report&gt;&gt;per_inst&gt;&gt;2&gt;&gt;time
-==&gt;millis::1179.8943
+==&gt;millis::1424.8598
 mtron&gt; *index_report&gt;&gt;stage&gt;&gt;apply
-==&gt;[min=&gt;millis::1274.0919,
-    max=&gt;millis::1476.5057]
+==&gt;[min=&gt;millis::1663.6512,
+    max=&gt;millis::1697.5504]
 </code></pre>
 <p>For a longer view, <code>*::compiler/analyzer/analysis&gt;&gt;process/rewrite/rules/jsonld_cursor</code>
 returns the rule's cumulative measurements on the machine. Two snapshots

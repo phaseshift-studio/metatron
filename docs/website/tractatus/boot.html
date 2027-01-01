@@ -458,7 +458,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
                            href="../articles/partitioning-range-algebra.html"><i
-                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>Partitioning with the Range Algebra</a>
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>SPL Part I — Partitioning with the Range Algebra</a>
                         <span class="article-formats">
                             <a class="article-format" href="../articles/partitioning-range-algebra.html">html</a>
                             <a class="article-format" href="../articles/partitioning-range-algebra.md">md</a>
@@ -505,6 +505,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         <span class="article-formats">
                             <a class="article-format" href="../journal/the-one-at-the-root.html">html</a>
                             <a class="article-format" href="../journal/the-one-at-the-root.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../journal/where-the-dot-went.html"><i
+                                class="bi bi-journal-text icon-color me-2 isa-row"></i>Where the dot went</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../journal/where-the-dot-went.html">html</a>
+                            <a class="article-format" href="../journal/where-the-dot-went.md">md</a>
                         </span>
                     </li>
                 </ul>
@@ -684,20 +693,20 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     stdout=&gt;/sys/io/stdout?#{?}&lt;=(#{?}::T){&lt;j&gt;}]
 ==&gt;[executor=&gt;thread_executor::[
      stop=&gt;[
-      !*/sys/thread/5fd4768e,
-      !*/sys/thread/f4c49942],
+      !*/sys/thread/47a33842,
+      !*/sys/thread/fc99df72],
      run=&gt;[!*/sys/thread/main]]@/sys/thread/executor,
-    &lt;5fd4768e&gt;=&gt;virtual::[
+    &lt;47a33842&gt;=&gt;virtual::[
      code=&gt;λ(#{*}::T){&lt;j&gt;},
      source=&gt;!*::compiler/analyzer,
-     time=&gt;datetime::&lt;//2026.12:31/18/00/44/624?tz=-0700&gt;]@/sys/thread/5fd4768e,
+     time=&gt;datetime::&lt;//2027.01:1/01/14/36/766?tz=-0700&gt;]@/sys/thread/47a33842,
     main=&gt;core::[
      code=&gt;λ(#{*}::T){&lt;j&gt;},
-     time=&gt;datetime::&lt;//2026.12:31/18/00/45/765?tz=-0700&gt;]@/sys/thread/main,
-    f4c49942=&gt;virtual::[
+     time=&gt;datetime::&lt;//2027.01:1/01/14/37/926?tz=-0700&gt;]@/sys/thread/main,
+    fc99df72=&gt;virtual::[
      code=&gt;λ(#{*}::T){&lt;j&gt;},
      source=&gt;!*::compiler/analyzer,
-     time=&gt;datetime::&lt;//2026.12:31/18/00/45/513?tz=-0700&gt;]@/sys/thread/f4c49942]
+     time=&gt;datetime::&lt;//2027.01:1/01/14/37/669?tz=-0700&gt;]@/sys/thread/fc99df72]
 ==&gt;[PATH=&gt;'/home/killswitch/.local/bin:/home/killswitch/.bun/bin:/home...',
     XAUTHORITY=&gt;'/home/killswitch/.Xauthority',
     XMODIFIERS=&gt;'@im=ibus',
