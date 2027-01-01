@@ -29,7 +29,7 @@ memspace::[pattern => /q/#,
      live with it. Every peer loads all of it, so a placed read keeps only what its place is hashed ==]
 grphspace::[pattern => g:#,
             q       => [incrq::[=>],subq::[=>]],
-            schema  => /tp3/modern,
+            schema  => [location => /tp3/modern],
             config  => [
               dataset         => <org.apache.tinkerpop.gremlin.LoadGraphWith.GraphData.MODERN>,
               <gremlin.graph> => <org.apache.tinkerpop.gremlin.tinkergraph.structure.TinkerGraph>],
