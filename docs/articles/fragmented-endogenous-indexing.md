@@ -57,7 +57,7 @@ fsspace::[pattern=>fs:#,        /
 
 ```tikzd fig=fig-02 alt="Parallel alternatives in the scheme, authority, machine and data path, a serial lst and a relational query." width="100%"
 \begin{equation*}
-\begin{tikzpicture}[scale=1.07,transform shape,
+\begin{tikzpicture}[scale=1.035,transform shape,
   part/.style={font=\small\ttfamily,anchor=base west,inner sep=0pt,outer sep=0pt,
                text height=1.6ex,text depth=.45ex},
   every node/.style={font=\scriptsize\sffamily,inner sep=1.4pt},
@@ -68,7 +68,7 @@ fsspace::[pattern=>fs:#,        /
   \node[part] (p1) at (p0.base east) {//};
   \node[part] (p2) at (p1.base east) {\{1,2,3\}};
   \node[part] (p3) at (p2.base east) {::m1::\{m2,\{2\}m3.t1\}::};
-  \node[part] (p4) at (p3.base east) {/a/};
+  \node[part] (p4) at (p3.base east) {/a/+/};
   \node[part] (p5) at (p4.base east) {\{b,c\}};
   \node[part] (p6) at (p5.base east) {/d};
   \node[part] (p7) at (p6.base east) {[x,};
@@ -78,7 +78,7 @@ fsspace::[pattern=>fs:#,        /
   \node[part] (p11) at (p10.base east) {]};
   \node[part] (p12) at (p11.base east) {\{4,5\}};
   \node[part] (p13) at (p12.base east) {?};
-  \node[part] (p14) at (p13.base east) {k1=v1;v2};
+  \node[part] (p14) at (p13.base east) {k1=v1\&k1=v2};
   \node[part] (p15) at (p14.base east) {\&};
   \node[part] (p16) at (p15.base east) {k2=\{3\}v3};
   \node[part,anchor=base east] at (p0.base west) {\textless};
@@ -126,11 +126,11 @@ fsspace::[pattern=>fs:#,        /
 ```
 
 How many locations does this functional URI (fURI) name? How many
-addresses? How many records?
+address patterns? How many records?
 
 ```mtron_pre
-<{ws,http}://{1,2,3}::m1::{m2,{2}m3.t1}::/a/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1;v2&k2={3}v3>
-<{ws,http}://{1,2,3}::m1::{m2,{2}m3.t1}::/a/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1;v2&k2={3}v3>-<
+<{ws,http}://{1,2,3}::m1::{m2,{2}m3.t1}::/a/+/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1&k1=v2&k2={3}v3>
+<{ws,http}://{1,2,3}::m1::{m2,{2}m3.t1}::/a/+/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1&k1=v2&k2={3}v3>-<
 ```
 
 **Location.** A location combines an authority with a machine. At each
@@ -145,10 +145,12 @@ In mtron, `-<` enumerates the six locations without contacting a peer.
 <//{1,2,3}::m1::{m2,{2}m3.t1}::>-<
 ```
 
-**Data.** At each location, `/a/{b,c}/d` names two paths. Both begin
-at `a` and end at `d`. Holding the scheme fixed, the placement of braces
-among the three machine names determines whether the expression names
-six, twelve or eighteen addresses.
+**Data.** At each location, `/a/+/{b,c}/d` names two path patterns.
+The branch `{b,c}` supplies two alternatives. The wildcard `+` matches
+one segment, whatever its name. Splitting the fURI enumerates the
+alternatives and leaves the wildcard in each. A read determines which
+segments match. Holding the scheme fixed, the placement of braces among
+the machine names yields six, twelve or eighteen address patterns.
 
 <aside class="margin-footnote">
 
@@ -161,16 +163,16 @@ a structure at that location whose topology supports `a>>b>>c`.
 
 ```mtron_pre
 [NO_PROMPT] [== one machine three levels deep ==]
-<ws://{1,2,3}::m1::m2::m3.t1::/a/{b,c}/d>-<.count()
+<ws://{1,2,3}::m1::m2::m3.t1::/a/+/{b,c}/d>-<.count()
 [NO_PROMPT] [== two children of m1 ==]
-<ws://{1,2,3}::m1::{m2,{2}m3.t1}::/a/{b,c}/d>-<.count()
+<ws://{1,2,3}::m1::{m2,{2}m3.t1}::/a/+/{b,c}/d>-<.count()
 [NO_PROMPT] [== three sibling machines ==]
-<ws://{1,2,3}::{m1,m2,m3.t1}::/a/{b,c}/d>-<.count()
+<ws://{1,2,3}::{m1,m2,m3.t1}::/a/+/{b,c}/d>-<.count()
 ```
 
-**Scheme.** Each of the twelve addresses in the middle expression admits
+**Scheme.** Each of the twelve patterns in the middle expression admits
 two choices of protocol, `ws` and `http`. The opening fURI thus names
-$2 \times 3 \times 2 \times 2 = 24$ addresses at six locations.
+$2 \times 3 \times 2 \times 2 = 24$ address patterns at six locations.
 
 **Poly and coefficients.** The poly `[x,{2}y{3}]` has two positions.
 The second carries `y` with point `{2}` and span `{3}`. The fURI preserves
@@ -211,7 +213,7 @@ range. The brackets in `[v1,v2]` preserve their order.
 suggests three questions for a dereferencing algorithm. Which alternatives
 can be explored independently? Which positions must retain their order?
 Which values belong to the same key? All three occur in a single reference.
-For instance, the two paths through `m3.t1` each inherit the point
+For instance, the two patterns through `m3.t1` each inherit the point
 $2 \times [4,5] = [8,10]$, while the two through `m2` retain $[4,5]$.
 The point weights the data reached through a machine. It specifies no
 thread count.
@@ -219,10 +221,10 @@ thread count.
 In mtron, count the terms in the expansion above.
 
 ```mtron_pre
-<{ws,http}://{1,2,3}::m1::{m2,{2}m3.t1}::/a/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1;v2&k2={3}v3>-<.count()
+<{ws,http}://{1,2,3}::m1::{m2,{2}m3.t1}::/a/+/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1&k1=v2&k2={3}v3>-<.count()
 ```
 
-How many records do the 24 addresses yield? Only a read can answer that
+How many records do the 24 patterns yield? Only a read can answer that
 question.
 
 ## What does a reference capture?
@@ -565,7 +567,7 @@ The **primary edge** leads to the market's city $B$. Its address retains
 two useful prefixes. One names the market record, the other its address.
 Each is a starting point for further navigation.
 
-```tikzd fig=fig-03 alt="The hamlet points to the market's city, Kunduz. The record prefix leads to the place identifier. The address prefix leads to the shop, state and country." width="100%"
+```tikzd fig=fig-03 alt="The hamlet points to the market's city, Kunduz. The record prefix leads to the place identifier. The address prefix leads to the shop, state and country." width="70%"
 \begin{equation*}
 \begin{tikzpicture}[scale=1.22,transform shape,
   box/.style={draw=linkcolor,rounded corners=2pt,inner sep=5pt,font=\small\sffamily,align=center},
