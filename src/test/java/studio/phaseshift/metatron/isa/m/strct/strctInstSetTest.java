@@ -44,7 +44,6 @@ class strctInstSetTest extends AbstractInstSetTest {
     @CsvSource(delimiter = '%', value = {
             "[0,0].is(false) % <empty>",
             "[0,0] % ●",
-            "{{5000000000000000000}[0,0],{5000000000000000000}[1,0],[100,0]} % ●                             ·",
             "{[0,0],[1,0],[100,0]} % ●                             ○",
             "{[100,0],[1,0],[0,0]} % ●                             ○",
             "{[0,0],[0,0],[1,0]} % ●                             ○",
@@ -56,6 +55,17 @@ class strctInstSetTest extends AbstractInstSetTest {
         final Obj drawing = Machine.evaluate(input + ".as?<=lst{*}(/m/strct/pnt_str::T)");
         assertEquals(strctInstSet.PNT_STR_TID, drawing.tid(), drawing::toString);
         assertEquals(expected.equals("<empty>") ? "" : "\n" + expected + "\n", drawing.strValue());
+    }
+
+    // The sum exceeds the VM's signed-long stream cardinality. Exercise the renderer directly.
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "{{5000000000000000000}[0,0],{5000000000000000000}[1,0],[100,0]} % ●                             ·",
+            "{{5000000000000000000}[0,0],{5000000000000000000}[1,0],{5000000000000000000}[100,0]} % ●                             ○"
+    })
+    void sumsLargeWeightsInOneCell(final String input, final String expected) {
+        final Obj points = ObjmtronSerializer.parse(input);
+        assertEquals("\n" + expected + "\n", ObjStrctSerializer.of(strctInstSet.PNT_STR_TID).write(points));
     }
 
     @ParameterizedTest
