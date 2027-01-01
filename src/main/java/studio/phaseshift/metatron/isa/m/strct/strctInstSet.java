@@ -104,9 +104,9 @@ public class strctInstSet extends AbstractInstSet {
                                 inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), lhs.vid()))
                         .create(),
                         InstBuilder.build()
-                                .tid(AS_INST_TID, "draw bounding boxes together on one grid")
-                                .dom(LST_TID.maybeSome(), "a stream of [west,south,east,north] lists")
-                                .rng(PIPE_STR_TID, "a shared diagram with north at the top")
+                                .tid(AS_INST_TID, "draw bounding boxes on one grid, reserving gaps between distinct edges where space permits")
+                                .dom(LST_TID.maybeSome(), "[west,south,east,north] lists of four finite reals")
+                                .rng(PIPE_STR_TID, "a schematic drawing with independently scaled axes and north at the top")
                                 .argLst(T(PIPE_STR_TID))
                                 .body((lhs, inst) -> str(ObjStrctSerializer.of(PIPE_STR_TID).write(lhs), inst.arg(0).vidOrTid(), null))
                                 .create(),

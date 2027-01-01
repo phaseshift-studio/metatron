@@ -65,6 +65,22 @@ class strctInstSetTest extends AbstractInstSetTest {
     }
 
     @Test
+    void placesTheSmallBoxInTheNorthwest() {
+        final Obj drawing = Machine.evaluate("{[0.0,0.0,10.0,10.0],[1.0,6.0,3.0,9.0]}.as(/m/strct/pipe_str::T)");
+        final List<String> rows = drawing.strValue().strip().lines().toList();
+        assertEquals(13, rows.size());
+        assertEquals("┌──────┐", rows.get(2).substring(5, 13));
+        assertEquals("└──────┘", rows.get(6).substring(5, 13));
+    }
+
+    @Test
+    void drawsAnEmptyStream() {
+        final Obj empty = Machine.evaluate("[0.0,0.0,1.0,1.0].is(false).as?/m/strct/pipe_str<=lst{*}(/m/strct/pipe_str::T)");
+        assertEquals(strctInstSet.PIPE_STR_TID, empty.tid(), empty::toString);
+        assertEquals("", empty.strValue());
+    }
+
+    @Test
     void drawsStoredBoxesOnOneGrid() {
         Machine.evaluate("fsspace::[pattern=>repo:#,route=>[repo:=><.>]]@::mem/space/repo");
         Machine.evaluate("import(*<repo:lib/phaseshift/geo/geo.instset.mtron>,geo)");
