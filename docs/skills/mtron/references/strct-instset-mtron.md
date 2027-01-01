@@ -183,13 +183,22 @@ both the starting point and the rule for finding the next generation.
 [NO_OUTPUT] import(/m/strct,strct)
 tree -> rec[{left,right}{+}]::T@tree
 oak -> tree::[val=>1,                                      /
-              left=>[val=>2,left=>[val=>4],right=>[val=>5]], /
-              right=>[val=>3,right=>[val=>6]]]@oak
+              left=>[val=>2,                               /
+                     left=>[val=>4,                        /
+                            left=>[val=>7,                 /
+                                   left=>[val=>11],        /
+                                   right=>[val=>12]],      /
+                            right=>[val=>8]],              /
+                     right=>[val=>5]],                     /
+              right=>[val=>3,                              /
+                      right=>[val=>6,                      /
+                              left=>[val=>9],              /
+                              right=>[val=>10]]]]@oak
 *oak>>val
 *oak.as(tree[{left,right}{2}]::T)>>val
 ```
 
-The first projection visits all six values. The second reads the root's own value and the values
+The first projection visits all twelve values. The second reads the root's own value and the values
 two steps away. Neither result says which parent holds 6.
 
 ```mtron_pre
@@ -211,10 +220,10 @@ cell -> rec::T[?[val=>int::T]]@cell
 *oak.as(tree[{left,right}{1,2}]::T).grow().branches().as(pipe_str::T)
 ```
 
-The root retains 1. Both generations below it gain 100. The same walk draws the same shape with
-new labels.
+Only the first two generations below the root gain 100. The path from 1 to 12 now passes
+through 102, 104 and 7. The span ends at 104, but the drawing continues to the leaves.
 
-**Experiment.** Give both leaves 4 and 5 the value 4. The drawing uses values as vertex identifiers.
+**Experiment.** Change the value of leaf 12 to 11. The drawing uses values as vertex identifiers.
 What information disappears when two places in the oak share a name?
 
 </experiment>
