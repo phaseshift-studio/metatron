@@ -482,7 +482,8 @@ public class SpecificitySelector extends Component.Base implements Selector {
         final Obj unit = Type.Helper.unit(held.getFirst());
         if (ALL.equals(Obj.Helper.specificTypeId(unit).basePath()))
             return noobj();
-        return T((unit.hasVID() && Machine.current().memory().getSpaceFor(unit.vid()) instanceof InstSet
+        return T((unit.hasVID() && unit.vid().isAbsolute()
+                && Machine.current().memory().getSpaceFor(unit.vid()) instanceof InstSet
                 ? unit.vid()
                 : unit.tid()).maybeSome());
     }
