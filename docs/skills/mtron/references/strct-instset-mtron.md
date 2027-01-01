@@ -1,7 +1,7 @@
 ---
 name: strct instruction set
 description: |
-  Six experiments with branching, point and span coefficients, Hadamard application and pipe_str drawings.
+  Seven experiments with branching, point and span coefficients, Hadamard application and pipe_str drawings.
 ---
 
 # Structure Instruction Set
@@ -179,6 +179,53 @@ Only the first expression pairs the endpoints by time.
 
 **Experiment.** Set the second and fourth slots of the window transformation to `_`. At what horizontal
 step size do successive windows cease to overlap in area?
+
+</experiment>
+
+<experiment id="oak">
+
+## An oak draws itself
+
+**Kernel.** $K(v)=v/\mathrm{left}+v/\mathrm{right}$. A step follows either child. The oak supplies
+both the starting point and the rule for finding the next generation.
+
+```mtron_pre
+[NO_OUTPUT] import(/m/strct,strct)
+tree -> rec[{left,right}{+}]::T@tree
+oak -> tree::[val=>1,                                      /
+              left=>[val=>2,left=>[val=>4],right=>[val=>5]], /
+              right=>[val=>3,right=>[val=>6]]]@oak
+*oak>>val
+*oak.as(tree[{left,right}{2}]::T)>>val
+```
+
+The first projection visits all six values. The second reads the root's own value and the values
+two steps away. Neither result says which parent holds 6.
+
+```mtron_pre
+|inst?adj_rec<=rec(){                         /
+  as(rec::T).{*}>>{left,right}.               /
+    -<[>>val => >>{left,right}>>val].         /
+    sum().as(adj_rec::T)}@branches
+*oak.branches()
+[THUMBNAIL] *oak.branches().as(pipe_str::T)
+```
+
+Casting to `rec::T` makes each projection local. The span `{*}` starts at the root and follows
+children until none remain. At each step, `-<` pairs the parent's value with its children's values.
+The sum collects these relations into an adjacency record. A leaf appears only as a destination.
+
+```mtron_pre
+cell -> rec::T[?[val=>int::T]]@cell
+|inst?cell<=cell(){ >>= [val=>plus(100)] }@grow
+*oak.as(tree[{left,right}{1,2}]::T).grow().branches().as(pipe_str::T)
+```
+
+The root retains 1. Both generations below it gain 100. The same walk draws the same shape with
+new labels.
+
+**Experiment.** Give both leaves 4 and 5 the value 4. The drawing uses values as vertex identifiers.
+What information disappears when two places in the oak share a name?
 
 </experiment>
 
