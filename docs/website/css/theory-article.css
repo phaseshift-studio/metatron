@@ -111,6 +111,19 @@ strong {
     }
 }
 
+/* Keep the concentric boxes centered in the aside. */
+.article-body img[src$="images/partitioning-range-algebra/fig-06.svg"] {
+    float: none;
+    width: min(100%, 32.5rem);
+    margin: 1rem auto;
+}
+
+@media (min-width: 52rem) {
+    .article-body img[src$="images/partitioning-range-algebra/fig-06.svg"] {
+        width: min(66.25%, 36.25rem);
+    }
+}
+
 /* The commuting square and the machine diagram span the reading column. */
 .article-body img[src$="images/partitioning-range-algebra/fig-04.svg"],
 .article-body img[src$="images/partitioning-range-algebra/fig-05.svg"] {

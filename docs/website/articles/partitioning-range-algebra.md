@@ -470,9 +470,9 @@ to the children when they boot.
 ```mtron
 mtron> import(*<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr);
 mtron> [//1,//2,//3].harvest(*clstr:topo/clique,*clstr:)
-==>[//1=>ws://localhost:34643/mtron,
-    //2=>ws://localhost:43579/mtron,
-    //3=>ws://localhost:35901/mtron]
+==>[//1=>ws://localhost:33955/mtron,
+    //2=>ws://localhost:42483/mtron,
+    //3=>ws://localhost:36195/mtron]
 ```
 <aside class="margin-footnote">
 
@@ -598,17 +598,13 @@ The product here sequences actions on the loading machine. The writer finishes o
 and hands the machine to the next reader. Nobody is feeding the address of a house in Poland
 to a parser expecting a line of JSON.
 
-The file space below gives the directory containing the gazetteer the shorter name `sample:`.
+The `fs:` space mounted above exposes the same 90,078 records to every reader.
 
 ```mtron
-mtron> fsspace::[pattern=>sample:#,
-                 q=>[mimeq::[=>],
-                     partq::[=>],
-                     typeq::[=>]],
-                 route=>[sample:=><docs/articles/data>]]@::mem/space/sample;
-mtron> *<sample:locations.jsonld>.count()
+[== count the file, then open its first record ==]
+mtron> *<fs:docs/articles/data/locations.jsonld>.count()
 ==>90078
-mtron> *<sample:locations.jsonld>.take(1).as(rec::T).
+mtron> *<fs:docs/articles/data/locations.jsonld>.take(1).as(rec::T).
          >>address>>hamlet
 ==>'Chahil Dukhtaran'
 ```
@@ -616,21 +612,21 @@ The first query counts lines. Only the second needs to parse the name of a hamle
 The compiler faces a different question. What type does `from()` supply to `as()`?
 
 ```mtron
-mtron> *<sample:locations.jsonld>.as(rec::T).explain()>>format
+mtron> *<fs:docs/articles/data/locations.jsonld>.as(rec::T).explain()>>format
 ==>"""
-    op    dom      rng      args                         f    desc      c_dom  c_rng  c_out 
-    from  #{?}::T  #{*}::T  [<sample:locations.jsonld>]  <j>  standard  {?}    {*}    {*}   
-    as    #::T     #::T     [rec::T]                     <?>  typer     {1}    {1}    {*}   
+    op    dom      rng      args                                        f    desc      c_dom  c_rng  c_out
+    from  #{?}::T  #{*}::T  [<fs:docs/articles/data/locations.jsonld>]  <j>  standard  {?}    {*}    {*}
+    as    #::T     #::T     [rec::T]                                    <?>  typer     {1}    {1}    {*}
    """
-mtron> <sample:locations.jsonld?typeq> -> json{*}::T
+mtron> <fs:docs/articles/data/locations.jsonld?typeq> -> json{*}::T
 ==>str{*}::T[/m/inst/pred?#{?}<=(<#{*}>::T)]@/m/web/mime/json
-mtron> *<sample:locations.jsonld?typeq>
+mtron> *<fs:docs/articles/data/locations.jsonld?typeq>
 ==>str{*}::T[/m/inst/pred?#{?}<=(<#{*}>::T)]@/m/web/mime/json
-mtron> *<sample:locations.jsonld>.as(rec::T).explain()>>format
+mtron> *<fs:docs/articles/data/locations.jsonld>.as(rec::T).explain()>>format
 ==>"""
-    op    dom      rng      args                         f    desc      c_dom  c_rng  c_out 
-    from  #{?}::T  json::T  [<sample:locations.jsonld>]  <j>  standard  {?}    {*}    {*}   
-    as    json::T  rec::T   [rec::T]                     <j>  typer     {1}    {1}    {*}   
+    op    dom      rng      args                                        f    desc      c_dom  c_rng  c_out
+    from  #{?}::T  json::T  [<fs:docs/articles/data/locations.jsonld>]  <j>  standard  {?}    {*}    {*}
+    as    json::T  rec::T   [rec::T]                                    <j>  typer     {1}    {1}    {*}
    """
 ```
 The expression is identical in both plans. The declaration at `?typeq` gives
@@ -706,13 +702,13 @@ instruction to a worker. The worker reads the range when it calls `apply()`.
 The first two records match those assigned to the second machine above.
 
 ```mtron
-mtron> *<sample:locations.jsonld?mimeq=application/ld+json&partq=3>
-==>[1=>*<sample:locations.jsonld?partq=0-17689586&mimeq=application/ld+json>,
-    2=>*<sample:locations.jsonld?partq=17689586-35379223&mimeq=application/ld+json>,
-    3=>*<sample:locations.jsonld?partq=35379223-53068384&mimeq=application/ld+json>]
-mtron> *<sample:locations.jsonld?mimeq=application/ld+json&partq=3>.>>2
-==>*<sample:locations.jsonld?partq=17689586-35379223&mimeq=application/ld+json>
-mtron> *<sample:locations.jsonld?mimeq=application/ld+json&partq=3>.
+mtron> *<fs:docs/articles/data/locations.jsonld?mimeq=application/ld+json&partq=3>
+==>[1=>*<fs:docs/articles/data/locations.jsonld?partq=0-17689586&mimeq=application/ld+json>,
+    2=>*<fs:docs/articles/data/locations.jsonld?partq=17689586-35379223&mimeq=application/ld+json>,
+    3=>*<fs:docs/articles/data/locations.jsonld?partq=35379223-53068384&mimeq=application/ld+json>]
+mtron> *<fs:docs/articles/data/locations.jsonld?mimeq=application/ld+json&partq=3>.>>2
+==>*<fs:docs/articles/data/locations.jsonld?partq=17689586-35379223&mimeq=application/ld+json>
+mtron> *<fs:docs/articles/data/locations.jsonld?mimeq=application/ld+json&partq=3>.
          >>2.apply().take(2).as(rec::T)>>place_id
 ==>268832237
 ==>268872508
@@ -768,7 +764,7 @@ depends on what the reader counts as an object.
 ## Lazy objs of lazy obj
 
 The partition index delays the read. A machine can receive the entry
-`2=>*<sample:locations.jsonld?mimeq=application/ld+json&partq=17689586-35379223>`
+`2=>*<fs:docs/articles/data/locations.jsonld?mimeq=application/ld+json&partq=17689586-35379223>`
 while the file stays on disk. Application determines where the read occurs. Within
 that range, a `LazyObjs` cursor supplies one JSON string at a time. Even after a
 line leaves the cursor, it remains a string until `as(rec::T)` parses it.
@@ -782,8 +778,8 @@ economy depends rather heavily on the recipient owning a copy.
 
 The two delays are independent. A lazy stream over a string can have all 53,068,384 bytes in memory already.
 A remote reference is useful only if the recipient can resolve it against the same file.
-The `sample:` route in these examples is local to the documentation machine. On another
-machine it needs a route to the same bytes or an address qualified by the serving machine.
+Each machine resolves `fs:` against its own checkout. The same relative path
+must lead to the same bytes on every reader.
 
 If every line must be loaded, why skip any? Give the
 second reader a checkpoint after 12,000 successful writes. Have it resume with a batch of
@@ -1092,11 +1088,11 @@ In mtron, ask for the place identifiers. A count would allow the wrong two recor
 the test.
 
 ```mtron
-mtron> *<sample:locations.jsonld>.skip(1).take(4).skip(1).take(2).
+mtron> *<fs:docs/articles/data/locations.jsonld>.skip(1).take(4).skip(1).take(2).
          as(rec::T)>>place_id
 ==>112865265
 ==>123347553
-mtron> *<sample:locations.jsonld>.range(2,2).as(rec::T)>>place_id
+mtron> *<fs:docs/articles/data/locations.jsonld>.range(2,2).as(rec::T)>>place_id
 ==>112865265
 ==>123347553
 ```
@@ -1339,7 +1335,7 @@ single field to count the lines.
 mtron> import(*/m/web/serializer/obj_jsonld/instset,jsonld);
 mtron> *::instset/reference.is(eq(</m/web/serializer/obj_jsonld/instset>))
 ==>/m/web/serializer/obj_jsonld/instset
-mtron> *<sample:locations.jsonld>.range(2,2).count()
+mtron> *<fs:docs/articles/data/locations.jsonld>.range(2,2).count()
 ==>2
 ```
 The answer is two. How many recs did the machine construct to arrive at two?
@@ -1362,13 +1358,13 @@ the contents of that partition. Both programs return 90,078. How many
 instructions did each require?
 
 ```mtron
-mtron> *<sample:locations.jsonld>.count().profile().to(direct_report);
-mtron> *<sample:locations.jsonld?partq=1>.>>1.apply().
+mtron> *<fs:docs/articles/data/locations.jsonld>.count().profile().to(direct_report);
+mtron> *<fs:docs/articles/data/locations.jsonld?partq=1>.>>1.apply().
          count().profile().to(index_report);
 mtron> *direct_report>>rewrite/total
-==>[in=>2,out=>1,time=>millis::14.1158]
+==>[in=>2,out=>1,time=>millis::16.7748]
 mtron> *index_report>>rewrite/total
-==>[in=>4,out=>4,time=>millis::124.1757]
+==>[in=>4,out=>4,time=>millis::200.8602]
 ```
 Each report contains the shortest and longest observed execution times for
 the `apply` stage. The following program turns the two reports into a table.
@@ -1388,13 +1384,13 @@ mtron> *timings>>row
     [
      'direct',
      1,
-     millis::123.9290,
-     millis::138.0987],
+     millis::189.0017,
+     millis::200.1330],
     [
      'index',
      4,
-     millis::1259.1097,
-     millis::1277.7161]]
+     millis::2049.5778,
+     millis::2138.5856]]
 ```
 A tempting shortcut is `*direct_report>>stage/apply.rng().mean()`. That
 computes the midpoint of the two extremes. The three observations 1, 2 and
@@ -1406,14 +1402,14 @@ The first ten lines of the formatted report give an overview of the direct read.
 mtron> *direct_report>>format
 ==>"""
      stage     min (ms)   max (ms)
-     rewrite      2.623      3.886
-     resolve      0.012      0.040
-     apply      123.929    138.099
+     rewrite      3.536      3.995
+     resolve      0.019      0.037
+     apply      189.002    200.133
      insts     1
      resolve sub-stages (avg ms):
-       inst-resolve         0.028    7.5%
-       generic-binding      0.195   52.9%
-       inst-composition     0.146   39.6%
+       inst-resolve         0.025    5.1%
+       generic-binding      0.266   54.9%
+       inst-composition     0.194   40.0%
    ...
 ```
 The direct program began with two instructions. The asterisk denotes `from()`
@@ -1427,7 +1423,7 @@ mtron> *direct_report>>per_inst>>0
     c_in=>0,
     monad_out=>1,
     c_out=>1,
-    time=>millis::126.7207]
+    time=>millis::190.7061]
 ```
 Where did `from()` go?
 
@@ -1477,10 +1473,10 @@ The full report is available at `*index_report>>format`.
 
 ```mtron
 mtron> *index_report>>per_inst>>2>>time
-==>millis::1091.6345
+==>millis::1777.9706
 mtron> *index_report>>stage>>apply
-==>[min=>millis::1259.1097,
-    max=>millis::1277.7161]
+==>[min=>millis::2049.5778,
+    max=>millis::2138.5856]
 ```
 For a longer view, `*::compiler/analyzer/analysis>>process/rewrite/rules/jsonld_cursor`
 returns the rule's cumulative measurements on the machine. Two snapshots
@@ -1535,10 +1531,10 @@ machine. The two programs below select the same partition of the same file.
 Only the first asks for the fields of every place.
 
 ```mtron
-mtron> *<sample:locations.jsonld?mimeq=application/ld+json&partq=1/1>.
+mtron> *<fs:docs/articles/data/locations.jsonld?mimeq=application/ld+json&partq=1/1>.
          as(rec::T).count()
 ==>90078
-mtron> *<sample:locations.jsonld?mimeq=application/ld+json&partq=1/1>.
+mtron> *<fs:docs/articles/data/locations.jsonld?mimeq=application/ld+json&partq=1/1>.
          count()
 ==>90078
 ```
@@ -1565,9 +1561,9 @@ constructs one string per line.
 
 | Expression in execution order | Places | Elapsed |
 |---|---:|---:|
-| `*<sample:locations.jsonld>.count()` | 90,078 | <span style="color: #87dc95">0.955 s</span> |
-| `*<sample:locations.jsonld?mimeq=application/ld+json&partq=1/1>.count()` | 90,078 | <span style="color: #87dc95">1.712 s</span> |
-| `*<sample:locations.jsonld?partq=1>.>>1.apply().count()` | 90,078 | <span style="color: #87dc95">2.070 s</span> |
+| `*<fs:docs/articles/data/locations.jsonld>.count()` | 90,078 | <span style="color: #87dc95">0.955 s</span> |
+| `*<fs:docs/articles/data/locations.jsonld?mimeq=application/ld+json&partq=1/1>.count()` | 90,078 | <span style="color: #87dc95">1.712 s</span> |
+| `*<fs:docs/articles/data/locations.jsonld?partq=1>.>>1.apply().count()` | 90,078 | <span style="color: #87dc95">2.070 s</span> |
 
 The last two expressions read the same range. The first selects it directly.
 The second obtains a rec, projects one instruction and applies it. Omitting
@@ -1585,21 +1581,19 @@ include console evaluation. Machine load varied between sessions.
 
 </aside>
 
-In mtron, gather the first five occurrences into a single write to a fresh address. Come back
-through the address for an answer to each question.
+Gather the entire file into a single write. Read the stored stream back
+through its address. Of 90,078 occurrences, 240 have country code `af`.
+One record lacks a country code. The remaining 90,077 contain 216 distinct codes.
 
 ```mtron
-mtron> *<sample:locations.jsonld>.take(5).as(rec::T).to?<=#{*}(places);
-mtron> *places.count()
-==>5
-mtron> *places>>address>>country_code.is(eq(af)).count()
-==>5
-mtron> *places>>address>>country_code.dedup()
-==>af
+*<fs:docs/articles/data/locations.jsonld>.as(rec::T).to?<=#{*}(all_places);
+*all_places.count()
+*all_places>>address>>country_code.?=af.count()
+*all_places>>address>>country_code.dedup().count()
 ```
-All five places are in Afghanistan. Suppose the next five are too. Adding the number
-of distinct countries in each batch gives two. To answer that question for the file
-take the union of the sets of country codes before counting.
+
+Two partitions can both contain Afghanistan. To count distinct country codes
+across the file, take the union of the partitions’ sets of codes before counting.
 
 ## One machine, two ways to load 90,078 places
 
@@ -1619,23 +1613,33 @@ conversion and gathered write. Readback is timed separately where indicated.
 Here is the optional full-file run, using the directory mounted above. Manual execution keeps the timed writes separate from the examples.
 
 ```mtron
+[== time the read, conversion and one gathered write together ==]
 datetime_now().as(int::T)
-*<sample:locations.jsonld>.as(rec::T).to?<=#{*}(all_places);
+*<fs:docs/articles/data/locations.jsonld>.as(rec::T).to?<=#{*}(all_places);
 datetime_now().as(int::T)
+
+[== time a read from memory with no file access ==]
 *all_places.count()
 datetime_now().as(int::T)
+
+[== time both queries together, counting both occurrences of 147633688 ==]
 *all_places>>address>>country_code.?=gb.count()
 *all_places>>place_id.is(eq(147633688)).count()
 datetime_now().as(int::T)
-*<sample:locations.jsonld?mimeq=application/ld+json&partq=0-17689586>.
+
+[== the three names label byte intervals in file order ==]
+[== each interval ends where the next one begins ==]
+*<fs:docs/articles/data/locations.jsonld?mimeq=application/ld+json&partq=0-17689586>.
   as(rec::T).to?<=#{*}(west);
 datetime_now().as(int::T)
-*<sample:locations.jsonld?mimeq=application/ld+json&partq=17689586-35379223>.
+*<fs:docs/articles/data/locations.jsonld?mimeq=application/ld+json&partq=17689586-35379223>.
   as(rec::T).to?<=#{*}(middle);
 datetime_now().as(int::T)
-*<sample:locations.jsonld?mimeq=application/ld+json&partq=35379223-53068384>.
+*<fs:docs/articles/data/locations.jsonld?mimeq=application/ld+json&partq=35379223-53068384>.
   as(rec::T).to?<=#{*}(east);
 datetime_now().as(int::T)
+
+[== check all three counts outside the timed writes ==]
 *west.count()
 *middle.count()
 *east.count()
@@ -1702,15 +1706,15 @@ both values independently addressable.
 ### Reproducing the experiment
 
 The location experiment in `src/test/java/studio/phaseshift/metatron/experiment/location`
-runs on a coordinator and three peers. The small fixture contains six occurrences,
-including a duplicate and a highway named `GVR0??`. The first line tests a trip
-across the network. Its highway must survive translation from JSON to a rec,
-serialization as mtron source, and parsing at the receiving machine.
+runs on a coordinator and three peers. The record at byte 3,761,597 names
+a highway `GVR0??`. Its name must survive translation from JSON to a rec,
+serialization as mtron source and parsing at the receiving machine.
 
 ```mtron
+[== read the highway on the first peer ==]
 mtron> move(//1).
-         .*<fs:src/test/resources/experiment/location/sample.jsonld>.
-         take(1).as(rec::T)>>address>>highway
+         .*<fs:docs/articles/data/locations.jsonld?mimeq=application/ld+json&partq=3761597-3762181>.
+         as(rec::T)>>address>>highway
 ==><GVR0??>
 ```
 A physical read (`?d=p`) asks the addressed store for every matching key, including
@@ -1747,13 +1751,11 @@ Each of the four reads in the margin returns the place at offset `17689586`.
 The coordinator holds no copy of it.
 
 The full experiment requires the file described in
-`docs/articles/data/locations-jsonld-README.txt`. The first command runs the small
-fixture. The second stages consecutive batches of the full file. The third
-assigns each occurrence to its owner before parsing. Each invocation starts
+`docs/articles/data/locations-jsonld-README.txt`. The first command stages consecutive
+batches of the full file. The second assigns each occurrence to its owner before parsing. Each invocation starts
 with a fresh space and writes a separate CSV under `.docker-target/`, e.g., `location-full-routed.csv`.
 
 ```bash
-bin/metatron-docker --harness codex --desc "Location fixture" build test -Dtest=LocationLoadTest,LocationWireTest
 bin/metatron-docker --harness codex --desc "Routed location load" build test -Dtest=LocationLoadTest -Dlocations.full=true
 bin/metatron-docker --harness codex --desc "Owner location load" build test -Dtest=LocationLoadTest -Dlocations.full=true -Dlocations.owned=true
 ```
@@ -1826,7 +1828,7 @@ The first routed load stopped at byte 3,761,597. The highway in that
 record is `GVR0??`. The JSON reader constructed a URI and the mtron writer
 printed `<GVR0??>`. The receiving parser recognized the first question mark
 as a query delimiter and refused the second as a key. Inside angle brackets
-that second character now belongs to the key. The six-line experiment above
+that second character now belongs to the key. The byte-range read above
 exercises the same round trip on every article build.
 
 <aside class="margin-footnote">
@@ -1916,25 +1918,15 @@ bin/metatron-docker --harness codex --desc "Typed owner load" build test \
 
 </aside>
 
-The second record in the six-line fixture has country code `gb`. Write it
-to `//1` at its byte offset, then count it twice. The first expression
-moves the computation to the peer. The second names the peer in the address.
-
-```mtron
-mtron> *<fs:src/test/resources/experiment/location/sample.jsonld>.
-         skip(1).take(1).as(rec::T).to(<//1/data/g/66>);
-[== two ways of getting at the same data ==]
-mtron> move(//1)..*<//local/data/g/+/address/country_code>.?=gb.count()
-==>1
-mtron> *<//1/data/g/+/address/country_code>.?=gb.count()
-==>1
-```
-On the full load, both expressions count 3,394 occurrences on `//1`.
+Of the 29,867 records on `//1`, 3,394 have country code `gb`. The first
+country-code query moves the computation to the peer. The second names
+the peer in the address. Both read the same distributed load.
 The coordinator can also read a place by byte offset without naming its owner.
 
 ```mtron
 mtron> move(//1)..*<//1/data/g/+>.count()
 ==>29867
+[== two ways of getting at the same data ==]
 mtron> move(//1)..*<//local/data/g/+/address/country_code>.?=gb.count()
 ==>3394
 mtron> *<//1/data/g/+/address/country_code>.?=gb.count()
@@ -2081,7 +2073,7 @@ put the hamlet thousands of kilometers from its own box.
 
 ```mtron
 mtron> import(*<fs:lib/phaseshift/geo/geo.instset.mtron>,geo);
-mtron> *<sample:locations.jsonld>.take(1).as(rec::T).
+mtron> *<fs:docs/articles/data/locations.jsonld>.take(1).as(rec::T).
          split([id=> >>place_id,
                 name=> >>address>>hamlet,
                 geo:location=>split([>>lon,>>lat]).
@@ -2112,7 +2104,7 @@ its `id`. For the return trip, take the first five places in the file. Gather fi
 the JSON line reader and project the identifiers.
 
 ```mtron
-mtron> *<sample:locations.jsonld>.take(5).as(rec::T).
+mtron> *<fs:docs/articles/data/locations.jsonld>.take(5).as(rec::T).
          split([id=> >>place_id,
                 name=> >>display_name,
                 geo:location=>split([>>lon,>>lat]).as(geo:point::T),
@@ -2193,18 +2185,37 @@ mtron> *boxes
 The diagram spreads the points apart and compresses the distances between
 edges. The number of points in each box matches the data.
 
-**3. Collect the identifiers.** For each box, test the representative point
-of each place. Project the surviving records onto `place_id` and remove
-duplicates. The `int{*}` domain gathers all the identifiers for one box
-into a single list representing $D_i$.
+**3. Collect the identifiers.** All four boxes lie between latitudes 36° and
+37° and longitudes 68° and 70°. The file stores latitude before longitude
+as quoted decimals. A single pass over all 90,078 lines can therefore
+exclude places outside those degree bands before constructing points.
+This shortcut depends on the spelling and order of the fields in this file.
 
 ```mtron
-*boxes.(window=>geo:bbox2d::T){                       /
-  *<sample:locations.jsonld>.as(rec::T).              /
-    is(split([>>lon,>>lat]).as(geo:point::T).         /
-       geo:within(*window).?=true).                   /
-    >>place_id.dedup().merge?<=int{*}([,])}
+[== scan the full file once for the two longitude bands ==]
+mtron> *<fs:docs/articles/data/locations.jsonld>.
+         has('.*"lat":"36[.].*"lon":"6[89][.].*').
+         as(rec::T).to?<=#{*}(candidates);
+mtron> *candidates.count()
+==>17
+[== test each rectangle and gather its distinct identifiers ==]
+mtron> *boxes.(window=>geo:bbox2d::T){
+         *candidates.
+           is(split([>>lon,>>lat]).as(geo:point::T).
+              geo:within(*window).?=true).
+           >>place_id.dedup().merge?<=int{*}([,])}
+==>[112226120]
+==>[112226120,63525295]
+==>[112226120,193820088,63525295]
+==>[112226120,
+    192744314,
+    193820088,
+    194518192,
+    197214403,
+    63525295]
 ```
+The `int{*}` domain gathers one list per box. The four lists represent the
+sets $D_0$ through $D_3$.
 
 | Box | Distinct place identifiers | Count |
 |---|---|---:|
