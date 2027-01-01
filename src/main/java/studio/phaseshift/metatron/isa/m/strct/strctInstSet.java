@@ -173,7 +173,7 @@ public class strctInstSet extends AbstractInstSet {
 
     private static Inst schema(final fURI domain, final String description) {
         return InstBuilder.build()
-                .tid(AS_INST_TID, "draw declared types, record fields and directed relations without following references")
+                .tid(AS_INST_TID, "draw type refinements, record fields and directed relations with their /prop declarations")
                 .dom(domain, description)
                 .rng(PIPE_STR_TID, "a schema drawn with Unicode pipes")
                 .argLst(T(PIPE_STR_TID))

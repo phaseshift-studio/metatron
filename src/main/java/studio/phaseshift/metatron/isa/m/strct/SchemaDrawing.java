@@ -27,6 +27,7 @@ import studio.phaseshift.metatron.util.PipeDrawingUtility;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -49,6 +50,8 @@ final class SchemaDrawing {
     private final List<Box> boxes = new ArrayList<>();
     private final Map<fURI, Box> endpoints = new LinkedHashMap<>();
     private final Map<fURI, Type> properties = new LinkedHashMap<>();
+    private final Map<fURI, Set<fURI>> parents = new LinkedHashMap<>();
+    private static final Row DIVIDER = new Row("", null);
     private fURI root;
 
     static String draw(final Obj value) {
@@ -80,15 +83,41 @@ final class SchemaDrawing {
         return type.isIsaPredicate() && type.isPredicateObj().isRec();
     }
 
-    private List<Row> fields(final Type type) {
-        final List<Row> rows = new ArrayList<>();
-        if (type != null && record(type))
-            type.isPredicateObj().asRec().jvm().forEach((key, field) -> {
-                final String name = PipeDrawingUtility.label(key);
-                final String value = field.isType() ? this.label(field.vidOrTid()) : PipeDrawingUtility.label(field);
-                rows.add(new Row(name + " : " + value, field.isType() ? field.vidOrTid() : null));
-            });
-        return rows;
+    private String typeName(final fURI id) {
+        return this.label(id) + "::T";
+    }
+
+    private String title(final String name, final Type type) {
+        final Set<fURI> refinements = this.parents.getOrDefault(type.vidOrTid(), Set.of());
+        if (!refinements.isEmpty())
+            return name + " < " + refinements.stream().map(this::typeName).collect(Collectors.joining(", "));
+        if (!type.isUnion() && !type.isPathed() && !type.vidOrTid().equals(type.tid()))
+            return name + " < " + this.typeName(type.tid());
+        return name;
+    }
+
+    private void fields(final List<Row> rows, final Type type, final String indent) {
+        if (!record(type)) return;
+        final Map<Obj, Obj> fields = type.isPredicateObj().asRec().jvm();
+        final int width = fields.keySet().stream().map(PipeDrawingUtility::label).mapToInt(name -> viewLength(name)).max().orElse(0);
+        fields.forEach((key, field) -> {
+            final String name = PipeDrawingUtility.label(key);
+            final String value = field.isType() ? this.typeName(field.vidOrTid()) : PipeDrawingUtility.label(field);
+            rows.add(new Row(indent + name + " ".repeat(width - viewLength(name)) + " => " + value,
+                    field.isType() ? field.vidOrTid() : null));
+        });
+    }
+
+    private void properties(final List<Row> rows, final fURI id, final String indent) {
+        final Type prop = this.properties.get(id);
+        if (prop == null) return;
+        rows.add(new Row(indent + this.title("/" + PROP + "::T", prop), null));
+        this.fields(rows, prop, indent + "  ");
+    }
+
+    private static List<fURI> members(final Type type) {
+        return type.isUnionPredicate() ? type.getUnionPredicate().stream().map(Obj::vidOrTid).toList()
+                : type.tid().branches().toList();
     }
 
     /** A declaration at x/prop describes x when both are present. Keep a lone property record independent. */
@@ -100,28 +129,41 @@ final class SchemaDrawing {
             if (type.vid() != null && PROP.equals(type.vid().name()) && names.contains(type.vid().retract(1)) && record(type))
                 this.properties.put(type.vid().retract(1), type);
 
+        // A union can move onto its members only when each has a place to display the refinement.
+        // Keep incomplete and nested unions visible when drawing a projection of an instruction set.
+        final Set<fURI> unions = new HashSet<>();
+        for (final Type type : types)
+            if (type.isUnion()) unions.add(type.vidOrTid());
+        final Set<fURI> folded = new HashSet<>();
+        for (final Type type : types) {
+            if (!type.isUnion() || type.vid() == null || type.vid().equals(type.tid())) continue;
+            final List<fURI> members = members(type);
+            if (members.isEmpty() || !names.containsAll(members) || members.stream().anyMatch(unions::contains)) continue;
+            folded.add(type.vid());
+            for (final fURI member : members)
+                this.parents.computeIfAbsent(member, key -> new LinkedHashSet<>()).add(type.vid());
+        }
+
         final List<Type> relations = new ArrayList<>();
         for (final Type type : types) {
             final fURI id = type.vidOrTid();
+            if (folded.contains(id)) continue;
             if (type.vid() != null && this.properties.get(type.vid().retract(1)) == type) continue;
             if (type.isPathed() && type.tid().poly().size() == 2) {
                 relations.add(type);
                 continue;
             }
-            final List<Row> rows = this.fields(type);
-            rows.addAll(this.fields(this.properties.get(id)));
-            final String title = this.label(id);
-            if (type.isUnion()) {
-                final Stream<fURI> members = type.isUnionPredicate()
-                        ? type.getUnionPredicate().stream().map(Obj::vidOrTid) : type.tid().branches();
-                rows.add(new Row(members.map(this::label).collect(Collectors.joining(" | ")), null));
-            }
-            else if (!id.equals(type.tid()))
-                rows.addFirst(new Row("isa " + this.label(type.tid()), null));
+            final List<Row> rows = new ArrayList<>();
+            this.fields(rows, type, "");
+            this.properties(rows, id, "");
+            final String title = this.title(this.typeName(id), type);
+            if (type.isUnion())
+                rows.add(new Row(members(type).stream().map(this::typeName).collect(Collectors.joining(" | ")), null));
             final Box box = new Box(id, title, rows);
             this.boxes.add(box);
             this.endpoints.putIfAbsent(id, box);
         }
+        final Set<fURI> sources = new HashSet<>();
         for (final Type relation : relations) {
             // Keep the endpoints as written. Resolving their types could read another space.
             final List<String> path = relation.tid().poly();
@@ -129,17 +171,17 @@ final class SchemaDrawing {
             final fURI to = f(path.getLast());
             final Box source = this.endpoint(from);
             this.endpoint(to);
-            final String name = relation.vid() == null || relation.vid().equals(relation.tid()) ? "rel" : this.label(relation.vid());
-            final List<Row> fields = this.fields(this.properties.get(relation.vid()));
-            final String props = fields.isEmpty() ? "" : fields.stream().map(Row::text).collect(Collectors.joining(", ", " [", "]"));
-            source.rows().add(new Row(name + props, to));
+            if (sources.add(from) && !source.rows().isEmpty()) source.rows().add(DIVIDER);
+            final String name = relation.vid() == null || relation.vid().equals(relation.tid()) ? "rel::T" : this.typeName(relation.vid());
+            source.rows().add(new Row(this.title(name, relation), to));
+            this.properties(source.rows(), relation.vid(), "  ");
         }
         return this.render();
     }
 
     private Box endpoint(final fURI id) {
         return this.endpoints.computeIfAbsent(id, name -> {
-            final Box box = new Box(name, this.label(name), new ArrayList<>());
+            final Box box = new Box(name, this.typeName(name), new ArrayList<>());
             this.boxes.add(box);
             return box;
         });
@@ -165,6 +207,10 @@ final class SchemaDrawing {
             lines.add(line(box.title(), width, false));
             if (!box.rows().isEmpty()) lines.add("├" + rule + "┤");
             for (final Row row : box.rows()) {
+                if (row == DIVIDER) {
+                    lines.add("├" + rule + "┤");
+                    continue;
+                }
                 final Integer target = headers.get(row.target());
                 if (target != null) edges.put(lines.size(), target);
                 lines.add(line(row.text(), width, target != null));

@@ -44,12 +44,12 @@ class strctInstSetTest extends AbstractInstSetTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "int::T % ┌─────┐|│ int │|└─────┘",
-            "uri::T % ┌─────┐|│ uri │|└─────┘",
-            "rec::T[?[name=>str::T,age=>int::T]] % ┌────────────┐|│ rec        │|├────────────┤|│ name : str │|│ age : int  │|└────────────┘",
-            "rel[int,str]::T % ┌─────┐|│ int │|├─────┤|│ rel ├───╮|└─────┘   │|┌─────┐   │|│ str │◄──╯|└─────┘",
-            "{int::T,str::T}.as?<=/m/type{*}(/m/strct/pipe_str::T) % ┌─────┐|│ int │|└─────┘|┌─────┐|│ str │|└─────┘",
-            "/m/instset::[type=>[int::T,str::T]] % ┌─────┐|│ int │|└─────┘|┌─────┐|│ str │|└─────┘"
+            "int::T % ┌────────┐|│ int::T │|└────────┘",
+            "uri::T % ┌────────┐|│ uri::T │|└────────┘",
+            "rec::T[?[name=>str::T,age=>int::T]] % ┌────────────────┐|│ rec::T         │|├────────────────┤|│ name => str::T │|│ age  => int::T │|└────────────────┘",
+            "rel[int,str]::T % ┌────────┐|│ int::T │|├────────┤|│ rel::T ├───╮|└────────┘   │|┌────────┐   │|│ str::T │◄──╯|└────────┘",
+            "{int::T,str::T}.as?<=/m/type{*}(/m/strct/pipe_str::T) % ┌────────┐|│ int::T │|└────────┘|┌────────┐|│ str::T │|└────────┘",
+            "/m/instset::[type=>[int::T,str::T]] % ┌────────┐|│ int::T │|└────────┘|┌────────┐|│ str::T │|└────────┘"
     })
     void drawsSchema(final String input, final String expected) {
         final Obj result = Machine.evaluate(input.contains(".as?") ? input : input + ".as(/m/strct/pipe_str::T)");
@@ -59,10 +59,12 @@ class strctInstSetTest extends AbstractInstSetTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
+            "/m/instset::[type=>[<{east,west}>::T@region]] % east::T | west::T % │",
+            "rec::T[?[active=>true]] % active => true % │",
             "*/m/strct % tree_rec % ◄",
             "*/m/strct % tree_rec % ├",
-            "/m/instset::[type=>[rec::T[?[a=>int::T]],rec::T[?[b=>str::T]]]] % a : int % │",
-            "/m/instset::[type=>[rec::T[?[a=>int::T]],rec::T[?[b=>str::T]]]] % b : str % │"
+            "/m/instset::[type=>[rec::T[?[a=>int::T]],rec::T[?[b=>str::T]]]] % a => int::T % │",
+            "/m/instset::[type=>[rec::T[?[a=>int::T]],rec::T[?[b=>str::T]]]] % b => str::T % │"
     })
     void drawsEachDeclaration(final String input, final String name, final String joint) {
         final Obj drawing = Machine.evaluate(input + ".as(/m/strct/pipe_str::T)");
@@ -85,42 +87,30 @@ class strctInstSetTest extends AbstractInstSetTest {
         assertEquals(strctInstSet.PIPE_STR_TID, result.tid(), result::toString);
         assertEquals("""
 
-                ┌─────────────────────────────┐
-                │ V                           │
-                ├─────────────────────────────┤
-                │ isa uri                     │
-                └─────────────────────────────┘
-                ┌─────────────────────────────┐
-                │ person                      │◄──╮
-                ├─────────────────────────────┤   │
-                │ isa V                       │   │
-                │ name : str                  │   │
-                │ age : int                   │   │
-                │ knows [weight : real]       ├───╯
-                │ created [weight : real]     ├───╮
-                └─────────────────────────────┘   │
-                ┌─────────────────────────────┐   │
-                │ software                    │◄──╯
-                ├─────────────────────────────┤
-                │ isa V                       │
-                │ name : str                  │
-                │ lang : str                  │
-                └─────────────────────────────┘
-                ┌─────────────────────────────┐
-                │ V/prop                      │
-                ├─────────────────────────────┤
-                │ person/prop | software/prop │
-                └─────────────────────────────┘
-                ┌─────────────────────────────┐
-                │ E                           │
-                ├─────────────────────────────┤
-                │ knows | created             │
-                └─────────────────────────────┘
-                ┌─────────────────────────────┐
-                │ E/prop                      │
-                ├─────────────────────────────┤
-                │ knows/prop | created/prop   │
-                └─────────────────────────────┘
+                ┌────────────────────────┐
+                │ V::T < uri::T          │
+                └────────────────────────┘
+                ┌────────────────────────┐
+                │ person::T < V::T       │◄──╮
+                ├────────────────────────┤   │
+                │ /prop::T < V/prop::T   │   │
+                │   name => str::T       │   │
+                │   age  => int::T       │   │
+                ├────────────────────────┤   │
+                │ knows::T < E::T        ├───╯
+                │   /prop::T < E/prop::T │
+                │     weight => real::T  │
+                │ created::T < E::T      ├───╮
+                │   /prop::T < E/prop::T │   │
+                │     weight => real::T  │   │
+                └────────────────────────┘   │
+                ┌────────────────────────┐   │
+                │ software::T < V::T     │◄──╯
+                ├────────────────────────┤
+                │ /prop::T < V/prop::T   │
+                │   name => str::T       │
+                │   lang => str::T       │
+                └────────────────────────┘
                 """, result.strValue());
     }
 
