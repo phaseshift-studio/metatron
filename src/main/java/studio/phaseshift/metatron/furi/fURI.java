@@ -3220,6 +3220,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         /** A query range is a sum. Collect equal terms by point, leaving spans and list positions intact. */
         public static String canonicalQueryValue(final String key, final String value) {
             if (value == null) return "";
+            // A signature names types. In rng={0}/m/int, zero describes the type and cannot erase the range.
+            if (DOM.equals(key) || RNG.equals(key) || ARGS.equals(key)) return value;
             // A hop states the arity of the fold in its coefficient. Even {0}3 describes a tree of height three.
             if (Tokens.HOP.equals(key) || Placement.HOP_ALIAS.equals(key)) return value;
             if (value.indexOf(';') < 0 && (!value.startsWith("{") || value.indexOf('}') == value.length() - 1))

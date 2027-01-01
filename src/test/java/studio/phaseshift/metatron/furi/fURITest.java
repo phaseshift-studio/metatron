@@ -2398,6 +2398,8 @@ public class fURITest extends AbstractMetatronTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
+            "x?rng={0}/m/int             % x?rng={0}/m/int",
+            "x?dom={0}/m/int             % x?dom={0}/m/int",
             "x?a=c&a=b                   % x?a=b;c",
             "x?a=c&z=1&a=b&a=c           % x?z=1&a=b;{2}c",
             "x?a=O'Brien&z=1             % x?z=1&a=O'Brien",
