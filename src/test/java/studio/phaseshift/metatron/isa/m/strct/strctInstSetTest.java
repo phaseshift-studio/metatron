@@ -41,6 +41,17 @@ class strctInstSetTest extends AbstractInstSetTest {
     }
 
     @ParameterizedTest
+    @CsvSource(delimiter = '%', quoteCharacter = '"', value = {
+            "29.as(str::T) % 29",
+            "'marko'.plus(29.as(str::T)) % marko29",
+            "'path='.plus(a/b.as(str::T)) % path=a/b"
+    })
+    void plainStringCast(final String code, final String expected) {
+        Machine.evaluate("import(/m/strct,strct)");
+        assertEquals(expected, Machine.evaluate(code).strValue());
+    }
+
+    @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
             "[0,0].is(false) % <empty>",
             "[0,0] % ●",

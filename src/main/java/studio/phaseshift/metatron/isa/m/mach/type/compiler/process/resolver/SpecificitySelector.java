@@ -181,11 +181,10 @@ public class SpecificitySelector extends Component.Base implements Selector {
         final List<Obj> fetched = Cache.instructions(basePath);
         Analyzer.Helper.stop(profile, INST_RESOLVE_PROBE, t0);
 
-        // A GENERIC CAST TARGET NAMES NO RANGE. A cast's target IS its range, so as(A::T) asks for no particular
-        // type, and an overload that produces one (rec => json) cannot serve it: only a generic-range cast can,
-        // and that cast refuses to type a value generic
-        final boolean genericCast = basePath.equals(AS_INST_TID) && userInst.args().count() == 1
-                && userInst.arg(0).isType() && userInst.arg(0).asType().isGeneric();
+        // Check a cast's declared range before hinting replaces it with the requested type. A nested
+        // int{*}.as(str::T) otherwise admits a histogram just because its result is also a str.
+        final Type target = basePath.equals(AS_INST_TID) && userInst.args().count() == 1 && userInst.arg(0).isType()
+                ? userInst.arg(0).asType() : null;
         // Collect viable candidates after cheap pre-filters (before the expensive bind + resolveArgs)
         final List<Inst> admissible = fetched.stream()
                 .filter(Obj::isObjInst)
@@ -197,7 +196,9 @@ public class SpecificitySelector extends Component.Base implements Selector {
                         (i.tid().hasQ(MONAD_IN) || i.tid().hasQ(MONAD_OUT)) ||
                         this.checkArgs(userInst.args(), i.args()))
                 .filter(i -> !lhs.isObjInst() || (i.dom().baseTypeID().equals(Tokens.M_ISA_INST_TID)))
-                .filter(i -> !genericCast || Obj.Helper.specificTypeId(i.rng()).isGeneric())
+                .filter(i -> null == target || Obj.Helper.specificTypeId(i.rng()).isGeneric()
+                        || !target.isGeneric() && (Obj.Helper.specificTypeId(target).basePath().equals(Obj.Helper.specificTypeId(i.rng()).basePath())
+                        || target.testByID(i.rng())))
                 .toList();
         // A CONTRACT THAT TAKES ITS LHS WHOLE IS NO CANDIDATE FOR AN LHS THE COMPILER COULD NOT SEE (2026-12-18), while
         // another remains (Inst.Helper.unseen): on specificity alone rel's eq outscored the generic eq after a lift (#),
