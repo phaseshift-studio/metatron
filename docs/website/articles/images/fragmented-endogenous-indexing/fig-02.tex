@@ -1,14 +1,15 @@
 \begin{equation*}
-\begin{tikzpicture}[scale=1.19,transform shape,
+\begin{tikzpicture}[scale=1.07,transform shape,
   part/.style={font=\small\ttfamily,anchor=base west,inner sep=0pt,outer sep=0pt,
                text height=1.6ex,text depth=.45ex},
   every node/.style={font=\scriptsize\sffamily,inner sep=1.4pt},
   major/.style={draw=linkcolor,line width=.65pt},
+  kind/.style={draw=teal!85!black,line width=.65pt},
   minor/.style={draw=mred,line width=.65pt}]
   \node[part] (p0) at (0,0) {\{ws,http\}:};
   \node[part] (p1) at (p0.base east) {//};
   \node[part] (p2) at (p1.base east) {\{1,2,3\}};
-  \node[part] (p3) at (p2.base east) {::m1::\{m2,m3\}::};
+  \node[part] (p3) at (p2.base east) {::m1::\{m2,\{2\}m3.t1\}::};
   \node[part] (p4) at (p3.base east) {/a/};
   \node[part] (p5) at (p4.base east) {\{b,c\}};
   \node[part] (p6) at (p5.base east) {/d};
@@ -19,9 +20,9 @@
   \node[part] (p11) at (p10.base east) {]};
   \node[part] (p12) at (p11.base east) {\{4,5\}};
   \node[part] (p13) at (p12.base east) {?};
-  \node[part] (p14) at (p13.base east) {k1=v1};
+  \node[part] (p14) at (p13.base east) {k1=v1;v2};
   \node[part] (p15) at (p14.base east) {\&};
-  \node[part] (p16) at (p15.base east) {k2=\{3\}v2};
+  \node[part] (p16) at (p15.base east) {k2=\{3\}v3};
   \node[part,anchor=base east] at (p0.base west) {\textless};
   \node[part] at (p16.base east) {\textgreater};
   \draw[major] ([xshift=.6pt,yshift=2pt]p0.north west) -- ++(0,4pt)
@@ -31,11 +32,11 @@
   \draw[major] ([xshift=.6pt,yshift=2pt]p4.north west) -- ++(0,4pt)
     -| node[pos=.25,above] {data} ([xshift=-.6pt,yshift=2pt]p6.north east);
   \draw[major] ([xshift=.6pt,yshift=2pt]p7.north west) -- ++(0,4pt)
-    -| node[pos=.25,above] {poly} ([xshift=-.6pt,yshift=2pt]p11.north east);
+    -| node[pos=.25,above] {lst poly} ([xshift=-.6pt,yshift=2pt]p11.north east);
   \draw[major] ([xshift=.6pt,yshift=2pt]p12.north west) -- ++(0,4pt)
     -| node[pos=.25,above] {point} ([xshift=-.6pt,yshift=2pt]p12.north east);
   \draw[major] ([xshift=.6pt,yshift=2pt]p13.north west) -- ++(0,4pt)
-    -| node[pos=.25,above] {query} ([xshift=-.6pt,yshift=2pt]p16.north east);
+    -| node[pos=.25,above] {query (rec poly)} ([xshift=-.6pt,yshift=2pt]p16.north east);
   \draw[minor] ([xshift=.6pt,yshift=-2pt]p2.south west) -- ++(0,-4pt)
     -| node[pos=.25,below] {authority} ([xshift=-.6pt,yshift=-2pt]p2.south east);
   \draw[minor] ([xshift=.6pt,yshift=-2pt]p3.south west) -- ++(0,-4pt)
@@ -47,8 +48,20 @@
   \draw[minor] ([xshift=.6pt,yshift=-2pt]p10.south west) -- ++(0,-4pt)
     -| node[pos=.25,below,xshift=3pt] {span} ([xshift=-.6pt,yshift=-2pt]p10.south east);
   \draw[minor] ([xshift=.6pt,yshift=-2pt]p14.south west) -- ++(0,-4pt)
-    -| node[pos=.25,below] {scalar} ([xshift=-.6pt,yshift=-2pt]p14.south east);
+    -| node[pos=.25,below] {relation} ([xshift=-.6pt,yshift=-2pt]p14.south east);
   \draw[minor] ([xshift=.6pt,yshift=-2pt]p16.south west) -- ++(0,-4pt)
-    -| node[pos=.25,below] {point} ([xshift=-.6pt,yshift=-2pt]p16.south east);
+    -| node[pos=.25,below] {relation} ([xshift=-.6pt,yshift=-2pt]p16.south east);
+  \draw[kind] ([xshift=1pt,yshift=-19pt]p0.south west) -- ++(0,-4pt)
+    -| node[pos=.25,below] {parallel} ([xshift=-1pt,yshift=-19pt]p0.south east);
+  \draw[kind] ([xshift=1pt,yshift=-19pt]p2.south west) -- ++(0,-4pt)
+    -| node[pos=.25,below] {parallel} ([xshift=-1pt,yshift=-19pt]p2.south east);
+  \draw[kind] ([xshift=29pt,yshift=-19pt]p3.south west) -- ++(0,-4pt)
+    -| node[pos=.25,below] {parallel} ([xshift=-10pt,yshift=-19pt]p3.south east);
+  \draw[kind] ([xshift=1pt,yshift=-19pt]p5.south west) -- ++(0,-4pt)
+    -| node[pos=.25,below] {parallel} ([xshift=-1pt,yshift=-19pt]p5.south east);
+  \draw[kind] ([xshift=1pt,yshift=-19pt]p7.south west) -- ++(0,-4pt)
+    -| node[pos=.25,below] {serial} ([xshift=-1pt,yshift=-19pt]p11.south east);
+  \draw[kind] ([xshift=1pt,yshift=-19pt]p13.south west) -- ++(0,-4pt)
+    -| node[pos=.25,below] {relational} ([xshift=-1pt,yshift=-19pt]p16.south east);
 \end{tikzpicture}
 \end{equation*}

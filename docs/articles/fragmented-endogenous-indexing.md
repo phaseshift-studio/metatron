@@ -55,18 +55,19 @@ fsspace::[pattern=>fs:#,        /
 
 # The Functional URI
 
-```tikzd fig=fig-02 alt="A functional URI with two schemes, three authorities, two child machines, two data paths, a poly and a query." width="100%"
+```tikzd fig=fig-02 alt="Parallel alternatives in the scheme, authority, machine and data path, a serial lst and a relational query." width="100%"
 \begin{equation*}
-\begin{tikzpicture}[scale=1.19,transform shape,
+\begin{tikzpicture}[scale=1.07,transform shape,
   part/.style={font=\small\ttfamily,anchor=base west,inner sep=0pt,outer sep=0pt,
                text height=1.6ex,text depth=.45ex},
   every node/.style={font=\scriptsize\sffamily,inner sep=1.4pt},
   major/.style={draw=linkcolor,line width=.65pt},
+  kind/.style={draw=teal!85!black,line width=.65pt},
   minor/.style={draw=mred,line width=.65pt}]
   \node[part] (p0) at (0,0) {\{ws,http\}:};
   \node[part] (p1) at (p0.base east) {//};
   \node[part] (p2) at (p1.base east) {\{1,2,3\}};
-  \node[part] (p3) at (p2.base east) {::m1::\{m2,m3\}::};
+  \node[part] (p3) at (p2.base east) {::m1::\{m2,\{2\}m3.t1\}::};
   \node[part] (p4) at (p3.base east) {/a/};
   \node[part] (p5) at (p4.base east) {\{b,c\}};
   \node[part] (p6) at (p5.base east) {/d};
@@ -77,9 +78,9 @@ fsspace::[pattern=>fs:#,        /
   \node[part] (p11) at (p10.base east) {]};
   \node[part] (p12) at (p11.base east) {\{4,5\}};
   \node[part] (p13) at (p12.base east) {?};
-  \node[part] (p14) at (p13.base east) {k1=v1};
+  \node[part] (p14) at (p13.base east) {k1=v1;v2};
   \node[part] (p15) at (p14.base east) {\&};
-  \node[part] (p16) at (p15.base east) {k2=\{3\}v2};
+  \node[part] (p16) at (p15.base east) {k2=\{3\}v3};
   \node[part,anchor=base east] at (p0.base west) {\textless};
   \node[part] at (p16.base east) {\textgreater};
   \draw[major] ([xshift=.6pt,yshift=2pt]p0.north west) -- ++(0,4pt)
@@ -89,11 +90,11 @@ fsspace::[pattern=>fs:#,        /
   \draw[major] ([xshift=.6pt,yshift=2pt]p4.north west) -- ++(0,4pt)
     -| node[pos=.25,above] {data} ([xshift=-.6pt,yshift=2pt]p6.north east);
   \draw[major] ([xshift=.6pt,yshift=2pt]p7.north west) -- ++(0,4pt)
-    -| node[pos=.25,above] {poly} ([xshift=-.6pt,yshift=2pt]p11.north east);
+    -| node[pos=.25,above] {lst poly} ([xshift=-.6pt,yshift=2pt]p11.north east);
   \draw[major] ([xshift=.6pt,yshift=2pt]p12.north west) -- ++(0,4pt)
     -| node[pos=.25,above] {point} ([xshift=-.6pt,yshift=2pt]p12.north east);
   \draw[major] ([xshift=.6pt,yshift=2pt]p13.north west) -- ++(0,4pt)
-    -| node[pos=.25,above] {query} ([xshift=-.6pt,yshift=2pt]p16.north east);
+    -| node[pos=.25,above] {query (rec poly)} ([xshift=-.6pt,yshift=2pt]p16.north east);
   \draw[minor] ([xshift=.6pt,yshift=-2pt]p2.south west) -- ++(0,-4pt)
     -| node[pos=.25,below] {authority} ([xshift=-.6pt,yshift=-2pt]p2.south east);
   \draw[minor] ([xshift=.6pt,yshift=-2pt]p3.south west) -- ++(0,-4pt)
@@ -105,9 +106,21 @@ fsspace::[pattern=>fs:#,        /
   \draw[minor] ([xshift=.6pt,yshift=-2pt]p10.south west) -- ++(0,-4pt)
     -| node[pos=.25,below,xshift=3pt] {span} ([xshift=-.6pt,yshift=-2pt]p10.south east);
   \draw[minor] ([xshift=.6pt,yshift=-2pt]p14.south west) -- ++(0,-4pt)
-    -| node[pos=.25,below] {scalar} ([xshift=-.6pt,yshift=-2pt]p14.south east);
+    -| node[pos=.25,below] {relation} ([xshift=-.6pt,yshift=-2pt]p14.south east);
   \draw[minor] ([xshift=.6pt,yshift=-2pt]p16.south west) -- ++(0,-4pt)
-    -| node[pos=.25,below] {point} ([xshift=-.6pt,yshift=-2pt]p16.south east);
+    -| node[pos=.25,below] {relation} ([xshift=-.6pt,yshift=-2pt]p16.south east);
+  \draw[kind] ([xshift=1pt,yshift=-19pt]p0.south west) -- ++(0,-4pt)
+    -| node[pos=.25,below] {parallel} ([xshift=-1pt,yshift=-19pt]p0.south east);
+  \draw[kind] ([xshift=1pt,yshift=-19pt]p2.south west) -- ++(0,-4pt)
+    -| node[pos=.25,below] {parallel} ([xshift=-1pt,yshift=-19pt]p2.south east);
+  \draw[kind] ([xshift=29pt,yshift=-19pt]p3.south west) -- ++(0,-4pt)
+    -| node[pos=.25,below] {parallel} ([xshift=-10pt,yshift=-19pt]p3.south east);
+  \draw[kind] ([xshift=1pt,yshift=-19pt]p5.south west) -- ++(0,-4pt)
+    -| node[pos=.25,below] {parallel} ([xshift=-1pt,yshift=-19pt]p5.south east);
+  \draw[kind] ([xshift=1pt,yshift=-19pt]p7.south west) -- ++(0,-4pt)
+    -| node[pos=.25,below] {serial} ([xshift=-1pt,yshift=-19pt]p11.south east);
+  \draw[kind] ([xshift=1pt,yshift=-19pt]p13.south west) -- ++(0,-4pt)
+    -| node[pos=.25,below] {relational} ([xshift=-1pt,yshift=-19pt]p16.south east);
 \end{tikzpicture}
 \end{equation*}
 ```
@@ -116,27 +129,29 @@ How many locations does this functional URI (fURI) name? How many
 addresses? How many records?
 
 **Location.** A location combines an authority with a machine. At each
-of the three authorities in `//{1,2,3}`, the machine path passes through
-`m1` and branches to its children `m2` and `m3`. The six locations can be
-enumerated without contacting a single peer. In mtron, `-<` expands the
-alternatives.
+of three authorities the path passes through `m1` and branches to `m2`
+and `m3.t1`. By convention, `.t1` names a thread of `m3`. The entire
+name `m3.t1` occupies one position in the machine path. The point
+`{2}` belongs to that alternative alone.
+
+In mtron, `-<` enumerates the six locations without contacting a peer.
 
 ```mtron_pre
-<//{1,2,3}::m1::{m2,m3}::>-<
+<//{1,2,3}::m1::{m2,{2}m3.t1}::>-<
 ```
 
 **Data.** At each location, `/a/{b,c}/d` names two paths. Both begin
 at `a` and end at `d`. Holding the scheme fixed, the placement of braces
-in the machine component alone determines whether the expression names
+among the three machine names determines whether the expression names
 six, twelve or eighteen addresses.
 
 ```mtron_pre
 [NO_PROMPT] [== one machine three levels deep ==]
-<ws://{1,2,3}::m1::m2::m3::/a/{b,c}/d>-<.count()
+<ws://{1,2,3}::m1::m2::m3.t1::/a/{b,c}/d>-<.count()
 [NO_PROMPT] [== two children of m1 ==]
-<ws://{1,2,3}::m1::{m2,m3}::/a/{b,c}/d>-<.count()
+<ws://{1,2,3}::m1::{m2,{2}m3.t1}::/a/{b,c}/d>-<.count()
 [NO_PROMPT] [== three sibling machines ==]
-<ws://{1,2,3}::{m1,m2,m3}::/a/{b,c}/d>-<.count()
+<ws://{1,2,3}::{m1,m2,m3.t1}::/a/{b,c}/d>-<.count()
 ```
 
 **Scheme.** Each of the twelve addresses in the middle expression admits
@@ -149,18 +164,35 @@ positions. The point `{4,5}` outside the brackets belongs to the enclosing
 term. The comma in `{b,c}` separates alternatives. The comma in `{4,5}`
 separates the lower and upper bounds of a coefficient.
 
-**Query.** The value of `k1` is `v1`. The value of `k2` is `v2` with
-point coefficient `{3}`. Compare `{1,2,3}` in the authority with `{3}` in
-the query. The former supplies three alternatives. The latter travels
-with each address.
+**Query.** A query groups values by key. The two relations with domain
+`k1` can be written separately or factored into a single relation with
+range `{v1,v2}`. In mtron, the semicolon separates the members of this
+range. The brackets in `[v1,v2]` preserve their order.
 
 ```mtron_pre
-<{ws,http}://{1,2,3}::m1::{m2,m3}::/a/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1&k2={3}v2>-<.take(2)
-<{ws,http}://{1,2,3}::m1::{m2,m3}::/a/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1&k2={3}v2>-<.count()
+<d?k1=v1&k1=v2>.eq(<d?k1=v2;v1>)
+<d?k1=v1;v2&k2={3}v3>.as(rec::T)>>q
+<d?k1=v1;v2>.eq(<d?k1=[v1,v2]>)
 ```
 
-The printer places `{4,5}` before `d`. How many records do the 24
-addresses yield? Only a read can answer that question.
+**Parallel, serial and relational.** The bottom row of the figure
+suggests three questions for a dereferencing algorithm. Which alternatives
+can be explored independently? Which positions must retain their order?
+Which values belong to the same key? All three occur in a single reference.
+For instance, the two paths through `m3.t1` each inherit the point
+$2 \times [4,5] = [8,10]$, while the two through `m2` retain $[4,5]$.
+The point weights the data reached through a machine. It specifies no
+thread count.
+
+In mtron, the first four terms exhibit both weights at a single authority.
+
+```mtron_pre
+<{ws,http}://{1,2,3}::m1::{m2,{2}m3.t1}::/a/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1;v2&k2={3}v3>-<.take(4)
+<{ws,http}://{1,2,3}::m1::{m2,{2}m3.t1}::/a/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1;v2&k2={3}v3>-<.count()
+```
+
+How many records do the 24 addresses yield? Only a read can answer that
+question.
 
 ## What does a reference capture?
 
