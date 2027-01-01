@@ -1914,6 +1914,94 @@ The extension selects metatron's line reader. Each line contains a GeoJSON
 Feature. A repeated identifier can occupy two lines, just as it did in the
 input file.
 
+<aside>
+
+**Zooming out from Chahil Dukhtaran**
+
+**1. Locate the hamlet.** Fetch the point and its bounding box from the
+feature constructed above. The point gives the hamlet's longitude and latitude.
+The four edges are west, south, east and north.
+
+```mtron_pre
+*hamlet_feature>>geo:location
+*hamlet_feature/bbox
+```
+
+**2. Expand the box.** Move each edge outward by twice the distance to its
+opposite edge. For example, the new west edge is $w-2(e-w)=3w-2e$.
+The midpoint stays put and both dimensions grow fivefold. The span
+`{0,3}` emits the original box and three successive expansions.
+
+```mtron_pre
+*hamlet_feature/bbox.{0,3}inst?lst<=lst(){           /
+  (b=>lst::T){                                      /
+    *b.split([>>0.mult(3.0).minus(*b>>2.mult(2.0)), /
+              >>1.mult(3.0).minus(*b>>3.mult(2.0)), /
+              >>2.mult(3.0).minus(*b>>0.mult(2.0)), /
+              >>3.mult(3.0).minus(*b>>1.mult(2.0))]) /
+  }}.as(geo:bbox2d::T).to?<=#{*}(boxes);
+*boxes
+```
+
+```tikzd fig=fig-06 alt="Four concentric rectangles enclose one, two, three and six points. Scattered points outside the largest rectangle remain unselected."
+\begin{equation*}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small\sffamily]
+  \foreach \x/\y in {-5.2/1.2,-4.7/-2.68,-3.6/2.8,-5.0/-.75,-2.2/-2.86,
+    -.9/2.76,1.47/-2.74,2.84/2.87,4.82/2.03,5.22/-.24,4.84/-1.58,
+    -5.35/2.54,-4.93/-.08,3.87/-2.88,.35/2.94}{
+    \fill[linkcolor,opacity=.45] (\x,\y) circle (1.55pt);
+  }
+  \foreach \w/\h/\i/\n in {4.4/2.48/3/6,3.3/1.86/2/3,2.2/1.24/1/2,1.1/.62/0/1}{
+    \draw[linkcolor,line width=.8pt,fill=linkcolor,fill opacity=.045]
+      (-\w,-\h) rectangle (\w,\h);
+    \node[anchor=north west,inner sep=3pt] at (-\w,\h) {$B_{\i}$};
+    \draw[linkcolor,densely dotted] (\w,\h) -- (5.7,\h);
+    \node[anchor=west] at (5.78,\h) {$|D_{\i}|=\n$};
+  }
+  \foreach \x/\y in {.13/-.09,-1.68/-.76,2.75/.38,-3.89/-.58,3.66/-1.92,-.68/2.19}{
+    \fill[mred] (\x,\y) circle (2.55pt);
+  }
+\end{tikzpicture}
+\end{equation*}
+```
+
+The diagram spreads the points apart and compresses the distances between
+edges. The number of points in each box matches the data.
+
+**3. Collect the identifiers.** For each box, test the representative point
+of each place. Project the surviving records onto `place_id` and remove
+duplicates. Each list is one set $D_i$.
+
+```mtron
+*boxes.(window=>geo:bbox2d::T){                       /
+  *<sample:locations.jsonld>.as(rec::T).              /
+    is(split([>>lon,>>lat]).as(geo:point::T).         /
+       geo:within(*window).?=true).                   /
+    >>place_id.dedup().>-[,]}
+```
+
+| Box | Distinct place identifiers | Count |
+|---|---|---:|
+| $B_0$ | 112226120 | 1 |
+| $B_1$ | 112226120, 63525295 | 2 |
+| $B_2$ | 112226120, 193820088, 63525295 | 3 |
+| $B_3$ | 112226120, 192744314, 193820088, 194518192, 197214403, 63525295 | 6 |
+
+**4. Check containment.** A larger count alone leaves open the possibility
+that a place disappeared. Intersect each pair of successive sets by identifier.
+
+$$
+D_0\cap D_1=D_0,\qquad
+D_1\cap D_2=D_1,\qquad
+D_2\cap D_3=D_2.
+$$
+
+Every outer box retains every identifier in the preceding inner box.
+Each also introduces at least one new identifier, so
+$D_0\subsetneq D_1\subsetneq D_2\subsetneq D_3$.
+
+</aside>
+
 # Conclusion
 
 A road in France begins at byte 17,689,586. It also begins at position 29,969 in a
