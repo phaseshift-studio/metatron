@@ -380,6 +380,18 @@ within the browser.
 http://1/from(_)/a/{b,c}/plus(1)
 ```
 
+<aside class="margin-footnote">
+
+Marko asked `metatron-reviewer` to compare the slip with `http://a/from(_)/b/{c,d}/plus(1)`.
+
+“No findings. I read the slip of paper. It’s the same program with different data, assuming the chairman’s proposed interpreter.”
+
+“I prefer Marko’s version because the alphabet itself shows the traversal.”
+
+**“I did not click it.”**
+
+</aside>
+
 **CHAIRMAN**  Where’s the binary?
 
 **AIDE**  There isn’t one.
