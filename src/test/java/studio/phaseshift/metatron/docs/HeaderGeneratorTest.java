@@ -48,6 +48,40 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class HeaderGeneratorTest extends AbstractMetatronTest {
 
     @Test
+    public void testTractatusMenuUsesPublishedGridTitlesInOrder(@TempDir final Path tmp) throws IOException {
+        final Path arrival = tmp.resolve("tractatus.adoc");
+        Files.writeString(arrival, """
+                :card-title: split & merge
+                :card-file: split-merge
+                :card-state:
+                :card-state-attrs:
+                include::grid-button.adoc[]
+                :card-title: draft
+                :card-file: draft
+                :card-state: tractatus-draft
+                :card-state-attrs: aria-disabled="true"
+                include::grid-button.adoc[]
+                :card-title: missing
+                :card-file: missing
+                :card-state:
+                :card-state-attrs:
+                include::grid-button.adoc[]
+                :card-title: boot
+                :card-file: boot
+                :card-state:
+                :card-state-attrs:
+                include::grid-button.adoc[]
+                """);
+        for (final String file : List.of("split-merge", "draft", "boot"))
+            Files.createFile(tmp.resolve(file + ".adoc"));
+        assertEquals(List.of("split-merge", "draft", "missing", "boot"),
+                DocsUtil.tractatusSections(arrival).stream().map(DocsUtil.TractatusSection::file).toList());
+        assertEquals(List.of("split-merge.html\">split &amp; merge", "boot.html\">boot"),
+                Pattern.compile("href=\"tractatus/([^<]+)</a>").matcher(HeaderGenerator.renderTractatusMenu(arrival))
+                        .results().map(match -> match.group(1)).toList());
+    }
+
+    @Test
     public void testSkillsMenuDropsPayloadButKeepsResources(@TempDir final Path tmp) throws IOException {
         final Path skill = tmp.resolve("mtron");
         Files.createDirectories(skill.resolve("references"));

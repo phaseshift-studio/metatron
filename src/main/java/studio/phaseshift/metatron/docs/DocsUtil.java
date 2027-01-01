@@ -48,6 +48,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static studio.phaseshift.metatron.Tokens.BOOT;
 import static studio.phaseshift.metatron.Tokens.INFO;
@@ -66,6 +68,37 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
 public final class DocsUtil {
+
+    record TractatusSection(String file, String title, boolean draft) {
+    }
+
+    private static final Pattern CARD_FILE = Pattern.compile("^:card-file:\\s*([\\w./-]+)\\s*$");
+
+    /** The header and the book use the same cards, in the order of the Tractatus grid. */
+    static List<TractatusSection> tractatusSections(final Path arrival) throws IOException {
+        final List<TractatusSection> sections = new ArrayList<>();
+        String file = null;
+        String title = "";
+        boolean draft = false;
+        for (final String line : Files.readAllLines(arrival)) {
+            final Matcher match = CARD_FILE.matcher(line);
+            if (match.matches()) {
+                // A bare :card-file: still asks the book renderer for a page, but has no grid button.
+                if (file != null) sections.add(new TractatusSection(file, "", false));
+                file = match.group(1);
+            } else if (line.startsWith(":card-title:")) title = line.substring(":card-title:".length()).strip();
+            else if (line.startsWith(":card-state:")) draft = line.contains("tractatus-draft");
+            else if (line.startsWith(":card-state-attrs:")) draft |= line.contains("aria-disabled=\"true\"");
+            else if (line.strip().equals("include::grid-button.adoc[]") && file != null) {
+                sections.add(new TractatusSection(file, title.isEmpty() ? file : title, draft));
+                file = null;
+                title = "";
+                draft = false;
+            }
+        }
+        if (file != null) sections.add(new TractatusSection(file, "", false));
+        return sections;
+    }
 
     private DocsUtil() {
     }

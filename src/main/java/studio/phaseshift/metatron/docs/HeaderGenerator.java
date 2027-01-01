@@ -50,12 +50,15 @@ import java.util.Set;
  * "modules" block after the {@code /m} tree. Their links point into the website's copy of
  * that tree, {@code docs/website/lib}.</p>
  *
+ * <p>The Library lists the published grid buttons in {@code adoc/tractatus.adoc}. Chapter pages
+ * can be read locally, where a browser may block requests for a separate chapter index.</p>
+ *
  * <p>The apps dropdown lists the applications agents built from a prompt, one row per app of
  * {@code docs/published-apps.json}, each opening the page {@link AppPageGenerator} writes.</p>
  *
  * <p>The dropdowns are delimited by HTML comment markers in
  * {@code docs/website/includes/header.html}: {@code <!-- INSTSET-MENU:START/END -->},
- * {@code <!-- SKILLS-MENU:START/END -->}, {@code <!-- ARTICLES-MENU:START/END -->} and
+ * {@code <!-- TRACTATUS-MENU:START/END -->}, {@code <!-- SKILLS-MENU:START/END -->}, {@code <!-- ARTICLES-MENU:START/END -->} and
  * {@code <!-- APPS-MENU:START/END -->}.</p>
  *
  * <p>Publication is decided by {@code docs/published-instsets.json},
@@ -144,6 +147,9 @@ public class HeaderGenerator {
 
         final String header = Files.readString(headerFile);
         String updated = replaceRegion(header, INSTSET_START, INSTSET_END, renderInstSetMenu(instsets, modules));
+        final Path arrival = headerFile.resolveSibling("../adoc/tractatus.adoc").normalize();
+        if (Files.isRegularFile(arrival))
+            updated = replaceRegion(updated, "<!-- TRACTATUS-MENU:START -->", "<!-- TRACTATUS-MENU:END -->", renderTractatusMenu(arrival));
         updated = replaceRegion(updated, SKILLS_START, SKILLS_END, renderSkillsMenu(skills));
         if (!articles.isEmpty())
             updated = replaceRegion(updated, ARTICLES_START, ARTICLES_END, renderArticlesMenu(articles, articlesDir));
@@ -180,6 +186,18 @@ public class HeaderGenerator {
         final String indent = header.substring(lineStart, start);
         final String replacement = startMarker + "\n" + menu + "\n" + indent + endMarker;
         return header.substring(0, start) + replacement + header.substring(end + endMarker.length());
+    }
+
+    /** Publish the grid links with the header so the Library also works from a local file. */
+    static String renderTractatusMenu(final Path arrival) throws IOException {
+        final StringBuilder menu = new StringBuilder("                <ul hidden>\n");
+        for (final DocsUtil.TractatusSection chapter : DocsUtil.tractatusSections(arrival)) {
+            if (chapter.title().isEmpty() || chapter.draft() || !Files.isRegularFile(arrival.resolveSibling(chapter.file() + ".adoc"))) continue;
+            menu.append("                    <li><a class=\"dropdown-item\" href=\"tractatus/")
+                    .append(DocsUtil.esc(chapter.file())).append(".html\">")
+                    .append(DocsUtil.esc(chapter.title())).append("</a></li>\n");
+        }
+        return menu.append("                </ul>").toString();
     }
 
     /**

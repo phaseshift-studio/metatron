@@ -115,7 +115,7 @@ public final class SiteChrome {
         final String pre = depth == null || depth.isEmpty() ? "" : depth + "/";
         return DOC_LINK_PAT.matcher(content).replaceAll("$1=\"" + pre + "$2/")
                 .replace("href=\"index.html\"", "href=\"" + pre + "index.html\"")
-                .replace("href=\"tractatus/index.html\"", "href=\"" + pre + "tractatus/index.html\"")
+                .replace("href=\"tractatus/", "href=\"" + pre + "tractatus/")
                 .replace("href=\"start.html\"", "href=\"" + pre + "start.html\"")
                 .replace("href=\"./instset/", "href=\"" + pre + "instset/")
                 .replace("href=\"./theory/", "href=\"" + pre + "theory/")

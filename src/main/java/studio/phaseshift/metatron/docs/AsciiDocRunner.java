@@ -288,9 +288,6 @@ public class AsciiDocRunner {
     /** The heading of a tractatus section (its own page title), e.g. {@code == Coefficients}. */
     private static final Pattern SECTION_HEADING = Pattern.compile("^={1,6}\\s+(.+?)\\s*$", Pattern.MULTILINE);
 
-    /** The {@code :card-file: <name>} values from the tractatus arrival source, in grid order. */
-    private static final Pattern CARD_FILE = Pattern.compile("^:card-file:\\s*([\\w./-]+)\\s*$");
-
     /**
      * The attribute header prepended to a tractatus section before it is rendered as
      * its own page: the section .adoc files carry no header (they are fragments the
@@ -360,7 +357,8 @@ public class AsciiDocRunner {
         final Path tractatusDir = htmlPath.resolve("tractatus");
         Files.createDirectories(tractatusDir);
         renderChromePage(asciidoctor, arrival, tractatusDir.resolve("index.html"), outputPath, "..");
-        for (final String file : tractatusSections(arrival)) {
+        for (final DocsUtil.TractatusSection section : DocsUtil.tractatusSections(arrival)) {
+            final String file = section.file();
             final Path source = outputPath.resolve(file + ".adoc");
             if (!Files.exists(source)) {
                 LOG.warn("[docs-runner] tractatus section missing: " + source.getFileName());
@@ -368,16 +366,6 @@ public class AsciiDocRunner {
             }
             renderSectionPage(asciidoctor, source, tractatusDir.resolve(file + ".html"), outputPath);
         }
-    }
-
-    /** The {@code :card-file: <name>} values from the arrival source, in grid order. */
-    private static List<String> tractatusSections(final Path arrival) throws IOException {
-        final List<String> files = new ArrayList<>();
-        for (final String line : Files.readAllLines(arrival)) {
-            final Matcher m = CARD_FILE.matcher(line);
-            if (m.find()) files.add(m.group(1));
-        }
-        return files;
     }
 
     /** Render one tractatus section .adoc as its own page, at depth 1 ({@code ../}). */

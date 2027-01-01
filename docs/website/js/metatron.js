@@ -552,32 +552,11 @@ function featurePanel(id) {
                 if (link.pathname === location.pathname) link.setAttribute('aria-current', 'page');
             }
         }
-        async function chapters(list) {
-            // The index remains usable even on file: URLs or when the fetch fails.
-            try {
-                const response = await fetch(books.href);
-                if (!response.ok) return;
-                const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
-                for (const chapter of doc.querySelectorAll('.tutorial-grid a[href]:not([aria-disabled="true"])')) {
-                    const link = document.createElement('a');
-                    link.href = new URL(chapter.getAttribute('href'), books.href);
-                    link.textContent = chapter.textContent;
-                    link.className = 'dropdown-item';
-                    list.appendChild(document.createElement('li')).append(link);
-                }
-                mark(list);
-            } catch { /* The chapter index is already linked. */ }
-        }
         function select(entry) {
             active = entry;
             for (const item of entries) {
                 item.button.setAttribute('aria-expanded', String(item === entry));
                 item.panel.hidden = item !== entry;
-            }
-            if (!entry) return;
-            if (entry.source === books && !entry.loaded) {
-                entry.loaded = true;
-                chapters(entry.list);
             }
         }
         for (const [source, title, subtitle, icon, color] of collections) {
@@ -597,10 +576,13 @@ function featurePanel(id) {
             for (const el of [button, panel]) el.style.setProperty('--collection', color);
             let list = original.querySelector('ul');
             if (source === books) {
-                list = document.createElement('ul');
+                list ??= document.createElement('ul');
+                list.hidden = false;
                 books.className = 'dropdown-item';
                 books.textContent = 'All chapters';
-                list.appendChild(document.createElement('li')).append(books);
+                const index = document.createElement('li');
+                index.append(books);
+                list.prepend(index);
             }
             list.className = 'library-list';
             list.removeAttribute('aria-labelledby');
