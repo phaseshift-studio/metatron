@@ -1654,35 +1654,6 @@ The coordinator measured **140.799 seconds** across the 31 rounds, about
 round. Cluster startup, file preparation and the final readback fall outside
 it. All four JVMs shared one host.
 
-### How many places have country code `gb`?
-
-<aside class="margin-footnote experiment">
-
-<span>04 / 04</span> **DATA ANALYSIS**
-
-</aside>
-
-The following queries illustrate the local counts and the coordinator's
-unqualified reads.
-
-```mtron
-mtron> move(//1)..*<//1/data/g/+>.count()
-==>29867
-mtron> move(//1)..*<//local/data/g/+/address/country_code>.
-         ?=gb.count()
-==>3394
-mtron> */data/g/133467/place_id
-==>147633688
-mtron> */data/g/28520550/place_id
-==>147633688
-```
-
-Five sampled offsets resolved to the expected identifiers. A comparison of
-every stored field with its source remains open. The compiler analyzer also
-exposes a useful distinction. The three `structure/partition/keys` counters
-read 31, 19 and 27 after the queries. They describe compiler activity. The
-cardinalities in the table came from the spaces themselves.
-
 ### When does a record cross the network?
 
 The first routed load stopped at byte 3,761,597. The highway in that
@@ -1769,7 +1740,38 @@ bin/metatron-docker --harness codex --desc "Typed owner load" build test \
   -Dtest=LocationLoadTest -Dlocations.full=true -Dlocations.plan=owned_typed
 ```
 
-### Nine readers, three messages
+# Algebraic Distributed Querying
+
+## How many places have country code `gb`?
+
+<aside class="margin-footnote experiment">
+
+<span>04 / 04</span> **DATA ANALYSIS**
+
+</aside>
+
+The following queries illustrate the local counts and the coordinator's
+unqualified reads.
+
+```mtron
+mtron> move(//1)..*<//1/data/g/+>.count()
+==>29867
+mtron> move(//1)..*<//local/data/g/+/address/country_code>.
+         ?=gb.count()
+==>3394
+mtron> */data/g/133467/place_id
+==>147633688
+mtron> */data/g/28520550/place_id
+==>147633688
+```
+
+Five sampled offsets resolved to the expected identifiers. A comparison of
+every stored field with its source remains open. The compiler analyzer also
+exposes a useful distinction. The three `structure/partition/keys` counters
+read 31, 19 and 27 after the queries. They describe compiler activity. The
+cardinalities in the distributed load table came from the spaces themselves.
+
+## Nine readers, three messages
 
 A peer can host several machines. A location names both the peer and the machine.
 The file remains on the same disk. How many messages does it take to ask nine
@@ -1862,7 +1864,7 @@ bin/metatron-docker --harness codex --desc "Nine readers" build test \
   -Dtest=LocationDispatchTest -Dlocations.full=true
 ```
 
-### Back to the hamlet
+## Back to the hamlet
 
 The first record describes Chahil Dukhtaran. Longitude and latitude occupy
 two fields. A GeoJSON point puts longitude first. The source bounding box
