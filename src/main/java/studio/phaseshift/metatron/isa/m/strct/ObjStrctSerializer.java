@@ -21,11 +21,13 @@ package studio.phaseshift.metatron.isa.m.strct;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.AbstractObjSerializer;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.PipeDrawingUtility;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Map;
 
 import static studio.phaseshift.metatron.Tokens.TYPE;
@@ -33,13 +35,14 @@ import static studio.phaseshift.metatron.isa.m.strct.strctInstSet.HISTO_STR_TID;
 import static studio.phaseshift.metatron.isa.m.strct.strctInstSet.MTRX_STR_TID;
 import static studio.phaseshift.metatron.isa.m.strct.strctInstSet.PIPE_STR_TID;
 import static studio.phaseshift.metatron.isa.m.strct.strctInstSet.STRCT_ISA_TID;
+import static studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty.viewLength;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
  * The serializer of the strct str types, one configuration per type ({@link #of}). An {@code adj_rec} is written as
- * the {@code mtrx_str} or the {@code pipe_str} asked for, and a {@code mtrx_str} is read back into an {@code adj_rec}.
- * A uri keeps its branches in {@code pipe_str}. Pipe drawings and histograms are display only.
+ * the {@code mtrx_str} or the {@code pipe_str} asked for, and an adjacency matrix reads back into an {@code adj_rec}.
+ * A uri keeps its branches in {@code pipe_str}. List matrices, pipe drawings and histograms are display only.
  */
 public class ObjStrctSerializer extends AbstractObjSerializer<String> {
 
@@ -76,11 +79,43 @@ public class ObjStrctSerializer extends AbstractObjSerializer<String> {
 
     @Override
     public String write(final Obj value) {
-        if (MTRX_STR_TID.equals(this.strType())) return AdjacencyMatrix.draw(value.asRec());
+        if (MTRX_STR_TID.equals(this.strType()))
+            return value.isLst() ? drawRows(value.lstValue()) : AdjacencyMatrix.draw(value.asRec());
         if (value.isNoObj()) return "";
         if (HISTO_STR_TID.equals(this.strType())) return Histogram.draw(value);
         if (value.isLst() || value.isObjs()) return PipeDrawingUtility.drawBoxes(value.stream());
         return value.isUri() ? PipeDrawingUtility.draw(value.uriValue()) : PipeDrawingUtility.draw(value.asRec());
+    }
+
+    /** Keep row and column order, including repeated cells. Only the outer two lists supply axes. */
+    private static String drawRows(final List<Obj> rows) {
+        if (rows.isEmpty()) return "";
+        final int columns = rows.getFirst().lstValue().size();
+        final int[] widths = new int[columns];
+        final String[][] cells = new String[rows.size()][];
+        int index = 0;
+        for (final Obj row : rows) {
+            final List<Obj> values = row.lstValue();
+            if (values.size() != columns)
+                throw MTronException.of("matrix row %d has %d columns, expected %d", index + 1, values.size(), columns);
+            final String[] line = new String[columns];
+            int column = 0;
+            for (final Obj value : values) {
+                final String text = ObjmtronSerializer.single().write(value).replace("\r", "\\r").replace("\n", "\\n");
+                line[column] = text;
+                widths[column] = Math.max(widths[column], viewLength(text));
+                column++;
+            }
+            cells[index++] = line;
+        }
+        final StringBuilder matrix = new StringBuilder("\n");
+        for (final String[] line : cells) {
+            matrix.append("│");
+            for (int column = 0; column < columns; column++)
+                matrix.append(" ".repeat(1 + widths[column] - viewLength(line[column]))).append(line[column]);
+            matrix.append(" │\n");
+        }
+        return matrix.toString();
     }
 
     @Override

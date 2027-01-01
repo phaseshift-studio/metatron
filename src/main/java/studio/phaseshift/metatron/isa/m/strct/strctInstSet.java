@@ -71,7 +71,7 @@ public class strctInstSet extends AbstractInstSet {
                 uri(PATTERN), uri(STRCT_ISA_TID.extend(ALL)),
                 uri(TYPE), lst(
                         TypeBuilder.build().tid(STR_TID).vid(HISTO_STR_TID, "a histogram of integer point coefficients").create(),
-                        TypeBuilder.build().tid(STR_TID).vid(MTRX_STR_TID, "an adjacency matrix rendered as a string").create(),
+                        TypeBuilder.build().tid(STR_TID).vid(MTRX_STR_TID, "a rectangular list or adjacency matrix rendered as a string").create(),
                         TypeBuilder.build().tid(STR_TID).vid(PIPE_STR_TID, "a directed graph, a factored uri or bounding boxes drawn with Unicode pipes").create(),
                         TypeBuilder.build()
                                 .tid(REC_TID)
@@ -125,6 +125,14 @@ public class strctInstSet extends AbstractInstSet {
                                 .rng(PIPE_STR_TID, "the directed graph as a pipe diagram")
                                 .argLst(T(PIPE_STR_TID))
                                 .body((lhs, inst) -> str(ObjStrctSerializer.of(PIPE_STR_TID).write(lhs),
+                                        inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), lhs.vid()))
+                                .create(),
+                        InstBuilder.build()
+                                .tid(AS_INST_TID, "draw a rectangular list with each column aligned to its widest entry")
+                                .dom(LST_TID, "a list of equally long row lists")
+                                .rng(MTRX_STR_TID, "a matrix with one line per row in list order")
+                                .argLst(T(MTRX_STR_TID))
+                                .body((lhs, inst) -> str(ObjStrctSerializer.of(MTRX_STR_TID).write(lhs),
                                         inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), lhs.vid()))
                                 .create(),
                         InstBuilder.build()

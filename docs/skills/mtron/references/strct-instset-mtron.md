@@ -1,7 +1,7 @@
 ---
 name: strct instruction set
 description: |
-  Seven experiments with branching, point and span coefficients, Hadamard application and pipe_str drawings.
+  Eight experiments with branching, point and span coefficients, Hadamard application and pipe_str drawings.
 ---
 
 # Structure Instruction Set
@@ -226,6 +226,39 @@ new labels.
 
 **Experiment.** Give both leaves 4 and 5 the value 4. The drawing uses values as vertex identifiers.
 What information disappears when two places in the oak share a name?
+
+</experiment>
+
+<experiment id="layers">
+
+## Width, height, and depth
+
+**Kernel.** Each span repeats a value along the axis available at its closing bracket.
+Moving a bracket changes the shape of the result. Both expressions below contain 24 copies of 3.
+
+```mtron_pre
+[NO_OUTPUT] import(/m/strct,strct)
+[[[3{4}]{2}]{3}]
+[[[3{4}]]{2}]{3}
+```
+
+In the first expression, the span of two extends a row of four to eight. In the second,
+an extra enclosure makes the entire row the unit of repetition. The dimensions
+(width, height, depth) change from $(8,3,1)$ to $(4,2,3)$.
+
+```mtron_pre
+[THUMBNAIL] [[[3{4}]{2}]{3}]>>0.as?<=lst(mtrx_str::T)
+[[[3{4}]]{2}]{3} >=< as(mtrx_str::T)
+```
+
+The conversion takes one rectangular list of rows and aligns each column to its widest entry.
+One `>=<` applies the conversion to each layer. Three reach the integers.
+
+```mtron_pre
+[[[3{4}]]{2}]{3} >=<>=<>=< +100
+```
+
+**Experiment.** Replace `+100` with `({0,3}plus(100))`. What occupies each cell now?
 
 </experiment>
 

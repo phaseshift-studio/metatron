@@ -126,6 +126,37 @@ class strctInstSetTest extends AbstractInstSetTest {
         assertEquals(Machine.evaluate(boxes + ".as(/m/strct/pipe_str::T)"), drawing);
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "[,] % <empty>",
+            "[[,],[,]] % |│ │|│ │|",
+            "[[3{4}],[3{4}]] % |│ 3 3 3 3 │|│ 3 3 3 3 │|",
+            "[[1,-20],[300,4]] % |│   1 -20 │|│ 300   4 │|",
+            "[[a,true],[abc,5]] % |│   a true │|│ abc    5 │|"
+    })
+    void drawsListRows(final String input, final String expected) {
+        final Obj matrix = Machine.evaluate(input + ".as?<=lst(/m/strct/mtrx_str::T)");
+        assertEquals(strctInstSet.MTRX_STR_TID, matrix.tid(), matrix::toString);
+        assertEquals(expected.equals("<empty>") ? "" : expected.replace('|', '\n'), matrix.strValue());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {"[[[3{4}]{2}]{3}] % 1 % 3 % 8", "[[[3{4}]]{2}]{3} % 3 % 2 % 4"})
+    void mapsOneMatrixPerLayer(final String tensor, final int depth, final int height, final int width) {
+        final Obj layers = Machine.evaluate(tensor + " >=< as(/m/strct/mtrx_str::T)");
+        assertEquals(depth, layers.lstValue().size(), layers::toString);
+        for (final Obj layer : layers.lstValue()) {
+            assertEquals(strctInstSet.MTRX_STR_TID, layer.tid());
+            assertEquals("\n" + ("│" + " 3".repeat(width) + " │\n").repeat(height), layer.strValue());
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {"[1,2]", "[[1],[2,3]]", "[[1],2]"})
+    void refusesMalformedRows(final String input) {
+        assertThrows(MTronException.class, () -> ObjStrctSerializer.of(strctInstSet.MTRX_STR_TID).write(Machine.evaluate(input)));
+    }
+
     /**
      * A MATRIX READS BACK INTO THE RECORD IT WAS DRAWN FROM: the two are equal, and the sources come back in the
      * matrix's label order, as the third column writes them ({c,a,b} reads back {a,b,c}). A rec bulks its neighbors,
