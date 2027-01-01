@@ -1,0 +1,52 @@
+\begin{equation*}
+\begin{tikzpicture}[scale=1.35,transform shape,
+  part/.style={font=\small\ttfamily,anchor=base west,inner sep=0pt,outer sep=0pt,
+               text height=1.6ex,text depth=.45ex},
+  every node/.style={font=\scriptsize\sffamily,inner sep=1.4pt},
+  major/.style={draw=linkcolor,line width=.65pt},
+  minor/.style={draw=mred,line width=.65pt}]
+  \node[part] (p0) at (0,0) {ws:};
+  \node[part] (p1) at (p0.base east) {//};
+  \node[part] (p2) at (p1.base east) {\{1,2,3\}};
+  \node[part] (p3) at (p2.base east) {::m1::m2::m3::};
+  \node[part] (p4) at (p3.base east) {/a/};
+  \node[part] (p5) at (p4.base east) {\{b,c\}};
+  \node[part] (p6) at (p5.base east) {/d};
+  \node[part] (p7) at (p6.base east) {[x,};
+  \node[part] (p8) at (p7.base east) {\{2\}};
+  \node[part] (p9) at (p8.base east) {y};
+  \node[part] (p10) at (p9.base east) {\{3\}};
+  \node[part] (p11) at (p10.base east) {]};
+  \node[part] (p12) at (p11.base east) {\{4,5\}};
+  \node[part] (p13) at (p12.base east) {?};
+  \node[part] (p14) at (p13.base east) {k1=v1};
+  \node[part] (p15) at (p14.base east) {\&};
+  \node[part] (p16) at (p15.base east) {k2=[v2,v3]};
+  \draw[major] ([xshift=.6pt,yshift=2pt]p0.north west) -- ++(0,4pt)
+    -| node[pos=.25,above] {scheme} ([xshift=-.6pt,yshift=2pt]p0.north east);
+  \draw[major] ([xshift=.6pt,yshift=2pt]p1.north west) -- ++(0,4pt)
+    -| node[pos=.25,above] {location} ([xshift=-.6pt,yshift=2pt]p3.north east);
+  \draw[major] ([xshift=.6pt,yshift=2pt]p4.north west) -- ++(0,4pt)
+    -| node[pos=.25,above] {data} ([xshift=-.6pt,yshift=2pt]p6.north east);
+  \draw[major] ([xshift=.6pt,yshift=2pt]p7.north west) -- ++(0,4pt)
+    -| node[pos=.25,above] {poly} ([xshift=-.6pt,yshift=2pt]p11.north east);
+  \draw[major] ([xshift=.6pt,yshift=2pt]p12.north west) -- ++(0,4pt)
+    -| node[pos=.25,above] {point} ([xshift=-.6pt,yshift=2pt]p12.north east);
+  \draw[major] ([xshift=.6pt,yshift=2pt]p13.north west) -- ++(0,4pt)
+    -| node[pos=.25,above] {query} ([xshift=-.6pt,yshift=2pt]p16.north east);
+  \draw[minor] ([xshift=.6pt,yshift=-2pt]p2.south west) -- ++(0,-4pt)
+    -| node[pos=.25,below] {authority} ([xshift=-.6pt,yshift=-2pt]p2.south east);
+  \draw[minor] ([xshift=.6pt,yshift=-2pt]p3.south west) -- ++(0,-4pt)
+    -| node[pos=.25,below] {machine} ([xshift=-.6pt,yshift=-2pt]p3.south east);
+  \draw[minor] ([xshift=.6pt,yshift=-2pt]p5.south west) -- ++(0,-4pt)
+    -| node[pos=.25,below] {branch} ([xshift=-.6pt,yshift=-2pt]p5.south east);
+  \draw[minor] ([xshift=.6pt,yshift=-2pt]p8.south west) -- ++(0,-4pt)
+    -| node[pos=.25,below,xshift=-3pt] {point} ([xshift=-.6pt,yshift=-2pt]p8.south east);
+  \draw[minor] ([xshift=.6pt,yshift=-2pt]p10.south west) -- ++(0,-4pt)
+    -| node[pos=.25,below,xshift=3pt] {span} ([xshift=-.6pt,yshift=-2pt]p10.south east);
+  \draw[minor] ([xshift=.6pt,yshift=-2pt]p14.south west) -- ++(0,-4pt)
+    -| node[pos=.25,below] {scalar} ([xshift=-.6pt,yshift=-2pt]p14.south east);
+  \draw[minor] ([xshift=.6pt,yshift=-2pt]p16.south west) -- ++(0,-4pt)
+    -| node[pos=.25,below] {list} ([xshift=-.6pt,yshift=-2pt]p16.south east);
+\end{tikzpicture}
+\end{equation*}

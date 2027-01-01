@@ -53,6 +53,143 @@ fsspace::[pattern=>fs:#,        /
           route=>[fs:=><.>]]@::mem/space/fs;
 ```
 
+# The Functional URI
+
+```tikzd fig=fig-02 alt="ws://{1,2,3}::m1::m2::m3::/a/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1&k2=[v2,v3] — the scheme, location, data, poly, point and query of a functional URI." width="100%"
+\begin{equation*}
+\begin{tikzpicture}[scale=1.35,transform shape,
+  part/.style={font=\small\ttfamily,anchor=base west,inner sep=0pt,outer sep=0pt,
+               text height=1.6ex,text depth=.45ex},
+  every node/.style={font=\scriptsize\sffamily,inner sep=1.4pt},
+  major/.style={draw=linkcolor,line width=.65pt},
+  minor/.style={draw=mred,line width=.65pt}]
+  \node[part] (p0) at (0,0) {ws:};
+  \node[part] (p1) at (p0.base east) {//};
+  \node[part] (p2) at (p1.base east) {\{1,2,3\}};
+  \node[part] (p3) at (p2.base east) {::m1::m2::m3::};
+  \node[part] (p4) at (p3.base east) {/a/};
+  \node[part] (p5) at (p4.base east) {\{b,c\}};
+  \node[part] (p6) at (p5.base east) {/d};
+  \node[part] (p7) at (p6.base east) {[x,};
+  \node[part] (p8) at (p7.base east) {\{2\}};
+  \node[part] (p9) at (p8.base east) {y};
+  \node[part] (p10) at (p9.base east) {\{3\}};
+  \node[part] (p11) at (p10.base east) {]};
+  \node[part] (p12) at (p11.base east) {\{4,5\}};
+  \node[part] (p13) at (p12.base east) {?};
+  \node[part] (p14) at (p13.base east) {k1=v1};
+  \node[part] (p15) at (p14.base east) {\&};
+  \node[part] (p16) at (p15.base east) {k2=[v2,v3]};
+  \draw[major] ([xshift=.6pt,yshift=2pt]p0.north west) -- ++(0,4pt)
+    -| node[pos=.25,above] {scheme} ([xshift=-.6pt,yshift=2pt]p0.north east);
+  \draw[major] ([xshift=.6pt,yshift=2pt]p1.north west) -- ++(0,4pt)
+    -| node[pos=.25,above] {location} ([xshift=-.6pt,yshift=2pt]p3.north east);
+  \draw[major] ([xshift=.6pt,yshift=2pt]p4.north west) -- ++(0,4pt)
+    -| node[pos=.25,above] {data} ([xshift=-.6pt,yshift=2pt]p6.north east);
+  \draw[major] ([xshift=.6pt,yshift=2pt]p7.north west) -- ++(0,4pt)
+    -| node[pos=.25,above] {poly} ([xshift=-.6pt,yshift=2pt]p11.north east);
+  \draw[major] ([xshift=.6pt,yshift=2pt]p12.north west) -- ++(0,4pt)
+    -| node[pos=.25,above] {point} ([xshift=-.6pt,yshift=2pt]p12.north east);
+  \draw[major] ([xshift=.6pt,yshift=2pt]p13.north west) -- ++(0,4pt)
+    -| node[pos=.25,above] {query} ([xshift=-.6pt,yshift=2pt]p16.north east);
+  \draw[minor] ([xshift=.6pt,yshift=-2pt]p2.south west) -- ++(0,-4pt)
+    -| node[pos=.25,below] {authority} ([xshift=-.6pt,yshift=-2pt]p2.south east);
+  \draw[minor] ([xshift=.6pt,yshift=-2pt]p3.south west) -- ++(0,-4pt)
+    -| node[pos=.25,below] {machine} ([xshift=-.6pt,yshift=-2pt]p3.south east);
+  \draw[minor] ([xshift=.6pt,yshift=-2pt]p5.south west) -- ++(0,-4pt)
+    -| node[pos=.25,below] {branch} ([xshift=-.6pt,yshift=-2pt]p5.south east);
+  \draw[minor] ([xshift=.6pt,yshift=-2pt]p8.south west) -- ++(0,-4pt)
+    -| node[pos=.25,below,xshift=-3pt] {point} ([xshift=-.6pt,yshift=-2pt]p8.south east);
+  \draw[minor] ([xshift=.6pt,yshift=-2pt]p10.south west) -- ++(0,-4pt)
+    -| node[pos=.25,below,xshift=3pt] {span} ([xshift=-.6pt,yshift=-2pt]p10.south east);
+  \draw[minor] ([xshift=.6pt,yshift=-2pt]p14.south west) -- ++(0,-4pt)
+    -| node[pos=.25,below] {scalar} ([xshift=-.6pt,yshift=-2pt]p14.south east);
+  \draw[minor] ([xshift=.6pt,yshift=-2pt]p16.south west) -- ++(0,-4pt)
+    -| node[pos=.25,below] {list} ([xshift=-.6pt,yshift=-2pt]p16.south east);
+\end{tikzpicture}
+\end{equation*}
+```
+
+How many places does this address name? There are three authorities, three
+machine names and two ways of getting from `a` to `d`. Is the answer eighteen?
+
+**Location.** The scheme is `ws`. Here the location combines an authority with a
+machine. `//{1,2,3}` offers three alternatives. At each, `::m1::m2::m3::`
+names a single machine. Enter `m1`, then its child `m2`, then its child
+`m3`. Moving the braces changes the question.
+
+In mtron, `-<` expands the alternatives. No connection to a peer is required
+to inspect an address.
+
+```mtron_pre
+[NO_PROMPT] [== one machine three levels deep ==]
+<//1::m1::m2::m3::>-<
+[NO_PROMPT] [== three machines one level deep ==]
+<//1::{m1,m2,m3}::>-<
+```
+
+**Data.** The branch `{b,c}` occurs between two shared segments. Either
+path begins at `a` and ends at `d`. Each of the three locations admits
+both paths. There are $3 \times 2 = 6$ distinct addresses before any
+of them has been read.
+
+```mtron_pre
+[NO_PROMPT] [== hold the machine fixed and vary the authority and data ==]
+<ws://{1,2,3}::m1::m2::m3::/a/{b,c}/d>-<
+```
+
+Where did eighteen go? Make the machine names alternatives too.
+
+```mtron_pre
+<ws://{1,2,3}::{m1,m2,m3}::/a/{b,c}/d>-<.count()
+```
+
+**Poly and coefficients.** In `[x,{2}y{3}]`, the point `{2}` gives two
+copies of `y` at a position and the span `{3}` extends `y` over three
+positions. The point `{4,5}` outside the brackets belongs to the enclosing
+term. The comma in `{b,c}` separates alternatives. The comma in `{4,5}`
+separates the lower and upper bounds of a coefficient.
+
+**Query.** The first key, `k1`, has a single value. The second, `k2`, has a
+list. The two entries in `[v2,v3]` travel together on each term. In mtron,
+split the original fURI with all its annotations intact.
+
+```mtron_pre
+<ws://{1,2,3}::m1::m2::m3::/a/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1&k2=[v2,v3]>-<
+```
+
+The printer places `{4,5}` before `d`. The six paths remain visible.
+How many records a read returns is a question for the space.
+
+## What does a reference capture?
+
+Consider four references to the places loaded in Part I. The first two
+name particular records. The last two describe regions of the dataset.
+
+| fURI | What the reference names |
+|---|---|
+| `/data/g/0` | The record at byte zero. |
+| `/data/g/{0,119661}` | The hamlet and the shoe market by their byte offsets. |
+| `/data/g/+` | Every key one segment below `/data/g`. |
+| `/data/g/#` | The entire branch rooted at `/data/g`, including deeper paths. |
+
+Suppose the hamlet and the market were the only two records. The second
+and third references could return precisely the same records. Insert a
+third place at another offset and read the two references again. Only
+one of them has acquired a new referent.
+
+<aside class="margin-footnote">
+
+A guest list and an invitation to the entire village can describe the
+same party. Then somebody moves into town.
+
+</aside>
+
+The distinction matters when a reference is stored inside a record.
+Should the hamlet remember the places discovered on a particular walk,
+or describe where to look the next time the walk is taken? The algebra of
+these expressions is developed in [The Functional URI](./functional-uri.md).
+
 # Algebraic Distributed Querying
 
 ## How many places have country code `gb`?
