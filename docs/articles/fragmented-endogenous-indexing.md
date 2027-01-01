@@ -128,6 +128,11 @@ fsspace::[pattern=>fs:#,        /
 How many locations does this functional URI (fURI) name? How many
 addresses? How many records?
 
+```mtron_pre
+<{ws,http}://{1,2,3}::m1::{m2,{2}m3.t1}::/a/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1;v2&k2={3}v3>
+<{ws,http}://{1,2,3}::m1::{m2,{2}m3.t1}::/a/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1;v2&k2={3}v3>-<
+```
+
 **Location.** A location combines an authority with a machine. At each
 of three authorities the path passes through `m1` and branches to `m2`
 and `m3.t1`. By convention, `.t1` names a thread of `m3`. The entire
@@ -211,10 +216,9 @@ $2 \times [4,5] = [8,10]$, while the two through `m2` retain $[4,5]$.
 The point weights the data reached through a machine. It specifies no
 thread count.
 
-In mtron, the first four terms exhibit both weights at a single authority.
+In mtron, count the terms in the expansion above.
 
 ```mtron_pre
-<{ws,http}://{1,2,3}::m1::{m2,{2}m3.t1}::/a/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1;v2&k2={3}v3>-<.take(4)
 <{ws,http}://{1,2,3}::m1::{m2,{2}m3.t1}::/a/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1;v2&k2={3}v3>-<.count()
 ```
 
