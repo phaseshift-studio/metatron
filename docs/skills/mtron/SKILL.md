@@ -379,6 +379,8 @@ The entry doc above is deliberately brief. These are the deep dives, keyed by ta
   constructors; algebras declared in `?decq` (inheritance, declaring one, ordering by a projection); the rewrites they
   license; the typer's `audit` and `verify`; poly types and their three readings (tensor/fibered/path), lifting,
   covariance.
+* [complexity from simple recursive kernels](references/kernels-mtron.md) — experiments with spans, branching,
+  point coefficients and Hadamard application, from Pascal's triangle to sliding spatial windows.
 * [fascinations](references/fascinations-mtron.md) -- the surprising things mtron does, one section each, every example
   run by the docs pipeline: shipping a socket (a built obj travels as its data, so a `ws_client` sent to another
   machine makes that machine dial); rewriting code by pattern (a program is a value that code patterns match and
