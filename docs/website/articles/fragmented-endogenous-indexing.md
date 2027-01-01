@@ -57,8 +57,37 @@ mtron> fsspace::[pattern=>fs:#,
 <img src="images/fragmented-endogenous-indexing/fig-02.svg" alt="Parallel alternatives in the scheme, authority, machine and data path, a serial lst and a relational query." width="100%">
 
 How many locations does this functional URI (fURI) name? How many
-addresses? How many records?
+address patterns? How many records?
 
+```mtron
+mtron> <{ws,http}://{1,2,3}::m1::{m2,{2}m3.t1}::/a/+/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1&k1=v2&k2={3}v3>
+==><{ws,http}://{1,2,3}::m1::{m2,{2}m3.t1}::/a/+/{b,c}/{4,5}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
+mtron> <{ws,http}://{1,2,3}::m1::{m2,{2}m3.t1}::/a/+/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1&k1=v2&k2={3}v3>-<
+==><ws://1::m1::m2::/a/+/b/{4,5}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
+==><ws://1::m1::m2::/a/+/c/{4,5}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
+==><ws://1::m1::m3.t1::/a/+/b/{8,10}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
+==><ws://1::m1::m3.t1::/a/+/c/{8,10}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
+==><ws://2::m1::m2::/a/+/b/{4,5}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
+==><ws://2::m1::m2::/a/+/c/{4,5}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
+==><ws://2::m1::m3.t1::/a/+/b/{8,10}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
+==><ws://2::m1::m3.t1::/a/+/c/{8,10}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
+==><ws://3::m1::m2::/a/+/b/{4,5}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
+==><ws://3::m1::m2::/a/+/c/{4,5}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
+==><ws://3::m1::m3.t1::/a/+/b/{8,10}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
+==><ws://3::m1::m3.t1::/a/+/c/{8,10}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
+==><http://1::m1::m2::/a/+/b/{4,5}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
+==><http://1::m1::m2::/a/+/c/{4,5}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
+==><http://1::m1::m3.t1::/a/+/b/{8,10}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
+==><http://1::m1::m3.t1::/a/+/c/{8,10}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
+==><http://2::m1::m2::/a/+/b/{4,5}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
+==><http://2::m1::m2::/a/+/c/{4,5}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
+==><http://2::m1::m3.t1::/a/+/b/{8,10}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
+==><http://2::m1::m3.t1::/a/+/c/{8,10}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
+==><http://3::m1::m2::/a/+/b/{4,5}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
+==><http://3::m1::m2::/a/+/c/{4,5}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
+==><http://3::m1::m3.t1::/a/+/b/{8,10}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
+==><http://3::m1::m3.t1::/a/+/c/{8,10}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
+```
 **Location.** A location combines an authority with a machine. At each
 of three authorities the path passes through `m1` and branches to `m2`
 and `m3.t1`. By convention, `.t1` names a thread of `m3`. The entire
@@ -76,32 +105,62 @@ mtron> <//{1,2,3}::m1::{m2,{2}m3.t1}::>-<
 ==>//3::m1::m2::
 ==><//3::m1::m3.t1::{2}>
 ```
-**Data.** At each location, `/a/{b,c}/d` names two paths. Both begin
-at `a` and end at `d`. Holding the scheme fixed, the placement of braces
-among the three machine names determines whether the expression names
-six, twelve or eighteen addresses.
+**Data.** At each location, `/a/+/{b,c}/d` names two path patterns.
+The branch `{b,c}` supplies two alternatives. The wildcard `+` matches
+one segment, whatever its name. Splitting the fURI enumerates the
+alternatives and leaves the wildcard in each. A read determines which
+segments match. Holding the scheme fixed, the placement of braces among
+the machine names yields six, twelve or eighteen address patterns.
+
+<aside class="margin-footnote">
+
+**A collection of references induces requirements on a topology.**
+In `//1//2/a/b/c`, the location component requires a communication
+topology in which `//1` can reach `//2`, and the data component requires
+a structure at that location whose topology supports `a>>b>>c`.
+
+</aside>
 
 ```mtron
 [== one machine three levels deep ==]
-mtron> <ws://{1,2,3}::m1::m2::m3.t1::/a/{b,c}/d>-<.count()
+mtron> <ws://{1,2,3}::m1::m2::m3.t1::/a/+/{b,c}/d>-<.count()
 ==>6
 [== two children of m1 ==]
-mtron> <ws://{1,2,3}::m1::{m2,{2}m3.t1}::/a/{b,c}/d>-<.count()
+mtron> <ws://{1,2,3}::m1::{m2,{2}m3.t1}::/a/+/{b,c}/d>-<.count()
 ==>12
 [== three sibling machines ==]
-mtron> <ws://{1,2,3}::{m1,m2,m3.t1}::/a/{b,c}/d>-<.count()
+mtron> <ws://{1,2,3}::{m1,m2,m3.t1}::/a/+/{b,c}/d>-<.count()
 ==>18
 ```
-**Scheme.** Each of the twelve addresses in the middle expression admits
+**Scheme.** Each of the twelve patterns in the middle expression admits
 two choices of protocol, `ws` and `http`. The opening fURI thus names
-$2 \times 3 \times 2 \times 2 = 24$ addresses at six locations.
+$2 \times 3 \times 2 \times 2 = 24$ address patterns at six locations.
 
-**Poly and coefficients.** In `[x,{2}y{3}]`, the point `{2}` gives two
-copies of `y` at a position and the span `{3}` extends `y` over three
-positions. The point `{4,5}` outside the brackets belongs to the enclosing
-term. The comma in `{b,c}` separates alternatives. The comma in `{4,5}`
-separates the lower and upper bounds of a coefficient.
+**Poly and coefficients.** The poly `[x,{2}y{3}]` has two positions.
+The second carries `y` with point `{2}` and span `{3}`. The fURI preserves
+both coefficients until extraction. A consumer can interpret `y{3}` as
+the path `y/y/y` or as three positions in `[y,y,y]`. The point `{4,5}`
+outside the brackets belongs to the enclosing term. The comma in
+`{b,c}` separates alternatives. The comma in `{4,5}` separates the
+lower and upper bounds of a coefficient.
 
+<aside class="margin-footnote">
+
+The coefficient specifies the extent of a computation. The carrier
+supplies the dimensions in which that extent can be realized.
+
+</aside>
+
+In mtron, multiplication concatenates the paths and the poly positions
+in the same order. Removing the first factor recovers the second,
+including both coefficients on its single position.
+
+```mtron
+mtron> <b[x]>.mult(<a[{2}y{3}]>)
+==>b/a[x,{2}y{3}]
+mtron> <b[x]>.mult(<a[{2}y{3}]>).deriv(<b[x]>)
+==>a[{2}y{3}]
+```
 **Query.** A query groups values by key. The two relations with domain
 `k1` can be written separately or factored into a single relation with
 range `{v1,v2}`. In mtron, the semicolon separates the members of this
@@ -119,23 +178,18 @@ mtron> <d?k1=v1;v2>.eq(<d?k1=[v1,v2]>)
 suggests three questions for a dereferencing algorithm. Which alternatives
 can be explored independently? Which positions must retain their order?
 Which values belong to the same key? All three occur in a single reference.
-For instance, the two paths through `m3.t1` each inherit the point
+For instance, the two patterns through `m3.t1` each inherit the point
 $2 \times [4,5] = [8,10]$, while the two through `m2` retain $[4,5]$.
 The point weights the data reached through a machine. It specifies no
 thread count.
 
-In mtron, the first four terms exhibit both weights at a single authority.
+In mtron, count the terms in the expansion above.
 
 ```mtron
-mtron> <{ws,http}://{1,2,3}::m1::{m2,{2}m3.t1}::/a/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1;v2&k2={3}v3>-<.take(4)
-==><ws://1::m1::m2::/a/b/{4,5}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
-==><ws://1::m1::m2::/a/c/{4,5}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
-==><ws://1::m1::m3.t1::/a/b/{8,10}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
-==><ws://1::m1::m3.t1::/a/c/{8,10}d[x,{2}y{3}]?k2={3}v3&k1=v1;v2>
-mtron> <{ws,http}://{1,2,3}::m1::{m2,{2}m3.t1}::/a/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1;v2&k2={3}v3>-<.count()
+mtron> <{ws,http}://{1,2,3}::m1::{m2,{2}m3.t1}::/a/+/{b,c}/d[x,{2}y{3}]{4,5}?k1=v1&k1=v2&k2={3}v3>-<.count()
 ==>24
 ```
-How many records do the 24 addresses yield? Only a read can answer that
+How many records do the 24 patterns yield? Only a read can answer that
 question.
 
 ## What does a reference capture?
@@ -508,7 +562,7 @@ The **primary edge** leads to the market's city $B$. Its address retains
 two useful prefixes. One names the market record, the other its address.
 Each is a starting point for further navigation.
 
-<img src="images/fragmented-endogenous-indexing/fig-03.svg" alt="The hamlet points to the market&#39;s city, Kunduz. The record prefix leads to the place identifier. The address prefix leads to the shop, state and country." width="100%">
+<img src="images/fragmented-endogenous-indexing/fig-03.svg" alt="The hamlet points to the market&#39;s city, Kunduz. The record prefix leads to the place identifier. The address prefix leads to the shop, state and country." width="70%">
 
 *The solid arrow follows the stored reference. Each dashed arrow
 summarizes another path available from one of its prefixes.*
@@ -607,6 +661,131 @@ five paths independently can pay that cost five times. A traversal that
 shares $p$ can reach the market once and finish all five reads there.
 The equality licenses the transformation. The cost of reaching $p$
 determines how much it saves.
+
+# The Topology of a Reference
+
+Suppose the hamlet knows how to reach the shoe market by way of a
+third party. What must the third party know? Enough to take the next
+step. The market need know nothing of the hamlet. Now ask that the
+name of the city travel back the way the question came. Suddenly the
+market must know how to reach the third party.
+
+## Which computer can read the data?
+
+Let $G=(V,E)$ be the directed graph of locations. An edge $(u,v)$
+exists when $u$ can address $v$ in one hop. Each location's prefix
+table supplies the names by which it knows its neighbors. A walk
+through the tables thus reads like a sentence. At each step the current
+location determines which words can come next.
+
+In mtron, suppose the walk starts at `//1`. The derivative consumes
+the prefix already traversed. Upon reaching `//3`, the remaining
+question is entirely local. The last expression asks that question
+of the market record loaded above. The first three expressions operate
+on the reference alone.
+
+```mtron
+mtron> <//1//2//3/places/119661/address/city>.deriv(//1)
+==>//2//3/places/119661/address/city
+mtron> <//2//3/places/119661/address/city>.deriv(//2)
+==>//3/places/119661/address/city
+mtron> <//3/places/119661/address/city>.deriv(//3)
+==>/places/119661/address/city
+mtron> *places/119661/address/city
+==>Kunduz
+```
+Read the problem in the other direction. Given the references in the
+data, which links must the computer supply? For a collection $R$ of
+explicit walks with consistently named locations, collect the adjacent
+pairs in each walk.
+
+$$
+E_{\min}(R)=
+\bigcup_{(v_0,\ldots,v_n)\in R}
+\{(v_i,v_{i+1})\mid 0\leq i<n\}.
+$$
+
+Every edge in this union is required by at least one walk. Providing
+all of them suffices to carry every walk in $R$, one hop at a time.
+The same argument applied to the data path requires the market record
+to support the projection `>>address>>city`. A missing field and a
+missing peer interrupt different parts of the same reference.
+
+<aside class="margin-footnote">
+
+When references are embedded within the data itself, the data begins
+to specify the topology of the computer required to process it.
+
+</aside>
+
+Part I began with a computer and asked how to `partition()` the data
+among its machines. Here the data supplies an adjacency record from
+which to `harvest()` a computer. The choice of where to put the market
+and the choice of whom the hamlet must know are coupled.
+
+## The walk home
+
+For the question to retrace its steps, each link must admit travel in
+both directions. If $T$ contains the outward edges of a rooted tree,
+$T+T^\smile$ supplies the required links. In mtron, the converse of
+the adjacency record supplies exactly the missing directions.
+
+```mtron
+mtron> [//1=>//2,//2=>//3].conv()
+==>[//2=>//1,//3=>//2]
+```
+A subtlety arises in writing down the itinerary. At the end of the
+data path, `//.` is a *crossroads*. It permits the walk to continue
+along the authority dimension. The crossroads disappears as the fURI
+is read. The repeated authority survives.
+
+```mtron
+mtron> <//1//2//3/places/119661/address/city//.//3//2//1>
+==>//1//2//3//3//2//1/places/119661/address/city
+mtron> <//1//2//3/places/119661/address/city//.//3//2//1>.
+         deriv(<//1//2//3/places/119661/address/city>)
+==>//3//2//1
+```
+Consider a routing rule that preserves the entire itinerary. For a
+nonempty word $aw$ of locations, define a rotation $\rho(aw)=wa$.
+The data path rides along unchanged. In mtron, `deriv()` removes the
+first authority and `mult()` appends it at the crossroads. Three
+rotations restore the original three-letter word.
+
+```mtron
+mtron> <//1//2//3/places/119661/address/city>.deriv(//1).mult(<//.//1>)
+==>//2//3//1/places/119661/address/city
+mtron> <//1//2//3/places/119661/address/city>.
+         deriv(//1).mult(<//.//1>).
+         deriv(//2).mult(<//.//2>).
+         deriv(//3).mult(<//.//3>)
+==>//1//2//3/places/119661/address/city
+```
+Now write the outward word $w$ followed by its reversal $w^\smile$.
+The six rotations of $ww^\smile$ describe a possible protocol.
+The table gives the proposed behavior of `rot()`. Each row advances
+one position, including the two rows that perform local work.
+
+| Current location | Itinerary | Work before the next rotation |
+|---|---|---|
+| `//1` | `//1//2//3//3//2//1` | Forward the question. |
+| `//2` | `//2//3//3//2//1//1` | Forward the question. |
+| `//3` | `//3//3//2//1//1//2` | Read the city with `from()`. |
+| `//3` | `//3//2//1//1//2//3` | Forward the answer. |
+| `//2` | `//2//1//1//2//3//3` | Forward the answer. |
+| `//1` | `//1//1//2//3//3//2` | Deliver the answer with `to()`. |
+
+Where is the reflecting wall? There are two. One lies at the center
+of the word. The other joins its last letter to its first. Provided
+the outward walk has no consecutive equal locations, both walls admit
+the same local test. The first two letters agree. The payload tells
+the machine whether it holds a question or an answer.
+
+The distinction between a word and its interpretation matters here.
+The two occurrences of `//3` mark a local action by convention. The
+current fURI `conv()` reverses the data path and leaves the authority
+sequence in place. Writing the homeward walk explicitly makes the
+routing assumption visible.
 
 **NOTES**
 
