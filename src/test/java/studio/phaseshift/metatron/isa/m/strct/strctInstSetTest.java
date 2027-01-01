@@ -21,12 +21,14 @@ package studio.phaseshift.metatron.isa.m.strct;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.List;
 
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -55,45 +57,70 @@ class strctInstSetTest extends AbstractInstSetTest {
         assertEquals("\n" + expected.replace('|', '\n') + "\n", result.strValue());
     }
 
-    @Test
-    void drawsTheLocalDeclarationsOfAnInstalledInstructionSet() {
-        final Obj drawing = Machine.evaluate("*/m/strct.as(/m/strct/pipe_str::T)");
-        assertEquals(strctInstSet.PIPE_STR_TID, drawing.tid());
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "*/m/strct % tree_rec % ◄",
+            "*/m/strct % tree_rec % ├",
+            "/m/instset::[type=>[rec::T[?[a=>int::T]],rec::T[?[b=>str::T]]]] % a : int % │",
+            "/m/instset::[type=>[rec::T[?[a=>int::T]],rec::T[?[b=>str::T]]]] % b : str % │"
+    })
+    void drawsEachDeclaration(final String input, final String name, final String joint) {
+        final Obj drawing = Machine.evaluate(input + ".as(/m/strct/pipe_str::T)");
+        assertEquals(strctInstSet.PIPE_STR_TID, drawing.tid(), drawing::toString);
         final String text = drawing.strValue();
-        assertEquals(1, text.lines().filter(line -> line.contains("tree_rec") && line.contains("◄")).count(), text);
-        assertEquals(1, text.lines().filter(line -> line.contains("tree_rec") && line.contains("├")).count(), text);
+        assertEquals(1, text.lines().filter(line -> line.contains(name) && line.contains(joint)).count(), text);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {"12", "[a=>1]", "{int::T,1}"})
+    void refusesNonDeclarations(final String input) {
+        checkCodeRefusal(LOG, input + ".as?<=#{*}(/m/strct/pipe_str::T)", "expected a");
     }
 
     @Test
     void drawsModernSchema() {
-        final String input = "/m/instset::[type=>[uri::T@V,V::T@person,V::T@software," +
-                "rec::T[?[name=>str::T,age=>int::T]]@person/prop,rec::T[?[name=>str::T,lang=>str::T]]@software/prop," +
-                "rel[person,person]::T@knows,rel[person,software]::T@created," +
-                "rec::T[?[weight=>real::T]]@knows/prop,rec::T[?[weight=>real::T]]@created/prop]]";
-        final Obj result = Machine.evaluate(input + ".as(/m/strct/pipe_str::T)");
+        ObjmtronSerializer.eval("fsspace::[pattern=>fs:#,q=>[mimeq::[=>]],route=>[fs:=><.>]]@::mem/space/fs");
+        InstSet.importInstSet(f("fs:boot/space/grph/modern.instset.mtron"));
+        final Obj result = Machine.evaluate("*/tp3/modern.as(/m/strct/pipe_str::T)");
+        assertEquals(strctInstSet.PIPE_STR_TID, result.tid(), result::toString);
         assertEquals("""
 
-                ┌─────────────────────────┐
-                │ V                       │
-                ├─────────────────────────┤
-                │ isa uri                 │
-                └─────────────────────────┘
-                ┌─────────────────────────┐
-                │ person                  │◄──╮
-                ├─────────────────────────┤   │
-                │ isa V                   │   │
-                │ name : str              │   │
-                │ age : int               │   │
-                │ knows [weight : real]   ├───╯
-                │ created [weight : real] ├───╮
-                └─────────────────────────┘   │
-                ┌─────────────────────────┐   │
-                │ software                │◄──╯
-                ├─────────────────────────┤
-                │ isa V                   │
-                │ name : str              │
-                │ lang : str              │
-                └─────────────────────────┘
+                ┌─────────────────────────────┐
+                │ V                           │
+                ├─────────────────────────────┤
+                │ isa uri                     │
+                └─────────────────────────────┘
+                ┌─────────────────────────────┐
+                │ person                      │◄──╮
+                ├─────────────────────────────┤   │
+                │ isa V                       │   │
+                │ name : str                  │   │
+                │ age : int                   │   │
+                │ knows [weight : real]       ├───╯
+                │ created [weight : real]     ├───╮
+                └─────────────────────────────┘   │
+                ┌─────────────────────────────┐   │
+                │ software                    │◄──╯
+                ├─────────────────────────────┤
+                │ isa V                       │
+                │ name : str                  │
+                │ lang : str                  │
+                └─────────────────────────────┘
+                ┌─────────────────────────────┐
+                │ V/prop                      │
+                ├─────────────────────────────┤
+                │ person/prop | software/prop │
+                └─────────────────────────────┘
+                ┌─────────────────────────────┐
+                │ E                           │
+                ├─────────────────────────────┤
+                │ knows | created             │
+                └─────────────────────────────┘
+                ┌─────────────────────────────┐
+                │ E/prop                      │
+                ├─────────────────────────────┤
+                │ knows/prop | created/prop   │
+                └─────────────────────────────┘
                 """, result.strValue());
     }
 

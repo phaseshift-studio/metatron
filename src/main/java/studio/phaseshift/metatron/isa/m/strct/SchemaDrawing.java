@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.strct;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Type;
+import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.PipeDrawingUtility;
 
 import java.util.ArrayList;
@@ -43,9 +44,10 @@ final class SchemaDrawing {
     private SchemaDrawing() {}
 
     private record Row(String text, fURI target) {}
-    private record Box(String title, List<Row> rows) {}
+    private record Box(fURI id, String title, List<Row> rows) {}
 
-    private final Map<fURI, Box> boxes = new LinkedHashMap<>();
+    private final List<Box> boxes = new ArrayList<>();
+    private final Map<fURI, Box> endpoints = new LinkedHashMap<>();
     private final Map<fURI, Type> properties = new LinkedHashMap<>();
     private fURI root;
 
@@ -61,7 +63,10 @@ final class SchemaDrawing {
     }
 
     static String draw(final Stream<Obj> types) {
-        return new SchemaDrawing().layout(types.map(Obj::asType).toList());
+        return new SchemaDrawing().layout(types.map(type -> {
+            if (!type.isType()) throw MTronException.of("expected a stream of type declarations");
+            return type.asType();
+        }).toList());
     }
 
     private String label(final fURI id) {
@@ -113,15 +118,17 @@ final class SchemaDrawing {
             }
             else if (!id.equals(type.tid()))
                 rows.addFirst(new Row("isa " + this.label(type.tid()), null));
-            this.boxes.put(id, new Box(title, rows));
+            final Box box = new Box(id, title, rows);
+            this.boxes.add(box);
+            this.endpoints.putIfAbsent(id, box);
         }
         for (final Type relation : relations) {
             // Keep the endpoints as written. Resolving their types could read another space.
             final List<String> path = relation.tid().poly();
             final fURI from = f(path.getFirst());
             final fURI to = f(path.getLast());
-            final Box source = this.boxes.computeIfAbsent(from, id -> new Box(this.label(id), new ArrayList<>()));
-            this.boxes.computeIfAbsent(to, id -> new Box(this.label(id), new ArrayList<>()));
+            final Box source = this.endpoint(from);
+            this.endpoint(to);
             final String name = relation.vid() == null || relation.vid().equals(relation.tid()) ? "rel" : this.label(relation.vid());
             final List<Row> fields = this.fields(this.properties.get(relation.vid()));
             final String props = fields.isEmpty() ? "" : fields.stream().map(Row::text).collect(Collectors.joining(", ", " [", "]"));
@@ -130,15 +137,22 @@ final class SchemaDrawing {
         return this.render();
     }
 
+    private Box endpoint(final fURI id) {
+        return this.endpoints.computeIfAbsent(id, name -> {
+            final Box box = new Box(name, this.label(name), new ArrayList<>());
+            this.boxes.add(box);
+            return box;
+        });
+    }
+
     /** Give each connector a column until it reaches its destination. Disjoint connectors reuse a column. */
     private String render() {
         if (this.boxes.isEmpty()) return "";
         final Map<fURI, Integer> headers = new LinkedHashMap<>();
         int width = 0;
         int height = 0;
-        for (final var entry : this.boxes.entrySet()) {
-            final Box box = entry.getValue();
-            headers.put(entry.getKey(), height + 1);
+        for (final Box box : this.boxes) {
+            headers.putIfAbsent(box.id(), height + 1);
             width = Math.max(width, viewLength(box.title()));
             for (final Row row : box.rows()) width = Math.max(width, viewLength(row.text()));
             height += box.rows().isEmpty() ? 3 : 4 + box.rows().size();
@@ -146,7 +160,7 @@ final class SchemaDrawing {
         final List<String> lines = new ArrayList<>();
         final Map<Integer, Integer> edges = new LinkedHashMap<>();
         final String rule = "─".repeat(width + 2);
-        for (final Box box : this.boxes.values()) {
+        for (final Box box : this.boxes) {
             lines.add("┌" + rule + "┐");
             lines.add(line(box.title(), width, false));
             if (!box.rows().isEmpty()) lines.add("├" + rule + "┤");

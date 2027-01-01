@@ -177,7 +177,13 @@ public class strctInstSet extends AbstractInstSet {
                 .dom(domain, description)
                 .rng(PIPE_STR_TID, "a schema drawn with Unicode pipes")
                 .argLst(T(PIPE_STR_TID))
-                .body((lhs, inst) -> str(ObjStrctSerializer.of(PIPE_STR_TID).write(lhs), inst.arg(0).vidOrTid(), null))
+                .body((lhs, inst) -> {
+                    if (lhs.isNoObj()) return str("", inst.arg(0).vidOrTid(), null);
+                    if (lhs.isObjs()) return str(SchemaDrawing.draw(lhs.stream()), inst.arg(0).vidOrTid(), null);
+                    if (!lhs.isType() && !lhs.isInstSet() && !INSTSET_TID.equals(lhs.tid().basePath()))
+                        throw MTronException.of("expected a type declaration or instruction set");
+                    return str(SchemaDrawing.draw(lhs), inst.arg(0).vidOrTid(), null);
+                })
                 .create();
     }
 
