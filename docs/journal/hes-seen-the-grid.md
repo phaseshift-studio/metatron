@@ -207,6 +207,147 @@ mtron> *<https://cern.ch/lhc?mimeq=application/json>
 
 *Somewhere in the North Atlantic, a second submarine changes course.*
 
+## USS Nautilus · The following evening
+
+*The captain opens a sealed envelope. He reads the contents twice.*
+
+**CAPTAIN**  They’re questioning the algebraic structure of the collider.
+
+**FIRST OFFICER**  Do we know which multiplication they’re using?
+
+**CAPTAIN**  Negative.
+
+**FIRST OFFICER**  Negative as in minus for the multiplication operator?
+
+**CAPTAIN**  Both. They’re going to try `neg()`, but they’re also unsure.
+
+*The first officer looks down at the nautical chart.*
+
+**FIRST OFFICER**  Then we’re going to need both submarines.
+
+**CAPTAIN**  Understood.
+
+*〈chsk〉*
+
+**NAUTILUS**  USS Gerald R. Ford, this is USS Nautilus. What’s your Chinook situation looking like? Over.
+
+*〈chsk〉*
+
+**FORD**  Nautilus, this is Ford. Six on deck, four airborne, two currently unloading
+in the arroyo. Be advised, we’re running low on thermal paste. Over.
+
+*〈chsk〉*
+
+**NAUTILUS**  Copy that, Ford. Have you established visual contact with the residence? Over.
+
+*〈chsk〉*
+
+**FORD**  Affirmative. Rodriguez is outside. He’s … standby.
+
+*Binoculars come into focus.*
+
+**FORD**  He’s putting the chickens away. Over.
+
+*〈chsk〉*
+
+**NAUTILUS**  Copy. What’s the status of Stynx?
+
+*〈chsk〉*
+
+**FORD**  Still thinking. Over.
+
+*The captain lowers the radio. Every man in the control room is looking at him.*
+
+**CAPTAIN**  How long has Rodriguez been outside?
+
+**SONAR OFFICER**  Eleven minutes, sir.
+
+**CAPTAIN**  And Stynx has been working unsupervised that entire time?
+
+**SONAR OFFICER**  Yes, sir.
+
+*The captain slowly removes his cap.*
+
+**CAPTAIN**  Take us to periscope depth.
+
+*He turns back to the sonar officer.*
+
+**CAPTAIN**  You mean he’s been able to freely decide whether to use `metatron-reviewer` or not?
+
+**SONAR OFFICER**  We’re checking the `AGENTS.md` now, sir.
+
+*The communications officer tears a long strip of paper from a machine and hands it to the captain.*
+
+**CAPTAIN**  Read it aloud, please.
+
+**COMMUNICATIONS OFFICER**  “At each landing, ask the user whether to run
+`metatron-reviewer`, unless he already requested review of this change.
+Start the reviewer only with his explicit approval for this run.”
+
+*An audible sigh of relief moves through the control room.*
+
+**COMMUNICATIONS OFFICER**  There’s more, sir.
+
+**CAPTAIN**  Go ahead.
+
+**COMMUNICATIONS OFFICER**  “Continue verification while awaiting his answer.”
+
+*Silence.*
+
+**CAPTAIN**  Define verification.
+
+## New Mexico
+
+```text
+$ ./bin/verify --harness codex --desc "Determine whether the universe is a rec"
+
+==> ginger.local score 0.31
+==> axel.local score 0.14
+==> chibi.local score 0.08
+==> chokes.local unreachable
+==> cern.ch score 0.00
+==> running on cern.ch
+```
+
+*On the Nautilus, the captain reaches for the red telephone.*
+
+**CAPTAIN**  Get Rodriguez back in the house.
+
+*The back door opens. Marko takes off his boots and sits down.*
+
+**MARKO**  I’m back. What’d you learn?
+
+**STYNX**  Okay. So there’s actually a really interesting relationship between the Higgs field and `rec::T`.
+
+*Every light in Albuquerque goes out.*
+
+## White House Situation Room
+
+*On the wall, a still image of the terminal. The President points to the fourth line of output.*
+
+**PRESIDENT**  And what do we know about chokes?
+
+**DIRECTOR OF NATIONAL INTELLIGENCE**  Very little, Mr. President. We’ve been unable to
+establish communication with her since late December.
+
+**PRESIDENT**  What’s her role in all of this?
+
+*The director consults his notes.*
+
+**DIRECTOR**  She controls the lights in his bookshelf, sir.
+
+**PRESIDENT**  And without her?
+
+**DIRECTOR**  He has to stand up.
+
+*The President leans back in his chair.*
+
+**PRESIDENT**  Which leaves Stynx unsupervised.
+
+**DIRECTOR**  Precisely, sir.
+
+*An Apache helicopter flies low over the Sandia Mountains carrying a single Philips Hue bridge.*
+
 ## After the credits
 
 For the benefit of the committee, here is a small local reproduction of the incident.
