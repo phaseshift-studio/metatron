@@ -470,9 +470,9 @@ to the children when they boot.
 ```mtron
 mtron> import(*<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr);
 mtron> [//1,//2,//3].harvest(*clstr:topo/clique,*clstr:)
-==>[//1=>ws://localhost:45523/mtron,
-    //2=>ws://localhost:41139/mtron,
-    //3=>ws://localhost:39169/mtron]
+==>[//1=>ws://localhost:34643/mtron,
+    //2=>ws://localhost:43579/mtron,
+    //3=>ws://localhost:35901/mtron]
 ```
 <aside class="margin-footnote">
 
@@ -1366,9 +1366,9 @@ mtron> *<sample:locations.jsonld>.count().profile().to(direct_report);
 mtron> *<sample:locations.jsonld?partq=1>.>>1.apply().
          count().profile().to(index_report);
 mtron> *direct_report>>rewrite/total
-==>[in=>2,out=>1,time=>millis::16.0275]
+==>[in=>2,out=>1,time=>millis::14.1158]
 mtron> *index_report>>rewrite/total
-==>[in=>4,out=>4,time=>millis::127.0118]
+==>[in=>4,out=>4,time=>millis::124.1757]
 ```
 Each report contains the shortest and longest observed execution times for
 the `apply` stage. The following program turns the two reports into a table.
@@ -1388,13 +1388,13 @@ mtron> *timings>>row
     [
      'direct',
      1,
-     millis::128.0288,
-     millis::132.3373],
+     millis::123.9290,
+     millis::138.0987],
     [
      'index',
      4,
-     millis::1662.9032,
-     millis::1723.1132]]
+     millis::1259.1097,
+     millis::1277.7161]]
 ```
 A tempting shortcut is `*direct_report>>stage/apply.rng().mean()`. That
 computes the midpoint of the two extremes. The three observations 1, 2 and
@@ -1406,14 +1406,14 @@ The first ten lines of the formatted report give an overview of the direct read.
 mtron> *direct_report>>format
 ==>"""
      stage     min (ms)   max (ms)
-     rewrite      2.728      4.690
-     resolve      0.011      0.054
-     apply      128.029    132.337
+     rewrite      2.623      3.886
+     resolve      0.012      0.040
+     apply      123.929    138.099
      insts     1
      resolve sub-stages (avg ms):
-       inst-resolve         0.019    4.7%
-       generic-binding      0.228   55.8%
-       inst-composition     0.162   39.6%
+       inst-resolve         0.028    7.5%
+       generic-binding      0.195   52.9%
+       inst-composition     0.146   39.6%
    ...
 ```
 The direct program began with two instructions. The asterisk denotes `from()`
@@ -1427,7 +1427,7 @@ mtron> *direct_report>>per_inst>>0
     c_in=>0,
     monad_out=>1,
     c_out=>1,
-    time=>millis::126.8222]
+    time=>millis::126.7207]
 ```
 Where did `from()` go?
 
@@ -1477,10 +1477,10 @@ The full report is available at `*index_report>>format`.
 
 ```mtron
 mtron> *index_report>>per_inst>>2>>time
-==>millis::1439.6420
+==>millis::1091.6345
 mtron> *index_report>>stage>>apply
-==>[min=>millis::1662.9032,
-    max=>millis::1723.1132]
+==>[min=>millis::1259.1097,
+    max=>millis::1277.7161]
 ```
 For a longer view, `*::compiler/analyzer/analysis>>process/rewrite/rules/jsonld_cursor`
 returns the rule's cumulative measurements on the machine. Two snapshots
@@ -2122,6 +2122,95 @@ mtron> *<fs:target/location-features.jsonld>.geo:read_geojson().
 The extension selects metatron's line reader. Each line contains a GeoJSON
 Feature. A repeated identifier can occupy two lines, just as it did in the
 input file.
+
+<aside>
+
+**Zooming out from Chahil Dukhtaran**
+
+**1. Locate the hamlet.** Fetch the point and its bounding box from the
+feature constructed above. The point gives the hamlet's longitude and latitude.
+The four edges are west, south, east and north.
+
+```mtron
+mtron> *hamlet_feature>>geo:location
+==>point::[68.8569,
+           36.7302]
+mtron> *hamlet_feature/bbox
+==>bbox2d::[68.8539,
+            36.7259,
+            68.8605,
+            36.7311]
+```
+**2. Expand the box.** Move each edge outward by twice the distance to its
+opposite edge. For example, the new west edge is $w-2(e-w)=3w-2e$.
+The midpoint stays put and both dimensions grow fivefold. The span
+`{0,3}` emits the original box and three successive expansions.
+
+```mtron
+mtron> *hamlet_feature/bbox.{0,3}inst?lst<=lst(){
+         (b=>lst::T){
+           *b.split([>>0.mult(3.0).minus(*b>>2.mult(2.0)),
+                     >>1.mult(3.0).minus(*b>>3.mult(2.0)),
+                     >>2.mult(3.0).minus(*b>>0.mult(2.0)),
+                     >>3.mult(3.0).minus(*b>>1.mult(2.0))])
+         }}.as(geo:bbox2d::T).to?<=#{*}(boxes);
+mtron> *boxes
+==>bbox2d::[68.8539,
+            36.7259,
+            68.8605,
+            36.7311]
+==>bbox2d::[68.8408,
+            36.7155,
+            68.8735,
+            36.7416]
+==>bbox2d::[68.7754,
+            36.6633,
+            68.9389,
+            36.7938]
+==>bbox2d::[68.4485,
+            36.4022,
+            69.2659,
+            37.0549]
+```
+![Four concentric rectangles enclose one, two, three and six points. Scattered points outside the largest rectangle remain unselected.](images/partitioning-range-algebra/fig-06.svg)
+
+The diagram spreads the points apart and compresses the distances between
+edges. The number of points in each box matches the data.
+
+**3. Collect the identifiers.** For each box, test the representative point
+of each place. Project the surviving records onto `place_id` and remove
+duplicates. The `int{*}` domain gathers all the identifiers for one box
+into a single list representing $D_i$.
+
+```mtron
+*boxes.(window=>geo:bbox2d::T){                       /
+  *<sample:locations.jsonld>.as(rec::T).              /
+    is(split([>>lon,>>lat]).as(geo:point::T).         /
+       geo:within(*window).?=true).                   /
+    >>place_id.dedup().merge?<=int{*}([,])}
+```
+
+| Box | Distinct place identifiers | Count |
+|---|---|---:|
+| $B_0$ | 112226120 | 1 |
+| $B_1$ | 112226120, 63525295 | 2 |
+| $B_2$ | 112226120, 193820088, 63525295 | 3 |
+| $B_3$ | 112226120, 192744314, 193820088, 194518192, 197214403, 63525295 | 6 |
+
+**4. Check containment.** A larger count alone leaves open the possibility
+that a place disappeared. Intersect each pair of successive sets by identifier.
+
+$$
+D_0\cap D_1=D_0,\qquad
+D_1\cap D_2=D_1,\qquad
+D_2\cap D_3=D_2.
+$$
+
+Every outer box retains every identifier in the preceding inner box.
+Each also introduces at least one new identifier, so
+$D_0\subsetneq D_1\subsetneq D_2\subsetneq D_3$.
+
+</aside>
 
 # Conclusion
 

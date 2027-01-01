@@ -1068,9 +1068,9 @@ addresses by asking for a clique. The second argument supplies the cluster instr
 to the children when they boot.</p>
 <pre><code class="language-mtron">mtron&gt; import(*&lt;fs:lib/phaseshift/clstr/clstr.instset.mtron&gt;,clstr);
 mtron&gt; [//1,//2,//3].harvest(*clstr:topo/clique,*clstr:)
-==&gt;[//1=&gt;ws://localhost:45523/mtron,
-    //2=&gt;ws://localhost:41139/mtron,
-    //3=&gt;ws://localhost:39169/mtron]
+==&gt;[//1=&gt;ws://localhost:34643/mtron,
+    //2=&gt;ws://localhost:43579/mtron,
+    //3=&gt;ws://localhost:35901/mtron]
 </code></pre>
 <aside class="margin-footnote">
 <p>The word <code>here</code> has the same spelling on all four machines. So does <code>//local</code>. Sending
@@ -1750,9 +1750,9 @@ instructions did each require?</p>
 mtron&gt; *&lt;sample:locations.jsonld?partq=1&gt;.&gt;&gt;1.apply().
          count().profile().to(index_report);
 mtron&gt; *direct_report&gt;&gt;rewrite/total
-==&gt;[in=&gt;2,out=&gt;1,time=&gt;millis::16.0275]
+==&gt;[in=&gt;2,out=&gt;1,time=&gt;millis::14.1158]
 mtron&gt; *index_report&gt;&gt;rewrite/total
-==&gt;[in=&gt;4,out=&gt;4,time=&gt;millis::127.0118]
+==&gt;[in=&gt;4,out=&gt;4,time=&gt;millis::124.1757]
 </code></pre>
 <p>Each report contains the shortest and longest observed execution times for
 the <code>apply</code> stage. The following program turns the two reports into a table.
@@ -1770,13 +1770,13 @@ mtron&gt; *timings&gt;&gt;row
     [
      'direct',
      1,
-     millis::128.0288,
-     millis::132.3373],
+     millis::123.9290,
+     millis::138.0987],
     [
      'index',
      4,
-     millis::1662.9032,
-     millis::1723.1132]]
+     millis::1259.1097,
+     millis::1277.7161]]
 </code></pre>
 <p>A tempting shortcut is <code>*direct_report&gt;&gt;stage/apply.rng().mean()</code>. That
 computes the midpoint of the two extremes. The three observations 1, 2 and
@@ -1785,14 +1785,14 @@ computes the midpoint of the two extremes. The three observations 1, 2 and
 <pre><code class="language-mtron">mtron&gt; *direct_report&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
      stage     min (ms)   max (ms)
-     rewrite      2.728      4.690
-     resolve      0.011      0.054
-     apply      128.029    132.337
+     rewrite      2.623      3.886
+     resolve      0.012      0.040
+     apply      123.929    138.099
      insts     1
      resolve sub-stages (avg ms):
-       inst-resolve         0.019    4.7%
-       generic-binding      0.228   55.8%
-       inst-composition     0.162   39.6%
+       inst-resolve         0.028    7.5%
+       generic-binding      0.195   52.9%
+       inst-composition     0.146   39.6%
    ...
 </code></pre>
 <p>The direct program began with two instructions. The asterisk denotes <code>from()</code>
@@ -1804,7 +1804,7 @@ a curious omission.</p>
     c_in=&gt;0,
     monad_out=&gt;1,
     c_out=&gt;1,
-    time=&gt;millis::126.8222]
+    time=&gt;millis::126.7207]
 </code></pre>
 <p>Where did <code>from()</code> go?</p>
 <p>The rewrite report records two instructions entering the compiler and one
@@ -1845,10 +1845,10 @@ measures the mean time attributed to one instruction per iteration. The
 second gives the extremes for the stage that executes all four instructions.
 The full report is available at <code>*index_report&gt;&gt;format</code>.</p>
 <pre><code class="language-mtron">mtron&gt; *index_report&gt;&gt;per_inst&gt;&gt;2&gt;&gt;time
-==&gt;millis::1439.6420
+==&gt;millis::1091.6345
 mtron&gt; *index_report&gt;&gt;stage&gt;&gt;apply
-==&gt;[min=&gt;millis::1662.9032,
-    max=&gt;millis::1723.1132]
+==&gt;[min=&gt;millis::1259.1097,
+    max=&gt;millis::1277.7161]
 </code></pre>
 <p>For a longer view, <code>*::compiler/analyzer/analysis&gt;&gt;process/rewrite/rules/jsonld_cursor</code>
 returns the rule's cumulative measurements on the machine. Two snapshots
@@ -2386,6 +2386,84 @@ surviving point as well-known text.</p>
 <p>The extension selects metatron's line reader. Each line contains a GeoJSON
 Feature. A repeated identifier can occupy two lines, just as it did in the
 input file.</p>
+<aside>
+<p><strong>Zooming out from Chahil Dukhtaran</strong></p>
+<p><strong>1. Locate the hamlet.</strong> Fetch the point and its bounding box from the
+feature constructed above. The point gives the hamlet's longitude and latitude.
+The four edges are west, south, east and north.</p>
+<pre><code class="language-mtron">mtron&gt; *hamlet_feature&gt;&gt;geo:location
+==&gt;point::[68.8569,
+           36.7302]
+mtron&gt; *hamlet_feature/bbox
+==&gt;bbox2d::[68.8539,
+            36.7259,
+            68.8605,
+            36.7311]
+</code></pre>
+<p><strong>2. Expand the box.</strong> Move each edge outward by twice the distance to its
+opposite edge. For example, the new west edge is \(w-2(e-w)=3w-2e\).
+The midpoint stays put and both dimensions grow fivefold. The span
+<code>{0,3}</code> emits the original box and three successive expansions.</p>
+<pre><code class="language-mtron">mtron&gt; *hamlet_feature/bbox.{0,3}inst?lst&lt;=lst(){
+         (b=&gt;lst::T){
+           *b.split([&gt;&gt;0.mult(3.0).minus(*b&gt;&gt;2.mult(2.0)),
+                     &gt;&gt;1.mult(3.0).minus(*b&gt;&gt;3.mult(2.0)),
+                     &gt;&gt;2.mult(3.0).minus(*b&gt;&gt;0.mult(2.0)),
+                     &gt;&gt;3.mult(3.0).minus(*b&gt;&gt;1.mult(2.0))])
+         }}.as(geo:bbox2d::T).to?&lt;=#{*}(boxes);
+mtron&gt; *boxes
+==&gt;bbox2d::[68.8539,
+            36.7259,
+            68.8605,
+            36.7311]
+==&gt;bbox2d::[68.8408,
+            36.7155,
+            68.8735,
+            36.7416]
+==&gt;bbox2d::[68.7754,
+            36.6633,
+            68.9389,
+            36.7938]
+==&gt;bbox2d::[68.4485,
+            36.4022,
+            69.2659,
+            37.0549]
+</code></pre>
+<p><img src="images/partitioning-range-algebra/fig-06.svg" alt="Four concentric rectangles enclose one, two, three and six points. Scattered points outside the largest rectangle remain unselected." /></p>
+<p>The diagram spreads the points apart and compresses the distances between
+edges. The number of points in each box matches the data.</p>
+<p><strong>3. Collect the identifiers.</strong> For each box, test the representative point
+of each place. Project the surviving records onto <code>place_id</code> and remove
+duplicates. The <code>int{*}</code> domain gathers all the identifiers for one box
+into a single list representing \(D_i\).</p>
+<pre><code class="language-mtron">*boxes.(window=&gt;geo:bbox2d::T){                       /
+  *&lt;sample:locations.jsonld&gt;.as(rec::T).              /
+    is(split([&gt;&gt;lon,&gt;&gt;lat]).as(geo:point::T).         /
+       geo:within(*window).?=true).                   /
+    &gt;&gt;place_id.dedup().merge?&lt;=int{*}([,])}
+</code></pre>
+<table>
+<thead>
+<tr><th>Box</th><th>Distinct place identifiers</th><th align="right">Count</th></tr>
+</thead>
+<tbody>
+<tr><td>\(B_0\)</td><td>112226120</td><td align="right">1</td></tr>
+<tr><td>\(B_1\)</td><td>112226120, 63525295</td><td align="right">2</td></tr>
+<tr><td>\(B_2\)</td><td>112226120, 193820088, 63525295</td><td align="right">3</td></tr>
+<tr><td>\(B_3\)</td><td>112226120, 192744314, 193820088, 194518192, 197214403, 63525295</td><td align="right">6</td></tr>
+</tbody>
+</table>
+<p><strong>4. Check containment.</strong> A larger count alone leaves open the possibility
+that a place disappeared. Intersect each pair of successive sets by identifier.</p>
+<p>\[
+D_0\cap D_1=D_0,\qquad
+D_1\cap D_2=D_1,\qquad
+D_2\cap D_3=D_2.
+\]</p>
+<p>Every outer box retains every identifier in the preceding inner box.
+Each also introduces at least one new identifier, so
+\(D_0\subsetneq D_1\subsetneq D_2\subsetneq D_3\).</p>
+</aside>
 <h2 id="sec-conclusion">Conclusion</h2>
 <p>A road in France begins at byte 17,689,586. It also begins at position 29,969 in a
 stream of places and at position zero in the second reader's stream. A resident of the road might supply a fourth answer.</p>

@@ -1,0 +1,19 @@
+\begin{equation*}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small\sffamily]
+  \foreach \x/\y in {-5.2/1.2,-4.7/-2.68,-3.6/2.8,-5.0/-.75,-2.2/-2.86,
+    -.9/2.76,1.47/-2.74,2.84/2.87,4.82/2.03,5.22/-.24,4.84/-1.58,
+    -5.35/2.54,-4.93/-.08,3.87/-2.88,.35/2.94}{
+    \fill[linkcolor,opacity=.45] (\x,\y) circle (1.55pt);
+  }
+  \foreach \w/\h/\i/\n in {4.4/2.48/3/6,3.3/1.86/2/3,2.2/1.24/1/2,1.1/.62/0/1}{
+    \draw[linkcolor,line width=.8pt,fill=linkcolor,fill opacity=.045]
+      (-\w,-\h) rectangle (\w,\h);
+    \node[anchor=north west,inner sep=3pt] at (-\w,\h) {$B_{\i}$};
+    \draw[linkcolor,densely dotted] (\w,\h) -- (5.7,\h);
+    \node[anchor=west] at (5.78,\h) {$|D_{\i}|=\n$};
+  }
+  \foreach \x/\y in {.13/-.09,-1.68/-.76,2.75/.38,-3.89/-.58,3.66/-1.92,-.68/2.19}{
+    \fill[mred] (\x,\y) circle (2.55pt);
+  }
+\end{tikzpicture}
+\end{equation*}

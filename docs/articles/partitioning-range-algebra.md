@@ -1970,14 +1970,15 @@ edges. The number of points in each box matches the data.
 
 **3. Collect the identifiers.** For each box, test the representative point
 of each place. Project the surviving records onto `place_id` and remove
-duplicates. Each list is one set $D_i$.
+duplicates. The `int{*}` domain gathers all the identifiers for one box
+into a single list representing $D_i$.
 
 ```mtron
 *boxes.(window=>geo:bbox2d::T){                       /
   *<sample:locations.jsonld>.as(rec::T).              /
     is(split([>>lon,>>lat]).as(geo:point::T).         /
        geo:within(*window).?=true).                   /
-    >>place_id.dedup().>-[,]}
+    >>place_id.dedup().merge?<=int{*}([,])}
 ```
 
 | Box | Distinct place identifiers | Count |
