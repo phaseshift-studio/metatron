@@ -40,6 +40,43 @@ class strctInstSetTest extends AbstractInstSetTest {
         super(strctInstSet::new);
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "[0.0,0.0,10.0,5.0] % ┌ % 1",
+            "{[0.0,0.0,10.0,5.0],[2.0,1.0,8.0,4.0]} % ┌ % 2",
+            "{[-1.0,-1.0,1.0,1.0],[0.0,0.0,2.0,2.0]} % ┼ % 2",
+            "{[-1.0,0.0,0.0,1.0],[0.0,0.0,1.0,1.0]} % ┬ % 1",
+            "[1.0,2.0,1.0,2.0] % · % 1"
+    })
+    void drawsBoxes(final String input, final char glyph, final long count) {
+        final Obj drawing = Machine.evaluate(input + ".as(/m/strct/pipe_str::T)");
+        assertEquals(strctInstSet.PIPE_STR_TID, drawing.tid(), drawing::toString);
+        assertEquals(count, drawing.strValue().chars().filter(c -> c == glyph).count(), drawing::toString);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "[1.0,2.0,3.0] % expected four finite real coordinates",
+            "[1.0,2.0,3.0,a] % expected four finite real coordinates",
+            "[2.0,0.0,1.0,1.0] % expected west <= east and south <= north"
+    })
+    void refusesMalformedBoxes(final String input, final String reason) {
+        checkCodeRefusal(LOG, input + ".as(/m/strct/pipe_str::T)", reason);
+    }
+
+    @Test
+    void drawsStoredBoxesOnOneGrid() {
+        Machine.evaluate("fsspace::[pattern=>repo:#,route=>[repo:=><.>]]@::mem/space/repo");
+        Machine.evaluate("import(*<repo:lib/phaseshift/geo/geo.instset.mtron>,geo)");
+        final String boxes = "{[68.8539,36.7259,68.8605,36.7311],[68.8408,36.7155,68.8735,36.7416],"
+                + "[68.7754,36.6633,68.9389,36.7938],[68.4485,36.4022,69.2659,37.0549]}";
+        Machine.evaluate(boxes + ".as(geo:bbox2d::T).to?<=#{*}(boxes)");
+        final Obj drawing = Machine.evaluate("*boxes.as(/m/strct/pipe_str::T)");
+        assertEquals(strctInstSet.PIPE_STR_TID, drawing.tid(), drawing::toString);
+        assertEquals(4L, drawing.strValue().chars().filter(c -> c == '┌').count(), drawing::toString);
+        assertEquals(Machine.evaluate(boxes + ".as(/m/strct/pipe_str::T)"), drawing);
+    }
+
     /**
      * A MATRIX READS BACK INTO THE RECORD IT WAS DRAWN FROM: the two are equal, and the sources come back in the
      * matrix's label order, as the third column writes them ({c,a,b} reads back {a,b,c}). A rec bulks its neighbors,

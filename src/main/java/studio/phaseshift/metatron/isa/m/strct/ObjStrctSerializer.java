@@ -73,6 +73,8 @@ public class ObjStrctSerializer extends AbstractObjSerializer<String> {
     @Override
     public String write(final Obj value) {
         if (MTRX_STR_TID.equals(this.strType())) return AdjacencyMatrix.draw(value.asRec());
+        if (value.isNoObj()) return "";
+        if (value.isLst() || value.isObjs()) return PipeDrawingUtility.drawBoxes(value.stream());
         return value.isUri() ? PipeDrawingUtility.draw(value.uriValue()) : PipeDrawingUtility.draw(value.asRec());
     }
 

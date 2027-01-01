@@ -36,6 +36,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.DoubleStream;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -92,6 +93,68 @@ public final class PipeDrawingUtility {
 
     private static String framed(final String drawing) {
         return drawing.contains("\n") ? "\n" + drawing + "\n" : drawing;
+    }
+
+    /** Draw [west,south,east,north] lists in a common extent. Each edge contributes two directions
+     * per step, so coincident edges and intersections give the same result in either input order. */
+    public static String drawBoxes(final Stream<Obj> input) {
+        final List<double[]> boxes = input.map(box -> {
+            final List<Obj> coordinates = box.lstValue();
+            if (coordinates.size() != 4 || coordinates.stream().anyMatch(c -> !c.isReal() || !Double.isFinite(c.realValue())))
+                throw MTronException.of("expected four finite real coordinates [west,south,east,north]");
+            final double[] bounds = coordinates.stream().mapToDouble(c -> c.realValue() + 0.0).toArray();
+            if (bounds[0] > bounds[2] || bounds[1] > bounds[3])
+                throw MTronException.of("expected west <= east and south <= north");
+            return bounds;
+        }).toList();
+        if (boxes.isEmpty()) return "";
+        final Map<Double, Integer> x = axis(boxes, 0, 34, 2);
+        final Map<Double, Integer> y = axis(boxes, 1, 12, 1);
+        final int[][] grid = new int[y.size() == 1 ? 1 : 13][x.size() == 1 ? 1 : 35];
+        for (final double[] box : boxes) {
+            final int left = x.get(box[0]), right = x.get(box[2]);
+            final int top = grid.length - 1 - y.get(box[3]), bottom = grid.length - 1 - y.get(box[1]);
+            if (left == right && top == bottom) grid[top][left] |= 16;
+            for (int col = left; col < right; col++) {
+                grid[top][col] |= 2;
+                grid[top][col + 1] |= 8;
+                grid[bottom][col] |= 2;
+                grid[bottom][col + 1] |= 8;
+            }
+            for (int row = top; row < bottom; row++) {
+                grid[row][left] |= 4;
+                grid[row + 1][left] |= 1;
+                grid[row][right] |= 4;
+                grid[row + 1][right] |= 1;
+            }
+        }
+        // North, east, south, west occupy bits 0 through 3. A line takes precedence over an isolated point.
+        final StringBuilder drawing = new StringBuilder();
+        for (final int[] row : grid) {
+            final StringBuilder line = new StringBuilder();
+            for (final int cell : row) line.append(cell == 16 ? '·' : " ╵╶└╷│┌├╴┘─┴┐┤┬┼".charAt(cell & 15));
+            if (!drawing.isEmpty()) drawing.append('\n');
+            drawing.append(line.toString().stripTrailing());
+        }
+        return framed(drawing.toString());
+    }
+
+    /** Reserve a gap between distinct edges where space permits, then scale the remaining distance
+     * proportionally. This keeps small nested boxes visible even when their extents differ by orders of magnitude. */
+    private static Map<Double, Integer> axis(final List<double[]> boxes, final int offset, final int extent, final int gap) {
+        final double[] edges = boxes.stream().flatMapToDouble(b -> DoubleStream.of(b[offset], b[offset + 2]))
+                .distinct().sorted().toArray();
+        final Map<Double, Integer> positions = new LinkedHashMap<>();
+        final int last = edges.length - 1;
+        final int spacing = last == 0 ? 0 : Math.min(gap, extent / last);
+        // Halve before subtracting only when finite endpoints would overflow.
+        final double scale = Double.isFinite(edges[last] - edges[0]) ? 1 : 0.5;
+        final double span = edges[last] * scale - edges[0] * scale;
+        for (int i = 0; i <= last; i++) {
+            final double fraction = span == 0 ? 0 : (edges[i] * scale - edges[0] * scale) / span;
+            positions.put(edges[i], i * spacing + (int) Math.round(fraction * (extent - last * spacing)));
+        }
+        return positions;
     }
 
     /** Read a path across the diagram by choosing one lane at each fork. */

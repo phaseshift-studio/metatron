@@ -70,7 +70,7 @@ public class strctInstSet extends AbstractInstSet {
                 uri(PATTERN), uri(STRCT_ISA_TID.extend(ALL)),
                 uri(TYPE), lst(
                         TypeBuilder.build().tid(STR_TID).vid(MTRX_STR_TID, "an adjacency matrix rendered as a string").create(),
-                        TypeBuilder.build().tid(STR_TID).vid(PIPE_STR_TID, "a directed graph or a factored uri drawn with Unicode pipes").create(),
+                        TypeBuilder.build().tid(STR_TID).vid(PIPE_STR_TID, "a directed graph, a factored uri or bounding boxes drawn with Unicode pipes").create(),
                         TypeBuilder.build()
                                 .tid(REC_TID)
                                 .vid(ADJ_REC_TID, "a record of outgoing neighbors keyed by source")
@@ -103,6 +103,13 @@ public class strctInstSet extends AbstractInstSet {
                         .body((lhs, inst) -> str(ObjStrctSerializer.of(PIPE_STR_TID).write(lhs),
                                 inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), lhs.vid()))
                         .create(),
+                        InstBuilder.build()
+                                .tid(AS_INST_TID, "draw bounding boxes together on one grid")
+                                .dom(LST_TID.maybeSome(), "a stream of [west,south,east,north] lists")
+                                .rng(PIPE_STR_TID, "a shared diagram with north at the top")
+                                .argLst(T(PIPE_STR_TID))
+                                .body((lhs, inst) -> str(ObjStrctSerializer.of(PIPE_STR_TID).write(lhs), inst.arg(0).vidOrTid(), null))
+                                .create(),
                         InstBuilder.build()
                                 .tid(AS_INST_TID, "draw the directed edges of an adjacency record")
                                 .dom(ADJ_REC_TID, "the outgoing neighbors of each vertex")
