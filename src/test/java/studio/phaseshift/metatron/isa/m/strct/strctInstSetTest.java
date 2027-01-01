@@ -41,6 +41,63 @@ class strctInstSetTest extends AbstractInstSetTest {
     }
 
     @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "int::T % ┌─────┐|│ int │|└─────┘",
+            "uri::T % ┌─────┐|│ uri │|└─────┘",
+            "rec::T[?[name=>str::T,age=>int::T]] % ┌────────────┐|│ rec        │|├────────────┤|│ name : str │|│ age : int  │|└────────────┘",
+            "rel[int,str]::T % ┌─────┐|│ int │|├─────┤|│ rel ├───╮|└─────┘   │|┌─────┐   │|│ str │◄──╯|└─────┘",
+            "{int::T,str::T}.as?<=/m/type{*}(/m/strct/pipe_str::T) % ┌─────┐|│ int │|└─────┘|┌─────┐|│ str │|└─────┘",
+            "/m/instset::[type=>[int::T,str::T]] % ┌─────┐|│ int │|└─────┘|┌─────┐|│ str │|└─────┘"
+    })
+    void drawsSchema(final String input, final String expected) {
+        final Obj result = Machine.evaluate(input.contains(".as?") ? input : input + ".as(/m/strct/pipe_str::T)");
+        assertEquals(strctInstSet.PIPE_STR_TID, result.tid(), result::toString);
+        assertEquals("\n" + expected.replace('|', '\n') + "\n", result.strValue());
+    }
+
+    @Test
+    void drawsTheLocalDeclarationsOfAnInstalledInstructionSet() {
+        final Obj drawing = Machine.evaluate("*/m/strct.as(/m/strct/pipe_str::T)");
+        assertEquals(strctInstSet.PIPE_STR_TID, drawing.tid());
+        final String text = drawing.strValue();
+        assertEquals(1, text.lines().filter(line -> line.contains("tree_rec") && line.contains("◄")).count(), text);
+        assertEquals(1, text.lines().filter(line -> line.contains("tree_rec") && line.contains("├")).count(), text);
+    }
+
+    @Test
+    void drawsModernSchema() {
+        final String input = "/m/instset::[type=>[uri::T@V,V::T@person,V::T@software," +
+                "rec::T[?[name=>str::T,age=>int::T]]@person/prop,rec::T[?[name=>str::T,lang=>str::T]]@software/prop," +
+                "rel[person,person]::T@knows,rel[person,software]::T@created," +
+                "rec::T[?[weight=>real::T]]@knows/prop,rec::T[?[weight=>real::T]]@created/prop]]";
+        final Obj result = Machine.evaluate(input + ".as(/m/strct/pipe_str::T)");
+        assertEquals("""
+
+                ┌─────────────────────────┐
+                │ V                       │
+                ├─────────────────────────┤
+                │ isa uri                 │
+                └─────────────────────────┘
+                ┌─────────────────────────┐
+                │ person                  │◄──╮
+                ├─────────────────────────┤   │
+                │ isa V                   │   │
+                │ name : str              │   │
+                │ age : int               │   │
+                │ knows [weight : real]   ├───╯
+                │ created [weight : real] ├───╮
+                └─────────────────────────┘   │
+                ┌─────────────────────────┐   │
+                │ software                │◄──╯
+                ├─────────────────────────┤
+                │ isa V                   │
+                │ name : str              │
+                │ lang : str              │
+                └─────────────────────────┘
+                """, result.strValue());
+    }
+
+    @ParameterizedTest
     @CsvSource(delimiter = '%', quoteCharacter = '"', value = {
             "29.as(str::T) % 29",
             "'marko'.plus(29.as(str::T)) % marko29",

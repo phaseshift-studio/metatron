@@ -22,6 +22,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.AbstractObjSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.util.IteratorUtil;
 import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.PipeDrawingUtility;
 
@@ -29,6 +30,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.TYPE;
 import static studio.phaseshift.metatron.isa.m.strct.strctInstSet.HISTO_STR_TID;
@@ -88,7 +90,17 @@ public class ObjStrctSerializer extends AbstractObjSerializer<String> {
         if (value.isNoObj()) return "";
         if (HISTO_STR_TID.equals(this.strType())) return Histogram.draw(value);
         if (PNT_STR_TID.equals(this.strType())) return PointPlot.draw(value);
-        if (value.isLst() || value.isObjs()) return PipeDrawingUtility.drawBoxes(value.stream());
+        if (value.isType() || value.isInstSet()) return SchemaDrawing.draw(value);
+        if (value.isObjs()) {
+            try (final var stream = value.stream()) {
+                final var iterator = stream.iterator();
+                if (!iterator.hasNext()) return "";
+                final Obj first = iterator.next();
+                final Stream<Obj> all = Stream.concat(Stream.of(first), IteratorUtil.stream(iterator));
+                return first.isType() ? SchemaDrawing.draw(all) : PipeDrawingUtility.drawBoxes(all);
+            }
+        }
+        if (value.isLst()) return PipeDrawingUtility.drawBoxes(value.stream());
         return value.isUri() ? PipeDrawingUtility.draw(value.uriValue()) : PipeDrawingUtility.draw(value.asRec());
     }
 

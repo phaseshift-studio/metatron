@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.strct;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractInstSet;
+import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
@@ -74,7 +75,7 @@ public class strctInstSet extends AbstractInstSet {
                         TypeBuilder.build().tid(STR_TID).vid(PNT_STR_TID, "a Cartesian plot weighted by point coefficients").create(),
                         TypeBuilder.build().tid(STR_TID).vid(HISTO_STR_TID, "a histogram of integer point coefficients").create(),
                         TypeBuilder.build().tid(STR_TID).vid(MTRX_STR_TID, "a rectangular list or adjacency matrix rendered as a string").create(),
-                        TypeBuilder.build().tid(STR_TID).vid(PIPE_STR_TID, "a directed graph, a factored uri or bounding boxes drawn with Unicode pipes").create(),
+                        TypeBuilder.build().tid(STR_TID).vid(PIPE_STR_TID, "a schema, a directed graph, a factored uri or bounding boxes drawn with Unicode pipes").create(),
                         TypeBuilder.build()
                                 .tid(REC_TID)
                                 .vid(ADJ_REC_TID, "a record of outgoing neighbors keyed by source")
@@ -107,6 +108,11 @@ public class strctInstSet extends AbstractInstSet {
                         .body((lhs, inst) -> str(ObjStrctSerializer.of(PIPE_STR_TID).write(lhs),
                                 inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), lhs.vid()))
                         .create(),
+                        schema(INSTSET_TID, "an instruction set with local type declarations"),
+                        schema(TYPE_TID, "a type declaration"),
+                        schema(TYPE_TID.maybeSome(), "a stream of type declarations"),
+                        // start(int::T) has range int::T. The declaration itself is visible only when the cast runs.
+                        schema(ALL.maybeSome(), "declarations whose range names the types they describe"),
                         InstBuilder.build()
                                 .tid(AS_INST_TID, "draw one bar per observed integer in ascending order, scaled to the largest frequency")
                                 .dom(INT_TID.maybeSome(), "integers with exact nonnegative point coefficients")
@@ -163,6 +169,16 @@ public class strctInstSet extends AbstractInstSet {
                                 .create())));
         docWrap(this, "a collection of poly refinement structures and instructions that leverage the constraints");
         super.setup();
+    }
+
+    private static Inst schema(final fURI domain, final String description) {
+        return InstBuilder.build()
+                .tid(AS_INST_TID, "draw declared types, record fields and directed relations without following references")
+                .dom(domain, description)
+                .rng(PIPE_STR_TID, "a schema drawn with Unicode pipes")
+                .argLst(T(PIPE_STR_TID))
+                .body((lhs, inst) -> str(ObjStrctSerializer.of(PIPE_STR_TID).write(lhs), inst.arg(0).vidOrTid(), null))
+                .create();
     }
 
     private static Obj adjacency(final Obj input) {
