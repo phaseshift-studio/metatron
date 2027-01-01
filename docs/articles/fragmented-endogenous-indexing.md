@@ -661,6 +661,126 @@ shares $p$ can reach the market once and finish all five reads there.
 The equality licenses the transformation. The cost of reaching $p$
 determines how much it saves.
 
+# The Topology of a Reference
+
+Suppose the hamlet knows how to reach the shoe market by way of a
+third party. What must the third party know? Enough to take the next
+step. The market need know nothing of the hamlet. Now ask that the
+name of the city travel back the way the question came. Suddenly the
+market must know how to reach the third party.
+
+## Which computer can read the data?
+
+Let $G=(V,E)$ be the directed graph of locations. An edge $(u,v)$
+exists when $u$ can address $v$ in one hop. Each location's prefix
+table supplies the names by which it knows its neighbors. A walk
+through the tables thus reads like a sentence. At each step the current
+location determines which words can come next.
+
+In mtron, suppose the walk starts at `//1`. The derivative consumes
+the prefix already traversed. Upon reaching `//3`, the remaining
+question is entirely local. The last expression asks that question
+of the market record loaded above. The first three expressions operate
+on the reference alone.
+
+```mtron_pre
+<//1//2//3/places/119661/address/city>.deriv(//1)
+<//2//3/places/119661/address/city>.deriv(//2)
+<//3/places/119661/address/city>.deriv(//3)
+*places/119661/address/city
+```
+
+Read the problem in the other direction. Given the references in the
+data, which links must the computer supply? For a collection $R$ of
+explicit walks with consistently named locations, collect the adjacent
+pairs in each walk.
+
+$$
+E_{\min}(R)=
+\bigcup_{(v_0,\ldots,v_n)\in R}
+\{(v_i,v_{i+1})\mid 0\leq i<n\}.
+$$
+
+Every edge in this union is required by at least one walk. Providing
+all of them suffices to carry every walk in $R$, one hop at a time.
+The same argument applied to the data path requires the market record
+to support the projection `>>address>>city`. A missing field and a
+missing peer interrupt different parts of the same reference.
+
+<aside class="margin-footnote">
+
+When references are embedded within the data itself, the data begins
+to specify the topology of the computer required to process it.
+
+</aside>
+
+Part I began with a computer and asked how to `partition()` the data
+among its machines. Here the data supplies an adjacency record from
+which to `harvest()` a computer. The choice of where to put the market
+and the choice of whom the hamlet must know are coupled.
+
+## The walk home
+
+For the question to retrace its steps, each link must admit travel in
+both directions. If $T$ contains the outward edges of a rooted tree,
+$T+T^\smile$ supplies the required links. In mtron, the converse of
+the adjacency record supplies exactly the missing directions.
+
+```mtron_pre
+[//1=>//2,//2=>//3].conv()
+```
+
+A subtlety arises in writing down the itinerary. At the end of the
+data path, `//.` is a *crossroads*. It permits the walk to continue
+along the authority dimension. The crossroads disappears as the fURI
+is read. The repeated authority survives.
+
+```mtron_pre
+<//1//2//3/places/119661/address/city//.//3//2//1>
+<//1//2//3/places/119661/address/city//.//3//2//1>. /
+  deriv(<//1//2//3/places/119661/address/city>)
+```
+
+Consider a routing rule that preserves the entire itinerary. For a
+nonempty word $aw$ of locations, define a rotation $\rho(aw)=wa$.
+The data path rides along unchanged. In mtron, `deriv()` removes the
+first authority and `mult()` appends it at the crossroads. Three
+rotations restore the original three-letter word.
+
+```mtron_pre
+<//1//2//3/places/119661/address/city>.deriv(//1).mult(<//.//1>)
+<//1//2//3/places/119661/address/city>. /
+  deriv(//1).mult(<//.//1>). /
+  deriv(//2).mult(<//.//2>). /
+  deriv(//3).mult(<//.//3>)
+```
+
+Now write the outward word $w$ followed by its reversal $w^\smile$.
+The six rotations of $ww^\smile$ describe a possible protocol.
+The table gives the proposed behavior of `rot()`. Each row advances
+one position, including the two rows that perform local work.
+
+| Current location | Itinerary | Work before the next rotation |
+|---|---|---|
+| `//1` | `//1//2//3//3//2//1` | Forward the question. |
+| `//2` | `//2//3//3//2//1//1` | Forward the question. |
+| `//3` | `//3//3//2//1//1//2` | Read the city with `from()`. |
+| `//3` | `//3//2//1//1//2//3` | Forward the answer. |
+| `//2` | `//2//1//1//2//3//3` | Forward the answer. |
+| `//1` | `//1//1//2//3//3//2` | Deliver the answer with `to()`. |
+
+Where is the reflecting wall? There are two. One lies at the center
+of the word. The other joins its last letter to its first. Provided
+the outward walk has no consecutive equal locations, both walls admit
+the same local test. The first two letters agree. The payload tells
+the machine whether it holds a question or an answer.
+
+The distinction between a word and its interpretation matters here.
+The two occurrences of `//3` mark a local action by convention. The
+current fURI `conv()` reverses the data path and leaves the authority
+sequence in place. Writing the homeward walk explicitly makes the
+routing assumption visible.
+
 **NOTES**
 
 - **Discovery and navigation.** A country index can supply the first address.
