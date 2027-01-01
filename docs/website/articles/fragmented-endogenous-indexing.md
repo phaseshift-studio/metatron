@@ -549,6 +549,55 @@ The city need never be read to construct the path to the province.
 The reference preserves where to resume the walk. The schema supplies
 the names of the next steps. A city name alone supplies neither.
 
+### From edges to paths, from paths to trees
+
+A reference is an edge when viewed from its endpoints and a path when
+viewed through its factors. Multiplication composes the edges of a path.
+Factoring the product exposes the steps at which a traversal can turn.
+
+In the figure, let $p$ denote `places/119661` and $a$ denote `address`.
+Let $b,c,d,e,f$ denote the final steps to $B,C,D,E,F$, respectively.
+The primary reference $r_B=pab$ admits two useful cuts,
+$p(ab)=(pa)b$. The first exposes the market, the second its address.
+
+Addition collects the five paths into a single polynomial. Each
+monomial remains a complete reference in its own right.
+
+$$
+\begin{aligned}
+R &= r_B + r_C + r_D + r_E + r_F \\
+  &= pab + pc + pad + pae + paf \\
+  &= p(ab + c + ad + ae + af) \\
+  &= p\big(c + a(b+d+e+f)\big).
+\end{aligned}
+$$
+
+Read downward, left distributivity factors a family of paths into a
+*prefix tree*, or *trie*. Read upward, it expands the tree into paths.
+The same five destinations appear at both ends of the calculation.
+
+In mtron, `-<` exposes the five paths of the factored reference.
+
+```mtron
+mtron> <places/119661/{place_id,address/{city,shop,state,country}}>-<
+==>places/119661/place_id
+==>places/119661/address/city
+==>places/119661/address/shop
+==>places/119661/address/state
+==>places/119661/address/country
+```
+<aside class="margin-footnote">
+
+Distributivity is a distributed computing optimization.
+
+</aside>
+
+Suppose reaching the market costs a network round trip. Evaluating the
+five paths independently can pay that cost five times. A traversal that
+shares $p$ can reach the market once and finish all five reads there.
+The equality licenses the transformation. The cost of reaching $p$
+determines how much it saves.
+
 **NOTES**
 
 - **Discovery and navigation.** A country index can supply the first address.

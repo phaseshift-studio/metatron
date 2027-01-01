@@ -639,6 +639,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <li class="legend-lvl-3"><a href="#sec-from-a-nested-record-to-a-hyperedge">From a nested record to a hyperedge</a></li>
 <li class="legend-lvl-4"><a href="#sec-a-multi-labeled-weighted-property-hyperedge">A multi-labeled, weighted property hyperedge</a></li>
 <li class="legend-lvl-4"><a href="#sec-one-edge-several-paths">One edge, several paths</a></li>
+<li class="legend-lvl-4"><a href="#sec-from-edges-to-paths-from-paths-to-trees">From edges to paths, from paths to trees</a></li>
 <li class="legend-lvl-2"><a href="#sec-references">References</a></li>
 </ul>
 </details>
@@ -1092,6 +1093,43 @@ mtron&gt; *places/0/market_city.as(lst::T).select([_,_,_]).as(uri::T).
 <p>The city need never be read to construct the path to the province.
 The reference preserves where to resume the walk. The schema supplies
 the names of the next steps. A city name alone supplies neither.</p>
+<h4 id="sec-from-edges-to-paths-from-paths-to-trees">From edges to paths, from paths to trees</h4>
+<p>A reference is an edge when viewed from its endpoints and a path when
+viewed through its factors. Multiplication composes the edges of a path.
+Factoring the product exposes the steps at which a traversal can turn.</p>
+<p>In the figure, let \(p\) denote <code>places/119661</code> and \(a\) denote <code>address</code>.
+Let \(b,c,d,e,f\) denote the final steps to \(B,C,D,E,F\), respectively.
+The primary reference \(r_B=pab\) admits two useful cuts,
+\(p(ab)=(pa)b\). The first exposes the market, the second its address.</p>
+<p>Addition collects the five paths into a single polynomial. Each
+monomial remains a complete reference in its own right.</p>
+<p>\[
+\begin{aligned}
+R &amp;= r_B + r_C + r_D + r_E + r_F \\
+  &amp;= pab + pc + pad + pae + paf \\
+  &amp;= p(ab + c + ad + ae + af) \\
+  &amp;= p\big(c + a(b+d+e+f)\big).
+\end{aligned}
+\]</p>
+<p>Read downward, left distributivity factors a family of paths into a
+<em>prefix tree</em>, or <em>trie</em>. Read upward, it expands the tree into paths.
+The same five destinations appear at both ends of the calculation.</p>
+<p>In mtron, <code>-&lt;</code> exposes the five paths of the factored reference.</p>
+<pre><code class="language-mtron">mtron&gt; &lt;places/119661/{place_id,address/{city,shop,state,country}}&gt;-&lt;
+==&gt;places/119661/place_id
+==&gt;places/119661/address/city
+==&gt;places/119661/address/shop
+==&gt;places/119661/address/state
+==&gt;places/119661/address/country
+</code></pre>
+<aside class="margin-footnote">
+<p>Distributivity is a distributed computing optimization.</p>
+</aside>
+<p>Suppose reaching the market costs a network round trip. Evaluating the
+five paths independently can pay that cost five times. A traversal that
+shares \(p\) can reach the market once and finish all five reads there.
+The equality licenses the transformation. The cost of reaching \(p\)
+determines how much it saves.</p>
 <p><strong>NOTES</strong></p>
 <ul>
 <li><strong>Discovery and navigation.</strong> A country index can supply the first address.
