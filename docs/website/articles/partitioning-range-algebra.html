@@ -662,11 +662,12 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <li class="legend-lvl-4"><a href="#sec-where-does-a-write-go">Where does a write go?</a></li>
 <li class="legend-lvl-4"><a href="#sec-reproducing-the-experiment">Reproducing the experiment</a></li>
 <li class="legend-lvl-4"><a href="#sec-moving-the-choice-of-owner-ahead-of-the-parse">Moving the choice of owner ahead of the parse</a></li>
-<li class="legend-lvl-4"><a href="#sec-how-many-places-have-country-code-gb">How many places have country code <code>gb</code>?</a></li>
 <li class="legend-lvl-4"><a href="#sec-when-does-a-record-cross-the-network">When does a record cross the network?</a></li>
 <li class="legend-lvl-4"><a href="#sec-does-the-type-of-the-conversion-matter">Does the type of the conversion matter?</a></li>
-<li class="legend-lvl-4"><a href="#sec-nine-readers-three-messages">Nine readers, three messages</a></li>
-<li class="legend-lvl-4"><a href="#sec-back-to-the-hamlet">Back to the hamlet</a></li>
+<li class="legend-lvl-2"><a href="#sec-algebraic-distributed-querying">Algebraic Distributed Querying</a></li>
+<li class="legend-lvl-3"><a href="#sec-how-many-places-have-country-code-gb">How many places have country code <code>gb</code>?</a></li>
+<li class="legend-lvl-3"><a href="#sec-nine-readers-three-messages">Nine readers, three messages</a></li>
+<li class="legend-lvl-3"><a href="#sec-back-to-the-hamlet">Back to the hamlet</a></li>
 <li class="legend-lvl-2"><a href="#sec-conclusion">Conclusion</a></li>
 <li class="legend-lvl-2"><a href="#sec-references">References</a></li>
 </ul>
@@ -2123,27 +2124,6 @@ No reader has to gather its records into a single rec before writing.</p>
 640 occurrences per second. The interval includes one count after the first
 round. Cluster startup, file preparation and the final readback fall outside
 it. All four JVMs shared one host.</p>
-<h4 id="sec-how-many-places-have-country-code-gb">How many places have country code <code>gb</code>?</h4>
-<aside class="margin-footnote experiment">
-<p><span>04 / 04</span> <strong>DATA ANALYSIS</strong></p>
-</aside>
-<p>The following queries illustrate the local counts and the coordinator's
-unqualified reads.</p>
-<pre><code class="language-mtron">mtron&gt; move(//1)..*&lt;//1/data/g/+&gt;.count()
-==&gt;29867
-mtron&gt; move(//1)..*&lt;//local/data/g/+/address/country_code&gt;.
-         ?=gb.count()
-==&gt;3394
-mtron&gt; */data/g/133467/place_id
-==&gt;147633688
-mtron&gt; */data/g/28520550/place_id
-==&gt;147633688
-</code></pre>
-<p>Five sampled offsets resolved to the expected identifiers. A comparison of
-every stored field with its source remains open. The compiler analyzer also
-exposes a useful distinction. The three <code>structure/partition/keys</code> counters
-read 31, 19 and 27 after the queries. They describe compiler activity. The
-cardinalities in the table came from the spaces themselves.</p>
 <h4 id="sec-when-does-a-record-cross-the-network">When does a record cross the network?</h4>
 <p>The first routed load stopped at byte 3,761,597. The highway in that
 record is <code>GVR0??</code>. The JSON reader constructed a URI and the mtron writer
@@ -2219,7 +2199,29 @@ four reads retrieved the same place from different offsets.</p>
 bin/metatron-docker --harness codex --desc &quot;Typed owner load&quot; build test \
   -Dtest=LocationLoadTest -Dlocations.full=true -Dlocations.plan=owned_typed
 </code></pre>
-<h4 id="sec-nine-readers-three-messages">Nine readers, three messages</h4>
+<h2 id="sec-algebraic-distributed-querying">Algebraic Distributed Querying</h2>
+<h3 id="sec-how-many-places-have-country-code-gb">How many places have country code <code>gb</code>?</h3>
+<aside class="margin-footnote experiment">
+<p><span>04 / 04</span> <strong>DATA ANALYSIS</strong></p>
+</aside>
+<p>The following queries illustrate the local counts and the coordinator's
+unqualified reads.</p>
+<pre><code class="language-mtron">mtron&gt; move(//1)..*&lt;//1/data/g/+&gt;.count()
+==&gt;29867
+mtron&gt; move(//1)..*&lt;//local/data/g/+/address/country_code&gt;.
+         ?=gb.count()
+==&gt;3394
+mtron&gt; */data/g/133467/place_id
+==&gt;147633688
+mtron&gt; */data/g/28520550/place_id
+==&gt;147633688
+</code></pre>
+<p>Five sampled offsets resolved to the expected identifiers. A comparison of
+every stored field with its source remains open. The compiler analyzer also
+exposes a useful distinction. The three <code>structure/partition/keys</code> counters
+read 31, 19 and 27 after the queries. They describe compiler activity. The
+cardinalities in the distributed load table came from the spaces themselves.</p>
+<h3 id="sec-nine-readers-three-messages">Nine readers, three messages</h3>
 <p>A peer can host several machines. A location names both the peer and the machine.
 The file remains on the same disk. How many messages does it take to ask nine
 machines to read it?</p>
@@ -2326,7 +2328,7 @@ a single addition.</p>
 <pre><code class="language-bash">bin/metatron-docker --harness codex --desc &quot;Nine readers&quot; build test \
   -Dtest=LocationDispatchTest -Dlocations.full=true
 </code></pre>
-<h4 id="sec-back-to-the-hamlet">Back to the hamlet</h4>
+<h3 id="sec-back-to-the-hamlet">Back to the hamlet</h3>
 <p>The first record describes Chahil Dukhtaran. Longitude and latitude occupy
 two fields. A GeoJSON point puts longitude first. The source bounding box
 needs a permutation as well. In positions numbered from zero, the order
