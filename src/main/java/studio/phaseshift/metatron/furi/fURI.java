@@ -19,6 +19,7 @@
 package studio.phaseshift.metatron.furi;
 
 import studio.phaseshift.metatron.Tokens;
+import studio.phaseshift.metatron.algebra.rewrite.plan.Placement;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.form.*;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -1083,7 +1084,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     default fURI addQ(final Map<String, String> query) {
         if (query.isEmpty()) return this;
         final SortedMap<String, String> map = AbstractfURI.mutableQ(this.qMap());
-        map.putAll(query);
+        query.forEach((key, value) -> map.compute(key, (k, prior) -> Helper.canonicalQueryValue(k, value)));
         return this.q(map);
     }
 
@@ -3187,6 +3188,85 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         }
 
         /**
+         * The parallel terms at one query key. A semicolon separates values at the outer level only.
+         * A quoted, nested or percent-escaped semicolon belongs to its value.
+         */
+        public static List<String> queryValues(final String value) {
+            final List<String> terms = splitQuery(value, ';');
+            return value.indexOf('%') < 0 ? terms : terms.stream().map(Helper::literalQueryValue).toList();
+        }
+
+        /** Recover the two escapes retained in the query map so a literal semicolon survives a read and a write. */
+        public static String literalQueryValue(final String value) {
+            return null == value || value.indexOf('%') < 0 ? value : value.replace("%3B", ";").replace("%25", "%");
+        }
+
+        /**
+         * Write the values at one key in the same normal form as repeated query keys. A bare flag has an
+         * empty value. If every term cancels, the key disappears and the result is null.
+         */
+        public static String queryValue(final List<String> values) {
+            if (values.isEmpty()) return null;
+            if (values.size() == 1) return canonicalQueryValue(null, quoteQueryValue(values.getFirst()));
+            return canonicalQueryValue(null, values.stream().map(Helper::quoteQueryValue).collect(Collectors.joining(";")));
+        }
+
+        private static String quoteQueryValue(final String term) {
+            final String escaped = term.contains("%3B") || term.contains("%3b") || term.contains("%25")
+                    ? term.replace("%", "%25") : term;
+            return escaped.indexOf(';') < 0 ? escaped : String.join("%3B", splitQuery(escaped, ';'));
+        }
+
+        /** A query range is a sum. Collect equal terms by point, leaving spans and list positions intact. */
+        public static String canonicalQueryValue(final String key, final String value) {
+            if (value == null) return "";
+            // A hop states the arity of the fold in its coefficient. Even {0}3 describes a tree of height three.
+            if (Tokens.HOP.equals(key) || Placement.HOP_ALIAS.equals(key)) return value;
+            if (value.indexOf(';') < 0 && (!value.startsWith("{") || value.indexOf('}') == value.length() - 1))
+                return value;
+            final SortedMap<String, cInt> points = new TreeMap<>();
+            for (final String term : splitQuery(value, ';')) {
+                if (term.isEmpty()) continue;
+                final int close = leadingCoefficient(term);
+                if (close < 0 || close == term.length() - 1)
+                    points.merge(term, cInt.ONE(), cInt::plus);
+                else
+                    points.merge(term.substring(close + 1), cInt.of(term.substring(1, close)), cInt::plus);
+            }
+            if (points.isEmpty()) return "";
+            final StringJoiner sum = new StringJoiner(";");
+            points.forEach((term, point) -> {
+                if (!point.isZero()) sum.add(element(term, point, false));
+            });
+            return sum.length() == 0 ? null : sum.toString();
+        }
+
+        /** Only an outer delimiter separates query entries or the terms of an entry. */
+        private static List<String> splitQuery(final String text, final char delimiter) {
+            if (text.indexOf(delimiter) < 0) return List.of(text);
+            final List<String> parts = new ArrayList<>();
+            int start = 0;
+            int depth = 0;
+            char quote = 0;
+            for (int i = 0; i < text.length(); i++) {
+                final char ch = text.charAt(i);
+                if (quote != 0) {
+                    if (ch == '\\') i++;
+                    else if (ch == quote) quote = 0;
+                } else if ((ch == '\'' || ch == '"') && (i == 0 || "=;,[({}: ".indexOf(text.charAt(i - 1)) >= 0))
+                    quote = ch;
+                else if (ch == '[' || ch == '{' || ch == '(') depth++;
+                else if (ch == ']' || ch == '}' || ch == ')') depth = Math.max(0, depth - 1);
+                else if (ch == delimiter && depth == 0) {
+                    parts.add(text.substring(start, i));
+                    start = i + 1;
+                }
+            }
+            parts.add(text.substring(start));
+            return parts;
+        }
+
+        /**
          * A branch element: its point, then its text. A point of one goes unwritten, unless {@code explicit} or the
          * text itself leads with a coefficient (a span), which would otherwise read as the point.
          */
@@ -4049,15 +4129,27 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
         public static SortedMap<String, String> parseQuery(final String query) {
             if (null == query) return AbstractfURI.canonicalQ(null);
-            // the canonical map IS the accumulator: a `k=v` pair is received in normal-form position, and a repeated key
-            // still merges in arrival order ("v1;v2") because the merge function, not the map, owns that rule
             final SortedMap<String, String> parsed = AbstractfURI.sortedQ();
-            for (final String pair : query.split("&")) {
-                final String[] kv = pair.split("=", 2);
-                // `%` is the one character no other fURI token claims, so it carries the special characters a
-                // component could not write otherwise (`+` above all). Decoding is per component, after the split.
-                parsed.merge(AbstractfURI.decodeQueryComponent(kv[0]),
-                             kv.length > 1 ? AbstractfURI.decodeQueryComponent(kv[1]) : "", (v1, v2) -> v1 + ";" + v2);
+            Map<String, StringJoiner> repeated = null;
+            boolean collect = false;
+            for (final String pair : Helper.splitQuery(query, '&')) {
+                final int separator = pair.indexOf('=');
+                final String key = AbstractfURI.decodeQueryComponent(separator < 0 ? pair : pair.substring(0, separator));
+                final String value = separator < 0 ? "" : pair.substring(separator + 1);
+                // Split before decoding so %3B contributes a literal semicolon to one term.
+                final String written = value.indexOf('%') < 0 ? value : Helper.splitQuery(value, ';').stream()
+                        .map(AbstractfURI::decodeQueryComponent).map(Helper::quoteQueryValue).collect(Collectors.joining(";"));
+                final String previous = parsed.putIfAbsent(key, written);
+                if (previous != null) {
+                    if (repeated == null) repeated = new HashMap<>();
+                    repeated.computeIfAbsent(key, k -> new StringJoiner(";").add(previous)).add(written);
+                }
+                collect |= previous != null || written.indexOf(';') >= 0 || written.startsWith("{");
+            }
+            if (repeated != null) repeated.forEach((key, sum) -> parsed.put(key, sum.toString()));
+            if (collect) {
+                parsed.replaceAll(Helper::canonicalQueryValue);
+                parsed.values().removeIf(Objects::isNull);
             }
             return parsed;
         }

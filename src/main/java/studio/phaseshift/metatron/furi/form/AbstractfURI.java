@@ -92,7 +92,10 @@ public abstract class AbstractfURI implements fURI {
         if (query instanceof SortedMap<String, String> sorted && sorted.comparator() == Q_ORDER)
             return sorted;
         final SortedMap<String, String> canonical = sortedQ();
-        canonical.putAll(query);
+        query.forEach((key, value) -> {
+            final String sum = fURI.Helper.canonicalQueryValue(key, value);
+            if (sum != null) canonical.put(key, sum);
+        });
         return canonical;
     }
 
@@ -1336,7 +1339,8 @@ public abstract class AbstractfURI implements fURI {
      * internal address whose written form is part of the contract (signatures, equality, the doc examples), so encoding
      * {@code +} as {@code %2B} on the way out changes every rendered uri. {@code %} is therefore an INPUT escape —
      * a caller may write a structural character as {@code %XX} to get the literal, and the literal is handed back
-     * as itself.
+     * as itself. A literal semicolon is the exception in a query range. Its escape survives in the map so
+     * {@link fURI.Helper#queryValues(String)} can distinguish it from a separator before decoding it.
      */
     public static String decodeQueryComponent(final String value) {
         if (null == value || value.indexOf('%') < 0)
@@ -1394,7 +1398,9 @@ public abstract class AbstractfURI implements fURI {
     public fURI q(final String key, final Object value) {
         // the canonical map is the accumulator too: the key is received in normal-form position whatever its name
         final SortedMap<String, String> newQ = mutableQ(this.qMap());
-        newQ.put(key, null == value ? "" : value.toString());
+        final String sum = null == value ? "" : fURI.Helper.canonicalQueryValue(key, value.toString());
+        if (sum == null) newQ.remove(key);
+        else newQ.put(key, sum);
         return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), this.path(), this.p(), this.poly(), newQ, this.templates());
     }
 
@@ -1404,7 +1410,7 @@ public abstract class AbstractfURI implements fURI {
             return null;
         // MTRON OBJECTS /////////////////////////////////
         if (Str.class.isAssignableFrom(valueClass))
-            return (T) str(this.qMap().get(key));
+            return (T) str(this.q(key));
         else if (Uri.class.isAssignableFrom(valueClass))
             return (T) uri(this.qMap().get(key));
         else if (Int.class.isAssignableFrom(valueClass))
@@ -1422,7 +1428,7 @@ public abstract class AbstractfURI implements fURI {
         }
         // NATIVE JAVA OBJECTS ////////////////////////////
         else if (String.class.isAssignableFrom(valueClass))
-            return (T) this.qMap().get(key);
+            return (T) this.q(key);
         else if (fURI.class.isAssignableFrom(valueClass))
             return (T) f(this.qMap().get(key));
         else if (Integer.class.isAssignableFrom(valueClass))
@@ -1449,7 +1455,7 @@ public abstract class AbstractfURI implements fURI {
     public String q(final String key) {
         if (null == key)
             return null;
-        return this.qMap().get(key);
+        return fURI.Helper.literalQueryValue(this.qMap().get(key));
     }
 
     @Override

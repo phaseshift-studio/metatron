@@ -1066,6 +1066,7 @@ public final class mInsts {
                         .dom(URI_TID)
                         .rng(REC_TID)
                         .argLst(REC_TYPE)
+                        .desc("the uri components as a rec. In q, repeated keys and semicolon-separated values form one sum, while a bracketed list retains its order")
                         .body((lhs, _) -> Rec.Helper.typeToRec(lhs, () -> Uri.Helper.uriToRec(lhs.asUri())))
                         .law(Law.pure)
                         .inverse(AS_INST_TID.dom(REC_TID).rng(URI_TID))
@@ -2428,9 +2429,7 @@ public final class mInsts {
                                                       .elements()
                                                       .map(e -> Tuple.Pair.with(
                                                               e.first().toCleanString(),
-                                                              e.second().isNothing()
-                                                                      ? ""
-                                                                      : e.second().toCleanString()))
+                                                              Uri.Helper.writeQ(e.second())))
                                                       .collect(Collectors.toMap(Tuple.Pair::get0, Tuple.Pair::get1)));
                             return uri(furi, inst.arg(0).vidOrTid(), null);
                         })

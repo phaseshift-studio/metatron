@@ -1253,6 +1253,26 @@ public class UriTest extends AbstractObjTest {
 
     @ParameterizedTest
     @CsvSource(value = {
+            "[path=>[x],q=>[a=>{b,c}]].as(uri::T)                     % <x?a=b;c>",
+            "[path=>[x],q=>[a=>{2}b]].as(uri::T)                      % <x?a=b&a=b>",
+            "[path=>[x],q=>[a=>[c,b]]].as(uri::T)                     % <x?a=[c,b]>",
+            "<x?a=1;2>.select([q=>[a=>_]])                            % <x?a=1;2>",
+            "<x?a=b;c>.select([q=>[a=>_]])                            % <x?a=b;c>",
+            "<x?a=[1,2];[1,2]>.as(rec::T)>>q                          % [a=>{2}[1,2]]",
+            "<x?a={2}[1,2]>.as(rec::T).as(uri::T)                     % <x?a=[1,2]&a=[1,2]>",
+            "<x?a=b;{-1}b>.eq(x)                                      % true",
+            "<x?a=b;c>.as(rec::T)>>q.eq([a=>{c,b}])                   % true",
+            "<x?a=b;a>.as(rec::T)>>q                                  % [a=>{a,b}]",
+            "<x?a=b&a=c>.as(rec::T)>>q                                % [a=>b].plus([a=>c])",
+            "<x?a=b;b>.as(rec::T)>>q                                  % [a=>{2}b]",
+            "<x?a=b;c>.eq(<x?a=c&a=b>)                                % true",
+            "<x?a=b;b>.eq(<x?a={2}b>)                                 % true",
+            "<x?a=b;b>.eq(<x?a=b{2}>)                                 % false",
+            "<x?a=[b,c]>.eq(<x?a=[c,b]>)                              % false",
+            "<x?a=b;c>.eq(<x?a=[b,c]>)                                % false",
+            "<x?a=c;b&k=[2,1]>.as(rec::T).as(uri::T)                  % <x?a=b&a=c&k=[2,1]>",
+            "<x?a=b&a=b>.as(rec::T).as(uri::T)                        % <x?a={2}b>",
+            "<x?a=1;2>.as(rec::T)>>q                                  % [a=>{1,2}]",
             "<a://b.com:123/c/d?x=1&y=2>                               % <a://b.com:123/c/d?x=1&y=2>",
             "<a://b.com:123/c/d?x=1&y=2>.as(rec::T)>>scheme            % a",
             "<a://b.com:123/c/d?x=1&y=2>.scheme(abc)                   % <abc://b.com:123/c/d?x=1&y=2>",
@@ -1269,6 +1289,16 @@ public class UriTest extends AbstractObjTest {
             // "<a://b.com:123/c/d?x=1&y=2>.query(x=3)                 % <a://b.com:123/c/d?x=3&y=2>",
     }, delimiter = '%')
     public void testAsRec(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "<x?a=b%3Bc>.as(rec::T)>>q             | [a=>'b;c']",
+            "<x?a=b%3Bc>.as(rec::T).as(uri::T)     | <x?a=b%3Bc>",
+            "<x?a='b;c'>.as(rec::T)>>q             | [a=>'b;c']"
+    })
+    public void testQuerySeparator(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 

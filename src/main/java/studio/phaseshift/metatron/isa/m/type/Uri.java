@@ -390,7 +390,7 @@ public interface Uri extends Mono, Comparable<Uri> {
                 // Query parameters: Rec → k1=v1&k2=v2, otherwise toString
                 if (result.isRec()) {
                     yield result.asRec().elements()
-                            .map(kv -> objToString(kv.first()) + "=" + objToString(kv.second()))
+                            .map(kv -> objToString(kv.first()) + "=" + Helper.writeQ(kv.second()))
                             .collect(Collectors.joining("&"));
                 }
                 yield objToString(result);
@@ -1063,14 +1063,25 @@ public interface Uri extends Mono, Comparable<Uri> {
                     .map(MUri::uri));
         }
 
-        /**
-         * A query value is stored as a raw string but is an mtron literal — parse it back to
-         * its native type (1 → int::1, abc → uri:abc, !*test → the auto-from ref).  Fall back to
-         * a plain str for anything that isn't a valid literal (free-text query values).
-         */
-        static Obj parseQ(final String value) {
-            if (value.isEmpty())
-                return Obj.none();
+        /** Each query key names one range. A semicolon joins its members without evaluating them as statements. */
+        private static Obj parseQ(final String value) {
+            if (value.indexOf(';') < 0 && value.indexOf('%') < 0)
+                return parseQueryTerm(value);
+            return objs(fURI.Helper.queryValues(value).stream().map(Helper::parseQueryTerm));
+        }
+
+        /** Write the members of a range independently. A list is a single member and retains its order. */
+        public static String writeQ(final Obj range) {
+            if (range.isNothing()) return "";
+            return fURI.Helper.queryValue(range.stream().map(term ->
+                    term.c().isOne() && !term.isLst() ? term.toCleanString() : term.toString()).toList());
+        }
+
+        private static Obj parseQueryTerm(final String value) {
+            if (value.isEmpty()) return Obj.none();
+            // An escaped delimiter belongs to the text, even when both halves are valid mtron.
+            if (value.indexOf(';') >= 0 && !value.startsWith("[") && !value.startsWith("'") && !value.startsWith("\""))
+                return str(value);
             final Obj parsed = ObjmtronSerializer.parse(value);
             // the parser reports an unparseable literal as a fail::T VALUE, not a throw, so the
             // free-text fallback tests the result rather than catching
@@ -1198,11 +1209,11 @@ public interface Uri extends Mono, Comparable<Uri> {
 
                         if (null != matchingRule) {
                             if (!matchingRule.isNone()) {
-                                Obj res = matchingRule.apply(uri(v));
+                                final Obj res = matchingRule.apply(parseQ(v));
                                 // If an instruction is called and returns noobj, that's a failure.
                                 if (res == null || res.isNothing())
                                     throw ProjectionFailureException.instance();
-                                nextQMap.put(k, Str.Helper.cleanString(res));
+                                nextQMap.put(k, writeQ(res));
                             }
                             // Note: matchingRule.isNone() is handled by simply NOT adding it to nextQMap (removal)
                         } else {

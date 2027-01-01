@@ -2397,6 +2397,70 @@ public class fURITest extends AbstractMetatronTest {
 
 
     @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "x?a=c&a=b                   % x?a=b;c",
+            "x?a=c&z=1&a=b&a=c           % x?z=1&a=b;{2}c",
+            "x?a=O'Brien&z=1             % x?z=1&a=O'Brien",
+            "x?a={2}                     % x?a={2}",
+            "x?hop={0}3                  % x?hop={0}3",
+            "x?hops={1}3                 % x?hops={1}3",
+            "x?hop={0}                   % x?hop={0}",
+            "x?a=c;b                     % x?a=b;c",
+            "x?a=b&a=b                   % x?a={2}b",
+            "x?a={3}b;{-1}b;c            % x?a={2}b;c",
+            "x?a={2,4}b&z=1&a=b          % x?z=1&a={3,5}b",
+            "x?a={1}b                    % x?a=b",
+            "x?a=b;{-1}b                 % x",
+            "x?a={0}b&flag               % x?flag",
+            "x?a=b;{-1}b;c               % x?a=c",
+            "x?a=b{2};b{2}               % x?a={2}b{2}",
+            "x?a=[c,b]&a=[b,c]           % x?a=[b,c];[c,b]",
+            "x?a=[b;c,d];[b;c,d]         % x?a={2}[b;c,d]",
+            "x?a='c;b'&a='c;b'           % x?a={2}'c;b'",
+            "x?flag&flag                 % x?flag"
+    })
+    void testQueryRange(final String input, final String expected) {
+        final fURI address = f(input);
+        assertEquals(f(expected), address);
+        assertEquals(f(expected).hashCode(), address.hashCode());
+        assertEquals(expected, address.toString());
+        assertEquals(address, f(address.toString()));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "c;b % b;c", "b;b % {2}b", "[c,b] % [c,b]", "{2}b;{-1}b % b"
+    })
+    void testQuerySetters(final String value, final String expected) {
+        final fURI address = f("x?a=old");
+        final fURI result = f("x?a=" + expected);
+        assertEquals(result, address.q("a", value));
+        assertEquals(result, address.q(Map.of("a", value)));
+        assertEquals(result, address.addQ(Map.of("a", value)));
+        assertEquals(result, address.qString("a=" + value));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "b%3Bc | b;c", "b%253Bc | b%3Bc", "[b;c,d] | [b;c,d]", "a'b | a'b"
+    })
+    void testQueryLiteralSeparator(final String written, final String literal) {
+        final fURI address = f("x?a=" + written);
+        assertEquals(literal, address.q("a"));
+        assertEquals(List.of(literal), fURI.Helper.queryValues(address.qMap().get("a")));
+        assertEquals(written, fURI.Helper.queryValue(List.of(literal)));
+        assertEquals(address, f(address.toString()));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "x?a=b%3Bc | x?a=b;c", "x?a=b;b | x?a=b{2}", "x?a=[b,c] | x?a=[c,b]", "x?a=b;c | x?a=[b,c]"
+    })
+    void testDistinctQueryRanges(final String left, final String right) {
+        assertNotEquals(f(left), f(right));
+    }
+
+    @ParameterizedTest
     @CsvSource(value = {
             "/a/b/c                  |     1|            /a",
             "/a/b/c/                  |     1|           /a/",
@@ -3976,7 +4040,7 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /**
-     * The other direction is deliberately NOT symmetric. Metatron never percent-ENCODES its own components: an
+     * Most percent escapes are input-only. Except for a literal query separator and its escape, an
      * internal address such as {@code /m/mult/a?rng=+&dom=+} must keep that written form on render. {@code %} is an
      * input-only escape — a caller writes {@code %2B} to get a literal {@code +}, and the literal comes back as
      * itself. The consequence is that a value carrying {@code &} or {@code =} cannot be re-read unambiguously;

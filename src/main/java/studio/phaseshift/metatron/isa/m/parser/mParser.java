@@ -287,7 +287,7 @@ public class mParser {
         private static final Parser SIGNATURE_SIDE = m_furi(REDUCED_FURI_CHARS, true, true, false);
         private static final Parser QUERY = m_furi_query();
         // In <GVR0??> the second question mark is a query key. Outside brackets it can start a sugar.
-        private static final Parser BRACKETED_QUERY = m_furi_query(word().or(anyOf("+#_-?")).plus());
+        private static final Parser BRACKETED_QUERY = m_furi_query(word().or(anyOf("+#_-?")).plus(), true);
         private static final Parser ADDRESS = m_furi(REDUCED_FURI_CHARS, true, true, true);
         // A TYPE IS NEVER NAMED WITH A ~ (Marko, 2026-12-23): ~ is the frame, so *~::a/b is no type *~ before :: but
         // the dereference of ~::a/b, where a rel's or a code's type could lead too
@@ -1824,18 +1824,21 @@ public class mParser {
     }
 
     public static Parser m_furi_query() {
-        return m_furi_query(m_furi_query_key());
+        return m_furi_query(m_furi_query_key(), false);
     }
 
-    private static Parser m_furi_query(final Parser key) {
-        // Query parser: handles dom<=rng, key=value pairs, and ${...} template expressions
-        return seq(of("?"), seq(opt(m_furi_inst_dom_rng(), ""), opt(of("&"), ""), opt(choice(
-                // Template expressions like ${[q=>hello]}
-                m_furi_template(), seq(key, opt(seq(of("="),
-                                                                   labeled(choice(seq(of("["), word().or(anyOf(QMAP_POLY_VALUE_CHARS)).star(), of("]")),
-                                                                                  m_furi_no_query(), word().or(anyOf(QMAP_VALUE_CHARS)).plus()),
-                                                                           "a value for the query parameter ('=' must be followed by one)")), ""))).separatedBy(
-                of("&")), "").flatten())).map(
+    private static Parser m_furi_query(final Parser key, final boolean bracketed) {
+        // Only the closing > disambiguates a query sum from the end of a statement.
+        final Parser quoted = choice(seq(of('\''), noneOf("'\\").or(of("\\").seq(any())).star(), of('\'')),
+                                     seq(of('"'), noneOf("\"\\").or(of("\\").seq(any())).star(), of('"')));
+        final Parser list = seq(of("["), choice(quoted, word(), anyOf(QMAP_POLY_VALUE_CHARS)).star(), of("]"));
+        final Parser term = choice(seq(opt(m_furi_coefficient(), null), choice(list, quoted)),
+                                   m_furi_no_query(), word().or(anyOf(QMAP_VALUE_CHARS)).plus());
+        final Parser value = labeled(bracketed ? term.separatedBy(of(';')) : term,
+                                     "a value for the query parameter ('=' must be followed by one)");
+        final Parser pair = seq(key, opt(seq(of("="), value), ""));
+        return seq(of("?"), seq(opt(m_furi_inst_dom_rng(), ""), opt(of("&"), ""),
+                                opt(choice(m_furi_template(), pair).separatedBy(of("&")), "").flatten())).map(
                 t -> mParser.<List<String>>pick(t, 1).stream().reduce((a, b) -> a + b).orElse(""));
     }
 
