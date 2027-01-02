@@ -243,8 +243,8 @@ public class RedirectTableTest extends AbstractMetatronTest {
      * THE NAMES AT THEIR ADDRESSES (Marko, 2027-01-01: "::instset/redirect>>V and ::instset/redirect/V both work"): a
      * small uri's row reads at its address and in the table, one of several segments included; its big uris are paths, as a
      * precedence's roots are; the converse names a big uri's small uri; the version counter moves with the small uris' writes and
-     * takes none; and a pushed machine reads the names and the precedence it resolves by, its own over its parent's,
-     * writing its own at its level, which its parent never sees.
+     * takes none; and a pushed machine reads the names it resolves, its own before its parent's, and the precedence it
+     * resolves by, its own over its parent's, writing its own at its level, which its parent never sees.
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
@@ -278,7 +278,9 @@ public class RedirectTableTest extends AbstractMetatronTest {
             "*~::instset/precedence                             % [/rt/p,/rt/q]      [-- and its parent's precedence --]",
             "[STATE] <~::instset/redirect/rt/two> -> /rt/y/two",
             "[STATE] <~::instset/precedence> -> [/rt/q]",
-            "*~::instset/redirect/rt/two                        % /rt/y/two          [-- its own write shadows its parent's --]",
+            "*~::instset/redirect/rt/two.count()                % 2                  [-- its own write, then its parent's big uri --]",
+            "*~::instset/redirect/rt/two.take(1)                % /rt/y/two          [-- its own first, as it resolves --]",
+            "*~::instset/redirect>><rt/two>.count()             % 2                  [-- and the same in the table --]",
             "*~::instset/precedence                             % [/rt/q]            [-- and so does its own precedence --]",
             "[STATE] <~::instset/redirect/rt/two> -> noobj",
             "[STATE] <~::instset/precedence> -> noobj",

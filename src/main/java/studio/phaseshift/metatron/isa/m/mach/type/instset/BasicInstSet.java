@@ -192,9 +192,9 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
 
     /**
      * THE SMALL URIS AT THEIR ADDRESS (Marko, 2027-01-01: "::instset/redirect instead of ::mem/redirect"; "::instset/redirect>>V
-     * and ::instset/redirect/V both work"): {@code redirect} is the small uris this level resolves, its own over its
-     * enclosing machine's ({@link NameIndexRec}), each small uri to the big uris it may denote ({@code uri{*}}), the one it
-     * resolves to first; {@code redirect/<small>} is a small uri's row, one of several segments ({@code person/prop})
+     * and ::instset/redirect/V both work"): {@code redirect} is the small uris this level resolves, its own and its
+     * enclosing machine's ({@link NameIndexRec}), each small uri to the big uris it may denote ({@link #redirects}), the one
+     * it resolves to first; {@code redirect/<small>} is a small uri's row, one of several segments ({@code person/prop})
      * included; {@code redirect_version} moves with every write to the small uris or to the precedence, for a reader that
      * holds a copy of them; {@code precedence} is the instruction-set URIs a small uri of several big uris prefers, in
      * order ({@link #precedence}).
@@ -215,7 +215,7 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
             return jnt(this.namesVersion());
         if (!address.startsWith(REDIRECT_ROW))
             return null;
-        final List<fURI> bigs = this.bigs(key.uriValue().pretract(1));
+        final List<fURI> bigs = this.redirects(key.uriValue().pretract(1));
         return bigs.isEmpty() ? noobj() : NameIndexRec.row(RedirectTable.ordered(bigs, this.precedence()));
     }
 
@@ -234,33 +234,25 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
         return lazy;
     }
 
-    /** The small uris this level resolves and their big uris, its precedence's choice first: its own, over its enclosing machine's. */
+    /** The small uris this level resolves and their big uris ({@link #redirects}), its precedence's choice first. */
     private Map<fURI, List<fURI>> rows() {
         final List<fURI> precedence = this.precedence();
         final Map<fURI, List<fURI>> rows = new LinkedHashMap<>();
-        this.names().forEach((small, bigs) -> rows.put(small, RedirectTable.ordered(bigs, precedence)));
+        this.names().forEach(small -> rows.put(small, RedirectTable.ordered(this.redirects(small), precedence)));
         return rows;
     }
 
-    /** The small uris this level resolves and their big uris: its own, over its enclosing machine's. */
-    private Map<fURI, List<fURI>> names() {
-        final Map<fURI, List<fURI>> rows = this.previous instanceof BasicInstSet enclosing
-                ? enclosing.names()
-                : new LinkedHashMap<>();
-        rows.putAll(this.redirects.rows());
-        return rows;
+    /** The small uris this level resolves: its enclosing machine's and its own. */
+    private Set<fURI> names() {
+        final Set<fURI> names = this.previous instanceof BasicInstSet enclosing ? enclosing.names() : new LinkedHashSet<>();
+        names.addAll(this.redirects.rows().keySet());
+        return names;
     }
 
     /** moved by every write to the names this level resolves or to its precedence, its enclosing machine's included */
     private long namesVersion() {
         return this.redirects.version() + this.precedenceVersion.get()
                 + (this.previous instanceof BasicInstSet enclosing ? enclosing.namesVersion() : 0L);
-    }
-
-    /** A small uri's big uris as this level resolves it: its own, else its enclosing machine's. */
-    private List<fURI> bigs(final fURI small) {
-        final List<fURI> own = this.redirects.bigs(small);
-        return !own.isEmpty() || !(this.previous instanceof BasicInstSet enclosing) ? own : enclosing.bigs(small);
     }
 
     /**

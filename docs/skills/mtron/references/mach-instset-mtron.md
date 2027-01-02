@@ -89,7 +89,8 @@ order is unobservable.
 A small uri's row is the big uris it may denote, `uri{*}`, led by the one it resolves to: two imported schemas that
 name their types alike (modern's and crew's `person/prop`) give the small uri two big uris. The row reads at
 `~::instset/redirect/<small>` and as `*~::instset/redirect>><small>`. A write there replaces the small uri's big uris
-with a uri or a lst of uris, and `-> noobj` unbinds the small uri.
+with a uri or a lst of uris, and `-> noobj` unbinds the small uri. A pushed machine's row lists its own big uris, then
+its parent's.
 
 Which big uri a small uri resolves to is a precedence of instruction sets, not of small uris. `~::instset/precedence`
 is a lst of instruction-set URIs, and a small uri resolves to its big uri under the first one listed, a big uri of the

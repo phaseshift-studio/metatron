@@ -129,7 +129,7 @@ public interface InstSet extends Space, Component.Prefix {
                               uri(PREFIX).maybe(),
                               "short scheme => the vid it denotes, as import(/m/math, math) binds it (math:cos names /m/math/inst/cos)",
                               uri(REDIRECT).maybe(),
-                              "small uri => the big uris it may denote, uri{*}, the one it resolves to first (count => /m/inst/count), its own over its enclosing machine's: a small uri's row reads at redirect/<small>, and a write there replaces its big uris",
+                              "small uri => the big uris it may denote, uri{*}, the one it resolves to first (count => /m/inst/count), its own before its enclosing machine's: a small uri's row reads at redirect/<small>, and a write there replaces its big uris at that level",
                               uri(REDIRECT_VERSION).maybe(),
                               "the version counter of the small uris and the precedence: every write to either moves it, and no machine takes a write there",
                               uri(PRECEDENCE).maybe(),

@@ -252,7 +252,7 @@ public interface Component extends Analyzer.Aggregator {
              *       ({@code //ginger/a}). The slots are disjoint, so the order cannot matter and a second pass is
              *       the identity — which is what lets any boundary align defensively.</li>
              *   <li>COMPONENT-LOCAL PLACEMENT — the matched component settles what the mapped root leaves open
-             *       (the ISA asks which of a short name's homes lies under its root; the network has none).</li>
+             *       (the ISA asks which of a small uri's big uris lies under its root; the network has none).</li>
              * </ol>
              * A relative name (no scheme and no host) is NOT this access point's: "in the machine" is memory's contract.
              */
