@@ -960,7 +960,7 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
                 choice=>rshift(candidates).split()
                   .is(rng().rshift(cost/per_operation/scan/requests).count().gt(0))
                   .order?hop=0(rng().rshift(cost/per_operation/scan/requests)).rshift(0).dom(),
-                reason=>'fewest subtree reads']]
+                reason=>'fewest subtree reads']].as(/m/mach/component/compiler/decision::T)
             }
             """})
     @ParameterizedTest
@@ -981,7 +981,7 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
                 choice=>rshift(candidates).split()
                   .is(rng().rshift(cost/per_operation/scan/requests).count().gt(0))
                   .order?hop=0(rng().rshift(partition/parts/by_owner).rshift(0).rshift(parts).dom().count()).rshift(0).dom(),
-                reason=>'fewest owners']]
+                reason=>'fewest owners']].as(/m/mach/component/compiler/decision::T)
             }
             """})
     @ParameterizedTest
@@ -997,6 +997,7 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
         final String layouts = "[wrong=>" + WRONG_TAOS + ",left=>" + left + ",right=>" + right + "]";
         final Rec decision = Machine.evaluate("(*::compiler/structure).decide(" + SCAN_STATIONS
                 + ",[mesa_ridge/temp,santa_fe/temp,taos/temp]," + layouts + ")").asRec();
+        checkEquality(LOG, decision.type(), T(MACH_DECISION_TID), true);
         // A rec sum drops empty subrecords. These fields must survive the choice of a layout.
         checkEquality(LOG, rec(), decision.atDirect("resources"), true);
         checkEquality(LOG, uri(objective), decision.at("objective/min"), true);
