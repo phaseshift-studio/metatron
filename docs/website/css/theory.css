@@ -166,6 +166,10 @@
 .theory-doc svg .chosen circle {fill: var(--collection-heading)}
 .theory-doc svg .chosen text {fill: var(--white)}
 .theory-doc svg .chosen .edge {stroke: var(--theory); stroke-width: 3}
+@media (prefers-contrast: more) {
+    /* The selected circle now has a pastel fill. Edge labels still sit on the dark panel. */
+    .theory-doc svg .chosen circle + text {fill: var(--panel)}
+}
 @media (min-width: 760px) {
     .theory-doc .figure-area:has(svg) {
         display: grid;
