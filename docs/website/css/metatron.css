@@ -1487,6 +1487,19 @@ pre > code {
     word-wrap: break-word; /* legacy alias */
 }
 
+/* Let long results shrink when the browser sizes Quick Start's [TABLE]
+   columns. Leave room for the short URI paths in the waves example. */
+#sec-quick-start ~ table.tableblock td:nth-child(3) pre > code {
+    overflow-wrap: anywhere;
+    min-inline-size: 10.5ch;
+}
+
+/* A trailing address can move to the next line as a unit. */
+#sec-quick-start ~ table.tableblock td:nth-child(3) pre > code > span:last-child {
+    display: inline-block;
+    max-inline-size: 100%;
+}
+
 /* Opt-out for ASCII diagrams (arrow/box art relies on column alignment):
    mark the block `role=nowrap` in the .adoc to restore scrolling. */
 .nowrap pre,
