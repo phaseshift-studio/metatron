@@ -1668,7 +1668,10 @@ class fURI {
     extend(segment) {
         if (segment == null) return this;
         if (typeof segment === 'number') return this.extend('' + segment);
-        if (segment instanceof fURI) return this.extend(segment.pathString()).addQ(segment.qMap());
+        if (segment instanceof fURI) {
+            const extended = this.extend(segment.pathString()).addQ(segment.qMap());
+            return segment.hasPoly() && !this.hasPoly() ? extended.poly(segment.poly()) : extended;
+        }
         if (segment === '' && this._path.length && this._path[this._path.length - 1] === '') return this.asBranch();
         const newPath = [...this._path];
         const prefix = Helper.split(segment);

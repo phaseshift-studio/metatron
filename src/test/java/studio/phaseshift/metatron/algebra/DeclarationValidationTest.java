@@ -81,11 +81,11 @@ public class DeclarationValidationTest extends AbstractMetatronTest {
             // signature in the six names its map, and its commutativity/magmadic claims are about the reduction
             // (order-independence of the fold) rather than about an operation of the carrier. Removing this entry
             // needs a structure for a carrier-changing fold, not a looser match.
-            "/m/inst/mean?rng=/m/real{?}&dom=/m/int{*}&args — mean reduces a stream of ints to a real, so neither the "
+            "/m/inst/mean[,]?rng=/m/real{?}&dom=/m/int{*} — mean reduces a stream of ints to a real, so neither the "
                     + "arity-agnostic endo structure (rng != dom) nor the binary structure (zero arguments) is its contract; "
                     + "the commutative/magmadic claims are about the reduction, and no signature names that yet",
             // mean over reals is at least an endo, so only its magmadic claim (written binary) has no subject
-            "/m/inst/mean?rng=/m/real{?}&dom=/m/real{*}&args — mean is a zero-argument reduction, so the binary magmadic "
+            "/m/inst/mean[,]?rng=/m/real{?}&dom=/m/real{*} — mean is a zero-argument reduction, so the binary magmadic "
                     + "structure does not name it (its commutative claim matches the arity-agnostic endo structure)");
 
     /**
@@ -266,8 +266,8 @@ public class DeclarationValidationTest extends AbstractMetatronTest {
      * claim) are claims about the KIND of operation it is, so every one of them must pass the same signature match the
      * analyzer applies before it renders an equation: {@link AlgebraTool#matches(Law, Inst)} compares
      * {@link Law#wrt()} with the instruction's {@code dom}/{@code rng} — one poly variable {@code A}, so every
-     * occurrence must be bound to the same carrier — and its arity, but ONLY when the signature declares an {@code args}
-     * component (no {@code args} is the arity-agnostic written form and matches any arity).
+     * occurrence must be bound to the same carrier — and its arity, but ONLY when the signature declares an argument
+     * bracket (no bracket is the arity-agnostic written form and matches any arity).
      * <p>
      * THE FAILURE IS THE POINT: a claim that does not match is a CATEGORY ERROR, not a counterexample, so the message
      * prints every offending pair as {@code law @ inst_address — the law is about <structure>}. That is what makes a law

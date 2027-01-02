@@ -772,8 +772,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     }
 
     default fURI extend(final fURI segments) {
-        // return this.extend(null == segments ? null : segments.toString());
-        return this.extend(segments.pathString()).addQ(segments.qMap());
+        final fURI extended = this.extend(segments.pathString()).addQ(segments.qMap());
+        return segments.hasPoly() && !this.hasPoly() ? extended.poly(segments.poly()) : extended;
     }
 
     default fURI extendBranch(final String... siblings) {

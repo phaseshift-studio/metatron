@@ -73,7 +73,7 @@ public class InstSetDocGeneratorTest extends AbstractMetatronTest {
      */
     private static Inst mathDatetimeCast(final List<Inst> declared) {
         return declared.stream()
-                .filter(inst -> inst.tid().toString().contains("/m/inst/as?")
+                .filter(inst -> inst.tid().basePath().equals(f("/m/inst/as"))
                         && inst.tid().toString().contains(MATH + "/datetime"))
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("math's datetime cast at /m/inst/as is not in its declaration list"));
@@ -98,7 +98,7 @@ public class InstSetDocGeneratorTest extends AbstractMetatronTest {
                 "/m holds the contract but did not declare it");
         // ... and math does, for the percent cast declared through the type builder as well as the datetime cast
         assertTrue(InstSetDocGenerator.declaredInsts(math).stream()
-                        .anyMatch(inst -> inst.tid().toString().contains("/m/inst/as?")
+                        .anyMatch(inst -> inst.tid().basePath().equals(f("/m/inst/as"))
                                 && inst.tid().toString().contains(MATH + "/percent")),
                 "math also records the percent cast it declares at /m/inst/as");
     }

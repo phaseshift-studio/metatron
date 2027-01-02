@@ -159,7 +159,7 @@ public class BootHelperTest extends AbstractMetatronTest {
                 .map(mParser::parse)
                 .filter(Obj::isObjCall)
                 .flatMap(parsed -> parsed.<Call>as().insts().stream())
-                .map(inst -> inst.tid().qLess().scheme(null))
+                .map(inst -> inst.tid().polyLess().qLess().scheme(null))
                 .filter(helper -> helper.equals(f("boot/space/web/portal.space.mtron")))
                 .toList();
         assertEquals(List.of(f("boot/space/web/portal.space.mtron")), called, boot + " calls the portal helper once");
@@ -202,7 +202,7 @@ public class BootHelperTest extends AbstractMetatronTest {
             final List<Inst> calls = parsed.<Call>as().insts().stream().filter(inst -> inst.tid().name().endsWith(".mtron")).toList();
             assertFalse(calls.isEmpty(), boot + " calls its helper at the top of " + statement);
             for (final Inst call : calls) {
-                final fURI helper = call.tid().qLess().scheme(null);
+                final fURI helper = call.tid().polyLess().qLess().scheme(null);
                 // a list that names something is a rec, and one that names nothing is the empty lst
                 assertTrue(call.args().isEmpty() || call.args().isRec(), boot + " passes " + helper + " its arguments by name: " + call);
                 final List<String> errors = new ArrayList<>();
