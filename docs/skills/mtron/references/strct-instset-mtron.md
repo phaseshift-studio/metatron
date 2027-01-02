@@ -320,17 +320,33 @@ After two merges, the single printed subtree has eight leaves. Its point
 coefficient is four. The product is still $4 \cdot 8=32$. At every stage,
 the point coefficient $p$ and the remaining depth $d$ satisfy $p \cdot 2^d=32$.
 
-**Purely structural arithmetic.** The first expression builds all five layers
-before merging. The second merges at every step. Both compute $2^5$ in the
-coefficient of the seed. The value `1` never changes.
+**Purely structural arithmetic.** Let $\Delta$ denote `split([_,_])`,
+$\nabla$ denote `merge()`, and $I$ denote `id()`. Composition reads from left to right.
 
 ```mtron_pre
 1.{5}split([_,_]).{5}merge()
 1.{5}branch(_,_)
-'leaf'.{5}branch(_,_)
 ```
 
-Even a string carries the result.
+$$
+\underbrace{\Delta^n}_{\text{construct the tree}}
+\underbrace{\nabla^n}_{\text{collapse the tree}}
+=
+\underbrace{(\Delta\nabla)^n}_{\text{collapse at each step}}
+= 2^n I.
+$$
+
+Each split creates two identical subtrees. Merging the pair doubles the
+multiplicity of either one, so $\Delta\nabla=2I$. Removing the innermost
+pair of operators from $\Delta^n\nabla^n$ leaves $2\Delta^{n-1}\nabla^{n-1}$.
+Repeating this step gives $2^n I$.
+
+The number of branches supplies the base, the span supplies the exponent,
+and the point coefficient records the result. Even a string can carry it.
+
+```mtron_pre
+'leaf'.{5}branch(_,_)
+```
 
 **Experiment.** Replace `[_,_]` with `[_,_,_]`. After two merges, what point
 coefficient and depth account for the 243 leaves?
