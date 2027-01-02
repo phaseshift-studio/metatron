@@ -1621,6 +1621,34 @@ pre.highlight > code[data-lang] {
     color: var(--nanorc-bright-black);
 }
 
+/* Leave a gutter only on transcripts with an expected failure. An empty
+   inline marker follows its result through wrapping and stays out of copies. */
+pre > code.has-expected-failure {
+    padding-left: 1.55em !important;
+}
+
+.expected-failure {
+    display: inline-block;
+    width: 1em;
+    margin: 0 0.4em 0 -1.4em;
+    color: var(--nanorc-green);
+    text-align: center;
+    cursor: help;
+    user-select: none;
+}
+
+.expected-failure::before {
+    content: "✓";
+    display: inline-grid;
+    place-items: center;
+    width: 1.2em;
+    height: 1.2em;
+    font: bold 0.85em/1 sans-serif;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    vertical-align: 0.08em;
+}
+
 /* Linearize Tabs for PDF Export */
 .pdf-export-mode .primary {
     display: block !important;

@@ -120,7 +120,7 @@ public final class MtronPreprocessor {
      * whether it is hidden from the reader (evaluated, never shown).
      */
     public record Statement(String input, String listing, List<String> output,
-                            boolean hidden, boolean noPrompt, String caption, boolean thumbnail) {
+                            boolean hidden, boolean noPrompt, String caption, boolean thumbnail, boolean expectedFailure) {
     }
 
     /**
@@ -233,8 +233,7 @@ public final class MtronPreprocessor {
                         : "columns".equals(table) ? wrapMarkdownTable(rows)
                         : wrapExamples(rows, tutorial ? "tutorial" : table);
             } else {
-                listing = result.noHeader ? String.join("\n", lines(result))
-                        : this.adoc ? wrapAdoc(role, lines(result)) : wrapMarkdown(lines(result));
+                listing = this.wrapListing(result, role);
             }
             final String cast = attributes.get("cast");
             final StringBuilder marker = new StringBuilder();
@@ -326,6 +325,24 @@ public final class MtronPreprocessor {
         return out;
     }
 
+    /** Keep expected failure line numbers outside the transcript so copies and recordings stay verbatim. */
+    private String wrapListing(final EvalResult result, final String role) {
+        final List<String> lines = new ArrayList<>(result.headers);
+        final List<String> roles = new ArrayList<>();
+        if (role != null) roles.add(role);
+        for (final Statement statement : result.statements) {
+            // Count physical lines, including input continuations and clipped, multiline answers.
+            if (!statement.hidden()) lines.addAll(Arrays.asList(statement.listing().split("\n", -1)));
+            if (statement.expectedFailure()) roles.add("expected-failure-" + (lines.size() + 1));
+            for (final String output : statement.output())
+                lines.addAll(Arrays.asList(output.split("\n", -1)));
+        }
+        if (result.noHeader) return String.join("\n", lines);
+        if (this.adoc) return wrapAdoc(roles.isEmpty() ? null : String.join(" ", roles), lines);
+        final String marker = roles.isEmpty() ? "" : "<div hidden class=\"" + String.join(" ", roles) + "\"></div>\n\n";
+        return marker + wrapMarkdown(lines);
+    }
+
     /**
      * adoc output wrapper: {@code [source,mtron,role="..."]} listing block.
      */
@@ -345,7 +362,7 @@ public final class MtronPreprocessor {
      * One row of a {@code [TABLE]} block: the motif and the description of the statement's
      * {@code [-- motif | description --]} annotation, its code, and its results without their {@code ==>} prompt.
      */
-    private record Row(String motif, String code, List<String> results, String description) {
+    private record Row(String motif, String code, List<String> results, String description, String outputRole) {
 
         /**
          * A row per shown statement: a hidden statement is evaluated and makes no row.
@@ -362,7 +379,8 @@ public final class MtronPreprocessor {
                                         ? line.substring(3).replace("\n" + " ".repeat(Graphitty.RESULT_PROMPT_WIDTH), "\n")
                                         : line.stripLeading())
                                 .toList(),
-                        bar < 0 ? "" : caption.substring(bar + 1).strip());
+                        bar < 0 ? "" : caption.substring(bar + 1).strip(),
+                        statement.expectedFailure() ? "expected-failure-1" : null);
             }).toList();
         }
     }
@@ -384,7 +402,7 @@ public final class MtronPreprocessor {
             table.append('\n')
                     .append(CELL).append(row.motif()).append('\n')
                     .append(CELL).append('\n').append(wrapAdoc("nowrap", List.of(row.code()))).append('\n')
-                    .append(CELL).append(row.results().isEmpty() ? "" : "\n" + wrapAdoc(null, row.results())).append('\n')
+                    .append(CELL).append(row.results().isEmpty() ? "" : "\n" + wrapAdoc(row.outputRole(), row.results())).append('\n')
                     .append(CELL).append(row.description()).append('\n');
         return table.append("|===").toString();
     }
@@ -401,8 +419,8 @@ public final class MtronPreprocessor {
                 .append("<tbody>\n");
         for (final Row row : rows)
             table.append("<tr><td>").append(row.motif())
-                    .append("</td><td>").append(htmlListing(List.of(row.code()), true))
-                    .append("</td><td>").append(row.results().isEmpty() ? "" : htmlListing(row.results(), false))
+                    .append("</td><td>").append(htmlListing(List.of(row.code()), "nowrap"))
+                    .append("</td><td>").append(row.results().isEmpty() ? "" : htmlListing(row.results(), row.outputRole()))
                     .append("</td><td>").append(row.description()).append("</td></tr>\n");
         return table.append("</tbody>\n</table>").toString();
     }
@@ -416,9 +434,9 @@ public final class MtronPreprocessor {
                 html.append("<figcaption><strong>").append(row.motif()).append("</strong> ")
                         .append(row.description()).append("</figcaption>");
             }
-            html.append("<div><span>Input</span>").append(htmlListing(List.of(row.code()), false)).append("</div>");
+            html.append("<div><span>Input</span>").append(htmlListing(List.of(row.code()), null)).append("</div>");
             if (!row.results().isEmpty())
-                html.append("<div><span>Output</span>").append(htmlListing(row.results(), false)).append("</div>");
+                html.append("<div><span>Output</span>").append(htmlListing(row.results(), row.outputRole())).append("</div>");
             html.append("</figure>");
         }
         return html.append("\n</div>").toString();
@@ -427,8 +445,8 @@ public final class MtronPreprocessor {
     /**
      * An escaped {@code <pre><code class="language-mtron">} listing on one physical line, unwrapped if asked.
      */
-    private static String htmlListing(final List<String> lines, final boolean nowrap) {
-        return (nowrap ? "<pre class=\"nowrap\">" : "<pre>") + "<code class=\"language-mtron\">"
+    private static String htmlListing(final List<String> lines, final String role) {
+        return (role == null ? "<pre>" : "<pre class=\"" + role + "\">") + "<code class=\"language-mtron\">"
                 + DocsUtil.esc(Graphitty.strip(String.join("\n", lines))).replace("\n", "&#10;")
                 + "</code></pre>";
     }
@@ -443,24 +461,6 @@ public final class MtronPreprocessor {
             block.append(Graphitty.strip(line)).append('\n');
         block.append("```");
         return block.toString();
-    }
-
-    /**
-     * The listing's lines: every {@code [HEADER]} line first (as the page has
-     * always shown them), then each statement's prompt + output.
-     */
-    private static List<String> lines(final EvalResult result) {
-        final List<String> lines = new ArrayList<>();
-        for (final Statement statement : result.statements) {
-            if (!statement.hidden())
-                lines.add(statement.listing());
-            lines.addAll(statement.output());
-        }
-        if (result.headers.isEmpty())
-            return lines;
-        final List<String> all = new ArrayList<>(result.headers);
-        all.addAll(lines);
-        return all;
     }
 
     // ── Block evaluation ────────────────────────────────────────────
@@ -582,6 +582,7 @@ public final class MtronPreprocessor {
             //    input line(s) never count toward, nor get clipped by,
             //    [MAXOUTPUT] ──
             final var outputs = new ArrayList<String>();
+            boolean expectedFailure = false;
             try {
                 Typer.Helper.set(Typer.CODE_RESOLVE, false);
                 Typer.Helper.set(Typer.INST_RNG, false);
@@ -599,6 +600,7 @@ public final class MtronPreprocessor {
                     this.onFailure.accept(typed + " expected an error, got " + result);
                 }
                 if (!hidden && !noOutput && !result.isNoObj()) {
+                    expectedFailure = error && result.isFail();
                     result.stream().forEach(o -> outputs.add(resultLine(SER.write(o))));
                 } else if (noOutput) {
                     outputs.add("...");
@@ -610,6 +612,7 @@ public final class MtronPreprocessor {
                 if (!hidden) SER.inputBytes("~::proc/fail -> noobj").apply();
             } catch (final Exception e) {
                 if (!error) this.onFailure.accept(typed + " => " + e);
+                expectedFailure = error && !hidden && !noOutput;
                 if (!hidden) outputs.add("==>ERROR: " + e.getMessage());
             }
 
@@ -623,7 +626,7 @@ public final class MtronPreprocessor {
             //    line, just a marker. ([== text ==] stays an inline comment,
             //    because mtron itself treats it as one.) ──
             if (typed.isEmpty() && caption != null) {
-                statements.add(new Statement("", "", List.of(), true, true, caption, false));
+                statements.add(new Statement("", "", List.of(), true, true, caption, false, false));
                 thumbnail = false;
                 noPrompt = false;
                 noOutput = false;
@@ -638,7 +641,8 @@ public final class MtronPreprocessor {
             final String listing = (noPrompt ? expr.replace(INPUT_CONTINUATION, "\n") : INPUT_PROMPT + expr)
                     + (calloutNumber == null ? "" : " ".repeat(5) + "\u200B" + calloutNumber + "\u200B");
             statements.add(new Statement(typed, listing, List.copyOf(outputs), hidden, noPrompt,
-                                         caption == null || caption.isEmpty() ? null : caption, thumbnail));
+                                         caption == null || caption.isEmpty() ? null : caption, thumbnail,
+                                         expectedFailure && maxOutput > 0 && !outputs.isEmpty()));
 
             // statement complete — reset statement-scoped directive state
             thumbnail = false;

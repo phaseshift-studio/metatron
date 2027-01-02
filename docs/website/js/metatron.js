@@ -60,6 +60,40 @@
         }
     });
 
+    // The preprocessor records physical result lines, never the error text.
+    // Run after highlight.js has replaced the transcript with syntax spans.
+    window.addEventListener('DOMContentLoaded', function () {
+        for (const block of document.querySelectorAll('[class*="expected-failure-"]')) {
+            // AsciiDoc puts roles on the listing. Markdown keeps the fence intact
+            // and puts the same roles on a hidden element immediately before it.
+            const listing = block.hidden ? block.nextElementSibling : block;
+            const code = listing?.querySelector('code.language-mtron');
+            if (!code) continue;
+            const text = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+            const marks = [];
+            let line = 1;
+            let start = true;
+            while (text.nextNode()) {
+                const node = text.currentNode;
+                for (let i = 0; i < node.length; i++) {
+                    if (start && block.classList.contains('expected-failure-' + line)) marks.push([node, i]);
+                    start = node.data[i] === '\n';
+                    if (start) line++;
+                }
+            }
+            // Split from the end so earlier offsets in the same text node stay valid.
+            code.classList.add('has-expected-failure');
+            for (const [node, offset] of marks.reverse()) {
+                const mark = document.createElement('span');
+                mark.className = 'expected-failure';
+                mark.setAttribute('role', 'img');
+                mark.setAttribute('aria-label', 'expected failure');
+                mark.title = 'expected failure';
+                node.splitText(offset).before(mark);
+            }
+        }
+    });
+
     // SYNTAX HIGHLIGHTING IN <code> SNIPPETS
     // (pages that do not ship highlight.js — e.g. 404.html — must still run the rest of this file)
     if (typeof hljs !== 'undefined') hljs.highlightAll();

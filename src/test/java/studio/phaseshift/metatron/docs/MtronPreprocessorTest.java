@@ -220,10 +220,43 @@ public class MtronPreprocessorTest extends AbstractMetatronTest {
         assertTrue(output.contains("visible value"));
     }
 
+    @Test
+    public void testExpectedFailuresFollowTheirResults() {
+        final String body = """
+                [HEADER] examples
+                1 + /
+                  2
+                [ERROR] lst[{int,real}{2}]::[3]
+                [ERROR] lst[{int,real{2}}]::[4.5,3]
+                [ERROR] 1
+                [ERROR] [NO_OUTPUT] 1 + a
+                [ERROR] [HIDDEN] 1 + a
+                """;
+        final MtronPreprocessor.Result result = new MtronPreprocessor(MtronPreprocessor.MARKDOWN_HEADER, false)
+                .compile("```mtron_pre cast=failures\n" + body + "```");
+        final String transcript = result.text().split("```mtron\n")[1];
+        final int second = transcript.substring(0, transcript.lastIndexOf("==>fail::")).split("\n").length + 1;
+        final String roles = "expected-failure-6 expected-failure-" + second;
+        assertTrue(HTMLMarkdownSerializer.toHTML(result.text()).contains("class=\"" + roles + "\""), result::text);
+        assertTrue(result.blocks().getFirst().statements().get(1).output().getFirst().startsWith("==>fail::"));
+        assertFalse(transcript.contains("expected-failure-"));
+        final String adoc = process(body.stripTrailing());
+        assertTrue(adoc.startsWith("[source,mtron,role=\"" + roles + "\"]"), adoc);
+    }
+
+    @Test
+    public void testExpectedFailureInSeparateOutput() {
+        final String html = new MtronPreprocessor(MtronPreprocessor.MARKDOWN_HEADER, false)
+                .process("```mtron_tutorial\n[ERROR] 1 + a\n```");
+        assertTrue(html.contains("<pre class=\"expected-failure-1\"><code class=\"language-mtron\">fail::"), html);
+        assertTrue(process("[TABLE]", "[ERROR] 1 + a").contains("[source,mtron,role=\"expected-failure-1\"]"));
+    }
+
     /// A failing statement without [ERROR] must log the "docs are buggy" warning.
     @Test
     public void testFailingStatementWithoutErrorDirectiveLogs() {
         final String output = processWithErrorCapture("1 + a");
+        assertFalse(output.contains("expected-failure-"), output);
         assertTrue(hasDocsBuggyWarning(), "failing statement without [ERROR] must log the docs-buggy warning");
         LOG.warn(Graphitty.sillyPrint("THE ABOVE ERROR IS EXPECTED -- TESTING DOC PROCESSOR LOGGING", true, true));
     }
