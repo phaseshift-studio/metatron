@@ -10,18 +10,37 @@ author: |
 
 # Introduction
 
-In metatron, every obj is a `PlatonicObj`. It has a Java representation `jvm()`, a type reference
-`tid()`, an optional address `vid()`, and a function `apply(lhs)` from obj to obj.
+The language mtron controls the metatron virtual machine. Its fundamental construct, the `obj`,
+expresses both what the machine operates on and how it operates. Every `obj` is a function
+from `obj` to `obj` and has the form
 
-The type reference is a functional URI (fURI). Its **poly bracket** is the sequence enclosed in
-`[ ]`. In mtron, the following expression isolates the type reference of a pair.
+$$
+\mathrm{obj} = (\mathrm{tid}, j, \mathrm{vid}) \in U \times J \times U.
+$$
+
+Here $U$ is the set of [functional URIs](functional-uri.html) (fURIs). The first fURI,
+`tid`, identifies the type. The last, `vid`, identifies the value when it has an address.
+The set $J$ comprises the objects of the language implementing the virtual machine.
+The representation $j \in J$ connects the abstract machine to the physical processor that executes its instructions.
+
+This article concerns the **poly bracket** of the `tid`. Its interpretation depends on
+a distinction between two kinds of `obj`.
+
+| Kind | Structure | Examples |
+|---|---|---|
+| **mono** | A single value with no constituent objs | `int`, `str`, `bool`, `bytes` |
+| **poly** | A collection of objs | `rel`, `lst`, `rec` |
+
+A poly is a polynomial whose type defines addition (`+`) and multiplication (`*`).
+The poly bracket specifies how to interpret its monomials. In mtron, `tid()` exposes
+the bracket of an ordered pair.
 
 ```mtron_pre
 lst[int,str]::[1,'a'].tid()
 ```
 
-Every poly can be read as a polynomial. Addition expresses alternatives and multiplication
-expresses succession. The type preceding the bracket determines how to interpret its terms.
+In `/m/lst[/m/int,/m/str]`, the bracket assigns a type to each slot. The same notation
+also bounds type declarations, describes paths, and selects record fibers.
 
 | Type reference | Interpretation |
 |---|---|
