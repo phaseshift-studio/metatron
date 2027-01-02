@@ -352,7 +352,8 @@ public interface Rel extends PolyStruct<Rel, Tuple.Pair<Obj, Obj>> {
     public static final class Helper {
         // Only a single relation updates the receiver. Coupling can widen the tail and a derivative can change its type.
         public static Obj result(final Obj lhs, final Obj value) {
-            if (!lhs.isRel() || lhs.isNoObj() || !value.isRel() || value.isNoObj() || value == lhs)
+            if (!lhs.isRel() || lhs.isNoObj() || !value.isRel() || value.isNoObj() || value == lhs
+                    || (null == lhs.vid() && null == value.vid()))
                 return value;
             return lhs.tid().equals(value.tid()) ? lhs.jvm(value.relValue()) : value.vid(lhs.vid());
         }
@@ -369,35 +370,45 @@ public interface Rel extends PolyStruct<Rel, Tuple.Pair<Obj, Obj>> {
         private static fURI productType(final Rel lhs, final Rel rhs, final Obj image) {
             if (!lhs.tid().hasPoly() || !rhs.tid().hasPoly() || rhs.jvm().get1().isObjCall())
                 return REL_TID;
-            final List<String> left = lhs.tid().poly();
-            final List<String> right = rhs.tid().poly();
             if (!REL_TID.equals(lhs.tid().basePath()) || !REL_TID.equals(rhs.tid().basePath()))
                 return REL_TID;
-            final fURI head = fURI.Singleton.polyEntry(left.getFirst());
-            final fURI join = fURI.Singleton.polyEntry(right.getFirst());
-            // A run or a sequence alternative can cross the join. In that case use the surviving
-            // vertices themselves, without projecting an auto or embedding a second bracket.
-            if (!head.p().isOne() || !join.p().isOne() || head.hasBranches() || join.hasBranches()
-                    || rhs.jvm().get1().isObjs())
-                return vertexTypes(lhs.jvm().get0(), image);
-            final List<String> path = new ArrayList<>(right);
-            path.set(0, left.getFirst());
+            final List<String> left = lhs.tid().poly();
+            final List<String> right = rhs.tid().poly();
+            final List<String> path = new ArrayList<>();
+            if (singleVertex(left.getFirst()))
+                path.add(left.getFirst());
+            else if (!addVertex(path, lhs.jvm().get0(), cInt.ONE()))
+                return REL_TID;
+            // A run or alternative can cross the join. Keep the declared suffix whenever the
+            // join consumes exactly its first entry. Otherwise read the surviving vertices.
+            if (singleVertex(right.getFirst()) && !rhs.jvm().get1().isObjs())
+                path.addAll(right.subList(1, right.size()));
+            else {
+                Obj tail = image;
+                cInt point = cInt.ONE();
+                while (tail.isRel()) {
+                    point = point.mult(tail.tid().p());
+                    if (!addVertex(path, tail.asRel().jvm().get0(), point))
+                        return REL_TID;
+                    tail = tail.asRel().jvm().get1();
+                }
+                if (!addVertex(path, tail, point))
+                    return REL_TID;
+            }
             return REL_TID.poly(path);
         }
 
-        private static fURI vertexTypes(final Obj domain, final Obj image) {
-            final List<Obj> vertices = new ArrayList<>();
-            vertices.add(domain);
-            Obj tail = image;
-            while (tail.isRel()) {
-                vertices.add(tail.asRel().jvm().get0());
-                tail = tail.asRel().jvm().get1();
-            }
-            vertices.add(tail);
-            if (vertices.stream().anyMatch(v -> v.isObjs() || v.isAuto() || v.tid().hasPoly()))
-                return REL_TID;
-            // Entries are URI values, with the point and span written in the opposite order to a type.
-            return REL_TID.poly(vertices.stream().map(Obj::tid).map(t -> t.s(t.p()).p(t.s()).toString()).toList());
+        private static boolean singleVertex(final String entry) {
+            final fURI vertex = fURI.Singleton.polyEntry(entry);
+            return vertex.p().isOne() && !vertex.c().isZeroable() && !vertex.hasBranches();
+        }
+
+        private static boolean addVertex(final List<String> path, final Obj vertex, final cInt point) {
+            if (vertex.isObjs() || vertex.isAuto() || vertex.tid().hasPoly())
+                return false;
+            // A bracket entry is a URI value. Its leading coefficient counts values at the vertex.
+            path.add(vertex.tid().s(vertex.c().mult(point)).p(cInt.ONE()).toString());
+            return true;
         }
 
         /** Rotate at the selected relation using its stored ends, so neither navigation nor rotation evaluates an end. */

@@ -702,6 +702,10 @@ public class RelTest extends AbstractObjTest {
             "(rel[str,int]::('a'=>1)).mult((rel[int,bool]::(2=>true))) % noobj",
             "(rel[uri,{2}uri]::(a=>{b,c})).mult((rel[uri,uri]::(b=>d))) % rel[uri,uri]::(a=>d)",
             "(rel[uri,{2}uri]::(a=>{b,c})).mult((rel[{2}uri,uri]::({b,c}=>d))) % {2}rel[uri,uri]::(a=>d)",
+            "(rel[str,int]::('a'=>1)).mult((rel[{?}uri,int,bool]::(1=>true))).type() % rel[str,bool]::T",
+            "(rel[{?}uri,str,int]::('a'=>1)).mult((rel[int,bool]::(1=>true))).type() % rel[str,bool]::T",
+            "(rel[{str,uri},int]::('a'=>1)).mult((rel[int,{2}str,{2}bool]::(1=>{2}('tally'=>true)))).type() % rel[str,{2}str,{2}bool]::T",
+            "(rel[str,int]::('a'=>1)).mult((rel[{?}uri,int,{2}str,{2}bool]::(1=>{2}('tally'=>true)))).type() % rel[str,{2}str,{2}bool]::T",
             "(rel[str,int]::('a'=>1)).mult((rel[int{2},bool]::(1=>(2=>true)))).type() % rel[str,int,bool]::T",
             "(rel[str,int]::('a'=>1)).mult((rel[int,{2}uri]::(1=>{x,y}))) % {rel[str,uri]::('a'=>x),rel[str,uri]::('a'=>y)}",
             "(rel[str,int]::('a'=>1)).mult((1=>true)).type() % rel::T"
