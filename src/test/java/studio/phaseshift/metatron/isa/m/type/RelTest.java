@@ -39,6 +39,7 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.ACTION;
@@ -61,6 +62,8 @@ import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.Poly.IMMUTABLE;
 import static studio.phaseshift.metatron.isa.m.type.Poly.MUTABLE;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instA;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
@@ -2092,6 +2095,7 @@ public class RelTest extends AbstractObjTest {
             "rel[A,B,C]::(a=>b)                     % predicate apply failed on poly",
             "rel[int,str{-2}]::(1=>'tally')         % {-2}",
             "rel[int,str{-2}]::(1=>'tally')         % not yet matched",
+            "rel[int,{str;bool{-2},uri}]::T         % not yet matched",
             "rel[int,str{-2}]::T                    % not yet matched",
             "rel[A]::T                              % rel[A]",
             "rel[A]::T                              % at least two vertices",
@@ -2102,6 +2106,16 @@ public class RelTest extends AbstractObjTest {
         assertTrue(rejected.isFail(), "the path must be rejected: " + rejected);
         assertTrue(rejected.asFail().message().contains(reported.trim()),
                    "the report names its cause: " + rejected.asFail().message());
+    }
+
+    @Test
+    public void testPathProjectsOnlyReachedVertices() {
+        final AtomicInteger calls = new AtomicInteger();
+        final Rel chain = rel(jnt(1), auto_(instLambda((lhs, inst) -> jnt(calls.incrementAndGet()))).tryToInst());
+        assertFalse(Type.Helper.testPaths(chain, Machine.parse("rel[str,int]::T").asType()));
+        assertEquals(0, calls.get());
+        assertTrue(Type.Helper.testPaths(chain, Machine.parse("rel[{int;str,int;int}]::T").asType()));
+        assertEquals(1, calls.get());
     }
 
     /**

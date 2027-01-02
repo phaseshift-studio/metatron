@@ -439,7 +439,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         final fURI aligned =
                 this.isPrefixed() && null != machine.instset() ? Machine.Helper.align(machine, this) : this;
         final fURI temp = aligned.hasPoly() && !aligned.poly().equals(List.of(",")) ?
-                aligned.poly(aligned.poly().stream().map(p -> Singleton.f(p).big()).map(fURI::toString).toList()) :
+                aligned.poly(aligned.poly().stream().map(p -> Singleton.polyEntry(p).big()).map(fURI::toString).toList()) :
                 aligned;
         return machine.instset().big(temp);
     }
@@ -447,7 +447,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     default fURI small() {
         if (!Machine.loaded()) return this;
         final fURI temp = this.hasPoly() && !this.poly().equals(List.of(",")) ? this.poly(
-                this.poly().stream().map(p -> Machine.current().instset().small(Singleton.f(p)))
+                this.poly().stream().map(p -> Machine.current().instset().small(Singleton.polyEntry(p)))
                         .map(fURI::toString).toList()) : this;
         return Machine.current().instset().small(temp);
     }
@@ -884,7 +884,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         } else {
             final List<Obj> list = new ArrayList<>();
             for (final String s : poly) {
-                list.add(T(f(s.trim()).big()));
+                list.add(T(Singleton.polyEntry(s.trim()).big()));
             }
             return Optional.of(lst(list));
         }
@@ -3590,7 +3590,16 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             return parse(furiParse, false);
         }
 
+        /** Preserve a sequence's grouping only when reading a poly entry. */
+        public static fURI polyEntry(final String entry) {
+            return entry.indexOf(';') < 0 ? f(entry) : parse(entry, false, true);
+        }
+
         private static fURI parse(final String furiParse, final boolean value) {
+            return parse(furiParse, value, false);
+        }
+
+        private static fURI parse(final String furiParse, final boolean value, final boolean polyEntry) {
             if ("{0}".equals(furiParse)) return Singleton.NOOBJ;
 
             if ("/".equals(furiParse))
@@ -3674,7 +3683,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             final String pathStr = located.get1();
             final boolean templatePath = null != pathStr && hasTemplates && pathStr.contains("${");
             final List<String> path = null == pathStr ? List.of() :
-                    templatePath ? List.of(pathStr) : splitPath(pathStr);
+                    templatePath ? List.of(pathStr) : splitPath(pathStr, polyEntry);
             if (null != pathStr) {
                 if (!templatePath && pathStr.endsWith("/")) path.add("");
                 if (path.stream().allMatch(String::isEmpty)) {
@@ -3995,7 +4004,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * a sum ({@code Helper.branches}) and a sum's own path ({@code Helper.pathSum}) are cut so.
          */
         private static List<String> pathOf(final String pathStr) {
-            final List<String> path = splitPath(pathStr);
+            final List<String> path = splitPath(pathStr, false);
             if (pathStr.endsWith("/")) path.add("");
             if (path.stream().allMatch(String::isEmpty)) path.clear();
             return path;
@@ -4008,7 +4017,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * Each branch segment is then normalized as a set: a singleton collapses to its atom, and a leading {@code /}
          * on an element is a separator (hoisting into a leading empty segment when it leads the branch).
          */
-        private static List<String> splitPath(final String pathStr) {
+        private static List<String> splitPath(final String pathStr, final boolean polyEntry) {
             final List<String> raw = new ArrayList<>();
             int depth = 0;
             final StringBuilder sb = new StringBuilder();
@@ -4026,7 +4035,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             if (sb.length() > 0 || raw.isEmpty()) raw.add(sb.toString());
 
             final List<String> segments = new ArrayList<>();
-            for (int i = 0; i < raw.size(); i++) segments.addAll(normalizeBranch(raw.get(i), 0 == i));
+            for (int i = 0; i < raw.size(); i++) segments.addAll(normalizeBranch(raw.get(i), 0 == i, polyEntry));
             return segments;
         }
 
@@ -4040,13 +4049,13 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * uri and never an absolute path: {@code {//chibi/a,//ginger/a}} is the sum of two machines' {@code /a}, which
          * the hoist read as the paths {@code /chibi/a} and {@code /ginger/a}.
          */
-        private static List<String> normalizeBranch(final String segment, final boolean leading) {
+        private static List<String> normalizeBranch(final String segment, final boolean leading, final boolean polyEntry) {
             if (segment.length() < 2 || segment.charAt(0) != '{' || segment.charAt(segment.length() - 1) != '}' ||
                     Helper.closingBrace(segment, 0) != segment.length() - 1)
                 return List.of(segment);
             final List<String> elements = splitBranchElements(segment.substring(1, segment.length() - 1));
             // A single sequence still needs its braces. In {int;str}{2} the span covers both factors.
-            if (segment.indexOf(';') >= 0 && elements.stream().anyMatch(element -> splitBranchElements(element, ';').size() > 1))
+            if (polyEntry && elements.stream().anyMatch(element -> splitBranchElements(element, ';').size() > 1))
                 return List.of(segment);
             final List<String> relative =
                     elements.stream().map(element -> element.startsWith("/") ? element.substring(1) : element).toList();

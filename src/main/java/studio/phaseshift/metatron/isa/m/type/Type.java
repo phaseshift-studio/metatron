@@ -426,7 +426,7 @@ public interface Type extends Obj {
      * ints. A path's vertices read the same way ({@link #relPaths()}).
      */
     default List<Type> lstIndices() {
-        return this.tid().poly().stream().map(u -> f(u)).map(entry -> T(entry.s(entry.p()).p(entry.s()))).toList();
+        return this.tid().poly().stream().map(fURI.Singleton::polyEntry).map(entry -> T(entry.s(entry.p()).p(entry.s()))).toList();
     }
 
     /**
@@ -1238,10 +1238,10 @@ public interface Type extends Obj {
          * Binding, a variable entry's run must hold the one type its variable binds ({@link #claim}).
          */
         private static List<Reach> run(final List<? extends Obj> values, final Obj entry, final List<Reach> starts) {
-            return run(values, entry, starts, false);
+            return run(values, entry, starts, null);
         }
 
-        private static List<Reach> run(final List<? extends Obj> values, final Obj entry, final List<Reach> starts, final boolean path) {
+        private static List<Reach> run(final List<? extends Obj> values, final Obj entry, final List<Reach> starts, final Vertices path) {
             final cInt span = entry.tid().s();
             if (entry.isType() && entry.tid().hasBranches()) {
                 final List<List<fURI>> terms = fURI.Singleton.polyAlternatives(entry.tid());
@@ -1259,15 +1259,15 @@ public interface Type extends Obj {
                 final int start = from.index();
                 if (null == span.max() || span.max() >= least) {
                     int end = start;
-                    while (end < values.size() && (null == span.max() || end - start < span.max()) &&
-                            (path ? values.get(end).test(slot) : fills(values.get(end), slot)))
+                    while ((null == span.max() || end - start < span.max()) &&
+                            (null == path ? end < values.size() && fills(values.get(end), slot) : path.matches(end, slot)))
                         end++;
                     for (int k = end - start; k >= least; k--) // longest first: an earlier entry claims as much as it can
                         claim(next, from, values, start, start + k, variable);
                 }
-                if (!path && start < values.size() && !values.get(start).tid().s().isOne() && values.get(start).test(entry))
+                if (null == path && start < values.size() && !values.get(start).tid().s().isOne() && values.get(start).test(entry))
                     claim(next, from, values, start, start + 1, variable);
-                if ((path || start == values.size()) && entry.c().isZeroable())
+                if ((null != path || start == values.size()) && entry.c().isZeroable())
                     next.add(from);
             }
             return new ArrayList<>(next);
@@ -1279,7 +1279,7 @@ public interface Type extends Obj {
          * reachable indefinitely, so stop when another repetition cannot change them.
          */
         private static List<Reach> runAlternatives(final List<? extends Obj> values, final List<List<Type>> alternatives,
-                                                   final cInt span, final List<Reach> starts, final boolean path) {
+                                                   final cInt span, final List<Reach> starts, final Vertices path) {
             final long least = Math.max(0L, null == span.min() ? 0L : span.min());
             final Set<Reach> ends = new LinkedHashSet<>();
             List<Reach> current = starts;
@@ -1346,6 +1346,13 @@ public interface Type extends Obj {
             return value.tid().s().isOne() ? holds(value, slot) : value.test(slot);
         }
 
+        private static void checkVertex(final Type vertex) {
+            if (vertex.c().isNeg())
+                throw MTronException.of(
+                        "rel path vertex coefficient {%s} on %s is not yet matched: a vertex coefficient is the multiplicity of the value at that vertex, which is not negative (one, {?}, {n}, {n,m}, {+} and {*} are matched)",
+                        vertex.c(), vertex);
+        }
+
         /**
          * A pathed rel is a right-nested chain through the vertices its bracket names ({@code rel[A,B,C]} is
          * {@code A => (B => C)}). The rel's point counts the chain, which its count is held to, never its vertices, though
@@ -1354,18 +1361,32 @@ public interface Type extends Obj {
          * through {@link Obj#p} ({@link Obj.Helper#oneCopy}) is written at the rel's vid, and a type check writes nothing.
          */
         public static boolean testPaths(final Rel rel, final Type pathedRel) {
-            Obj chain = rel.tid().p().isOne() ? rel : rel(rel.jvm().get0(), rel.jvm().get1());
-            final List<Obj> vertices = new ArrayList<>();
-            while (chain.isRel()) {
-                vertices.add(chain.asRel().first());
-                chain = chain.asRel().second();
-            }
-            vertices.add(chain);
-            // Unlike a list, a path may omit an optional interior vertex and must reach the end.
+            final Vertices path = new Vertices(rel.tid().p().isOne() ? rel : rel(rel.jvm().get0(), rel.jvm().get1()));
             List<Reach> reached = List.of(new Reach(0, null));
-            for (final Type entry : pathedRel.relPaths())
-                reached = run(vertices, entry, reached, true);
-            return reached.contains(new Reach(vertices.size(), null));
+            for (final Type entry : pathedRel.relPaths()) {
+                reached = run(path.values, entry, reached, path);
+                if (reached.isEmpty()) return false;
+            }
+            return !path.chain.isRel() && reached.contains(new Reach(path.values.size(), null));
+        }
+
+        /** Project a tail only after a match reaches it. Alternatives share each auto evaluation. */
+        private static final class Vertices {
+            private final List<Obj> values = new ArrayList<>();
+            private Obj chain;
+
+            private Vertices(final Rel rel) {
+                this.chain = rel;
+            }
+
+            private boolean matches(final int index, final Obj slot) {
+                if (index == this.values.size()) {
+                    if (!this.chain.isRel()) return false;
+                    if (index > 0) this.chain = this.chain.asRel().second();
+                    this.values.add(this.chain.isRel() ? this.chain.asRel().first() : this.chain);
+                }
+                return this.values.get(index).test(slot);
+            }
         }
 
         /**
@@ -1386,11 +1407,12 @@ public interface Type extends Obj {
                     throw MTronException.of(
                             "rel[%s] is not a path: a rel poly names the vertices of a chain of at least one hop, so it takes at least two vertices (rel[%s,%s])",
                             first, first, first);
-                for (final Obj vertex : path)
-                    if (vertex.c().isNeg())
-                        throw MTronException.of(
-                                "rel path vertex coefficient {%s} on %s is not yet matched: a vertex coefficient is the multiplicity of the value at that vertex, which is not negative (one, {?}, {n}, {n,m}, {+} and {*} are matched)",
-                                vertex.c(), vertex);
+                for (final Type vertex : path) {
+                    checkVertex(vertex);
+                    for (final List<fURI> sequence : fURI.Singleton.polyAlternatives(vertex.tid()))
+                        for (final fURI factor : sequence)
+                            checkVertex(T(factor.s(factor.p()).p(factor.s())));
+                }
             } else if (Tokens.REC_TID.basePath().equals(type.tid().basePath())) {
                 // A VALUE'S BRACKET NAMES THE SLOTS IT FIBERS (Marko, 2026-12-15): each one its declaration names, or a
                 // path below one. A type is no slot, so person[ninja] is unable to determine its type
