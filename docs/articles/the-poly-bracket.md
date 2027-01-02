@@ -140,6 +140,15 @@ The factored bracket describes both paths. Inside a branch, a comma separates
 alternatives and a semicolon joins successive vertices of one alternative.
 Thus `{C,D;E}` consumes one vertex on the upper path and two on the lower.
 
+<aside class="margin-footnote">
+
+An expression can nest even when its stream is flat. An `Objs` cannot contain
+another `Objs` as an element. Thus `{1,{2,3}}` yields the same stream as
+`{1,2,3}`. In `{C,D;E}`, the order of $D$ and $E$ survives because $DE$
+is a single monomial in the sum $C+DE$.
+
+</aside>
+
 ```mtron_pre
 rel[A,B,{C,D;E},F,G]::(a=>(b=>(c=>(f=>g))))
 rel[A,B,{C,D;E},F,G]::(a=>(b=>(d=>(e=>(f=>g)))))
