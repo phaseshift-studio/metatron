@@ -31,181 +31,188 @@
 
 
 ++++
-<div class="container-xxl py-5">
-    <h1 class="text-primary text-center pt-2 pb-1 glow-text">Tractatus Algebraicus Metatronicus</h1>
-    <p class="text-center text-light mb-0">
-        A collection of chapters on the metatron virtual machine and the mtron language.
-    </p>
-    <p class="text-center text-light small opacity-75">
-        Chapters are published as their text and examples are reviewed — grayed chapters are still in progress.
-    </p>
-    <div class="parchment-section">
-        <div class="row row-cols-8 g-3 tutorial-grid mt-3 mb-4 justify-content-center">
+<article class="tractatus-book" aria-labelledby="book-title">
+    <header>
+        <svg class="book-seal" viewBox="-52 -52 104 104" aria-hidden="true" fill="none" stroke="currentColor">
+            <circle r="46"/><circle r="42"/>
+            <path d="M0 -42 36.37 21H-36.37Z M0 42 36.37 -21H-36.37Z"/>
+            <g stroke-width=".8">
+                <circle r="21"/><circle r="21" cy="-21"/><circle r="21" cy="21"/>
+                <circle r="21" cx="18.19" cy="-10.5"/><circle r="21" cx="-18.19" cy="-10.5"/>
+                <circle r="21" cx="18.19" cy="10.5"/><circle r="21" cx="-18.19" cy="10.5"/>
+            </g>
+            <path fill="currentColor" d="M0 -51 3 -46 0 -41 -3 -46Z M0 51 3 46 0 41 -3 46Z M-51 0 -46 3 -41 0 -46 -3Z M51 0 46 3 41 0 46 -3Z"/>
+        </svg>
+        <h1 id="book-title" lang="la">Tractatus <em>Algebraicus Metatronicus</em></h1>
+        <p>on the metatron virtual machine and the mtron language</p>
+    </header>
+    <h2 id="book-contents">contents</h2>
+    <ol class="tractatus-chapters" aria-labelledby="book-contents" role="list">
 ++++
 
 // --- chapter 0: ring -------------------------------------------------
 :card-title: ring
 :card-file: ring
+:card-subject: a universal theory of reference
 :card-state:
-:card-state-attrs:
 include::grid-button.adoc[]
 
 // --- chapter 1: inst -------------------------------------------------
 :card-title: inst
 :card-file: inst
+:card-subject: instructions
 :card-state:
-:card-state-attrs:
 include::grid-button.adoc[]
 
 // --- chapter 2: split/merge ------------------------------------------
 :card-title: split/merge
 :card-file: split-merge
+:card-subject: control structures
 :card-state:
-:card-state-attrs:
 include::grid-button.adoc[]
 
 // --- chapter 3: llm --------------------------------------------------
 :card-title: llm
 :card-file: llm
+:card-subject: large language models
 :card-state:
-:card-state-attrs:
 include::grid-button.adoc[]
 
 // --- chapter 4: instset (draft) --------------------------------------
 :card-title: instset
 :card-file: instset
+:card-subject: instruction sets
 :card-state: tractatus-draft
-:card-state-attrs: aria-disabled="true" tabindex="-1" title="in progress"
 include::grid-button.adoc[]
 
 // --- chapter 5: fail/catch -------------------------------------------
 :card-title: fail/catch
 :card-file: fail-catch
+:card-subject: failure and recovery
 :card-state:
-:card-state-attrs:
 include::grid-button.adoc[]
 
 // --- chapter 6: type -------------------------------------------------
 :card-title: type
 :card-file: type
+:card-subject: structural and nominal types
 :card-state:
-:card-state-attrs:
 include::grid-button.adoc[]
 
 // --- chapter 7: console ----------------------------------------------
 :card-title: console
 :card-file: console
+:card-subject: the console
 :card-state:
-:card-state-attrs:
 include::grid-button.adoc[]
 
 // --- chapter 8: poly -------------------------------------------------
 :card-title: poly
 :card-file: poly
+:card-subject: polynomial data structures
 :card-state:
-:card-state-attrs:
 include::grid-button.adoc[]
 
 // --- chapter 9: uri --------------------------------------------------
 :card-title: uri
 :card-file: uri
+:card-subject: uniform resource identifiers
 :card-state:
-:card-state-attrs:
 include::grid-button.adoc[]
 
 // --- chapter 10: qproc -----------------------------------------------
 :card-title: qproc
 :card-file: qproc
+:card-subject: query processors
 :card-state:
-:card-state-attrs:
 include::grid-button.adoc[]
 
 // --- chapter 11: mqtt (draft) ---------------------------------------
 :card-title: mqtt
 :card-file: mqtt
+:card-subject: the internet of things
 :card-state: tractatus-draft
-:card-state-attrs: aria-disabled="true" tabindex="-1" title="in progress"
 include::grid-button.adoc[]
 
 // --- chapter 12: fs (draft) ------------------------------------------
 :card-title: fs
 :card-file: fs
+:card-subject: the file system
 :card-state: tractatus-draft
-:card-state-attrs: aria-disabled="true" tabindex="-1" title="in progress"
 include::grid-button.adoc[]
 
 // --- chapter 13: math ------------------------------------------------
 :card-title: math
 :card-file: math
+:card-subject: the math instruction set
 :card-state:
-:card-state-attrs:
 include::grid-button.adoc[]
 
 // --- chapter 14: grph ------------------------------------------------
 :card-title: grph
 :card-file: grph
+:card-subject: graph computing
 :card-state:
-:card-state-attrs:
 include::grid-button.adoc[]
 
 // --- chapter 15: c (draft) -------------------------------------------
 :card-title: c
 :card-file: c
+:card-subject: coefficients
 :card-state: tractatus-draft
-:card-state-attrs: aria-disabled="true" tabindex="-1" title="in progress"
 include::grid-button.adoc[]
 
 // --- chapter 16: mach (draft) ----------------------------------------
 :card-title: mach
 :card-file: mach
+:card-subject: machines
 :card-state: tractatus-draft
-:card-state-attrs: aria-disabled="true" tabindex="-1" title="in progress"
 include::grid-button.adoc[]
 
 // --- chapter 17: thread ----------------------------------------------
 :card-title: thread
 :card-file: thread
+:card-subject: threads and coroutines
 :card-state:
-:card-state-attrs:
 include::grid-button.adoc[]
 
 // --- chapter 18: web (draft) ------------------------------------------
 :card-title: web
 :card-file: web
+:card-subject: web technologies
 :card-state: tractatus-draft
-:card-state-attrs: aria-disabled="true" tabindex="-1" title="in progress"
 include::grid-button.adoc[]
 
 // --- chapter 19: dcmnt -----------------------------------------------
 :card-title: dcmnt
 :card-file: dcmnt
+:card-subject: document databases
 :card-state:
-:card-state-attrs:
 include::grid-button.adoc[]
 
 // --- chapter 20: tble ------------------------------------------------
 :card-title: tble
 :card-file: tble
+:card-subject: relational databases
 :card-state:
-:card-state-attrs:
 include::grid-button.adoc[]
 
 // --- chapter 21: boot ------------------------------------------------
 :card-title: boot
 :card-file: boot
+:card-subject: the boot loader
 :card-state:
-:card-state-attrs:
 include::grid-button.adoc[]
 
 // --- chapter 22: rdf (draft) -----------------------------------------
 :card-title: rdf
 :card-file: rdf
+:card-subject: resource description framework
 :card-state: tractatus-draft
-:card-state-attrs: aria-disabled="true" tabindex="-1" title="in progress"
 include::grid-button.adoc[]
 
 ++++
-        </div>
-    </div>
-</div>
+    </ol>
+    <p class="book-note">chapters in gray are in progress</p>
+</article>
 ++++

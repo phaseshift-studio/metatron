@@ -668,42 +668,49 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         });
     })();
 </script>
-<main class="container my-4 flex-grow-1"><div class="container-xxl py-5">
-    <h1 class="text-primary text-center pt-2 pb-1 glow-text">Tractatus Algebraicus Metatronicus</h1>
-    <p class="text-center text-light mb-0">
-        A collection of chapters on the metatron virtual machine and the mtron language.
-    </p>
-    <p class="text-center text-light small opacity-75">
-        Chapters are published as their text and examples are reviewed — grayed chapters are still in progress.
-    </p>
-    <div class="parchment-section">
-        <div class="row row-cols-8 g-3 tutorial-grid mt-3 mb-4 justify-content-center">
-<div class="col"><a class="w-100 btn btn-outline-primary " href="ring.html" >ring</a></div>
-<div class="col"><a class="w-100 btn btn-outline-primary " href="inst.html" >inst</a></div>
-<div class="col"><a class="w-100 btn btn-outline-primary " href="split-merge.html" >split/merge</a></div>
-<div class="col"><a class="w-100 btn btn-outline-primary " href="llm.html" >llm</a></div>
-<div class="col"><a class="w-100 btn btn-outline-primary tractatus-draft" href="instset.html" aria-disabled="true" tabindex="-1" title="in progress">instset</a></div>
-<div class="col"><a class="w-100 btn btn-outline-primary " href="fail-catch.html" >fail/catch</a></div>
-<div class="col"><a class="w-100 btn btn-outline-primary " href="type.html" >type</a></div>
-<div class="col"><a class="w-100 btn btn-outline-primary " href="console.html" >console</a></div>
-<div class="col"><a class="w-100 btn btn-outline-primary " href="poly.html" >poly</a></div>
-<div class="col"><a class="w-100 btn btn-outline-primary " href="uri.html" >uri</a></div>
-<div class="col"><a class="w-100 btn btn-outline-primary " href="qproc.html" >qproc</a></div>
-<div class="col"><a class="w-100 btn btn-outline-primary tractatus-draft" href="mqtt.html" aria-disabled="true" tabindex="-1" title="in progress">mqtt</a></div>
-<div class="col"><a class="w-100 btn btn-outline-primary tractatus-draft" href="fs.html" aria-disabled="true" tabindex="-1" title="in progress">fs</a></div>
-<div class="col"><a class="w-100 btn btn-outline-primary " href="math.html" >math</a></div>
-<div class="col"><a class="w-100 btn btn-outline-primary " href="grph.html" >grph</a></div>
-<div class="col"><a class="w-100 btn btn-outline-primary tractatus-draft" href="c.html" aria-disabled="true" tabindex="-1" title="in progress">c</a></div>
-<div class="col"><a class="w-100 btn btn-outline-primary tractatus-draft" href="mach.html" aria-disabled="true" tabindex="-1" title="in progress">mach</a></div>
-<div class="col"><a class="w-100 btn btn-outline-primary " href="thread.html" >thread</a></div>
-<div class="col"><a class="w-100 btn btn-outline-primary tractatus-draft" href="web.html" aria-disabled="true" tabindex="-1" title="in progress">web</a></div>
-<div class="col"><a class="w-100 btn btn-outline-primary " href="dcmnt.html" >dcmnt</a></div>
-<div class="col"><a class="w-100 btn btn-outline-primary " href="tble.html" >tble</a></div>
-<div class="col"><a class="w-100 btn btn-outline-primary " href="boot.html" >boot</a></div>
-<div class="col"><a class="w-100 btn btn-outline-primary tractatus-draft" href="rdf.html" aria-disabled="true" tabindex="-1" title="in progress">rdf</a></div>
-        </div>
-    </div>
-</div></main>
+<main class="container my-4 flex-grow-1"><article class="tractatus-book" aria-labelledby="book-title">
+    <header>
+        <svg class="book-seal" viewBox="-52 -52 104 104" aria-hidden="true" fill="none" stroke="currentColor">
+            <circle r="46"/><circle r="42"/>
+            <path d="M0 -42 36.37 21H-36.37Z M0 42 36.37 -21H-36.37Z"/>
+            <g stroke-width=".8">
+                <circle r="21"/><circle r="21" cy="-21"/><circle r="21" cy="21"/>
+                <circle r="21" cx="18.19" cy="-10.5"/><circle r="21" cx="-18.19" cy="-10.5"/>
+                <circle r="21" cx="18.19" cy="10.5"/><circle r="21" cx="-18.19" cy="10.5"/>
+            </g>
+            <path fill="currentColor" d="M0 -51 3 -46 0 -41 -3 -46Z M0 51 3 46 0 41 -3 46Z M-51 0 -46 3 -41 0 -46 -3Z M51 0 46 3 41 0 46 -3Z"/>
+        </svg>
+        <h1 id="book-title" lang="la">Tractatus <em>Algebraicus Metatronicus</em></h1>
+        <p>on the metatron virtual machine and the mtron language</p>
+    </header>
+    <h2 id="book-contents">contents</h2>
+    <ol class="tractatus-chapters" aria-labelledby="book-contents" role="list">
+<li><a class="chapter-link" href="ring.html"><span>a universal theory of reference</span><span class="chapter-key">ring</span></a></li>
+<li><a class="chapter-link" href="inst.html"><span>instructions</span><span class="chapter-key">inst</span></a></li>
+<li><a class="chapter-link" href="split-merge.html"><span>control structures</span><span class="chapter-key">split/merge</span></a></li>
+<li><a class="chapter-link" href="llm.html"><span>large language models</span><span class="chapter-key">llm</span></a></li>
+<li class="tractatus-draft"><span aria-disabled="true"><span>instruction sets</span><span class="chapter-key">instset</span><span class="visually-hidden"> (in progress)</span></span></li>
+<li><a class="chapter-link" href="fail-catch.html"><span>failure and recovery</span><span class="chapter-key">fail/catch</span></a></li>
+<li><a class="chapter-link" href="type.html"><span>structural and nominal types</span><span class="chapter-key">type</span></a></li>
+<li><a class="chapter-link" href="console.html"><span>the console</span><span class="chapter-key">console</span></a></li>
+<li><a class="chapter-link" href="poly.html"><span>polynomial data structures</span><span class="chapter-key">poly</span></a></li>
+<li><a class="chapter-link" href="uri.html"><span>uniform resource identifiers</span><span class="chapter-key">uri</span></a></li>
+<li><a class="chapter-link" href="qproc.html"><span>query processors</span><span class="chapter-key">qproc</span></a></li>
+<li class="tractatus-draft"><span aria-disabled="true"><span>the internet of things</span><span class="chapter-key">mqtt</span><span class="visually-hidden"> (in progress)</span></span></li>
+<li class="tractatus-draft"><span aria-disabled="true"><span>the file system</span><span class="chapter-key">fs</span><span class="visually-hidden"> (in progress)</span></span></li>
+<li><a class="chapter-link" href="math.html"><span>the math instruction set</span><span class="chapter-key">math</span></a></li>
+<li><a class="chapter-link" href="grph.html"><span>graph computing</span><span class="chapter-key">grph</span></a></li>
+<li class="tractatus-draft"><span aria-disabled="true"><span>coefficients</span><span class="chapter-key">c</span><span class="visually-hidden"> (in progress)</span></span></li>
+<li class="tractatus-draft"><span aria-disabled="true"><span>machines</span><span class="chapter-key">mach</span><span class="visually-hidden"> (in progress)</span></span></li>
+<li><a class="chapter-link" href="thread.html"><span>threads and coroutines</span><span class="chapter-key">thread</span></a></li>
+<li class="tractatus-draft"><span aria-disabled="true"><span>web technologies</span><span class="chapter-key">web</span><span class="visually-hidden"> (in progress)</span></span></li>
+<li><a class="chapter-link" href="dcmnt.html"><span>document databases</span><span class="chapter-key">dcmnt</span></a></li>
+<li><a class="chapter-link" href="tble.html"><span>relational databases</span><span class="chapter-key">tble</span></a></li>
+<li><a class="chapter-link" href="boot.html"><span>the boot loader</span><span class="chapter-key">boot</span></a></li>
+<li class="tractatus-draft"><span aria-disabled="true"><span>resource description framework</span><span class="chapter-key">rdf</span><span class="visually-hidden"> (in progress)</span></span></li>
+    </ol>
+    <p class="book-note">chapters in gray are in progress</p>
+</article></main>
 <footer class="container-fluid fixed-bottom text-light footer">
     <div class="d-flex pt-1 mb-0">
         <a class="btn btn-lg-square btn-dark text-primary m-1 center" href="mailto:info@phaseshift.studio"><i

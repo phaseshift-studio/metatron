@@ -8,7 +8,7 @@ import tempfile
 
 SITE = Path(__file__).resolve().parents[3] / "docs/website"
 index = (SITE / "tractatus/index.html").read_text()
-grid = index.split("<main", 1)[1].split("</main>", 1)[0]
+book = re.search(r"<main\b.*?</main>", index, re.S)[0]
 script = (SITE / "js/metatron.js").read_text()
 styles = (SITE / "css/metatron.css").read_text() + (SITE / "css/theory.css").read_text()
 highlights = [entry for entry in json.loads((SITE.parent / "published-highlights.json").read_text())
@@ -22,14 +22,14 @@ document.addEventListener("DOMContentLoaded", () => {
     if (document.querySelector("#collection-book").hidden)
         document.querySelector('[aria-controls="collection-book"]').click();
     const links = [...document.querySelectorAll("#collection-book a")];
-    const chapters = [...document.querySelectorAll('.tutorial-grid a[href]:not([aria-disabled="true"])')];
+    const chapters = [...document.querySelectorAll('.tractatus-chapters a[href]')];
     const first = links.shift();
     if (first.textContent !== "All chapters" || !first.href.endsWith("/tractatus/index.html"))
         throw Error("missing index");
     if (!chapters.length || links.length !== chapters.length) throw Error("chapter count");
     chapters.forEach((chapter, i) => {
         const link = links[i];
-        if (link.textContent !== chapter.textContent || !link.getClientRects().length ||
+        if (link.textContent !== chapter.querySelector(".chapter-key").textContent || !link.getClientRects().length ||
             link.href !== new URL(chapter.getAttribute("href"), first.href).href)
             throw Error("chapter " + chapter.textContent);
     });
@@ -112,7 +112,35 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 """
 check = "const highlights = " + json.dumps(highlights).replace("<", r"\u003c") + ";" + check
+contents = re.search(r'<ol class="tractatus-chapters".*?</ol>', book, re.S)[0]
 with tempfile.TemporaryDirectory() as tmp:
+    # Test the actual front matter with the site's layout constraints, including the narrow phone case.
+    page = Path(tmp) / "book.html"
+    page.write_text('<!doctype html><html class="library-page" data-library="tractatus"><meta charset="utf-8">' +
+                    '<style>' + (SITE / "css/bootstrap.min.css").read_text() + styles + '</style><body>' + book + """
+        <script>
+        const rows = [...document.querySelectorAll(".tractatus-chapters > li")];
+        const title = getComputedStyle(document.querySelector("#book-title"));
+        if (!rows.length || title.textShadow !== "none" || title.color !== "rgb(215, 187, 136)")
+            throw Error("book title");
+        for (const row of rows) {
+            const link = row.querySelector("a[href]");
+            if (row.matches(".tractatus-draft") ? link || !row.querySelector('[aria-disabled="true"]') : !link)
+                throw Error("chapter publication state");
+            if (row.scrollWidth > row.clientWidth + 1 || !row.querySelector(".chapter-key").textContent.trim())
+                throw Error("chapter layout");
+        }
+        const columns = new Set(rows.map(row => row.offsetLeft));
+        if (columns.size !== (innerWidth >= 992 ? 2 : 1) || document.documentElement.scrollWidth > innerWidth)
+            throw Error("book columns");
+        document.body.textContent = "passed";
+        </script>""")
+    for width in (1440, 390, 320):
+        result = subprocess.run([sys.argv[1], "--headless", "--no-sandbox", "--disable-gpu", "--dump-dom",
+                                 f"--window-size={width},850", page.as_uri()], capture_output=True, text=True,
+                                timeout=30, check=True)
+        assert "<body>passed</body>" in result.stdout, (width, result.stderr[-1000:])
+
     for path, collection in [
         ("index.html", None),
         ("tractatus/type.html", "book"),
@@ -137,7 +165,7 @@ with tempfile.TemporaryDirectory() as tmp:
             headings += '<div class="theory-doc">' + tree.replace(
                 '<code>/m/theory</code>', '<code><span class="hljs-mtron-nanorc-blue">/m/theory</span></code>')
         page.write_text('<!doctype html><meta charset="utf-8"><style>' + styles + '</style><script>' +
-                        script + '</script><body>' + nav + '<main' + grid + (title[0] if title else '') + headings +
+                        script + '</script><body>' + nav + '<main>' + contents + (title[0] if title else '') + headings +
                         '</main><script>const collection = ' + json.dumps(collection) + ';' + check + '</script>')
         result = subprocess.run([sys.argv[1], "--headless", "--no-sandbox", "--disable-gpu", "--dump-dom",
                                  page.as_uri()], capture_output=True, text=True, timeout=30, check=True)

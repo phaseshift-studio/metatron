@@ -355,41 +355,175 @@ table {
     color: var(--mheading);
 }
 
-.tutorial-grid .btn {
-    font-family: 'Fira Mono', Consolas, Menlo, Monaco, 'Courier New', Courier, monospace;
-    box-shadow: 0 0 5px rgba(255, 255, 255, 0.5), 0 0 10px rgba(200, 0, 0, 0.4);
-    transition: box-shadow 0.3s ease-in-out;
+/* Tractatus front matter. The list runs down the left page, then down the right. */
+.tractatus-book {
+    --book-ink: #e4d9c1;
+    --book-gold: var(--collection, #d7bb88);
+    --book-rule: var(--collection-heading, #5d4000);
+    --book-accent: var(--collection-link, #b17d00);
+    max-width: 68rem;
+    margin: 0 auto;
+    padding-top: clamp(.5rem, 1.5vh, 1.5rem);
+    font: 1.2rem/1.45 "Palatino Linotype", "Book Antiqua", Georgia, "Liberation Serif", serif;
+    color: var(--book-ink);
 }
 
-.tutorial-grid .btn:hover {
-    color: #000 !important;
-    box-shadow: 0 0 10px rgba(255, 255, 255, 0.7), 0 0 20px rgba(200, 0, 0, 0.6);
+.tractatus-book header, .tractatus-book .book-note {
+    text-align: center;
 }
 
-.tutorial-grid .btn[aria-expanded="true"] {
-    color: #000 !important;
+.tractatus-book .book-seal {
+    display: block;
+    width: clamp(3.8rem, 8vh, 5.5rem);
+    margin: 0 auto 1rem;
+    color: var(--book-accent);
 }
 
-/* the tractatus: a "draft" chapter is grayed out and unclickable until published */
-.tutorial-grid .btn.tractatus-draft {
-    opacity: .45;
-    filter: grayscale(100%);
-    border-color: var(--bs-gray-dark);
-    color: var(--bs-gray);
-    box-shadow: none;
-    cursor: not-allowed;
-    pointer-events: none;
-    text-decoration: line-through;
+.tractatus-book #book-title {
+    margin: 0 0 .5rem;
+    font: 400 clamp(2rem, 4.2vw, 3.65rem)/1.08 "Palatino Linotype", "Book Antiqua", Georgia, "Liberation Serif", serif;
+    color: var(--book-gold);
+    letter-spacing: -.025em;
+    text-wrap: balance;
+}
+
+.tractatus-book header p {
+    font-size: clamp(1rem, 1.6vw, 1.2rem);
+    letter-spacing: .025em;
+    text-wrap: balance;
+    margin: 0;
+}
+
+.tractatus-book #book-contents {
+    position: relative;
+    display: flex;
+    gap: 1.25rem;
+    align-items: center;
+    margin: clamp(1.5rem, 4vh, 2.75rem) 0 1.25rem;
+    font: 500 .78rem/1.5 'IBM Plex Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: .32em;
+    color: var(--book-gold);
+}
+
+/* The footer adds a copy link. Keep it out of the centered rule. */
+.tractatus-book #book-contents .heading-anchor {
+    position: absolute;
+    left: calc(50% + 3.15rem);
+    margin: 0;
+    color: var(--book-gold);
+    font-size: .8rem;
+}
+
+.tractatus-book #book-contents::before, .tractatus-book #book-contents::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--book-rule) 20%, var(--book-accent));
+}
+
+.tractatus-book #book-contents::after {
+    transform: scaleX(-1);
+}
+
+.tractatus-chapters {
+    columns: 2;
+    column-gap: 4rem;
+    column-rule: 1px solid var(--collection-border, #402b00);
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.tractatus-chapters li {
+    break-inside: avoid;
+}
+
+.tractatus-chapters li > :is(a, span) {
+    display: flex;
+    align-items: baseline;
+    gap: .7rem;
+    padding: .36rem .5rem;
+    color: inherit;
+    text-decoration: none;
+}
+
+.tractatus-chapters li > :is(a, span)::before {
+    content: counter(list-item, upper-roman) ".";
+    flex: 0 0 3rem;
+    text-align: right;
+    color: var(--book-accent);
+    font-size: .85rem;
+    letter-spacing: .04em;
+}
+
+.tractatus-chapters li > :is(a, span)::after {
+    content: "";
+    flex: 1 0 1rem;
+    align-self: flex-start;
+    margin-top: .99em;
+    height: 2px;
+    background: radial-gradient(circle, var(--book-rule) .8px, transparent 1px) left bottom / 6px 2px repeat-x;
+}
+
+.tractatus-chapters .chapter-key {
+    order: 1;
+    color: var(--book-gold);
+    font: .85rem/1.3 'JetBrains Mono', monospace;
+    white-space: nowrap;
+}
+
+.tractatus-chapters .chapter-link:is(:hover, :focus-visible) {
+    background: var(--collection-tint, #1d1404);
+    color: var(--book-gold);
+}
+
+.tractatus-chapters .chapter-link:focus-visible {
+    outline: 1px solid var(--book-gold);
+    outline-offset: 1px;
+}
+
+.tractatus-chapters .tractatus-draft,
+.tractatus-chapters .tractatus-draft .chapter-key,
+.tractatus-chapters .tractatus-draft > span::before {
+    color: #908c87;
+}
+
+.tractatus-chapters .tractatus-draft > span::after {
+    --book-rule: #4b4845;
+}
+
+.tractatus-book .book-note {
+    font-size: 1rem;
+    font-style: italic;
+    color: #aaa49a;
+    margin: 1.1rem auto 0;
+}
+
+@media (min-width: 992px) and (max-height: 920px) {
+    .tractatus-book {padding-top: 0}
+    .tractatus-book .book-seal {width: 3.5rem; margin-bottom: .6rem}
+    .tractatus-book #book-contents {margin: 1.2rem 0 .8rem}
+    .tractatus-chapters li > :is(a, span) {padding-block: .18rem}
+    .tractatus-book .book-note {margin-top: 1rem}
+}
+
+@media (max-width: 991.98px) {
+    .tractatus-chapters {columns: 1}
+    .tractatus-book {max-width: 36rem}
+}
+
+@media (max-width: 575.98px) {
+    .tractatus-book {font-size: 1.08rem}
+    .tractatus-book #book-title em {display: block}
+    .tractatus-chapters li > :is(a, span) {gap: .5rem; padding: .62rem .12rem}
+    .tractatus-chapters li > :is(a, span)::before {flex-basis: 2.5rem; font-size: .75rem}
+    .tractatus-chapters .chapter-key {font-size: .75rem}
+    .tractatus-chapters li > :is(a, span)::after {flex-basis: .5rem}
 }
 
 #custom-docs-button {
     color: #6C7293;
-}
-
-/* Bootstrap 5 only ships row-cols-1..6; extend to 8 */
-.row-cols-8 > .col {
-    flex: 0 0 auto;
-    width: 12.5%;
 }
 
 /*** ROTATING FEATURE BOXES ***/
@@ -707,6 +841,12 @@ em {
 @media (min-width: 992px) and (max-width: 1279px) {
     .navbar.navbar-expand-lg {
         padding-inline: 1rem !important;
+    }
+
+    /* The instruction tree can widen the page even while hidden. */
+    .navbar .dropdown-menu[aria-labelledby="isa_dropdown"] {
+        right: 1rem;
+        left: auto;
     }
 
     .navbar .nav-brand a + a {
@@ -3300,10 +3440,6 @@ main.container:has(> .skill-doc) {
 
 :root.library-page main :is(h1, h2, h3, h4, h5, h6) {
     color: var(--collection-heading);
-}
-
-:root.library-page main h1.text-primary {
-    color: var(--collection-heading) !important; /* Bootstrap utility on the Tractatus index */
 }
 
 @media (prefers-contrast: more) {
