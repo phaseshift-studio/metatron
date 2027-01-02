@@ -892,7 +892,7 @@ public final class Shard {
             args = lst(IntStream.range(0, written.size())
                                .mapToObj(k -> statedArg(written.get(k), k < placed.size() ? placed.get(k) : null)).toList());
         }
-        return instB(Rewriter.Helper.typed(inst.tid().removeQ(ARGS), contract), args);
+        return instB(Rewriter.Helper.typed(inst.tid().polyLess(), contract), args);
     }
 
     /**

@@ -1463,7 +1463,7 @@ public final class QCollection {
      */
     private static fURI analQAddress(final fURI vid) {
         for (final String key : vid.qMap().keySet())
-            if (!RNG.equals(key) && !DOM.equals(key) && !ARGS.equals(key)) return vid.qLess(RNG, DOM, ARGS);
+            if (!RNG.equals(key) && !DOM.equals(key)) return vid.qLess(RNG, DOM);
         return vid;
     }
 

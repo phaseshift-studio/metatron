@@ -220,7 +220,7 @@ public class MTronExceptionTest extends AbstractMetatronTest {
             throw new AssertionError("fail lost its message: " + rendered);
         MTronException.emitStackTrace(result.asFail().jvm());   // the report boundary emits the trace
         assertEquals(before + 1, MTronException.mtronTracesEmitted(), "one logical failure → one mtron stack trace");
-        assertEquals("   \\_apply_inst: /m/inst/as?rng=/m/lst&dom=/m/int&args=[/m/lst]", MTronException.lastMtronTrace());
+        assertEquals("   \\_apply_inst: /m/inst/as[/m/lst]?rng=/m/lst&dom=/m/int", MTronException.lastMtronTrace());
     }
 
     // ==================================================================

@@ -389,7 +389,7 @@ public class InstSetDocGenerator {
      * so the doc whose {@code obj} field IS this inst wins; a single unambiguous doc is the fallback, and an
      * ambiguous answer is no doc at all (the row is still listed — better silent than wrong).
      * <p>
-     * This matters more since {@code MInst.ARGS_IN_TID}: two contracts that differ only in their argument
+     * This matters more for overloaded instructions: two contracts that differ only in their argument
      * types now coexist at the same base path, and the doc lookup compares dom/rng alone.
      */
     private static Rec fetchInstDoc(final Inst inst) {

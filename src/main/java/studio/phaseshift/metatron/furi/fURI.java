@@ -43,7 +43,6 @@ import java.util.stream.IntStream;
 import java.util.stream.LongStream;
 import java.util.stream.Stream;
 
-import static studio.phaseshift.metatron.Tokens.ARGS;
 import static studio.phaseshift.metatron.Tokens.COEFFICIENT;
 import static studio.phaseshift.metatron.Tokens.CONSTQ;
 import static studio.phaseshift.metatron.Tokens.DOM;
@@ -439,7 +438,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         final Machine machine = Machine.current();
         final fURI aligned =
                 this.isPrefixed() && null != machine.instset() ? Machine.Helper.align(machine, this) : this;
-        final fURI temp = aligned.hasPoly() ?
+        final fURI temp = aligned.hasPoly() && !aligned.poly().equals(List.of(",")) ?
                 aligned.poly(aligned.poly().stream().map(p -> Singleton.f(p).big()).map(fURI::toString).toList()) :
                 aligned;
         return machine.instset().big(temp);
@@ -447,7 +446,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
     default fURI small() {
         if (!Machine.loaded()) return this;
-        final fURI temp = this.hasPoly() ? this.poly(
+        final fURI temp = this.hasPoly() && !this.poly().equals(List.of(",")) ? this.poly(
                 this.poly().stream().map(p -> Machine.current().instset().small(Singleton.f(p)))
                         .map(fURI::toString).toList()) : this;
         return Machine.current().instset().small(temp);
@@ -1000,61 +999,21 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
     fURI rng(final fURI rng);
 
-    /**
-     * The argument TYPES an instruction signature declares, in order — the {@code args} query component read as
-     * types, the peer of {@link #dom()} / {@link #rng()} ({@code inst?rng=int&dom=int&args=[int,rec]}).
-     * <p>
-     * An ABSENT component reads as an empty list, and so does the BARE key ({@code args}) and an empty body
-     * ({@code args=[]}): the list reader cannot tell them apart — ask {@link #hasArgs()} for the claim. The
-     * distinction matters: a bare key declares ZERO arguments (a claim the contract makes), while an absent key is
-     * no argument claim at all. The canonical written form omits the key entirely when there is nothing to declare (see
-     * {@link #args(List)}), which is what keeps every uri that carries no arguments rendering byte-identically.
-     * <p>
-     * The component is a SINGLE lst-valued query key: one uri text per element, comma separated inside {@code [ ]}
-     * ({@code [int,rec]}, {@code [/m/int,A]}). It is parsed here, in this lower layer, straight from the query
-     * string — no {@code isa.m} type is built — and the rendering is stable: {@code parse(toString()).toString()}
-     * equals {@code toString()}.
-     *
-     * @return the argument types in declaration order, empty when the component is absent
-     */
+    /** The positional types of an instruction. The empty bracket {@code [,]} declares arity zero. */
     default List<fURI> args() {
-        return Helper.args(this.q(ARGS));
+        if (!hasPoly() || poly().equals(List.of(","))) return List.of();
+        return poly().stream().map(Singleton::f).toList();
     }
 
-    /**
-     * Whether this uri DECLARES its argument types — the key is present, however many types it lists.
-     * <p>
-     * THE KEY, NOT THE LIST, because {@code zero} and {@code unknown} are different claims: a BARE {@code args} key
-     * ({@code inst?rng=A&dom=A&args}) declares that the operation takes NO arguments, while an ABSENT key is no
-     * argument claim at all. Both read as an empty {@link #args()} list, so this is the only way to tell them apart;
-     * {@link #args(List)} cannot write the bare key (an empty list removes it) — a caller that means ZERO uses
-     * {@link #addQ(String) addQ("args")}.
-     *
-     * @return whether the {@code args} key is present
-     */
+    /** A bare operation leaves arity open. */
     default boolean hasArgs() {
-        return this.hasQ(ARGS);
+        return hasPoly();
     }
 
-    /**
-     * This uri with its argument TYPES set — the peer of {@link #dom(fURI)} / {@link #rng(fURI)}. The arguments
-     * render as one lst-valued {@code args} query component ({@code inst?rng=int&dom=int&args=[int,rec]}), one uri
-     * text per element and in order.
-     * <p>
-     * An empty (or null) list REMOVES the component: the canonical form carries no {@code args} key at all, which
-     * is a hard requirement — every pre-existing tid must render byte-identically, so an empty argument list can
-     * never add a {@code ?args=[]} to the query. A caller that means to DECLARE ZERO arguments (a claim, distinct
-     * from no claim) therefore writes the bare key with {@link #addQ(String) addQ("args")}, not this method.
-     *
-     * @param args the argument types in order; empty (or null) omits the component
-     * @return a new fURI carrying the component, or this uri when there is nothing to remove
-     */
+    /** Set the instruction bracket. Use {@link #polyLess()} to erase a signature. */
     default fURI args(final List<fURI> args) {
-        if (null == args || args.isEmpty()) return this.hasQ(ARGS) ? this.removeQ(ARGS) : this;
-        // the canonical map puts args in normal-form position (after rng/dom) whatever the insertion order
-        final SortedMap<String, String> query = AbstractfURI.mutableQ(this.qMap());
-        query.put(ARGS, Helper.argsString(args));
-        return this.q(query);
+        if (null == args) return polyLess();
+        return poly(args.isEmpty() ? List.of(",") : args.stream().map(fURI::toString).toList());
     }
 
     /**
@@ -1073,7 +1032,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
     /**
      * The query components in NORMAL FORM — a {@link SortedMap} ordered by the canonical query comparator
-     * ({@code rng}, {@code dom}, {@code args}, then the remaining keys in reverse alphabetical order). The order is
+     * ({@code rng}, {@code dom}, then the remaining keys in reverse alphabetical order). The order is
      * established when the uri is constructed ({@code AbstractfURI.canonicalQ}), never when it is read, so
      * {@link #qString()} is a plain join.
      */
@@ -1605,7 +1564,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                         Singleton.TEMPLATE_PATTERN.matcher(polyElement).replaceAll("") : polyElement;
                 final int queryStart = typed.indexOf('?');
                 final String head = queryStart < 0 ? typed : typed.substring(0, queryStart);
-                if (head.contains("=>") || head.indexOf('[') >= 0 || head.indexOf(']') >= 0)
+                if (head.contains("=>") || head.startsWith("[") || (head.contains("[") && null != path && !path.isEmpty()
+                        && Set.of("lst", "rec", "rel", "type").contains(path.getLast())))
                     throw polyTypeError(polyElement, polyFuri(scheme, host, port, path, poly, coefficient, query));
             }
         }
@@ -2442,44 +2402,6 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         }
 
         /**
-         * Renders argument types as the lst-valued query text the {@code args} component stores: one uri text per
-         * element, comma separated inside the brackets lst notation uses ({@code [int,rec]}). Never called with an
-         * empty list — the component is omitted rather than written empty — but an empty list would render
-         * {@code []}, which {@link #args(String)} reads back as no arguments either.
-         */
-        static String argsString(final List<fURI> args) {
-            return args.stream().map(fURI::toString).collect(Collectors.joining(",", "[", "]"));
-        }
-
-        /**
-         * Reads the {@code args} query value back into argument types. Absent (null), empty and {@code []} all
-         * answer an empty list, so they are indistinguishable to a caller. The body splits on TOP-LEVEL commas
-         * only: a coefficient ({@code A{2,3}}), a nested branch, or a type with brackets keeps its own commas. This does not
-         * wait on a {@code isa.m} lst parse. An element is read by {@link Singleton#f(String)}, the same string
-         * route every other query component takes.
-         */
-        static List<fURI> args(final String value) {
-            if (null == value) return List.of();
-            String body = value.trim();
-            if (body.startsWith("[") && body.endsWith("]")) body = body.substring(1, body.length() - 1);
-            if (body.isBlank()) return List.of();
-            final List<fURI> args = new ArrayList<>();
-            int depth = 0;
-            int start = 0;
-            for (int i = 0; i < body.length(); i++) {
-                final char ch = body.charAt(i);
-                if ('{' == ch || '[' == ch) depth++;
-                else if ('}' == ch || ']' == ch) depth = Math.max(0, depth - 1);
-                else if (',' == ch && 0 == depth) {
-                    args.add(Singleton.f(body.substring(start, i).trim()));
-                    start = i + 1;
-                }
-            }
-            args.add(Singleton.f(body.substring(start).trim()));
-            return List.copyOf(args);
-        }
-
-        /**
          * THE BRANCH ALGEBRA. A uri writes a formal sum of terms: a branch {@code {x,y}} is a parenthesized sum, the
          * empty uri is the identity of {@code /}, and a zero point drops a term. Every term carries a POINT, its
          * multiplicity: the uri's coefficient times the points written inside it. A branch element leads with its
@@ -3221,7 +3143,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         public static String canonicalQueryValue(final String key, final String value) {
             if (value == null) return "";
             // A signature names types. In rng={0}/m/int, zero describes the type and cannot erase the range.
-            if (DOM.equals(key) || RNG.equals(key) || ARGS.equals(key)) return value;
+            if (DOM.equals(key) || RNG.equals(key)) return value;
             // A hop states the arity of the fold in its coefficient. Even {0}3 describes a tree of height three.
             if (Tokens.HOP.equals(key) || Placement.HOP_ALIAS.equals(key)) return value;
             if (value.indexOf(';') < 0 && (!value.startsWith("{") || value.indexOf('}') == value.length() - 1))
@@ -3290,7 +3212,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
         /**
          * THE TEMPLATES A QUERY HOLDS AS THE URI'S OWN: a {@code ${...}} anywhere but in the value of an instruction
-         * signature's {@code dom=}, {@code rng=} or {@code args=}, a query that states a dom or a rng, whose templates
+         * signature's {@code dom=} or {@code rng=}, a query that states a dom or a rng, whose templates
          * are the signature's, computed as a call binds (Inst.Helper.computedType), never expanded as a uri's (Marko,
          * 2026-12-30: "outE?${*a}{*}<=rec(uri::T@a)"). Any other query's are its own, an args= value's among them
          * ({@code <http://api.com/get?args=${q}>}).
@@ -3304,8 +3226,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             final Matcher matcher = MERGE_PATTERN.matcher(query);
             while (matcher.find()) {
                 final int pair = query.lastIndexOf('&', matcher.start()) + 1;
-                if (!signature || (!query.startsWith(DOM + "=", pair) && !query.startsWith(RNG + "=", pair)
-                        && !query.startsWith(ARGS + "=", pair)))
+                if (!signature || (!query.startsWith(DOM + "=", pair) && !query.startsWith(RNG + "=", pair)))
                     templates.add(matcher.group(1));
             }
             return templates;
@@ -3672,6 +3593,20 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
             // Quick check: does this fURI contain templates?
             final boolean hasTemplates = furiParse.contains("${");
+            // Match the outer components separately when a slot carries its own type bracket.
+            final int open = furiParse.indexOf('[');
+            if (open >= 0 && furiParse.indexOf('[', open + 1) >= 0 && Helper.nestedPolyBracket(furiParse)) {
+                final int start = Helper.polyOpen(furiParse, furiParse.length());
+                int depth = 1;
+                for (int i = start + 1; i < furiParse.length(); i++) {
+                    if ('[' == furiParse.charAt(i)) depth++;
+                    if (']' == furiParse.charAt(i) && --depth == 0) {
+                        final String inner = furiParse.substring(start + 1, i);
+                        return parse(furiParse.substring(0, start) + "[,]" + furiParse.substring(i + 1), value)
+                                .poly(splitBranchElements(inner));
+                    }
+                }
+            }
             final Matcher matcher = hasTemplates ? (value ? VALUE_TEMPLATE_PATTERN : FURI_TEMPLATE_PATTERN).matcher(furiParse) :
                     (value ? VALUE_PATTERN : FURI_PATTERN).matcher(furiParse);
 
@@ -4218,7 +4153,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 }
             }
 
-            // Extract templates from QUERY, but a signature's own (dom=, rng=, args=), computed as its call binds
+            // Extract templates from QUERY, but a signature's own (dom=, rng=), computed as its call binds
             if (queryStr != null)
                 for (final String template : Singleton.queryTemplates(queryStr))
                     templates.add(Tuple.Pair.with(Component.QUERY, template));

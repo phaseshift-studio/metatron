@@ -76,11 +76,11 @@ const HOST_PATTERN = /^((?:[^.]+\.)+)([^.]+\.[^.]+)(?::(\d+))?$/;
 
 /* ---------------------------------------------------------------------------
  * Query ordering — the canonical spelling of a uri's query.
- * rng, dom, args lead (the instruction-signature order), then every other key in
+ * rng and dom lead (the instruction-signature order), then every other key in
  * REVERSE alphabetical order. This is what makes `parse(toString()).toString()`
  * an identity: one fURI has exactly one spelling.
  * ------------------------------------------------------------------------- */
-const Q_LEAD = ['rng', 'dom', 'args'];
+const Q_LEAD = ['rng', 'dom'];
 
 function compareQKeys(lhs, rhs) {
     const lr = Q_LEAD.indexOf(lhs);
@@ -545,11 +545,13 @@ function firstTopLevelBracket(text) {
 /* The `]` that closes the bracket opening at open, skipping ${…}: a template inside the brackets computes entries, and its
    expression may contain a `]` (lst[${[int,int]}]), as the Java FURI_TEMPLATE_PATTERN reads it. */
 function bracketClose(text, open) {
+    let depth = 1;
     for (let i = open + 1; i < text.length; i++) {
         if (text[i] === '$' && text[i + 1] === '{') {
             i = text.indexOf('}', i + 2);
             if (i === -1) return -1;
-        } else if (text[i] === ']') return i;
+        } else if (text[i] === '[') depth++;
+        else if (text[i] === ']' && --depth === 0) return i;
     }
     return -1;
 }
@@ -617,7 +619,7 @@ function polyTemplates(poly, templates) {
 }
 
 /* THE TEMPLATES A QUERY HOLDS AS THE URI'S OWN (the Java fURI.Singleton.queryTemplates): a ${…} anywhere but in the
-   value of an instruction signature's dom=, rng= or args=, a query that states a dom or a rng, whose templates are the
+   value of an instruction signature's dom= or rng=, a query that states a dom or a rng, whose templates are the
    signature's, computed as a call binds; any other query's are its own, an args= value's among them */
 function queryTemplates(query) {
     const signature = /(^|&)(dom|rng)=/.test(query);
@@ -626,7 +628,7 @@ function queryTemplates(query) {
     let m;
     while ((m = re.exec(query))) {
         const pair = query.lastIndexOf('&', m.index) + 1;
-        if (!signature || !/^(dom|rng|args)=/.test(query.slice(pair))) templates.push(m[1]);
+        if (!signature || !/^(dom|rng)=/.test(query.slice(pair))) templates.push(m[1]);
     }
     return templates;
 }
@@ -673,34 +675,6 @@ const Helper = {
         if (segments.length === 1) return segments;
         while (segments.length && segments[segments.length - 1] === '') segments.pop();
         return segments;
-    },
-
-    /* the argument types an args value holds: absent, empty and [] are no arguments, and the body splits on its
-       top-level commas, so a coefficient (A{2,3}), a branch or a poly keeps its own */
-    args(value) {
-        if (value == null) return [];
-        let body = value.trim();
-        if (body.startsWith('[') && body.endsWith(']')) body = body.slice(1, -1);
-        if (body.trim() === '') return [];
-        const args = [];
-        let depth = 0;
-        let start = 0;
-        for (let i = 0; i < body.length; i++) {
-            const ch = body[i];
-            if (ch === '{' || ch === '[') depth++;
-            else if (ch === '}' || ch === ']') depth = Math.max(0, depth - 1);
-            else if (ch === ',' && depth === 0) {
-                args.push(f(body.slice(start, i).trim()));
-                start = i + 1;
-            }
-        }
-        args.push(f(body.slice(start).trim()));
-        return args;
-    },
-
-    /* argument types as the lst-valued text the args component stores: one uri per element, [int,rec] */
-    argsString(args) {
-        return '[' + args.map(String).join(',') + ']';
     },
 
     /* a machine part as written: the anchor, then :: before each label; nothing for none */
@@ -1567,18 +1541,16 @@ class fURI {
         return this.hasQ('rng');
     }
 
-    /* THE ARGUMENT TYPES an instruction signature declares, as the Java args() overloads read and set them: args() reads
-       them in order (none when the key is absent or bare), args(list) or args(type, …) sets them, and an empty list
-       removes the key, so a uri that declares no arguments writes no ?args. hasArgs() tells a bare key from none */
+    /* The instruction bracket carries positional types. [,] declares zero arguments. */
     args(...types) {
-        if (types.length === 0) return Helper.args(this.q('args'));
-        const list = types.length === 1 && (types[0] == null || Array.isArray(types[0])) ? (types[0] || []) : types;
-        if (list.length === 0) return this.hasQ('args') ? this.removeQ('args') : this;
-        return this.q('args', Helper.argsString(list));
+        if (types.length === 0) return this._poly[0] === ',' ? [] : this._poly.map((type) => f(type));
+        if (types.length === 1 && types[0] == null) return this.poly([]);
+        const list = types.length === 1 && Array.isArray(types[0]) ? types[0] : types;
+        return this.poly(list.length === 0 ? [','] : list);
     }
 
     hasArgs() {
-        return this.hasQ('args');
+        return this.hasPoly();
     }
 
     constant() {
@@ -2401,7 +2373,8 @@ function _parse(raw) {
         if (coeffText == null || (coeffText !== '' && !(coeffText.startsWith('{') && coeffText.endsWith('}')
             && (hasTemplates || COEFFICIENT_BODY_RE.test(coeffText.slice(1, -1))))))
             throw new Error('unable to parse ' + s + ' to a furi: a poly closes the uri but for its point');
-        poly = splitBranchElements(rest.slice(ps + 1, close)).map((x) => x.trim()).filter((x) => x !== '');
+        const entries = rest.slice(ps + 1, close);
+        poly = entries.trim() === ',' ? [','] : splitBranchElements(entries).map((x) => x.trim()).filter((x) => x !== '');
         pathStr = rest.slice(0, ps);
     }
     if (coeffText == null) {

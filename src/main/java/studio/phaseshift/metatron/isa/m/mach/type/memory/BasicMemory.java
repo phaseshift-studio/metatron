@@ -309,8 +309,10 @@ public class BasicMemory extends Component.Base implements Memory {
 
     @Override
     public boolean hasSpaceFor(final fURI vid) {
-        return Memory.spaces(this.spaces()).stream().anyMatch(s -> vid.test(s.pattern()))
-                || this.libraries().stream().anyMatch(s -> vid.test(s.pattern()));
+        // Space selection uses the same address as Memory.mostSpecific. The space reads the full signature.
+        final fURI at = vid.basePath();
+        return Memory.spaces(this.spaces()).stream().anyMatch(s -> at.test(s.pattern()))
+                || this.libraries().stream().anyMatch(s -> at.test(s.pattern()));
     }
 
     public Obj read(final fURI vid) {

@@ -42,7 +42,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
  * <p>
  * This is a pure enum test: nothing here leaves the fURI layer. The two properties that matter
  * are that the table is COMPLETE (no constant is left without a signature) and that every written form is one the parser
- * accepts and renders back byte for byte, the {@code args=[...]} component included: these uris are meant to be
+ * accepts and renders back byte for byte, the {@code inst[...]} component included: these uris are meant to be
  * compared against an instruction's contract, so a written form the parser cannot round trip would be a claim nobody could
  * read.
  */
@@ -51,7 +51,7 @@ public class LawTest extends AbstractMetatronTest {
     /**
      * The whole table, one row per constant — the audit list. Each expectation is the signature verbatim, so a
      * reclassification is a deliberate edit to a readable line rather than a silent change of behavior. The
-     * components are in the canonical query order ({@code rng}, then {@code dom}, then {@code args}) because that is
+     * components are in the canonical query order ({@code rng}, then {@code dom}) because that is
      * the order {@link fURI#qString()} renders — the one the shorthand {@code inst?rng<=dom(args)} reads in.
      */
     @ParameterizedTest
@@ -60,20 +60,20 @@ public class LawTest extends AbstractMetatronTest {
             // and the arity-agnostic written form is deliberately absent — a commutative neg or a monoidic element is
             // a category error, not an example.
             // an action reads two sorts too, scalars acting on a carrier (A × S → A, Marko 2026-12-10)
-            "action                 % inst?rng=A&dom=A&args=[A] | inst?rng=A&dom=A{*} | inst?rng=A&dom=A&args=[S]",
-            "window                 % inst?rng=A{*}&dom=A{*}&args=[int] | inst?rng=A{*}&dom=A{*}&args=[int,code]",
+            "action                 % inst[A]?rng=A&dom=A | inst?rng=A&dom=A{*} | inst[S]?rng=A&dom=A",
+            "window                 % inst[int]?rng=A{*}&dom=A{*} | inst[int,code]?rng=A{*}&dom=A{*}",
             "injective              % inst?rng=B&dom=A",
-            "causal                 % inst?rng=A&dom=A&args=[A] | inst?rng=A&dom=A{*}",
-            "commutative            % inst?rng=A&dom=A&args=[A] | inst?rng=A&dom=A{*}",
-            "magmadic               % inst?rng=A&dom=A&args=[A] | inst?rng=A&dom=A{*}",
-            "monoidic               % inst?rng=A&dom=A&args=[A] | inst?rng=A&dom=A{*}",
+            "causal                 % inst[A]?rng=A&dom=A | inst?rng=A&dom=A{*}",
+            "commutative            % inst[A]?rng=A&dom=A | inst?rng=A&dom=A{*}",
+            "magmadic               % inst[A]?rng=A&dom=A | inst?rng=A&dom=A{*}",
+            "monoidic               % inst[A]?rng=A&dom=A | inst?rng=A&dom=A{*}",
             // a binary operation on the carrier — A × A → A: the laws that read an operand equation
-            "anti_distributive      % inst?rng=A&dom=A&args=[A]",
-            "complement             % inst?rng=A&dom=A&args=[A]",
-            "inverse                % inst?rng=A&dom=A&args=[A]",
-            "left_distributive      % inst?rng=A&dom=A&args=[A] | inst?rng=A&dom=A&args=[S]",
-            "modular                % inst?rng=A&dom=A&args=[A]",
-            "right_distributive     % inst?rng=A&dom=A&args=[A] | inst?rng=A&dom=A&args=[S]",
+            "anti_distributive      % inst[A]?rng=A&dom=A",
+            "complement             % inst[A]?rng=A&dom=A",
+            "inverse                % inst[A]?rng=A&dom=A",
+            "left_distributive      % inst[A]?rng=A&dom=A | inst[S]?rng=A&dom=A",
+            "modular                % inst[A]?rng=A&dom=A",
+            "right_distributive     % inst[A]?rng=A&dom=A | inst[S]?rng=A&dom=A",
             // the carrier to itself, the arity stated only by `args` — an ELEMENT law, or a law whose claims
             // span arities: no `args` key at all is the arity-agnostic written form
             "absorbing              % inst?rng=A&dom=A",
@@ -81,13 +81,13 @@ public class LawTest extends AbstractMetatronTest {
             "involution             % inst?rng=A&dom=A",
             "unit                   % inst?rng=A&dom=A",
             // a relation on the carrier — A × A → bool
-            "poset                  % inst?rng=bool&dom=A&args=[A]",
+            "poset                  % inst[A]?rng=bool&dom=A",
             // a graph's steps over its two sorts, vertices V and edges E (Marko, 2026-12-28): a vertex's adjacent vertices,
             // its incident edges and an edge's incident vertices, a labeled step called with zero or more labels L, and an
             // edge's one label
             "incidence              % inst?rng=V{*}&dom=V | inst?rng=E{*}&dom=V | inst?rng=V{*}&dom=E",
             "directed_incidence     % inst?rng=V{*}&dom=V | inst?rng=E{*}&dom=V | inst?rng=V{*}&dom=E",
-            "labeled_incidence      % inst?rng=V{*}&dom=V&args=[L{*}] | inst?rng=E{*}&dom=V&args=[L{*}] | inst?rng=V{*}&dom=E&args=[L{*}] | inst?rng=L&dom=E",
+            "labeled_incidence      % inst[L{*}]?rng=V{*}&dom=V | inst[L{*}]?rng=E{*}&dom=V | inst[L{*}]?rng=V{*}&dom=E | inst?rng=L&dom=E",
             "boolean_adjacency      % inst?rng=V{*}&dom=V",
             // a fold — A{*} → A: the reducer's distributivity, and the closure it iterates
             "semi_right_distributive% inst?rng=A&dom=A{*}",
@@ -110,8 +110,8 @@ public class LawTest extends AbstractMetatronTest {
             final String rendered = signature.toString();
             assertEquals(rendered, f(rendered).toString());   // the table itself is parseable, written as written
             // the args component, which is where the operand types live, survives the parser
-            final List<String> expectedArgs = rendered.contains("args=[")
-                    ? List.of(rendered.substring(rendered.indexOf("args=[") + "args=[".length(), rendered.lastIndexOf(']')).split(","))
+            final List<String> expectedArgs = rendered.contains("[")
+                    ? List.of(rendered.substring(rendered.indexOf('[') + 1, rendered.lastIndexOf(']')).split(","))
                     : List.<String>of();
             assertEquals(expectedArgs, argText(signature.args()));
             assertEquals(argText(signature.args()), argText(f(rendered).args()));
@@ -121,7 +121,7 @@ public class LawTest extends AbstractMetatronTest {
     /**
      * The table is COMPLETE, and every entry obeys the canonical written form rules: the carrier is the poly variable
      * {@code A} (never {@code #}, which would flip {@link fURI#hasPattern()} for a query value), no {@code args} key is
-     * written when there are no arguments, and a uri carrying arguments writes exactly one {@code args=[...]} key.
+     * written when there are no arguments, and a uri carrying arguments writes exactly one {@code inst[...]} key.
      */
     @Test
     void everyLawAnswersASignature() {
@@ -131,12 +131,8 @@ public class LawTest extends AbstractMetatronTest {
             final String rendered = signature.toString();
             assertFalse(rendered.contains("#"), law + " writes its carrier with #, which flips hasPattern()");
             assertFalse(signature.hasPattern(), law + " should declare no wildcard: " + rendered);
-            assertFalse(rendered.contains("args=[]"), law + " writes an empty args component: " + rendered);
-            assertFalse(rendered.contains("args=]"), law + " writes a malformed args component: " + rendered);
-            assertEquals(signature.hasArgs(), rendered.contains("args=["),
-                    law + " carries args off the table: " + rendered);
-            assertEquals(signature.hasArgs() ? 1 : 0, countArgsKeys(rendered),
-                    law + " writes the wrong number of args keys: " + rendered);
+            assertFalse(signature.hasQ("args"));
+            assertEquals(signature.hasArgs(), rendered.contains("["), rendered);
             // the parser is the judge: parse, render, parse again -- every form must be stable
             final fURI parsed = f(rendered);
             assertEquals(rendered, parsed.toString(), law + " does not render back as written: " + rendered);
@@ -164,11 +160,4 @@ public class LawTest extends AbstractMetatronTest {
         return args.stream().map(fURI::toString).toList();
     }
 
-    private static int countArgsKeys(final String furi) {
-        int count = 0;
-        for (final String component : furi.substring(furi.indexOf('?') + 1).split("&"))
-            if (component.startsWith("args="))
-                count++;
-        return count;
-    }
 }

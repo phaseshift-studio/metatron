@@ -411,7 +411,7 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
             [1,'two',/three]   % {"_bid":"/m/lst","_tid":{"uri":"/m/lst"},"_value":[1,"two",{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"/three"}]}
             [a=>1]             % {"_bid":"/m/rec","_tid":{"uri":"/m/rec"},"_value":[[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"a"},1]]}
             int::29@/usr/age   % {"_bid":"/m/int","_tid":{"uri":"/m/int"},"_vid":{"uri":"/usr/age"},"_value":29}
-            /m/inst/plus(1)    % {"_bid":"/m/inst","_tid":{"uri":"/m/inst/plus?args=[/m/int]"},"_value":{"args":{"_bid":"/m/lst","_tid":{"uri":"/m/lst"},"_value":[1]}}}
+            /m/inst/plus(1)    % {"_bid":"/m/inst","_tid":{"uri":"/m/inst/plus[/m/int]"},"_value":{"args":{"_bid":"/m/lst","_tid":{"uri":"/m/lst"},"_value":[1]}}}
             int::T             % {"_bid":"/m/type","_tid":{"uri":"/m/int"},"_vid":{"uri":"/m/int"},"_value":{}}
             """)
     public void testLosslessEncoding(final String mtron, final String json) {

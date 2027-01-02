@@ -445,7 +445,7 @@ public interface Typer extends Component, Compiler.Stage<Code> {
          * A declaration read prefers the written signature over a wider coefficient of the same argument type.
          */
         private static int argumentRank(final List<fURI> requested, final Inst inst) {
-            final fURI signature = MInst.signature(inst.tid().removeQ(ARGS), inst.args());
+            final fURI signature = MInst.signature(inst.tid().polyLess(), inst.args());
             if (!signature.hasArgs()) return Integer.MAX_VALUE;
             final List<fURI> declared = signature.args();
             if (requested.size() != declared.size()) return Integer.MAX_VALUE;

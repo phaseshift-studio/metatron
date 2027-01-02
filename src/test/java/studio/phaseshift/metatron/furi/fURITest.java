@@ -2097,7 +2097,7 @@ public class fURITest extends AbstractMetatronTest {
 
     /**
      * A SIGNATURE'S TEMPLATE IS THE SIGNATURE'S, NOT THE URI'S (Marko, 2026-12-30: "outE?${*a}{*}<=rec(uri::T@a)"): a
-     * {@code ${...}} in the value of an instruction signature's dom, rng or args, a query that states a dom or a rng, is
+     * {@code ${...}} in the value of an instruction signature's dom or rng, a query that states a dom or a rng, is
      * computed as the call binds, so the uri holds no template of its own there, read whole or built by qString (the
      * parser builds a call's tid so); a template anywhere else in a query is the uri's. Each row: a uri % its
      * templates. The rows are shared with the JS port, whose test reads the same file.
@@ -3378,29 +3378,24 @@ public class fURITest extends AbstractMetatronTest {
     }
 
 
-    /**
-     * The {@code args} component: the argument TYPES an instruction signature carries — one uri text per element
-     * inside a SINGLE lst-valued query key. The LIST reader answers empty for an absent component, for a bare
-     * {@code args} key and for {@code args=[]}; the CLAIM is read by {@link fURI#hasArgs()}, which follows the KEY —
-     * a bare key declares ZERO arguments, which is not the same as stating no argument claim at all.
-     */
+    /** The empty bracket and an absent bracket have different arity claims. */
     @ParameterizedTest
     @CsvSource(value = {
             "/m/inst?dom=int&rng=str                    | -       | false",  // absent: no argument claim
-            "/m/inst?dom=int&rng=str&args=[]            | -       | true",   // an empty body IS a claim of zero
-            "/m/inst?dom=int&rng=int&args               | -       | true",   // the canonical zero: the bare key
-            "/m/inst?dom=int&rng=int&args=[int]         | int     | true",   // one argument
-            "/m/inst?dom=int&rng=rec&args=[int,rec]     | int,rec | true",   // two arguments, in order
-            "/m/inst?dom=A{*}&rng=B{*}&args=[B]         | B       | true",   // a generic (poly) argument type
-            "/m/inst?args=[/m/int,A]                    | /m/int,A| true",   // a path type beside a generic
-            "/m/inst?args=[A{2,3}]                      | A{2,3}  | true",   // a coefficient's comma is not a separator
+            "/m/inst[,]?dom=int&rng=str            | -       | true",   // an empty body IS a claim of zero
+            "/m/inst[,]?dom=int&rng=int               | -       | true",   // the canonical zero: the empty bracket
+            "/m/inst[int]?dom=int&rng=int         | int     | true",   // one argument
+            "/m/inst[int,rec]?dom=int&rng=rec     | int,rec | true",   // two arguments, in order
+            "/m/inst[B]?dom=A{*}&rng=B{*}         | B       | true",   // a generic (poly) argument type
+            "/m/inst[/m/int,A]                    | /m/int,A| true",   // a path type beside a generic
+            "/m/inst[A{2,3}]                      | A{2,3}  | true",   // a coefficient's comma is not a separator
     }, delimiter = '|')
     void testArgs(final String furi, final String expected, final boolean claims) {
         final fURI signature = f(furi);
         final List<fURI> args = signature.args();
         assertEquals("-".equals(expected.trim()) ? "" : expected.trim(), String.join(",", args.stream().map(fURI::toString).toList()));
         assertEquals(claims, signature.hasArgs());
-        assertTrue(signature.qMap().keySet().stream().filter(ARGS::equals).count() <= 1, "one args key, never repeated");
+        assertFalse(signature.hasQ(ARGS));
         // rendering is stable: parse(toString()).toString() equals toString()
         final fURI reparsed = f(signature.toString());
         assertEquals(signature.toString(), reparsed.toString());
@@ -3422,25 +3417,21 @@ public class fURITest extends AbstractMetatronTest {
      */
     @Test
     void testArgsPoly() {
-        final fURI signature = f("/m/inst?dom=A{*}&rng=B{*}&args=[B]");
+        final fURI signature = f("/m/inst[B]?dom=A{*}&rng=B{*}");
         assertEquals(1, signature.args().size());
         assertTrue(signature.args().getFirst().isGeneric());
         assertEquals(f("B"), signature.args().getFirst());
-        // parsed in dom-then-rng, rendered in the canonical order: rng, dom, then args
-        assertEquals("/m/inst?rng=B{*}&dom=A{*}&args=[B]", signature.toString());
+        // parsed in dom-then-rng, rendered in the canonical order: rng, then dom
+        assertEquals("/m/inst[B]?rng=B{*}&dom=A{*}", signature.toString());
         // dom/rng order in the query is not semantic, so a uri writing them the other way is the SAME signature
         assertEquals(signature, f("/m/inst?rng=B{*}&dom=A{*}").args(f("B")));
     }
 
-    /**
-     * An empty argument list is OMITTED — never {@code ?args=[]} — so a uri carrying no arguments renders and
-     * hashes exactly as it did before the component existed, no matter which route built it.
-     */
     @Test
-    void testArgsOmittedWhenEmpty() {
+    void testArgumentBracketErasure() {
         final fURI signature = f("/m/inst?dom=int&rng=int");
         assertEquals("/m/inst?rng=int&dom=int", signature.toString());
-        final fURI emptied = signature.args(List.of());
+        final fURI emptied = signature.polyLess();
         assertEquals(signature, emptied);
         assertEquals(signature.hashCode(), emptied.hashCode());
         assertEquals("/m/inst?rng=int&dom=int", emptied.toString());
@@ -3449,9 +3440,9 @@ public class fURITest extends AbstractMetatronTest {
         assertEquals(List.of(), emptied.args());
         // setting arguments and then clearing them returns to the very same component set
         final fURI set = signature.args(List.of(f("int"), f("rec")));
-        assertEquals(f("/m/inst?rng=int&dom=int&args=[int,rec]"), set);
-        assertEquals(signature, set.args(List.of()));
-        assertEquals("/m/inst?rng=int&dom=int", set.args(List.of()).toString());
+        assertEquals(f("/m/inst[int,rec]?rng=int&dom=int"), set);
+        assertEquals(signature, set.polyLess());
+        assertEquals("/m/inst?rng=int&dom=int", set.polyLess().toString());
     }
 
     /**
@@ -3460,7 +3451,7 @@ public class fURITest extends AbstractMetatronTest {
      */
     @Test
     void testArgsEqualsAcrossRoutes() {
-        final fURI parsed = f("/m/inst?dom=int&rng=int&args=[int,rec]");
+        final fURI parsed = f("/m/inst[int,rec]?dom=int&rng=int");
         final fURI builtList = f("/m/inst?dom=int&rng=int").args(List.of(f("int"), f("rec")));
         final fURI builtVarargs = f("/m/inst?dom=int&rng=int").args(f("int"), f("rec"));
         assertEquals(parsed, builtList);
@@ -3469,8 +3460,8 @@ public class fURITest extends AbstractMetatronTest {
         assertEquals(parsed.hashCode(), builtVarargs.hashCode());
         assertEquals(parsed.toString(), builtList.toString());
         assertEquals(parsed.args(), builtVarargs.args());
-        assertNotEquals(parsed, f("/m/inst?dom=int&rng=int&args=[rec,int]"));
-        assertNotEquals(parsed, f("/m/inst?dom=int&rng=int&args=[int]"));
+        assertNotEquals(parsed, f("/m/inst[rec,int]?dom=int&rng=int"));
+        assertNotEquals(parsed, f("/m/inst[int]?dom=int&rng=int"));
     }
 
 

@@ -168,7 +168,7 @@ public final class Bsp {
         if (null == key)
             return null;
         args.put(key, code(List.of(partition)));
-        return instB(repeat.tid().removeQ(ARGS), rec(args));
+        return instB(repeat.tid().polyLess(), rec(args));
     }
 
     /**

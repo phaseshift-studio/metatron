@@ -497,7 +497,7 @@ public interface Inst extends PolyProcess<Inst, Triplet<Poly, Inst.f, Obj>> {
         }
         // find all other insts of the same name: a domain coefficient they all share can be hard coded into the
         // compilation (ONE GRAIN, STATED, below)
-        // A call's args query describes its supplied values. This fallback still needs to find the declaration.
+        // A call's bracket describes its supplied values. This fallback still needs to find the declaration.
         Obj resolved2 = Machine.read(Helper.operationTid(this.tid()));
         // THE CONTRACTS THAT TAKE THEIR LHS WHOLE ARE ITS OWN KIND'S (2026-12-18): plus takes one int at a time and a
         // bag of rels or each rec whole, so its grains mix, and a plus whose argument computes reached the executor
@@ -919,29 +919,9 @@ public interface Inst extends PolyProcess<Inst, Triplet<Poly, Inst.f, Obj>> {
             return MInst.instC(ID_INST_TID, lst(), lhs -> lhs).selfVID(vid).as();
         }
 
-        /**
-         * THE FULL SIGNATURE — the inst with its declared argument types written into its tid ({@code args=[...]}, or
-         * the bare {@code args} key when it declares none), so its contract is complete: {@code A x B -> C}.
-         * <p>
-         * EXPLICIT AND FLAG-FREE: it applies {@code MInst.signature}'s rule regardless of
-         * {@code MInst.ARGS_IN_TID}, which is the mint-time convenience switch — so a caller can complete a signature
-         * where it matters without encoding every tid in the VM. Idempotent: an inst whose tid already carries
-         * {@code args} is returned as it stands, and an inst with no argument Poly states no claim and is unchanged.
-         *
-         * @param inst the instruction to complete
-         * @return the inst carrying its declared argument types, or {@code inst} when it claims no arguments
-         */
-        /**
-         * THE OPERATION'S ADDRESS — the tid with its {@code args} component removed. The component states the DECLARED
-         * argument types (a rendering of the args poly), and an instruction's IDENTITY is its operation: matching,
-         * equality and hashing compare through this, while the contract itself is read from {@code args()}. A tid
-         * that declares no arguments answers itself, so the call is free with {@code MInst.ARGS_IN_TID} off.
-         *
-         * @param tid the instruction's tid
-         * @return the tid without its {@code args} component
-         */
+        /** The operation retains its domain and range when its argument bracket is erased. */
         public static fURI operationTid(final fURI tid) {
-            return null == tid || !tid.hasQ(ARGS) ? tid : tid.removeQ(ARGS);
+            return null == tid || !tid.hasArgs() ? tid : tid.polyLess();
         }
 
         /**
@@ -1232,8 +1212,8 @@ public interface Inst extends PolyProcess<Inst, Triplet<Poly, Inst.f, Obj>> {
         }
 
         /**
-         * WHAT AN INSTRUCTION IS UNIQUE UP TO, its body aside (Marko, 2026-12-26: tid?dom&rng&args): its tid with the
-         * argument types its args hold, which the tid states itself only while {@link MInst#ARGS_IN_TID} is on. An
+         * WHAT AN INSTRUCTION IS UNIQUE UP TO, its body aside (Marko, 2026-12-26: tid[args]?dom&rng): its tid with the
+         * argument types its args hold, which the tid states itself. An
          * argument list no signature can state leaves the tid as written ({@link MInst#signature}).
          */
         public static fURI signature(final Inst inst) {
@@ -1261,7 +1241,7 @@ public interface Inst extends PolyProcess<Inst, Triplet<Poly, Inst.f, Obj>> {
             final List<Obj> unfolded = Type.Helper.unfold(call.args().lstValue(), declaration.args().lstValue());
             if (null == unfolded) return null;
             final Inst structured = declaration.args(lst(unfolded));
-            return declaration.tid().hasQ(ARGS) ? fullSignature(structured) : structured;
+            return declaration.tid().hasArgs() ? fullSignature(structured) : structured;
         }
 
         /**
@@ -1882,14 +1862,8 @@ public interface Inst extends PolyProcess<Inst, Triplet<Poly, Inst.f, Obj>> {
         }
 
         /**
-         * Does this candidate's DECLARED argument contract admit the user's arguments? A candidate that declares no
-         * argument types claims nothing and admits anything. One that declares them claims an arity and a base type
-         * per position: the user's argument at that position must have that base form; a generic or undeclared
-         * declared type admits anything there, and an argument whose type cannot be read (a nested call) admits.
-         * <p>
-         * The declaration is the {@code args} query component of the candidate's tid ({@code inst?…&args=[int,rec]},
-         * written when it was minted under {@code MInst.ARGS_IN_TID}); an inst whose tid carries none declares
-         * nothing.
+         * The candidate's poly bracket declares its argument types in order. A missing bracket
+         * leaves the arity open. An empty bracket declares zero arguments.
          * <p>
          * A SLOT ADMITS WHAT CONFORMS TO IT, by the type hierarchy and then by structure — never by name. A name is
          * the carrier's own written form and states nothing about refinement, so name comparison refused exactly the
@@ -1906,15 +1880,12 @@ public interface Inst extends PolyProcess<Inst, Triplet<Poly, Inst.f, Obj>> {
          * @return false only when the declaration claims an arity or a base type the call's arguments contradict
          */
         public static boolean admitsArgs(final Inst candidate, final Inst user) {
-            // hasQ first: args() PARSES the query body, and an instset minted with the flag off (the common case) has
-            // no key at all, so the gate must cost one lookup, not a parse, per candidate
-            if (null == candidate || null == user || null == candidate.tid() || !candidate.tid().hasQ(ARGS))
+            if (null == candidate || null == user || null == candidate.tid() || !candidate.tid().hasArgs())
                 return true;
             // OPEN-KEYED ARGS admit any caller structure and arity: the keys are the caller's, and the declaration
             // states only their type (see {@link #isOpenArgs(Poly)}).
             if (isOpenArgs(candidate.args())) return true;
-            // a BARE `args` key DECLARES ZERO arguments — a claim, which is why the gate is hasQ and not isEmpty: no
-            // key at all is "no argument claim" and admits anything (the early return above)
+            // An explicit empty bracket admits no supplied arguments.
             final List<fURI> declared = candidate.tid().args();
             final Poly<?, ?> given = user.args();
             if (null == given || !given.isLst()) return true; // a named (rec-structured) call states no order to read

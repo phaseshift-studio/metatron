@@ -2736,13 +2736,7 @@ public final class mInsts {
                             if (Machine.current().instset().rewrites().stream()
                                     .noneMatch(pooled -> pooled.tid().equals(rewrite.tid())))
                                 throw MTronException.of("only a rewrite of the pool is switched off, not %s", rewrite);
-                            // the shadow is the rewrite's own tid, exactly: instC signs a tid with the args it mints
-                            // (MInst.ARGS_IN_TID), so the shadow's one rec read args=[rec], another identity than a
-                            // rewrite that
-                            // declares none (gremlin_pushdown, branch_collapse), and the access point filed it beside the
-                            // rewrite, which
-                            // kept firing. only a rewrite that carries one rec of rules (law_absorbing) agreed, by
-                            // accident
+                            // Keep the original signature. The shadow's rec is internal to the rewrite.
                             return instC(rewrite.tid(), lst(rec(uri(INACTIVE), rewrite)), (code, shadow) -> code)
                                     .selfTID(rewrite.tid());
                         })

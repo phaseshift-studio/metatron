@@ -461,7 +461,6 @@ function generateInstHead(inst, form, declaration) {
     if (rng !== '' || dom !== '') params += rng + '<=' + dom;
     for (const [k, v] of tid.qMap()) {
         if (k === 'rng' || k === 'dom') continue;
-        if (k === 'args' && !inst.args().isNoObj()) continue;
         if (params !== '') params += '&';
         params += k;
         if (v != null && v !== '') params += '=' + v;

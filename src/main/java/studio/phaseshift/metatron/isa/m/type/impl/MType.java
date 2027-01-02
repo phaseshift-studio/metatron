@@ -120,7 +120,7 @@ public class MType extends MObj implements Type {
      */
     private static final ThreadLocal<Set<String>> RESOLVING = ThreadLocal.withInitial(LinkedHashSet::new);
 
-    private static final Set<fURI> POLY_BASE_TYPES = Set.of(LST_TID, REC_TID, REL_TID, TYPE_TID);
+    private static final Set<fURI> POLY_BASE_TYPES = Set.of(LST_TID, REC_TID, REL_TID, TYPE_TID, INST_TID);
 
     private static Type checkPolyPoly(final Type type) {
         if (!type.vid().hasPoly() && !type.tid().hasPoly())

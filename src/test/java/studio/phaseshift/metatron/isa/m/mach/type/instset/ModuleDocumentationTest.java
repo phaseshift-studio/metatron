@@ -49,8 +49,8 @@ class ModuleDocumentationTest extends AbstractMetatronTest {
                   s:inst/step?int<=int(n=>int::T){plus(*n)}
                 ]]@s:;
                 docs::[desc=>'Advance.',dom=>'Initial value.',rng=>'Final value.',
-                       args=>[n=>'Step size.'],example=>['2.s:step(3)']]@<s:inst/step?int<=int&args=[/m/int]&docq>;
-                decs::[form=>mapper]@<s:inst/step?int<=int&args=[/m/int]&decq>
+                       args=>[n=>'Step size.'],example=>['2.s:step(3)']]@<s:inst/step[/m/int]?int<=int&docq>;
+                decs::[form=>mapper]@<s:inst/step[/m/int]?int<=int&decq>
                 """);
         Machine.evaluate("fsspace::[pattern=>fixture:#,q=>[mimeq::[=>]],route=>[fixture:=><" + this.directory
                 + ">]]@~::mem/space/fixture");

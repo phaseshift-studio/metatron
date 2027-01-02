@@ -455,7 +455,7 @@ public interface mInstSetCases {
             "1.throw('bad');5                                                       % {fail::['bad'],5}",
             "1.throw('bad').catch(_);5                                              % 5",
             // A protocol contributes its own callers after the path frame.
-            "1.plus(1).throw('bad').catch(_).path().has('apply_inst: /m/inst/path[?]rng=/m/str&dom=/m/fail').count() % 1",
+            "1.plus(1).throw('bad').catch(_).path().has('apply_inst: /m/inst/path\\x5b,\\x5d[?]rng=/m/str&dom=/m/fail').count() % 1",
     }, delimiter = '%')
     default void testFailureCatch(final String code, final String expected) {
         checkExpression(code, expected);
@@ -508,8 +508,8 @@ public interface mInstSetCases {
     @ParameterizedTest
     @CsvSource(value = {
             "[plus(2).plus(2)]==[tid()]                                       % [/m/code]",
-            "[|(plus(2).plus(2))]==[tid()]                                    % [/m/inst/block?args=[/m/code]]",
-            "[plus(2)]==[tid()]                                               % [/m/inst/plus?args=[/m/int]]",
+            "[|(plus(2).plus(2))]==[tid()]                                    % [/m/inst/block[/m/code]]",
+            "[plus(2)]==[tid()]                                               % [/m/inst/plus[/m/int]]",
             "[plus(2).plus(2)]==[as(lst::T)]                                  % [[plus(2),plus(2)]]",
             "[plus(2).plus(2)]==[as(lst::T)]==[as(code::T)]                   % [plus(2).plus(2)]",
             // an instruction's span is laid along code, so the cast lays its run out as the steps it compresses: the

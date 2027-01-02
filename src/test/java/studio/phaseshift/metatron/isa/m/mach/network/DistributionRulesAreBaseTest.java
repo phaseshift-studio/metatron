@@ -196,7 +196,7 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
         checkEquality(LOG, ObjmtronSerializer.parse(shipped.trim()).asCode().tryToInst(), cut.arg(1), true);
         // AS WRITTEN: the types the tail states aside, it is the written tail, instruction for instruction
         final Function<List<Inst>, Code> untyped = insts -> code(insts.stream()
-                                                                         .map(inst -> (Inst) instB(inst.tid().removeQ(DOM).removeQ(RNG).removeQ(ARGS), inst.args())).toList());
+                                                                         .map(inst -> (Inst) instB(inst.tid().removeQ(DOM).removeQ(RNG).polyLess(), inst.args())).toList());
         checkEquality(LOG, untyped.apply(written.insts().subList(nomadic + 1, written.insts().size())),
                       untyped.apply(cut.arg(1).asCall().insts()), true);
     }

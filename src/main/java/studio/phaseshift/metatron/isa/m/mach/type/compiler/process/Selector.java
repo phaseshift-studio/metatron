@@ -100,7 +100,7 @@ public interface Selector extends Component {
             final Map<Obj, Obj> frame = user.args().asRec().jvm();
             final Obj on = frame.get(uri(LHS));
             final Obj args = frame.get(uri(ARGS));
-            final fURI tid = user.tid().removeQ(ARGS);
+            final fURI tid = user.tid().polyLess();
             final Inst call = instB(tid, args.isPolyStruct() ? args.asPoly() : lst(args));
             return instC(
                     tid.dom(ALL.maybe()).rng(ALL.maybeSome()).addQ(BLOCK),

@@ -182,7 +182,7 @@ public final class jsonldInstSet extends AbstractInstSet {
     }
 
     private static boolean plain(final Inst inst) {
-        return inst.tid().s().isOne() && inst.tid().p().isOne() && Set.of(DOM, RNG, ARGS).containsAll(inst.tid().qMap().keySet());
+        return inst.tid().s().isOne() && inst.tid().p().isOne() && Set.of(DOM, RNG).containsAll(inst.tid().qMap().keySet());
     }
 
     private static boolean builtin(final fURI op, final Inst inst) {

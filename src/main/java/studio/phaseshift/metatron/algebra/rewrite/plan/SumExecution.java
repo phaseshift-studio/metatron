@@ -188,7 +188,7 @@ public final class SumExecution {
             final Obj place = part.atDirect(PLACE);
             final boolean home = BranchInst.home(place.uriValue());
             final fURI target = part.ref().asInst().arg(0).uriValue();
-            final List<Inst> body = new ArrayList<>(List.of(instB(program.insts().getFirst().tid().removeQ(ARGS),
+            final List<Inst> body = new ArrayList<>(List.of(instB(program.insts().getFirst().tid().polyLess(),
                     lst(uri(fURI.Helper.sum(target.branches().map(structure.referencer()::read))))), fold));
             Shard.hop(body, home ? jnt(0) : null);
             final Code lane = code(body);

@@ -68,11 +68,11 @@ public class LatticeReadTest extends AbstractInstSetTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "/m/inst/select?dom=/m/uri&args=[/m/rec] % /m/rec",
-            "/m/inst/select?dom=/m/uri&args=[/m/lst] % /m/lst",
-            "/m/inst/select?dom=/m/uri&args=[/m/int] % none",
-            "/m/inst/select?dom=/m/uri&args % none",
-            "/m/inst/plus?dom=/m/uri&args=[/m/uri] % /m/uri{**}"
+            "/m/inst/select[/m/rec]?dom=/m/uri % /m/rec",
+            "/m/inst/select[/m/lst]?dom=/m/uri % /m/lst",
+            "/m/inst/select[/m/int]?dom=/m/uri % none",
+            "/m/inst/select[,]?dom=/m/uri % none",
+            "/m/inst/plus[/m/uri]?dom=/m/uri % /m/uri{**}"
     })
     void testDeclarationReadAdmitsOnlyTheRequestedArguments(final String address, final String expected) {
         final var requested = f(address);

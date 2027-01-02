@@ -2369,7 +2369,7 @@ public class mInstSet extends AbstractInstSet {
 
     private static boolean plainStep(final Inst step) {
         return !step.hasf() && step.args().isLst() && !step.hasVID() && step.tid().s().isOne() && step.tid().p().isOne()
-                && !step.tid().removeQ(ARGS).hasQ();
+                && !step.tid().polyLess().hasQ();
     }
 
     private static boolean literalFilterArg(final Obj arg) {

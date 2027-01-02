@@ -1035,8 +1035,8 @@ public class mInstSetTest extends AbstractInstSetTest implements mInstSetCases {
     @CsvSource(value = {
             // A SIGNATURE SIDE MAY BE A COEFFICIENT ALONE (Marko, 2026-12-03): the unstated type, #, in that amount, and
             // alone with no <= it is the dom. {0} stays the zero type
-            "[inst?<={*}(){ _ }]==[tid()]                       % [</m/inst?dom=#{*}&args>]",
-            "[inst?{2,3}(){ _ }]==[tid()]                       % [</m/inst?dom=#{2,3}&args>]",
+            "[inst?<={*}(){ _ }]==[tid()]                       % [</m/inst[,]?dom=#{*}>]",
+            "[inst?{2,3}(){ _ }]==[tid()]                       % [</m/inst[,]?dom=#{2,3}>]",
             "[inst?<={*}(){ _ }]==[tid()]                       % [inst?<=#{*}(){ _ }]==[tid()]",
             "[inst?{*}(){ _ }]==[tid()]                         % [inst?<=#{*}(){ _ }]==[tid()]",
             "[inst?{2,3}(){ _ }]==[tid()]                       % [inst?<=#{2,3}(){ _ }]==[tid()]",
@@ -1044,9 +1044,9 @@ public class mInstSetTest extends AbstractInstSetTest implements mInstSetCases {
             "[inst?{*}<={*}(){ _ }]==[tid()]                    % [inst?#{*}<=#{*}(){ _ }]==[tid()]",
             "[inst?int{*}<={*}(){ _ }]==[tid()]                 % [inst?int{*}<=#{*}(){ _ }]==[tid()]",
             "[inst?{0}(){ _ }]==[tid()]                         % [inst?<={0}(){ _ }]==[tid()]",
-            "[inst?{0}<=str(){ _ }]==[tid()]                    % [</m/inst?rng=noobj{0}&dom=/m/str&args>]",
+            "[inst?{0}<=str(){ _ }]==[tid()]                    % [</m/inst[,]?rng=noobj{0}&dom=/m/str>]",
             // a name before the coefficient is an instruction's: abc?{2}(…) is abc with the dom #{2}
-            "[abc?{2}(int::T)]==[tid()]                         % [<abc?dom=#{2}&args=[/m/int]>]",
+            "[abc?{2}(int::T)]==[tid()]                         % [<abc[/m/int]?dom=#{2}>]",
             // a coefficient dom is a barrier: the body meets the whole stream, where an unstated dom meets each member
             "{1,2,3}.inst?<={*}(){ count() }                    % 3",
             "{1,2,3}.inst?{*}(){ count() }                      % 3",

@@ -353,7 +353,7 @@ public class PlanBuilderTest extends AbstractInstSetTest {
     void testALaneStepStatesItsTypes(final String written, final String contract, final String shipped) {
         final Inst stated = Shard.stated(ObjmtronSerializer.parse(written.trim()),
                 "-".equals(contract.trim()) ? null : ObjmtronSerializer.parse(contract.trim()));
-        // minting an instruction signs its args into its tid (MInst.ARGS_IN_TID), which an instruction's text leaves out,
+        // minting an instruction signs its args into its tid, which an instruction's text leaves out,
         // so the step and every instruction in its arguments are compared as they read
         assertEquals(ObjmtronSerializer.parse(shipped.trim()).toString(), stated.toString());
     }

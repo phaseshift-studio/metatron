@@ -53,7 +53,7 @@ public abstract class AbstractfURI implements fURI {
      * The keys that lead the canonical query, in the order the instruction signature names them:
      * {@code inst?rng<=dom(args)} reads rng before dom, and {@code args} is the parenthesized tail.
      */
-    private static final List<String> Q_LEAD = List.of(RNG, DOM, ARGS);
+    private static final List<String> Q_LEAD = List.of(RNG, DOM);
 
     /**
      * the root's machine part, which unlocated data meets a root-anchored pattern as (ruling 9): held once, as test() runs
@@ -1313,8 +1313,8 @@ public abstract class AbstractfURI implements fURI {
      * read of a structure whose order was established at write time.
      * <p>
      * THE ORDER IS THE SIGNATURE'S. A query is read as an instruction's signature — {@code inst?rng<=dom(args)}, the
-     * shorthand for {@code inst?dom=…&rng=…&args=[…]} written as an arrow — and it is stored, hence rendered, in
-     * that same order: {@code rng}, then {@code dom}, then {@code args}, then every remaining key in REVERSE
+     * shorthand for {@code inst[…]?dom=…&rng=…} written as an arrow — and it is stored, hence rendered, in
+     * that same order: {@code rng}, then {@code dom}, then every remaining key in REVERSE
      * ALPHABETICAL (descending natural string) order. {@code rng} precedes {@code dom} because the arrow reads
      * rng-FROM-dom: the result type is named first, the input type after, exactly as {@code a<=b} names its output on
      * the left. Everything else sorts descending rather than ascending so the fixed trio leads and the tail is a

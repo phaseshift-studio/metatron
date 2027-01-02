@@ -229,7 +229,7 @@ public class SpecificitySelector extends Component.Base implements Selector {
                 .filter(apiInst -> !streamDomain || Inst.Helper.admitsIgnoringCoefficient(apiInst, userInst.dom()))
                 // the candidate's DECLARED argument contract is part of its signature: two instructions that differ
                 // only in argument type are told apart here, and one that declares none admits anything (a no-op
-                // for an instset minted with MInst.ARGS_IN_TID off)
+                // for an instset with a signature off)
                 .filter(apiInst -> Inst.Helper.admitsArgs(apiInst, userInst))
                 .map(apiInst -> Tuple.Pair.with(this.scoreSpecificity(lhs, userInst, apiInst), apiInst))
                 .sorted(Comparator.comparingInt((Tuple.Pair<Integer, Inst> scored) -> scored.get0()).reversed())

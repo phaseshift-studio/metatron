@@ -185,9 +185,9 @@ public interface Space extends Addressable, Rec, Closeable {
          * @return the address the store keeps the obj at
          */
         public static fURI key(final fURI address, final Obj obj, final String... taken) {
-            final fURI named = obj.isType() ? address : address.polyLess();
+            final fURI named = obj.isType() || obj.isCall() ? address : address.polyLess();
             return named.qLess(Stream.concat(Stream.of(taken), obj.isCall()
-                    ? Stream.of(Tokens.DOM, Tokens.RNG, Tokens.ARGS)
+                    ? Stream.of(Tokens.DOM, Tokens.RNG)
                     : Stream.<String>empty()).toArray(String[]::new));
         }
 
@@ -202,7 +202,7 @@ public interface Space extends Addressable, Rec, Closeable {
          * @return whether the address names a signature the obj does not keep
          */
         public static boolean replacesSignature(final fURI address, final Obj obj) {
-            return !obj.isCall() && (address.hasDom() || address.hasRng() || address.hasArgs());
+            return !obj.isCall() && !obj.isType() && (address.hasDom() || address.hasRng() || address.hasArgs());
         }
 
         /**
@@ -214,7 +214,7 @@ public interface Space extends Addressable, Rec, Closeable {
          * @return the address a store reads
          */
         public static fURI key(final fURI address) {
-            return address.qLess(Tokens.DOM, Tokens.RNG, Tokens.ARGS);
+            return address.qLess(Tokens.DOM, Tokens.RNG);
         }
 
         /**

@@ -231,7 +231,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
             "<$$/pb/f?dom=int&rng=int> -> 1            % $$/pb/f",
             "<$$/pc/x[int]> -> lst[int]::T             % $$/pc/x[int]",
             "<$$/pd/f?dom=int&rng=int> -> |plus(1)     % $$/pd/f?dom=int&rng=int",
-            "<$$/pe/f?dom=int&rng=int&args=[int]> -> |plus(1) % $$/pe/f?dom=int&rng=int&args=[int]",
+            "<$$/pe/f[int]?dom=int&rng=int> -> |plus(1) % $$/pe/f[int]?dom=int&rng=int",
             "<$$/pf/f?dom=int&rng=int> -> lst[int]::T  % $$/pf/f",
             "<$$/pg/x[int]> -> |plus(1)                % $$/pg/x",
             "<$$/ph/f?dom=int&rng=int> -> |(plus(1).plus(2)) % $$/ph/f?dom=int&rng=int",

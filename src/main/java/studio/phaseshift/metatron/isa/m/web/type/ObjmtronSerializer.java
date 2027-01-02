@@ -648,11 +648,9 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         if (!rng.isEmpty() || !dom.isEmpty()) params.append(rng).append("<=").append(dom);
         tid.qMap().forEach((key, value) -> {
             if (!key.equals(Tokens.RNG) && !key.equals(Tokens.DOM)) {
-                if (!key.equals(ARGS) || inst.args().isNoObj()) {
-                    if (!params.isEmpty()) params.append("&");
-                    params.append(key);
-                    if (null != value && !value.isEmpty()) params.append("=").append(value);
-                }
+                if (!params.isEmpty()) params.append("&");
+                params.append(key);
+                if (null != value && !value.isEmpty()) params.append("=").append(value);
             }
         });
         if (!params.isEmpty()) sb.append("?").append(params);

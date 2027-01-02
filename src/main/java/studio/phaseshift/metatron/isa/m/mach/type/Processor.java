@@ -599,7 +599,7 @@ public interface Processor extends Component {
         private static boolean bodyStep(final Inst step, final Map<fURI, Obj> reads) {
             final fURI op = step.tid().basePath();
             if (!step.tid().s().isOne() || !step.tid().p().isOne() || !step.args().isLst()
-                    || step.tid().qMap().keySet().stream().anyMatch(key -> !ARGS.equals(key))
+                    || step.tid().hasQ()
                     || !localOperation(op))
                 return false;
             // Binding a declaration can execute a missing argument's default against the current frame.

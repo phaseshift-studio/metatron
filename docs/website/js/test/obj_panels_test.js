@@ -2216,24 +2216,24 @@ test('instset panel — an instruction opens at its signature\'s address: the (a
             ['/m/web/inst/ping?/m/math/time<=(uri::T)', '/m/web/inst/format?/m/str<=/m/web/mime/markdown()']);
         cells.forEach((cell) => cell.click());
         assert.deepEqual(opened.map((card) => [card.vid, card.shortTid, card.raw]), [
-            ['/m/web/inst/ping?/m/math/time<=&args=[uri::T]', 'ping', ''],
+            ['/m/web/inst/ping[uri]?/m/math/time<=', 'ping', ''],
             /* no args, no args=[] */
-            ['/m/web/inst/format?/m/str<=/m/web/mime/markdown', 'format', '']]);
+            ['/m/web/inst/format[,]?/m/str<=/m/web/mime/markdown', 'format', '']]);
         /* the doc read is the same address and its docq */
         web[0].children.filter((el) => el.tag === 'button' && el.className !== 'instset-drop-cell')[0].click();
-        assert.equal(sent.at(-1), '*</m/web/inst/ping?/m/math/time<=&args=[uri::T]&docq>');
+        assert.equal(sent.at(-1), '*</m/web/inst/ping[uri]?/m/math/time<=&docq>');
         /* a body is no part of the signature: the row is the head and the args */
         const clstr = await rows('/phaseshift/clstr');
         const clique = clstr[0].children.find((el) => el.className === 'instset-drop-cell');
         assert.equal(clique.textContent, '/phaseshift/clstr/inst/clique?/m/rec<=/m/rec()');
         clique.click();
-        assert.equal(opened.at(-1).vid, '/phaseshift/clstr/inst/clique?/m/rec<=/m/rec');
+        assert.equal(opened.at(-1).vid, '/phaseshift/clstr/inst/clique[,]?/m/rec<=/m/rec');
         /* every form of rng<=dom reads as Java's parser reads it: a side left out is the instruction's own default,
            and a coefficient alone is the unstated type in that amount, written #{n} as Java's writer writes it */
         const forms = await rows('/usr/marko');
         forms.forEach((row) => row.children.find((el) => el.className === 'instset-drop-cell').click());
         assert.deepEqual(opened.slice(-3).map((card) => card.vid),
-            ['/usr/marko/inst/total?<=int&args=[int]', '/usr/marko/inst/pair?#{2}<=#{3}', '/usr/marko/inst/each?<=#{3}']);
+            ['/usr/marko/inst/total[uri]?<=int', '/usr/marko/inst/pair[,]?#{2}<=#{3}', '/usr/marko/inst/each[,]?<=#{3}']);
         /* named args show as Java writes them and are addressed by their values in order (MInst.signature); a sugar
            shows as its sugar and opens the instruction it stands for */
         const machine = await rows('/m');
@@ -2244,13 +2244,13 @@ test('instset panel — an instruction opens at its signature\'s address: the (a
             '!<#{?}>::T', '*uri::T']);
         machineCells.forEach((cell) => cell.click());
         assert.deepEqual(opened.slice(-4).map((card) => [card.vid, card.shortTid]), [
-            ['/m/inst/branch?B{*}<=A{?}&args=[B%7B+%7D::T]', 'branch'],
-            ['/m/inst/repeat?A{*}<=A&monad_out=+&monad_in=+&args=[A%7B*%7D::T,A%7B*%7D::T,bool::T,bool::T]', 'repeat'],
-            ['/m/inst/auto?args=[%3C%23%7B%3F%7D%3E::T]', 'auto'],
-            ['/m/inst/from?args=[uri::T]', 'from']]);
+            ['/m/inst/branch[B{+}]?B{*}<=A{?}', 'branch'],
+            ['/m/inst/repeat[A{*},A{*},bool,bool]?A{*}<=A&monad_out=+&monad_in=+', 'repeat'],
+            ['/m/inst/auto[#{?}]', 'auto'],
+            ['/m/inst/from[uri]', 'from']]);
         /* and its doc is read at that address */
         machine[2].children.filter((el) => el.tag === 'button' && el.className !== 'instset-drop-cell')[0].click();
-        assert.equal(sent.at(-1), '*</m/inst/auto?args=[%3C%23%7B%3F%7D%3E::T]&docq>');
+        assert.equal(sent.at(-1), '*</m/inst/auto[#{?}]?docq>');
         /* a rewrite rule opens at its name */
         const rewrite = (await rows('/m', 'rewrite')).map((row) => row.children.find((el) => el.className === 'instset-drop-cell'));
         assert.deepEqual(rewrite.map((cell) => cell.textContent), ['/m/inst/rewrite/law_bsp']);
@@ -2304,7 +2304,7 @@ test('instset panel — a type opens at its name, a const at its vid, one with n
         /* an instruction led by a {?} span: its address's first query param opens with ? */
         const span = await rows('inst');
         cellOf(span[0]).click();
-        assert.equal(opened.at(-1).vid, '{?}/usr/marko/inst/maybe?args=[1]');
+        assert.equal(opened.at(-1).vid, '{?}/usr/marko/inst/maybe[int]');
     } finally {
         globalThis.document = savedDocument;
     }

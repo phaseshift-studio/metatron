@@ -44,7 +44,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
-import static studio.phaseshift.metatron.Tokens.ARGS;
 import static studio.phaseshift.metatron.Tokens.REL_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.END_INST_TID;
@@ -855,13 +854,11 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
             params.append(rng).append("<=").append(dom);
         tid.qMap().forEach((key, value) -> {
             if (!key.equals(Tokens.RNG) && !key.equals(Tokens.DOM)) {
-                if (!key.equals(ARGS) || inst.args().isNoObj()) {
-                    if (params.length() > 0)
-                        params.append("&");
-                    params.append(key);
-                    if (null != value && !value.isEmpty())
-                        params.append("=").append(value);
-                }
+                if (params.length() > 0)
+                    params.append("&");
+                params.append(key);
+                if (null != value && !value.isEmpty())
+                    params.append("=").append(value);
             }
         });
         if (params.length() > 0)

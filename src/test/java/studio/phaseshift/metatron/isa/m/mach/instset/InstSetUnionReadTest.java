@@ -54,7 +54,6 @@ import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Type;
-import studio.phaseshift.metatron.isa.m.type.impl.MInst;
 import studio.phaseshift.metatron.isa.m.web.parser.ObjJSONSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
@@ -119,7 +118,7 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
                 "the short name and the full address ask the same question");
 
         // ONE INSTRUCTION PER SIGNATURE, EACH HASHED APART (Marko, 2026-12-26): an instruction, its body aside, is unique
-        // up to tid?dom&rng&args, and a uri's query is hashed as equals reads it, so a bag of the largest family bulks by
+        // up to tid[args]?dom&rng, and a uri's query is hashed as equals reads it, so a bag of the largest family bulks by
         // hash: as's overloads once hashed alike, two of them shared a signature, and each read compared every pair
         final List<Obj> casts = Machine.read(AS_INST_TID).stream().toList();
         assertEquals(casts.size(), casts.stream().map(Obj::tid).distinct().count(), "one instruction per signature: " + casts);
@@ -135,7 +134,7 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
         final Machine parent = Machine.current();
         final BasicInstSet parentUnion = (BasicInstSet) parent.instset();
         // WITHIN ONE SET A SIGNATURE IS FILED ONCE, the later in the earlier's place (Marko, 2026-12-26: unique up to
-        // tid?dom&rng&args): a set of its own, so no other test's contract stands in, and two arguments of one type
+        // tid[args]?dom&rng): a set of its own, so no other test's contract stands in, and two arguments of one type
         final fURI once = f("/m/inst/signatureOnce");
         final InstSet level = new AbstractInstSet(mutableMap(uri(PATTERN), uri(ALL)), INSTSET_TID, f("/m/isoSignature")) {};
         level.write(once, contract(once.dom(f("/m/int")).rng(f("/m/int")), 1));
@@ -162,31 +161,22 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
     }
 
     /**
-     * A SIGNATURE STATES THE ARGUMENT TYPES A TID DOES NOT (Marko, 2026-12-26: an instruction, its body aside, is
-     * unique up to tid?dom&rng&args): with {@link MInst#ARGS_IN_TID} off, a str argument and a rec argument share one
-     * tid and are still two instructions, while a second str argument takes the first's place. Filed by the tid alone,
-     * the rec argument took the str argument's place.
+     * Argument types distinguish overloads with equal domains and ranges.
      */
     @Test
-    public void testASignatureStatesTheArgumentTypesATidDoesNot() {
-        final boolean argsInTid = MInst.ARGS_IN_TID;
-        MInst.ARGS_IN_TID = false;
-        try {
-            final fURI name = f("/m/inst/signatureArgs");
-            final fURI tid = name.dom(f("/m/str")).rng(f("/m/str"));
-            final Inst byStr = instC(tid, lst(T(f("/m/str"))), (lhs, inst) -> lhs);
-            final Inst byRec = instC(tid, lst(T(f("/m/rec"))), (lhs, inst) -> lhs);
-            assertEquals(byStr.tid(), byRec.tid(), "with the flag off, the tid states no argument types");
-            final InstSet level =
-                    new AbstractInstSet(mutableMap(uri(PATTERN), uri(ALL)), INSTSET_TID, f("/m/isoArgs")) {};
-            level.write(name, byStr);
-            level.write(name, byRec);
-            assertEquals(2, level.read(name).stream().count(), "a str and a rec argument are two: " + level.read(name));
-            level.write(name, instC(tid, lst(T(f("/m/str"))), (lhs, inst) -> lhs));
-            assertEquals(2, level.read(name).stream().count(), "a second str is the first's: " + level.read(name));
-        } finally {
-            MInst.ARGS_IN_TID = argsInTid;
-        }
+    public void testSignatureDistinguishesOverloads() {
+        final fURI name = f("/m/inst/signatureArgs");
+        final fURI tid = name.dom(f("/m/str")).rng(f("/m/str"));
+        final Inst byStr = instC(tid, lst(T(f("/m/str"))), (lhs, inst) -> lhs);
+        final Inst byRec = instC(tid, lst(T(f("/m/rec"))), (lhs, inst) -> lhs);
+        assertFalse(byStr.tid().equals(byRec.tid()));
+        final InstSet level =
+                new AbstractInstSet(mutableMap(uri(PATTERN), uri(ALL)), INSTSET_TID, f("/m/isoArgs")) {};
+        level.write(name, byStr);
+        level.write(name, byRec);
+        assertEquals(2, level.read(name).stream().count(), "a str and a rec argument are two: " + level.read(name));
+        level.write(name, instC(tid, lst(T(f("/m/str"))), (lhs, inst) -> lhs));
+        assertEquals(2, level.read(name).stream().count(), "a second str is the first's: " + level.read(name));
     }
 
     /**
@@ -258,7 +248,7 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
 
     /**
      * EVERY REWRITE'S SHADOW IS ITS OWN IDENTITY, whatever the rewrite declares. A tid carries the declared argument types
-     * ({@code MInst.ARGS_IN_TID}) and a shadow carries one rec, so only a rewrite of one rec of rules (law_absorbing)
+     * in the bracket and a shadow carries one rec, so only a rewrite of one rec of rules (law_absorbing)
      * agreed with its shadow by accident: one that declares none (branch_collapse, a library's gremlin_pushdown) got a
      * shadow of another tid, which the access point filed beside the rewrite, and the rewrite kept firing.
      */
@@ -437,7 +427,7 @@ public class InstSetUnionReadTest extends AbstractMetatronTest {
                     2,
                     childUnion.read(NAME).stream().count(),
                     "two contracts for one name — an overload is extended, never erased: " + childUnion.read(NAME));
-            // the contract's identity is the OPERATION (dom/rng): a tid minted with MInst.ARGS_IN_TID also declares
+            // the contract's identity is the OPERATION (dom/rng): a tid with a signature also declares
             // its argument types, which must not make a written contract unrecognizable
             assertTrue(
                     childUnion.read(NAME).stream()

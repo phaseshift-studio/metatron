@@ -253,7 +253,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
 
     protected boolean checkPattern(final Obj obj) {
         if (obj.isInst()) {
-            if (obj.tid().isAbsolute() && !obj.tid().test(this.pattern())) {
+            if (obj.tid().isAbsolute() && !obj.tid().polyLess().test(this.pattern())) {
                 LOG.debug("migrating inst at {{b}}%s{{X}} to respective instset: %s", obj.tid(), obj);
                 return false;
             }
@@ -418,10 +418,10 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
     }
 
     /**
-     * AN INSTRUCTION, ITS BODY ASIDE, IS UNIQUE UP TO ITS SIGNATURE (Marko, 2026-12-26: tid?dom&rng&args,
+     * AN INSTRUCTION, ITS BODY ASIDE, IS UNIQUE UP TO ITS SIGNATURE (Marko, 2026-12-26: tid[args]?dom&rng,
      * {@link Inst.Helper#signature}): an instruction whose signature is filed already replaces the filed one where it
      * stands, so a read answers one instruction per signature and never two that tie on everything but their bodies.
-     * The signature states the argument types even where the tid does not ({@link MInst#ARGS_IN_TID} off), so
+     * The signature states the argument types even where the tid does not, so
      * has?str{?}<=str's str and rec arguments are two instructions either way. Across levels and through the access points an
      * entry is still its {@link #identity}, the tid, which a rewrite's shadow shares with the rewrite it switches off
      */
@@ -545,7 +545,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
         if (null != rewrite) return rewrite.tid();
         // instructions — keyed by basePath
         final Set<Inst> insts = INST_TABLE.get(vid.basePath());
-        if (null != insts) for (final Inst inst : insts) if (inst.tid().test(vid)) return inst.tid();
+        if (null != insts) for (final Inst inst : insts) if (matchesSignature(inst.tid(), vid)) return inst.tid();
         return null;
     }
 
@@ -563,11 +563,11 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
                 .forEach(c ->
                                  Machine.current().instset().unregisterRedirect(f(c.vid().name()), c.vid()));
         this.insts().stream()
-                .filter(i -> i.tid().test(this.pattern()))
+                .filter(i -> i.tid().polyLess().test(this.pattern()))
                 .forEach(i ->
                                  Machine.current().instset().unregisterRedirect(f(i.tid().name()), i.tid()));
         this.rewrites().stream()
-                .filter(r -> r.tid().test(this.pattern()))
+                .filter(r -> r.tid().polyLess().test(this.pattern()))
                 .forEach(r ->
                                  Machine.current().instset().unregisterRedirect(f(r.tid().name()), r.tid()));
         super.close();
@@ -619,7 +619,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
             // a branch read keys each arrow by its path below the pattern's head (Space.Helper.rest)
             final fURI head = pattern.isNode() ? null : Space.Helper.head(pattern);
             final Function<fURI, Uri> key = at -> uri(Space.Helper.rest(head, at));
-            final fURI userQueries = pattern.hasArgs() ? pattern.removeQ(ARGS) : pattern;
+            final fURI userQueries = pattern.hasArgs() ? pattern.polyLess() : pattern;
             final Obj result = objs(admitted(pattern, queriedDom, queriedRng)
                                             // The args qualifier matches the declaration. It never replaces the declaration.
                                             .map(i -> userQueries.hasNonDomRngQ()
@@ -656,12 +656,17 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
         return answer;
     }
 
+    /** An operation name selects all its signatures. An explicit bracket selects a contract. */
+    private static boolean matchesSignature(final fURI signature, final fURI pattern) {
+        return (pattern.hasPoly() ? signature : signature.polyLess()).test(pattern);
+    }
+
     private static Obj readTable(final Map<fURI, ? extends Obj> table, final fURI pattern, final Function<fURI, Uri> key) {
         final fURI node = pattern.asNode();
         final List<Map.Entry<fURI, Obj>> matches = new ArrayList<>();
         // synchronizedMap.forEach holds the table lock. Build rels after releasing it: constructing an obj can resolve a type.
         table.forEach((address, value) -> {
-            if (null != address && address.test(node))
+            if (null != address && (value.isObjInst() ? matchesSignature(address, node) : address.test(node)))
                 matches.add(Map.entry(address, value));
         });
         return objs(matches.stream().map(match -> pattern.isNode() ? match.getValue() : rel(key.apply(match.getKey()), match.getValue())));
@@ -757,10 +762,10 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
                     // under the table's lock: a registration that replaces swaps the operation's set (addInstruction),
                     // and a delete from the set it swapped out would be lost
                     INST_TABLE.computeIfPresent(vid.basePath(), (operation, insts) -> {
-                        insts.removeIf(i -> i.tid().test(vid));
+                        insts.removeIf(i -> matchesSignature(i.tid(), vid));
                         return insts;
                     });
-                    REWRITE_TABLE.keySet().removeIf(tid -> tid.test(vid));
+                    REWRITE_TABLE.keySet().removeIf(tid -> matchesSignature(tid, vid));
                     // a type or const is keyed by its vid, as a rewrite is by its tid, so a
                     // noobj at that vid clears it too — without this, deleting a type an
                     // instruction set declared left its table entry behind and every read

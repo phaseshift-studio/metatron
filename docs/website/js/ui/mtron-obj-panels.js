@@ -141,23 +141,16 @@ function spinner(label) {
    unclipped signature strings; a sugar as its [token, instruction] declaration). */
 const SIG_TABLES = ["type", "inst", "rewrite", "const", "sugar"];
 
-function escapeArgs(args) {
-    return args.replace(/[(){}[\]?@<>#&=-]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());
-}
-
-/* AN INSTRUCTION'S ADDRESS, built from the instruction, never read back from its text: its head
-   as Java's generateInstHead writes one ({span}name{point}?rng<=dom: a side left out keeps the
-   instruction's own default, so nothing is filled in) and its args as args=[…], for
-   *<ping?time<=(uri::T)> is a parse error where *<ping?time<=&args=[uri::T]> reads the
-   instruction. Named args (repeat({?}esc=>A{*}::T,code=>A{*}::T)) give their values, in the order
-   Java's MInst.signature encodes them; each slot is written as the table spells it, where
-   signature writes its type id. A sugar (!<#{?}>::T, *uri::T) is the instruction it stands for. */
+/* The table displays the written declaration. Reads use the type ids in slot order. */
 function instAddress(inst) {
     const head = generateInstHead(inst);
     const args = inst.args();
     const slots = args.isRec() ? [...args.js.values()] : (args.isLst() ? args.js : []);
-    if (!slots.length) return head;
-    return head + (topLevelQuestion(head) < 0 ? "?" : "&") + "args=[" + escapeArgs(slots.map((slot) => write(slot)).join(",")) + "]";
+    const types = slots.map((slot) => slot.isType() && slot.vid ? slot.vid : slot.tid);
+    const bracket = "[" + (types.length ? types.join(",") : ",") + "]";
+    const query = topLevelQuestion(head);
+    const end = (query < 0 ? head.length : query) - (inst.tid.p().isOne() ? 0 : String(inst.tid.p()).length + 2);
+    return head.slice(0, end) + bracket + head.slice(end);
 }
 
 /* a row named by its address: a type, a rewrite rule, the instruction a sugar declares */
@@ -297,7 +290,7 @@ register("/m/instset", async function (env, api) {
        standard object card (a docs::/decs:: rec is a read result with its
        own address) */
     function showRead(address, label) {
-        /* *<plus?int<=int&args=[int]&decq>; an address with no query (a base type, /m/str{?})
+        /* *<plus[int]?int<=int&decq>; an address with no query (a base type, /m/str{?})
            opens one, ?decq */
         const readExpr = deref(address + (topLevelQuestion(address) < 0 ? "?" : "&") + label + "q");
         const wear = (text) => {
@@ -4715,7 +4708,7 @@ function paintCode(el, text, form) {
 }
 
 function paintSig(el, text) {
-    /* PLAIN, NOT HIGHLIGHTED: a signature is a uri — `name?rng=…&args=[…]` — and the
+    /* PLAIN, NOT HIGHLIGHTED: a signature is a uri — `name[… ]?rng=…` — and the
        mtron grammar's regexes do not terminate on those spellings (the renderer
        crashed on the [rewrite] click, whose table is 23 of them). the cell reads the
        same in the mono font, and the full signature is its title. */

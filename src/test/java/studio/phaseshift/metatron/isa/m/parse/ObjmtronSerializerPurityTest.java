@@ -262,7 +262,7 @@ public class ObjmtronSerializerPurityTest extends AbstractMetatronTest {
         assertEquals(new String(bytes.write(empty.one()).array()), new String(bytes.write(empty).array()),
                 "and so does the byte serializer");
         // ITS TEXT READS BACK AS THE UNIT, equal in the ring and not in Java: the instruction id{c}(), where Java built an
-        // empty MCode. The byte serializer's unit was </m/inst/id?args>(), which did not parse
+        // empty MCode. The byte serializer's unit was </m/inst/id[,]>(), which did not parse
         checkEquality(LOG, ObjmtronSerializer.parse("id{3}()"), bytes.read(bytes.write(empty.c(cInt.of(3L)))), true);
         checkEquality(LOG, ObjmtronSerializer.parse("[program=>id()]"), bytes.read(bytes.write(holder)), true);
     }

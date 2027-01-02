@@ -950,7 +950,7 @@ public abstract class AbstractMetatronTest {
                     LOG.error("expectation led to failure: %s", actual);
                 if (ex.isUri() && actual.isUri()) {
                     // A TID EXPECTATION NAMES AN ADDRESS. The `args` component is the contract's ARGUMENT TYPES, not a
-                    // part of the operation's identity, so an instset/machinery minted with MInst.ARGS_IN_TID on must
+                    // part of the operation's identity, so an instset/machinery with a signature must
                     // not fail an address assertion (nor make an address assertion pass that names the wrong op).
                     assertEquals(Inst.Helper.operationTid(ex.uriValue()), Inst.Helper.operationTid(actual.uriValue()),
                                  String.format("%s => %s", code, actual));

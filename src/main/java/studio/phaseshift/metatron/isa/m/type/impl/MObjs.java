@@ -361,12 +361,9 @@ public class MObjs implements Objs, AutoCloseable {
         // TODO: messes up at reduction instructions
         // A BAG IS NO LITERAL NOT YET CONSTRUCTED (Marko, 2026-12-26): its tid sums its members', without the mark one
         // of them may have (Tokens.PROTO), as a poly never takes its members' mark
-        try {
-            return fURI.Helper.sum(this.jvm.stream().map(Obj::tid)).c(this.c()).removeQ(PROTO);
-        } catch (final Exception e) {
-            return fURI.Helper.sum(this.jvm.stream().map(Obj::tid)).c(this.c()).removeQ(PROTO);
-        }
-        //  return this.tid;
+        // The members of a bag contribute their operations. Each instruction retains its own argument bracket.
+        return fURI.Helper.sum(this.jvm.stream().map(o -> o.isObjInst() ? o.tid().polyLess() : o.tid()))
+                .c(this.c()).removeQ(PROTO);
     }
 
     @Override

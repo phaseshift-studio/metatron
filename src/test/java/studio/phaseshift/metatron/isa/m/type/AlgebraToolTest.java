@@ -1505,7 +1505,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         // the inverse law is the group operation's: only neg, a unary inverse its structure refuses, is set aside
         checkEquality(
                 LOG,
-                lst(str(INV + ": the law is about inst?rng=A&dom=A&args=[A]")),
+                lst(str(INV + ": the law is about inst[A]?rng=A&dom=A")),
                 lst(report.uncheckable().lstValue().stream()
                             .map(entry -> (Obj) str(entry.asRec().atDirect(uri(ROLE)).uriValue().name() + ": "
                                     + entry.asRec().atDirect(uri(REASON)).strValue()))),

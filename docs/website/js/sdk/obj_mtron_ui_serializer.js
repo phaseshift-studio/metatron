@@ -238,7 +238,6 @@ class UiWriter {
         let params = rng || dom ? rng + '<=' + dom : '';
         for (const [key, value] of tid.qMap()) {
             if (key === 'rng' || key === 'dom') continue;
-            if (key === 'args' && !inst.args().isNoObj()) continue;
             params += (params ? '&' : '') + key + (value != null && value !== '' ? '=' + value : '');
         }
         return params ? head + '?' + params : head;

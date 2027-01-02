@@ -440,9 +440,8 @@ public final class InstBuilder extends AbstractObjBuilder<InstBuilder, Inst> {
         if (null == this.tid)
             throw MTronException.of("tid must be set before creating an inst");
         final fURI composed = null == this.dom || null == this.rng ? this.tid : this.tid.dom(this.dom).rng(this.rng);
-        // the declared ARGUMENT types complete the contract (A x B -> C) in the tid's `args` component — a no-op
-        // unless MInst.ARGS_IN_TID says a tid is where the contract is carried
-        final fURI keyed = MInst.keyed(composed, this.args);
+        // The bracket completes the contract with the argument types.
+        final fURI keyed = MInst.signature(composed, this.args);
         // A DECLARED ALIGN IS THE BINDER'S (Law.align): the contract's operands are taken into the lhs's type as they
         // are bound, so the body computes on them as they come
         final Inst.Alignment alignment = this.laws.contains(Law.align) ?

@@ -822,9 +822,7 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
         if (Tokens.INST_TID.equals(bid)) {
             final JsonObject parts = value.getAsJsonObject();
             final Poly args = (Poly) this.decode(parts.get(Tokens.ARGS));
-            // THE TID IS THE ONE IT WAS WRITTEN WITH: instB and instC key it again (MInst.keyed), which writes a bare
-            // args into the tid of an instruction that declared none (ctor?dom=#{?} read back as ctor?dom=#{?}&args).
-            // An mtron body is its obj, as the parser binds one (mParser: Inst.f.of)
+            // Preserve the written signature even when the argument values differ from the declaration.
             final Inst.f body = parts.has(Tokens.BODY) ? Inst.f.of(this.decode(parts.get(Tokens.BODY))) : null;
             return new MInst(Tuple.Triplet.with(args, body, noobj()), tid, vid);
         } else if (Tokens.CODE_TID.equals(bid)) {

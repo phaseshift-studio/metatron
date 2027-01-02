@@ -108,7 +108,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * <p>APPLICABILITY IS A SIGNATURE MATCH, NEVER A LADDER — {@link #matches} compares {@link Law#wrt()} with the
  * operation's contract (dom/rng with the poly {@code A} standing for the carrier, and arity only when the
  * signature declares {@code args}). A refused claim is a category error, so it answers {@code uncheckable} with
- * the law's structure named ({@code "the law is about inst?rng=bool&dom=A&args=[A]"}), and a declared law is held to the
+ * the law's structure named ({@code "the law is about inst[A]?rng=bool&dom=A"}), and a declared law is held to the
  * same rule ({@code DeclarationValidationTest}).
  */
 public final class AlgebraTool {
@@ -518,7 +518,7 @@ public final class AlgebraTool {
                 if (rewritten != step) return rewritten;
             }
             final Poly<?, ?> args = rewriteReads(step.args(), read, instance).asPoly();
-            if (null != instance && name.toString().startsWith("$") && name.equals(step.tid().removeQ(f(ARGS)))) {
+            if (null != instance && name.toString().startsWith("$") && name.equals(step.tid().polyLess())) {
                 final Obj role = instance.at(uri(name.toString().substring(1)));
                 if (role.isObjInst()) return role.asInst().args(args);
             }
@@ -629,7 +629,7 @@ public final class AlgebraTool {
 
     private static boolean closedEquality(final Inst step) {
         if (!mInstSet.EQ_INST_TID.equals(step.tid().basePath()) || step.hasf()
-                || !mInstSet.EQ_INST_TID.equals(step.tid().removeQ(f(ARGS)))) return false;
+                || !mInstSet.EQ_INST_TID.equals(step.tid().polyLess())) return false;
         final Obj rhs = step.arg(0);
         if (!rhs.isObjCall()) return rhs.isBool() || rhs.isRel() || rhs.isObjs() || rhs.isNoObj();
         final List<Inst> steps = rhs.asCall().insts();
@@ -801,13 +801,13 @@ public final class AlgebraTool {
      *   <li>a carrier law ({@code inst?dom=…&rng=…}) matches when the instruction's {@code dom} and {@code rng}
      *       agree with the signature's, with the poly variable {@code A} standing for the carrier — one
      *       variable, so every {@code A} in the signature must be bound to the SAME carrier type;</li>
-     *   <li>arity is read ONLY from the signature's {@code args} component: {@code args=[A]} demands exactly one
+     *   <li>arity is read ONLY from the signature's bracket: {@code inst[A]} demands exactly one
      *       argument beyond the lhs (a binary operation), while a signature with no {@code args} is
      *       ARITY-AGNOSTIC and matches any arity — an element law, a unary {@code neg}, or a fold. That is what
      *       lets an idempotent {@code zero} and an idempotent {@code or} be the same law.</li>
      * </ol>
      * Each {@code args} element is compared against the instruction's DECLARED argument type when its tid carries
-     * one ({@code inst?…&args=[int]}, minted under {@code MInst.ARGS_IN_TID}) and against the type of the argument
+     * one ({@code inst[int]?…}, in the bracket) and against the type of the argument
      * VALUE otherwise — so a declared contract is judged as a contract, and an undeclared one as the only
      * evidence there is.
      * A mismatch is a CATEGORY ERROR, never a counterexample: the instruction is not the kind of thing the law
@@ -843,15 +843,11 @@ public final class AlgebraTool {
         final fURI dom = inst.tid().dom();
         final fURI rng = inst.tid().rng();
         final List<fURI> args = signature.args();
-        // THE DECLARED CONTRACT WINS OVER THE VALUES: a tid carrying `args` states its argument types itself
-        // (MInst.ARGS_IN_TID), so the signature is compared against that declaration; an inst that declares none
-        // is read through the argument VALUES it was minted with, which is the only contract it has. The test is
-        // the KEY, not list emptiness: a bare `args` key declares ZERO arguments, which is a claim (and a
-        // different one from "no claim"), while a missing key is no claim at all.
-        final boolean declares = inst.tid().hasQ(ARGS);
+        // The bracket takes precedence over the supplied values, including a declaration of zero slots.
+        final boolean declares = inst.tid().hasArgs();
         final List<fURI> declared = declares ? inst.tid().args() : List.of();
         // arity is a claim ONLY when the signature carries args: no args means "any arity"
-        if (!args.isEmpty() && args.size() != (declares ? declared.size() : inst.args().count()))
+        if (signature.hasArgs() && args.size() != (declares ? declared.size() : inst.args().count()))
             return "arity";
         final Map<String, String> bound = new HashMap<>();
         if (!agrees(dom, signature.dom(), bound) || !agrees(rng, signature.rng(), bound))

@@ -61,7 +61,7 @@ test('furi', () => {
     /* ---- canonical query ordering (rng, dom, args, then reverse-alpha) ---- */
     eq(f('inst?dom=int&rng=int&z=9&a=1').toString(), 'inst?rng=int&dom=int&z=9&a=1', 'query canonical order');
     eq(f('inst?int<=int').toString(), 'inst?rng=int&dom=int', 'rng<=dom shorthand canonicalizes');
-    eq(f('inst?rng=int&dom=int&args=[int,rec]').toString(), 'inst?rng=int&dom=int&args=[int,rec]', 'args component');
+    eq(f('inst[int,rec]?rng=int&dom=int').toString(), 'inst[int,rec]?rng=int&dom=int', 'args component');
     eq(f('/a?k=v').q('k2', 'v2').toString(), '/a?k2=v2&k=v', 'addQ sorts into canonical position');
     eq(f('/a?k=v').removeQ('k').toString(), '/a', 'removeQ');
 
@@ -411,15 +411,15 @@ test('furi — the query reads and writes as the Java q overloads do', () => {
 });
 
 test('furi — the argument types read and write as the Java args overloads do', () => {
-    assert.deepEqual(f('inst?args=[int,rec]').args().map(String), ['int', 'rec']);
+    assert.deepEqual(f('inst[int,rec]').args().map(String), ['int', 'rec']);
     assert.deepEqual(f('inst').args(), [], 'no key, no arguments');
-    assert.deepEqual(f('inst?args').args(), [], 'a bare key declares none');
-    assert.ok(f('inst?args').hasArgs() && !f('inst').hasArgs(), 'and hasArgs tells them apart');
-    assert.equal(f('inst').args([f('int'), f('lst[int,str]')]).toString(), 'inst?args=[int,lst[int,str]]');
-    assert.equal(f('inst').args(f('int'), f('rec')).toString(), 'inst?args=[int,rec]', 'the types alone set them too');
-    assert.equal(f('inst?args=[int]').args([]).toString(), 'inst', 'an empty list removes the key');
+    assert.deepEqual(f('inst[,]').args(), [], 'an empty bracket declares none');
+    assert.ok(f('inst[,]').hasArgs() && !f('inst').hasArgs(), 'and hasArgs tells them apart');
+    assert.equal(f('inst').args([f('int'), f('lst[int,str]')]).toString(), 'inst[int,lst[int,str]]');
+    assert.equal(f('inst').args(f('int'), f('rec')).toString(), 'inst[int,rec]', 'the types alone set them too');
+    assert.equal(f('inst[int]').args([]).toString(), 'inst[,]', 'an empty list declares zero slots');
     /* the body splits on its top-level commas: a poly's and a coefficient's stay in their element */
-    assert.deepEqual(fURI.Helper.args('[lst[int,str],A{2,3},rec]').map(String), ['lst[int,str]', 'A{2,3}', 'rec']);
+    assert.deepEqual(f('inst[lst[int,str],A{2,3},rec]').args().map(String), ['lst[int,str]', 'A{2,3}', 'rec']);
 });
 
 test('furi — a path text is cut as the Java Helper.split cuts it', () => {
