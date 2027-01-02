@@ -50,7 +50,6 @@ import static studio.phaseshift.metatron.Tokens.REL_TID;
 import static studio.phaseshift.metatron.Tokens.RHS;
 import static studio.phaseshift.metatron.Tokens.URI_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.furi.q.QCollection.DOCQ;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ACTION_FORM;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MONOID_ACTION_FORM_B;
 import static studio.phaseshift.metatron.isa.m.mInstSet.CONV_INST_TID;
@@ -1552,11 +1551,11 @@ public class RelTest extends AbstractObjTest {
 
     @Test
     void testReassociateDocumentation() {
-        final Docs uriDoc = new Docs(Machine.read(REASSOC_INST_TID.dom(URI_TID).rng(URI_TID).addQ(DOCQ)).asRec());
+        final List<Inst> overloads = Machine.read(REASSOC_INST_TID).stream().map(Obj::asInst).toList();
+        final Docs uriDoc = Docs.doc(overloads.stream().filter(i -> URI_TID.equals(i.tid().dom())).findFirst().orElseThrow());
         assertEquals(List.of("<a/b/c>.reassoc() [-- <a/b/c> --]", "<a/{b,c}/d>.{-1}reassoc() [-- <a/{b,c}/d> --]"),
-                     uriDoc.examples());
-        final Docs doc = new Docs(Machine.read(REASSOC_INST_TID.dom(REL_TID).rng(REL_TID.maybe())
-                                                       .args(URI_TID.maybe()).addQ(DOCQ)).asRec());
+                     uriDoc.examples(), () -> overloads + " " + uriDoc);
+        final Docs doc = Docs.doc(overloads.stream().filter(i -> REL_TID.equals(i.tid().dom())).findFirst().orElseThrow());
         // the description states the rotation in a sentence (9ecf4e85c flattened it to one line), its converse named
         assertTrue(doc.description().contains(
                            "\\(\\alpha^{-1}\\bigl(a \\Rightarrow (b \\Rightarrow c)\\bigr) = (a \\Rightarrow b) \\Rightarrow c\\)"),
