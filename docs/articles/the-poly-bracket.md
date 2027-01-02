@@ -393,7 +393,7 @@ A different string at the second domain yields no match.
 
 ```mtron_pre
 rel[int,str]::(1=>'a') * rel[str,bool]::('a'=>true)
-(rel[int,str]::(1=>'a')).mult((rel[str,bool]::('b'=>true))).count()
+rel[int,str]::(1=>'a') * rel[str,bool]::('b'=>true).count()
 ```
 
 ### Retaining the join
@@ -412,7 +412,7 @@ The final `as()` checks the three-vertex path.
 
 ```mtron_pre
 ('a'=>true).split((dom()=>_))
-(1=>'a').mult(('a'=>true).split((dom()=>_))).as(rel[int,str,bool]::T)
+(1=>'a') * (('a'=>true)-<(dom()=>_)).as(rel[int,str,bool]::T)
 ```
 
 Two paths can connect the same endpoints through distinct intermediate
