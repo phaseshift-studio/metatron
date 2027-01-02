@@ -25,7 +25,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const links = [...document.querySelectorAll("#collection-book a")];
     const chapters = [...document.querySelectorAll('.tractatus-chapters a[href]')];
     const first = links.shift();
-    if (first.textContent !== "All chapters" || !first.href.endsWith("/tractatus/index.html"))
+    if (first.textContent !== "Table of Contents" || !first.href.endsWith("/tractatus/index.html"))
         throw Error("missing index");
     if (links.length !== chapters.length) throw Error("chapter count");
     chapters.forEach((chapter, i) => {

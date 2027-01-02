@@ -622,7 +622,7 @@ function featurePanel(id) {
                 list ??= document.createElement('ul');
                 list.hidden = false;
                 books.className = 'dropdown-item';
-                books.textContent = 'All chapters';
+                books.textContent = 'Table of Contents';
                 const index = document.createElement('li');
                 index.append(books);
                 list.prepend(index);
