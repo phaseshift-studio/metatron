@@ -1,0 +1,20 @@
+\begin{equation*}
+\begin{tikzpicture}[x=1cm,y=1cm,
+  vertex/.style={circle,draw=linkcolor,line width=.8pt,minimum size=7.5mm,inner sep=0pt},
+  edge/.style={->,>=stealth,draw=linkcolor,line width=.85pt}]
+  \node[vertex] (A) at (0,0) {$A$};
+  \node[vertex] (B) at (1.65,0) {$B$};
+  \node[vertex] (C) at (4,1) {$C$};
+  \node[vertex] (D) at (3.2,-1) {$D$};
+  \node[vertex] (E) at (4.8,-1) {$E$};
+  \node[vertex] (F) at (6.35,0) {$F$};
+  \node[vertex] (G) at (8,0) {$G$};
+  \draw[edge] (A) -- (B);
+  \draw[edge] (B) to[out=45,in=180] (C);
+  \draw[edge] (C) to[out=0,in=135] (F);
+  \draw[edge] (B) to[out=-45,in=180] (D);
+  \draw[edge] (D) -- (E);
+  \draw[edge] (E) to[out=0,in=-135] (F);
+  \draw[edge] (F) -- (G);
+\end{tikzpicture}
+\end{equation*}

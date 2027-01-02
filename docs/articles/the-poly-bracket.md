@@ -96,7 +96,48 @@ positive::T.isa(type[int]::T).vid()
 
 # Rel Poly Bracket
 
-A relation bracket lists the vertices of a right-nested path. Compare
+A chained relation nests to the right. In `a=>(b=>c)`, the second component
+of the outer relation is itself a relation. The bracket `rel[A,B,C]` lists
+the types of the three vertices in traversal order.
+
+```tikzd fig=fig-01 alt="From A through B, the path follows either C or D then E before continuing through F to G." width="72%"
+\begin{equation*}
+\begin{tikzpicture}[x=1cm,y=1cm,
+  vertex/.style={circle,draw=linkcolor,line width=.8pt,minimum size=7.5mm,inner sep=0pt},
+  edge/.style={->,>=stealth,draw=linkcolor,line width=.85pt}]
+  \node[vertex] (A) at (0,0) {$A$};
+  \node[vertex] (B) at (1.65,0) {$B$};
+  \node[vertex] (C) at (4,1) {$C$};
+  \node[vertex] (D) at (3.2,-1) {$D$};
+  \node[vertex] (E) at (4.8,-1) {$E$};
+  \node[vertex] (F) at (6.35,0) {$F$};
+  \node[vertex] (G) at (8,0) {$G$};
+  \draw[edge] (A) -- (B);
+  \draw[edge] (B) to[out=45,in=180] (C);
+  \draw[edge] (C) to[out=0,in=135] (F);
+  \draw[edge] (B) to[out=-45,in=180] (D);
+  \draw[edge] (D) -- (E);
+  \draw[edge] (E) to[out=0,in=-135] (F);
+  \draw[edge] (F) -- (G);
+\end{tikzpicture}
+\end{equation*}
+```
+
+At $B$ the path continues through either $C$ or $D$ followed by $E$.
+Both paths rejoin at $F$. Distributivity gives a bracket for each complete path.
+
+$$
+AB(C+DE)FG = ABCFG + ABDEFG.
+$$
+
+```mtron_pre
+rel[A,B,C,F,G]::(a=>(b=>(c=>(f=>g))))
+rel[A,B,D,E,F,G]::(a=>(b=>(d=>(e=>(f=>g)))))
+```
+
+## Point and span
+
+Compare
 $1 \to \{a,b\} \to \mathrm{true}$ with $1 \to a \to b \to \mathrm{true}$.
 
 In mtron, the point `{2}str` places two strings at one vertex. The span `str{2}` places
