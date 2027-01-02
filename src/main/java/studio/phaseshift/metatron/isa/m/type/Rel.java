@@ -289,7 +289,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
      */
     // @Override
     default Rel neg() {
-        return rel(this.jvm(), this.tid().c(c -> c.inv()), this.vid());
+        return this.clone(this.jvm(), this.tid().c(c -> c.inv()), this.vid());
     }
 
     /**
@@ -313,7 +313,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
         final fURI tid = REL_TID.equals(this.tid().basePath()) ? this.tid() : this.tid().s(this.tid().s().neg());
         // the ends as stored: firstDirect()/secondDirect() carry the rel's point onto them, which the tid already keeps,
         // so read through them a pointed rel's converse compounded its point ({2}(a=>b) twice was {2}({4}a=>{4}b))
-        return rel(Pair.with(through.apply(this.jvm().get1()), through.apply(this.jvm().get0())), tid, null);
+        return this.clone(Pair.with(through.apply(this.jvm().get1()), through.apply(this.jvm().get0())), tid, this.vid());
     }
 
     /**
@@ -350,6 +350,13 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
     }*/
 
     public static final class Helper {
+        // A bag of arrows has no single receiver to update. Preserve the computed point of a single arrow.
+        public static Obj result(final Obj lhs, final Obj value) {
+            if (!lhs.isRel() || lhs.isNoObj() || !value.isRel() || value.isNoObj() || value == lhs)
+                return value;
+            return lhs.clone(value.relValue(), lhs.tid().p(value.tid().p()), lhs.vid());
+        }
+
         private Helper() {
             // do nothing
         }
@@ -448,7 +455,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
             final List<Obj> cells = rhs.stream().map(member -> cell(lhs, member.asRel())).filter(cell -> !cell.isNoObj()).toList();
             final List<Obj> product = 1 >= cells.size() ? cells : sum(objs(cells)).stream().toList();
             return 1 == product.size()
-                    ? lhs.<Obj>jvm(product.getFirst().asRel().jvm()).p(product.getFirst().tid().p())
+                    ? result(lhs, product.getFirst())
                     : objs(product.stream().map(rel -> rel.tid(lhs.tid().p(rel.tid().p()))));
         }
 

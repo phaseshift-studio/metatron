@@ -57,6 +57,19 @@ import studio.phaseshift.metatron.algebra.AlgebraTester;
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
 public class UriTest extends AbstractObjTest {
+    @ParameterizedTest
+    @CsvSource(value = {
+            "<a/b/c> % rot(1) % <c/a/b>",
+            "<a/b> % mult(c) % <a/b/c>",
+            "<a/b> % conv() % <b/a>",
+            "<a/b> % deriv(a) % <b>",
+            "<a/b> % one() % <>",
+            "<a/b> % zero() % <noobj>"
+    }, delimiter = '%')
+    public void testAnchoredResult(final String value, final String operation, final String expected) {
+        this.checkAnchoredResult(value, operation, expected);
+    }
+
 
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {

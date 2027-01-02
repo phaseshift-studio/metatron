@@ -30,6 +30,7 @@ import studio.phaseshift.metatron.util.Tuple;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /*
@@ -55,6 +56,25 @@ public abstract class AbstractObjTest extends AbstractMetatronTest {
         final AlgebraTester algebra = this.algebra();
         Assumptions.assumeTrue(null != algebra, "the obj declares no algebra");
         algebra.verify();
+    }
+
+    /** A same-carrier instruction must return the anchor and leave the same typed value at its address. */
+    protected void checkAnchoredResult(final String value, final String operation, final String expected) {
+        final fURI address = f("anchored_" + this.getClass().getSimpleName());
+        final Obj input = idem(value);
+        final Obj answer = idem(expected);
+        try {
+            Machine.write(address, input);
+            final Obj result = Machine.parse("@" + address + "." + operation).apply();
+            assertEquals(answer, Space.Helper.detach(result), operation);
+            assertEquals(input.tid(), result.tid(), operation);
+            assertEquals(address, result.vid(), operation);
+            final Obj stored = Machine.read(address);
+            assertEquals(answer, Space.Helper.detach(stored), operation);
+            assertEquals(input.tid(), stored.tid(), operation);
+        } finally {
+            Machine.write(address, noobj());
+        }
     }
 
     public void testTake(final String current, final String remove, final String retrieved, final String remaining) {

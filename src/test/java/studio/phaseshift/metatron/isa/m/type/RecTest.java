@@ -73,6 +73,20 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import studio.phaseshift.metatron.algebra.AlgebraTester;
 
 public class RecTest extends AbstractObjTest {
+    @ParameterizedTest
+    @CsvSource(value = {
+            "[a=>[b=>c]] % rot(1) % [c=>[a=>b]]",
+            "[a=>b] % plus([a=>c]) % [a=>{b,c}]",
+            "[a=>b] % mult([b=>c]) % [a=>[b=>c]]",
+            "[a=>[b=>c]] % deriv([a=>b]) % [b=>c]",
+            "[a=>b] % conv() % [b=>a]",
+            "[a=>b] % zero() % [=>]",
+            "[a=>b,c=>d] % hmult([a=>b]) % [a=>b]"
+    }, delimiter = '%')
+    public void testAnchoredResult(final String value, final String operation, final String expected) {
+        this.checkAnchoredResult(value, operation, expected);
+    }
+
 
     @AfterEach
     public void clearStack() {

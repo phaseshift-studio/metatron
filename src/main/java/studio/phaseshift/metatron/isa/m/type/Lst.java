@@ -208,9 +208,7 @@ public interface Lst extends Poly<Lst, List<Obj>> {
      * {@code [a,{b,{2}d},c]}, and {@code [a,b] + [a,b]} is {@code [{2}a,b]}.
      */
     default Lst plus(final Lst rhs) {
-        if (this.isNoObj())
-            return Helper.sum(this, Stream.of(rhs));
-        return this.jvm(Helper.sum(this, Stream.of(this.p(cInt.ONE()).asLst(), rhs)).lstValue());
+        return Helper.add(this, rhs, rhs.tid().p());
     }
 
     /**
@@ -218,7 +216,7 @@ public interface Lst extends Poly<Lst, List<Obj>> {
      * is the zero, and {@code [a,b,c] - [a,d,c]} is {@code [a,{b,{-1}d},c]}.
      */
     default Lst minus(final Lst rhs) {
-        return this.plus(rhs.neg());
+        return Helper.add(this, rhs, rhs.tid().p().mult(cInt.of(-1L)));
     }
 
     /**
@@ -233,7 +231,7 @@ public interface Lst extends Poly<Lst, List<Obj>> {
      */
     @Override
     default Lst zero() {
-        return lst(noobj());
+        return this.jvm(List.of(noobj()));
     }
 
     /**
@@ -250,19 +248,14 @@ public interface Lst extends Poly<Lst, List<Obj>> {
     default Lst mult(final Lst rhs) {
         if (this.isNoObj() || rhs.isNoObj())
             return lst_noobj();
-        if (!this.lstValue().isEmpty() && !(rhs.lstValue().isEmpty() && rhs.tid().p().isOne())
-                && (Helper.isZero(this.lstValue()) || Helper.isZero(rhs.lstValue())))
-            return this.jvm(this.zero().lstValue());
-        final List<Obj> slots = new ArrayList<>(this.lstValue());
-        slots.addAll(rhs.lstValue());
-        return this.jvm(Helper.scaled(this, slots, rhs.tid().p()).lstValue());
+        return this.jvm(Helper.product(this.lstValue(), rhs.lstValue(), rhs.tid().p()));
     }
 
     /**
      * THE UNITY OF THE WORD RING, the empty word {@code [,]}: the identity of concatenation on both sides.
      */
     default Lst one() {
-        return lst();
+        return this.jvm(List.of());
     }
 
     /**
@@ -271,7 +264,7 @@ public interface Lst extends Poly<Lst, List<Obj>> {
      * {@code x + x.neg()} is the zero, while a point -1 on every slot is (-1)^n of the lst.
      */
     default Lst neg() {
-        return this.isNoObj() ? this : this.jvm(Helper.scaled(this, this.lstValue(), cInt.of(-1L)).lstValue());
+        return this.isNoObj() ? this : this.jvm(Helper.scaled(this.lstValue(), cInt.of(-1L)));
     }
 
     @Override
@@ -360,14 +353,34 @@ public interface Lst extends Poly<Lst, List<Obj>> {
          * {@code [noobj]} ({@link Lst#zero()}).
          * Summing a stream at once is the fold of {@link Lst#plus} without re-expanding each partial sum.
          */
-        public static Lst sum(final Lst lhs, final Stream<Lst> lsts) {
+        public static List<Obj> sum(final Stream<Lst> lsts) {
+            return collect(lsts.flatMap(lst -> words(lst.lstValue(), lst.tid().p()).entrySet().stream()));
+        }
+
+        public static List<Obj> product(final List<Obj> left, final List<Obj> right, final cInt point) {
+            if (!left.isEmpty() && !(right.isEmpty() && point.isOne()) && (isZero(left) || isZero(right)))
+                return List.of(noobj());
+            final List<Obj> slots = new ArrayList<>(left);
+            slots.addAll(right);
+            return scaled(slots, point);
+        }
+
+        private static Lst add(final Lst lhs, final Lst rhs, final cInt point) {
+            final Stream<Map.Entry<List<Obj>, cInt>> left = lhs.isNoObj() ? Stream.empty()
+                    : words(lhs.lstValue(), cInt.ONE()).entrySet().stream();
+            final List<Obj> slots = collect(Stream.concat(left, words(rhs.lstValue(), point).entrySet().stream()));
+            return lhs.isNoObj() ? lst(slots) : lhs.jvm(slots);
+        }
+
+        // Combine weighted words before constructing the result. Only the final slots must satisfy the lhs type.
+        private static List<Obj> collect(final Stream<Map.Entry<List<Obj>, cInt>> terms) {
             final Map<List<Obj>, cInt> words = new LinkedHashMap<>();
-            lsts.forEach(lst -> words(lst.lstValue(), lst.tid().p()).forEach((word, c) -> words.merge(word, c, cInt::plus)));
+            terms.forEach(term -> words.merge(term.getKey(), term.getValue(), cInt::plus));
             final List<Map.Entry<List<Obj>, cInt>> live = words.entrySet().stream().filter(word -> !word.getValue().isZero()).toList();
             if (live.isEmpty())
-                return lst(noobj());
+                return List.of(noobj());
             if (1 == live.size())
-                return scaled(lhs, live.getFirst().getKey(), live.getFirst().getValue());
+                return scaled(live.getFirst().getKey(), live.getFirst().getValue());
             final List<List<Obj>> letters = live.stream().map(Map.Entry::getKey).toList();
             final int prefix = fURI.Helper.sharedPrefix(letters);
             final int suffix = fURI.Helper.sharedSuffix(letters, prefix);
@@ -382,33 +395,33 @@ public interface Lst extends Poly<Lst, List<Obj>> {
                             ? middle.getKey().getFirst().p(middle.getValue())
                             : lst(new ArrayList<>(middle.getKey())).p(middle.getValue()))));
             slots.addAll(first.subList(first.size() - suffix, first.size()));
-            return lhs.jvm(slots);
+            return slots;
         }
 
         /**
          * Rotate each word by {@code k} positions modulo its own length and collect the sum again.
          * A nested lst letter moves as one slot. The processor carries the outer point of the lhs.
          */
-        public static Lst rot(final Lst lhs, final long k) {
-            return sum(lhs, words(lhs.lstValue(), cInt.ONE()).entrySet().stream().map(term -> {
+        public static List<Obj> rot(final Lst lhs, final long k) {
+            return collect(words(lhs.lstValue(), cInt.ONE()).entrySet().stream().map(term -> {
                 final List<Obj> rotated = new ArrayList<>(term.getKey());
                 if (!rotated.isEmpty())
                     Collections.rotate(rotated, Math.floorMod(k, rotated.size()));
-                return scaled(lhs, rotated, term.getValue());
+                return Map.entry(rotated, term.getValue());
             }));
         }
 
         /**
          * The left quotient, linear in both word polynomials. The processor carries the outer lhs point.
          */
-        public static Lst derivative(final Lst lhs, final Lst prefix) {
+        public static List<Obj> derivative(final Lst lhs, final Lst prefix) {
             final Map<List<Obj>, cInt> prefixes = words(prefix.lstValue(), prefix.tid().p());
-            return sum(lhs, words(lhs.lstValue(), cInt.ONE()).entrySet().stream().flatMap(term -> {
+            return collect(words(lhs.lstValue(), cInt.ONE()).entrySet().stream().flatMap(term -> {
                 final List<Obj> word = term.getKey();
                 return prefixes.entrySet().stream()
                         .filter(p -> word.size() >= p.getKey().size()
                                 && word.subList(0, p.getKey().size()).equals(p.getKey()))
-                        .map(p -> scaled(lhs, word.subList(p.getKey().size(), word.size()), term.getValue().mult(p.getValue())));
+                        .map(p -> Map.entry(word.subList(p.getKey().size(), word.size()), term.getValue().mult(p.getValue())));
             }));
         }
 
@@ -426,21 +439,21 @@ public interface Lst extends Poly<Lst, List<Obj>> {
          * is the one, and a run stretched past the typer's bound for lsts are refused. The lhs's own point is left out
          * here: the instruction writes the product into the lhs, which keeps it, as plus does.
          */
-        public static Lst hmult(final Lst lhs, final Lst rhs) {
+        public static List<Obj> hmult(final Lst lhs, final Lst rhs) {
             final List<Term> right = terms(words(rhs.lstValue(), rhs.tid().p()));
             // a word of one length meets only the words of that length and the runs, so the exact words are read by it
             final Map<Long, List<Term>> exact = right.stream().filter(term -> term.length().isExact())
                     .collect(Collectors.groupingBy(term -> term.length().min()));
             final List<Term> runs = right.stream().filter(term -> !term.length().isExact()).toList();
             final List<Term> left = terms(words(lhs.lstValue(), cInt.ONE()));
-            return sum(lhs, left.stream().flatMap(u -> {
+            return collect(left.stream().flatMap(u -> {
                 if (Thread.currentThread().isInterrupted())
                     throw MTronException.of("the Hadamard product of %s words and %s words was interrupted", left.size(),
                             right.size());
                 final Stream<Term> partners = u.length().isExact()
                         ? Stream.concat(exact.getOrDefault(u.length().min(), List.of()).stream(), runs.stream())
                         : right.stream();
-                return partners.flatMap(v -> hmult(u, v).map(word -> scaled(lhs, word, u.coefficient().mult(v.coefficient()))));
+                return partners.flatMap(v -> hmult(u, v).map(word -> Map.entry(word, u.coefficient().mult(v.coefficient()))));
             }));
         }
 
@@ -740,11 +753,11 @@ public interface Lst extends Poly<Lst, List<Obj>> {
          * The unity has no letter, so it carries its point coefficient as the sub-word it is, as {@code <> + <>} is {@code <{2}>}:
          * {@code [,] + [,]} is {@code [{2}[,]]}.
          */
-        private static Lst scaled(final Lst source, final List<Obj> slots, final cInt coefficient) {
+        private static List<Obj> scaled(final List<Obj> slots, final cInt coefficient) {
             if (coefficient.isOne())
-                return source.jvm(new ArrayList<>(slots));
+                return slots;
             if (slots.isEmpty())
-                return lst(lst().p(coefficient));
+                return List.of(lst().p(coefficient));
             final Obj first = slots.getFirst();
             final List<Obj> scaled = new ArrayList<>(slots.subList(1, slots.size()));
             if (isSubWord(first, first) && first.tid().p().mult(coefficient).isOne())
@@ -753,7 +766,7 @@ public interface Lst extends Poly<Lst, List<Obj>> {
                 scaled.addFirst(first.isLst() && !isSubWord(first, first)
                         ? lst(first).p(coefficient)
                         : objs(first.stream().map(member -> member.p(member.tid().p().mult(coefficient)))));
-            return source.jvm(scaled);
+            return scaled;
         }
 
         /**
@@ -772,31 +785,35 @@ public interface Lst extends Poly<Lst, List<Obj>> {
          * refused, while each of its powers alone sums.
          */
         public static Lst power(final Lst lst, final cInt span) {
+            return lst.jvm(power(lst.lstValue(), span));
+        }
+
+        public static List<Obj> power(final List<Obj> slots, final cInt span) {
             if (span.isExact() && null != span.min())
-                return copies(lst, span.min());
-            if (words(lst.lstValue(), cInt.ONE()).values().stream().allMatch(cInt::isZero))
-                return span.isZeroable() ? lst() : lst(noobj());
-            final List<Lst> powers = Typer.Helper.unfolds(Typer.UNFOLD_LST, span).mapToObj(k -> copies(lst, k)).toList();
-            powers.stream().map(power -> unfolded(power.lstValue(), new IdentityHashMap<>()))
+                return copies(slots, span.min());
+            if (words(slots, cInt.ONE()).values().stream().allMatch(cInt::isZero))
+                return span.isZeroable() ? List.of() : List.of(noobj());
+            final List<List<Obj>> powers = Typer.Helper.unfolds(Typer.UNFOLD_LST, span).mapToObj(k -> copies(slots, k)).toList();
+            powers.stream().map(power -> unfolded(power, new IdentityHashMap<>()))
                     .reduce(0L, (together, more) -> Typer.Helper.unfolds(Typer.UNFOLD_LST, saturatedAdd(together, more)));
-            return Helper.sum(lst, powers.stream());
+            return collect(powers.stream().flatMap(power -> words(power, cInt.ONE()).entrySet().stream()));
         }
 
         /**
          * the lst's exact power n ({@link #power}): n copies of it, of its converse for a negative n, a span bounded by its
          * own |n| copies, as the typer's unfold for lsts reads it, and one of at most a copy reading no bound at all
          */
-        private static Lst copies(final Lst lst, final long n) {
+        private static List<Obj> copies(final List<Obj> slots, final long n) {
             if (Long.MIN_VALUE == n)
-                throw MTronException.of("%s has no power at %s: the span has no positive counterpart", lst, n);
-            if (Math.abs(n) > 1L && isZero(lst.lstValue()))
-                return lst.jvm(lst.zero().lstValue());
+                throw MTronException.of("%s has no power at %s: the span has no positive counterpart", slots, n);
+            if (Math.abs(n) > 1L && isZero(slots))
+                return List.of(noobj());
             Typer.Helper.unfolds(Typer.UNFOLD_LST, n);
-            final List<Obj> word = n < 0L ? converse(lst.lstValue(), new IdentityHashMap<>()) : lst.lstValue();
-            final List<Obj> slots = new ArrayList<>();
+            final List<Obj> word = n < 0L ? converse(slots, new IdentityHashMap<>()) : slots;
+            final List<Obj> result = new ArrayList<>();
             for (long i = 0L; i < Math.abs(n); i++)
-                slots.addAll(word);
-            return lst.jvm(slots);
+                result.addAll(word);
+            return result;
         }
 
         /**

@@ -86,6 +86,16 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 // applied to, and nothing can be asked of a zero's one or of a missed composition's (testRelZeroSink): the templates the
 // rel registration waits on, with the per-copy point rule a sum's coefficient no longer keeps.
 public class RelTest extends AbstractObjTest {
+    @ParameterizedTest
+    @CsvSource(value = {
+            "(a=>b) % conv() % (b=>a)",
+            "(a=>b) % mult((b=>c)) % (a=>c)",
+            "(a=>b) % plus((a=>c)) % (a=>{b,c})"
+    }, delimiter = '%')
+    public void testAnchoredResult(final String value, final String operation, final String expected) {
+        this.checkAnchoredResult(value, operation, expected);
+    }
+
 
 ///////////////////////////////////////////////////////////////////////////
 // BASIC CONSTRUCTION AND ACCESSORS

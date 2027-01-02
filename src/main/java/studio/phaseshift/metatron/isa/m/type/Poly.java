@@ -189,8 +189,7 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
          */
         public static Obj normalForm(final Obj obj) {
             if (obj.isLst() && !obj.isNoObj()) {
-                final Lst sum = Lst.Helper.sum(obj.asLst(), Stream.of(obj.asLst()));
-                return sum.self(sum.jvm(), obj.tid().one(), null);
+                return lst(Lst.Helper.sum(Stream.of(obj.asLst())), obj.tid().one(), null);
             }
             if (!obj.isRec() && !obj.isRel() && !obj.isObjs())
                 return noobj();
@@ -463,8 +462,8 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
                 return cell.isNoObj() ? cell : lhs.<Obj>jvm(cell.asRel().jvm()).p(cell.tid().p());
             }
             if (lhs.isLst() && rhs.isLst()) {
-                final Lst product = Lst.Helper.hmult(lhs.asLst(), rhs.asLst());
-                return lst(noobj()).equals(product) ? noobj() : lhs.<Obj>jvm(product.lstValue());
+                final List<Obj> product = Lst.Helper.hmult(lhs.asLst(), rhs.asLst());
+                return product.equals(List.of(noobj())) ? noobj() : lhs.<Obj>jvm(product);
             }
             return noobj();
         }

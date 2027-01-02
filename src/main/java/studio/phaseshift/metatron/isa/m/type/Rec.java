@@ -254,7 +254,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
         final List<Rel> acting = nexts.stream()
                 .filter(next -> next.firstDirect().isObjCall() || next.firstDirect().isType())
                 .toList();
-        return this.p(cInt.ONE()).asRec().elements().flatMap(arrow -> arrow.secondDirect().stream().flatMap(value -> {
+        final Rec product = this.p(cInt.ONE()).asRec().elements().flatMap(arrow -> arrow.secondDirect().stream().flatMap(value -> {
             if (rel(arrow.firstDirect(), value).isOne())
                 return nexts.stream().flatMap(next -> next.secondDirect().stream().map(range ->
                                                                                                rec(next.firstDirect(), range.p(range.tid().p().mult(copies).mult(value.tid().p())))));
@@ -267,7 +267,8 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                                                                              Helper.spliced(unit, step.p(cInt.ONE())).p(copies.mult(traversal.tid().p()).mult(step.tid().p()))));
             });
             return Stream.concat(passed, joined);
-        })).reduce(this.zero(), Rec::plus).p(this.tid().p()).asRec();
+        })).reduce(rec0(), Rec::plus);
+        return Helper.result(this, product);
     }
 
     /**
@@ -334,8 +335,11 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          * never merged into one: no rec is another's monomial.
          */
         public static Obj sum(final Obj lhs, final Obj arg) {
-            return objs(lhs.stream().<Obj>map(rec -> Stream.concat(Stream.of(rec), arg.stream()).map(Poly.Helper::distributed)
-                    .map(Obj::asRec).reduce(Rec::plus).orElseThrow()));
+            return objs(lhs.stream().<Obj>map(member -> {
+                final Rec sum = Stream.concat(Stream.of(member), arg.stream()).map(Poly.Helper::distributed)
+                        .map(Obj::asRec).reduce(Rec::plus).orElseThrow();
+                return holdsTraversals(member) ? member.clone(sum.jvm(), sum.tid(), member.vid()) : sum;
+            }));
         }
 
         /**
@@ -642,7 +646,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                     : bound.entrySet().stream()
                     .map(traversal -> rec(((MRecSingle) traversal.getKey()).key(), ((MRecSingle) traversal.getKey()).value().p(traversal.getValue())))
                     .reduce(rec0(), Rec::plus);
-            return unit.p(lhs.tid().p()).asRec();
+            return result(lhs, unit);
         }
 
         /**
@@ -863,7 +867,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          * {@code [a=>[b=>c]]} comes back as itself. This rec's own coefficient is the stream's, as in the product.
          */
         public static Rec conv(final Rec rec) {
-            return conv(rec, Helper::letter);
+            return result(rec, conv(rec.p(cInt.ONE()).asRec(), Helper::letter));
         }
 
         /**
@@ -986,6 +990,11 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
             }
         }
 
+        // Only the final map is a value of the receiver's type. Live spaces supply their own clone semantics.
+        private static Rec result(final Rec lhs, final Rec value) {
+            return holdsTraversals(lhs) ? lhs.jvm(value.jvm()) : value;
+        }
+
         private static Rec factor(final Map<List<Obj>, cInt> words) {
             return words.entrySet().stream().filter(term -> !term.getValue().isZero()).map(term -> {
                 final List<Obj> word = term.getKey();
@@ -1005,7 +1014,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                 return rec;
             final Map<List<Obj>, cInt> paths = words(rec);
             if (!prefix.isLst())
-                return factor(consume(paths, prefix));
+                return result(rec, factor(consume(paths, prefix)));
             final Map<List<Obj>, cInt> result = new LinkedHashMap<>();
             Lst.Helper.words(prefix.lstValue(), prefix.tid().p()).forEach((steps, weight) -> {
                 Map<List<Obj>, cInt> residual = paths;
@@ -1016,7 +1025,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                 }
                 residual.forEach((word, point) -> result.merge(word, point.mult(weight), cInt::plus));
             });
-            return factor(result);
+            return result(rec, factor(result));
         }
 
         private static Map<List<Obj>, cInt> consume(final Map<List<Obj>, cInt> paths, final Obj prefixes) {
@@ -1042,7 +1051,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                     throw MTronException.of("rotation would expand a rec or rel key into a path: %s", rotated.getLast());
                 result.put(rotated, point);
             });
-            return factor(result);
+            return result(rec, factor(result));
         }
 
         public static Rec shuffle(final Rec lhs, final Obj rhs) {
@@ -1053,7 +1062,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                 if (!point.isZero())
                     IteratorUtil.interleave(u, v, word -> result.merge(word, point, cInt::plus));
             }));
-            return factor(result);
+            return result(lhs, factor(result));
         }
 
         /**

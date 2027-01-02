@@ -465,7 +465,7 @@ public interface Uri extends Mono, Comparable<Uri> {
         public static Lst asLst(final Uri uri) {
             if (isHole(uri.uriValue()))
                 return lst(noobj());
-            return Lst.Helper.sum(lst(), uri.uriValue().branches().filter(term -> !isHole(term)).map(term -> {
+            return lst(Lst.Helper.sum(uri.uriValue().branches().filter(term -> !isHole(term)).map(term -> {
                 final List<Obj> letters = new ArrayList<>();
                 final List<fURI> factors = term.splitByAuthority();
                 for (int i = 0; i < factors.size(); i++) {
@@ -488,7 +488,7 @@ public interface Uri extends Mono, Comparable<Uri> {
                     else
                         letters.set(letters.size() - 1, uri(letters.getLast().uriValue().addQ(term.qMap())));
                 return lst(letters).p(term.p()).asLst();
-            }));
+            })));
         }
 
         /**

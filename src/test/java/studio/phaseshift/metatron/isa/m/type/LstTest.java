@@ -38,12 +38,14 @@ import studio.phaseshift.metatron.isa.AbstractObjTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.parser.mParser;
+import studio.phaseshift.metatron.isa.m.type.impl.MLst;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
@@ -66,6 +68,49 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import studio.phaseshift.metatron.algebra.AlgebraTester;
 
 public class LstTest extends AbstractObjTest {
+    @ParameterizedTest
+    @CsvSource(value = {
+            "[1,2,3,4] % rot(2) % [3,4,1,2]",
+            "lst[int{3}]::[1,2,3] % rot(1) % lst[int{3}]::[3,1,2]",
+            "[a,{b,c}] % rot(1) % [{b,c},a]",
+            "[a,b] % plus([a,c]) % [a,{b,c}]",
+            "[a,b] % minus([a,b]) % [noobj]",
+            "[a,b] % mult([c]) % [a,b,c]",
+            "[a,b] % mult([noobj]) % [noobj]",
+            "[a,b] % neg() % [{-1}a,b]",
+            "[a,b] % deriv([a]) % [b]",
+            "[a,b] % hmult([a,c]) % [noobj]",
+            "[a,b] % pow(2) % [a,b,a,b]",
+            "[a,b] % zero() % [noobj]",
+            "[a,b] % one() % [,]"
+    }, delimiter = '%')
+    public void testAnchoredResult(final String value, final String operation, final String expected) {
+        this.checkAnchoredResult(value, operation, expected);
+    }
+
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "rot(1) % [{b,c},a]",
+            "deriv([a]) % [{b,c}]",
+            "plus([a,d]) % [a,{b,c,d}]",
+            "mult([d]) % [a,{b,c},d]",
+            "neg() % [{-1}a,{b,c}]",
+            "hmult([a,b]) % [a,b]",
+            "pow(2) % [a,{b,c},a,{b,c}]"
+    }, delimiter = '%')
+    public void testOneResultPerInstruction(final String operation, final String expected) {
+        final AtomicInteger writes = new AtomicInteger();
+        final Lst input = new MLst(idem("[a,{b,c}]").lstValue(), LST_TID, null) {
+            @Override
+            public Lst jvm(final Object slots) {
+                writes.incrementAndGet();
+                return super.jvm(slots);
+            }
+        };
+        assertEquals(idem(expected), Machine.parse(operation).apply(input));
+        assertEquals(1, writes.get(), operation);
+    }
 
     @ParameterizedTest
     @CsvSource(value = {
@@ -1050,7 +1095,7 @@ public class LstTest extends AbstractObjTest {
                         "[x,{[a,b],[a,b]}]")
                 .map(code -> ObjmtronSerializer.parse(code).asLst())
                 .toList();
-        final Function<Lst, Lst> normal = x -> Lst.Helper.sum(Stream.of(x));
+        final Function<Lst, Lst> normal = x -> lst(Lst.Helper.sum(Stream.of(x)));
         final Function<Lst, Lst> converse = x -> Lst.Helper.power(x, cInt.of(-1L));
         final Lst one = lst();
         final Lst zero = lst().zero();

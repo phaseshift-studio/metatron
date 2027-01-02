@@ -356,8 +356,7 @@ public class mParser {
             final List<Obj> entries = Lst.Helper.laid(pick(t, 2));
             final fURI tid = proto(pick(t, 0), pick(t, 5), token);
             if (null == pick(t, 4)) return new MLst(entries, tid, pick(t, 5));
-            final Lst power = Lst.Helper.power(lst(entries), cInt.of(mParser.<String>pick(t, 4)));
-            return power.isNoObj() ? power : new MLst(power.lstValue(), tid, pick(t, 5));
+            return new MLst(Lst.Helper.power(entries, cInt.of(mParser.<String>pick(t, 4))), tid, pick(t, 5));
         }));
 
         // A SPAN AFTER A REC IS ITS POWER under the traversal join (Marko, 2026-11-24, Rec.Helper.power), realized here as a

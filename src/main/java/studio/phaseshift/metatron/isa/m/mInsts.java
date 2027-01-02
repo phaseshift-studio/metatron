@@ -1156,7 +1156,7 @@ public final class mInsts {
                         .dom(URI_TID, "the lhs uri")
                         .rng(URI_TID, "the lhs plus the negated argument")
                         .argLst(T(URI_TID.any()), "the uri to subtract from the lhs, counted by its point")
-                        .body((lhs, inst) -> lhs.asUri().plus(inst.arg(0).asUri().neg()))
+                        .body((lhs, inst) -> lhs.asUri().plus(Space.Helper.detach(inst.arg(0)).asUri().neg()))
                         .converse(PLUS_INST_TID.dom(URI_TID).rng(URI_TID.maybe()).args(URI_TID.any()))
                         .derivation(
                                 minus_(T(ALL, f("b"), null, null)),
@@ -1219,7 +1219,7 @@ public final class mInsts {
                         .dom(URI_TID, "a uri")
                         .rng(URI_TID, "the uri one")
                         .argLst()
-                        .body((lhs, inst) -> lhs.asUri().one())
+                        .body((lhs, inst) -> lhs.jvm(Uri.ONE.uriValue()))
                         .desc("a one function: the uri one (<>)")
                         .law(Law.pure, Law.idempotent, Law.unit)
                         .create(),
@@ -1228,7 +1228,7 @@ public final class mInsts {
                         .dom(URI_TID, "a uri")
                         .rng(URI_TID, "the uri zero")
                         .argLst()
-                        .body((lhs, inst) -> lhs.asUri().zero())
+                        .body((lhs, inst) -> lhs.jvm(Uri.ZERO.uriValue()))
                         .desc("a zero function: the uri zero ({1}noobj, the uri of a hole)")
                         .law(Law.unit, Law.idempotent, Law.absorbing, Law.pure)
                         .create(),
@@ -1511,7 +1511,7 @@ public final class mInsts {
                         .blocking()
                         .body((lhs, inst) -> {
                             final Obj arg = inst.arg(0).isCall() ? inst.arg(0).apply(lhs) : inst.arg(0);
-                            return arg.isNoObj() ? Uri.ZERO : lhs.asUri().<Obj>jvm(Uri.Helper.hmult(lhs.uriValue(),
+                            return lhs.asUri().jvm(arg.isNoObj() ? Uri.ZERO.uriValue() : Uri.Helper.hmult(lhs.uriValue(),
                                     arg.uriValue().p(arg.uriValue().p().mult(arg.c()))));
                         })
                         .desc("the Hadamard product \\(f(x, y) \\mapsto x \\odot y\\): each term of the lhs uri meets each term of the argument as a match, at the paths both match, and their points multiply. A uri's location is a word of letters, its host and each later hop, met as its data is: + meets one at that one, and # every one after it with the root and the data that follow, so //+/a meets //1/a at //1/a. The location and the data are two components, whose letters never meet each other, the first stop's machine labels meet as the data's do, a query constrains, a branch marker that closes a literal is one position more and one after a wildcard reads relations, a path that is only # holds every path at its location, an empty authority is none (file:///a is file:/a), and the root and the bracket must agree where no # covers them. Two paths at two locations or of two lengths multiply to the hole <noobj>, the zero, and the bare # matches every path, so it is the one, as a # scheme matches every path too. A template, an open span, a wildcard machine past the first stop, a wildcard query key and anything after a # are refused, as products not taken yet")
@@ -1662,7 +1662,7 @@ public final class mInsts {
                         .dom(REL_TID.any(), "the traversals")
                         .rng(REL_TID.any(), "the residuals, with the rel unit for a complete match")
                         .argLst(T(REL_TID.any()), "the sum of traversal prefixes")
-                        .body((lhs, inst) -> Rel.Helper.derivative(lhs, inst.arg(0)))
+                        .body((lhs, inst) -> Rel.Helper.result(lhs, Rel.Helper.derivative(lhs, inst.arg(0))))
                         .law(Law.pure, Law.left_distributive, Law.right_distributive)
                         .create(),
                 InstBuilder.build()
@@ -1670,7 +1670,7 @@ public final class mInsts {
                         .dom(REL_TID.any(), "the traversals")
                         .rng(REL_TID.any(), "the residual traversals")
                         .argLst(T(REL_PREFIX_STEPS_TID), "the ordered traversal prefixes")
-                        .body((lhs, inst) -> Rel.Helper.derivative(lhs, inst.arg(0)))
+                        .body((lhs, inst) -> Rel.Helper.result(lhs, Rel.Helper.derivative(lhs, inst.arg(0))))
                         .law(Law.pure, Law.action, Law.unit, Law.absorbing, Law.right_distributive)
                         .create(),
                 // a relation is a bag of rels, its heads coupled (Marko, 2026-11-28, 2026-12-01 and 2026-12-04): the
@@ -1693,7 +1693,7 @@ public final class mInsts {
                         .dom(REL_TID.any(), "the lhs bag of rels, the zero included")
                         .rng(REL_TID.maybeSome(), "the sum, its rels as a stream")
                         .argLst(T(REL_TID.any()), "the relation to add")
-                        .body((lhs, inst) -> Rel.Helper.sum(objs(Stream.concat(lhs.stream(), inst.arg(0).stream()))))
+                        .body((lhs, inst) -> Rel.Helper.result(lhs, Rel.Helper.sum(objs(Stream.concat(lhs.stream(), inst.arg(0).stream())))))
                         .law(Law.commutative, Law.pure)
                         // a gather, never a reducer (Marko, 2026-12-18): the sum takes the stream whole, so no lane runs a
                         // part of it, and it is no fold the partials recombine through, as home would add the argument again
@@ -1706,7 +1706,7 @@ public final class mInsts {
                         .dom(REL_TID.any(), "the lhs bag of rels, the zero included")
                         .rng(REL_TID.any(), "the difference, its rels as a stream")
                         .argLst(T(REL_TID.any()), "the relation to subtract")
-                        .body((lhs, inst) -> Rel.Helper.sum(objs(Stream.concat(lhs.stream(), inst.arg(0).stream().map(Obj::asRel).map(Rel::neg)))))
+                        .body((lhs, inst) -> Rel.Helper.result(lhs, Rel.Helper.sum(objs(Stream.concat(lhs.stream(), inst.arg(0).stream().map(Obj::asRel).map(Rel::neg))))))
                         .law(Law.pure)
                         .form(Inst.Form.gather)
                         .create(),
@@ -1726,9 +1726,9 @@ public final class mInsts {
                                             return lhs.asRel().mult(rhs);
                                         }));
                             } else {
-                                if (lhs.asRel().isOne()) return inst.arg(0);
+                                if (lhs.asRel().isOne()) return Rel.Helper.result(lhs, inst.arg(0));
                                 else if (inst.arg(0).asRel().isOne()) return lhs;
-                                return lhs.asRel().mult(inst.arg(0).asRel());
+                                return Rel.Helper.result(lhs, lhs.asRel().mult(inst.arg(0).asRel()));
                             }
                         })
                         .law(Law.absorbing, Law.pure)
@@ -1738,7 +1738,7 @@ public final class mInsts {
                         .dom(REL_TID.any(), "the lhs graph")
                         .rng(REL_TID.any(), "the meet of the graphs")
                         .argLst(T(REL_TID.any()), "the rhs graph")
-                        .body((lhs, inst) -> Rel.Helper.bound(lhs, inst.arg(0), true))
+                        .body((lhs, inst) -> Rel.Helper.result(lhs, Rel.Helper.bound(lhs, inst.arg(0), true)))
                         .law(Law.commutative, Law.monoidic, Law.idempotent, Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -1746,7 +1746,7 @@ public final class mInsts {
                         .dom(REL_TID.any(), "the lhs graph")
                         .rng(REL_TID.any(), "the join of the graphs")
                         .argLst(T(REL_TID.any()), "the rhs graph")
-                        .body((lhs, inst) -> Rel.Helper.bound(lhs, inst.arg(0), false))
+                        .body((lhs, inst) -> Rel.Helper.result(lhs, Rel.Helper.bound(lhs, inst.arg(0), false)))
                         .law(Law.commutative, Law.monoidic, Law.idempotent, Law.pure)
                         .create(),
                 // the Hadamard product (Marko, 2026-12-23), sugar =o=, lst's (Lst.Helper.hmult) over arrows: the lhs rel
@@ -1772,7 +1772,7 @@ public final class mInsts {
                         .dom(REL_TID.maybeSome(), "the lhs traversals")
                         .rng(REL_TID.maybeSome(), "the sum of the interleaved traversals")
                         .argLst(T(REL_TID.maybeSome()), "the rhs traversals")
-                        .body((lhs, inst) -> Rel.Helper.shuffle(lhs, inst.arg(0)))
+                        .body((lhs, inst) -> Rel.Helper.result(lhs, Rel.Helper.shuffle(lhs, inst.arg(0))))
                         .law(Law.monoidic, Law.left_distributive, Law.right_distributive, Law.absorbing, Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -1878,7 +1878,7 @@ public final class mInsts {
                         .dom(REL_TID.maybe(), "a rel, the zero included: every element has a unity")
                         .rng(REL_TID, "the unity")
                         .argLst()
-                        .body((lhs, _) -> lhs.asRel().one())
+                        .body((lhs, _) -> lhs.isNoObj() ? lhs.asRel().one() : lhs.jvm(lhs.asRel().one().jvm()))
                         .law(Law.unit, Law.idempotent, Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -1886,7 +1886,7 @@ public final class mInsts {
                         .dom(REL_TID.maybe(), "a rel, the zero included: every element has a zero")
                         .rng(REL_TID, "the zero")
                         .argLst()
-                        .body((lhs, _) -> lhs.asRel().zero())
+                        .body((lhs, _) -> lhs.isNoObj() ? lhs.asRel().zero() : lhs.jvm(lhs.asRel().zero().jvm()))
                         .law(Law.unit, Law.idempotent, Law.absorbing, Law.pure)
                         .create()));
     }
@@ -1912,7 +1912,7 @@ public final class mInsts {
                         .dom(LST_TID, "a lst")
                         .rng(LST_TID, "the sum of the rotated words")
                         .argLst(INT_TYPE, "positions forward, backward when negative")
-                        .body((lhs, inst) -> Lst.Helper.rot(lhs.asLst(), shift(inst.arg(0))))
+                        .body((lhs, inst) -> lhs.jvm(Lst.Helper.rot(lhs.asLst(), shift(inst.arg(0)))))
                         .desc("rotate each word by the given number of positions modulo its length, wrapping the last slot to the front. "
                                 + "A nested lst moves as one letter. The empty word and the zero stay fixed.")
                         .example("[a,b,c].rot(1)", "[c,a,b]", null)
@@ -1924,7 +1924,7 @@ public final class mInsts {
                         .dom(LST_TID, "the word to differentiate")
                         .rng(LST_TID, "the remaining suffix")
                         .argLst(T(LST_TID.any()), "the prefix to consume")
-                        .body((lhs, inst) -> Lst.Helper.derivative(lhs.asLst(), inst.arg(0).asLst()))
+                        .body((lhs, inst) -> lhs.jvm(Lst.Helper.derivative(lhs.asLst(), inst.arg(0).asLst())))
                         .form(Inst.Form.mapper)
                         .desc("prefix words act by concatenation: the empty word leaves the lst unchanged, a miss contributes [noobj], and the derivative distributes over both sums of words")
                         .example("[a,b,c].deriv([a,b])", "[c]", null)
@@ -2012,7 +2012,7 @@ public final class mInsts {
                         .blocking()
                         .body((lhs, inst) -> {
                             final Obj rhs = inst.arg(0).isCall() ? inst.arg(0).apply(lhs) : inst.arg(0);
-                            return rhs.isNoObj() ? Lst.lst_noobj() : lhs.jvm(Lst.Helper.hmult(lhs.asLst(), rhs.asLst()).lstValue());
+                            return rhs.isNoObj() ? Lst.lst_noobj() : lhs.jvm(Lst.Helper.hmult(lhs.asLst(), rhs.asLst()));
                         })
                         .desc("the Hadamard product \\(f(x, y) \\mapsto x \\odot y\\): each word of the lhs meets each word of the argument position by position, and a pair makes a word only where their lengths agree, a run of keeps ({*}_) stretched to fit. At a position the keep _ hands the other letter on, two values meet when they are equal, two uris with a wildcard between them where either tests the other, keeping the one the other generalizes, and code or a type meets a value for which it returns something, keeping the value, where a fail it returns comes back. A pair that differs anywhere adds nothing, the coefficients multiply, [noobj] is the zero and [{*}_] the one. Two instructions or types at one position, and two runs of keeps neither of which is [{*}_], are refused as products not taken yet")
                         .example("[1,{2,5},3] =o= [_,2,_]", "[1,2,3]", null)
@@ -2082,7 +2082,7 @@ public final class mInsts {
                         .dom(LST_TID, "the lst to work within")
                         .rng(LST_TID, "the lst of results")
                         .argLst(T(ALL_STAR), "the inst applied within the slots")
-                        .body((lhs, inst) -> lst(inst.arg(0).apply(objs(lhs.elements().flatMap(Obj::elements))).stream().toList()))
+                        .body((lhs, inst) -> lhs.jvm(inst.arg(0).apply(objs(lhs.elements().flatMap(Obj::elements))).stream().toList()))
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -2092,7 +2092,7 @@ public final class mInsts {
                         .argLst()
                         .seed(lst(noobj()))
                         // the stream summed at once, its words expanded once (Lst.Helper.sum), as a uri stream is
-                        .body((lhs, inst) -> Lst.Helper.sum(lhs.asLst(), lhs.stream().map(Obj::asLst)))
+                        .body((lhs, inst) -> lst(Lst.Helper.sum(lhs.stream().map(Obj::asLst))))
                         .law(Law.monoidic, Law.commutative, Law.pure)
                         .create(),
                 // a lst is a polynomial of words (Marko, 2026-12-23: "split should take the polynomial lst and create a new
@@ -2124,16 +2124,15 @@ public final class mInsts {
                         .rng(LST_TID, "a single mult reduced lst")
                         .argLst()
                         .seed(lst())
-                        .body((lhs, inst) -> lhs.stream().map(Obj::asLst).reduce(lst(), (a, b) -> {
+                        .body((lhs, inst) -> lst(lhs.stream().map(Obj::asLst).map(b -> {
                             final Long count =
                                     b.tid().p().isExact() ? b.tid().p().min() : null;
                             if (null == count || count < 1L)
                                 throw MTronException.of(
                                         "the product of a lst stream counts %s copies of %s: a point in a stream counts copies, never a span",
                                         b.tid().p(), b.p(cInt.ONE()));
-                            return a.mult(Lst.Helper.power(
-                                    b.p(cInt.ONE()).asLst(), b.tid().p()));
-                        }))
+                            return Lst.Helper.power(b.lstValue(), b.tid().p());
+                        }).reduce(List.of(), (a, b) -> Lst.Helper.product(a, b, cInt.ONE()))))
                         .law(Law.monoidic, Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -2153,7 +2152,7 @@ public final class mInsts {
                                         lhsList.get(i).c(c -> c.mult(lhs.c())),
                                         argList.get(i).c(c -> c.mult(inst.args().c()))));
                             }
-                            return lst(zipList);
+                            return lhs.jvm(zipList);
                         })
                         .law(Law.pure)
                         .create(),
@@ -2452,7 +2451,7 @@ public final class mInsts {
                         .dom(REC_TID, "the lhs rec")
                         .rng(REC_TID, "the empty rec")
                         .argLst()
-                        .body((lhs, inst) -> lhs.asRec().zero())
+                        .body((lhs, inst) -> lhs.jvm(new LinkedHashMap<>()))
                         .law(Law.unit, Law.idempotent, Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -2460,7 +2459,7 @@ public final class mInsts {
                         .dom(REC_TID, "the lhs rec")
                         .rng(REC_TID, "the rec of the identity arrow")
                         .argLst()
-                        .body((lhs, inst) -> lhs.asRec().one())
+                        .body((lhs, inst) -> lhs.jvm(lhs.asRec().one().jvm()))
                         .law(Law.unit, Law.idempotent, Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -2574,7 +2573,7 @@ public final class mInsts {
                         .dom(REC_TID.any(), "the lhs rec, of any coefficient")
                         .rng(REC_TID, "the deep merge of the two opposing sign recs")
                         .argLst(REC_TYPE, "the rec whose matching entries are inverted and merged")
-                        .body((lhs, inst) -> Rec.Helper.sum(lhs, objs(inst.arg(0).stream().<Obj>map(arg -> arg.asRec().neg()))))
+                        .body((lhs, inst) -> Rec.Helper.sum(lhs, objs(inst.arg(0).stream().<Obj>map(arg -> Space.Helper.detach(arg).asRec().neg()))))
                         .law(Law.pure)
                         .form(Inst.Form.mapper)
                         .create(),
