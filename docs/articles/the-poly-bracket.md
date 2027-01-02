@@ -308,7 +308,7 @@ mat3::[[1.0,0.0,0.0],[0.0,1.0,0.0],[0.0,0.0,1.0]]
 
 ## A language of lists
 
-With one value per slot, each list spells a word over an alphabet of types.
+With one value per slot, each list yields a word over an alphabet of types.
 Concatenation records the order of slots, addition allows alternatives, and a span
 specifies repetition. Distributing a bounded span gives
 
@@ -347,7 +347,7 @@ The bracket allows **60 type sequences**. Each sequence can describe many lists 
 
 <aside class="margin-footnote">
 
-Evaluation at $1$ counts derivations. If two alternatives spell the same word,
+Evaluation at $1$ counts derivations. If two alternatives yield the same word,
 that word contributes twice. Here the number of measurements and the presence
 of the flag can both be recovered from the word.
 
