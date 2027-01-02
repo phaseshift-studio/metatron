@@ -16,6 +16,50 @@
             el.classList.toggle('show', scrolled);
         });
     });
+    // A large instruction set has thousands of code fragments and equations.
+    // Prepare each once as it approaches the viewport, including newly opened dialogs.
+    function nearViewport(render) {
+        const observer = new IntersectionObserver(entries => {
+            const visible = [];
+            for (const entry of entries) {
+                if (!entry.isIntersecting) continue;
+                observer.unobserve(entry.target);
+                visible.push(entry.target);
+            }
+            if (visible.length) render(visible);
+        }, { rootMargin: '600px 0px' });
+        return observer;
+    }
+
+    function observeMath() {
+        const observer = nearViewport(elements => window.MathJax.typesetPromise(elements));
+        const text = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
+        while (text.nextNode()) {
+            const node = text.currentNode;
+            if (!node.data.includes('\\(') && !node.data.includes('\\[')) continue;
+            if (!node.parentElement.closest('code, pre:not(.mathjax_process), script, style')) {
+                observer.observe(node.parentElement);
+            }
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        if (!document.getElementById('instset-subnav') || typeof IntersectionObserver === 'undefined') return;
+        // The header appends the async MathJax script during this same event.
+        if (!window.MathJax) window.MathJax = { startup: { pageReady: observeMath } };
+
+        // Limit highlightAll before its window listener runs. The copy plugin
+        // reads layout after each block, even for inline links with hidden buttons.
+        if (typeof hljs === 'undefined') return;
+        hljs.configure({ cssSelector: 'pre code:not(main code)' });
+        const observer = nearViewport(blocks => blocks.forEach(code => hljs.highlightElement(code)));
+        for (const code of document.querySelectorAll('main pre code')) {
+            // Reserve the final line height before following a deep link.
+            code.classList.add('hljs');
+            if (!code.closest('.mtron-inline')) observer.observe(code);
+        }
+    });
+
     // SYNTAX HIGHLIGHTING IN <code> SNIPPETS
     // (pages that do not ship highlight.js — e.g. 404.html — must still run the rest of this file)
     if (typeof hljs !== 'undefined') hljs.highlightAll();
