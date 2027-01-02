@@ -56,7 +56,9 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
 
     BiFunction<Poly<?, ?>, Object, Poly<?, ?>> IMMUTABLE = (poly, jvm) -> poly.clone(jvm, poly.tid(), poly.vid());
 
-    /** Copy a poly while replacing an existing addressed value, including a record's bag. */
+    /**
+     * Copy a poly while replacing an existing addressed value, including a record's bag.
+     */
     BiFunction<Poly<?, ?>, Object, Poly<?, ?>> REPLACE_VALUE = (poly, jvm) -> IMMUTABLE.apply(poly, jvm);
 
     long count();
@@ -187,7 +189,7 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
          */
         public static Obj normalForm(final Obj obj) {
             if (obj.isLst() && !obj.isNoObj()) {
-                final Lst sum = Lst.Helper.sum(Stream.of(obj.asLst()));
+                final Lst sum = Lst.Helper.sum(obj.asLst(), Stream.of(obj.asLst()));
                 return sum.self(sum.jvm(), obj.tid().one(), null);
             }
             if (!obj.isRec() && !obj.isRel() && !obj.isObjs())
@@ -250,7 +252,8 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
             return (OBJ) (null == obj ? noobj() : null != holder && autoResolve ? obj.autoResolve(holder) : obj);
         }
 
-        private record ReadScope(Poly<?, ?> holder, ReadScope enclosing) {}
+        private record ReadScope(Poly<?, ?> holder, ReadScope enclosing) {
+        }
 
         private static final ScopedValue<ReadScope> READ_SCOPE = ScopedValue.newInstance();
 

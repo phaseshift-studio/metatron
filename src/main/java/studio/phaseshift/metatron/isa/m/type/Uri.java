@@ -349,7 +349,7 @@ public interface Uri extends Mono, Comparable<Uri> {
             poly = null == entries || entries.isEmpty() ? List.of(",") : entries;
         }
         final fURI expanded = fURI.of(template.s(), scheme, host, finalPort, template.machine(), normalizedPath,
-                                      template.p(), poly, query, null);
+                template.p(), poly, query, null);
         return fURI.Singleton.segmentCoefficients(expanded);
     }
 
@@ -465,7 +465,7 @@ public interface Uri extends Mono, Comparable<Uri> {
         public static Lst asLst(final Uri uri) {
             if (isHole(uri.uriValue()))
                 return lst(noobj());
-            return Lst.Helper.sum(uri.uriValue().branches().filter(term -> !isHole(term)).map(term -> {
+            return Lst.Helper.sum(lst(), uri.uriValue().branches().filter(term -> !isHole(term)).map(term -> {
                 final List<Obj> letters = new ArrayList<>();
                 final List<fURI> factors = term.splitByAuthority();
                 for (int i = 0; i < factors.size(); i++) {
@@ -640,7 +640,9 @@ public interface Uri extends Mono, Comparable<Uri> {
         private static final Pattern DATA_LETTER = Pattern.compile("[a-zA-Z0-9_-]+");
         private static final Pattern DATA_CHOICE = Pattern.compile("\\{[a-zA-Z_][a-zA-Z0-9_-]*(?:,[a-zA-Z_][a-zA-Z0-9_-]*)+\\}");
 
-        /** Numeric lshift retracts each path. Terms that reach the same prefix add their points. */
+        /**
+         * Numeric lshift retracts each path. Terms that reach the same prefix add their points.
+         */
         public static fURI retract(final fURI uri, final int steps) {
             if (steps <= 0) return uri;
             if (!uri.hasBranches()) {
@@ -655,12 +657,14 @@ public interface Uri extends Mono, Comparable<Uri> {
                     && (cut > 1 || !path.getFirst().contains(ZERO.uriValue().toString()))
                     && path.subList(cut, path.size()).stream().allMatch(s -> DATA_LETTER.matcher(s).matches())
                     && path.subList(0, cut).stream().allMatch(s -> s.isEmpty() || DATA_LETTER.matcher(s).matches()
-                            || DATA_CHOICE.matcher(s).matches()))
+                    || DATA_CHOICE.matcher(s).matches()))
                 return uri.retract(steps);
             return termwise(uri, term -> Stream.of(term.retract(steps)));
         }
 
-        /** The component-wise left quotient, linear in each operand. */
+        /**
+         * The component-wise left quotient, linear in each operand.
+         */
         public static fURI derivative(final fURI uri, final fURI prefix) {
             if (prefix.toString().isEmpty()) return uri;
             final fURI prefixes = withoutHoles(prefix);
@@ -669,7 +673,9 @@ public interface Uri extends Mono, Comparable<Uri> {
             return termwise(uri, word -> terms.stream().flatMap(term -> residual(word, term)));
         }
 
-        /** Consume the evaluated prefix argument. A list composes its steps in order and weights each word by its point. */
+        /**
+         * Consume the evaluated prefix argument. A list composes its steps in order and weights each word by its point.
+         */
         public static fURI derivative(final fURI uri, final Obj prefix) {
             if (!prefix.isLst()) {
                 final fURI word = prefix.uriValue();
@@ -1064,14 +1070,18 @@ public interface Uri extends Mono, Comparable<Uri> {
                     .map(MUri::uri));
         }
 
-        /** Each query key names one range. A semicolon joins its members without evaluating them as statements. */
+        /**
+         * Each query key names one range. A semicolon joins its members without evaluating them as statements.
+         */
         private static Obj parseQ(final String value) {
             if (value.indexOf(';') < 0 && value.indexOf('%') < 0)
                 return parseQueryTerm(value);
             return objs(fURI.Helper.queryValues(value).stream().map(Helper::parseQueryTerm));
         }
 
-        /** Write the members of a range independently. A list is a single member and retains its order. */
+        /**
+         * Write the members of a range independently. A list is a single member and retains its order.
+         */
         public static String writeQ(final Obj range) {
             if (range.isNothing()) return "";
             return fURI.Helper.queryValue(range.stream().map(term ->

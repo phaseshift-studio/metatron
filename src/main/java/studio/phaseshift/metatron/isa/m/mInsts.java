@@ -577,16 +577,16 @@ public final class mInsts {
                                     .variables(MathUtil.getVariables(equation))
                                     .build()
                                     .setVariables(variables.stream()
-                                                          .map(var -> List.of(
-                                                                  var,
-                                                                  Machine.read(var)
-                                                                          .<Number>jvm()
-                                                                          .doubleValue()))
-                                                          .collect(Collectors.toMap(
-                                                                  a -> a.get(0).toString(),
-                                                                  b -> (Double) b.get(1),
-                                                                  (a, b) -> b,
-                                                                  HashMap::new)))
+                                            .map(var -> List.of(
+                                                    var,
+                                                    Machine.read(var)
+                                                            .<Number>jvm()
+                                                            .doubleValue()))
+                                            .collect(Collectors.toMap(
+                                                    a -> a.get(0).toString(),
+                                                    b -> (Double) b.get(1),
+                                                    (a, b) -> b,
+                                                    HashMap::new)))
                                     .evaluate();
                             return real(result);
                         })
@@ -984,22 +984,22 @@ public final class mInsts {
                             return CommonUtil.withMatcher(pattern, lhs.strValue(), matcher -> {
                                 if (matcher.groupCount() == 0) {
                                     return lst(matcher.results()
-                                                       .map(MatchResult::group)
-                                                       .map(MStr::str)
-                                                       .map(Obj::<Obj>as)
-                                                       .toList());
+                                            .map(MatchResult::group)
+                                            .map(MStr::str)
+                                            .map(Obj::<Obj>as)
+                                            .toList());
                                 } else {
                                     return lst(matcher.results()
-                                                       .map(mr -> {
-                                                           final List<Obj> groups = new ArrayList<>();
-                                                           groups.add(str(mr.group())); // full match
-                                                           for (int i = 1; i <= mr.groupCount(); i++) {
-                                                               final String g = mr.group(i);
-                                                               groups.add(str(g != null ? g : ""));
-                                                           }
-                                                           return (Obj) lst(groups);
-                                                       })
-                                                       .toList());
+                                            .map(mr -> {
+                                                final List<Obj> groups = new ArrayList<>();
+                                                groups.add(str(mr.group())); // full match
+                                                for (int i = 1; i <= mr.groupCount(); i++) {
+                                                    final String g = mr.group(i);
+                                                    groups.add(str(g != null ? g : ""));
+                                                }
+                                                return (Obj) lst(groups);
+                                            })
+                                            .toList());
                                 }
                             });
                         })
@@ -1390,7 +1390,7 @@ public final class mInsts {
                         .desc("an action \\(x \\cdot s\\) of masks on uris: a mask \\(s = [s_1, \\dots, s_n]\\) acts on the data of \\(x = l\\,d_1 \\cdots d_m\\), its location \\(l\\) kept, as \\(x \\cdot s = l\\,s_1(d_1) \\cdots s_k(d_k)\\) with \\(k = \\min(m, n)\\), linear in \\(x\\) and in \\(s\\): \\(x \\cdot 1 = x\\), \\((x + y) \\cdot s = x \\cdot s + y \\cdot s\\), \\(x \\cdot (s + t) = x \\cdot s + x \\cdot t\\), \\(0 \\cdot s = 0\\), and \\((x \\cdot s) \\cdot t = x \\cdot (st)\\), slot by slot for masks that keep the length")
                         .example("a/b/c ==[_,<>,_]", "a/c", null).example("/bodies/jupiter/moons/io ==[_,saturn,_,titan]", "/bodies/saturn/moons/titan", null).example("a/{b,d}/c ==[_,x,_]", "<a/x/{2}c>", null).example("/bodies/+/moons/+ ==[_,?(jupiter),_,_]", "/bodies/jupiter/moons/+", null).example("/bodies/jupiter/moons/io ==[{*}_,mult(radius)]", "/bodies/jupiter/moons/io/radius", null).example("/flybys/1 ==[_,plus(1)]", "/flybys/2", null)
                         .law(Law.pure, Law.action, Law.unit, Law.absorbing, Law.left_distributive,
-                             Law.right_distributive)
+                                Law.right_distributive)
                         .create(),
                 // the word a uri writes, the ring homomorphism onto the word ring (Marko, 2026-11-28): its place, its
                 // segments and its hops as letters, its sum the lst's, so <a/{b,d}/c> is [a,{b,d},c] and
@@ -1479,7 +1479,7 @@ public final class mInsts {
                         .body((lhs, inst) -> {
                             final Obj arg = inst.arg(0);
                             return lhs.asUri().jvm(Uri.Helper.bound(lhs.uriValue(),
-                                                                    arg.uriValue().p(arg.uriValue().p().mult(arg.c())), true));
+                                    arg.uriValue().p(arg.uriValue().p().mult(arg.c())), true));
                         })
                         .desc("the meet \\(x \\sqcap y\\) of two uris, path by path: a uri is a sum of patterns over paths (\\(+\\) one segment, \\(\\#\\) a tail), the point it gives a path is the sum of the points of the terms that match it, and the meet keeps each path at the lesser of its two points. a path is matched as a pattern: the bare \\(\\#\\) and a \\(\\#\\) scheme match every path, a dot folds first, a location meets letter by letter as the data does, its \\(+\\) one hop and its \\(\\#\\) every hop after, the first stop's machine labels likewise, and hops and data never meet each other. a query constrains (a key either names is kept, one both name meets at its value), a branch marker that closes a literal is one position more, one after a wildcard reads relations and is kept from either side, a path that is only \\(\\#\\) holds every path at its location, rooted or not, an empty authority is none (file:///a is file:/a), and a root, a bracket and a span are otherwise compared exactly. a template, an open span, a wildcard machine past the first stop and a wildcard query key are refused, as is anything after a \\(\\#\\). it is commutative, associative and idempotent on the uris' points (the lhs's point coefficient is the stream's, and rides along), and has no top, as no point is greatest: \\(x \\sqcap 0\\) is x's negative part")
                         .example("<bodies/+/moons/io>.meet(<bodies/jupiter/moons/+>)", "<bodies/jupiter/moons/io>", null).example("<a/+>.plus(<a/b>).meet(<a/b>)", "<a/b>", "path by path, not term by term").example("<a/b>.meet(<a/c>)", "<noobj>", null)
@@ -1493,7 +1493,7 @@ public final class mInsts {
                         .body((lhs, inst) -> {
                             final Obj arg = inst.arg(0);
                             return lhs.asUri().jvm(Uri.Helper.bound(lhs.uriValue(),
-                                                                    arg.uriValue().p(arg.uriValue().p().mult(arg.c())), false));
+                                    arg.uriValue().p(arg.uriValue().p().mult(arg.c())), false));
                         })
                         .desc("the join \\(x \\sqcup y\\) of two uris, path by path: each path at the greater of the points the two uris give it, so \\(x + y = (x \\sqcap y) + (x \\sqcup y)\\) and a path both match is read once. it is commutative, associative and idempotent on the uris' points (the lhs's point coefficient is the stream's, and rides along), and has no bottom, as a point may be negative: \\(x \\sqcup 0\\) is x's positive part, and \\(x = (x \\sqcup 0) + (x \\sqcap 0)\\)")
                         .example("<a/{b,{-1}c}>.join(<noobj>)", "<a/b>", "the positive part").example("<a/+>.meet(<+/b>).plus(<a/+>.join(<+/b>)).eq(<a/+>.plus(<+/b>))", "true", null)
@@ -1619,9 +1619,9 @@ public final class mInsts {
                         .body((lhs, inst) -> {
                             final Rel argument = inst.arg(0).asRel();
                             return rel(Tuple.Pair.with(
-                                               Processor.Helper.applyArgumentElement(lhs, argument.first()),
-                                               Processor.Helper.applyArgumentElement(lhs, argument.second())),
-                                       argument.tid(), null);
+                                            Processor.Helper.applyArgumentElement(lhs, argument.first()),
+                                            Processor.Helper.applyArgumentElement(lhs, argument.second())),
+                                    argument.tid(), null);
                         })
                         .law(Law.pure)
                         .create(),
@@ -1793,7 +1793,7 @@ public final class mInsts {
                                             copies, factor);
                                 for (long i = 0; i < count && !product.isNoObj(); i++) {
                                     product = objs(product.stream().map(arrow ->
-                                                                                arrow.isFail() ? arrow : arrow.asRel().mult(factor)));
+                                            arrow.isFail() ? arrow : arrow.asRel().mult(factor)));
                                 }
                             }
                             return product;
@@ -1914,7 +1914,7 @@ public final class mInsts {
                         .argLst(INT_TYPE, "positions forward, backward when negative")
                         .body((lhs, inst) -> Lst.Helper.rot(lhs.asLst(), shift(inst.arg(0))))
                         .desc("rotate each word by the given number of positions modulo its length, wrapping the last slot to the front. "
-                              + "A nested lst moves as one letter. The empty word and the zero stay fixed.")
+                                + "A nested lst moves as one letter. The empty word and the zero stay fixed.")
                         .example("[a,b,c].rot(1)", "[c,a,b]", null)
                         .example("[a,b,c].rot(-1)", "[b,c,a]", null)
                         .law(Law.pure, Law.action, Law.unit, Law.absorbing, Law.right_distributive)
@@ -2092,7 +2092,7 @@ public final class mInsts {
                         .argLst()
                         .seed(lst(noobj()))
                         // the stream summed at once, its words expanded once (Lst.Helper.sum), as a uri stream is
-                        .body((lhs, inst) -> Lst.Helper.sum(lhs.stream().map(Obj::asLst)))
+                        .body((lhs, inst) -> Lst.Helper.sum(lhs.asLst(), lhs.stream().map(Obj::asLst)))
                         .law(Law.monoidic, Law.commutative, Law.pure)
                         .create(),
                 // a lst is a polynomial of words (Marko, 2026-12-23: "split should take the polynomial lst and create a new
@@ -2274,9 +2274,9 @@ public final class mInsts {
                             if (!carriers.stream().allMatch(Obj::isType) || !samples.stream().allMatch(Obj::isLst))
                                 return fail("verify requires carrier types and lists of samples");
                             return bool(AlgebraTool.verify(lhs.asRec(), carriers.stream().map(Obj::asType).toList(),
-                                                           samples.stream().map(pool -> pool.lstValue().stream()
-                                                                   .map(sample -> sample.isCall() ? sample.apply(lhs) : sample)
-                                                                   .toList()).toList()));
+                                    samples.stream().map(pool -> pool.lstValue().stream()
+                                            .map(sample -> sample.isCall() ? sample.apply(lhs) : sample)
+                                            .toList()).toList()));
                         })
                         .example("*int?decq.>>theory/mul_monoid.verify(carrier=>[int::T],sample=>[[2,3]])", "true", null)
                         .create(),
@@ -2295,7 +2295,7 @@ public final class mInsts {
                         .argLst(T(REC_TID.any()), "the sum of path prefixes")
                         .body((lhs, inst) -> Rec.Helper.derivative(lhs.asRec(), inst.arg(0)))
                         .desc("compare stored vertices without running them. The last vertex of the prefix starts the residual path. "
-                              + "A complete match contributes [_=>_], a miss contributes [=>] and the point coefficients multiply.")
+                                + "A complete match contributes [_=>_], a miss contributes [=>] and the point coefficients multiply.")
                         .example("[a=>[b=>{c,d}]].deriv([a=>b])", "[b=>{c,d}]", null)
                         .law(Law.pure, Law.left_distributive, Law.right_distributive)
                         .create(),
@@ -2306,7 +2306,7 @@ public final class mInsts {
                         .argLst(T(REC_PREFIX_STEPS_TID), "the ordered path prefixes")
                         .body((lhs, inst) -> Rec.Helper.derivative(lhs.asRec(), inst.arg(0)))
                         .desc("the empty list leaves the rec unchanged. Concatenating lists composes their actions, "
-                              + "\\(D_{S\\cdot T}(R)=D_T(D_S(R))\\).")
+                                + "\\(D_{S\\cdot T}(R)=D_T(D_S(R))\\).")
                         .example("[a=>[b=>[c=>d]]].deriv([[a=>b],[b=>c]])", "[c=>d]", null)
                         .law(Law.pure, Law.action, Law.unit, Law.absorbing, Law.right_distributive)
                         .create(),
@@ -2317,10 +2317,10 @@ public final class mInsts {
                         .argLst(INT_TYPE, "positions forward, backward when negative")
                         .body((lhs, inst) -> Rec.Helper.rot(lhs.asRec(), shift(inst.arg(0))))
                         .desc("rotate each path forward by \\(k\\) positions, wrapping the last vertex to the front. "
-                              + "Each path turns by its own length and retains its point coefficient. Stored instructions move without running. "
-                              + "A rec or rel key cannot turn into the last vertex, where it would extend the path. "
-                              + "Where converse is defined, \\(\\mathrm{conv}(\\mathrm{rot}_k(R))=\\mathrm{rot}_{-k}(\\mathrm{conv}(R))\\). "
-                              + "For paths of two vertices, \\(\\mathrm{conv}(R)=\\mathrm{rot}_1(R)\\).")
+                                + "Each path turns by its own length and retains its point coefficient. Stored instructions move without running. "
+                                + "A rec or rel key cannot turn into the last vertex, where it would extend the path. "
+                                + "Where converse is defined, \\(\\mathrm{conv}(\\mathrm{rot}_k(R))=\\mathrm{rot}_{-k}(\\mathrm{conv}(R))\\). "
+                                + "For paths of two vertices, \\(\\mathrm{conv}(R)=\\mathrm{rot}_1(R)\\).")
                         .example("[a=>[b=>c]].rot(1)", "[c=>[a=>b]]", null)
                         .law(Law.pure, Law.action, Law.unit, Law.absorbing, Law.right_distributive)
                         .create(),
@@ -2331,7 +2331,7 @@ public final class mInsts {
                         .argLst(T(REC_TID.any()), "the rhs rec")
                         .body((lhs, inst) -> Rec.Helper.shuffle(lhs.asRec(), inst.arg(0)))
                         .desc("each interleaving preserves the order of both paths. Only the point coefficients multiply. "
-                              + "Equal paths add, [=>] absorbs and [_=>_] is the empty word. Stored instructions never run.")
+                                + "Equal paths add, [=>] absorbs and [_=>_] is the empty word. Stored instructions never run.")
                         .example("[a=>a].shuffle([a=>a])", "[a=>[a=>[a=>{6}a]]]", null)
                         .law(Law.monoidic, Law.commutative, Law.absorbing, Law.pure)
                         .create(),
@@ -2425,24 +2425,24 @@ public final class mInsts {
                                         lhsRec.at(PORT).asInt().intValue().intValue());
                             if (lhsRec.has(PATH))
                                 furi = furi.path(lhsRec.at(PATH)
-                                                         .asLst()
-                                                         .elements()
-                                                         .map(Obj::uriValue)
-                                                         .map(fURI::toString)
-                                                         .collect(Collectors.joining("/")));
+                                        .asLst()
+                                        .elements()
+                                        .map(Obj::uriValue)
+                                        .map(fURI::toString)
+                                        .collect(Collectors.joining("/")));
                             if (lhsRec.has(COEFF))
                                 furi = furi.c(cInt.of(cInt.of(
                                                 lhsRec.at("c/min").asInt().intValue(),
                                                 lhsRec.at("c/max").asInt().intValue())
-                                                              .toString()));
+                                        .toString()));
                             if (lhsRec.has(QPROC))
                                 furi = furi.q(lhsRec.at(QPROC)
-                                                      .asRec()
-                                                      .elements()
-                                                      .map(e -> Tuple.Pair.with(
-                                                              e.first().toCleanString(),
-                                                              Uri.Helper.writeQ(e.second())))
-                                                      .collect(Collectors.toMap(Tuple.Pair::get0, Tuple.Pair::get1)));
+                                        .asRec()
+                                        .elements()
+                                        .map(e -> Tuple.Pair.with(
+                                                e.first().toCleanString(),
+                                                Uri.Helper.writeQ(e.second())))
+                                        .collect(Collectors.toMap(Tuple.Pair::get0, Tuple.Pair::get1)));
                             return uri(furi, inst.arg(0).vidOrTid(), null);
                         })
                         .law(Law.pure)
@@ -2780,17 +2780,17 @@ public final class mInsts {
         // sum of runs, no one word, so it stays one slot. a lone inst is the code of its one step, so it casts as that
         // code, whose coefficient is one: its own point stays on its step and is not counted again on the lst
         final BiFunction<Obj, Inst, Obj> steps = (lhs, _) -> lst(lhs.asCode().codeValue().stream()
-                                                                         .flatMap(step -> {
-                                                                             final cInt span = step.tid().s();
-                                                                             if (span.isOne() || !span.isExact() || null == span.min())
-                                                                                 return Stream.<Obj>of(step);
-                                                                             final Inst run = step.tid(step.tid().s(span.min() < 0L ? cInt.ANTIONE() : null))
-                                                                                     .asInst();
-                                                                             final Inst bare = run.tid(run.tid().p(null)).asInst();
-                                                                             return Stream.<Obj>concat(Stream.of(run), Stream.generate(() -> (Obj) bare))
-                                                                                     .limit(Typer.Helper.unfolds(Typer.UNFOLD_LST, Math.abs(span.min())));
-                                                                         })
-                                                                         .toList())
+                .flatMap(step -> {
+                    final cInt span = step.tid().s();
+                    if (span.isOne() || !span.isExact() || null == span.min())
+                        return Stream.<Obj>of(step);
+                    final Inst run = step.tid(step.tid().s(span.min() < 0L ? cInt.ANTIONE() : null))
+                            .asInst();
+                    final Inst bare = run.tid(run.tid().p(null)).asInst();
+                    return Stream.<Obj>concat(Stream.of(run), Stream.generate(() -> (Obj) bare))
+                            .limit(Typer.Helper.unfolds(Typer.UNFOLD_LST, Math.abs(span.min())));
+                })
+                .toList())
                 .c(c -> c.mult(lhs.c()));
         return new LinkedHashSet<>(List.of(
                 InstBuilder.build()
@@ -2884,25 +2884,25 @@ public final class mInsts {
                                 // splicing its members into another branch would drop its keys or its deal, so it
                                 // joins whole, as one member, as any other code does
                                 return branch_(Stream.of(lhs, inst.arg(0))
-                                                       .flatMap(side -> 1
-                                                               == side.asCode()
-                                                               .insts()
-                                                               .size()
-                                                               && BRANCH_INST_TID.equals(side.asCode()
-                                                                                                 .insts()
-                                                                                                 .getFirst()
-                                                                                                 .tid()
-                                                                                                 .basePath())
-                                                               && !BranchInst.isLayout(side.asCode()
-                                                                                               .insts()
-                                                                                               .getFirst())
-                                                               ? side.asCode()
-                                                               .insts()
-                                                               .getFirst()
-                                                               .args()
-                                                               .<Obj>elements()
-                                                               : Stream.of(side))
-                                                       .toArray(Obj[]::new))
+                                        .flatMap(side -> 1
+                                                == side.asCode()
+                                                .insts()
+                                                .size()
+                                                && BRANCH_INST_TID.equals(side.asCode()
+                                                .insts()
+                                                .getFirst()
+                                                .tid()
+                                                .basePath())
+                                                && !BranchInst.isLayout(side.asCode()
+                                                .insts()
+                                                .getFirst())
+                                                ? side.asCode()
+                                                .insts()
+                                                .getFirst()
+                                                .args()
+                                                .<Obj>elements()
+                                                : Stream.of(side))
+                                        .toArray(Obj[]::new))
                                         .as();
                             }
                         })
@@ -3108,7 +3108,7 @@ public final class mInsts {
                                             // sorted, and equals that a projection's ties left apart still share one
                                             // index
                                             return lst(objs(merged.stream()).stream()
-                                                               .toList());
+                                                    .toList());
                                         })
                                         // causal: the first n of the merge read only the first n of each sorted run, so
                                         // a prefix
@@ -3469,7 +3469,7 @@ public final class mInsts {
                                                 if (monad.isNoObj()
                                                         || monad.obj().isNoObj()) {
                                                     toEmit.add(monad.loopback(false)
-                                                                       .nextInst());
+                                                            .nextInst());
                                                 } else {
                                                     // fresh entry pushes a loop frame; a loopback continuation does not
                                                     final long book1 = null == profile ? 0L : System.nanoTime();
@@ -3490,8 +3490,8 @@ public final class mInsts {
                                                         profile.record(REPEAT_EMIT_PROBE, System.nanoTime() - emit0);
                                                     if (emit)
                                                         toEmit.add(repeatMonad
-                                                                           .popLoop()
-                                                                           .nextInst());
+                                                                .popLoop()
+                                                                .nextInst());
                                                     // wrap the predicate in code so a single-inst until (is(gt(10)))
                                                     // goes
                                                     // through the monad lens like the multi-inst form
@@ -3512,8 +3512,8 @@ public final class mInsts {
                                                     if (until) {
                                                         if (!emit)
                                                             toEmit.add(repeatMonad
-                                                                               .popLoop()
-                                                                               .nextInst());
+                                                                    .popLoop()
+                                                                    .nextInst());
                                                     } else {
                                                         final long code0 = null == profile ? 0L : System.nanoTime();
                                                         final Obj codeResult = repeatedApply.apply(repeatMonad.obj());
@@ -3577,7 +3577,7 @@ public final class mInsts {
                                         // written form, as sup's and inf's do. each obj is projected, met and read once
                                         // (ObjComparator.sorted), never once a comparison
                                         .body((lhs, inst) -> lst(CommonUtil.ObjComparator.sorted(objs(lhs.stream()).stream().toList(),
-                                                                                                inst.arg(0))))
+                                                inst.arg(0))))
                                         .example("{3,1,2}.order()", "[1,2,3]", null)
                                         .example("{3,1,2}.order(neg())", "[3,2,1]", null)
                                         .example("{1,1,1,2,3,3}.order(cc())", "[2,{2}3,{3}1]", "by point coefficient, each value's whole point coefficient")
@@ -3650,8 +3650,8 @@ public final class mInsts {
                                                                     .asLst()
                                                                     .at(0)
                                                                     .apply(kv.getValue()
-                                                                                   .asLst()
-                                                                                   .at(jnt(1))))) // compute barriered value
+                                                                            .asLst()
+                                                                            .at(jnt(1))))) // compute barriered value
                                                     .collect(new CommonUtil.RecCollector());
                                         })
                                         .law(Law.pure)
@@ -3715,10 +3715,10 @@ public final class mInsts {
                                                                                 Stream.of(lhs),
                                                                                 args.<Obj>elements()
                                                                                         .skip(1))
-                                                                                      .toList())));
+                                                                        .toList())));
                                                 insts.addFirst(map_(first.arg(0))
-                                                                       .tryToInst()
-                                                                       .asInst());
+                                                        .tryToInst()
+                                                        .asInst());
                                             }
                                             return MCode.of(insts).apply(lhs);
                                         })
@@ -3736,8 +3736,8 @@ public final class mInsts {
                                                     final Obj readObj = Space.Helper.whole(() -> Machine.read(
                                                             inst.arg(0).isInt()
                                                                     ? f(inst.arg(0)
-                                                                                .intValue()
-                                                                                .intValue())
+                                                                    .intValue()
+                                                                    .intValue())
                                                                     : inst.arg(0)
                                                                     .uriValue()));
                                                     // a component is its locus, so a dereference hands it back as
@@ -3909,81 +3909,81 @@ public final class mInsts {
                         // broke the
                         // parse of bracketed type references (catInstSetTest, mParserTest)
                         Stream.concat(Stream.of(
-                                                      INT_TID,
-                                                      REC_TID,
-                                                      REL_TID,
-                                                      BOOL_TID,
-                                                      LST_TID,
-                                                      URI_TID,
-                                                      STR_TID,
-                                                      REAL_TID,
-                                                      BYTES_TID,
-                                                      CODE_TID,
-                                                      TYPE_TID,
-                                                      M_ISA_INST_TID)
-                                              .map(tid -> InstBuilder.build()
-                                                      .tid(ISA_INST_TID)
-                                                      .dom(tid, "the obj to test")
-                                                      .rng(tid.maybe(), "the lhs obj, or noobj when it fails the test")
-                                                      .argLst(ANY_TYPE, "the type, value or code to test the lhs against")
-                                                      .desc("a type filter: the lhs passes through when it is an instance of the arg type (a declaration is an instance of type::T), when it matches the arg value (a rec by the entries the arg names), or when the arg code answers an obj on it, and is filtered out otherwise. the arg is read as given, never evaluated against the lhs first")
-                                                      .example("5.?(int::T)", "5", null)
-                                                      .example("'a'.?(int::T)", "noobj", "a str is not an int")
-                                                      .example("{1,'a',2.5}.?(int::T)", "1", "each member is tested on its own: the str and the real are filtered out")
-                                                      .example("[a=>1,b=>2].?([a=>int::T])", "[a=>1,b=>2]", "the arg names a, which holds an int")
-                                                      .example("5.?(plus(1))", "5", "the code answers 6 on it")
-                                                      .body((lhs, inst) -> Type.Helper.matches(lhs, inst.arg(0)) ? lhs : noobj())
-                                                      .law(Law.partial, Law.pure, Law.idempotent)
-                                                      .converse(ISA_INST_TID.dom(tid).dom(tid.maybe()))
-                                                      .create()),
-                                      Stream.concat(Stream.of(
-                                                                    INT_TID,
-                                                                    REC_TID,
-                                                                    REL_TID,
-                                                                    BOOL_TID,
-                                                                    LST_TID,
-                                                                    URI_TID,
-                                                                    STR_TID,
-                                                                    REAL_TID,
-                                                                    BYTES_TID,
-                                                                    CODE_TID,
-                                                                    TYPE_TID,
-                                                                    M_ISA_INST_TID)
-                                                            .map(tid -> InstBuilder.build()
-                                                                    .tid(TEST_INST_TID)
-                                                                    .dom(tid, "the obj to test")
-                                                                    .rng(BOOL_TID, "whether the lhs fails the test")
-                                                                    .argLst(T(ALL_STAR), "the type, value or code to test the lhs against")
-                                                                    .desc("the lhs maps to true when it is an instance of the arg")
-                                                                    .example("5.test(int::T)", "true", null)
-                                                                    .example("'a'.test(int::T)", "false", null)
-                                                                    .example("{1,'a',2.5}.test(int::T)", "{true,false,false}", "each member is tested on its own")
-                                                                    .example("[a=>1,b=>2].test([a=>int::T])", "true", "the arg names a, which holds an int")
-                                                                    .example("5.test(plus(1))", "false", null)
-                                                                    .body((lhs, inst) -> bool(Type.Helper.matches(lhs, inst.arg(0))))
-                                                                    .law(Law.pure)
-                                                                    .create()),
-                                                    // >| on a mono (Marko, 2026-12-14): the identity function returning the
-                                                    // lhs, idempotent and pure
-                                                    Stream.of(
-                                                                    INT_TID,
-                                                                    BOOL_TID,
-                                                                    REAL_TID,
-                                                                    STR_TID,
-                                                                    URI_TID,
-                                                                    BYTES_TID)
-                                                            .map(tid -> InstBuilder.build()
-                                                                    .tid(CASCADE_INST_TID)
-                                                                    .dom(tid, "a mono")
-                                                                    .rng(tid, "the lhs")
-                                                                    .argLst()
-                                                                    .desc("acts as the identity function returning the lhs")
-                                                                    .example("5.>|", "5", null)
-                                                                    .example("(1=>plus(2)=>mult(3)).{*}>|", "{1=>(plus(2)=>mult(3)),3=>mult(3),{+}9}", null)
-                                                                    .example("(1=>plus(2)=>mult(3)).{3,}>|", "{+}9", null)
-                                                                    .body((lhs, _) -> lhs)
-                                                                    .law(Law.idempotent, Law.pure)
-                                                                    .create()))))
+                                                INT_TID,
+                                                REC_TID,
+                                                REL_TID,
+                                                BOOL_TID,
+                                                LST_TID,
+                                                URI_TID,
+                                                STR_TID,
+                                                REAL_TID,
+                                                BYTES_TID,
+                                                CODE_TID,
+                                                TYPE_TID,
+                                                M_ISA_INST_TID)
+                                        .map(tid -> InstBuilder.build()
+                                                .tid(ISA_INST_TID)
+                                                .dom(tid, "the obj to test")
+                                                .rng(tid.maybe(), "the lhs obj, or noobj when it fails the test")
+                                                .argLst(ANY_TYPE, "the type, value or code to test the lhs against")
+                                                .desc("a type filter: the lhs passes through when it is an instance of the arg type (a declaration is an instance of type::T), when it matches the arg value (a rec by the entries the arg names), or when the arg code answers an obj on it, and is filtered out otherwise. the arg is read as given, never evaluated against the lhs first")
+                                                .example("5.?(int::T)", "5", null)
+                                                .example("'a'.?(int::T)", "noobj", "a str is not an int")
+                                                .example("{1,'a',2.5}.?(int::T)", "1", "each member is tested on its own: the str and the real are filtered out")
+                                                .example("[a=>1,b=>2].?([a=>int::T])", "[a=>1,b=>2]", "the arg names a, which holds an int")
+                                                .example("5.?(plus(1))", "5", "the code answers 6 on it")
+                                                .body((lhs, inst) -> Type.Helper.matches(lhs, inst.arg(0)) ? lhs : noobj())
+                                                .law(Law.partial, Law.pure, Law.idempotent)
+                                                .converse(ISA_INST_TID.dom(tid).dom(tid.maybe()))
+                                                .create()),
+                                Stream.concat(Stream.of(
+                                                        INT_TID,
+                                                        REC_TID,
+                                                        REL_TID,
+                                                        BOOL_TID,
+                                                        LST_TID,
+                                                        URI_TID,
+                                                        STR_TID,
+                                                        REAL_TID,
+                                                        BYTES_TID,
+                                                        CODE_TID,
+                                                        TYPE_TID,
+                                                        M_ISA_INST_TID)
+                                                .map(tid -> InstBuilder.build()
+                                                        .tid(TEST_INST_TID)
+                                                        .dom(tid, "the obj to test")
+                                                        .rng(BOOL_TID, "whether the lhs fails the test")
+                                                        .argLst(T(ALL_STAR), "the type, value or code to test the lhs against")
+                                                        .desc("the lhs maps to true when it is an instance of the arg")
+                                                        .example("5.test(int::T)", "true", null)
+                                                        .example("'a'.test(int::T)", "false", null)
+                                                        .example("{1,'a',2.5}.test(int::T)", "{true,false,false}", "each member is tested on its own")
+                                                        .example("[a=>1,b=>2].test([a=>int::T])", "true", "the arg names a, which holds an int")
+                                                        .example("5.test(plus(1))", "false", null)
+                                                        .body((lhs, inst) -> bool(Type.Helper.matches(lhs, inst.arg(0))))
+                                                        .law(Law.pure)
+                                                        .create()),
+                                        // >| on a mono (Marko, 2026-12-14): the identity function returning the
+                                        // lhs, idempotent and pure
+                                        Stream.of(
+                                                        INT_TID,
+                                                        BOOL_TID,
+                                                        REAL_TID,
+                                                        STR_TID,
+                                                        URI_TID,
+                                                        BYTES_TID)
+                                                .map(tid -> InstBuilder.build()
+                                                        .tid(CASCADE_INST_TID)
+                                                        .dom(tid, "a mono")
+                                                        .rng(tid, "the lhs")
+                                                        .argLst()
+                                                        .desc("acts as the identity function returning the lhs")
+                                                        .example("5.>|", "5", null)
+                                                        .example("(1=>plus(2)=>mult(3)).{*}>|", "{1=>(plus(2)=>mult(3)),3=>mult(3),{+}9}", null)
+                                                        .example("(1=>plus(2)=>mult(3)).{3,}>|", "{+}9", null)
+                                                        .body((lhs, _) -> lhs)
+                                                        .law(Law.idempotent, Law.pure)
+                                                        .create()))))
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
