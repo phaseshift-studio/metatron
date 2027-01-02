@@ -32,22 +32,52 @@ a distinction between two kinds of `obj`.
 | **poly** | A collection of objs | `rel`, `lst`, `rec` |
 
 A poly is a polynomial whose type defines addition (`+`) and multiplication (`*`).
-The poly bracket specifies how to interpret its monomials. In mtron, `tid()` exposes
-the bracket of an ordered pair.
+In mtron, `tid()` exposes the poly bracket of an ordered pair.
 
 ```mtron_pre
 lst[int,str]::[1,'a'].tid()
 ```
 
-In `/m/lst[/m/int,/m/str]`, the bracket assigns a type to each slot. The same notation
-also bounds type declarations, describes paths, and selects record fibers.
+In `/m/lst[/m/int,/m/str]`, each factor of the product $IS$ specifies one slot.
 
-| Type reference | Interpretation |
-|---|---|
-| `type[int]` | Declarations that refine `int`, including `int` itself |
-| `rel[int,str{2},bool]` | A path with two successive string vertices |
-| `lst[int,str{2},bool]` | A row with two successive string slots |
-| `rec[{left,right}{2}]` | Fibers reached by two choices of `left` or `right` |
+## Reading a polynomial
+
+A polynomial is a sum of monomials. Each monomial is a coefficient times an ordered
+product of atoms. Distributivity relates the expanded and factored forms.
+
+$$
+P = ABB + ABC + ACB + ACC = A(B+C)^2.
+$$
+
+The factored form makes two independent choices. The expanded form lists all four
+outcomes. The terms $ABC$ and $ACB$ remain distinct whenever order matters.
+
+| Notation | mtron bracket entry or sequence | Interpretation |
+|---|---|---|
+| $A$ | `A` | One atom |
+| $AB$ | `A,B` | $A$ followed by $B$ |
+| $A+B$ | `{A,B}` | A choice of $A$ or $B$ |
+| $2A$ | `{2}A` | A point of two at one position |
+| $A^3$ | `A{3}` | A span of three positions |
+| $A(B+C)^2$ | `A,{B,C}{2}` | Two choices in succession after $A$ |
+
+A bounded span allows each repetition count in its interval. The zeroth power
+$A^0=1$ consumes no position.
+
+$$
+A^{\{m,n\}} = \sum_{k=m}^{n} A^k,
+\qquad A^{\{0,2\}} = 1+A+A^2.
+$$
+
+This is all the machinery needed to describe the paths, slots, and fibers below.
+The type reference determines what each atom denotes.
+
+| Type reference | Expression | Interpretation |
+|---|---|---|
+| `type[int]` | $D \preceq I$ | A declaration refining `int`, including `int` itself |
+| `rel[int,str{2},bool]` | $IS^2B$ | A path with two successive string vertices |
+| `lst[int,str{2},bool]` | $IS^2B$ | A row beginning with an integer, two strings, and a Boolean |
+| `rec[{left,right}{2}]` | $(l+r)^2$ | Fibers reached by two choices of `left` or `right` |
 
 # Type Poly Bracket
 
@@ -79,24 +109,31 @@ rel[int,str{2},bool]::(1=>('a'=>('b'=>true)))
 
 # Lst Poly Bracket
 
+Order matters. The first bracket below specifies $IS$ and the second specifies $SI$.
+The same two types occur in both products, yet only the first matches the list.
+
+```mtron_pre
+lst[int,str|]::[1,'a']
+[ERROR] lst[str,int|]::[1,'a']
+```
+
 A pair, a triple, and a list of arbitrary length differ in the constraints on their slots.
-In mtron, all three have the same list operations. Only the bracket changes.
+All three share the same list operations. The closing bar in a pair or triple fixes its length.
 
 | Structure | Allowed values | mtron type |
 |---|---|---|
 | Homogeneous list | $A^*$ | `lst[A{*}]::T` |
-| Ordered pair | $A \times B$ | `lst[A,B]::T` |
-| Ordered triple | $A \times B \times C$ | `lst[A,B,C]::T` |
-| Triple with two slots of the same type | $A \times B^2$ | `lst[A,B{2}]::T` |
+| Ordered pair | $A \times B$ | `lst[A,B|]::T` |
+| Ordered triple | $A \times B \times C$ | `lst[A,B,C|]::T` |
+| Triple with two slots of the same type | $A \times B^2$ | `lst[A,B{2}|]::T` |
 
 In mtron, the span `str{2}` repeats the slot specification. The two strings may differ.
 The last triple supplies a Boolean where the second string is required.
 
 ```mtron_pre
-lst[int,str]::[1,'a']
-lst[int,str,str]::[1,'a','b']
-lst[int,str{2}]::[1,'a','b']
-[ERROR] lst[int,str{2}]::[1,'a',false]
+lst[int,str,str|]::[1,'a','b']
+lst[int,str{2}|]::[1,'a','b']
+[ERROR] lst[int,str{2}|]::[1,'a',false]
 ```
 
 ## Variable arguments
@@ -221,8 +258,8 @@ available as a slot type in a second bracket. A $3 \times 3$ matrix then consist
 three ordered rows of three reals each.
 
 ```mtron_pre
-vec3 -> lst[real{3}]::T@vec3
-mat3 -> lst[vec3{3}]::T@mat3
+vec3 -> lst[real{3}|]::T@vec3
+mat3 -> lst[vec3{3}|]::T@mat3
 mat3::[[1.0,0.0,0.0],[0.0,1.0,0.0],[0.0,0.0,1.0]]
 ```
 
@@ -244,7 +281,60 @@ lst[int,str{0,2}|]::[1,'a']
 lst[int,str{0,2}|]::[1,'a','b']
 ```
 
-The same calculation determines which argument lists an instruction accepts.
+## Counting type sequences
+
+How many distinct type sequences can an observation have? Suppose a URI precedes
+one to four measurements, each an integer or a real. A Boolean flag may follow.
+
+```mtron_pre
+lst[uri,{int,real}{1,4},bool{?}|]::[temperature,19.2,20,true]
+```
+
+Each sequence occurs exactly once in the expansion. Replacing each atom by $1$
+therefore counts the sequences without enumerating them.
+
+$$
+\begin{aligned}
+P &= U\left(\sum_{k=1}^{4}(I+R)^k\right)(1+B) \\
+P(1,1,1,1) &= (2+4+8+16)\cdot 2 = 60.
+\end{aligned}
+$$
+
+The bracket allows **60 type sequences**. Each sequence can describe many lists of values.
+
+<aside class="margin-footnote">
+
+Evaluation at $1$ counts derivations. If two alternatives spell the same word,
+that word contributes twice. Here the number of measurements and the presence
+of the flag can both be recovered from the word.
+
+</aside>
+
+## Pascal's Triangle
+
+The bracket `lst[{int,real}{4}|]` allows $2^4=16$ ordered type sequences.
+How many contain exactly two reals?
+
+$$
+IIRR,\quad IRIR,\quad IRRI,\quad RIIR,\quad RIRI,\quad RRII.
+$$
+
+Counting reals erases order. Assign $I \mapsto 1$ and $R \mapsto x$. Each of the
+six words becomes $x^2$, and their sum supplies the middle coefficient.
+
+$$
+(I+R)^4 \longmapsto (1+x)^4 = 1+4x+6x^2+4x^3+x^4.
+$$
+
+In mtron, the running count starts at zero. At each slot, `id()` leaves the count
+unchanged for an integer and `plus(1)` increments it for a real.
+
+```mtron_pre
+0.{4}{id(),plus(1)}
+```
+
+In `{6}2`, the value counts reals and the point counts words. The span of four
+on the branch produces row four of Pascal's Triangle.
 
 # Rec Poly Bracket
 
