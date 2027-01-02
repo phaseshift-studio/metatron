@@ -76,19 +76,32 @@ compiled under hold ([compiler](compiler-mtron.md)).
 mtron> *~::instset.version().gt(0)
 ==>true
 ```
-Three components are **prefixed**: each keeps a table of names, and the three tables resolve by one rule, the nearest
-declaration wins.
+Three tables of names, two of them the instset's, resolve by one rule: the nearest declaration wins.
 
-| slot      | a name denotes                       | example                                   |
-|-----------|--------------------------------------|-------------------------------------------|
-| `instset` | a scheme alias for a vocabulary root | `math:cos` → `/m/math/inst/cos`           |
-| `net`     | an authority                         | `//ginger/a` → `ws://ginger.local:8555/a` |
-| `mem`     | a path (the redirect table)          | `cos` → `/m/inst/cos`                     |
+| table              | a name denotes                       | example                                   |
+|--------------------|--------------------------------------|-------------------------------------------|
+| `instset/prefix`   | a scheme alias for a vocabulary root | `math:cos` → `/m/math/inst/cos`           |
+| `instset/redirect` | a path (a short name)                | `cos` → `/m/inst/cos`                     |
+| `net/prefix`       | an authority                         | `//ginger/a` → `ws://ginger.local:8555/a` |
 
-A table is an address (`~::net/prefix`, `~::mem/redirect`); declaring and withdrawing a name are writes to it, so
+A table is an address (`~::net/prefix`, `~::instset/redirect`); declaring and withdrawing a name are writes to it, so
 what the table answers may be written back. A declaration shadows an enclosing one until `pop`. An address carrying a
-host is aligned against the network's names, a scheme-less address against the instset's, and memory's redirects are
-consulted by the instset's resolver; the three slots are disjoint, so the order is unobservable.
+host is aligned against the network's names, a scheme-less address against the instset's prefixes, and the instset's
+short names are consulted by its resolver; the three slots are disjoint, so the order is unobservable.
+
+A short name's row is the homes it may denote, `uri{*}`, led by the one it resolves to: two imported schemas that name
+their types alike (modern's and crew's `person/prop`) give the name two homes. The row reads at
+`~::instset/redirect/<name>` and as `*~::instset/redirect>><name>`. A write there replaces the name's homes with a uri
+or a lst of uris, and `-> noobj` unbinds the name.
+
+Which home a name resolves to is a precedence of instruction sets, not of names. `~::instset/precedence` is a lst of
+instruction-set URIs, and a name resolves to its home under the first one listed, a home of the primary vocabulary
+(`/m`) before any. After `<::instset/precedence> -> [/tp3/modern,/tp3/crew]`, `V` is modern's, and
+`@::instset/precedence.rot(1)` makes it crew's. Where the precedence lists none of a name's homes, or no level writes
+one, the name resolves as it always has: the `/m` home first, then the shortest path, then the text. A pushed machine
+reads its parent's precedence until it writes its own, and `-> noobj` withdraws its own. `~::instset/redirect_version`
+is the version counter of the names and the precedence: every write to either moves it, so a reader holding a copy of
+the table compares it to know the copy is stale. No machine takes a write there.
 
 ## instset (instruction memory)
 
@@ -105,7 +118,10 @@ mtron> */m/instset?docq
            {?}rewrite=>'code<=code instructions that capture the algebraic equaliti...',
            {?}sugar=>'custom instruction syntax sugars given to the parser',
            {?}reference=>'the referred instsets by vid, in import order (earlier take...',
-           {?}prefix=>'short scheme => the vid it denotes, as import(/m/math, math...'],
+           {?}prefix=>'short scheme => the vid it denotes, as import(/m/math, math...',
+           {?}redirect=>'short name => the homes it may denote, uri{*}, the one it r...',
+           {?}redirect_version=>'the version counter of the short names and the precedence: ...',
+           ...(1 more)],
           desc=>'an aggregate of consts, types, insts, rewrites, and sugars ...']
 ```
 `instset` is a frame's visible vocabulary, the union of
@@ -412,8 +428,8 @@ mtron> [a=>b,b=>c]{+}
 mtron> */m/mach/component/processor?docq
 ==>docs::[obj=>processor::T,
           args=>[
-           {?}analyzer=>"the processor's statistics (analyzer::T), the machine's eva...",
            {?}tracer=>"the processor's diagnostics (tracer::T), as the compiler's ...",
+           {?}analyzer=>"the processor's statistics (analyzer::T), the machine's eva...",
            {?}comp=>'the computers this processor minted, one per evaluation, by...',
            {?}fail=>"the machine's fail stack: an uncaught fail raised outside a..."],
           desc=>"the processor contract of machine::T — a machine's executio..."]
@@ -594,17 +610,12 @@ dropped from it is deleted at its vid, its doc with it.
 ```mtron
 mtron> */m/mach/component/memory?docq
 ==>docs::[obj=>memory::T,
-          args=>[
-           space=>'the absolute spaces mounted at this level, by vid; an instr...',
-           redirect=>'the redirect table: a short name to its home path, resolved...',
-           redirect_version=>"the redirect table's version counter, an int every write to..."],
+          args=>[space=>'the absolute spaces mounted at this level, by vid; an instr...'],
           desc=>"the memory contract of machine::T — a machine's data memory..."]
 ```
 `memory::T` is the address space of instances. Its relative bindings are the rec itself, and the index of absolute
-spaces is its `space` entry. A child reads through to its parent's memory. Its name table is the redirect table, which
-maps a short name to its home path; the table is per level, and a relative home is not a row. Beside the table, a
-machine with no parent answers `redirect_version`, its version counter: every write to the table moves it, so a reader
-holding a copy of the table compares it to know the copy is stale. No machine takes a write there.
+spaces is its `space` entry. A child reads through to its parent's memory. Memory renames no address: the short names
+are the instset's, at `::instset/redirect`, per level, and a relative home is not a row.
 
 A machine's own addresses are its **machine space**'s: the machine at its location, its parts (`::a::proc`) and its
 data (`::a::/x`). Only a machine with no parent has its space in the index, the root's at `::`. Every other machine's
@@ -797,10 +808,10 @@ while its dispatch answers a ping, a server while its socket is bound. `*~::net/
 mtron> */m/mach/network_supervisor?docq
 ==>docs::[obj=>network_supervisor::T,
           args=>[
+           {?}retrying=>'active reconnects by peer key: failures completed, status w...',
            last=>'check: time the latest check began; failure: peer and time ...',
            retry=>'maximum consecutive failed reconnects per peer (default 5, ...',
-           status=>"the supervisor thread's state: run, pause, or stop",
-           {?}retrying=>'active reconnects by peer key: failures completed, status w...'],
+           status=>"the supervisor thread's state: run, pause, or stop"],
           desc=>"the per-level reconciler that keeps a network's index true:...",
           example=>['network_supervisor::[=>] [-- start supervising the current ...']]
 ```

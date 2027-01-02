@@ -63,7 +63,7 @@ They are distinct, and knowing which is which is most of the uri grammar:
 |--------------|---------------------------------------------------------------------|-----------------------------------------------------------------------------------------------|
 | `math:cos`   | an **isa prefix** — a scheme with no host names a vocabulary        | `import(/m/math, math)`; the table is `*<::instset/prefix>`                                   |
 | `//ginger/a` | a **network name** — a host with no scheme and no port names a peer | `::net/prefix -> [//ginger => <ws://ginger.local:8555>]`, or `<::net/prefix/ginger>` by label |
-| `cos`        | a **redirect** — the short name an address already has              | derived from what is mounted; `*<::mem/redirect>`                                             |
+| `cos`        | a **redirect** — the short name an address already has              | derived from what is mounted; `*<::instset/redirect>`                                         |
 | `/mcp`       | a **route** — a path prefix a space serves                          | the space's own `route` field, e.g. `http_server::[route=>[/mcp => mcp_mtron]]`               |
 
 `big()` / `small()` covers the first three: a primordial uri helper at metatron's own level, for humans. A space's
@@ -111,7 +111,7 @@ have actually cost someone an afternoon.
 | `route`            | a space's own path→target table, applied when **it** serves a read or write                                                                         |
 | `mount` / `import` | making a space or an instruction set available (`InstSet.mount`, `@vid` writes)                                                                     |
 | `frame`            | a child machine: `push`/`pop` are the call stack, `move` chooses a machine without closing one                                                      |
-| `redirect`         | a short name's home, `big()`/`small()`. Exposed at `*<::mem/redirect>`, rewritable deliberately; its version counter at `*<::mem/redirect_version>` |
+| `redirect`         | a short name's home, `big()`/`small()`. Exposed at `*<::instset/redirect>`, a name's homes, rewritable deliberately; the one it resolves to is `*<::instset/precedence>`'s choice; its version counter at `*<::instset/redirect_version>` |
 | `prefix` (isa)     | a vocabulary's short scheme, bound by the import that mounted it                                                                                    |
 | `rewrite`          | a **compiler** rule over code. Not a name, not an address — it transforms programs                                                                  |
 
@@ -408,17 +408,17 @@ mtron> 1.plus(_)                      [-- 2  (underscore is the identity functio
 mtron> 1 + 2                          [-- sugar sytnax for previous --]
 ==>3
 mtron> {1,2,3}.plus(2)                [-- {3,4,5} (applied to each obj in the stream) --]
-==>5
 ==>3
 ==>4
+==>5
 mtron> {1,2,3}.mult(10)               [-- {10,20,30} --]
-==>30
 ==>10
 ==>20
+==>30
 mtron> {1,2,3} * 10                   [-- sugar syntax for previous --]
-==>30
 ==>10
 ==>20
+==>30
 mtron> 1.plus(1.plus(1))              [-- 3 (nested) --]
 ==>3
 mtron> {1,2,3,4}.prod()               [-- 24 --]
@@ -439,9 +439,9 @@ mtron> {1,2,3,4,5}.reduce(|plus(0))   [-- 15 (| necessary to block evaluation) -
 mtron> 1.plus(_)                   [-- 2 --]
 ==>2
 mtron> {1,2,3}.map(_).plus(2)      [-- {3,4,5} --]
-==>5
 ==>3
 ==>4
+==>5
 ```
 **compound ops:** `inst?rng<=dom(args){body}` for inline insts (lambdas):
 
@@ -521,15 +521,15 @@ mtron> 3.isa(int::T)                      [-- 3  (filter based on value-type tes
 mtron> 3.is(true)                         [-- 3 --]
 ==>3
 mtron> {1,2,3,4,5}.is(gt(2))              [-- {3,4,5} --]
-==>3
 ==>4
 ==>5
+==>3
 mtron> {1,2,3,4,5}.is(and(gt(2),lt(5)))   [-- {3,4} --]
 ==>3
 ==>4
 mtron> {1,2,3,4,5}.?>2.?<5                [-- {3,4} (using sugar'd syntax)--]
-==>3
 ==>4
+==>3
 mtron> 1.and(gt(2),lt(5))                 [-- false --]
 ==>false
 mtron> 5.?(plus(1))                       [-- 5  (a code argument: plus(1) answers on 5) --]
@@ -795,23 +795,23 @@ mtron> posint::-1           [-- refused: a predicate-only type has no constructo
 
 ```mtron
 mtron> {1,2,3,4}.map(+2)                [-- {3,4,5,6} --]
-==>5
 ==>3
 ==>6
 ==>4
+==>5
 mtron> {1,2,3,4}.map(_).plus(2)         [-- same --]
-==>5
 ==>3
 ==>6
 ==>4
+==>5
 mtron> {1,2,3,4}.map(map(+2))           [-- nested --]
-==>5
 ==>3
 ==>6
 ==>4
+==>5
 mtron> {1,2,3}.is(gt(1))                [-- {2,3}  (filter: keep the members the predicate admits) --]
-==>3
 ==>2
+==>3
 ```
 ### select (structural projection)
 
@@ -880,8 +880,8 @@ mtron> {[a=>1],[a=>2],[a=>3]}?[a=>is(gt(1))]   [-- {[a=>2],[a=>3]}  (the rec pre
 ==>[a=>2]
 ==>[a=>3]
 mtron> {[a=>1],[a=>2],[a=>3]}?[a=>is(lt(3))]   [-- {[a=>1],[a=>2]}  (the same shape admits the low fields) --]
-==>[a=>1]
 ==>[a=>2]
+==>[a=>1]
 ```
 **`isa()` is for uris, not values.** Its live row is `where?uri<=uri(rec)`: the arg is a profile over the uri's
 fields, the uri is projected against it, and the uri passes through only when the projection agrees with the
@@ -918,9 +918,8 @@ mtron> {1,2,3}>-                            [-- {1,2,3}  (the bare members, unba
 mtron> {<x/a>,<x/b>}>-                      [-- <x/{a,b}>  (uris collect into their sum) --]
 ==><x/{a,b}>
 mtron> {(1=>2),(1=>3),(2=>4)}>-             [-- {1=>{2,3},2=>4}  (rels collect into their sum, one rel per head) --]
-==>1=>2
+==>1=>{2,3}
 ==>2=>4
-==>1=>3
 mtron> {[a=>1],[a=>2]}>-                    [-- [a=>{1,2}]  (recs collect into one rec) --]
 ==>[a=>1]
 ==>[a=>2]
@@ -982,10 +981,10 @@ menu entry X of the [distributed computing reference](distributed-computing-mtro
 
 ```mtron
 mtron> {1,2,3,4}.partition(mod(2) => {?0 => plus(10), ?1 => plus(20)})   [-- the evens down ?0, the odds down ?1 --]
-==>23
 ==>21
-==>14
+==>23
 ==>12
+==>14
 mtron> {1,2,3,4}.partition(mod(2) => {?0 => sum(), ?1 => sum()})         [-- {6,4}  (each route folds its whole share) --]
 ==>4
 ==>6
@@ -1244,9 +1243,8 @@ mtron> 10.to(a).plus(10).to(b).math('a+b')   [-- 30.0  --]
 mtron> a/b/c.split(/)                     [-- [a,b,c] --]
 ==>[a,b,c]
 mtron> {a,b,c}>-/                         [-- a/b/c --]
-==>b
 ==>c
-==>a
+==>a/b
 mtron> a/b/c.split(/).merge(/)            [-- a/b/c --]
 ==>a/b/c
 mtron> a/b/c.split(/).merge(/).mult(<.>)  [-- a/b/c  (identity) --]
@@ -1397,6 +1395,23 @@ mtron> {a=>b,c=>d}.shuffle({y=>x,z=>w}).-<(dom()=>rng().rng())  [-- each tensor 
 ```
 ### rot (rotation)
 
+On a lst, `rot(k)` rotates each word by `k` positions modulo its own length. A positive shift
+wraps the last slot to the front. A nested lst occupies one slot. The empty word `[,]` and
+the zero `[noobj]` stay fixed.
+
+```mtron
+mtron> [a,b,c].rot(1)                    [-- [c,a,b] --]
+==>[c,a,b]
+mtron> [[a,b],c].rot(-1)                [-- [c,[a,b]] --]
+==>[c,[a,b]]
+mtron> [a,b].plus([a,c,d]).rot(1)       [-- [b,a] + [d,a,c] --]
+==>[{[b,a],[d,a,c]}]
+mtron> [a,b,c,d].{0,3}rot(1)            [-- all four cyclic arrangements --]
+==>[a,b,c,d]
+==>[d,a,b,c]
+==>[c,d,a,b]
+==>[b,c,d,a]
+```
 On a rec, `rot(k)` moves the vertices of each path forward by `k` positions modulo its length.
 A negative shift moves them backward. Stored instructions move without running. A rec or rel key
 cannot turn into the last vertex, where it would extend the path. Wherever converse
@@ -1516,9 +1531,9 @@ A nested path retains its brackets and the type of each arrow. The lattice has n
 
 ```mtron
 mtron> {a=>b,b=>c}.join({b=>c,c=>d})   [-- the common arrow occurs once --]
-==>a=>b
 ==>{2}(b=>c)
 ==>{2}(c=>d)
+==>a=>b
 mtron> {a=>b,b=>c}.meet({b=>c,c=>d})   [-- the common arrow --]
 ==>b=>c
 mtron> {a=>b}.meet({c=>d})              [-- the zero --]
@@ -1566,9 +1581,9 @@ Collections distribute operations:
 
 ```mtron
 mtron> {1,2,3}.plus(2)                [-- {3,4,5} --]
-==>5
 ==>3
 ==>4
+==>5
 mtron> {1,2,3}>-                      [-- unmerge — flattens barriers --]
 ==>1
 ==>2
@@ -1613,8 +1628,8 @@ and a field's value can itself be a predicate (`?[age=>?>30]`).
 
 ```mtron
 mtron> {3,6,9}.?>5                                [-- 6, 9: the filter sugar --]
-==>9
 ==>6
+==>9
 mtron> [name=>'marko',age=>29].?[name=>'marko']   [-- the rec: age is extra, and the match is open-world --]
 ==>[name=>'marko',age=>29]
 ```

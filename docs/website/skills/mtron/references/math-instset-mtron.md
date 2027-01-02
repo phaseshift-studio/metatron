@@ -148,7 +148,7 @@ mtron> celsius::25.0.normalize()
 
 ```mtron
 mtron> datetime_now()
-==>datetime::<//2027.01:1/15/40/00/208?tz=-0700>
+==>datetime::<//2027.01:1/19/20/58/424?tz=-0700>
 mtron> [host=><2024.12>,port=>25,path=>[<>,<09>,<00>,<00>,<000>],
         c=>[min=>1,max=>1],q=>[tz=>'-0500']].as(uri::T).as(datetime::T)
 ==>datetime::<//2024.12:25/09/00/00/000?tz=-0500>

@@ -1262,8 +1262,8 @@ diagonal. The parts sum to the unity and multiply as projections:</p>
 With <code>clstr:topo/clique</code>, <code>//0</code> also dials <code>//1</code> and <code>//1</code> dials <code>//0</code>.</p>
 <pre><code class="language-mtron">mtron&gt; import(*&lt;lib:phaseshift/clstr/clstr.instset.mtron&gt;,clstr)
 mtron&gt; [//0,//1].clstr:harvest(*clstr:topo/clique, *&lt;fs:boot/space/grph/peer.boot.mtron?mimeq=text/plain&gt;)
-==&gt;[//0=&gt;ws://localhost:41561/mtron,
-    //1=&gt;ws://localhost:46309/mtron]
+==&gt;[//0=&gt;ws://localhost:35801/mtron,
+    //1=&gt;ws://localhost:45953/mtron]
 </code></pre>
 <h3 id="sec-a-graph-partitioned-by-its-rows">A graph partitioned by its rows</h3>
 <p>Each place holds the rows of the vertices it owns. Which place owns a vertex is the graph's placement, stored in the
@@ -1308,8 +1308,8 @@ mtron&gt; *//0/data/g * *//1/data/g
 mtron&gt; *//1/data/g.mult(*//0/data/g).explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
     op      dom      rng      args                                                                  f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T  #{*}::T  [cut(&lt;ws://localhost:46309?hop=0&gt;,                                    &lt;j&gt;  standard  {?}    {*}    {*}   
-                                   *&lt;/data/g?hop=0&gt;.mult(pure_from(ws://localhost:41561/data/g)))]                                     
+    branch  A{?}::T  #{*}::T  [cut(&lt;ws://localhost:45953?hop=0&gt;,                                    &lt;j&gt;  standard  {?}    {*}    {*}   
+                                   *&lt;/data/g?hop=0&gt;.mult(pure_from(ws://localhost:35801/data/g)))]                                     
    
    {*}────►//1─{*}─{*}─{*}───►//local─{*}
    
@@ -1346,10 +1346,10 @@ mtron&gt; *g * *g
 mtron&gt; *g * *g.explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
     op      dom        rng        args                                                                                                                                f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T    rec{*}::T  [cut(&lt;ws://localhost:41561?hop=0&gt;,                                                                                                  &lt;j&gt;  standard  {?}    {*}    {*}   
-                                       *&lt;/data/g?hop=0&gt;.mult?rec&lt;=rec(pure_from?&lt;=rec{?}(&lt;{ws://localhost:41561/data/g?hop=0,ws://localhost:46309/data/g?hop=0}&gt;))),                                     
-                                   cut(&lt;ws://localhost:46309?hop=0&gt;,                                                                                                                                     
-                                       *&lt;/data/g?hop=0&gt;.mult?rec&lt;=rec(pure_from?&lt;=rec{?}(&lt;{ws://localhost:41561/data/g?hop=0,ws://localhost:46309/data/g?hop=0}&gt;)))]                                     
+    branch  A{?}::T    rec{*}::T  [cut(&lt;ws://localhost:35801?hop=0&gt;,                                                                                                  &lt;j&gt;  standard  {?}    {*}    {*}   
+                                       *&lt;/data/g?hop=0&gt;.mult?rec&lt;=rec(pure_from?&lt;=rec{?}(&lt;{ws://localhost:35801/data/g?hop=0,ws://localhost:45953/data/g?hop=0}&gt;))),                                     
+                                   cut(&lt;ws://localhost:45953?hop=0&gt;,                                                                                                                                     
+                                       *&lt;/data/g?hop=0&gt;.mult?rec&lt;=rec(pure_from?&lt;=rec{?}(&lt;{ws://localhost:35801/data/g?hop=0,ws://localhost:45953/data/g?hop=0}&gt;)))]                                     
     sum     rec{*}::T  rec::T                                                                                                                                         &lt;j&gt;  reducer   {*}    {1}    {1}   
    
         ┌─►//0─{*}─{*}─{*}─┐
@@ -1441,9 +1441,9 @@ and a read of a copy at every place names no place, so each lane reads <code>/da
 <pre><code class="language-mtron">mtron&gt; */data/g * */data/a.explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
     op      dom        rng        args                                                                f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T    rec{*}::T  [cut(&lt;ws://localhost:41561?hop=0&gt;,                                  &lt;j&gt;  standard  {?}    {*}    {*}   
+    branch  A{?}::T    rec{*}::T  [cut(&lt;ws://localhost:35801?hop=0&gt;,                                  &lt;j&gt;  standard  {?}    {*}    {*}   
                                        *&lt;/data/g?hop=0&gt;.mult?rec&lt;=rec(pure_from?&lt;=rec{?}(/data/a))),                                     
-                                   cut(&lt;ws://localhost:46309?hop=0&gt;,                                                                     
+                                   cut(&lt;ws://localhost:45953?hop=0&gt;,                                                                     
                                        *&lt;/data/g?hop=0&gt;.mult?rec&lt;=rec(pure_from?&lt;=rec{?}(/data/a)))]                                     
     sum     rec{*}::T  rec::T                                                                         &lt;j&gt;  reducer   {*}    {1}    {1}   
    
@@ -1686,10 +1686,10 @@ mtron&gt; */data/k.mult(*/data/k).mult(*/data/k.conv())
 mtron&gt; */data/k.mult(*/data/k).mult(*/data/k.conv()).explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
     op      dom      rng        args                                                                                                                                                                                                                                                        f    desc      c_dom  c_rng  c_out 
-    branch  A{?}::T  rel{*}::T  [cut(&lt;ws://localhost:41561?hop=0&gt;,                                                                                                                                                                                                                          &lt;j&gt;  standard  {?}    {*}    {*}   
-                                     *&lt;/data/k?hop=0&gt;.mult?rel{*}&lt;=rel(pure_from?&lt;=rel{?}(&lt;{ws://localhost:41561/data/k?hop=0,ws://localhost:46309/data/k?hop=0}&gt;)).mult?rel{*}&lt;=rel(pure_from?&lt;=rel{?}(&lt;{ws://localhost:41561/data/k?hop=0,ws://localhost:46309/data/k?hop=0}&gt;).conv())),                                     
-                                 cut(&lt;ws://localhost:46309?hop=0&gt;,                                                                                                                                                                                                                                                             
-                                     *&lt;/data/k?hop=0&gt;.mult?rel{*}&lt;=rel(pure_from?&lt;=rel{?}(&lt;{ws://localhost:41561/data/k?hop=0,ws://localhost:46309/data/k?hop=0}&gt;)).mult?rel{*}&lt;=rel(pure_from?&lt;=rel{?}(&lt;{ws://localhost:41561/data/k?hop=0,ws://localhost:46309/data/k?hop=0}&gt;).conv()))]                                     
+    branch  A{?}::T  rel{*}::T  [cut(&lt;ws://localhost:35801?hop=0&gt;,                                                                                                                                                                                                                          &lt;j&gt;  standard  {?}    {*}    {*}   
+                                     *&lt;/data/k?hop=0&gt;.mult?rel{*}&lt;=rel(pure_from?&lt;=rel{?}(&lt;{ws://localhost:35801/data/k?hop=0,ws://localhost:45953/data/k?hop=0}&gt;)).mult?rel{*}&lt;=rel(pure_from?&lt;=rel{?}(&lt;{ws://localhost:35801/data/k?hop=0,ws://localhost:45953/data/k?hop=0}&gt;).conv())),                                     
+                                 cut(&lt;ws://localhost:45953?hop=0&gt;,                                                                                                                                                                                                                                                             
+                                     *&lt;/data/k?hop=0&gt;.mult?rel{*}&lt;=rel(pure_from?&lt;=rel{?}(&lt;{ws://localhost:35801/data/k?hop=0,ws://localhost:45953/data/k?hop=0}&gt;)).mult?rel{*}&lt;=rel(pure_from?&lt;=rel{?}(&lt;{ws://localhost:35801/data/k?hop=0,ws://localhost:45953/data/k?hop=0}&gt;).conv()))]                                     
    
         ┌─►//0─{*}─{*}─{*}─{*}─┐
    {*}──┤                      ├─►//local─{*}

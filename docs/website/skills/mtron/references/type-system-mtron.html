@@ -995,12 +995,21 @@ mtron&gt; {1,2}.isa(int{2}::T)                            [-- nothing: each int 
 <p>Coefficients can be negative as well, and they compose under the stream ring's arithmetic; the
 <a href="m-instset-mtron.html">language reference</a> (<em>coefficients</em>) covers that algebra.</p>
 <h3>refinement, structure and name</h3>
-<p>Each type has one parent, the type its tid names, and <code>type()</code> walks to it:</p>
+<p>A value's <code>type()</code> names its declaration. A declaration is itself an instance of <code>type::T</code>.
+The bracket in <code>type[int]::T</code> admits the declaration <code>int::T</code> and declarations that refine it.
+A fURI bracket cannot nest. For example, <code>lst[int]::T.type()</code> answers <code>type[lst]::T</code>.
+The instruction <code>parent()</code> walks one step up the refinement hierarchy.</p>
 <pre><code class="language-mtron">mtron&gt; int::T[?&gt;0]@posint
 mtron&gt; posint::T[?&gt;100]@hundreds
-mtron&gt; hundreds::T.type().vid()            [-- posint --]
+mtron&gt; 29.type()                           [-- int::T --]
+==&gt;int::T
+mtron&gt; int::T.type()                       [-- type[int]::T --]
+==&gt;type[int]::T
+mtron&gt; hundreds::T.isa(type[int]::T).vid() [-- hundreds --]
+==&gt;hundreds
+mtron&gt; hundreds::T.parent().vid()           [-- posint --]
 ==&gt;posint
-mtron&gt; hundreds::T.type().type().vid()     [-- /m/int --]
+mtron&gt; hundreds::T.parent().parent().vid()  [-- /m/int --]
 ==&gt;/m/int
 mtron&gt; lcd(posint::T,hundreds::T).vid()    [-- posint: the most specific type both refine --]
 ==&gt;posint
