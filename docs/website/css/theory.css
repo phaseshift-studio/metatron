@@ -84,7 +84,8 @@
 .theory-doc table {width: 100%; table-layout: fixed; margin: .75rem 0; font: .9rem/1.45 var(--mono)}
 .theory-doc th, .theory-doc td {text-align: left; padding: .65rem .4rem; border-bottom: 1px solid var(--line)}
 .theory-doc thead th {color: var(--muted); font: 500 1rem 'IBM Plex Sans', sans-serif}
-.theory-doc :is(article h3 a, section[id]:not(#instances) h2) {color: var(--collection, var(--law))}
+.theory-doc section[id]:not(#instances) h2 {color: var(--collection-heading, var(--law))}
+.theory-doc :is(h2, h3) > a:not(.heading-anchor) {color: inherit}
 .theory-doc :is(dt, .check strong) {color: var(--law)}
 .theory-doc .equation {padding: .3rem 0 .7rem; color: var(--muted); overflow-x: auto}
 .theory-doc mjx-container {max-width: 100%; overflow-x: auto; overflow-y: hidden; padding: .25em 0}

@@ -70,8 +70,20 @@ document.addEventListener("DOMContentLoaded", () => {
         const color = getComputedStyle(document.querySelector("#collection-" + collection + " header strong")).color;
         if (root.scrollbarWidth !== "thin" || !root.scrollbarColor.startsWith(color + " "))
             throw Error("page scrollbar " + collection);
-        for (const heading of document.querySelectorAll("main :is(h1, h2, h3, h4)"))
-            if (getComputedStyle(heading).color !== color) throw Error("heading " + heading.outerHTML);
+        const accent = {
+            book: "#e6a82d", "diagram-3": "#ae6aff", flask: "#19c4ad",
+            files: "#f3443d", "journal-text": "#ff742f", boxes: "#4499fa"
+        }[collection];
+        if (root.getPropertyValue("--collection-heading").trim() !== accent)
+            throw Error("section palette " + collection);
+        const sample = document.createElement("span");
+        sample.style.color = accent;
+        document.body.append(sample);
+        const section = getComputedStyle(sample).color;
+        for (const heading of document.querySelectorAll("main :is(h1, h2, h3, h4, h5, h6)")) {
+            const expected = heading.matches("h1") ? color : section;
+            if (getComputedStyle(heading).color !== expected) throw Error("heading " + heading.outerHTML);
+        }
     } else if (root.getPropertyValue("--collection")) throw Error("collection color outside the Library");
     document.body.textContent = "passed";
 });
@@ -92,7 +104,7 @@ with tempfile.TemporaryDirectory() as tmp:
         nav = re.search(r"<nav\b.*?</nav>", source, re.S)[0]
         page = Path(tmp) / path
         page.parent.mkdir(parents=True, exist_ok=True)
-        headings = '<div class="markdown-body"><h2>Section</h2><h3>Topic</h3><h4>Detail</h4></div>'
+        headings = '<div class="markdown-body"><h2>Section</h2><h3>Topic</h3><h4>Detail</h4><h5>Item</h5><h6>Note</h6></div>'
         page.write_text('<!doctype html><meta charset="utf-8"><style>' + styles + '</style><script>' +
                         script + '</script><body>' + nav + '<main' + grid + headings +
                         '</main><script>const collection = ' + json.dumps(collection) + ';' + check + '</script>')
