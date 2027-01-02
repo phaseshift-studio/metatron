@@ -214,7 +214,7 @@ rel[int,str{2},bool]::(1=>('a'=>('b'=>true)))
 
 ## Path topology
 
-A relation records one path. Its type describes a family of paths. Fix station
+A chain records one path. Its type describes a family of paths. Fix station
 `7` and reading `19.2` as endpoints. Each intermediate URI identifies a relay.
 An optional relay gives a direct path and a detour, $A(1+B)C=AC+ABC$.
 
@@ -282,6 +282,152 @@ For example, the middle vertex below is a string between two URIs.
 ```mtron_pre
 rel[int,{uri,str}{3},real]::(7=>(a=>('b'=>(c=>19.2))))
 ```
+
+## Constructing a path
+
+Let $\Delta_b(x)=b\Rightarrow x$. A path with $k$ visits to $b$ is
+$\Delta_a(\Delta_b^k(c))$. The bracket specifies the vertices from left to
+right. Construction begins at the rightmost vertex.
+
+In mtron, the span on `split()` generates the four paths in the preceding
+diagram. The same span on `uri` checks the number of intermediate vertices.
+
+```mtron_pre
+c.{3,6}split((b=>_)).split((a=>_))
+c.{3,6}split((b=>_)).split((a=>_)).as(rel[uri,uri{3,6},uri]::T)
+```
+
+<aside class="margin-footnote">
+
+The terminal vertex of the path is the initial value of the computation
+that constructs it. In `split((b=>_))`, the inner parentheses make the
+relation a single argument. Its range receives the path constructed so far.
+
+</aside>
+
+## Three forms of one polynomial
+
+Let $A,B,C$ denote the labels of the vertices. The four paths have three
+useful representations.
+
+$$
+\begin{aligned}
+P &= AB^3C+AB^4C+AB^5C+AB^6C\\
+  &= AB^3(C+BC+B^2C+B^3C)\\
+  &= AB^3(C+B(C+B(C+BC))).
+\end{aligned}
+$$
+
+The expanded form contains $18$ occurrences of $B$. Factoring the common
+prefix reduces this to $9$. Horner's form uses $6$, one per relay position
+in the diagram. Each remaining sum offers an exit to $C$.
+
+In mtron, `>-` (`merge()`) groups relations by their common domain.
+The grouping continues inside the range, producing Horner's form.
+
+```mtron_pre
+c.{3,6}split((b=>_)).split((a=>_)).>-
+```
+
+### Exposing a sum
+
+A split acts at the outer relation. To expose a sum one level deeper,
+reassociate, distribute, then reverse the reassociation.
+
+$$
+a\Rightarrow(b\Rightarrow(c+d))
+\ \longmapsto\ (a\Rightarrow b)\Rightarrow(c+d)
+\ \longmapsto\ \sum_{x\in\{c,d\}}a\Rightarrow(b\Rightarrow x).
+$$
+
+In mtron, the negative span runs the converse of `reassoc()`.
+
+```mtron_pre
+(a=>(b=>{c,d})).-<
+(a=>(b=>{c,d})).reassoc()
+(a=>(b=>{c,d})).reassoc().-<.{-1}reassoc()
+```
+
+The common prefix $AB^3$ puts the four-way choice three rotations away.
+The first expression below records the factored relation. The second
+recovers all four paths.
+
+```mtron_pre
+routes -> (a=>(b=>(b=>(b=>{c,(b=>c),(b=>(b=>c)),(b=>(b=>(b=>c)))}))))
+*routes.{3}reassoc().-<.{-3}reassoc()
+```
+
+### Recursive paths
+
+After the mandatory prefix, let $R_n$ describe the suffix with at most
+$n$ additional relays. Each step either terminates at $C$ or visits $B$
+and reduces the remaining allowance by one.
+
+$$
+R_0=C,\qquad R_{n+1}=C+BR_n,\qquad P=AB^3R_3.
+$$
+
+With no upper bound, the same choice gives $R=C+BR$. Its least solution
+under inclusion of finite paths is
+
+$$
+R=\bigcup_{n\geq 0} B^n C=B^*C.
+$$
+
+Every finite path exits after some $n$ visits. Conversely, $n$ continuations
+followed by one exit construct exactly $B^nC$. This is the family of suffixes
+in `rel[A,B{*},C]::T`.
+
+## Composition of relations
+
+The product of two paths as words concatenates their labels. The product of
+two relations joins on a common value. For single edges between values,
+
+$$
+(a\Rightarrow b)\cdot(b\Rightarrow c)=a\Rightarrow c.
+$$
+
+The intermediate value disappears from the result, so its type disappears
+from the bracket. In mtron, the integer and Boolean survive the join.
+A different string at the second domain yields no match.
+
+```mtron_pre
+(rel[int,str]::(1=>'a')).mult((rel[str,bool]::('a'=>true)))
+(rel[int,str]::(1=>'a')).mult((rel[str,bool]::('b'=>true))).count()
+```
+
+### Retaining the join
+
+To retain the intermediate vertex, duplicate the domain of the second
+edge into its range before multiplication. Define
+$\delta(b\Rightarrow c)=b\Rightarrow(b\Rightarrow c)$. Then
+
+$$
+(a\Rightarrow b)\cdot\delta(b\Rightarrow c)
+= a\Rightarrow(b\Rightarrow c).
+$$
+
+In mtron, `dom()` supplies the domain and `_` supplies the entire edge.
+The final `as()` checks the three-vertex path.
+
+```mtron_pre
+('a'=>true).split((dom()=>_))
+(1=>'a').mult(('a'=>true).split((dom()=>_))).as(rel[int,str,bool]::T)
+```
+
+Two edges can connect the same endpoints through distinct intermediate
+vertices. Ordinary composition counts both matches. To identify each
+match, first split the right relation into individual edges, then apply
+$\delta$ to each.
+
+```mtron_pre
+(a=>{b,c}) * (b=>d)
+(a=>{b,c}) * ({b,c}=>d)
+(a=>{b,c}).mult(({b,c}=>d).-<.split((dom()=>_)))
+```
+
+The point $2$ on $a\Rightarrow d$ counts the two paths.
+The nested relations identify the two witnesses, $b$ and $c$.
 
 # Lst Poly Bracket
 
