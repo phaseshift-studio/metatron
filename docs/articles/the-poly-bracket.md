@@ -47,7 +47,7 @@ a distinction between two kinds of `obj`.
 
 | Kind | Structure | Examples |
 |---|---|---|
-| **mono** | A single value with no constituent objs | `int`, `str`, `bool`, `bytes` |
+| **mono** | A single value with no constituent objs | `int`, `str`, `bool`, `bytes`, `uri`, `real` |
 | **poly** | A collection of objs | `rel`, `lst`, `rec` |
 
 A poly is a polynomial whose type defines addition (`+`) and multiplication (`*`).
@@ -171,6 +171,26 @@ is a single monomial in the sum $C+DE$.
 ```mtron_pre
 rel[A,B,{C,D;E},F,G]::(a=>(b=>(c=>(f=>g))))
 rel[A,B,{C,D;E},F,G]::(a=>(b=>(d=>(e=>(f=>g)))))
+```
+
+## Two paths through six mono types
+
+The two paths of `rel[int,str,{bool;bytes,uri},real]::T` together visit all six
+mono types. Both begin with station `7` and the measurement name `'temperature'`.
+The first reaches the reading `19.2` through a Boolean and a byte sequence.
+The second reaches it through a single URI.
+
+```mtron_pre
+rel[int,str,{bool;bytes,uri},real]::(7=>('temperature'=>(true=>(0x1cf5=>19.2))))
+rel[int,str,{bool;bytes,uri},real]::(7=>('temperature'=>(sensor/7=>19.2)))
+```
+
+In `0x1cf5`, each pair of hexadecimal digits encodes one byte. The two bytes
+`1c` and `f5` occupy one vertex. Once the path reaches `true`,
+skipping that vertex leaves the product `bool;bytes` incomplete.
+
+```mtron_pre
+[ERROR] rel[int,str,{bool;bytes,uri},real]::(7=>('temperature'=>(true=>19.2)))
 ```
 
 ## Point and span
