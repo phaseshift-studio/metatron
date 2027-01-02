@@ -1034,6 +1034,24 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     /**
+     * AN EDGE IS TYPED BY ITS LABEL BEFORE IT IS WRITTEN (Marko, 2027-01-01: "when a obj is typed, the instSet handles
+     * it"): knows relates a person to a person and created a person to a software, so addE of either to or from a
+     * vertex of the other kind is refused as the relation's construction is, one refused head refuses every edge the
+     * call adds, and the graph keeps the six edges it had.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "</g/V/{marko}>.addE(knows,</g/V/{lop}>)",
+            "</g/V/{marko}>.addE(created,</g/V/{josh}>)",
+            "</g/V/{lop}>.addE(created,</g/V/{ripple}>)",
+            "</g/V/{marko}>.addE(knows,{</g/V/{josh}>,</g/V/{lop}>})",
+    })
+    void testAnEdgeItsLabelsTypeRefusesIsNotWritten(final String write) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, ids(write), "<ERROR>");
+        AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/E/+.count()", "6");
+    }
+
+    /**
      * A REFUSED CONSTRUCTION WRITES NOTHING, AT AN ADDRESS THAT MINTS TOO: a knows to a software built at the graph's
      * E/_?incrq is refused, and no edge is minted for it. The refusal's message once named the obj by its base type
      * through tid(), a construction of its own that wrote the copy at the obj's vid, there a new edge.
@@ -1348,8 +1366,9 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         final String[] steps = {
                 // add a likes edge + verify outE count
                 "@$$/V/+.?[name=>'marko'].addE(likes,*$$/V/+.?[name=>'lop'])  % *$$/V/+.?[name=>'marko'].outE(likes).count()  % 1",
-                // add a second likes edge to a different vertex
-                "@$$/V/+.?[name=>'marko'].addE(likes,*$$/V/+.?[name=>'josh']) % *$$/V/+.?[name=>'marko'].outE(likes).count()  % 2",
+                // add a second likes edge to a different vertex: the first defined likes a relation from a person to a
+                // software (auto_def), so it is another software
+                "@$$/V/+.?[name=>'marko'].addE(likes,*$$/V/+.?[name=>'ripple']) % *$$/V/+.?[name=>'marko'].outE(likes).count()  % 2",
                 // add edge with property
                 "@$$/V/+.?[name=>'marko'].addE(trusts,*$$/V/+.?[name=>'vadas'], [weight=>10]) % *$$/V/+.?[name=>'marko'].outE(trusts)>>weight.is(eq(10)).count()            % 1",
                 // total outE for marko: 2 (knows) + 1 (created) + 2 (likes) + 1 (trusts) = 6

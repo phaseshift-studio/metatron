@@ -437,11 +437,23 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
       * stays in the graph, behind what a read of it puts in a stream (Marko, 2026-12-27: "making EdgeRec not an object we
       * provide in the stream, but an object in the background that generates Obj's we put into the stream"): its relation,
       * its properties ({@link #properties}) and what a traversal below it reaches ({@link #traverse}). The relation is
-      * anchored at its address with its type in place, as a construction at the address would write it there.
+      * anchored at its address with its type in place, as a construction at the address would write it there. A READ
+      * TRUSTS THE GRAPH (Marko, 2027-01-01: "I would assume the backend is correct ... we are in the business of making
+      * sure what we write to the database is correct up to instset"): what addE writes is type checked
+      * ({@link #relation(Obj, Obj, String)}), and what a read returns is not.
       */
      public Rel relation(final Edge edge) {
          final Rel relation = rel(this.vertexId(edge.outVertex()), this.vertexId(edge.inVertex()));
          return relation.self(relation.jvm(), this.elementTypeVid(edge.label()), this.elementVID(edge));
+     }
+
+     /**
+      * THE RELATION AN EDGE OF A LABEL WILL BE, from its tail to its head, typed by the label's type, which type checks it
+      * (Marko, 2027-01-01: "you can't use self() as that avoids type check. you need to obj.tid(knows)"): what addE types
+      * before it writes an edge, so a knows to a software is refused before it is written to the graph.
+      */
+     public Rel relation(final Obj tail, final Obj head, final String label) {
+         return rel(tail, head).tid(this.elementTypeVid(label)).asRel();
      }
 
      /**

@@ -174,22 +174,33 @@ public class grphInstSet extends AbstractInstSet {
             inst.arg(2).asRec().jvm().forEach((key, value) -> properties.put(
                     (value.isPoly() ? key.uriValue().scheme("mtron") : key.uriValue()).toString(), ObjTP3Serializer.tp3Value(value)));
         final List<GraphTraversal<?, Vertex>> heads = new ArrayList<>();
-        final Set<Object> localIds = new LinkedHashSet<>();
+        // each head's id, typed by its label as it is in the edge's relation: a linked obj's by the label of the vertex
+        // written for it
+        final List<Obj> ends = new ArrayList<>();
         for (final Obj obj : inst.arg(1).stream().toList()) {
             final Optional<fURI> pointer = Obj.Helper.getPointer(obj);
             if (pointer.isPresent()) {
-                heads.add(__.addV(tail.space().labelType(obj.apply(noobj()).tid()).big().toString())
+                final fURI headType = tail.space().labelType(obj.apply(noobj()).tid()).big();
+                ends.add(uri(pointer.get()).selfTID(headType));
+                heads.add(__.addV(headType.toString())
                         .property(AUTO_ROUTE_STRING, SERIALIZER.write(auto_from_(pointer.get()))));
             } else {
                 final VertexEndpoint head = VertexEndpoint.of(obj);
                 if (head.space() != tail.space())
                     throw MTronException.of("addE requires both vertices in the same graph space");
-                localIds.add(head.id());
+                ends.add(tail.space().vertexId(g.V(head.id()).tryNext()
+                        .orElseThrow(() -> MTronException.of("addE target vertex missing: %s", head.id()))));
                 heads.add(__.V(head.id()));
             }
         }
-        if (heads.size() > 1 && !localIds.isEmpty() && g.V(localIds.toArray()).count().next() != localIds.size())
-            throw MTronException.of("addE target vertex missing from %s", localIds);
+        // EVERY EDGE IS TYPED BEFORE ANY IS WRITTEN (Marko, 2027-01-01: "If you type before write, then catch the
+        // exception"): each edge's relation is type checked against its declared label's type, so a knows to a software is
+        // refused and none of the call's edges is written; an undeclared label has no type to check against until its
+        // first edge defines one
+        if (!undeclared[0]) {
+            final Uri from = tail.space().vertexId(g.V(tail.id()).next());
+            ends.forEach(end -> tail.space().relation(from, end, label));
+        }
         return objs(heads.stream().map(head -> {
             final GraphTraversal<Vertex, Edge> insert = g.V(tail.id()).addE(label).to(head);
             properties.forEach(insert::property);
