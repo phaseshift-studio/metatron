@@ -3529,11 +3529,16 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * Read each as written, before branch expansion combines its point with the enclosing point.
          */
         public static List<fURI> polyAlternatives(final fURI slot) {
-            if (slot.path().size() != 1) return List.of();
-            final String name = slot.path().getFirst();
+            if (slot.path().isEmpty()) return List.of();
+            final String name = slot.path().getLast();
             if (!name.startsWith("{") || name.indexOf('{', 1) < 0 || Helper.closingBrace(name, 0) != name.length() - 1)
                 return List.of();
-            return splitBranchElements(name.substring(1, name.length() - 1)).stream().map(term -> f(term.trim())).toList();
+            final List<String> prefix = slot.path().subList(0, slot.path().size() - 1);
+            return splitBranchElements(name.substring(1, name.length() - 1)).stream().map(text -> {
+                final fURI term = f(text.trim());
+                if (prefix.isEmpty()) return term;
+                return slot.path(Stream.concat(prefix.stream(), term.path().stream()).toList()).s(term.s()).p(term.p());
+            }).toList();
         }
 
         /**
