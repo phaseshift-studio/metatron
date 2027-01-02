@@ -3128,6 +3128,8 @@ public class fURITest extends AbstractMetatronTest {
 
     @ParameterizedTest
     @CsvSource(value = {
+            "lst[ |]                % lst[{0}#{*}]",
+            "lst[int,str |]         % lst[int,str,{0}#{*}]",
             "lst[|]                 % lst[{0}#{*}]",
             "lst[int,str|]          % lst[int,str,{0}#{*}]",
             "lst[{int,real{2}}|]    % lst[{int,real{2}},{0}#{*}]",

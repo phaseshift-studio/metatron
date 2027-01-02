@@ -3562,7 +3562,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             // A comma separates slots only outside all branches and coefficient ranges.
             final String body = cut.stripTrailing();
             final boolean closed = body.endsWith("|");
-            final List<String> entries = splitBranchElements(closed ? body.substring(0, body.length() - 1) : cut);
+            final List<String> entries = splitBranchElements(closed ? body.substring(0, body.length() - 1).stripTrailing() : cut);
             entries.removeIf(String::isEmpty);
             if (closed) entries.add(POLY_CAP);
             if (entries.isEmpty()) return null;
