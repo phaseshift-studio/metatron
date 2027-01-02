@@ -105,7 +105,12 @@ public class AsciiDocRunnerTest extends AbstractMetatronTest {
                 ----
                 """;
         Files.writeString(input.resolve("index.adoc"), ":title: Home\n\n" + block);
-        Files.writeString(input.resolve("tractatus.adoc"), ":title: Tractatus\n:card-file: chapter\n\n" + block);
+        final Path published = tmp.resolve("published-tractatus.json");
+        Files.writeString(published, """
+                [{"slug":"draft","desc":"not ready","enabled":false},
+                 {"slug":"chapter","title":"a & b","desc":"one < two"}]
+                """);
+        Files.writeString(input.resolve("tractatus.adoc"), ":title: Tractatus\n\n++++\n<ol>\n<!-- TRACTATUS-CHAPTERS -->\n</ol>\n++++\n\n" + block);
         Files.writeString(input.resolve("chapter.adoc"), """
                 [discrete]
                 == Chapter
@@ -115,7 +120,7 @@ public class AsciiDocRunnerTest extends AbstractMetatronTest {
         final Path renderer = DocsRunnerProcess.fakeRenderer(tmp);
         final Path prefix = Path.of("docs/python/prefix.adoc").toAbsolutePath();
         final DocsRunnerProcess.Result result = DocsRunnerProcess.run(AsciiDocRunner.class, renderer,
-                input.toString(), "-o", output.toString(), "-p", prefix.toString(),
+                input.toString(), "--published-tractatus", published.toString(), "-o", output.toString(), "-p", prefix.toString(),
                 "--html", website.toString());
         assertEquals(0, result.exitCode(), result::output);
         final Document chapter = Jsoup.parse(Files.readString(website.resolve("tractatus/chapter.html")));
@@ -126,6 +131,10 @@ public class AsciiDocRunnerTest extends AbstractMetatronTest {
         assertTrue(home.contains("<figure class=\"tikz-figure\"><img src=\"images/index/fig-01.svg\" "
                 + "alt=\"figure 1\"></figure>"), () -> home);
         final String tractatus = Files.readString(website.resolve("tractatus/index.html"));
+        final Document contents = Jsoup.parse(tractatus);
+        assertEquals(List.of("draft", "a & b"), contents.select("main ol .chapter-key").eachText());
+        assertEquals(List.of("chapter.html"), contents.select("main ol a").eachAttr("href"));
+        assertEquals("one < two", contents.select("main ol a span").first().text());
         assertTrue(tractatus.contains("<figure class=\"tikz-figure\"><img "
                 + "src=\"../images/tractatus/index/fig-01.svg\" alt=\"figure 1\"></figure>"), () -> tractatus);
         assertTrue(Files.exists(website.resolve("images/index/fig-01.tex")));
@@ -143,16 +152,20 @@ public class AsciiDocRunnerTest extends AbstractMetatronTest {
         final Path output = tmp.resolve("out");
         final Path website = tmp.resolve("website");
         Files.writeString(input.resolve("index.adoc"), ":title: Home\n\n[discrete]\n== Home\n");
-        Files.writeString(input.resolve("tractatus.adoc"), ":title: Tractatus\n:card-file: chapter\n");
+        final Path published = tmp.resolve("published-tractatus.json");
+        Files.writeString(published, """
+                [{"slug":"chapter","desc":"a section body"}]
+                """);
+        Files.writeString(input.resolve("tractatus.adoc"), ":title: Tractatus\n\n++++\n<ol>\n<!-- TRACTATUS-CHAPTERS -->\n</ol>\n++++\n");
         Files.writeString(input.resolve("chapter.adoc"), "[discrete]\n== Chapter\n\nA section body.\n");
         Files.writeString(input.resolve("fragment.adoc"), "A fragment, not a page of its own.\n");
         final Path prefix = Path.of("docs/python/prefix.adoc").toAbsolutePath();
         final Path noRenderer = DocsRunnerProcess.fakeRenderer(tmp);
 
-        // a :card-file: section: the page lands under tractatus/ with the section chrome the book gives it
+        // a listed chapter: the page lands under tractatus/ with the section chrome the book gives it
         DocsRunnerProcess.Result result = DocsRunnerProcess.run(AsciiDocRunner.class, noRenderer,
                 input.resolve("chapter.adoc").toString(), "-o", output.toString(), "-p", prefix.toString(),
-                "--html", website.toString());
+                "--published-tractatus", published.toString(), "--html", website.toString());
         assertEquals(0, result.exitCode(), result::output);
         final Path chapterPage = website.resolve("tractatus/chapter.html");
         assertTrue(Files.exists(chapterPage), result::output);
@@ -164,22 +177,23 @@ public class AsciiDocRunnerTest extends AbstractMetatronTest {
         // index: a chrome page at the website root, as the book renders it
         result = DocsRunnerProcess.run(AsciiDocRunner.class, noRenderer,
                 input.resolve("index.adoc").toString(), "-o", output.toString(), "-p", prefix.toString(),
-                "--html", website.toString());
+                "--published-tractatus", published.toString(), "--html", website.toString());
         assertEquals(0, result.exitCode(), result::output);
         assertTrue(Files.exists(website.resolve("index.html")), result::output);
 
         // the tractatus arrival: tractatus/index.html, never a root tractatus.html
         result = DocsRunnerProcess.run(AsciiDocRunner.class, noRenderer,
                 input.resolve("tractatus.adoc").toString(), "-o", output.toString(), "-p", prefix.toString(),
-                "--html", website.toString());
+                "--published-tractatus", published.toString(), "--html", website.toString());
         assertEquals(0, result.exitCode(), result::output);
-        assertTrue(Files.exists(website.resolve("tractatus/index.html")), result::output);
+        assertEquals(List.of("chapter.html"), Jsoup.parse(Files.readString(website.resolve("tractatus/index.html")))
+                .select("main ol a").eachAttr("href"));
         assertFalse(Files.exists(website.resolve("tractatus.html")), "the arrival page belongs under tractatus/");
 
         // a file the book renders no page for keeps the standalone page at the website root
         result = DocsRunnerProcess.run(AsciiDocRunner.class, noRenderer,
                 input.resolve("fragment.adoc").toString(), "-o", output.toString(), "-p", prefix.toString(),
-                "--html", website.toString());
+                "--published-tractatus", published.toString(), "--html", website.toString());
         assertEquals(0, result.exitCode(), result::output);
         assertTrue(Files.exists(website.resolve("fragment.html")), result::output);
         assertFalse(Files.exists(website.resolve("tractatus/fragment.html")), result::output);

@@ -8,6 +8,7 @@ import tempfile
 
 SITE = Path(__file__).resolve().parents[3] / "docs/website"
 index = (SITE / "tractatus/index.html").read_text()
+publication = json.loads((SITE.parent / "published-tractatus.json").read_text())
 book = re.search(r"<main\b.*?</main>", index, re.S)[0]
 script = (SITE / "js/metatron.js").read_text()
 styles = (SITE / "css/metatron.css").read_text() + (SITE / "css/theory.css").read_text()
@@ -26,7 +27,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const first = links.shift();
     if (first.textContent !== "All chapters" || !first.href.endsWith("/tractatus/index.html"))
         throw Error("missing index");
-    if (!chapters.length || links.length !== chapters.length) throw Error("chapter count");
+    if (links.length !== chapters.length) throw Error("chapter count");
     chapters.forEach((chapter, i) => {
         const link = links[i];
         if (link.textContent !== chapter.querySelector(".chapter-key").textContent || !link.getClientRects().length ||
@@ -116,26 +117,37 @@ contents = re.search(r'<ol class="tractatus-chapters".*?</ol>', book, re.S)[0]
 with tempfile.TemporaryDirectory() as tmp:
     # Test the actual front matter with the site's layout constraints, including the narrow phone case.
     page = Path(tmp) / "book.html"
+    navbar = re.search(r"<nav\b.*?</nav>", index, re.S)[0]
     page.write_text('<!doctype html><html class="library-page" data-library="tractatus"><meta charset="utf-8">' +
-                    '<style>' + (SITE / "css/bootstrap.min.css").read_text() + styles + '</style><body>' + book + """
-        <script>
-        const rows = [...document.querySelectorAll(".tractatus-chapters > li")];
-        const title = getComputedStyle(document.querySelector("#book-title"));
-        if (!rows.length || title.textShadow !== "none" || title.color !== "rgb(215, 187, 136)")
-            throw Error("book title");
-        for (const row of rows) {
-            const link = row.querySelector("a[href]");
-            if (row.matches(".tractatus-draft") ? link || !row.querySelector('[aria-disabled="true"]') : !link)
-                throw Error("chapter publication state");
-            if (row.scrollWidth > row.clientWidth + 1 || !row.querySelector(".chapter-key").textContent.trim())
-                throw Error("chapter layout");
-        }
-        const columns = new Set(rows.map(row => row.offsetLeft));
-        if (columns.size !== (innerWidth >= 992 ? 2 : 1) || document.documentElement.scrollWidth > innerWidth)
-            throw Error("book columns");
-        document.body.textContent = "passed";
+                    '<style>' + (SITE / "css/bootstrap.min.css").read_text() + styles + '</style><script>' +
+                    script + '</script><body>' + navbar + book + '<script>const publication = ' +
+                    json.dumps(publication).replace("<", r"\u003c") + """;
+        document.addEventListener("DOMContentLoaded", () => {
+            const rows = [...document.querySelectorAll(".tractatus-chapters > li")];
+            const title = getComputedStyle(document.querySelector("#book-title"));
+            if (rows.length !== publication.length || title.textShadow !== "none" || title.color !== "rgb(215, 187, 136)")
+                throw Error("book title");
+            rows.forEach((row, i) => {
+                const {slug, title = slug, desc, enabled = true} = publication[i];
+                const link = row.querySelector("a[href]");
+                if (row.querySelector(".chapter-key").textContent !== title || row.querySelector(":scope > * > span:first-child").textContent !== desc)
+                    throw Error("chapter order or label " + slug);
+                if (enabled ? link?.getAttribute("href") !== slug + ".html" : link || !row.querySelector('[aria-disabled="true"]'))
+                    throw Error("chapter publication state " + slug);
+                if (row.scrollWidth > row.clientWidth + 1) throw Error("chapter layout " + slug);
+            });
+            if (innerWidth === 1024) {
+                const menu = document.querySelector('[aria-labelledby="isa_dropdown"]');
+                if (menu.getBoundingClientRect().right > document.documentElement.clientWidth)
+                    throw Error("instruction sets menu outside viewport");
+            }
+            const columns = new Set(rows.map(row => row.offsetLeft));
+            if (columns.size !== (innerWidth >= 992 ? 2 : 1) || document.querySelector("main").scrollWidth > innerWidth)
+                throw Error("book columns");
+            document.body.textContent = "passed";
+        });
         </script>""")
-    for width in (1440, 390, 320):
+    for width in (1440, 1024, 390, 320):
         result = subprocess.run([sys.argv[1], "--headless", "--no-sandbox", "--disable-gpu", "--dump-dom",
                                  f"--window-size={width},850", page.as_uri()], capture_output=True, text=True,
                                 timeout=30, check=True)

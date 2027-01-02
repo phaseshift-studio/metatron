@@ -1,0 +1,119 @@
+[
+  {
+    "slug": "ring",
+    "desc": "a universal theory of reference",
+    "enabled": true
+  },
+  {
+    "slug": "inst",
+    "desc": "instructions",
+    "enabled": true
+  },
+  {
+    "slug": "split-merge",
+    "title": "split/merge",
+    "desc": "control structures",
+    "enabled": true
+  },
+  {
+    "slug": "llm",
+    "desc": "large language models",
+    "enabled": true
+  },
+  {
+    "slug": "instset",
+    "desc": "instruction sets",
+    "enabled": false
+  },
+  {
+    "slug": "fail-catch",
+    "title": "fail/catch",
+    "desc": "failure and recovery",
+    "enabled": true
+  },
+  {
+    "slug": "type",
+    "desc": "structural and nominal types",
+    "enabled": true
+  },
+  {
+    "slug": "console",
+    "desc": "the console",
+    "enabled": true
+  },
+  {
+    "slug": "poly",
+    "desc": "polynomial data structures",
+    "enabled": true
+  },
+  {
+    "slug": "uri",
+    "desc": "uniform resource identifiers",
+    "enabled": true
+  },
+  {
+    "slug": "qproc",
+    "desc": "query processors",
+    "enabled": true
+  },
+  {
+    "slug": "mqtt",
+    "desc": "the internet of things",
+    "enabled": false
+  },
+  {
+    "slug": "fs",
+    "desc": "the file system",
+    "enabled": false
+  },
+  {
+    "slug": "math",
+    "desc": "the math instruction set",
+    "enabled": true
+  },
+  {
+    "slug": "grph",
+    "desc": "graph computing",
+    "enabled": true
+  },
+  {
+    "slug": "c",
+    "desc": "coefficients",
+    "enabled": false
+  },
+  {
+    "slug": "mach",
+    "desc": "machines",
+    "enabled": false
+  },
+  {
+    "slug": "thread",
+    "desc": "threads and coroutines",
+    "enabled": true
+  },
+  {
+    "slug": "web",
+    "desc": "web technologies",
+    "enabled": false
+  },
+  {
+    "slug": "dcmnt",
+    "desc": "document databases",
+    "enabled": true
+  },
+  {
+    "slug": "tble",
+    "desc": "relational databases",
+    "enabled": true
+  },
+  {
+    "slug": "boot",
+    "desc": "the boot loader",
+    "enabled": true
+  },
+  {
+    "slug": "rdf",
+    "desc": "resource description framework",
+    "enabled": false
+  }
+]

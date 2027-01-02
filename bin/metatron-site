@@ -85,7 +85,7 @@ what a single file builds:
   docs/website/adoc/*.adoc  AsciiDocRunner: evaluates the blocks and renders the page where
                             `all` places it — index/start at docs/website/<name>.html, the
                             tractatus arrival at docs/website/tractatus/index.html, and a
-                            :card-file: tractatus section at docs/website/tractatus/<name>.html.
+                            chapter listed in docs/published-tractatus.json at docs/website/tractatus/<name>.html.
                             Any other adoc (`all` renders no page for it) gets the standalone
                             page docs/website/<name>.html.
 

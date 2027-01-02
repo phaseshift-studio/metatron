@@ -51,7 +51,7 @@ import java.util.Set;
  * "modules" block after the {@code /m} tree. Their links point into the website's copy of
  * that tree, {@code docs/website/lib}.</p>
  *
- * <p>The Library lists the published grid buttons in {@code adoc/tractatus.adoc}. Chapter pages
+ * <p>The Library lists enabled chapters in the order of {@code docs/published-tractatus.json}. Chapter pages
  * can be read locally, where a browser may block requests for a separate chapter index.</p>
  *
  * <p>Below the skills, the Library stars references in the order of {@code docs/published-highlights.json}.
@@ -79,7 +79,7 @@ import java.util.Set;
  * java studio.phaseshift.metatron.docs.HeaderGenerator
  *      [-i &lt;instset-dir&gt;] [-c &lt;icons-dir&gt;] [-s &lt;skills-dir&gt;] [-h &lt;header-file&gt;]
  *      [-l &lt;lib-dir&gt;] [-a &lt;articles-dir&gt;]
- *      [--published-highlights &lt;file&gt;]
+ *      [--published-highlights &lt;file&gt;] [--published-tractatus &lt;file&gt;]
  *      [--published-instsets &lt;file&gt;] [--published-articles &lt;file&gt;] [--published-apps &lt;file&gt;]
  * </pre>
  *
@@ -120,6 +120,7 @@ public class HeaderGenerator {
         Path publishedInstsets = null;
         Path publishedArticles = null;
         Path publishedHighlights = null;
+        Path publishedTractatus = null;
         Path journal = null;
         Path publishedApps = null;
         for (int i = 0; i < args.length; i++) {
@@ -131,6 +132,7 @@ public class HeaderGenerator {
                 case "-l", "--lib" -> libDir = Path.of(args[++i]);
                 case "-a", "--articles" -> articlesDir = Path.of(args[++i]);
                 case "--published-instsets" -> publishedInstsets = Path.of(args[++i]);
+                case "--published-tractatus" -> publishedTractatus = Path.of(args[++i]);
                 case "--published-highlights" -> publishedHighlights = Path.of(args[++i]);
                 case "--published-articles" -> publishedArticles = Path.of(args[++i]);
                 case "--journal" -> journal = Path.of(args[++i]);
@@ -156,9 +158,12 @@ public class HeaderGenerator {
 
         final String header = Files.readString(headerFile);
         String updated = replaceRegion(header, INSTSET_START, INSTSET_END, renderInstSetMenu(instsets, modules));
-        final Path arrival = headerFile.resolveSibling("../adoc/tractatus.adoc").normalize();
-        if (Files.isRegularFile(arrival))
-            updated = replaceRegion(updated, "<!-- TRACTATUS-MENU:START -->", "<!-- TRACTATUS-MENU:END -->", renderTractatusMenu(arrival));
+        final Path adocDir = headerFile.resolveSibling("../adoc").normalize();
+        if (publishedTractatus == null && Files.isRegularFile(adocDir.resolve("tractatus.adoc")))
+            publishedTractatus = headerFile.resolveSibling("../../published-tractatus.json").normalize();
+        if (publishedTractatus != null)
+            updated = replaceRegion(updated, "<!-- TRACTATUS-MENU:START -->", "<!-- TRACTATUS-MENU:END -->",
+                    renderTractatusMenu(DocsUtil.readPublishedTractatus(publishedTractatus, adocDir)));
         updated = replaceRegion(updated, SKILLS_START, SKILLS_END, renderSkillsMenu(skills, highlights));
         if (!articles.isEmpty())
             updated = replaceRegion(updated, ARTICLES_START, ARTICLES_END, renderArticlesMenu(articles, articlesDir));
@@ -197,13 +202,13 @@ public class HeaderGenerator {
         return header.substring(0, start) + replacement + header.substring(end + endMarker.length());
     }
 
-    /** Publish the grid links with the header so the Library also works from a local file. */
-    static String renderTractatusMenu(final Path arrival) throws IOException {
+    /** Publish the chapter links with the header so the Library also works from a local file. */
+    static String renderTractatusMenu(final List<DocsUtil.TractatusSection> chapters) {
         final StringBuilder menu = new StringBuilder("                <ul hidden>\n");
-        for (final DocsUtil.TractatusSection chapter : DocsUtil.tractatusSections(arrival)) {
-            if (chapter.title().isEmpty() || chapter.draft() || !Files.isRegularFile(arrival.resolveSibling(chapter.file() + ".adoc"))) continue;
+        for (final DocsUtil.TractatusSection chapter : chapters) {
+            if (!chapter.enabled()) continue;
             menu.append("                    <li><a class=\"dropdown-item\" href=\"tractatus/")
-                    .append(DocsUtil.esc(chapter.file())).append(".html\">")
+                    .append(DocsUtil.esc(chapter.slug())).append(".html\">")
                     .append(DocsUtil.esc(chapter.title())).append("</a></li>\n");
         }
         return menu.append("                </ul>").toString();

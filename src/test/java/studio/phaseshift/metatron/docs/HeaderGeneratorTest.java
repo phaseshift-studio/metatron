@@ -49,37 +49,28 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class HeaderGeneratorTest extends AbstractMetatronTest {
 
     @Test
-    public void testTractatusMenuUsesPublishedGridTitlesInOrder(@TempDir final Path tmp) throws IOException {
-        final Path arrival = tmp.resolve("tractatus.adoc");
-        Files.writeString(arrival, """
-                :card-title: split & merge
-                :card-file: split-merge
-                :card-state:
-                :card-state-attrs:
-                include::grid-button.adoc[]
-                :card-title: draft
-                :card-file: draft
-                :card-state: tractatus-draft
-                :card-state-attrs: aria-disabled="true"
-                include::grid-button.adoc[]
-                :card-title: missing
-                :card-file: missing
-                :card-state:
-                :card-state-attrs:
-                include::grid-button.adoc[]
-                :card-title: boot
-                :card-file: boot
-                :card-state:
-                :card-state-attrs:
-                include::grid-button.adoc[]
+    public void testTractatusMenuFollowsPublicationOrder(@TempDir final Path tmp) throws IOException {
+        final Path published = tmp.resolve("published-tractatus.json");
+        Files.writeString(published, """
+                [{"slug":"split-merge","title":"split & merge","desc":"control structures","enabled":true},
+                 {"slug":"draft","desc":"work in progress","enabled":false},
+                 {"slug":"boot","desc":"the boot loader"}]
                 """);
-        for (final String file : List.of("split-merge", "draft", "boot"))
+        for (final String file : List.of("split-merge", "boot"))
             Files.createFile(tmp.resolve(file + ".adoc"));
-        assertEquals(List.of("split-merge", "draft", "missing", "boot"),
-                DocsUtil.tractatusSections(arrival).stream().map(DocsUtil.TractatusSection::file).toList());
+        final var chapters = DocsUtil.readPublishedTractatus(published, tmp);
+        assertEquals(List.of("split-merge", "draft", "boot"), chapters.stream().map(DocsUtil.TractatusSection::slug).toList());
         assertEquals(List.of("split-merge.html\">split &amp; merge", "boot.html\">boot"),
-                Pattern.compile("href=\"tractatus/([^<]+)</a>").matcher(HeaderGenerator.renderTractatusMenu(arrival))
+                Pattern.compile("href=\"tractatus/([^<]+)</a>").matcher(HeaderGenerator.renderTractatusMenu(chapters))
                         .results().map(match -> match.group(1)).toList());
+        Files.writeString(published, """
+                [{"slug":"missing","desc":"no chapter source","enabled":true}]
+                """);
+        org.junit.jupiter.api.Assertions.assertThrows(MTronException.class, () -> DocsUtil.readPublishedTractatus(published, tmp));
+        Files.writeString(published, """
+                [{"slug":"boot","desc":"first"},{"slug":"boot","desc":"second"}]
+                """);
+        org.junit.jupiter.api.Assertions.assertThrows(MTronException.class, () -> DocsUtil.readPublishedTractatus(published, tmp));
     }
 
     @Test

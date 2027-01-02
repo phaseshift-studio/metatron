@@ -857,6 +857,8 @@
                                 <argument>-Dmtron.singleBoot=${mtron.singleBoot}</argument>
                                 <argument>-Dmtron.reverse=${mtron.reverse}</argument>
                                 <argument>studio.phaseshift.metatron.docs.AsciiDocRunner</argument>
+                                <argument>--published-tractatus</argument>
+                                <argument>${project.basedir}/docs/published-tractatus.json</argument>
                                 <argument>${project.build.directory}/temp/src/adoc</argument>
                                 <argument>--copy_only</argument>
                                 <argument>${skipAsciidoc}</argument>
@@ -1158,6 +1160,8 @@
                                 <argument>-classpath</argument>
                                 <classpath/>
                                 <argument>studio.phaseshift.metatron.docs.HeaderGenerator</argument>
+                                <argument>--published-tractatus</argument>
+                                <argument>${project.basedir}/docs/published-tractatus.json</argument>
                                 <argument>-i</argument>
                                 <argument>${project.basedir}/docs/website/instset</argument>
                                 <argument>-c</argument>
