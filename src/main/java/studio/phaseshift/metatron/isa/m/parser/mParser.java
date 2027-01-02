@@ -1639,12 +1639,19 @@ public class mParser {
         // A BRACKET ENTRY NAMES A SLOT (Marko, 2026-12-15), never a type or a value, so an entry that leads with a brace
         // that is no coefficient is a branch of slots, read as its quoted form is: rec[{left,right}{+}]::T is
         // rec[<{left,right}{+}>]::T, while a bare {a,b} outside a bracket stays a stream (m_furi_bare)
-        return seq(of('[').trim(), of(',').trim(), of(']').trim()).map(t -> List.of(",")).or(seq(of('[').trim(),
-                                                                                                 seq(opt(m_furi_coefficient(), cInt.ONE()), FuriRules.POLY_ELEMENT.or(FuriRules.POLY_SLOT),
-                                                                                                     opt(seq(of("=>").trim(), FuriRules.POLY_ELEMENT), "")).flatten()
-                                                                                                         .separatedBy(of(',').trim()), labeledCloser(of(']').trim(),
-                                                                                                                                                     "']' to close the uri poly — a uri poly can not nest (an element is a type, not another poly)")).map(
-                t -> ((List) (pick(t, 1))).stream().filter(c -> !c.equals(',')).map(Object::toString).toList()));
+        final Parser entry = seq(opt(m_furi_coefficient(), cInt.ONE()), FuriRules.POLY_ELEMENT.or(FuriRules.POLY_SLOT),
+                                 opt(seq(of("=>").trim(), FuriRules.POLY_ELEMENT), "")).flatten();
+        // The bar belongs to the closer. It consumes no slot and needs no preceding comma.
+        final Parser entries = seq(entry.separatedBy(of(',').trim()), opt(of('|').trim(), null)).map(t -> {
+            final List<String> slots = new ArrayList<>();
+            for (final Object item : (List<?>) pick(t, 0))
+                if (!item.equals(',')) slots.add(item.toString());
+            if (null != pick(t, 1)) slots.add(fURI.Singleton.POLY_CAP);
+            return slots;
+        });
+        return seq(of('[').trim(), choice(of(',').trim().map(t -> List.of(",")),
+                                          of('|').trim().map(t -> List.of(fURI.Singleton.POLY_CAP)), entries),
+                   labeledCloser(of(']'), "']' to close the uri poly — a uri poly can not nest (an element is a type, not another poly)")).pick(1);
     }
 
     /**

@@ -3126,6 +3126,17 @@ public class fURITest extends AbstractMetatronTest {
         assertEquals(Arrays.asList(entries.split(" ; ")), idemf(furi).poly());
     }
 
+    @ParameterizedTest
+    @CsvSource(value = {
+            "lst[|]                 % lst[{0}#{*}]",
+            "lst[int,str|]          % lst[int,str,{0}#{*}]",
+            "lst[{int,real{2}}|]    % lst[{int,real{2}},{0}#{*}]",
+            "/m/lst[int{1,3}|]{2}   % /m/lst[int{1,3},{0}#{*}]{2}",
+    }, delimiter = '%')
+    void testClosedPolyBracket(final String closed, final String expanded) {
+        assertEquals(idemf(expanded), idemf(closed));
+    }
+
     /**
      * AN EMPTY BRACKET (Marko, 2026-12-15): {@code person[,]} is a bracket of no entries, which fibers no slot, so it is
      * no bracket's absence. The string parser and the mtron fURI parser both read it as the poly {@code ","}, and it

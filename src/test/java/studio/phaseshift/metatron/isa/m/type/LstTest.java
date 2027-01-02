@@ -1630,7 +1630,17 @@ public class LstTest extends AbstractObjTest {
                     "[1,true]                                    % lst[{int,real{?}}{*},bool]::T % true",
                     "[1.2]                                       % lst[{int,real{2}}]::T        % false",
                     "[1.2,3]                                     % lst[{int,real{2}}]::T        % false",
-                    // The integer consumes the first slot. Only the explicit cap excludes a trailing real.
+                    "[,]                                         % lst[|]::T                    % true",
+                    "[1]                                         % lst[|]::T                    % false",
+                    "[1,'a']                                     % lst[int,str|]::T             % true",
+                    "[1,'a',true]                                % lst[int,str|]::T             % false",
+                    "[1,'a',true]                                % lst[int,str]::T              % true",
+                    "[1,true]                                    % lst[int,str{*},bool|]::T     % true",
+                    "[1,'a',true,2]                              % lst[int,str{*},bool|]::T     % false",
+                    // The integer consumes the first slot. Only the cap excludes a trailing real.
+                    "[1]                                         % lst[{int,real{2}}|]::T       % true",
+                    "[1.2,3.4]                                   % lst[{int,real{2}}|]::T       % true",
+                    "[1,5.5]                                     % lst[{int,real{2}}|]::T       % false",
                     "[1,5.5]                                     % lst[{int,real{2}}]::T        % true",
                     "[1.2,3.4]                                   % lst[{int,real{2}},{0}#{*}]::T % true",
                     "[1,5.5]                                     % lst[{int,real{2}},{0}#{*}]::T % false",

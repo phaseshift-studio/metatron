@@ -796,7 +796,8 @@ entry's type at both: `{?}` is zero-or-one, not "anything when present".
 `lst[int{4}]` is four int positions, `lst[{2}int{3}]` three positions that each hold two ints, and
 `lst[int{?},str{2}]` an optional int then two strs. Runs add up along the list: `lst[int{2},int,int]` is
 `lst[int{4}]`. A ranged span takes any count it admits, and an unbounded span on the LAST entry claims the rest of the
-list: `lst[int{*}]` holds ints only, and `lst[int{2},{0}#{*}]`, a tail of positions that hold nothing, exactly two. A
+list. `lst[int{*}]` holds only ints. The closer `|]` adds a tail of positions that hold nothing. Thus
+`lst[int{2}|]` expands to `lst[int{2},{0}#{*}]` and admits exactly two ints. A
 type obj keeps the type convention in its one id — `{2}int{3}::T` has tid `{2}/m/int{3}` — and its coefficient stays
 the point. A path's suffix lengthens the chain the same way: `rel[int,person{2}]` is `int=>person=>person`. A
 NEGATIVE (anti) coefficient is not a multiplicity at all, so a path reports it as not yet matched rather than judging

@@ -3541,6 +3541,9 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             }).toList();
         }
 
+        /** The final slot written by the closed poly bracket {@code |]}. */
+        public static final String POLY_CAP = "{0}#{*}";
+
         /**
          * THE ENTRIES OF A BRACKET'S TEXT, cut as the parse cuts them. AN EMPTY BRACKET (Marko, 2026-12-15): {@code [,]} is a
          * bracket of no entries, the poly "," that polyParsed reads as the empty lst (person[,] fibers no slot), never no
@@ -3557,8 +3560,11 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                         return String.valueOf(PLACEHOLDER_TEMPLATE);
                     }) : text;
             // A comma separates slots only outside all branches and coefficient ranges.
-            final List<String> entries = splitBranchElements(cut);
+            final String body = cut.stripTrailing();
+            final boolean closed = body.endsWith("|");
+            final List<String> entries = splitBranchElements(closed ? body.substring(0, body.length() - 1) : cut);
             entries.removeIf(String::isEmpty);
+            if (closed) entries.add(POLY_CAP);
             if (entries.isEmpty()) return null;
             if (expressions.isEmpty()) return entries;
             int expression = 0;
