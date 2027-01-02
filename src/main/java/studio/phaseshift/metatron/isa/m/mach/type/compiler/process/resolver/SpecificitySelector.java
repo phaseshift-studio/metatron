@@ -232,7 +232,11 @@ public class SpecificitySelector extends Component.Base implements Selector {
                 // for an instset with a signature off)
                 .filter(apiInst -> Inst.Helper.admitsArgs(apiInst, userInst))
                 .map(apiInst -> Tuple.Pair.with(this.scoreSpecificity(lhs, userInst, apiInst), apiInst))
-                .sorted(Comparator.comparingInt((Tuple.Pair<Integer, Inst> scored) -> scored.get0()).reversed())
+                // A plain rec satisfies a refinement with all optional fields. For equally ranked casts
+                // prefer the input's declared type, independent of instruction set registration order.
+                .sorted(Comparator.comparingInt((Tuple.Pair<Integer, Inst> scored) -> scored.get0())
+                                .thenComparing(scored -> null != target && Obj.Helper.specificTypeId(lhs).basePath()
+                                        .equals(Obj.Helper.specificTypeId(scored.get1().dom()).basePath())).reversed())
                 .map(scored -> binder.apply(lhs, userInst, this.hintCompose(Inst.Helper.unaddressed(scored.get1()), userInst)))
                 .filter(Objects::nonNull)
                 .findFirst()
