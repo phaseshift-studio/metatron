@@ -2132,7 +2132,7 @@ nav.legend-index summary {
     font-size: inherit;
     font-weight: normal;
     padding: 0.15em 0 0.45em 0;
-    border-bottom: 1px solid #2c2c30;
+    border-bottom: 1px solid var(--collection-border, #2c2c30);
 }
 
 nav.legend-index summary::-webkit-details-marker {
@@ -2145,7 +2145,7 @@ nav.legend-index summary::before {
     width: 1.1em;
     margin-right: 0;
     font-size: inherit;
-    color: var(--primarycolor);
+    color: var(--collection-link, var(--primarycolor));
 }
 
 nav.legend-index details[open] > summary::before {
@@ -2167,7 +2167,7 @@ nav.legend-index li a {
 }
 
 nav.legend-index li a:hover {
-    color: var(--white);
+    color: var(--collection, var(--white));
 }
 
 nav.legend-index li.legend-lvl-3 a {
@@ -2182,8 +2182,8 @@ nav.legend-index li.legend-lvl-5 a {
 }
 
 nav.legend-index li.legend-active > a {
-    color: var(--white);
-    border-left-color: var(--primarycolor);
+    color: var(--collection, var(--white));
+    border-left-color: var(--collection-link, var(--primarycolor));
 }
 
 @media (min-width: 1400px) {
@@ -2367,8 +2367,8 @@ h6:hover .heading-anchor {
 
 /* Skill listings and tables use the full column. Prose keeps a shorter line length. */
 main.container:has(> .skill-doc) {
-    --manual-accent: #83ccc3;
-    --manual-rule: #364243;
+    --manual-accent: var(--collection, #83ccc3);
+    --manual-rule: var(--collection-border, #364243);
     --manual-ink: #ecefed;
     max-width: 60rem;
     padding-inline: clamp(1rem, 3vw, 2.25rem);
@@ -2529,7 +2529,7 @@ main.container:has(> .skill-doc) {
 
 .markdown-body a:focus-visible,
 .article-body a:focus-visible {
-    outline: 2px solid var(--crimsonink);
+    outline: 2px solid var(--collection, var(--crimsonink));
     outline-offset: 2px;
 }
 
@@ -3228,6 +3228,76 @@ main.container:has(> .skill-doc) {
     }
 }
 
+/* A collection keeps the same palette on its pages and in the Library menu.
+   From dark to light: surfaces, rules, headings, links, then menus and scrollbars. */
+[data-library="tractatus"] {
+    --collection-tint: #1d1404;
+    --collection-border: #402b00;
+    --collection-heading: #5d4000;
+    --collection-link: #b17d00;
+    --collection: #d7bb88;
+}
+
+[data-library="theory"],
+:root:not(.library-page) .theory-doc {
+    --collection-tint: #181222;
+    --collection-border: #36244f;
+    --collection-heading: #53327b;
+    --collection-link: #9a6cd6;
+    --collection: var(--theory-color);
+}
+
+[data-library="skills"] {
+    --collection-tint: #031a16;
+    --collection-border: #003830;
+    --collection-heading: #005348;
+    --collection-link: #009d8a;
+    --collection: #83ccc3;
+}
+
+[data-library="articles"] {
+    --collection-tint: #22100d;
+    --collection-border: #4f1e15;
+    --collection-heading: var(--mred);
+    --collection-link: #d65c47;
+    --collection: #f18179;
+}
+
+[data-library="journal"] {
+    --collection-tint: #22110a;
+    --collection-border: #4d200a;
+    --collection-heading: #762b00;
+    --collection-link: #d3612a;
+    --collection: #ee9977;
+}
+
+[data-library="apps"] {
+    --collection-tint: #0b1624;
+    --collection-border: #0f3054;
+    --collection-heading: #064685;
+    --collection-link: #3789e4;
+    --collection: #89b8e8;
+}
+
+:root.library-page body::before {
+    background: radial-gradient(ellipse 90% 48% at 50% 0%, var(--collection-tint), transparent 62%),
+        radial-gradient(ellipse 33% 38% at 85% 55%, color-mix(in srgb, var(--collection-tint) 35%, transparent), transparent 70%);
+}
+
+:root.library-page main hr {
+    color: var(--collection-border);
+    opacity: 1;
+}
+
+:root.library-page main a:not([class], nav a, :is(h1, h2, h3, h4, h5, h6) > a) {
+    color: var(--collection-link);
+    text-decoration-color: currentColor;
+}
+
+:root.library-page main a:not([class], nav a):is(:hover, :focus-visible) {
+    color: var(--collection);
+}
+
 :root.library-page main :is(h1, h2, h3, h4, h5, h6) {
     color: var(--collection-heading);
 }
@@ -3239,6 +3309,8 @@ main.container:has(> .skill-doc) {
 @media (prefers-contrast: more) {
     :root.library-page main {
         --collection-heading: var(--collection);
+        --collection-link: var(--collection);
+        --collection-border: var(--collection);
     }
 }
 

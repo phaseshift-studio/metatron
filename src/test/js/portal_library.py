@@ -10,7 +10,7 @@ SITE = Path(__file__).resolve().parents[3] / "docs/website"
 index = (SITE / "tractatus/index.html").read_text()
 grid = index.split("<main", 1)[1].split("</main>", 1)[0]
 script = (SITE / "js/metatron.js").read_text()
-styles = (SITE / "css/metatron.css").read_text()
+styles = (SITE / "css/metatron.css").read_text() + (SITE / "css/theory.css").read_text()
 highlights = [entry for entry in json.loads((SITE.parent / "published-highlights.json").read_text())
               if entry.get("enabled", True)]
 for entry in highlights:
@@ -70,16 +70,40 @@ document.addEventListener("DOMContentLoaded", () => {
         const color = getComputedStyle(document.querySelector("#collection-" + collection + " header strong")).color;
         if (root.scrollbarWidth !== "thin" || !root.scrollbarColor.startsWith(color + " "))
             throw Error("page scrollbar " + collection);
-        const accent = {
-            book: "#5d4000", "diagram-3": "#53327b", flask: "#005348",
-            files: root.getPropertyValue("--mred").trim(), "journal-text": "#762b00", boxes: "#064685"
+        const [tint, border, headingColor, link, pastel] = {
+            book: ["#1d1404", "#402b00", "#5d4000", "#b17d00", "#d7bb88"],
+            "diagram-3": ["#181222", "#36244f", "#53327b", "#9a6cd6", "#c3a4ed"],
+            flask: ["#031a16", "#003830", "#005348", "#009d8a", "#83ccc3"],
+            files: ["#22100d", "#4f1e15", root.getPropertyValue("--mred").trim(), "#d65c47", "#f18179"],
+            "journal-text": ["#22110a", "#4d200a", "#762b00", "#d3612a", "#ee9977"],
+            boxes: ["#0b1624", "#0f3054", "#064685", "#3789e4", "#89b8e8"]
         }[collection];
-        if (root.getPropertyValue("--collection-heading").trim() !== accent)
-            throw Error("section palette " + collection);
         const sample = document.createElement("span");
-        sample.style.color = accent;
         document.body.append(sample);
-        const expected = matchMedia("(prefers-contrast: more)").matches ? color : getComputedStyle(sample).color;
+        function rgb(hex) {
+            sample.style.color = hex;
+            return getComputedStyle(sample).color;
+        }
+        const contrast = matchMedia("(prefers-contrast: more)").matches;
+        const expected = contrast ? color : rgb(headingColor);
+        const ink = contrast ? color : rgb(link);
+        const line = contrast ? color : rgb(border);
+        if (color !== rgb(pastel) || getComputedStyle(document.querySelector("main p a")).color !== ink ||
+            getComputedStyle(document.querySelector("main hr")).color !== line ||
+            root.getPropertyValue("--collection-tint").trim() !== tint)
+            throw Error("page palette " + collection);
+        if (document.querySelector(".theory-doc")) {
+            const style = (selector, pseudo) => getComputedStyle(document.querySelector(".theory-doc " + selector), pseudo);
+            const branch = style(".refinements a");
+            const tab = style("nav [aria-current]");
+            const input = style(".filter input");
+            if (branch.color !== ink || branch.filter !== "none" || tab.color !== ink || !tab.boxShadow.includes(ink) ||
+                style("nav code span").color !== color || style("nav").borderBottomColor !== line ||
+                style(".refinements ul").borderLeftColor !== line ||
+                style(".refinements ul li > div", "::before").borderTopColor !== line ||
+                input.backgroundColor !== rgb(tint) || input.borderColor !== line)
+                throw Error("theory tree palette");
+        }
         for (const heading of document.querySelectorAll("main :is(h1, h2, h3, h4, h5, h6)")) {
             if (getComputedStyle(heading).color !== expected) throw Error("heading " + heading.outerHTML);
         }
@@ -92,6 +116,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for path, collection in [
         ("index.html", None),
         ("tractatus/type.html", "book"),
+        ("theory/index.html", "diagram-3"),
         ("theory/monoid.html", "diagram-3"),
         ("theory/field.html", "diagram-3"),
         ("skills/metatron/references/m-instset-metatron.html", "flask"),
@@ -105,6 +130,12 @@ with tempfile.TemporaryDirectory() as tmp:
         page = Path(tmp) / path
         page.parent.mkdir(parents=True, exist_ok=True)
         headings = '<div class="markdown-body"><h2>Section</h2><h3>Topic</h3><h4>Detail</h4><h5>Item</h5><h6>Note</h6></div>'
+        headings += '<p><a href="#sample">sample</a></p><hr>'
+        if path == "theory/index.html":
+            # The footer syntax highlighter wraps the path in a blue token.
+            tree = source.split('<div class="theory-doc">', 1)[1].split('</main>', 1)[0]
+            headings += '<div class="theory-doc">' + tree.replace(
+                '<code>/m/theory</code>', '<code><span class="hljs-mtron-nanorc-blue">/m/theory</span></code>')
         page.write_text('<!doctype html><meta charset="utf-8"><style>' + styles + '</style><script>' +
                         script + '</script><body>' + nav + '<main' + grid + (title[0] if title else '') + headings +
                         '</main><script>const collection = ' + json.dumps(collection) + ';' + check + '</script>')

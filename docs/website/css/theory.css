@@ -1,9 +1,9 @@
 .theory-doc {
-    --theory: color-mix(in srgb, var(--mred) 48%, white);
-    --law: #e6c8c0;
+    --theory: var(--collection-link);
+    --law: var(--collection);
     --muted: #b1abc2;
-    --line: #422724;
-    --panel: color-mix(in srgb, var(--mred) 12%, #0b090a);
+    --line: var(--collection-border);
+    --panel: var(--collection-tint);
     --mono: 'JetBrains Mono', 'Fira Mono', monospace;
     max-width: 1024px;
     margin: 1rem auto 6rem;
@@ -35,16 +35,19 @@
     align-items: center;
     gap: .65rem 1rem;
 }
-.theory-doc nav {padding-bottom: 1rem; border-bottom: 1px solid var(--mred); margin-bottom: 1.4rem}
-.theory-doc nav code {color: #f49390; margin-right: auto; font: 1.05rem var(--mono)}
+.theory-doc nav {padding-bottom: 1rem; border-bottom: 1px solid var(--line); margin-bottom: 1.4rem}
+.theory-doc nav code {color: var(--law); margin-right: auto; font: 1.05rem var(--mono)}
+/* Inline syntax highlighting wraps the navigation path in a token. */
+.theory-doc nav code span {color: inherit}
 .theory-doc nav a {color: var(--muted); padding: .2rem 0}
 .theory-doc nav [aria-current] {color: var(--theory); box-shadow: 0 2px var(--theory)}
+.theory-doc :is(a, summary):is(:hover, :focus-visible) {color: var(--law)}
 .theory-doc .links {margin: .8rem 0}
 .theory-doc .links a {
     display: inline-block;
     padding: .12rem .45rem;
     font: .85rem/1.5 var(--mono);
-    border: 1px solid var(--mred);
+    border: 1px solid var(--line);
     border-radius: 2px;
     background: var(--panel);
 }
@@ -102,9 +105,9 @@
     min-width: 0;
     max-width: 100%;
     padding: .18rem .42rem;
-    color: #f1eded;
-    background: #100e0e;
-    border: 1px solid #68433e;
+    color: var(--white);
+    background: var(--panel);
+    border: 1px solid var(--line);
     border-radius: 2px;
     font: .875rem/1.35 var(--mono);
     color-scheme: dark;
@@ -114,7 +117,7 @@
 .theory-doc #instances select {width: min(37rem, 100%)}
 .theory-doc #instances article {padding-bottom: 0; border: 0}
 .theory-doc .refinements {margin: .75rem 0; padding: 0; list-style: none}
-.theory-doc .refinements ul {margin: 0 0 0 .55rem; padding-left: 1.2rem; border-left: 1px solid var(--mred)}
+.theory-doc .refinements ul {margin: 0 0 0 .55rem; padding-left: 1.2rem; border-left: 1px solid var(--line)}
 .theory-doc .refinements li {list-style: none; margin: 0; padding: 0; scroll-margin-top: 6rem}
 .theory-doc .refinements li > div {
     position: relative;
@@ -125,26 +128,23 @@
     align-items: baseline;
 }
 .theory-doc .refinements li > div:hover, .theory-doc .refinements li:target > div {background: var(--panel)}
-.theory-doc .refinements li:target > div {box-shadow: inset 0 -1px var(--mred)}
+.theory-doc .refinements li:target > div {box-shadow: inset 0 -1px var(--theory)}
 .theory-doc .refinements ul li > div::before {
     content: '';
     position: absolute;
     top: .86rem;
     left: -1.2rem;
     width: .9rem;
-    border-top: 1px solid var(--mred);
+    border-top: 1px solid var(--line);
 }
 .theory-doc .refinements a {
-    color: var(--mred);
-    /* Brighten lettering against black while keeping the branch strokes dark. */
-    filter: brightness(2.05) saturate(.75);
     font: 600 .96rem/1.4 var(--mono);
 }
 .theory-doc .refinements span {color: var(--muted); font-size: .91rem; line-height: 1.4}
 .theory-doc .example {
     background: var(--panel);
     border: 1px solid var(--line);
-    border-top: 2px solid var(--mred);
+    border-top: 2px solid var(--collection-heading);
     margin-top: .5rem;
     padding: .75rem 1rem;
 }
@@ -158,14 +158,14 @@
 }
 .theory-doc .figure-area p {margin: .18rem auto}
 .theory-doc .math {font: .97rem/1.45 var(--mono); white-space: pre-wrap; color: var(--theory)}
-.theory-doc .figure-area svg {display: block; width: min(21rem, 100%); margin: auto; color: #b7a09d}
+.theory-doc .figure-area svg {display: block; width: min(21rem, 100%); margin: auto; color: var(--muted)}
 .theory-doc svg .edge, .theory-doc svg circle {stroke: currentColor; stroke-width: 2; fill: none}
-.theory-doc svg circle {fill: #100a09}
+.theory-doc svg circle {fill: var(--panel)}
 .theory-doc svg text {fill: currentColor; font: 15px var(--mono); text-anchor: middle}
 .theory-doc svg .chosen {color: var(--theory)}
-.theory-doc svg .chosen circle {fill: var(--mred)}
-.theory-doc svg .chosen text {fill: #ffe7e1}
-.theory-doc svg .chosen .edge {stroke: #cc5541; stroke-width: 3}
+.theory-doc svg .chosen circle {fill: var(--collection-heading)}
+.theory-doc svg .chosen text {fill: var(--white)}
+.theory-doc svg .chosen .edge {stroke: var(--theory); stroke-width: 3}
 @media (min-width: 760px) {
     .theory-doc .figure-area:has(svg) {
         display: grid;

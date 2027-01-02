@@ -579,15 +579,13 @@ function featurePanel(id) {
         const desktop = matchMedia('(min-width: 992px)');
         const books = nav.querySelector('a[href$="tractatus/index.html"]');
         const theories = nav.querySelector('a[href$="theory/index.html"]');
-        // Each pastel for menus and scrollbars is paired with a heading color at --mred's
-        // OKLCH lightness and chroma, reducing chroma only where needed to fit sRGB.
         const collections = [
-            [books, 'The Tractatus', 'A treatise', 'book', '#d7bb88', '#5d4000'],
-            [theories, 'Algebraic Theories', '/m/theory', 'diagram-3', 'var(--theory-color)', '#53327b'],
-            [nav.querySelector('#skills_dropdown'), 'Agent Skills', 'A laboratory manual', 'flask', '#83ccc3', '#005348'],
-            [nav.querySelector('#articles-dropdown'), 'Articles', 'A collection of papers', 'files', '#f18179', 'var(--mred)'],
-            [nav.querySelector('#journal-dropdown'), 'Journal', 'A field notebook', 'journal-text', '#ee9977', '#762b00'],
-            [nav.querySelector('#apps-dropdown'), 'Applications', 'A workshop', 'boxes', '#89b8e8', '#064685']
+            [books, 'The Tractatus', 'A treatise', 'book', 'tractatus'],
+            [theories, 'Algebraic Theories', '/m/theory', 'diagram-3', 'theory'],
+            [nav.querySelector('#skills_dropdown'), 'Agent Skills', 'A laboratory manual', 'flask', 'skills'],
+            [nav.querySelector('#articles-dropdown'), 'Articles', 'A collection of papers', 'files', 'articles'],
+            [nav.querySelector('#journal-dropdown'), 'Journal', 'A field notebook', 'journal-text', 'journal'],
+            [nav.querySelector('#apps-dropdown'), 'Applications', 'A workshop', 'boxes', 'apps']
         ];
         const entries = [];
         let active;
@@ -604,7 +602,7 @@ function featurePanel(id) {
                 item.panel.hidden = item !== entry;
             }
         }
-        for (const [source, title, subtitle, icon, color, headingColor] of collections) {
+        for (const [source, title, subtitle, icon, palette] of collections) {
             if (!source) continue;
             const original = source.closest('li');
             const button = document.createElement('button');
@@ -618,7 +616,7 @@ function featurePanel(id) {
             panel.id = id;
             panel.setAttribute('aria-label', title);
             panel.innerHTML = '<header><strong>' + title + '</strong><em>' + subtitle + '</em></header>';
-            for (const el of [button, panel]) el.style.setProperty('--collection', color);
+            for (const el of [button, panel]) el.dataset.library = palette;
             let list = source === theories ? theoryList(source) : original.querySelector('ul');
             if (source === books) {
                 list ??= document.createElement('ul');
@@ -635,7 +633,7 @@ function featurePanel(id) {
             panel.append(list);
             browser.append(button, panel);
             if (source !== theories) original.remove();
-            const entry = { button, panel, source, list, color, headingColor };
+            const entry = { button, panel, source, list, palette };
             entries.push(entry);
             button.addEventListener('pointerenter', e => {
                 if (!desktop.matches || e.pointerType !== 'mouse') return;
@@ -654,8 +652,7 @@ function featurePanel(id) {
         // The page keeps its own color while the reader browses other collections.
         if (collection) {
             document.documentElement.classList.add('library-page');
-            document.documentElement.style.setProperty('--collection', collection.color);
-            document.documentElement.style.setProperty('--collection-heading', collection.headingColor);
+            document.documentElement.dataset.library = collection.palette;
         }
         const current = collection || entries.find(e => e.source.id === 'articles-dropdown') || entries[0];
         let pinned = false;
