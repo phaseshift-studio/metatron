@@ -131,7 +131,7 @@ lst[int{+},str{*},bool{+}]::[1,false,true]
 [ERROR] lst[int{+},str{+},bool{*}]::[1,'a',7]
 ```
 
-Two optional slots admit four shapes, $\epsilon + A + B + AB$, where $\epsilon$ is
+Two optional slots describe four prefixes, $\epsilon + A + B + AB$, where $\epsilon$ is
 the empty list. A single Boolean can thus occupy the second slot of the specification
 while remaining the first element of the list.
 
@@ -166,26 +166,36 @@ lst[{int,real{2}}]::[3]
 [ERROR] lst[{int,real{2}}]::[4.5,3]
 ```
 
-<aside class="margin-footnote">
+## Open and closed lists
 
-The current matcher disagrees with the expansion on two other words.
-`lst[{int,real{2}}]::T` accepts `[3,4.5]` ($IR$) and rejects `[4.5,5.5]` ($RR$).
+The polynomial describes the slots consumed by the bracket. Under open-world semantics,
+a bounded final entry leaves the remaining slots unconstrained. Thus $I+RR$ admits
+any list beginning with an integer or with two reals.
 
-</aside>
+In mtron, `{0}#{*}` closes the list. Every remaining slot must hold zero values.
+The integer in `[1,5.5]` satisfies the first alternative, but the trailing real
+violates the cap.
+
+```mtron_pre
+lst[{int,real{2}}]::[1,5.5]
+[ERROR] lst[{int,real{2}},{0}#{*}]::[1,5.5]
+lst[{int,real{2}},{0}#{*}]::[1]
+lst[{int,real{2}},{0}#{*}]::[1.2,3.4]
+```
 
 A bound can also distinguish two related formats. An RGB color occupies three integer
 slots. An optional real slot supplies the opacity of an RGBA color.
 
 ```mtron_pre
-lst[int{3},real{?}]::[255,128,0]
-lst[int{3},real{?}]::[255,128,0,0.5]
+lst[int{3},real{?},{0}#{*}]::[255,128,0]
+lst[int{3},real{?},{0}#{*}]::[255,128,0,0.5]
 ```
 
 ## Point and span
 
 Three integers can occupy three successive slots or share a single slot.
 For a nonnegative integer point $p$ and span $s$, the bracket `lst[{p}int{s}]`
-specifies $s$ slots with multiplicity $p$ at each. The list length is $s$.
+specifies $s$ slots with multiplicity $p$ at each. The bracket consumes $s$ slots.
 
 ```mtron_pre
 lst[int{3}]::[1,2,3]
@@ -218,12 +228,12 @@ $$
 A(B^0+B^1+B^2) = A + AB + ABB.
 $$
 
-In mtron, one bracket admits all three words.
+In mtron, a closed bracket admits exactly these three words.
 
 ```mtron_pre
-lst[int,str{0,2}]::[1]
-lst[int,str{0,2}]::[1,'a']
-lst[int,str{0,2}]::[1,'a','b']
+lst[int,str{0,2},{0}#{*}]::[1]
+lst[int,str{0,2},{0}#{*}]::[1,'a']
+lst[int,str{0,2},{0}#{*}]::[1,'a','b']
 ```
 
 The same calculation determines which argument lists an instruction accepts.
