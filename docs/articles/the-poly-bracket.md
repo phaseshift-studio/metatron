@@ -157,8 +157,8 @@ AB(C+DE)FG = ABCFG + ABDEFG.
 $$
 
 ```mtron_pre
-rel[A,B,C,F,G]::(a=>(b=>(c=>(f=>g))))
-rel[A,B,D,E,F,G]::(a=>(b=>(d=>(e=>(f=>g)))))
+rel[A,B,C,F,G]::(a=>b=>c=>f=>g)
+rel[A,B,D,E,F,G]::(a=>b=>d=>e=>f=>g)
 ```
 
 The factored bracket describes both paths. Inside a branch, a comma separates
@@ -175,8 +175,8 @@ is a single monomial in the sum $C+DE$.
 </aside>
 
 ```mtron_pre
-rel[A,B,{C,D;E},F,G]::(a=>(b=>(c=>(f=>g))))
-rel[A,B,{C,D;E},F,G]::(a=>(b=>(d=>(e=>(f=>g)))))
+rel[A,B,{C,D;E},F,G]::(a=>b=>c=>f=>g)
+rel[A,B,{C,D;E},F,G]::(a=>b=>d=>e=>f=>g)
 ```
 
 ## Two paths through six mono types
