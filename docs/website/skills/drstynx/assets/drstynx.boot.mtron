@@ -99,7 +99,8 @@ fsspace::[
 
 
 import(*<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr);
-import(*<fs:boot/space/grph/modern.instset.mtron>);
+import(*<fs:boot/space/grph/modern.instset.mtron>,modern);
+import(*<fs:boot/space/grph/crew.instset.mtron>,crew);
         [=====================]
         [======== WEB ========]
         [=====================]

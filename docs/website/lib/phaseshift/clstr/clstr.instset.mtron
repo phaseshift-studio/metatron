@@ -214,14 +214,14 @@ docs::[
   desc=>'Publish the remote bindings of the parent to a child. Bindings that denote //local stay with their owner.',
   dom=>'The child prefix as seen by the parent.',
   rng=>'The updated prefix table on the child, with its own name bound to //local.'
-]@<clstr:inst/prefix?rec<=uri&args&docq>;
+]@<clstr:inst/prefix[,]?rec<=uri&docq>;
 
 docs::[
   desc=>'Merge a supplied prefix table into the bindings on a child.',
   dom=>'The child prefix as seen by the parent.',
   rng=>'The merged prefix table with the child itself bound to //local.',
   args=>[row=>'The peer names and listener URIs to offer to the child.']
-]@<clstr:inst/prefix?rec<=uri&args=[/m/rec]&docq>;
+]@<clstr:inst/prefix[/m/rec]?rec<=uri&docq>;
 
 docs::[
   desc=>'Resolve a peer prefix and open a WebSocket client if its listener is not already connected.',
