@@ -428,6 +428,8 @@ function featurePanel(id) {
         var fit = function () { details.open = wide.matches; };
         fit();
         if (wide.addEventListener) wide.addEventListener('change', fit);
+        // The overview's refinement tree links to other pages, not sections of this one.
+        if (nav.classList.contains('theory-tree')) return;
         var items = Array.prototype.slice.call(nav.querySelectorAll('li'));
         var heads = items.map(function (li) {
             var a = li.querySelector('a');
@@ -529,6 +531,45 @@ function featurePanel(id) {
 // The generated menus are the catalog. Keep the original links and the skills accordion.
 (function () {
     'use strict';
+    function theoryList(index) {
+        const list = document.createElement('ul');
+        const indexes = document.createElement('li');
+        indexes.className = 'theory-indexes';
+        list.append(indexes);
+        for (const [page, label] of [
+            ['index', 'theory hierarchy'],
+            ['laws', 'laws of computation'],
+            ['types', 'types and their theories']
+        ]) {
+            const link = document.createElement('a');
+            link.href = new URL(page + '.html', index.href).href;
+            link.textContent = label;
+            indexes.append(link);
+        }
+        const heading = document.createElement('li');
+        heading.className = 'library-label';
+        heading.textContent = 'start with a question';
+        list.append(heading);
+        for (const [name, question] of [
+            ['monoid', 'when can a reduction be split into parts?'],
+            ['semilattice', 'when can duplicate values be ignored?'],
+            ['ring', 'how can an earlier contribution be canceled?'],
+            ['poset', 'must every pair of values be comparable?'],
+            ['directed_graph', 'how does a loop contribute to degree?']
+        ]) {
+            const row = document.createElement('li');
+            const link = document.createElement('a');
+            link.href = new URL(name + '.html', index.href).href;
+            link.className = 'dropdown-item';
+            const code = document.createElement('code');
+            code.textContent = name;
+            link.append(question, code);
+            row.append(link);
+            list.append(row);
+        }
+        return list;
+    }
+
     function library() {
         const root = document.querySelector('.navbar .library');
         if (!root) return;
@@ -537,8 +578,10 @@ function featurePanel(id) {
         const browser = root.querySelector('#library-browser');
         const desktop = matchMedia('(min-width: 992px)');
         const books = nav.querySelector('a[href$="tractatus/index.html"]');
+        const theories = nav.querySelector('a[href$="theory/index.html"]');
         const collections = [
             [books, 'The Tractatus', 'A treatise', 'book', '#d7bb88'],
+            [theories, 'Algebraic Theories', '/m/theory', 'diagram-3', 'var(--theory-color)'],
             [nav.querySelector('#skills_dropdown'), 'Agent Skills', 'A laboratory manual', 'flask', '#83ccc3'],
             [nav.querySelector('#articles-dropdown'), 'Articles', 'A collection of papers', 'files', '#f18179'],
             [nav.querySelector('#journal-dropdown'), 'Journal', 'A field notebook', 'journal-text', '#ee9977'],
@@ -574,7 +617,7 @@ function featurePanel(id) {
             panel.setAttribute('aria-label', title);
             panel.innerHTML = '<header><strong>' + title + '</strong><em>' + subtitle + '</em></header>';
             for (const el of [button, panel]) el.style.setProperty('--collection', color);
-            let list = original.querySelector('ul');
+            let list = source === theories ? theoryList(source) : original.querySelector('ul');
             if (source === books) {
                 list ??= document.createElement('ul');
                 list.hidden = false;
@@ -589,7 +632,7 @@ function featurePanel(id) {
             mark(list);
             panel.append(list);
             browser.append(button, panel);
-            original.remove();
+            if (source !== theories) original.remove();
             const entry = { button, panel, source, list, color };
             entries.push(entry);
             button.addEventListener('pointerenter', e => {

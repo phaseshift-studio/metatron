@@ -33,6 +33,19 @@ document.addEventListener("DOMContentLoaded", () => {
             link.href !== new URL(chapter.getAttribute("href"), first.href).href)
             throw Error("chapter " + chapter.textContent);
     });
+    const feature = document.querySelector('[aria-labelledby="isa_dropdown"] > li:first-child');
+    const overview = feature.nextElementSibling.querySelector("a");
+    if (overview.href !== new URL("../instset/index.html", first.href).href) throw Error("overview");
+    document.querySelector('[aria-controls="collection-diagram-3"]').click();
+    const theories = document.querySelector("#collection-diagram-3");
+    const indexes = [...feature.querySelectorAll("a")];
+    const entries = [...theories.querySelectorAll("a")];
+    if (indexes.length !== 3 || entries.length !== 8) throw Error("theory links");
+    ["index", "laws", "types", "monoid", "semilattice", "ring", "poset", "directed_graph"].forEach((page, i) => {
+        const url = new URL("../theory/" + page + ".html", first.href);
+        if (entries[i].href !== url.href || !entries[i].getClientRects().length ||
+            (i < 3 && indexes[i].href !== url.href)) throw Error("theory " + page);
+    });
     document.querySelector('[aria-controls="collection-flask"]').click();
     const skills = document.querySelector("#collection-flask .library-list");
     const stars = [...skills.querySelectorAll(":scope > .skill-highlight a")];
@@ -68,6 +81,8 @@ with tempfile.TemporaryDirectory() as tmp:
     for path, collection in [
         ("index.html", None),
         ("tractatus/type.html", "book"),
+        ("theory/monoid.html", "diagram-3"),
+        ("theory/field.html", "diagram-3"),
         ("skills/metatron/references/m-instset-metatron.html", "flask"),
         ("articles/graph-algebra.html", "files"),
         ("journal/hes-seen-the-grid.html", "journal-text"),

@@ -2264,6 +2264,7 @@ public class InstSetDocGenerator {
                         <h1 class="text-primary glow-text">metatron</h1>
                         <p class="subtitle text-light">instruction set architectures</p>
                     </div>
+                    %s
                     <div class="row g-2">%s</div>
                     <div class="py-3 text-center mt-4">
                         <hr class="border-secondary">
@@ -2272,7 +2273,7 @@ public class InstSetDocGenerator {
                             &copy; PhaseShift Studio, LLC
                         </small>
                     </div>
-                </div>""".formatted(cards.toString(), DocsUtil.esc(lastBuilt()));
+                </div>""".formatted(websiteTemplate && theories != null ? theories.overview() : "", cards.toString(), DocsUtil.esc(lastBuilt()));
 
         if (websiteTemplate) {
             final String header = SiteChrome.header(depth, "metatron instruction sets",

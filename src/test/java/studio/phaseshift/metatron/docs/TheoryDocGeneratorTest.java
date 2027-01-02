@@ -56,10 +56,12 @@ class TheoryDocGeneratorTest extends AbstractMetatronTest {
                     .filter(t -> t.vid() != null).toList(), Set.of("/m"));
             docs.write(output, "..");
             final String index = Files.readString(output.resolve("index.html"));
+            final String overview = docs.overview();
             for (final var type : m.types()) {
                 if (type.vid() == null || !type.vid().toString().startsWith("/m/theory/")) continue;
                 final String name = TheoryDocGenerator.file(type.vid());
                 assertNotEquals(-1, index.indexOf("href=\"" + name + "\""), name);
+                assertNotEquals(-1, overview.indexOf("href=\"../theory/" + name + "\""), name);
                 assertNotEquals(0L, Files.size(output.resolve(name)));
             }
             final String monoid = Files.readString(output.resolve("monoid.html"));

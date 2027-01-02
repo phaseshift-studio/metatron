@@ -13,6 +13,13 @@ THEORY = SITE / "theory"
 pages = {p.name: p.read_text().split('<div class="theory-doc">', 1)[1].split("</main>")[0]
          for p in THEORY.glob("*.html")}
 assert len(pages) >= 26, "missing theory pages"
+overview = (SITE / "instset/index.html").read_text().split("<main", 1)[1].split("</main>")[0]
+tree = overview.split('class="legend-index legend-left theory-tree"', 1)[1].split("</nav>", 1)[0]
+expected = re.findall(r'<li data-entry id="([^"]+)"', pages["index.html"])
+assert re.findall(r'href="../theory/([^"]+)\.html"', tree) == expected
+for page, count, label in [("index", len(expected), "theories"), ("laws", pages["laws.html"].count("<section data-entry"), "laws"),
+                           ("types", pages["types.html"].count("<section data-entry"), "types")]:
+    assert f'href="../theory/{page}.html">{count} {label}</a>' in overview
 targets = defaultdict(set)
 for name, html in pages.items():
     assert "fail::" not in html and not re.search(r"\b(Can I|What can I|How do I)\b", html), name

@@ -148,7 +148,7 @@ final class TheoryDocGenerator {
     void write(final Path directory, final String depth) throws IOException {
         if (this.definitions.isEmpty()) throw MTronException.of("no algebraic theories found");
         Files.createDirectories(directory);
-        page(directory, depth, "index.html", "algebraic theories", hierarchy(THEORY_TID), null);
+        page(directory, depth, "index.html", "algebraic theories", hierarchy(THEORY_TID, false), null);
         page(directory, depth, "laws.html", "laws of computation", lawIndex(), null);
         page(directory, depth, "types.html", "types and their theories", typeIndex(), null);
         for (final fURI id : this.definitions.keySet())
@@ -178,14 +178,33 @@ final class TheoryDocGenerator {
         Files.writeString(directory.resolve(filename), html.append(body).append("</div>").append(SiteChrome.footer(depth)));
     }
 
-    private String hierarchy(final fURI parent) {
+    /** The instruction set overview links to the same three indexes as the theory reference. */
+    String overview() {
+        return """
+                <section class="theory-overview" aria-label="algebraic theories">
+                    <h2><a href="../theory/index.html"><i class="bi bi-diagram-3" aria-hidden="true"></i> algebraic theories</a></h2>
+                    <p>explore the algebraic structure shared by the machine's types</p>
+                    <div><a href="../theory/index.html">%d theories</a>
+                        <a href="../theory/laws.html">%d laws</a>
+                        <a href="../theory/types.html">%d types</a></div>
+                </section>
+                <nav class="legend-index legend-left theory-tree" aria-label="theory hierarchy">
+                    <details><summary>theory hierarchy</summary>%s</details>
+                </nav>
+                """.formatted(this.definitions.size(), this.laws.size(), this.carriers.size(), hierarchy(THEORY_TID, true));
+    }
+
+    private String hierarchy(final fURI parent, final boolean compact) {
         final StringBuilder rows = new StringBuilder();
         for (final Type type : this.definitions.values()) {
             if (!type.tid().equals(parent)) continue;
             final fURI id = type.vid();
-            rows.append("<li data-entry id=\"").append(esc(name(id))).append("\"><div>").append(theory(id)).append("<span>")
-                    .append(esc(TheoryExamples.introduction(name(id)))).append("</span></div>")
-                    .append(hierarchy(id)).append("</li>");
+            if (compact)
+                rows.append("<li>").append(link("../theory/" + file(id), name(id)));
+            else
+                rows.append("<li data-entry id=\"").append(esc(name(id))).append("\"><div>").append(theory(id)).append("<span>")
+                        .append(esc(TheoryExamples.introduction(name(id)))).append("</span></div>");
+            rows.append(hierarchy(id, compact)).append("</li>");
         }
         return rows.isEmpty() ? "" : "<ul class=\"refinements\">" + rows + "</ul>";
     }

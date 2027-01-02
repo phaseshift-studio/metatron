@@ -338,7 +338,7 @@ public class HeaderGenerator {
     }
 
     /**
-     * Render the instruction-sets dropdown as an indented tree: an "overview" entry,
+     * Render the instruction-sets dropdown as an indented tree: algebraic theories, the overview,
      * a divider, then the {@code /m} namespace as a nested tree. A node that names an
      * instruction set links to its generated page; a node that is only an intermediate
      * namespace (e.g. {@code /m/db}) is a non-linking folder header, and every level is
@@ -354,10 +354,16 @@ public class HeaderGenerator {
         sb.append("                    instruction sets\n");
         sb.append("                </a>\n");
         sb.append("                <ul class=\"dropdown-menu dropdown-menu-dark\" aria-labelledby=\"isa_dropdown\">\n");
-        sb.append("                    <li><a class=\"code dropdown-item d-flex align-items-center\" href=\"./instset/index.html\">\n");
-        sb.append("                        <i class=\"bi bi-grid-3x3-gap-fill me-2\"></i>overview</a></li>\n");
-        sb.append("                    <li><a class=\"code dropdown-item d-flex align-items-center\" href=\"./theory/index.html\">\n");
-        sb.append("                        <i class=\"bi bi-diagram-3 me-2\"></i>algebraic theories</a></li>\n");
+        sb.append("""
+                                    <li class="theory-feature">
+                                        <a class="code dropdown-item d-flex align-items-center" href="./theory/index.html">
+                                            <i class="bi bi-diagram-3 me-2" aria-hidden="true"></i>algebraic theories</a>
+                                        <a class="article-format" href="./theory/laws.html">laws</a>
+                                        <a class="article-format" href="./theory/types.html">types</a>
+                                    </li>
+                                    <li><a class="code dropdown-item d-flex align-items-center" href="./instset/index.html">
+                                        <i class="bi bi-grid-3x3-gap-fill me-2"></i>overview</a></li>
+                """);
         sb.append("                    <li><hr class=\"dropdown-divider\"></li>\n");
         final Node root = buildTree(instsets);
         if (root != null) {

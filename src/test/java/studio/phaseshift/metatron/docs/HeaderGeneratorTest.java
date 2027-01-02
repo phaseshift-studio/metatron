@@ -153,6 +153,9 @@ public class HeaderGeneratorTest extends AbstractMetatronTest {
 
         final String menu = HeaderGenerator.renderInstSetMenu(instsets, List.of());
 
+        assertEquals(List.of("theory/index", "theory/laws", "theory/types", "instset/index"),
+                Pattern.compile("href=\"\\./([^\"]+)\\.html\"").matcher(menu).results().limit(4).map(row -> row.group(1)).toList());
+
         // with no lib/ module there is no modules block
         assertFalse(menu.contains("modules</li>"), "no modules block without a module: " + menu);
         // leaves that name an instruction set are links to their generated page

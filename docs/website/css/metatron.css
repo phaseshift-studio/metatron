@@ -21,6 +21,7 @@
     --mdarkgray: #494554;
     --mlightgray: #b1abc2;
     --myellow: #edbf73;
+    --theory-color: #c3a4ed;
     --maqua: #0082ae;
     --mbrown: #b1abc2;
     --mheading: #f5f5f5; /* headings */
@@ -869,6 +870,41 @@ em {
 .dropdown-menu-dark .dropdown-item:hover {
     background: rgba(122, 37, 24, 0.2);
     color: var(--primary);
+}
+
+/* A direct route to all three theory indexes above the instruction set tree. */
+.theory-feature {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    padding-right: .9rem;
+    background: color-mix(in srgb, var(--mred) 21%, transparent);
+    box-shadow: inset 3px 0 var(--mred);
+}
+
+.theory-feature .dropdown-item {
+    flex: 1;
+    width: auto;
+    padding-right: 0;
+    color: #f18179;
+    font-weight: 600;
+}
+
+.theory-feature .article-format {
+    color: #e5b5ab;
+    border-color: #724239;
+    font-size: .78rem;
+}
+
+.theory-feature a:is(:hover, :focus-visible) {
+    color: var(--white);
+    background: var(--mred);
+}
+
+@media (max-width: 420px) {
+    .theory-feature {flex-wrap: wrap; padding: 0 .6rem .4rem}
+    .theory-feature .dropdown-item {padding-left: .5rem; flex-basis: 100%}
+    .theory-feature .article-format {margin-left: .5rem; padding: .45rem .65rem}
 }
 
 /* Instruction-set tree: each level indents one step under its parent. The depth
@@ -3403,6 +3439,36 @@ main.container:has(> .skill-doc) {
     font-size: .82rem;
 }
 
+#collection-diagram-3 header em {
+    color: var(--light);
+    font: .9rem 'JetBrains Mono', monospace;
+}
+
+.theory-indexes, #collection-diagram-3 .dropdown-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .25rem .75rem;
+    padding: .8rem 0;
+}
+
+.theory-indexes a, #collection-diagram-3 code {
+    color: var(--collection);
+    text-decoration: none;
+}
+
+.theory-indexes a:is(:hover, :focus-visible, [aria-current]) {
+    text-decoration: underline;
+    text-underline-offset: .25rem;
+}
+
+#collection-diagram-3 .library-label {
+    display: block;
+    padding: 1.5rem 0 .6rem;
+    border-bottom: none;
+}
+
 #collection-book .library-list {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3414,6 +3480,11 @@ main.container:has(> .skill-doc) {
 }
 
 @media (min-width: 992px) {
+    .library-choice {
+        white-space: nowrap;
+        gap: .7rem;
+    }
+
     .navbar .has-library {
         gap: clamp(.8rem, 2.4vw, 2.8rem);
     }
@@ -3432,8 +3503,8 @@ main.container:has(> .skill-doc) {
         top: 100%;
         right: -5rem;
         display: grid;
-        grid-template-columns: 14.5rem minmax(0, 1fr);
-        grid-template-rows: 4.75rem repeat(5, max-content) 1fr;
+        grid-template-columns: 15.25rem minmax(0, 1fr);
+        grid-template-rows: 4.75rem repeat(6, max-content) 1fr;
         width: min(56rem, 80vw);
         height: min(30rem, calc(100dvh - 6rem));
         overflow-y: auto;
@@ -3482,6 +3553,16 @@ main.container:has(> .skill-doc) {
 
     .library-panel header strong {
         display: none;
+    }
+
+    .theory-indexes {
+        flex-direction: column;
+        gap: .75rem;
+    }
+
+    #collection-diagram-3 .dropdown-item {
+        flex-direction: column;
+        padding-block: .55rem;
     }
 
     .library-list {

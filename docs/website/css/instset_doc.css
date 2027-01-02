@@ -415,7 +415,109 @@ pre code.hljs {
    Splash / index page card grid
    ========================================================================== */
 
+/* The same refinement tree as /m/theory, in the contents margin on wide screens. */
+.theory-overview {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .35rem 1.15rem;
+    padding: 1rem 0;
+    margin-bottom: 1.2rem;
+    border-block: 1px solid #393137;
+}
+
+.theory-overview h2 {
+    font: 500 1.15rem 'IBM Plex Sans', sans-serif;
+    margin: 0 auto 0 0;
+}
+
+.theory-overview p {
+    order: 1;
+    width: 100%;
+    color: var(--light);
+    font-size: .92rem;
+}
+
+.theory-overview div {
+    display: flex;
+    gap: .4rem 1.2rem;
+    flex-wrap: wrap;
+    font: .9rem 'JetBrains Mono', monospace;
+}
+
+.theory-overview a, nav.theory-tree summary {
+    color: var(--theory-color);
+    text-decoration: none;
+}
+
+.theory-overview a:is(:hover, :focus-visible), nav.theory-tree li a:is(:hover, :focus-visible) {
+    color: var(--white);
+    text-decoration: underline;
+    text-underline-offset: .2rem;
+}
+
+nav.theory-tree {
+    font: .79rem/1.55 'JetBrains Mono', monospace;
+}
+
+nav.theory-tree ul {
+    border: 0;
+    margin: .35rem 0 0;
+}
+
+nav.theory-tree ul ul {
+    border-left: 1px solid var(--mred);
+    margin: 0 0 0 .4rem;
+    padding-left: .85rem;
+}
+
+nav.theory-tree li a {
+    position: relative;
+    border: 0;
+    padding: .06em 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: #d2cbd8;
+}
+
+nav.theory-tree li li > a::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: -.85rem;
+    width: .6rem;
+    border-top: 1px solid var(--mred);
+}
+
+@media (min-width: 1400px) {
+    main.container:has(.theory-overview) {
+        max-width: min(70rem, 100% - 20rem);
+        margin-left: max(17.5rem, (100% - 70rem) / 2);
+    }
+
+    .container-xxl:has(> nav.theory-tree) {
+        position: relative;
+    }
+
+    nav.theory-tree {
+        width: 14.5rem;
+        top: 1rem;
+    }
+
+    nav.theory-tree details[open] > summary::before {
+        content: none;
+    }
+
+    nav.theory-tree details {
+        max-height: calc(100dvh - 9rem);
+        scrollbar-width: thin;
+        scrollbar-color: var(--theory-color) transparent;
+    }
+}
+
 .instset-card {
+    margin: 0;
+    height: 100%;
     background: var(--maincolor);
     border: 1px solid var(--mdarkgray);
     border-radius: 4px;
@@ -454,11 +556,15 @@ pre code.hljs {
 
 .instset-card-stats {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1.4fr 1fr;
     gap: 1px 14px;
     border-top: 1px solid var(--mdarkgray);
     padding-top: 0.3rem;
     margin-top: auto;
+}
+
+@media (max-width: 380px) {
+    .instset-card-stats {grid-template-columns: 1fr}
 }
 
 .instset-card-stats > div {
