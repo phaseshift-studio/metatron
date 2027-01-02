@@ -3228,17 +3228,12 @@ main.container:has(> .skill-doc) {
     }
 }
 
-/* Tractatus chapters start at h2. Markdown pages use h1 for the title. */
-:root.library-page main h1 {
-    color: var(--collection);
-}
-
-:root.library-page main :is(h2, h3, h4, h5, h6) {
+:root.library-page main :is(h1, h2, h3, h4, h5, h6) {
     color: var(--collection-heading);
 }
 
 :root.library-page main h1.text-primary {
-    color: var(--collection) !important; /* Bootstrap utility on the Tractatus index */
+    color: var(--collection-heading) !important; /* Bootstrap utility on the Tractatus index */
 }
 
 /* Library — the collection names stay in place as the reader changes shelves. */

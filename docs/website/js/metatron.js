@@ -579,7 +579,7 @@ function featurePanel(id) {
         const desktop = matchMedia('(min-width: 992px)');
         const books = nav.querySelector('a[href$="tractatus/index.html"]');
         const theories = nav.querySelector('a[href$="theory/index.html"]');
-        // Each pair gives the pastel for menus, titles and scrollbars, then the accent for section headings.
+        // Each pair gives the pastel for menus and scrollbars, then the accent for page titles and section headings.
         const collections = [
             [books, 'The Tractatus', 'A treatise', 'book', '#d7bb88', '#e6a82d'],
             [theories, 'Algebraic Theories', '/m/theory', 'diagram-3', 'var(--theory-color)', '#ae6aff'],

@@ -79,9 +79,8 @@ document.addEventListener("DOMContentLoaded", () => {
         const sample = document.createElement("span");
         sample.style.color = accent;
         document.body.append(sample);
-        const section = getComputedStyle(sample).color;
+        const expected = getComputedStyle(sample).color;
         for (const heading of document.querySelectorAll("main :is(h1, h2, h3, h4, h5, h6)")) {
-            const expected = heading.matches("h1") ? color : section;
             if (getComputedStyle(heading).color !== expected) throw Error("heading " + heading.outerHTML);
         }
     } else if (root.getPropertyValue("--collection")) throw Error("collection color outside the Library");
@@ -96,17 +95,18 @@ with tempfile.TemporaryDirectory() as tmp:
         ("theory/monoid.html", "diagram-3"),
         ("theory/field.html", "diagram-3"),
         ("skills/metatron/references/m-instset-metatron.html", "flask"),
-        ("articles/graph-algebra.html", "files"),
+        ("articles/span-and-point-coefficient-algebra.html", "files"),
         ("journal/hes-seen-the-grid.html", "journal-text"),
         ("apps/git-graph.html", "boxes"),
     ]:
         source = (SITE / path).read_text()
         nav = re.search(r"<nav\b.*?</nav>", source, re.S)[0]
+        title = re.search(r"<h1\b.*?</h1>", source.split("<main", 1)[1], re.S)
         page = Path(tmp) / path
         page.parent.mkdir(parents=True, exist_ok=True)
         headings = '<div class="markdown-body"><h2>Section</h2><h3>Topic</h3><h4>Detail</h4><h5>Item</h5><h6>Note</h6></div>'
         page.write_text('<!doctype html><meta charset="utf-8"><style>' + styles + '</style><script>' +
-                        script + '</script><body>' + nav + '<main' + grid + headings +
+                        script + '</script><body>' + nav + '<main' + grid + (title[0] if title else '') + headings +
                         '</main><script>const collection = ' + json.dumps(collection) + ';' + check + '</script>')
         result = subprocess.run([sys.argv[1], "--headless", "--no-sandbox", "--disable-gpu", "--dump-dom",
                                  page.as_uri()], capture_output=True, text=True, timeout=30, check=True)
