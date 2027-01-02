@@ -115,7 +115,7 @@ The web portal (`boot/space/web/index.html`, the code under `docs/website/js`) i
   each row back to the same text), `portal/names.csv` for how the page asks for the machine's names, and
   `lossless_json/` for application/x-mtron+json: `LosslessJsonRowsTest` holds each row's x-mtron and json to what the
   machine writes, and `mtron_obj_test.js` builds from the json the obj the text parser builds from the x-mtron, naming
-  types through the machine's `::instset/redirect` rows (`redirect.csv` and `homes.csv`, held to the machine's table too).
+  types through the machine's `::instset/redirect` rows (`redirect.csv` and `bigs.csv`, held to the machine's table too).
   Its `pretty.csv` is the text a person reads: the machine's `prettyPrint` of each json, which
   `obj_mtron_ui_serializer_test.js` holds the page's own layout to; `evaluated.csv` is the same for an answer only an
   evaluation makes, laid out from the live obj; `written.csv` is what the machine writes in x-mtron but does not read

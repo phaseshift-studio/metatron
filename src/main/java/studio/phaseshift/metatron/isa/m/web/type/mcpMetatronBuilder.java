@@ -420,13 +420,13 @@ public final class mcpMetatronBuilder {
                                         jnt(Memory.spaces(
                                                         machine.memory().spaces())
                                                 .size()),
-                                        // the written forms the vocabulary answers to (math:cos, web:…), and their homes
+                                        // the written forms the instruction set responds to (math:cos, web:…), and their big uris
                                         uri(PREFIX), isaPrefix.isRec() ? isaPrefix : rec(),
                                         // the peers this machine can NAME instead of connect (//ginger/a) — the WRITTEN FORM,
                                         // so a
                                         // reader copies a name it may write rather than the key the table stores
                                         uri(PEER), machine.network().prefixes(),
-                                        // the name index: how big, and which names denote more than one home
+                                        // the name index: how many small uris, and which of them denote more than one big uri
                                         uri(REDIRECT),
                                         rec(
                                                 uri("rows"),
@@ -444,7 +444,7 @@ public final class mcpMetatronBuilder {
                                                                 .jvm()
                                                                 .entrySet()
                                                                 .stream()
-                                                                // an ambiguous name is a stream of its homes
+                                                                // an ambiguous small uri is a stream of its big uris
                                                                 .filter(e -> e.getValue().stream().count() > 1)
                                                                 .map(e -> str(e.getKey()
                                                                         .uriValue()
@@ -475,7 +475,7 @@ public final class mcpMetatronBuilder {
                                     uri(PEER),
                                     "the network's names for peers: <label> => the origin, usable as //label/path",
                                     uri(REDIRECT),
-                                    "the name index: row count, and the short names that denote more than one home",
+                                    "the name index: row count, and the small uris that denote more than one big uri",
                                     uri(ANALYSIS),
                                     "what the components have measured: <component> => analysis::T (~::<component>/analyzer/analysis)"),
                             "returns what the running machine is, what it is called, and what it calls things"),

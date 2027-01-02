@@ -61,7 +61,7 @@ function decoded(text, redirect) {
     return json === undefined ? noobj : fromJSON(json, redirect);
 }
 
-/* THE MACHINE'S NAMES, read once per machine: its *<::instset/redirect> (name => home), as the function that names an id
+/* THE MACHINE'S NAMES, read once per machine: its *<::instset/redirect> (small => big), as the function that names an id
    the way the machine writes it (redirectOf), with the table's version, asked FIRST: a name written between the two
    reads leaves an older version on a newer table, which is read again, never a newer version on an older table. A
    read that fails, or a table the page cannot read, is not kept, so the next one asks again; until then an id is

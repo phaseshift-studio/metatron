@@ -95,7 +95,7 @@ have actually cost someone an afternoon.
 | `route`            | a space's own path→target table, applied when **it** serves a read or write                                                                         |
 | `mount` / `import` | making a space or an instruction set available (`InstSet.mount`, `@vid` writes)                                                                     |
 | `frame`            | a child machine: `push`/`pop` are the call stack, `move` chooses a machine without closing one                                                      |
-| `redirect`         | a short name's home, `big()`/`small()`. Exposed at `*<::instset/redirect>`, a name's homes, rewritable deliberately; the one it resolves to is `*<::instset/precedence>`'s choice; its version counter at `*<::instset/redirect_version>` |
+| `redirect`         | a small uri's big uri, `big()`/`small()`. Exposed at `*<::instset/redirect>`, a small uri's big uris, rewritable deliberately; the one it resolves to is `*<::instset/precedence>`'s choice; its version counter at `*<::instset/redirect_version>` |
 | `prefix` (isa)     | a vocabulary's short scheme, bound by the import that mounted it                                                                                    |
 | `rewrite`          | a **compiler** rule over code. Not a name, not an address — it transforms programs                                                                  |
 

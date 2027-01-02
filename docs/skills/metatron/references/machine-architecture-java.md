@@ -60,7 +60,7 @@ isa/mach/type/network/NetworkUnion.java     ← a pushed frame's own level: reac
 isa/mach/type/network/NetworkSupervisor.java   ← per-level supervision of Network.Link members: redial failures, drop hang-ups
 isa/mach/type/machine/BasicInstSet.java     ← one machine's ISA LEVEL: own structure over its imports, over the
                                         enclosing machine's (via `previous`)
-isa/mach/type/instset/RedirectTable.java    ← one level's short names (name → homes, home → name), read by
+isa/mach/type/instset/RedirectTable.java    ← one level's small uris (small → big uris, big → small), read by
                                         BasicInstSet's big()/small() and projected at ::instset/redirect
 isa/mach/type/compiler/…                     ← Compiler impls + parser/rewriter/resolver/typer stages
 isa/m/type/parser/Parser.java                ← the parse-stage contract (the language seam) + Parser.Helper.toCode
@@ -103,7 +103,7 @@ managed by the same traversal. `AbstractMetatronTest.testParentalChildPrefix` ru
 implementation, so a new prefixed component adds one line to `PrefixParentalTest`. `alignPrefix` is the resolution arm
 each component already owned (network: a name → origin; ISA: a scheme → vid) — the contract only gives it one written form.
 A short name (`cos` → `/m/inst/cos`) is no prefix: each `BasicInstSet` level keeps its own `RedirectTable` over its
-enclosing machine's, exposed at `::instset/redirect`, and `::instset/precedence` chooses among a name's homes.
+enclosing machine's, exposed at `::instset/redirect`, and `::instset/precedence` chooses among a small uri's big uris.
 
 ## Reaching a component
 

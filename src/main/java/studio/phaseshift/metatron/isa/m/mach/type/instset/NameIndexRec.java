@@ -34,8 +34,9 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
- * THE NAME INDEX AS AN OBJ — a <b>projection</b> of the machine's short names, exposed at {@code <instset>/redirect}, a
- * {@code rec::T}: each name to the homes it may denote, {@code uri{*}}, the one it resolves to first (Marko, 2027-01-01:
+ * THE NAME INDEX AS AN OBJ — a <b>projection</b> of the machine's small uris, exposed at {@code <instset>/redirect}, a
+ * {@code rec::T}: each small uri to the big uris it may denote, {@code uri{*}}, the one it resolves to first (Marko,
+ * 2027-01-01:
  * "should it be key => uri{*}::T ...... and then the sort order is determined else where?", the precedence). Its
  * values are uris, letters, so its converse lists them: {@code *<::instset/redirect>.<</m/inst/plus} is {@code plus}.
  * <p>
@@ -78,10 +79,10 @@ final class NameIndexRec extends StoreRec {
     }
 
     /**
-     * A NAME'S ROW: its homes, the one it resolves to first, one home a uri.
+     * A SMALL URI'S ROW: its big uris, the one it resolves to first, one big uri a uri.
      */
-    static Obj row(final List<fURI> homes) {
-        return objs(homes.stream().map(home -> (Obj) uri(home.toString())).toList());
+    static Obj row(final List<fURI> bigs) {
+        return objs(bigs.stream().map(big -> (Obj) uri(big.toString())).toList());
     }
 
     // ======================== the cold build ========================
@@ -102,9 +103,9 @@ final class NameIndexRec extends StoreRec {
             if (this.projected == current)
                 return;
             final Map<Obj, Obj> projection = new LinkedHashMap<>();
-            this.rows.get().forEach((name, homes) -> {
-                if (!homes.isEmpty())
-                    projection.put(uri(name.toString()), row(homes));
+            this.rows.get().forEach((small, bigs) -> {
+                if (!bigs.isEmpty())
+                    projection.put(uri(small.toString()), row(bigs));
             });
             this.jvm(projection);
             this.projected = current;

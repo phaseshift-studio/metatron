@@ -122,9 +122,9 @@ test('mtron-obj — the lossless JSON (application/x-mtron+json) round-trips the
 });
 
 /* the rows Java's LosslessJsonRowsTest reads (src/test/resources/lossless_json): an obj per row as the machine writes it,
-   its x-mtron spelling % its application/x-mtron+json; and the machine's names the rows use, name % home */
+   its x-mtron spelling % its application/x-mtron+json; and the machine's names the rows use, small % big */
 function machineNames() {
-    const names = sharedRows('lossless_json/redirect.csv').map(([name, home]) => [f(name), new Uri(f(home), f('uri'), null)]);
+    const names = sharedRows('lossless_json/redirect.csv').map(([small, big]) => [f(small), new Uri(f(big), f('uri'), null)]);
     return redirectOf(new Rec(new Map(names), f('rec'), null));
 }
 
@@ -159,12 +159,12 @@ test('mtron-obj — a lambda\'s body is left out of the plain spelling, and a bu
     t(!write(built, LAYOUT_FORM).includes('<j>'), 'with no body of any of them');
 });
 
-test('mtron-obj — a name with several homes is read as the one the machine reads it as', () => {
-    for (const [name, home, homes] of sharedRows('lossless_json/homes.csv')) {
-        const paths = homes.split(/\s+/).map((path) => new Uri(f(path), f('uri'), null));
+test('mtron-obj — a small uri with several big uris is read as the one the machine reads it as', () => {
+    for (const [name, big, bigs] of sharedRows('lossless_json/bigs.csv')) {
+        const paths = bigs.split(/\s+/).map((path) => new Uri(f(path), f('uri'), null));
         const redirect = redirectOf(new Rec(new Map([[f(name), new Objs(paths, f('uri'), null)]]), f('rec'), null));
-        eq(String(redirect.big(f(name))), home, name);
-        eq(String(redirect(f(home))), name, home + ' is written by its name');
+        eq(String(redirect.big(f(name))), big, name);
+        eq(String(redirect(f(big))), name, big + ' is written by its small uri');
     }
 });
 
@@ -180,7 +180,7 @@ test('mtron-obj — toJSON hands an obj to the page\'s own reader: what it write
     eq(JSON.stringify(toJSON(other)._value.lambda), '"javascript"', 'and is written back with it');
 });
 
-test('mtron-obj — the machine\'s names, both ways: a home to the name it is written by, a name to its home', () => {
+test('mtron-obj — the machine\'s names, both ways: a big uri to the small uri it is written by, a small uri to its big uri', () => {
     const redirect = machineNames();
     assert.equal(String(redirect(f('/m/web/portal_page/obj_card'))), 'obj_card');
     assert.equal(String(redirect.big(f('obj_card'))), '/m/web/portal_page/obj_card');

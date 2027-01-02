@@ -92,7 +92,7 @@ exact("fail::['boom']@a3f91c2b", 'fail with vid');
     t(o.isReal() && o.js === 704 && o.tid.toString() === 'mB', 'mB::704.0 is Real with tid mB');
     t(!o.isBaseTid(), 'non-base tid is not a base tid');
 }
-/* a base type is named by its name or its home under /m; a path that only ends in one is a type of its own */
+/* a base type is named by its small uri or its big uri under /m; a path that only ends in one is a type of its own */
 for (const [written, base] of [['/m/int::7', true], ['/x/y/int::7', false], ['/m/x/int::7', false], ['int::7', true]]) {
     const o = parse(written);
     eq(o.isBaseTid(), base, written + (base ? ' is' : ' is not') + ' of a base type');

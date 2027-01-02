@@ -40,37 +40,37 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
- * THE NAME INDEX IS AN OBJ — a PROJECTION of the machine's short names at {@code *<::instset/redirect>} (Marko,
+ * THE NAME INDEX IS AN OBJ — a PROJECTION of the machine's small uris at {@code *<::instset/redirect>} (Marko,
  * 2027-01-01: "::instset/redirect instead of ::mem/redirect"). The resolver reads the raw tables directly
  * ({@code fURI.big()/small()}), because an {@code Obj}-keyed lookup re-enters {@code MObj}'s constructor and the
  * lookup becomes a recursion; the {@code Obj}-keyed rows are built only when this rec is dereferenced, and a Java field
  * cannot be read from the language, which is why the projection exists at all.
  * <p>
- * What these tests assert is that the two views agree: the address responds, a name's row is the homes it may denote,
- * {@code uri{*}}, led by the one {@code big()} gives, and which one that is the precedence at
+ * What these tests assert is that the two views agree: the address responds, a small uri's row is the big uris it may
+ * denote, {@code uri{*}}, led by the one {@code big()} gives, and which one that is the precedence at
  * {@code ::instset/precedence} decides (Marko, 2027-01-01: "the precedence is at the instset URI level, NOT the
  * individual instruction level").
  */
 public class RedirectTableTest extends AbstractMetatronTest {
 
     /**
-     * A NAME'S ROW IS ITS HOMES, {@code uri{*}} (Marko, 2027-01-01: "should it be key => uri{*}::T"): a name of one home
-     * is that home, so {@code >>count} is {@code /m/inst/count}.
+     * A SMALL URI'S ROW IS ITS BIG URIS, {@code uri{*}} (Marko, 2027-01-01: "should it be key => uri{*}::T"): a small
+     * uri of one big uri is that big uri, so {@code >>count} is {@code /m/inst/count}.
      */
     @Test
     void testTheIndexAnswersAtItsAddress() {
         final Obj table = Machine.read(f("::instset/redirect"));
         assertTrue(table.isRec(), "the name index is an obj: " + table);
-        // `count` is an inst of the core instruction set, so its short name is in the table, its one home its value
+        // `count` is an inst of the core instruction set, so its small uri is in the table, its one big uri its value
         checkEquality(LOG, uri("/m/inst/count"), table.asRec().at(uri("count")), true);
     }
 
     @Test
     void testTheIndexBacksBig() {
         // the relation the table exposes IS the one big() consults
-        assertEquals(f("/m/inst/count"), f("count").big(), "count's home is /m/inst/count");
+        assertEquals(f("/m/inst/count"), f("count").big(), "count's big uri is /m/inst/count");
         assertEquals(f("/m/inst/count"), Machine.read(f("::instset/redirect")).asRec().at(uri("count")).uriValue(),
-                "and the exposed row is the same home");
+                "and the exposed row is the same big uri");
     }
 
     /**
@@ -91,8 +91,8 @@ public class RedirectTableTest extends AbstractMetatronTest {
 
     /**
      * THE HOT INDEX IS THE ONE {@code big()} READS, and the exposed rows say the same thing it does — checked over every
-     * row rather than a sample. Every row is a name's homes (`stdout` lives in both /sys/io and /m/sys/inst), led by the
-     * one the name resolves to, so the first is what {@code big()} gives.
+     * row rather than a sample. Every row is a small uri's big uris (`stdout` lives in both /sys/io and /m/sys/inst), led
+     * by the one it resolves to, so the first is what {@code big()} gives.
      */
     @Test
     void testEveryExposedRowAgreesWithTheIndex() {
@@ -103,43 +103,43 @@ public class RedirectTableTest extends AbstractMetatronTest {
             if (!key.isUri())
                 continue;
             final fURI name = key.uriValue();
-            final List<fURI> homes = table.asRec().at(key).stream().map(Obj::uriValue).toList();
+            final List<fURI> bigs = table.asRec().at(key).stream().map(Obj::uriValue).toList();
             rows++;
-            assertFalse(homes.isEmpty(), "the row for " + name + " holds a home");
-            assertEquals(homes.getFirst(), name.big(), "the row for " + name + " leads with what big() gives: " + homes);
+            assertFalse(bigs.isEmpty(), "the row for " + name + " holds a big uri");
+            assertEquals(bigs.getFirst(), name.big(), "the row for " + name + " leads with what big() gives: " + bigs);
         }
         assertTrue(rows > 100, "the core instruction set is in the table: " + rows + " rows");
     }
 
     /**
-     * THE DELIBERATE WRITE, through the address: {@code <::instset/redirect/count> -> <new/home>} retargets what the name
-     * means, and {@code -> noobj} unbinds it. The projection follows because the write bumps the table version; the
-     * reverse is pruned so the name's OLD home keeps no stale alias.
+     * THE DELIBERATE WRITE, through the address: {@code <::instset/redirect/count> -> <new/big>} retargets what the small
+     * uri means, and {@code -> noobj} unbinds it. The projection follows because the write bumps the table version; the
+     * reverse is pruned so the small uri's OLD big uri keeps no stale alias.
      */
     @Test
     void testARewriteThroughTheAddressRetargetsTheName() {
         final fURI name = f("count");
-        final fURI home = f("/m/inst/count");
+        final fURI big = f("/m/inst/count");
         final fURI moved = f("/m/inst/sum");
-        assertEquals(home, name.big(), "count starts at " + home);
+        assertEquals(big, name.big(), "count starts at " + big);
         Machine.write(f("::instset/redirect/count"), uri(moved.toString()));
         try {
             assertEquals(moved, name.big(), "the rewrite is what the name means now");
             checkEquality(LOG, uri(moved.toString()), Machine.read(f("::instset/redirect")).asRec().at(uri("count")), true);
-            assertEquals(home, home.small(), "the old home keeps no stale alias");
+            assertEquals(big, big.small(), "the old big uri keeps no stale alias");
         } finally {
             Machine.write(f("::instset/redirect/count"), noobj());
             assertEquals(name, name.big(), "an unbound name denotes nothing, so big() returns the written form");
             // RESTORE THE NAME: this row unbinds `count` on purpose, and every other row in the class reads it
-            Machine.write(f("::instset/redirect/count"), uri(home.toString()));
+            Machine.write(f("::instset/redirect/count"), uri(big.toString()));
         }
     }
 
     /**
-     * A NAME'S HOMES ARE A FACT, THE ONE IT RESOLVES TO THE PRECEDENCE'S (Marko, 2027-01-01: "the sort order is
-     * determined else where"). With none, a name resolves as it always has (the /m home, then the
-     * shortest path, then the text); with one, to its home under the earliest instruction-set URI listed, a home of the
-     * core instruction set before any, and as with none where it lists none of them. A row lists the homes in that order,
+     * A SMALL URI'S BIG URIS ARE A FACT, THE ONE IT RESOLVES TO THE PRECEDENCE'S (Marko, 2027-01-01: "the sort order is
+     * determined else where"). With none, a small uri resolves as it always has (the /m big uri, then the shortest path,
+     * then the text); with one, to its big uri under the earliest instruction-set URI listed, a big uri of the core
+     * instruction set before any, and as with none where it lists none of them. A row lists the big uris in that order,
      * however they were written; {@code @::instset/precedence.rot(1)} cycles it; a pushed machine's precedence is its
      * own; and noobj withdraws one.
      */
@@ -151,25 +151,25 @@ public class RedirectTableTest extends AbstractMetatronTest {
         instset.registerRedirect(name, f("/rt/b/pair"));
         instset.registerRedirect(name, f("/rt/a/pair"));
         try {
-            assertEquals(f("/rt/a/pair"), name.big(), "with no precedence, homes of one length resolve by their text");
-            assertEquals(List.of(f("/rt/a/pair"), f("/rt/b/pair")), homes(name), "and the row leads with that home");
+            assertEquals(f("/rt/a/pair"), name.big(), "with no precedence, big uris of one length resolve by their text");
+            assertEquals(List.of(f("/rt/a/pair"), f("/rt/b/pair")), bigs(name), "and the row leads with that big uri");
             Machine.write(precedence, lst(uri("/rt/b")));
-            assertEquals(f("/rt/b/pair"), name.big(), "a precedence resolves a name to its home under the first uri listed");
-            assertEquals(List.of(f("/rt/b/pair"), f("/rt/a/pair")), homes(name), "and the row leads with that home");
+            assertEquals(f("/rt/b/pair"), name.big(), "a precedence resolves a small uri to its big uri under the first uri listed");
+            assertEquals(List.of(f("/rt/b/pair"), f("/rt/a/pair")), bigs(name), "and the row leads with that big uri");
             Machine.write(f("::instset/redirect/rt_pair"), lst(uri("/rt/a/pair"), uri("/rt/b/pair")));
-            assertEquals(List.of(f("/rt/b/pair"), f("/rt/a/pair")), homes(name), "written homes are a set the precedence orders");
+            assertEquals(List.of(f("/rt/b/pair"), f("/rt/a/pair")), bigs(name), "written big uris are a set the precedence orders");
             Machine.write(precedence, lst(uri("/rt/a"), uri("/rt/b")));
-            assertEquals(f("/rt/a/pair"), name.big(), "the precedence's order is the order the homes are preferred in");
+            assertEquals(f("/rt/a/pair"), name.big(), "the precedence's order is the order the big uris are preferred in");
             // Marko, 2027-01-01: "the user can easily cycle through the list of uris that expand to"
             ObjmtronSerializer.parse("@::instset/precedence.rot(1)").apply();
             assertEquals(f("/rt/b/pair"), name.big(), "a rotation through the anchor hands the name to the next uri listed");
             ObjmtronSerializer.parse("@::instset/precedence.rot(1)").apply();
             assertEquals(f("/rt/a/pair"), name.big(), "and cycles it back");
             instset.registerRedirect(name, f("/m/rt/pair"));
-            assertEquals(f("/m/rt/pair"), name.big(), "a home of the core instruction set comes before any precedence");
+            assertEquals(f("/m/rt/pair"), name.big(), "a big uri of the core instruction set comes before any precedence");
             instset.unregisterRedirect(name, f("/m/rt/pair"));
             Machine.write(precedence, lst(uri("/rt/c")));
-            assertEquals(f("/rt/a/pair"), name.big(), "a precedence listing none of a name's homes decides nothing");
+            assertEquals(f("/rt/a/pair"), name.big(), "a precedence listing none of a small uri's big uris decides nothing");
             Machine.write(precedence, lst(uri("/rt/b")));
             final Machine child = Machine.current().push(f("~::rt_precedence::"));
             try {
@@ -191,7 +191,7 @@ public class RedirectTableTest extends AbstractMetatronTest {
     }
 
     /**
-     * A NAME NO LEVEL HOLDS IS ITS WRITTEN FORM, and a home is a path: a relative one names nothing outside the level it
+     * A SMALL URI NO LEVEL HOLDS IS ITS WRITTEN FORM, and a big uri is a path: a relative one names nothing outside the level it
      * is written at, so it is no row.
      */
     @Test
@@ -199,13 +199,13 @@ public class RedirectTableTest extends AbstractMetatronTest {
         final fURI unknown = f("rt_unknown");
         assertEquals(unknown, unknown.big(), "a name no level holds is its written form");
         Machine.current().instset().registerRedirect(unknown, f("just_a_relative_path"));
-        assertEquals(unknown, unknown.big(), "a relative home is no row");
+        assertEquals(unknown, unknown.big(), "a relative big uri is no row");
         checkEquality(LOG, noobj(), Machine.read(f("::instset/redirect/rt_unknown")), true);
     }
 
     /**
      * EVERY WRITE TO THE TABLE MOVES ITS VERSION COUNTER at {@code ::instset/redirect_version}, the three a count of
-     * names misses among them: a name re-pointed through the address, a name given a second home (an import's
+     * small uris misses among them: a small uri re-pointed through the address, a small uri given a second big uri (an import's
      * registration) and a precedence. A reader holding a copy of the table compares the counter, as the portal does with
      * its names.
      */
@@ -223,11 +223,11 @@ public class RedirectTableTest extends AbstractMetatronTest {
             Machine.current().instset().registerRedirect(f("redirect_table_row"), f("/redirect/table/c"));
             final Obj rehomed = version();
             assertEquals(names, Machine.read(f("::instset/redirect")).asRec().jvm().size(),
-                    "a re-point and a second home leave the table as many names as it had");
+                    "a re-point and a second big uri leave the table as many small uris as it had");
             Machine.write(precedence, lst(uri("/redirect/table")));
             final Obj preferred = version();
             Machine.write(row, noobj());
-            // bound, re-pointed, given a second home, preferred and unbound: each write moves the counter
+            // bound, re-pointed, given a second big uri, preferred and unbound: each write moves the counter
             checkEquality(LOG, before, bound, false);
             checkEquality(LOG, bound, repointed, false);
             checkEquality(LOG, repointed, rehomed, false);
@@ -241,8 +241,8 @@ public class RedirectTableTest extends AbstractMetatronTest {
 
     /**
      * THE NAMES AT THEIR ADDRESSES (Marko, 2027-01-01: "::instset/redirect>>V and ::instset/redirect/V both work"): a
-     * name's row reads at its address and in the table, a name of several segments included; its homes are paths, as a
-     * precedence's roots are; the converse names a home's name; the version counter moves with the names' writes and
+     * small uri's row reads at its address and in the table, one of several segments included; its big uris are paths, as a
+     * precedence's roots are; the converse names a big uri's small uri; the version counter moves with the small uris' writes and
      * takes none; and a pushed machine reads the names and the precedence it resolves by, its own over its parent's,
      * writing its own at its level, which its parent never sees.
      */
@@ -251,16 +251,16 @@ public class RedirectTableTest extends AbstractMetatronTest {
             "*::instset/redirect.type()                         % rec::T             [-- the table is a rec --]",
             "*::instset/redirect/count                          % /m/inst/count      [-- a name's row at its address --]",
             "*::instset/redirect>>count                         % /m/inst/count      [-- and read from the table --]",
-            "*<::instset/redirect>.<</m/inst/count              % count              [-- the converse names a home's name --]",
+            "*<::instset/redirect>.<</m/inst/count              % count              [-- the converse names a big uri's small uri --]",
             "[STATE] <::instset/redirect/rt/two> -> /rt/x/two",
             "*::instset/redirect/rt/two                         % /rt/x/two          [-- a name of two segments at its address --]",
             "*::instset/redirect>><rt/two>                      % /rt/x/two          [-- and in the table --]",
             "@::instset/redirect/rt/two.vid()                   % <::instset/redirect/rt/two> [-- read anchored at its row --]",
-            "<::instset/redirect/rt/two> -> 5                   % <ERROR>            [-- a name's home is a path --]",
+            "<::instset/redirect/rt/two> -> 5                   % <ERROR>            [-- a small uri's big uri is a path --]",
             "<::instset/redirect/rt/two> -> a/b                 % <ERROR>            [-- an absolute one --]",
             "<::instset/redirect> -> [rt_whole=>/a/b]           % <ERROR>            [-- written at a name's row, never whole --]",
             "[STATE] <::instset/redirect/rt/three> -> [/rt/y/three,/rt/x/three]",
-            "*::instset/redirect/rt/three.count()               % 2                  [-- a name of two homes --]",
+            "*::instset/redirect/rt/three.count()               % 2                  [-- a small uri of two big uris --]",
             "~::instset/redirect_version -> 0                   % <ERROR>            [-- moved by the names' writes, never written --]",
             "~::instset/redirect_version/x -> 1                 % <ERROR>            [-- nor below it --]",
             "[STATE] <::instset/precedence> -> [/rt/p,/rt/q]",
@@ -299,8 +299,8 @@ public class RedirectTableTest extends AbstractMetatronTest {
         return Machine.read(f("::instset/redirect_version"));
     }
 
-    /** a name's row at its address, its homes in the order it lists them */
-    private static List<fURI> homes(final fURI name) {
+    /** a small uri's row at its address, its big uris in the order it lists them */
+    private static List<fURI> bigs(final fURI name) {
         return Machine.read(f("::instset/redirect/" + name)).stream().map(Obj::uriValue).toList();
     }
 }

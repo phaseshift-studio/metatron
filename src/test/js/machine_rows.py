@@ -26,10 +26,10 @@ def laid_out(json_text):
 
 
 def names_json():
-    """a names table in the structure *<::instset/redirect> returns (a rec, name => home), built here from the names the rows
+    """a names table in the structure *<::instset/redirect> returns (a rec, small => big), built here from the names the rows
     are written with (redirect.csv), which LosslessJsonRowsTest holds to the machine's table"""
     def uri(text):
         return {"_bid": "/m/uri", "_tid": {"uri": "/m/uri"}, "_value": text}
     return json.dumps({"_bid": "/m/rec", "_tid": {"uri": "/m/rec"},
-                       "_value": [[uri(name), uri(home)] for name, home in rows("lossless_json/redirect.csv")]},
+                       "_value": [[uri(small), uri(big)] for small, big in rows("lossless_json/redirect.csv")]},
                       separators=(",", ":"))

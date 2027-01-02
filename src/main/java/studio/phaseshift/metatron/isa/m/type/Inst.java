@@ -2270,12 +2270,13 @@ public interface Inst extends PolyProcess<Inst, Triplet<Poly, Inst.f, Obj>> {
         }
 
         /**
-         * THE DECLARED TYPE A NAME NAMES WHERE A SCOPE IS (review, 2026-12-30), as a scope reads a name: of the homes
-         * machine's names give it ({@link InstSet#redirects}), those in a namespace that encloses the scope (a home's path
-         * but its name is a prefix of the scope's path), the deepest, so knows at a /tp3/modern/person/prop is
-         * /tp3/modern/knows, at a /tp3/grateful/song/prop no type, as /tp3/modern does not enclose it, and str at a
-         * /tp3/modern/person/prop none, as /m does not. A name written in full is its own home, where the machine's names
-         * hold it, so a data address names no type and is never read. Null where no declared type is found.
+         * THE DECLARED TYPE A NAME NAMES WHERE A SCOPE IS (review, 2026-12-30), as a scope reads a name: of the big uris
+         * the machine gives its small uri ({@link InstSet#redirects}), those in a namespace that encloses the scope (a big
+         * uri's path but its last segment is a prefix of the scope's path), the deepest, so knows at a
+         * /tp3/modern/person/prop is /tp3/modern/knows, at a /tp3/grateful/song/prop no type, as /tp3/modern does not
+         * enclose it, and str at a /tp3/modern/person/prop none, as /m does not. A name written in full is its own big uri
+         * where the machine has a small uri for it, so a data address names no type and is never read. Null where no
+         * declared type is found.
          *
          * @param name  a type's name, short ({@code knows}) or in full ({@code /tp3/modern/knows})
          * @param scope the type id the name is read where, its namespaces enclosing it
@@ -2284,8 +2285,8 @@ public interface Inst extends PolyProcess<Inst, Triplet<Poly, Inst.f, Obj>> {
         public static fURI namedType(final fURI name, final fURI scope) {
             final fURI written = name.one().basePath();
             final InstSet names = Machine.current().instset();
-            // a home the machine names is written by its short name, so one written in full that is no home is its own
-            fURI home = written.isAbsolute() && !names.small(written).basePath().equals(written) ? written : null;
+            // a big uri the machine has a small uri for is written by it, so one written in full is its own big uri
+            fURI big = written.isAbsolute() && !names.small(written).basePath().equals(written) ? written : null;
             final List<String> at = scope.path();
             int depth = -1;
             for (final fURI candidate : written.isAbsolute() ? List.<fURI>of() : names.redirects(written)) {
@@ -2293,13 +2294,13 @@ public interface Inst extends PolyProcess<Inst, Triplet<Poly, Inst.f, Obj>> {
                 if (namespace.size() > depth && namespace.size() <= at.size()
                         && at.subList(0, namespace.size()).equals(namespace)) {
                     depth = namespace.size();
-                    home = candidate;
+                    big = candidate;
                 }
             }
-            if (null == home)
+            if (null == big)
                 return null;
-            final Obj declared = Machine.read(home);
-            return declared.isType() ? (null == declared.vid() ? home : declared.vid()) : null;
+            final Obj declared = Machine.read(big);
+            return declared.isType() ? (null == declared.vid() ? big : declared.vid()) : null;
         }
 
         /**

@@ -1246,11 +1246,11 @@ public class RecTest extends AbstractObjTest {
     }
 
     /**
-     * THE NAME TABLE'S CONVERSE (Marko, 2026-12-15): every home in {@code *<::instset/redirect>} is an absolute path, one
+     * THE NAME TABLE'S CONVERSE (Marko, 2026-12-15): every big uri in {@code *<::instset/redirect>} is an absolute path, one
      * letter, and every name one segment, {@code uri:c} with its scheme among them, so the table's converse lists them
-     * (the lookups through it are mInstSetTest#testShift's rows). Many homes are prefixes of others ({@code /m/inst} of
+     * (the lookups through it are mInstSetTest#testShift's rows). Many big uris are prefixes of others ({@code /m/inst} of
      * {@code /m/inst/plus}), and the table joined to its converse is still its own converse, since the join meets a
-     * home only where the two bimatch, which between two homes is equality.
+     * big uri only where the two bimatch, which between two big uris is equality.
      */
     @Test
     public void testTheNameTableConverse() {

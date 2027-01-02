@@ -147,10 +147,10 @@ public abstract class AbstractMcpMtronHandlerTest extends AbstractMcpHandlerTest
         final String text = contentList.asLst().at(0).asRec().at(uri(TEXT)).toCleanString();
         assertTrue(text.contains("vid"), "machine_info text should include vid");
         assertTrue(text.contains("spaces"), "machine_info text should include spaces");
-        // the name index counts the machine's short names, ::instset/redirect's rows, and lists a name of several homes
+        // the name index counts the machine's short names, ::instset/redirect's rows, and lists a small uri of several big uris
         final java.util.regex.Matcher rows = java.util.regex.Pattern.compile("\"rows\"\\s*:\\s*(\\d+)").matcher(text);
         assertTrue(rows.find() && Integer.parseInt(rows.group(1)) > 100, "machine_info counts the machine's short names: " + text);
-        assertTrue(text.matches("(?s).*\"ambiguous\"\\s*:\\s*\\[[^]]*\"stdout\".*"), "stdout names two homes: " + text);
+        assertTrue(text.matches("(?s).*\"ambiguous\"\\s*:\\s*\\[[^]]*\"stdout\".*"), "stdout names two big uris: " + text);
     }
 
     @Test

@@ -225,8 +225,8 @@ function coefficientOf(bounds) {
     return cInt.of(min, max);
 }
 
-/* THE BASE TYPE AN ID NAMES, by the name the text parser gives it: its base path is a base type's name (int) or that
-   name's home (/m/int), as Java's Tokens.BASE_TYPES holds them. A path that only ENDS in one (/x/y/int) is a type of
+/* THE BASE TYPE AN ID NAMES, by the name the text parser gives it: its base path is a base type's small uri (int) or
+   its big uri (/m/int), as Java's Tokens.BASE_TYPES holds them. A path that only ENDS in one (/x/y/int) is a type of
    its own, and names none */
 function baseName(id) {
     const path = id.basePath().toString();
@@ -251,21 +251,21 @@ function idOf(parts, redirect, named) {
     return id;
 }
 
-/* THE MACHINE'S NAMES — what *<::instset/redirect> returns, name => home (or the homes a name denotes, the one it
+/* THE MACHINE'S NAMES — what *<::instset/redirect> returns, small => big (or the big uris a small uri denotes, the one it
    resolves to first), decoded — as the function InstSet.small(id) is: a full path to the short name the machine writes
    it by, the base path looked up and the rest of the id (span, point, query, poly, dom, rng) carried over. An id no name
-   covers is written as it is. Its big() is the other way, InstSet.big(id): a name to the home it stands for, the first
-   of its homes as the machine's precedence orders them, as the machine's console writes an address (a vid) in full. The
-   table holds a name's homes, not which of them the machine writes back by that name: a home it writes in full (stdin's
+   covers is written as it is. Its big() is the other way, InstSet.big(id): a small uri to the big uri it stands for, the first
+   of its big uris as the machine's precedence orders them, as the machine's console writes an address (a vid) in full. The
+   table holds a small uri's big uris, not which of them the machine writes back by that small uri: a big uri it writes in full (stdin's
    /sys/io/stdin) is named here as the table names it. */
 function redirectOf(table) {
     const rows = table != null && table.isRec() ? [...table.js] : [];
     const small = new Map();
     const big = new Map();
-    for (const [name, homes] of rows) {
-        const paths = [...homes.stream()].filter((home) => home.isUri()).map((home) => home.js.basePath().toString());
+    for (const [name, bigs] of rows) {
+        const paths = [...bigs.stream()].filter((uri) => uri.isUri()).map((uri) => uri.js.basePath().toString());
         paths.forEach((path) => small.set(path, String(name)));
-        /* a name read as a home (InstSet.big(id)): the first of its homes, which the machine lists first */
+        /* a small uri read as a big uri (InstSet.big(id)): the first of its big uris, which the machine lists first */
         if (paths.length) big.set(String(name), paths[0]);
     }
     const redirect = (id) => {
@@ -279,8 +279,8 @@ function redirectOf(table) {
         return named;
     };
     redirect.big = (id) => {
-        const home = big.get(id.basePath().toString());
-        return home == null ? id : f(home).p(id.p()).q(id.qMap()).s(id.s());
+        const path = big.get(id.basePath().toString());
+        return path == null ? id : f(path).p(id.p()).q(id.qMap()).s(id.s());
     };
     return redirect;
 }

@@ -1537,7 +1537,7 @@ public interface Obj
             final Object parts = constructInside(obj).jvm();
             if (constructs && (parts != jvm || type.isType() && type.<Type>as().hasConstructor())) {
                 // a refusal names the type by its short name, as the reader named a type written short, when that name
-                // reads back as this type: a name with two homes reads back as the primary vocabulary's (redirect)
+                // reads back as this type: a small uri of two big uris reads back as the core instruction set's (redirect)
                 final fURI small = constructed.small();
                 final fURI named = constructed.equals(small.big()) ? small : constructed;
                 return located(obj, () -> construct(obj.getClass(), parts, named, obj.vid()));

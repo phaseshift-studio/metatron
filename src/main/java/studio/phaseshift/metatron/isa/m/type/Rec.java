@@ -1360,8 +1360,8 @@ public interface Rec extends PolyStruct<Rec, Map<Obj, Obj>> {
          * An explicit value selects through the converse. With no selector or with #, enumerate the keys, each as many as
          * the values it heads ({@link #keys}), as the lookup of every value answers them. A uri selects, among the traversals the lookup's
          * converse lists ({@link #letterConverse}), those whose end it bimatches, its dot segments folded, never an
-         * address (Marko, 2026-12-15): {@code *<::instset/redirect>.<</m/inst} is {@code inst}, the name of that home alone,
-         * and {@code .<</m/inst/+} the names of the homes one segment below it. A relative path traversals back reversed, so
+         * address (Marko, 2026-12-15): {@code *<::instset/redirect>.<</m/inst} is {@code inst}, the small uri of that big uri
+         * alone, and {@code .<</m/inst/+} the small uris of the big uris one segment below it. A relative path traversals back reversed, so
          * {@code [a=>b/c].<<b/c} is {@code a} and {@code [a/b=>c].<<c} is {@code b/a}, while the span -1 lists no such
          * traversal, since the join meets a relative path by its prefix. A bare + or # reads every value, and a trailing /
          * the relation of the read, by address as >> reads the converse. A traversal the converse cannot list, through code,

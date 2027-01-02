@@ -451,7 +451,7 @@ public final class Tokens {
     public static final String PREFIX = "prefix";
 
     /**
-     * the NAME INDEX — {@code <short name> => <the paths it denotes>}, the table {@code fURI.big()/small()} read, at
+     * the NAME INDEX — {@code <small uri> => <the big uris it denotes>}, the table {@code fURI.big()/small()} read, at
      * {@code ::instset/redirect}. Distinct from {@link #ROUTE}, which is a space's path→handler routing: this is a
      * name→address index.
      */
@@ -464,8 +464,8 @@ public final class Tokens {
     public static final String REDIRECT_VERSION = "redirect_version";
 
     /**
-     * the instruction sets a short name of several homes prefers, in order ({@code ::instset/precedence}): instruction-set
-     * URIs, so a name resolves to its home under the first of them that holds one (Marko, 2027-01-01: "the precedence is
+     * the instruction sets a small uri of several big uris prefers, in order ({@code ::instset/precedence}):
+     * instruction-set URIs, so a small uri resolves to its big uri under the first of them that declares one (Marko, 2027-01-01: "the precedence is
      * at the instset URI level")
      */
     public static final String PRECEDENCE = "precedence";

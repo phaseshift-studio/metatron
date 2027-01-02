@@ -76,14 +76,14 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
 
     private InstSet previous = null;
 
-    // THIS LEVEL'S SHORT NAMES: the ones its imports registered, and the ones written at its address
+    // THIS LEVEL'S SMALL URIS: the ones its imports registered, and the ones written at its address
     private final RedirectTable redirects = new RedirectTable();
 
     // the obj view of the names this level resolves, minted on the first read of ::instset/redirect (NameIndexRec)
     private volatile NameIndexRec index = null;
 
-    // THIS LEVEL'S PRECEDENCE: the instruction-set URIs a name of several homes prefers, null to read its enclosing
-    // machine's (precedence())
+    // THIS LEVEL'S PRECEDENCE: the instruction-set URIs a small uri of several big uris prefers, null to read its
+    // enclosing machine's (precedence())
     private volatile List<fURI> precedence = null;
     private final AtomicLong precedenceVersion = new AtomicLong();
 
@@ -188,15 +188,16 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
         return own.isNoObj() && this.previous instanceof BasicInstSet enclosing ? enclosing.at(key) : own;
     }
 
-    // ======================== short names ========================
+    // ======================== small and big uris ========================
 
     /**
-     * THE SHORT NAMES AT THEIR ADDRESS (Marko, 2027-01-01: "::instset/redirect instead of ::mem/redirect"; "::instset/redirect>>V
-     * and ::instset/redirect/V both work"): {@code redirect} is the names this level resolves, its own over its enclosing
-     * machine's ({@link NameIndexRec}), each name to the homes it may denote ({@code uri{*}}), the one it resolves to
-     * first; {@code redirect/<name>} is a name's row, a name of several segments ({@code person/prop}) included;
-     * {@code redirect_version} moves with every write to the names or to the precedence, for a reader that holds a copy of
-     * them; {@code precedence} is the instruction-set URIs a name of several homes prefers, in order ({@link #precedence}).
+     * THE SMALL URIS AT THEIR ADDRESS (Marko, 2027-01-01: "::instset/redirect instead of ::mem/redirect"; "::instset/redirect>>V
+     * and ::instset/redirect/V both work"): {@code redirect} is the small uris this level resolves, its own over its
+     * enclosing machine's ({@link NameIndexRec}), each small uri to the big uris it may denote ({@code uri{*}}), the one it
+     * resolves to first; {@code redirect/<small>} is a small uri's row, one of several segments ({@code person/prop})
+     * included; {@code redirect_version} moves with every write to the small uris or to the precedence, for a reader that
+     * holds a copy of them; {@code precedence} is the instruction-set URIs a small uri of several big uris prefers, in
+     * order ({@link #precedence}).
      * Null for any other key.
      */
     private Obj names(final Obj key) {
@@ -214,8 +215,8 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
             return jnt(this.namesVersion());
         if (!address.startsWith(REDIRECT_ROW))
             return null;
-        final List<fURI> homes = this.homes(key.uriValue().pretract(1));
-        return homes.isEmpty() ? noobj() : NameIndexRec.row(RedirectTable.ordered(homes, this.precedence()));
+        final List<fURI> bigs = this.bigs(key.uriValue().pretract(1));
+        return bigs.isEmpty() ? noobj() : NameIndexRec.row(RedirectTable.ordered(bigs, this.precedence()));
     }
 
     // the text a name's row is read below
@@ -233,15 +234,15 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
         return lazy;
     }
 
-    /** The names this level resolves and their homes, its precedence's choice first: its own, over its enclosing machine's. */
+    /** The small uris this level resolves and their big uris, its precedence's choice first: its own, over its enclosing machine's. */
     private Map<fURI, List<fURI>> rows() {
         final List<fURI> precedence = this.precedence();
         final Map<fURI, List<fURI>> rows = new LinkedHashMap<>();
-        this.names().forEach((name, homes) -> rows.put(name, RedirectTable.ordered(homes, precedence)));
+        this.names().forEach((small, bigs) -> rows.put(small, RedirectTable.ordered(bigs, precedence)));
         return rows;
     }
 
-    /** The names this level resolves and their homes: its own, over its enclosing machine's. */
+    /** The small uris this level resolves and their big uris: its own, over its enclosing machine's. */
     private Map<fURI, List<fURI>> names() {
         final Map<fURI, List<fURI>> rows = this.previous instanceof BasicInstSet enclosing
                 ? enclosing.names()
@@ -256,19 +257,19 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
                 + (this.previous instanceof BasicInstSet enclosing ? enclosing.namesVersion() : 0L);
     }
 
-    /** A name's homes as this level resolves it: its own, else its enclosing machine's. */
-    private List<fURI> homes(final fURI name) {
-        final List<fURI> own = this.redirects.homes(name);
-        return !own.isEmpty() || !(this.previous instanceof BasicInstSet enclosing) ? own : enclosing.homes(name);
+    /** A small uri's big uris as this level resolves it: its own, else its enclosing machine's. */
+    private List<fURI> bigs(final fURI small) {
+        final List<fURI> own = this.redirects.bigs(small);
+        return !own.isEmpty() || !(this.previous instanceof BasicInstSet enclosing) ? own : enclosing.bigs(small);
     }
 
     /**
      * THE PRECEDENCE OF INSTRUCTION SETS (Marko, 2027-01-01: "the precedence is at the instset URI level, NOT the individual
-     * instruction level"): the instruction-set URIs a name of several homes prefers, in order, so two imported schemas
-     * that name their types alike ({@code /tp3/modern} and {@code /tp3/crew} both name V, E, person and person/prop)
-     * resolve to the first listed that holds one, {@code @::instset/precedence.rot(1)} cycling them. This level's, else
-     * its enclosing machine's; none where no level writes one, and a name then resolves as it always has
-     * ({@link RedirectTable}: the /m home, then the shortest path, then the text).
+     * instruction level"): the instruction-set URIs a small uri of several big uris prefers, in order, so two imported
+     * schemas that name their types alike ({@code /tp3/modern} and {@code /tp3/crew} both name V, E, person and
+     * person/prop) resolve to the first listed that declares one, {@code @::instset/precedence.rot(1)} cycling them. This
+     * level's, else its enclosing machine's; none where no level writes one, and a small uri then resolves as it always
+     * has ({@link RedirectTable}: the /m big uri, then the shortest path, then the text).
      */
     private List<fURI> precedence() {
         final List<fURI> own = this.precedence;
@@ -285,7 +286,8 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
         final List<Obj> written = roots.isNoObj() ? List.of() : roots.isLst() ? roots.lstValue() : List.of(roots);
         if (written.stream().anyMatch(root -> !root.isUri() || root.uriValue().isRelative()))
             throw MTronException.of("a precedence is a lst of instruction-set URIs, not %s (write noobj to withdraw it)", roots);
-        // a name of several homes may resolve to another from now on, so a code compiled with its old one is compiled again
+        // a small uri of several big uris may resolve to another from now on, so a code compiled with its old one is compiled
+        // again
         this.isaChanged();
         this.precedence = roots.isNoObj()
                 ? null
@@ -297,9 +299,9 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
     }
 
     /**
-     * A SHORT NAME'S HOME, as this level's precedence chooses among a name's homes: this level's names, else its
-     * enclosing machine's, as a frame's imports name their own (a level that names the written form returns its home; one
-     * that names nothing of it returns it as written), the precedence the asking level's all the way up.
+     * A SMALL URI'S BIG URI, as this level's precedence chooses among a small uri's big uris: this level's small uris, else
+     * its enclosing machine's, as a frame's imports name their own (a level that holds the written form returns its big
+     * uri; one that holds nothing of it returns it as written), the precedence the asking level's all the way up.
      */
     @Override
     public fURI big(final fURI vid) {
@@ -321,12 +323,12 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
         return big ? this.previous.big(vid) : this.previous.small(vid);
     }
 
-    /** A name's candidate homes: this level's, then its enclosing machine's, each once. */
+    /** A small uri's candidate big uris: this level's, then its enclosing machine's, each once. */
     @Override
     public List<fURI> redirects(final fURI small) {
         if (null == small || null == this.redirects)
             return List.of();
-        final List<fURI> own = this.redirects.homes(small.basePath());
+        final List<fURI> own = this.redirects.bigs(small.basePath());
         final List<fURI> outer = null == this.previous ? List.of() : this.previous.redirects(small);
         if (own.isEmpty() || outer.isEmpty())
             return own.isEmpty() ? outer : own;
@@ -338,7 +340,7 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
     @Override
     public void registerRedirect(final fURI small, final fURI big) {
         this.redirects.register(small, big, this::hasPrefixFor);
-        // a name given a home may resolve to another, so a code compiled with its old one is compiled again
+        // a small uri given a big uri may resolve to another, so a code compiled with its old one is compiled again
         this.isaChanged();
     }
 
@@ -349,19 +351,20 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
     }
 
     /**
-     * A NAME'S HOMES WRITTEN AT ITS ADDRESS, at this level: a uri, or a stream (or a lst) of uris, the homes it may
-     * denote, which of them it resolves to the precedence's; noobj unbinds it. Homes are paths: anything else is refused.
+     * A SMALL URI'S BIG URIS WRITTEN AT ITS ADDRESS, at this level: a uri, or a stream (or a lst) of uris, the big uris it
+     * may denote, which of them it resolves to the precedence's; noobj unbinds it. Big uris are paths: anything else is
+     * refused.
      */
-    private Obj redirect(final fURI name, final Obj homes) {
-        final List<Obj> written = homes.isNoObj() ? List.of() : homes.isLst() ? homes.lstValue() : homes.stream().toList();
-        if (written.stream().anyMatch(home -> !home.isUri() || home.uriValue().isRelative()))
-            throw MTronException.of("the names map %s to paths, not to %s (write noobj to unbind)", name, homes);
-        // a name resolves to another home from now on, so a code compiled with its old one is compiled again
+    private Obj redirect(final fURI small, final Obj bigs) {
+        final List<Obj> written = bigs.isNoObj() ? List.of() : bigs.isLst() ? bigs.lstValue() : bigs.stream().toList();
+        if (written.stream().anyMatch(big -> !big.isUri() || big.uriValue().isRelative()))
+            throw MTronException.of("the big uris of %s are paths, not %s (write noobj to unbind)", small, bigs);
+        // a small uri resolves to another big uri from now on, so a code compiled with its old one is compiled again
         this.isaChanged();
-        this.redirects.rewrite(name, written.stream().map(Obj::uriValue).toList());
-        // ... and once more with the homes written: a compile made while they changed was kept under the first bump
+        this.redirects.rewrite(small, written.stream().map(Obj::uriValue).toList());
+        // ... and once more with the big uris written: a compile made while they changed was kept under the first bump
         this.isaChanged();
-        return homes;
+        return bigs;
     }
 
     /**
@@ -614,7 +617,7 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
             final List<Obj> candidates = new ArrayList<>();
             final Set<String> seen = new LinkedHashSet<>();
             this.gather(pattern, candidates, seen, visiting, declared);
-            // A SHORT NAME IS AN ADDRESS IN DISGUISE. The machine's short names (::instset/redirect) are what turn
+            // A SMALL URI IS AN ADDRESS IN DISGUISE. The machine's small uris (::instset/redirect) are what turn
             // `plus` into `/m/inst/plus`, and an ISA's tables are keyed by the FULL address — so asking only the
             // pattern as written returned full names and nothing else. Ask the routed written form too (identity dedupe
             // collapses the overlap), by the current machine's names, which hold the frame's own imports
@@ -679,8 +682,8 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
     public Obj write(final fURI vid, final Obj obj) {
         if (!vid.isRelative()) return super.write(vid, obj);
         final List<String> segments = vid.segments();
-        // the precedence is written whole, and a name's homes at the name's row, a name of several segments (person/prop)
-        // included
+        // the precedence is written whole, and a small uri's big uris at its row, a small uri of several segments
+        // (person/prop) included
         if (1 == segments.size() && PRECEDENCE.equals(segments.getFirst()))
             return this.precedence(obj);
         if (segments.size() >= 2 && REDIRECT.equals(segments.getFirst()))

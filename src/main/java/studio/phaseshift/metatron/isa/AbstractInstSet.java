@@ -213,7 +213,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
      * {@code /m/math/cos}, and only the machine's short names know where ({@link InstSet#redirects}). The mapping and the resolution are the two
      * phases of the one resolver ({@link Component.Prefix.Helper#align(Machine, fURI)}).
      * <p>
-     * The table value supplies only the root (or the placed home): the COEFFICIENT, POLY and QUERY are the caller's
+     * The table value supplies only the root (or the big uri it resolves to): the COEFFICIENT, POLY and QUERY are the caller's
      * and ride the substitution, so {@code math:e{3}} stays {@code /m/math/e{3}} and a query survives.
      */
     @Override

@@ -1,4 +1,4 @@
-# A NAME WITH SEVERAL HOMES: the name % the home the machine reads it as (InstSet.big(name)) % its homes, in the
+# A SMALL URI WITH SEVERAL BIG URIS: the small uri % the big uri the machine reads it as (InstSet.big(name)) % its big uris, in the
 # order *<::instset/redirect> returns them, the one it reads as first. Written from the machine's table.
 #   Java: LosslessJsonRowsTest holds each row to the machine's table and to InstSet.big(name)
 #   JS:   mtron_obj_test.js reads the name through redirectOf(table).big, as the page's layout writes a vid

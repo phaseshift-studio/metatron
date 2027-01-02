@@ -28,7 +28,7 @@ import { sharedRows } from './shared_rows.js';
 
 /* the machine's names the rows are written with (redirect.csv), as the portal builds them from its *<::instset/redirect> */
 function machineNames() {
-    const names = sharedRows('lossless_json/redirect.csv').map(([name, home]) => [f(name), new Uri(f(home), f('uri'), null)]);
+    const names = sharedRows('lossless_json/redirect.csv').map(([small, big]) => [f(small), new Uri(f(big), f('uri'), null)]);
     return redirectOf(new Rec(new Map(names), f('rec'), null));
 }
 

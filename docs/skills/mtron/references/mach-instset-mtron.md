@@ -77,27 +77,28 @@ Three tables of names, two of them the instset's, resolve by one rule: the neare
 | table              | a name denotes                               | example                                   |
 |--------------------|----------------------------------------------|-------------------------------------------|
 | `instset/prefix`   | a scheme alias for an instruction set's root | `math:cos` → `/m/math/inst/cos`           |
-| `instset/redirect` | a path (a short name)                        | `cos` → `/m/inst/cos`                     |
+| `instset/redirect` | a big uri                                    | `cos` → `/m/inst/cos`                     |
 | `net/prefix`       | an authority                                 | `//ginger/a` → `ws://ginger.local:8555/a` |
 
-A table is an address (`~::net/prefix`, `~::instset/redirect`); declaring and withdrawing a name are writes to it, the
-short names' at a name's row (`~::instset/redirect/<name>`), never the whole table. A declaration shadows an enclosing one until `pop`. An address carrying a
-host is aligned against the network's names, a scheme-less address against the instset's prefixes, and the instset's
-short names are consulted by its resolver; the three slots are disjoint, so the order is unobservable.
+A table is an address (`~::net/prefix`, `~::instset/redirect`); declaring and withdrawing a name are writes to it, a
+small uri's at its row (`~::instset/redirect/<small>`), never the whole table. A declaration shadows an enclosing one
+until `pop`. An address carrying a host is aligned against the network's names, a scheme-less address against the
+instset's prefixes, and the instset's small uris are consulted by its resolver; the three slots are disjoint, so the
+order is unobservable.
 
-A short name's row is the homes it may denote, `uri{*}`, led by the one it resolves to: two imported schemas that name
-their types alike (modern's and crew's `person/prop`) give the name two homes. The row reads at
-`~::instset/redirect/<name>` and as `*~::instset/redirect>><name>`. A write there replaces the name's homes with a uri
-or a lst of uris, and `-> noobj` unbinds the name.
+A small uri's row is the big uris it may denote, `uri{*}`, led by the one it resolves to: two imported schemas that
+name their types alike (modern's and crew's `person/prop`) give the small uri two big uris. The row reads at
+`~::instset/redirect/<small>` and as `*~::instset/redirect>><small>`. A write there replaces the small uri's big uris
+with a uri or a lst of uris, and `-> noobj` unbinds the small uri.
 
-Which home a name resolves to is a precedence of instruction sets, not of names. `~::instset/precedence` is a lst of
-instruction-set URIs, and a name resolves to its home under the first one listed, a home of the core instruction
-set (`/m`) before any. After `<::instset/precedence> -> [/tp3/modern,/tp3/crew]`, `V` is modern's, and
-`@::instset/precedence.rot(1)` makes it crew's. Where the precedence lists none of a name's homes, or no level writes
-one, the name resolves as it always has: the `/m` home first, then the shortest path, then the text. A pushed machine
-reads its parent's precedence until it writes its own, and `-> noobj` withdraws its own. `~::instset/redirect_version`
-is the version counter of the names and the precedence: every write to either moves it, so a reader holding a copy of
-the table compares it to know the copy is stale. No machine takes a write there.
+Which big uri a small uri resolves to is a precedence of instruction sets, not of small uris. `~::instset/precedence`
+is a lst of instruction-set URIs, and a small uri resolves to its big uri under the first one listed, a big uri of the
+core instruction set (`/m`) before any. After `<::instset/precedence> -> [/tp3/modern,/tp3/crew]`, `V` is modern's, and
+`@::instset/precedence.rot(1)` makes it crew's. Where the precedence lists none of a small uri's big uris, or no level
+writes one, the small uri resolves as it always has: the `/m` big uri first, then the shortest path, then the text. A
+pushed machine reads its parent's precedence until it writes its own, and `-> noobj` withdraws its own.
+`~::instset/redirect_version` is the version counter of the small uris and the precedence: every write to either moves
+it, so a reader holding a copy of the table compares it to know the copy is stale. No machine takes a write there.
 
 ## instset (instruction memory)
 
@@ -555,7 +556,7 @@ dropped from it is deleted at its vid, its doc with it.
 
 `memory::T` is the address space of instances. Its relative bindings are the rec itself, and the index of absolute
 spaces is its `space` entry. A child reads through to its parent's memory. Memory renames no address: the short names
-are the instset's, at `::instset/redirect`, per level, and a relative home is not a row.
+are the instset's, at `::instset/redirect`, per level, and a relative big uri is not a row.
 
 A machine's own addresses are its **machine space**'s: the machine at its location, its parts (`::a::proc`) and its
 data (`::a::/x`). Only a machine with no parent has its space in the index, the root's at `::`. Every other machine's

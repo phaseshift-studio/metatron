@@ -90,12 +90,12 @@ const envelope = (bid, value) => ({_bid: bid, _tid: {uri: bid}, _value: value});
 const NAMES = '*<::instset/redirect>';
 
 /* what the machine writes: its json of an obj (rows.csv) and its layout of one (pretty.csv); and a names table in the
-   structure *<::instset/redirect> returns (a rec, name => home), built here from the names the rows are written with
+   structure *<::instset/redirect> returns (a rec, small => big), built here from the names the rows are written with
    (redirect.csv, which LosslessJsonRowsTest holds to the machine's table) */
 const MACHINE = new Map(sharedRows('lossless_json/rows.csv'));
 const LAID_OUT = new Map(sharedRows('lossless_json/pretty.csv').map(([json, pretty]) => [json, pretty.replaceAll('\\n', '\n')]));
 const NAMES_JSON = JSON.stringify(toJSON(new Rec(new Map(sharedRows('lossless_json/redirect.csv')
-    .map(([name, home]) => [f(name), new Uri(f(home), f('uri'), null)])), f('rec'), null)));
+    .map(([small, big]) => [f(small), new Uri(f(big), f('uri'), null)])), f('rec'), null)));
 const PAGE = "portal_page::[title=>'home',layout=>[obj_card::[tid=>/m/sys/ui/console,vid=>/sys/console,view=>panel,span=>[col=>4,row=>2]]]]";
 
 function machine(frame) {
@@ -196,7 +196,7 @@ test('portal readers — a names read that fails is not kept: the next one asks 
 test('portal readers — a names table the page cannot read is not kept either, and every read goes on', async () => {
     const instance = machine({at: '::'});
     let asked = 0;
-    /* a home the page's fURI refuses: fromJSON throws on it */
+    /* a big uri the page's fURI refuses: fromJSON throws on it */
     Wire.reply = (text) => text === NAMES
         ? (++asked === 1 ? JSON.stringify(envelope('/m/rec', [[envelope('/m/uri', 'page'), envelope('/m/uri', '[[[')]])) : NAMES_JSON)
         : MACHINE.get(PAGE);

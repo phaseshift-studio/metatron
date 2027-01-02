@@ -666,8 +666,8 @@ public interface mInstSetCases {
             "[1=>a,2=>b]>>{1,1}                                   % {2}a",
             "[{2}1=>a,1=>b]>>{1,1}                                % a",
             "[outer=>[a=>1,b=>2]]>>outer.<<                       % {a,b}",
-            // a uri selects the values it bimatches, never an address: a home is the name of one place, and a pattern
-            // selects the homes below it (Marko, 2026-12-15)
+            // a uri selects the values it bimatches, never an address: a big uri names one location, and a pattern
+            // selects the big uris below it (Marko, 2026-12-15)
             "[plus=></m/inst/plus>]<</m/inst/plus                 % plus",
             "[inst=></m/inst>,plus=></m/inst/plus>,count=></m/inst/count>]<</m/inst      % inst",
             "[inst=></m/inst>,plus=></m/inst/plus>,count=></m/inst/count>]<</m/inst/+    % {plus,count}",

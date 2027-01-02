@@ -38,18 +38,18 @@ import static studio.phaseshift.metatron.Tokens.M_ISA_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 
 /**
- * ONE LEVEL'S SHORT NAMES (Marko, 2027-01-01: "::instset/redirect instead of ::mem/redirect"): each name to the homes
- * it may denote ({@code fURI.big()}), and each home to the name it is written by ({@code fURI.small()}). An instruction
- * set registers the names of its instructions and types as it is set up (AbstractInstSet), into the level of the machine
- * that imports it, so a machine's instruction set holds the names its instructions and types are read by
- * ({@link BasicInstSet#big}).
+ * ONE LEVEL'S SMALL URIS (Marko, 2027-01-01: "::instset/redirect instead of ::mem/redirect"): each small uri to the big
+ * uris it may denote ({@code fURI.big()}), and each big uri to the small uri it is written by ({@code fURI.small()}). An
+ * instruction set registers the small uris of its instructions and types as it is set up (AbstractInstSet), into the
+ * level of the machine that imports it, so a machine's instruction set holds the small uris its instructions and types
+ * are read by ({@link BasicInstSet#big}).
  * <p>
- * A NAME'S HOMES ARE A FACT, THE ONE IT RESOLVES TO A POLICY. Two schemas that name their types alike (modern's and
- * crew's {@code person/prop}) give a name two homes; which one it resolves to is the asking level's precedence (Marko,
- * 2027-01-01: "the precedence is at the instset URI level, NOT the individual instruction level",
- * {@link BasicInstSet#precedence}): the home under the first instruction-set URI it lists, the core instruction set's
- * ({@code /m}) before any, and where the precedence decides nothing, the /m home, then the shortest path, then the
- * text, as a name has always resolved.
+ * A SMALL URI'S BIG URIS ARE A FACT, THE ONE IT RESOLVES TO A POLICY. Two schemas that name their types alike (modern's
+ * and crew's {@code person/prop}) give a small uri two big uris; which one it resolves to is the asking level's
+ * precedence (Marko, 2027-01-01: "the precedence is at the instset URI level, NOT the individual instruction level",
+ * {@link BasicInstSet#precedence}): the big uri under the first instruction-set URI it lists, the core instruction set's
+ * ({@code /m}) before any, and where the precedence decides nothing, the /m one, then the shortest path, then the text,
+ * as a small uri has always resolved.
  * <p>
  * The keys are raw fURIs, never objs: {@code big()} is asked from inside MObj's constructor, so a table keyed by obj
  * would build an obj to look itself up ({@link NameIndexRec} is the obj view, built on a read).
@@ -59,19 +59,19 @@ final class RedirectTable {
     private static final GraphittyLogger LOG = Graphitty.log(RedirectTable.class);
 
     /**
-     * THE ORDER A NAME'S HOMES ARE KEPT IN, the one it resolves by where no precedence decides: the core instruction set's
-     * ({@code /m}) first, then the shortest path, then the text, so same-length homes coexist (a comparator that stopped
-     * at the length would take two of them for one).
+     * THE ORDER A SMALL URI'S BIG URIS ARE KEPT IN, the one it resolves by where no precedence decides: the core
+     * instruction set's ({@code /m}) first, then the shortest path, then the text, so big uris of one length coexist (a
+     * comparator that stopped at the length would take two of them for one).
      */
     private static final Comparator<fURI> ORDER = Comparator
-            .<fURI>comparingInt(home -> home.hasPrefix(M_ISA_TID) ? 0 : 1)
+            .<fURI>comparingInt(big -> big.hasPrefix(M_ISA_TID) ? 0 : 1)
             .thenComparingInt(fURI::pathLength)
             .thenComparing(fURI::toString);
 
-    /** each name's homes, in {@link #ORDER} */
-    private final Map<fURI, List<fURI>> homes = new ConcurrentHashMap<>();
-    /** each home's name, the one it is written by */
-    private final Map<fURI, fURI> names = new ConcurrentHashMap<>();
+    /** each small uri's big uris, in {@link #ORDER} */
+    private final Map<fURI, List<fURI>> bigs = new ConcurrentHashMap<>();
+    /** each big uri's small uri, the one it is written by */
+    private final Map<fURI, fURI> smalls = new ConcurrentHashMap<>();
     /** moved by every write, so a view of the table knows when it is stale */
     private final AtomicLong version = new AtomicLong();
 
@@ -80,88 +80,91 @@ final class RedirectTable {
     }
 
     /**
-     * A HOME FOR A NAME. A second home for a name is reported, unless a prefix binds one of them, as the import then
-     * names its own. Registration and a rewrite of a name's homes are serialized, so neither drops the other's home.
+     * A BIG URI FOR A SMALL URI. A second big uri for a small uri is reported, unless a prefix binds one of them, as the
+     * import then names its own. Registration and a rewrite of a small uri's big uris are serialized, so neither drops the
+     * other's big uri.
      */
     synchronized void register(final fURI small, final fURI big, final Predicate<fURI> prefixed) {
         if (big.isRelative())
             return;
-        final fURI home = big.basePath();
-        this.homes.compute(small, (name, held) -> {
+        final fURI path = big.basePath();
+        this.bigs.compute(small, (name, held) -> {
             final List<fURI> list = null == held ? new CopyOnWriteArrayList<>() : held;
-            if (list.contains(home))
+            if (list.contains(path))
                 return list;
             if (!list.isEmpty() && !prefixed.test(big) && list.stream().noneMatch(prefixed))
                 LOG.warn("multiple redirects for {{b}}%s{{X}}: {{b}}%s {{g}}+ {{b}}%s{{X}} (consider a precedence or prefixing import)",
                         small, big, String.join(", ", list.stream().map(fURI::toString).toList()));
-            list.add(position(list, home), home);
+            list.add(position(list, path), path);
             return list;
         });
-        // the home's path names it, as resolve() looks it up: a written form's query or coefficient is no part of it
-        this.names.put(home, small);
+        // the big uri's path names it, as resolve() looks it up: a written form's query or coefficient is no part of it
+        this.smalls.put(path, small);
         this.version.incrementAndGet();
     }
 
-    private static int position(final List<fURI> list, final fURI home) {
+    private static int position(final List<fURI> list, final fURI big) {
         int at = 0;
-        while (at < list.size() && ORDER.compare(list.get(at), home) <= 0)
+        while (at < list.size() && ORDER.compare(list.get(at), big) <= 0)
             at++;
         return at;
     }
 
-    /** A home a name no longer denotes; a name left with none is no name. */
+    /** A big uri a small uri no longer denotes; a small uri left with none is no small uri. */
     synchronized void unregister(final fURI small, final fURI big) {
         if (big.isRelative())
             return;
-        final fURI home = big.basePath();
-        this.homes.computeIfPresent(small, (name, held) -> {
-            held.remove(home);
+        final fURI path = big.basePath();
+        this.bigs.computeIfPresent(small, (name, held) -> {
+            held.remove(path);
             return held.isEmpty() ? null : held;
         });
-        this.names.remove(home);
+        this.smalls.remove(path);
         this.version.incrementAndGet();
     }
 
     /**
-     * A NAME'S HOMES WRITTEN: they replace the homes it held, whose paths it writes no more, and none unbinds it.
+     * A SMALL URI'S BIG URIS WRITTEN: they replace the big uris it had, which it writes no more, and none unbinds it.
      */
-    synchronized void rewrite(final fURI name, final List<fURI> written) {
-        this.homes.remove(name);
-        this.names.values().removeIf(name::equals);
-        final List<fURI> homes = new ArrayList<>(written.stream().map(fURI::basePath).distinct().toList());
-        homes.sort(ORDER);
-        if (!homes.isEmpty()) {
-            this.homes.put(name, new CopyOnWriteArrayList<>(homes));
-            homes.forEach(home -> this.names.put(home, name));
+    synchronized void rewrite(final fURI small, final List<fURI> written) {
+        this.bigs.remove(small);
+        this.smalls.values().removeIf(small::equals);
+        final List<fURI> bigs = new ArrayList<>(written.stream().map(fURI::basePath).distinct().toList());
+        bigs.sort(ORDER);
+        if (!bigs.isEmpty()) {
+            this.bigs.put(small, new CopyOnWriteArrayList<>(bigs));
+            bigs.forEach(big -> this.smalls.put(big, small));
         }
         this.version.incrementAndGet();
     }
 
-    /** A name's homes in {@link #ORDER}; none for a name this level does not hold. */
-    List<fURI> homes(final fURI name) {
-        final List<fURI> held = this.homes.get(name);
+    /** A small uri's big uris in {@link #ORDER}; none for a small uri this level does not hold. */
+    List<fURI> bigs(final fURI small) {
+        final List<fURI> held = this.bigs.get(small);
         return null == held ? List.of() : Collections.unmodifiableList(held);
     }
 
-    /** Every name this level holds and its homes, as they stand. */
+    /** Every small uri this level holds and its big uris, as they stand. */
     Map<fURI, List<fURI>> rows() {
         final Map<fURI, List<fURI>> rows = new LinkedHashMap<>();
-        this.homes.forEach((name, held) -> {
+        this.bigs.forEach((small, held) -> {
             if (!held.isEmpty())
-                rows.put(name, List.copyOf(held));
+                rows.put(small, List.copyOf(held));
         });
         return rows;
     }
 
     /**
-     * A WRITTEN FORM RESOLVED AT THIS LEVEL: a name to the home the precedence gives it ({@code big}), else a home to its
-     * name, the base path looked up and the rest of the written form carried over (its coefficient, query and span), its
-     * poly's parts, its domain and its range resolved alike. A form this level names nothing of is returned as written.
+     * A WRITTEN FORM RESOLVED AT THIS LEVEL: a small uri to the big uri the precedence gives it ({@code big}), else a big
+     * uri to its small uri, the base path looked up and the rest of the written form carried over (its coefficient, query
+     * and span), its poly's parts, its domain and its range resolved alike. A form this level holds nothing of is
+     * returned as written.
      */
     fURI resolve(final fURI furi, final boolean big, final List<fURI> precedence) {
         if (!furi.hasPoly() && furi.isGeneric())
             return furi;
-        final fURI named = big ? this.home(furi.basePath(), precedence) : this.names.get(furi.basePath());
+        final List<fURI> bigs = big ? this.bigs.get(furi.basePath()) : null;
+        final fURI named = big ? (null == bigs ? null : first(bigs, precedence)) : this.smalls.get(furi.basePath());
         fURI temp = null == named ? furi : named;
         temp = furi.hasPoly()
                 ? temp.poly(furi.poly().stream().map(part -> this.resolve(f(part), big, precedence)).map(fURI::toString).toList())
@@ -172,48 +175,43 @@ final class RedirectTable {
         return temp;
     }
 
-    /** The home a name resolves to under a precedence, null for a name this level does not hold. */
-    private fURI home(final fURI name, final List<fURI> precedence) {
-        final List<fURI> held = this.homes.get(name);
-        return null == held ? null : first(held, precedence);
-    }
-
     /**
-     * THE HOME A PRECEDENCE GIVES a name of these homes: the one under the earliest instruction-set URI it lists, a home
-     * of the core instruction set before any; among homes it ranks alike, the first in {@link #ORDER}. Null for none.
+     * THE BIG URI A PRECEDENCE GIVES a small uri of these big uris: the one under the earliest instruction-set URI it
+     * lists, one of the core instruction set before any; among big uris it ranks alike, the first in {@link #ORDER}. Null
+     * for none.
      */
-    static fURI first(final List<fURI> homes, final List<fURI> precedence) {
+    static fURI first(final List<fURI> bigs, final List<fURI> precedence) {
         fURI first = null;
         int rank = Integer.MAX_VALUE;
-        // a snapshot's iterator: a home removed meanwhile leaves no index behind it
-        final Iterator<fURI> held = homes.iterator();
+        // a snapshot's iterator: a big uri removed meanwhile leaves no index behind it
+        final Iterator<fURI> held = bigs.iterator();
         while (held.hasNext()) {
-            final fURI home = held.next();
+            final fURI big = held.next();
             if (precedence.isEmpty())
-                return home;
-            final int at = rank(home, precedence);
+                return big;
+            final int at = rank(big, precedence);
             if (at < rank) {
-                first = home;
+                first = big;
                 rank = at;
             }
         }
         return first;
     }
 
-    /** the homes in the order a precedence gives them, the first the one the name resolves to */
-    static List<fURI> ordered(final List<fURI> homes, final List<fURI> precedence) {
-        if (precedence.isEmpty() || homes.size() < 2)
-            return homes;
-        final List<fURI> ordered = new ArrayList<>(homes);
-        ordered.sort(Comparator.comparingInt(home -> rank(home, precedence)));
+    /** the big uris in the order a precedence gives them, the first the one the small uri resolves to */
+    static List<fURI> ordered(final List<fURI> bigs, final List<fURI> precedence) {
+        if (precedence.isEmpty() || bigs.size() < 2)
+            return bigs;
+        final List<fURI> ordered = new ArrayList<>(bigs);
+        ordered.sort(Comparator.comparingInt(big -> rank(big, precedence)));
         return ordered;
     }
 
-    private static int rank(final fURI home, final List<fURI> precedence) {
-        if (home.hasPrefix(M_ISA_TID))
+    private static int rank(final fURI big, final List<fURI> precedence) {
+        if (big.hasPrefix(M_ISA_TID))
             return -1;
         for (int at = 0; at < precedence.size(); at++)
-            if (home.hasPrefix(precedence.get(at)))
+            if (big.hasPrefix(precedence.get(at)))
                 return at;
         return precedence.size();
     }
