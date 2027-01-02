@@ -1037,7 +1037,8 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
      * AN EDGE IS TYPED BY ITS LABEL BEFORE IT IS WRITTEN (Marko, 2027-01-01: "when a obj is typed, the instSet handles
      * it"): knows relates a person to a person and created a person to a software, so addE of either to or from a
      * vertex of the other kind is refused as the relation's construction is, one refused head refuses every edge the
-     * call adds, and the graph keeps the six edges it had.
+     * call adds, a label the call's first edge defines (auto_def) type checks the call's other edges, and the graph keeps
+     * the six edges it had.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -1045,10 +1046,27 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             "</g/V/{marko}>.addE(created,</g/V/{josh}>)",
             "</g/V/{lop}>.addE(created,</g/V/{ripple}>)",
             "</g/V/{marko}>.addE(knows,{</g/V/{josh}>,</g/V/{lop}>})",
+            "</g/V/{marko}>.addE(admires,{</g/V/{lop}>,</g/V/{josh}>})",
     })
     void testAnEdgeItsLabelsTypeRefusesIsNotWritten(final String write) {
-        AbstractMetatronTest.checkCodeParseApply(LOG, ids(write), "<ERROR>");
+        AbstractMetatronTest.checkCodeRefusal(LOG, ids(write), "does not match");
         AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/E/+.count()", "6");
+    }
+
+    /**
+     * AN addE OF SEVERAL HEADS ITS LABEL'S TYPE ADMITS WRITES EVERY EDGE: knows from marko to josh and to vadas, two
+     * persons, is two edges, and the graph has eight.
+     */
+    @Test
+    public void testAnAddEOfSeveralHeadsWritesEveryEdge() {
+        final List<Obj> added = ObjmtronSerializer.eval(ids("</g/V/{marko}>.addE(knows,{</g/V/{josh}>,</g/V/{vadas}>})"))
+                .stream().toList();
+        try {
+            assertEquals(2, added.size(), added::toString);
+            AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/E/+.count()", "8");
+        } finally {
+            added.forEach(edge -> Machine.write(edge.vid(), noobj()));
+        }
     }
 
     /**
@@ -1058,8 +1076,8 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
      */
     @Test
     public void testARefusedConstructionAtIncrqMintsNothing() {
-        AbstractMetatronTest.checkCodeParseApply(LOG,
-                ids("knows::(person::</g/V/{marko}> => software::</g/V/{lop}>)@</g/E/_?incrq>"), "<ERROR>");
+        AbstractMetatronTest.checkCodeRefusal(LOG,
+                ids("knows::(person::</g/V/{marko}> => software::</g/V/{lop}>)@</g/E/_?incrq>"), "does not match");
         AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/E/+.count()", "6");
     }
 

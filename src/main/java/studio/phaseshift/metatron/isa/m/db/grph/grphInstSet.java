@@ -168,15 +168,16 @@ public class grphInstSet extends AbstractInstSet {
         if (null != routed)
             throw MTronException.of("addE of %s, which the graph routes to %s: write its edges there", label, routed);
         // a label the schema has no type for is refused here, before any edge, or defined by the first (auto_def)
-        final boolean[] undeclared = {tail.space().admitLabel(label, inst)};
+        final boolean undeclared = tail.space().admitLabel(label, inst);
         final Map<String, Object> properties = new LinkedHashMap<>();
         if (inst.arg(2).isRec())
             inst.arg(2).asRec().jvm().forEach((key, value) -> properties.put(
                     (value.isPoly() ? key.uriValue().scheme("mtron") : key.uriValue()).toString(), ObjTP3Serializer.tp3Value(value)));
         final List<GraphTraversal<?, Vertex>> heads = new ArrayList<>();
         // each head's id, typed by its label as it is in the edge's relation: a linked obj's by the label of the vertex
-        // written for it
+        // written for it, a proxy whose id its type does not describe, so only the graph's own vertices are type checked
         final List<Obj> ends = new ArrayList<>();
+        final List<Obj> vertices = new ArrayList<>();
         for (final Obj obj : inst.arg(1).stream().toList()) {
             final Optional<fURI> pointer = Obj.Helper.getPointer(obj);
             if (pointer.isPresent()) {
@@ -188,34 +189,27 @@ public class grphInstSet extends AbstractInstSet {
                 final VertexEndpoint head = VertexEndpoint.of(obj);
                 if (head.space() != tail.space())
                     throw MTronException.of("addE requires both vertices in the same graph space");
-                ends.add(tail.space().vertexId(g.V(head.id()).tryNext()
-                        .orElseThrow(() -> MTronException.of("addE target vertex missing: %s", head.id()))));
+                final Uri end = tail.space().vertexId(g.V(head.id()).tryNext()
+                        .orElseThrow(() -> MTronException.of("addE target vertex missing: %s", head.id())));
+                ends.add(end);
+                vertices.add(end);
                 heads.add(__.V(head.id()));
             }
         }
-        // EVERY EDGE IS TYPED BEFORE ANY IS WRITTEN (Marko, 2027-01-01: "If you type before write, then catch the
-        // exception"): each edge's relation is type checked against its declared label's type, so a knows to a software is
-        // refused and none of the call's edges is written; an undeclared label has no type to check against until its
-        // first edge defines one
-        if (!undeclared[0]) {
-            final Uri from = tail.space().vertexId(g.V(tail.id()).next());
-            ends.forEach(end -> tail.space().relation(from, end, label));
-        }
+        final Uri from = tail.space().vertexId(g.V(tail.id()).next());
+        // AN UNDECLARED LABEL IS DEFINED BY ITS FIRST EDGE (auto_def), from the ends that edge relates, before any edge
+        // is written
+        if (undeclared && !ends.isEmpty())
+            tail.space().defineEdgeLabel(label, rel(from, ends.getFirst()), inst.arg(2).isRec() ? inst.arg(2).asRec() : rec0());
+        // EVERY EDGE IS TYPE CHECKED BEFORE ANY IS WRITTEN (Marko, 2027-01-01: "If you type before write, then catch the
+        // exception"): against its label's declared type, so a knows to a software is refused and none of the call's
+        // edges is written. A label no schema declares has no type to check against
+        if (null != SchemaSpace.Helper.declared(tail.space(), label))
+            vertices.forEach(end -> tail.space().relation(from, end, label));
         return objs(heads.stream().map(head -> {
             final GraphTraversal<Vertex, Edge> insert = g.V(tail.id()).addE(label).to(head);
             properties.forEach(insert::property);
-            final Edge edge = insert.next();
-            if (undeclared[0]) {
-                undeclared[0] = false;
-                // the first edge types the label; a definition that fails takes its edge back
-                try {
-                    tail.space().defineEdgeLabel(label, tail.space().relation(edge), inst.arg(2).isRec() ? inst.arg(2).asRec() : rec0());
-                } catch (final RuntimeException e) {
-                    g.E(edge.id()).drop().toList();
-                    throw e;
-                }
-            }
-            return tail.space().relation(edge);
+            return tail.space().relation(insert.next());
         }));
     }
 
@@ -1338,7 +1332,7 @@ public class grphInstSet extends AbstractInstSet {
                         docWrap(instC(ADDE_INST_TID.dom(ALL).rng(REL_TID.maybeSome()),
                                         lst(URI_TYPE, T(ALL.some()), T(REC_TID.maybe())), grphInstSet::addEdge),
                                 "a vertex address or an object carrying its vid", "the new edges",
-                                Map.of(), "adds a labeled edge from the lhs vertex to each target vertex, with optional properties")),
+                                Map.of(), "adds a labeled edge from the lhs vertex to each target vertex, with optional properties; every edge is type checked against its label's declared type before any is written")),
                 uri(REWRITE), lst(
                         docWrap(CommonRewrites.countRewrite(
                                 grphSpace.class,
