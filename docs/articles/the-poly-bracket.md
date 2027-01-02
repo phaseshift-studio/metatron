@@ -378,6 +378,9 @@ The bracket checks each list. Within each list, `>>` exposes the slots and
 [,].{4}{mult([1]),mult([2.5])}.    /
   as(lst[{int,real}{4}|]::T).      /
   map(>>.?real{+}::T.count()).order()
+[HIDDEN][ERROR] [,].{4}{mult([1]),mult([2.5])}.    /
+  as(lst[{int,real}{3}|]::T).      /
+  map(>>.?real{+}::T.count()).order()
 ```
 
 The ordered list has five slots. In `{6}2`, the value counts reals in a word
