@@ -1,0 +1,19 @@
+\begin{equation*}
+\begin{tikzpicture}[x=1.3cm,y=1cm,
+  vertex/.style={circle,draw=linkcolor,line width=.8pt,minimum size=7.5mm,inner sep=0pt},
+  edge/.style={->,>=stealth,draw=linkcolor,line width=.85pt}]
+  \node[vertex] (A) at (0,0) {$A$};
+  \foreach \i in {1,...,6} {
+    \node[vertex] (B\i) at (\i,0) {$B_{\i}$};
+  }
+  \node[vertex] (C) at (7,0) {$C$};
+  \draw[edge] (A) -- (B1);
+  \foreach \i/\j in {1/2,2/3,3/4,4/5,5/6} {
+    \draw[edge] (B\i) -- (B\j);
+  }
+  \draw[edge] (B3) to[out=65,in=110] (C);
+  \draw[edge] (B4) to[out=55,in=130] (C);
+  \draw[edge] (B5) to[out=40,in=150] (C);
+  \draw[edge] (B6) -- (C);
+\end{tikzpicture}
+\end{equation*}

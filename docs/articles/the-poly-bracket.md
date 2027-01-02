@@ -212,6 +212,77 @@ rel[int,{2}str,bool]::(1=>({'a','b'}=>true))
 rel[int,str{2},bool]::(1=>('a'=>('b'=>true)))
 ```
 
+## Path topology
+
+A relation records one path. Its type describes a family of paths. Fix station
+`7` and reading `19.2` as endpoints. Each intermediate URI identifies a relay.
+An optional relay gives a direct path and a detour, $A(1+B)C=AC+ABC$.
+
+```mtron_pre
+rel[int,uri{?},real]::(7=>19.2)
+rel[int,uri{?},real]::(7=>(a=>19.2))
+```
+
+| Bracket | Intermediate vertices | Path structure |
+|---|---|---|
+| `rel[A,B{3},C]` | Exactly three | A chain |
+| `rel[A,B{?},C]` | Zero or one | A bypass |
+| `rel[A,B{3,6},C]` | Three through six | Four possible exits |
+| `rel[A,{B,D}{3},C]` | Three independent choices | Three layers, eight type sequences |
+| `rel[A,B{*},C]` | Zero or more | A repeatable step with a bypass |
+| `rel[A,B{+},C]` | One or more | A repeatable step with a required first visit |
+
+For `B{3,6}`, the first three visits are mandatory. Each subsequent visit
+offers another exit to $C$. Subscripts distinguish positions of the same type.
+
+```tikzd fig=fig-02 alt="A path through six relays with exits to C after the third, fourth, fifth and sixth relays." width="82%"
+\begin{equation*}
+\begin{tikzpicture}[x=1.3cm,y=1cm,
+  vertex/.style={circle,draw=linkcolor,line width=.8pt,minimum size=7.5mm,inner sep=0pt},
+  edge/.style={->,>=stealth,draw=linkcolor,line width=.85pt}]
+  \node[vertex] (A) at (0,0) {$A$};
+  \foreach \i in {1,...,6} {
+    \node[vertex] (B\i) at (\i,0) {$B_{\i}$};
+  }
+  \node[vertex] (C) at (7,0) {$C$};
+  \draw[edge] (A) -- (B1);
+  \foreach \i/\j in {1/2,2/3,3/4,4/5,5/6} {
+    \draw[edge] (B\i) -- (B\j);
+  }
+  \draw[edge] (B3) to[out=65,in=110] (C);
+  \draw[edge] (B4) to[out=55,in=130] (C);
+  \draw[edge] (B5) to[out=40,in=150] (C);
+  \draw[edge] (B6) -- (C);
+\end{tikzpicture}
+\end{equation*}
+```
+
+```mtron_pre
+rel[int,uri{3,6},real]::(7=>(a=>(b=>(c=>19.2))))
+rel[int,uri{3,6},real]::(7=>(a=>(b=>(c=>(d=>(e=>(f=>19.2)))))))
+[ERROR] rel[int,uri{3,6},real]::(7=>(a=>(b=>19.2)))
+[HIDDEN][ERROR] rel[int,uri{3,6},real]::(7=>(a=>(b=>(c=>(d=>(e=>(f=>(g=>19.2))))))))
+```
+
+A finite directed acyclic graph bounds the length of every path. An unbounded
+span requires either an infinite unfolding or a cycle in a finite representation.
+Each individual relation remains finite. A direct path with no intermediate vertices
+distinguishes `{*}` from `{+}`.
+
+```mtron_pre
+rel[int,uri{*},real]::(7=>19.2)
+[ERROR] rel[int,uri{+},real]::(7=>19.2)
+rel[int,uri{+},real]::(7=>(a=>19.2))
+```
+
+A repeated choice varies the path without changing its length. With three
+positions and two distinct labels per position, $(B+D)^3$ yields eight words.
+For example, the middle vertex below is a string between two URIs.
+
+```mtron_pre
+rel[int,{uri,str}{3},real]::(7=>(a=>('b'=>(c=>19.2))))
+```
+
 # Lst Poly Bracket
 
 Order matters. The first bracket below specifies $IS$ and the second specifies $SI$.
