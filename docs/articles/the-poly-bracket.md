@@ -1,6 +1,6 @@
 ---
 name: The Poly Bracket
-description: A sonar contact has a type, a route, a log entry, and addresses in a tree of receivers. Four readings of the same pair of brackets determine what can be said about each.
+description: How a bracket in a type reference specifies a bound on declarations, a path through a relation, the slots of a list, or the fibers of a record.
 author: |
   Dr. Marko A. Rodriguez
   Dr. Stynx
@@ -8,129 +8,98 @@ author: |
 
 [legend]
 
-**DRAFT** — An outline with executable examples.
-
 # Introduction
 
-**Intent.** A submarine hears a sound. Which receiver heard it? By what route did the report
-reach the bridge? What went into the log? What qualifies as a contact identifier?
+In metatron, every obj is a `PlatonicObj`. It has a Java representation `jvm()`, a type reference
+`tid()`, an optional address `vid()`, and a function `apply(lhs)` from obj to obj.
 
-**Definition.** Let $B[p]$ denote a carrier $B$ equipped with a bracket $p$. Fix a contact
-identifier $i=17$ and a confirmation flag $b=\mathrm{true}$.
+The type reference is a functional URI (fURI). Its **poly bracket** is the sequence enclosed in
+`[ ]`. In mtron, the following expression isolates the type reference of a pair.
 
-| Bracket | Question | Observable |
-|---|---|---|
-| `type[int]` | Which declarations qualify? | Refinement |
-| `rel[int,str{2},bool]` | Which stations relayed the report? | Vertices along a path |
-| `lst[int,str{*},bool]` | How many station names fit between the two fields? | Slots in a row |
-| `rec[{port,starboard}{2}]` | Which receivers heard the contact? | Values at depth two |
+```mtron_pre
+lst[int,str]::[1,'a'].tid()
+```
 
-**Seed.** The carrier determines what counts as a position. **Open question.** Which changes
-of carrier preserve those positions?
+Every poly can be read as a polynomial. Addition expresses alternatives and multiplication
+expresses succession. The type preceding the bracket determines how to interpret its terms.
+
+| Type reference | Interpretation |
+|---|---|
+| `type[int]` | Declarations that refine `int`, including `int` itself |
+| `rel[int,str{2},bool]` | A path with two successive string vertices |
+| `lst[int,str{2},bool]` | A row with two successive string slots |
+| `rec[{left,right}{2}]` | Fibers reached by two choices of `left` or `right` |
 
 # Type Poly Bracket
 
-**Intent.** Specify the declaration accepted by a receiver that assigns contact identifiers.
+Let $D \preceq A$ denote refinement, including equality. The bracket in `type[A]` bounds
+the collection of admissible declarations to $\{D \mid D \preceq A\}$.
 
-**Definition.** Write $D\preceq A$ when $D$ refines $A$, allowing equality.
-The declarations bounded by $A$ form $\{D\mid D\preceq A\}$.
-
-In mtron, the first two computations ask for the type of a number and the type of its
-declaration. The last checks the bound on a declaration restricted to positive identifiers.
+In mtron, `1` has type `int::T`. The declaration `int::T` itself has type `type[int]::T`.
+A refinement restricted to positive integers satisfies the same bound.
 
 ```mtron_pre
-17.type()
+1.type()
 int::T.type()
-int::T[?>0]@contact_id
-contact_id::T.isa(type[int]::T).vid()
+int::T[?>0]@positive
+positive::T.isa(type[int]::T).vid()
 ```
-
-**Seed.** Both the integer declaration and its refinement qualify. **Open question.**
-How much of a bracket survives a second application of `type()`?
 
 # Rel Poly Bracket
 
-**Intent.** Distinguish two stations hearing a contact from one station relaying it to another.
+A relation bracket lists the vertices of a right-nested path. Compare
+$1 \to \{a,b\} \to \mathrm{true}$ with $1 \to a \to b \to \mathrm{true}$.
 
-**Definition.** For two station names $p$ and $q$, compare
-$i\to\{p,q\}\to b$ with $i\to p\to q\to b$.
-The first path has three positions. The second has four.
-
-In mtron, moving the coefficient across `str` changes a point into a span. The two
-reports below name exactly the same stations.
+In mtron, the point `{2}str` places two strings at one vertex. The span `str{2}` places
+one string at each of two successive vertices.
 
 ```mtron_pre
-rel[int,{2}str,bool]::(17=>({'sonar','bridge'}=>true))
-rel[int,str{2},bool]::(17=>('sonar'=>('bridge'=>true)))
+rel[int,{2}str,bool]::(1=>({'a','b'}=>true))
+rel[int,str{2},bool]::(1=>('a'=>('b'=>true)))
 ```
-
-**Seed.** A point counts occupants of a vertex. A span counts successive vertices.
-**Open question.** When several stations can forward each report, how many distinct
-histories reach the same vertex?
 
 # Lst Poly Bracket
 
-**Intent.** Keep the identifier first and the confirmation last, however many stations
-appear in the log.
+A list bracket assigns types to ordered slots. For integers $I$, strings $S$, and Booleans $B$,
+the rows with exactly two string slots form $I \times S^2 \times B$. Allowing any number
+of strings gives $\bigcup_{n\geq 0} I \times S^n \times B$.
 
-**Definition.** For an identifier set $I$, station alphabet $S$, and Boolean set $B$,
-the rows form $\bigcup_{n\geq 0} I\times S^n\times B$.
-
-In mtron, a variable-length run can occur in the middle of a list. The shortest report
-and the two-station report satisfy the same declaration.
+In mtron, `str{*}` permits a variable-length run between two fixed slots.
 
 ```mtron_pre
-lst[int,str{*},bool]::[17,true]
-lst[int,str{*},bool]::[17,'sonar','bridge',true]
+lst[int,str{2},bool]::[1,'a','b',true]
+lst[int,str{*},bool]::[1,true]
+lst[int,str{*},bool]::[1,'a','b',true]
 ```
-
-**Seed.** A row of length $m$ contains $m-2$ station names.
-**Open question.** What determines the boundary when two adjacent runs accept the same type?
 
 # Rec Poly Bracket
 
-**Intent.** Locate the receivers that reported contact 17 without mistaking a relay for a receiver.
+A record bracket selects fibers by key. With $l=\mathrm{left}$ and $r=\mathrm{right}$,
+the paths at depth two are
 
-**Definition.** Let $K=\{\mathrm{port},\mathrm{starboard}\}$. For a tree $t$, the addresses
-at depth $d$ are the words $w\in K^d$ for which $t(w)$ exists.
+$$
+(l+r)^2 = ll + lr + rl + rr.
+$$
 
-In mtron, a projection reads the root's own fields as well as the selected fibers.
-The bridge records a confirmation under `confirmed`. Only relays and receivers record
-`heard`. The first projection includes the relays. The second reaches the receivers
-at depth two. The last expression counts those that heard contact 17.
+In mtron, `{left,right}{+}` follows one or more keys. Replacing `{+}` with `{2}` exposes
+only the fibers at depth two. The root's own fields remain accessible in either case.
 
 ```mtron_pre
-array_tree -> rec[{port,starboard}{+}]::T@array_tree
-array_log -> array_tree::[confirmed=>true,                   /
-  port=>[heard=>17,port=>[heard=>17],starboard=>[heard=>9]], /
-  starboard=>[heard=>17,port=>[heard=>17]]]@array_log
-*array_log>>heard
-*array_log.as(array_tree[{port,starboard}{2}]::T)>>heard
-*array_log.as(array_tree[{port,starboard}{2}]::T)>>heard.?=17.count()
+tree -> rec[{left,right}{+}]::T@tree
+oak -> tree::[left=>[val=>2,left=>[val=>4],right=>[val=>5]], /
+              right=>[val=>3,right=>[val=>6]]]@oak
+*oak>>val
+*oak.as(tree[{left,right}{2}]::T)>>val
 ```
 
-<aside class="margin-footnote">
-
-If the bridge also records `heard=>17`, the last count rises to three. The submarine
-has acquired a receiver without installing any hardware.
-
-</aside>
-
-**Seed.** Four addresses are possible at depth two. Three exist. Two report the same
-contact. **Open question.** How can a projection retain the addresses of those two receivers?
+Three of the four paths exist. The missing path $rl$ contributes no value.
 
 # Conclusion
 
-**Intent.** Compare the route, the row, and the tree for a single report.
-
-**Definition.** Call a conversion position-preserving when each source position corresponds
-to exactly one target position in the same order, and conversely.
-
-**Seed.** A chain with one occupant per vertex admits a position-preserving transcription
-as a row. **Open question.** What must a log retain to reconstruct a branching report?
+The same span counts vertices in a relation, slots in a list, and successive key selections
+in a record. In `type[A]`, the bracket specifies which declarations qualify.
 
 **NOTES**
 
-The [type system reference](../skills/mtron/references/type-system-mtron.html) gives the
-bracket syntax. [Span and Point Coefficient Algebra](span-and-point-coefficient-algebra.html)
-develops the distinction between repetition at a position and repetition across positions.
+[Type system reference](../skills/mtron/references/type-system-mtron.html) ·
+[Span and Point Coefficient Algebra](span-and-point-coefficient-algebra.html)
