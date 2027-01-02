@@ -952,7 +952,8 @@ public abstract class AbstractMetatronTest {
                     // A TID EXPECTATION NAMES AN ADDRESS. The `args` component is the contract's ARGUMENT TYPES, not a
                     // part of the operation's identity, so an instset/machinery with a signature must
                     // not fail an address assertion (nor make an address assertion pass that names the wrong op).
-                    assertEquals(Inst.Helper.operationTid(ex.uriValue()), Inst.Helper.operationTid(actual.uriValue()),
+                    assertEquals(ex.uriValue(), !ex.uriValue().hasPoly() && ex.uriValue().path().contains("inst") ?
+                                    Inst.Helper.operationTid(actual.uriValue()) : actual.uriValue(),
                                  String.format("%s => %s", code, actual));
                 } else if (ex.isLst() && actual.isLst() && ex.lstValue().size() == actual.lstValue().size()) {
                     // A LIST OF ADDRESSES is a list of OPERATIONS: the same rule as the uri case, element by element
@@ -961,7 +962,8 @@ public abstract class AbstractMetatronTest {
                         final Obj e = ex.lstValue().get(i);
                         final Obj a = actual.lstValue().get(i);
                         if (e.isUri() && a.isUri())
-                            assertEquals(Inst.Helper.operationTid(e.uriValue()), Inst.Helper.operationTid(a.uriValue()),
+                            assertEquals(e.uriValue(), !e.uriValue().hasPoly() && e.uriValue().path().contains("inst") ?
+                                    Inst.Helper.operationTid(a.uriValue()) : a.uriValue(),
                                          String.format("%s => %s [%d]", code, actual, i));
                         else
                             assertEquals(e, a, String.format("%s => %s [%d]", code, actual, i));

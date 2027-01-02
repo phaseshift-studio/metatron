@@ -198,6 +198,11 @@ public class InstArgsEncodingTest extends AbstractMetatronTest {
         final Inst twice = MInst.instC(f("/m/probe").dom(INT_TID).rng(INT_TID), lst(),
                 (lhs, inst) -> fail("resolution evaluated an argument"));
         final Inst word = twice.rng(STR_TYPE);
+        final Inst named = this.probe(rec(uri("n"), INT_TYPE));
+        final Inst wrong = MInst.instB(CALL_TID, rec(uri("n"), word));
+        assertFalse(Inst.Helper.admitsArgs(named, wrong));
+        assertTrue(Inst.Helper.admitsArgs(named, MInst.instB(CALL_TID, rec(uri("n"), twice))));
+        assertNull(Inst.Helper.resolveArgs(wrong, named, jnt(3)));
         assertTrue(Inst.Helper.admitsArgs(integer, MInst.instB(CALL_TID, lst(twice))));
         assertFalse(Inst.Helper.admitsArgs(text, MInst.instB(CALL_TID, lst(twice))));
         final Inst call = MInst.instB(CALL_TID, lst(MCode.code(List.of(word, twice))));

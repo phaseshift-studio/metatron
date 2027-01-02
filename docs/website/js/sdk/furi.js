@@ -2376,6 +2376,10 @@ function _parse(raw) {
         const entries = rest.slice(ps + 1, close);
         poly = entries.trim() === ',' ? [','] : splitBranchElements(entries).map((x) => x.trim()).filter((x) => x !== '');
         pathStr = rest.slice(0, ps);
+        const segments = pathStr.split('/');
+        if (!segments.includes('inst') && ['lst', 'rec', 'rel', 'type'].includes(segments.at(-1))
+            && poly.some((entry) => !entry.includes('${') && entry.split('?')[0].includes('[')))
+            throw new Error('nested structural poly in ' + s);
     }
     if (coeffText == null) {
         /* the point closes the text, but a brace right after :: is a machine label (::{0,1}::, ::a::{2}), whose

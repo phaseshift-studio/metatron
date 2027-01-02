@@ -1565,7 +1565,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 final int queryStart = typed.indexOf('?');
                 final String head = queryStart < 0 ? typed : typed.substring(0, queryStart);
                 if (head.contains("=>") || head.startsWith("[") || (head.contains("[") && null != path && !path.isEmpty()
-                        && Set.of("lst", "rec", "rel", "type").contains(path.getLast())))
+                        && !path.contains("inst") && Set.of("lst", "rec", "rel", "type").contains(path.getLast())))
                     throw polyTypeError(polyElement, polyFuri(scheme, host, port, path, poly, coefficient, query));
             }
         }

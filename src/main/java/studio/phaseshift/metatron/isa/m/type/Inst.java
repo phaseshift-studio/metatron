@@ -1637,6 +1637,7 @@ public interface Inst extends PolyProcess<Inst, Triplet<Poly, Inst.f, Obj>> {
          */
         public static Poly resolveArgs(final Inst userInst, final Inst apiInst, final Obj lhs) {
             final GraphittyLogger LOG = Graphitty.log(userInst);
+            if (apiInst.args().isRec() && !namedRangesFit(apiInst, userInst)) return null;
             if (apiInst.args().isLst()) {
                 LOG.trace("resolving lst args of %s", apiInst);
                 final List<Obj> resolvedArgs = new ArrayList<>();
@@ -1902,7 +1903,8 @@ public interface Inst extends PolyProcess<Inst, Triplet<Poly, Inst.f, Obj>> {
             // An explicit empty bracket admits no supplied arguments.
             final List<fURI> declared = candidate.tid().args();
             final Poly<?, ?> given = user.args();
-            if (null == given || !given.isLst()) return true; // a named (rec-structured) call states no order to read
+            if (candidate.args().isRec()) return namedRangesFit(candidate, user);
+            if (null == given || !given.isLst()) return true;
             final List<Obj> values = given.lstValue();
             // A CALL MAY SUPPLY FEWER ARGUMENTS THAN THE CONTRACT DECLARES: the contract's remaining positions are
             // the binder's to fill (that is what makes a zero-argument call of a one-argument operation legal), so
@@ -1913,6 +1915,19 @@ public interface Inst extends PolyProcess<Inst, Triplet<Poly, Inst.f, Obj>> {
                 if (!(values.get(i).isObjCall() && (candidate.isBlocking() || user.isBlocking()))
                         && !slotAdmits(declared.get(i), values.get(i)))
                     return false;
+            return true;
+        }
+
+        private static boolean namedRangesFit(final Inst candidate, final Inst user) {
+            if (candidate.isBlocking() || user.isBlocking() || isOpenArgs(candidate.args())) return true;
+            int position = 0;
+            for (final Map.Entry<Obj, Obj> slot : candidate.args().asRec().recValue().entrySet()) {
+                final int i = position++;
+                if (!slot.getKey().isUri() || !slot.getValue().isType()) continue;
+                final Obj value = user.arg(slot.getKey().uriValue(), i);
+                if (null != value && value.isObjCall()
+                        && !admitsRange(slot.getValue().asType().vidOrTid(), value.asCall())) return false;
+            }
             return true;
         }
 

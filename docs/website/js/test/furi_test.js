@@ -511,3 +511,8 @@ test('furi — an address localizes as its authority\'s owner writes it (the Jav
         assert.throws(() => f(uri).location(f('//0//1')),
             {message: uri + ' at //0//1 gives a later hop a variable, which waits for the variables of §8'}, uri);
 });
+
+test('furi — a signature may name a structural slot', () => {
+    assert.throws(() => f('lst[lst[str]]'));
+    assert.equal(f('/m/inst/type[/m/lst[/m/int]]').toString(), '/m/inst/type[/m/lst[/m/int]]');
+});

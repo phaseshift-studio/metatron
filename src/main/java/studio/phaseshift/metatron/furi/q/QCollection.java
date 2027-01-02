@@ -1750,13 +1750,12 @@ public final class QCollection {
                 .preRead((vid) -> {
                     final fURI bare = vid.removeQ(DECQ);
                     final fURI key = Inst.Helper.operationTid(bare.big()); // ← the write's own written form
-                    Obj decl = declarations.read(key);
+                    Obj decl = bare.hasPoly() ? declarations.read(bare.big()) : noobj();
+                    if (decl.isNoObj()) decl = declarations.read(key);
                     if (decl.isNoObj()) { // lazy: publish from the retained log
                         LAZY_PUBLISH.test(key.addQ(DECQ));
                         decl = declarations.read(key);
                     }
-                    if (decl.isNoObj()) // a contract-specific fallback
-                        decl = declarations.read(bare.big());
                     if (decl.isRec())
                         return inherited(decl.asRec(), bare);
                     if (decl.isNoObj() && Machine.current().memory().hasSpaceFor(bare)
